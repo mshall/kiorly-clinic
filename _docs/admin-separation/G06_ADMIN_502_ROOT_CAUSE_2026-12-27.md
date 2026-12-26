@@ -28,7 +28,7 @@ The 502 itself is produced by Caddy when its upstream is unreachable (UNVERIFIED
 Two consequences that the programme should keep in view:
 
 - The api host and the admin host behave the same for health because they share the router branch (step 3). Admin independence is not visible through the host name at all today: hostnames select UX only, routing is by path and by a service id the CDN adds.
-- With the split flag on, admin-host requests for provider-owned admin paths (for example the `admin/provider-ops`, `admin/onboarding`, `admin/provider-success` families, 20 admin prefixes in the rule at `Caddyfile:54`) already reach the Provider container and would have kept working. The drill did not probe them (UNVERIFIED). A repeat drill should, because they are the only admin paths that are runtime-independent today.
+- With the split flag on, admin-host requests for provider-owned admin paths (for example the `admin/provider-ops`, `admin/onboarding`, `admin/provider-success` families, 18 admin prefixes in the workspace copy of the rule at `Caddyfile:54`) already reach the Provider container and would have kept working. The drill did not probe them (UNVERIFIED). A repeat drill should, because they are the only admin paths that are runtime-independent today.
 
 ## 3. What the evidence did not show
 
