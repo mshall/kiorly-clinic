@@ -16,6 +16,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { redact } from "../db-seed/seed-exec.mjs";
 import { FIXTURE_OPERATIONS, PROTOCOL, arg, isProductionClass, assertDatabaseIdentity, legacyFixtureMapping, publicPlan, rejection, validateRequest } from "../db-seed/seed-contract.mjs";
 
 const root = process.env.LAMBDA_TASK_ROOT ?? path.dirname(fileURLToPath(import.meta.url));
@@ -77,11 +78,12 @@ async function runtimeSecrets(client) {
   return out;
 }
 
-function run(name, args, env, input) {
+/** Child output is redacted (same `redact` as the db-seed handler) before it is logged; the raw stdout is kept only to read the DEMO_HANDOFF line. */
+export function run(name, args, env, input, spawn = spawnSync) {
   console.log(`[demo-seed] step ${name} ...`);
-  const r = spawnSync(args[0], args.slice(1), { cwd: root, env, encoding: "utf8", input, maxBuffer: 64 * 1024 * 1024 });
-  if (r.stdout) process.stdout.write(r.stdout);
-  if (r.stderr) process.stderr.write(r.stderr);
+  const r = spawn(args[0], args.slice(1), { cwd: root, env, encoding: "utf8", input, maxBuffer: 64 * 1024 * 1024 });
+  if (r.stdout) process.stdout.write(redact(r.stdout, env));
+  if (r.stderr) process.stderr.write(redact(r.stderr, env));
   return { name, exit: r.status ?? 1, stdout: r.stdout ?? "" };
 }
 

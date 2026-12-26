@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { SPEC, handler } from "./run.mjs";
-import { PROTOCOL, SeedContractError, isProductionClass, validateRequest } from "./seed-contract.mjs";
+import { PRODUCTION_CLASS_RE, PROTOCOL, SeedContractError, isProductionClass, validateRequest } from "./seed-contract.mjs";
 import { redact, seedDatabase } from "./seed-exec.mjs";
 
 const BASE = {
@@ -109,6 +109,20 @@ describe("db-seed contract: rejects before any credential read or command", () =
     }
     assert.equal(isProductionClass("product-lab"), false);
     assert.equal(isProductionClass("staging"), false);
+  });
+  it("W626 (PR 719 N1): names without a separator are production-class too; look-alikes are not", async () => {
+    for (const e of ["prod1", "prodeu", "production2", "live2", "pilot1", "Pilot1", " PRD2 ", "prod", "liveeu"]) assert.equal(isProductionClass(e), true, e);
+    for (const e of ["staging", "preprod", "product-lab", "products", "demo", "test", "qa", "sandbox", "", undefined]) assert.equal(isProductionClass(e), false, String(e));
+    for (const e of ["prod1", "prodeu", "live2", "pilot1"]) {
+      await rejected({ ...v2("fixture.kx-e2e-org", { args: { action: "retire" } }), target: { environment: "test", database: "clinic" } }, "ENV_PRODUCTION_FIXTURE", { ...BASE, SEED_TARGET_ENV: "test", ENV_TAG: e });
+    }
+  });
+  it("W626: the production-class rule is one source: the API guard (TypeScript) carries the byte-identical pattern", async () => {
+    const { readFileSync } = await import("node:fs");
+    const ts = readFileSync(new URL("../../../apps/api/src/common/demo-seed-guard.ts", import.meta.url), "utf8");
+    const m = /PRODUCTION_CLASS_RE = (\/.+\/);/.exec(ts);
+    assert.ok(m, "pattern not found in demo-seed-guard.ts");
+    assert.equal(m[1], String(PRODUCTION_CLASS_RE));
   });
   it("W613 F3: the local placeholder is not an artifact version outside NODE_ENV=test", async () => {
     for (const ver of ["local", " LOCAL "]) {
