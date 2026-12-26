@@ -8,6 +8,7 @@ import { applyVisitBalancePayment } from "../common/visit-fee-ledger";
 import { postRevenue } from "../compliance/post-revenue";
 import { syncInvoiceLedgerLinksAfterCommit } from "../invoices/g01-w329-invoice-ledger-link.contract";
 import { resolveMarketForTenant } from "../markets/market-resolver";
+import { assertPostingAllowed, type PeriodGuardDb } from "../platform/adapters/accounting-period/accounting-period-guard";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { canApproveRefunds, canHandlePatientMoney, lockKey, roundMoney } from "./patient-money";
@@ -148,6 +149,11 @@ export class SplitPaymentService {
           currency: ctx.currency,
         });
       }
+      // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard before the split payment header is created.
+      await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+        tenantId, ledgerId: body.clinicId, occurredAt: new Date(), intent: "POST", writeSite: "payment.split.create",
+        actorUserId: user.userId, actorRole: user.role, systemJob: "split-payment", amountMinor: Math.round(total * 100),
+      });
       const payment = await tx.billingPayment.create({
         data: {
           tenantId,
@@ -246,7 +252,13 @@ export class SplitPaymentService {
         installmentsPaid: ctx.installmentIds,
         ...(overpayment ? { appliedAmount: split.appliedAmount, excessAmount: overpayment.excessAmount, overpayment } : {}),
       };
-      if (idem) await tx.billingPayment.update({ where: { id: payment.id }, data: { idempotencyResult: result as unknown as Prisma.InputJsonValue } });
+      if (idem) {
+        await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+          tenantId, ledgerId: body.clinicId, occurredAt: payment.createdAt, intent: "AMEND", writeSite: "payment.split.idempotency",
+          actorUserId: user.userId, actorRole: user.role, systemJob: "split-payment", entryRef: payment.id,
+        });
+        await tx.billingPayment.update({ where: { id: payment.id }, data: { idempotencyResult: result as unknown as Prisma.InputJsonValue } });
+      }
       return result;
     });
     // G01 S05-R009/R024: the entries this payment just posted are pointed at the invoice lines of the same visit/operation (after commit, derived, never blocks the payment).

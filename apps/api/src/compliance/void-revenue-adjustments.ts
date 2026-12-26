@@ -1,12 +1,28 @@
 import { Prisma, RevenueStatus } from "@prisma/client";
 import { withRevenueAmendmentHistory } from "./revenue-amendment-history";
+import { assertPostingAllowed } from "../platform/adapters/accounting-period/accounting-period-guard";
 
 /** Detach revenue from encounter after void; keeps rows for audit (never delete receipted revenue). */
 export async function detachRevenueFromEncounter(
   tx: Prisma.TransactionClient,
   tenantId: string,
   encounterId: string,
+  actor?: { userId?: string | null; role?: string | null },
 ): Promise<void> {
+  const rows = await tx.revenueEntry.findMany({ where: { tenantId, encounterId }, select: { id: true, clinicId: true, postedAt: true } });
+  for (const row of rows) {
+    await assertPostingAllowed(tx, {
+      tenantId,
+      ledgerId: row.clinicId,
+      occurredAt: row.postedAt,
+      intent: "AMEND",
+      writeSite: "revenue.detach",
+      actorUserId: actor?.userId ?? null,
+      ...(actor?.role !== undefined ? { actorRole: actor.role } : {}),
+      systemJob: "revenue-detach",
+      entryRef: row.id,
+    });
+  }
   await tx.revenueEntry.updateMany({
     where: { tenantId, encounterId },
     data: { encounterId: null },
@@ -55,6 +71,18 @@ export async function voidPostedRevenues(
         voidedByUserId: audit.actorUserId ?? null,
         reasonCode: audit.reasonCode ?? "UNSPECIFIED",
       },
+    });
+    // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard before zeroing a posted revenue row.
+    await assertPostingAllowed(tx, {
+      tenantId,
+      ledgerId: row.clinicId,
+      occurredAt: row.postedAt,
+      intent: "AMEND",
+      writeSite: "revenue.void",
+      actorUserId: audit.actorUserId ?? null,
+      systemJob: "revenue-void",
+      entryRef: row.id,
+      amountMinor: Math.round(amount * 100),
     });
     await tx.revenueEntry.update({
       where: { id: row.id },

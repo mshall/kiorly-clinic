@@ -8,6 +8,8 @@ import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { lockKey } from "../billing";
 import { PrismaService } from "../prisma/prisma.service";
 import { OpsDepthPeriodAdjustmentService, PERIOD_ADJUSTMENT_FLAG, periodLockKey } from "./ops-depth-period-adjustment.service";
+import { AccountingPeriodService } from "../platform/adapters/accounting-period/accounting-period.service";
+import { periodActorForPrincipal } from "../platform/adapters/accounting-period/accounting-period-rbac";
 import type { CloseRecord, ExportRow } from "./daily-close.core";
 import { reconcileClosedDay } from "./closed-day-reconciliation.core";
 import { buildDailyClose } from "./daily-close.core";
@@ -25,6 +27,8 @@ export class OpsDepthDailyCloseService {
     private readonly flags: FeatureFlagsService,
     private readonly audit: AuditService,
     @Optional() private readonly periods?: OpsDepthPeriodAdjustmentService,
+    /** U2 additive: when present, close/reopen dual-write the day into the shared Accounting Period Engine (flag OFF = today's behaviour). */
+    @Optional() private readonly accountingPeriods?: AccountingPeriodService,
   ) {}
 
   private async periodsOn(tenantId: string): Promise<boolean> {
@@ -257,6 +261,21 @@ export class OpsDepthDailyCloseService {
               create: { tenantId, clinicId, day: dayKey, ...data },
               update: data,
             });
+        // D-FIN-PERIOD-CLOSE-1 U2: dual-write into the DAILY_OPERATIONAL AccountingPeriod (OpsDailyClose stays authoritative).
+        if (this.accountingPeriods && !result.idempotent) {
+          const mapped = periodActorForPrincipal({ userId: user.userId, role: user.role, additionalRoles: user.additionalRoles, isTenantOwner: user.isTenantOwner });
+          await this.accountingPeriods.recordDailyClose(tx, {
+            tenantId,
+            ledgerId: clinicId,
+            day: dayKey,
+            timezone,
+            actor: { id: mapped.id, role: mapped.role },
+            fingerprint: saved.fingerprint,
+            figures: { day: dayKey, version: saved.version, fingerprint: saved.fingerprint, closedBy: saved.closedBy, closedAt: saved.closedAt.toISOString() },
+            closeVersion: saved.version,
+            at: saved.closedAt,
+          });
+        }
         return { result, prev, saved, adjustmentsBefore };
       },
       { timeout: 30_000, maxWait: 30_000 },
@@ -300,6 +319,21 @@ export class OpsDepthDailyCloseService {
           where: { id: existing.id },
           data: { version: res.record.version, fingerprint: res.record.fingerprint, closedBy: res.record.closedBy, closedAt: res.record.closedAt, history: res.record.history },
         });
+        // D-FIN-PERIOD-CLOSE-1 U2: the existing reopen route keeps its contract and dual-writes the corrected close into the engine period.
+        if (this.accountingPeriods) {
+          const mapped = periodActorForPrincipal({ userId: user.userId, role: user.role, additionalRoles: user.additionalRoles, isTenantOwner: user.isTenantOwner });
+          await this.accountingPeriods.recordDailyClose(tx, {
+            tenantId,
+            ledgerId: clinicId,
+            day: dayKey,
+            timezone,
+            actor: { id: mapped.id, role: mapped.role },
+            fingerprint: row.fingerprint,
+            figures: { day: dayKey, version: row.version, fingerprint: row.fingerprint, closedBy: row.closedBy, closedAt: row.closedAt.toISOString() },
+            closeVersion: row.version,
+            at: row.closedAt,
+          });
+        }
         return { result: res, saved: row };
       },
       { timeout: 30_000, maxWait: 30_000 },

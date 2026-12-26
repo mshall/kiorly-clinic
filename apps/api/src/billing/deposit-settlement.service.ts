@@ -3,6 +3,7 @@ import { AppointmentStatus, PaymentMethod, Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { DEPOSIT_STATUS, lockKey, roundMoney } from "./patient-money";
 import { PatientMoneyService } from "./patient-money.service";
+import { assertPostingAllowed, type PeriodGuardDb } from "../platform/adapters/accounting-period/accounting-period-guard";
 
 type Tx = Prisma.TransactionClient;
 
@@ -105,6 +106,11 @@ export class DepositSettlementService implements OnModuleInit, OnModuleDestroy {
   /** Held deposit → BillingPayment whose single allocation carries the deposit revenue (posted via postRevenue). */
   private async convertToPaymentTx(tx: Tx, tenantId: string, depositId: string, appointmentId: string, actorId: string | null) {
     const d = await tx.patientDeposit.findUniqueOrThrow({ where: { id: depositId } });
+    // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard before the deposit becomes a posted payment.
+    await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+      tenantId, ledgerId: d.clinicId, occurredAt: new Date(), intent: "POST", writeSite: "payment.deposit_convert",
+      actorUserId: actorId, systemJob: "deposit-settlement", amountMinor: Math.round(Number(d.amount) * 100),
+    });
     const payment = await tx.billingPayment.create({
       data: {
         tenantId,

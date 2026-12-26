@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { EmployeeRecordStatus, ExpenseStatus, Prisma } from "@prisma/client";
 import { effectiveEmployeeSalaryCurrency } from "../common/employee-salary-currency";
 import { PrismaService } from "../prisma/prisma.service";
+import { assertPostingAllowed, type PeriodGuardDb } from "../platform/adapters/accounting-period/accounting-period-guard";
 
 export const PAYROLL_EXPENSE_CATEGORY = "PAYROLL";
 
@@ -70,6 +71,11 @@ export class PayrollExpensesService {
     for (const emp of employees) {
       const vendorName = `Salary — ${emp.firstNameEn} ${emp.lastNameEn}`.trim();
       const currency = effectiveEmployeeSalaryCurrency(emp.salaryCurrency, orgBaseCurrency);
+      // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard before a payroll expense row is written.
+      await assertPostingAllowed(this.prisma as unknown as PeriodGuardDb, {
+        tenantId, ledgerId: emp.clinicId, occurredAt: incurredAt, intent: "POST", writeSite: "payroll.expense.upsert",
+        systemJob: "payroll-expenses", amountMinor: Math.round(Number(emp.salaryBase) * 100),
+      });
       await this.prisma.expense.upsert({
         where: {
           tenantId_employeeId_payrollMonth: {
@@ -100,15 +106,21 @@ export class PayrollExpensesService {
       });
     }
 
-    await this.prisma.expense.deleteMany({
-      where: {
-        tenantId,
-        payrollMonth,
-        category: PAYROLL_EXPENSE_CATEGORY,
-        employeeId: { not: null },
-        ...(scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {}),
-        ...(activeIds.length ? { NOT: { employeeId: { in: activeIds } } } : {}),
-      },
-    });
+    const pruneWhere = {
+      tenantId,
+      payrollMonth,
+      category: PAYROLL_EXPENSE_CATEGORY,
+      employeeId: { not: null },
+      ...(scopeClinicIds != null ? { clinicId: { in: scopeClinicIds } } : {}),
+      ...(activeIds.length ? { NOT: { employeeId: { in: activeIds } } } : {}),
+    };
+    const pruneCandidates = await this.prisma.expense.findMany({ where: pruneWhere, select: { id: true, clinicId: true, incurredAt: true }, take: 50 });
+    for (const c of pruneCandidates) {
+      await assertPostingAllowed(this.prisma as unknown as PeriodGuardDb, {
+        tenantId, ledgerId: c.clinicId, occurredAt: c.incurredAt, intent: "DELETE", writeSite: "payroll.expense.prune",
+        systemJob: "payroll-expenses", entryRef: c.id,
+      });
+    }
+    await this.prisma.expense.deleteMany({ where: pruneWhere });
   }
 }

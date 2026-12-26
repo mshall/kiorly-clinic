@@ -22,6 +22,7 @@ import type { ExpenseDto } from "./dto/expense.dto";
 import type { UpdateExpenseDto } from "./dto/update-expense.dto";
 import { PayrollExpensesService } from "../payroll/payroll-expenses.service";
 import { adjustTenantStorageBytes } from "../storage/storage-usage.service";
+import { assertPostingAllowed, type PeriodGuardDb } from "../platform/adapters/accounting-period/accounting-period-guard";
 
 const MAX_PROOF_BYTES = 15 * 1024 * 1024;
 const ALLOWED_PROOF_MIME = new Set([
@@ -142,6 +143,11 @@ export class ExpensesService {
 
     // S02: the expense row, proof blob reference and storage gauge commit (or roll back) together.
     const row = await this.prisma.$transaction(async (tx) => {
+      // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard before the expense row is created.
+      await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+        tenantId, ledgerId: dto.clinicId, occurredAt: new Date(dto.incurredAt), intent: "POST", writeSite: "expense.create",
+        actorUserId: user.userId, actorRole: user.role, systemJob: "expense-create", amountMinor: Math.round(Number(dto.amount) * 100),
+      });
       let created = await tx.expense.create({
         data: {
           tenantId,
@@ -259,6 +265,16 @@ export class ExpensesService {
         });
         if (!prior) throw new NotFoundException("Expense not found");
         previousPath = prior.proofRelativePath;
+        // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard before an in-place expense amendment.
+        await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+          tenantId, ledgerId: existing.clinicId, occurredAt: existing.incurredAt, intent: "AMEND", writeSite: "expense.update",
+          actorUserId: user.userId, actorRole: user.role, systemJob: "expense-update", entryRef: id,
+          amountMinor: Math.round(Number(existing.amount) * 100),
+        });
+        if (dto.incurredAt) await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+          tenantId, ledgerId: nextClinicId, occurredAt: new Date(dto.incurredAt), intent: "AMEND", writeSite: "expense.update",
+          actorUserId: user.userId, actorRole: user.role, systemJob: "expense-update", entryRef: id,
+        });
         const attached = await this.attachProof(tx, existing.id, tenantId, proof, prior.proofSizeBytes ?? null);
         const updated = await tx.expense.update({ where: { id }, data: { ...data, ...attached } });
         return updated;
@@ -267,7 +283,18 @@ export class ExpensesService {
       return this.map(row);
     }
 
-    const row = await this.prisma.expense.update({ where: { id }, data });
+    const row = await this.prisma.$transaction(async (tx) => {
+      await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+        tenantId, ledgerId: existing.clinicId, occurredAt: existing.incurredAt, intent: "AMEND", writeSite: "expense.update",
+        actorUserId: user.userId, actorRole: user.role, systemJob: "expense-update", entryRef: id,
+        amountMinor: Math.round(Number(existing.amount) * 100),
+      });
+      if (dto.incurredAt) await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+        tenantId, ledgerId: nextClinicId, occurredAt: new Date(dto.incurredAt), intent: "AMEND", writeSite: "expense.update",
+        actorUserId: user.userId, actorRole: user.role, systemJob: "expense-update", entryRef: id,
+      });
+      return tx.expense.update({ where: { id }, data });
+    });
     return this.map(row);
   }
 
@@ -278,9 +305,12 @@ export class ExpensesService {
     if (scopeIds !== null && !scopeIds.includes(existing.clinicId)) {
       throw new NotFoundException("Expense not found");
     }
-    const row = await this.prisma.expense.update({
-      where: { id },
-      data: { status },
+    const row = await this.prisma.$transaction(async (tx) => {
+      await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+        tenantId, ledgerId: existing.clinicId, occurredAt: existing.incurredAt, intent: "AMEND", writeSite: "expense.update_status",
+        actorUserId: user.userId, actorRole: user.role, systemJob: "expense-update-status", entryRef: id,
+      });
+      return tx.expense.update({ where: { id }, data: { status } });
     });
     return this.map(row);
   }

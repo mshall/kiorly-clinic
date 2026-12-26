@@ -9,6 +9,8 @@ import { OpsDepthLaunchFixturesService } from "./ops-depth-launch-fixtures.servi
 import { OpsDepthMigrationService } from "./ops-depth-migration.service";
 import { OpsDepthRecoveryService } from "./ops-depth-recovery.service";
 import { OpsDepthReferralService } from "./ops-depth-referral.service";
+import { AccountingPeriodService } from "../platform/adapters/accounting-period/accounting-period.service";
+import { CountryAccountingPolicyService } from "../platform/adapters/accounting-period/country-accounting-policy.service";
 
 @Module({
   imports: [FeatureFlagsModule, AuditModule],
@@ -21,6 +23,8 @@ import { OpsDepthReferralService } from "./ops-depth-referral.service";
     OpsDepthLaunchFixturesService,
     OpsDepthPeriodAdjustmentService,
     OpsDepthTerminalDispatchService,
+    AccountingPeriodService,
+    CountryAccountingPolicyService,
   ],
   exports: [
     OpsDepthDailyCloseService,
@@ -30,6 +34,8 @@ import { OpsDepthReferralService } from "./ops-depth-referral.service";
     OpsDepthLaunchFixturesService,
     OpsDepthPeriodAdjustmentService,
     OpsDepthTerminalDispatchService,
+    AccountingPeriodService,
+    CountryAccountingPolicyService,
   ],
 })
 export class OpsDepthModule {}

@@ -27,6 +27,7 @@ import {
   roundMoney,
 } from "./patient-money";
 import { getOperatingSettings } from "../org-settings/operating-settings.contract";
+import { assertPostingAllowed, type PeriodGuardDb } from "../platform/adapters/accounting-period/accounting-period-guard";
 
 type Tx = Prisma.TransactionClient;
 
@@ -136,6 +137,11 @@ export class PatientMoneyService {
       const method = body.method ? assertMethod(body.method) : source.method;
       const { refundSecondApproverAlways } = await getOperatingSettings(tx, tenantId);
       const needsApproval = refundSecondApproverAlways || refundNeedsApproval(amount, threshold, approver);
+      // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard before the refund row is created.
+      await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+        tenantId, ledgerId: source.clinicId, occurredAt: new Date(), intent: "POST", writeSite: "refund.create",
+        actorUserId: user.userId, actorRole: user.role, systemJob: "refund-create", amountMinor: Math.round(amount * 100),
+      });
       const refund = await tx.billingRefund.create({
         data: {
           tenantId,
@@ -305,6 +311,8 @@ export class PatientMoneyService {
       appointmentId: rev?.appointmentId ?? null,
       encounterId: rev?.encounterId ?? null,
       operationId: rev?.operationId ?? null,
+      actorUserId: approverId,
+      systemJob: "refund-complete",
     });
     const movement = await tx.cashMovement.create({
       data: {
@@ -332,6 +340,11 @@ export class PatientMoneyService {
         approvedByUserId: approverId,
       },
     });
+    // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard before completing the refund row.
+    await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+      tenantId: refund.tenantId, ledgerId: refund.clinicId, occurredAt: refund.createdAt, intent: "AMEND", writeSite: "refund.complete",
+      actorUserId: approverId, systemJob: "refund-complete", entryRef: refund.id, amountMinor: Math.abs(Math.round(amount * 100)),
+    });
     return tx.billingRefund.update({
       where: { id: refund.id },
       data: {
@@ -351,6 +364,12 @@ export class PatientMoneyService {
       const pending = await tx.billingRefund.findFirst({ where: { id: refundId, tenantId } });
       if (!pending) throw new NotFoundException("Refund not found");
       if (pending.requestedByUserId === user.userId) throw new ForbiddenException("You cannot approve your own refund");
+      // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard before deciding a refund.
+      await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+        tenantId, ledgerId: pending.clinicId, occurredAt: pending.createdAt, intent: "AMEND", writeSite: "refund.decide",
+        actorUserId: user.userId, actorRole: user.role, systemJob: "refund-decide", entryRef: refundId,
+        amountMinor: Math.abs(Math.round(Number(pending.amount) * 100)),
+      });
       const claimed = await tx.billingRefund.updateMany({
         where: { id: refundId, tenantId, status: REFUND_STATUS.PENDING_APPROVAL },
         data: { decidedAt: new Date(), approvedByUserId: user.userId, ...(decision === "reject" ? { status: REFUND_STATUS.REJECTED } : {}) },
