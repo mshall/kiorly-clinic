@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import * as verifier from './ah-c2-verify.mjs';
-import { buildPositive, evaluateFixture, NEGATIVES, EXTRA_NEGATIVES, runBattery } from './ah-c2-verify.fixtures.mjs';
+import { buildPositive, evaluateFixture, NEGATIVES, EXTRA_NEGATIVES, EVIDENCE_NEGATIVES, buildSameFamilyRisk2, runBattery } from './ah-c2-verify.fixtures.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, 'ah-c2-verify.mjs');
@@ -29,7 +29,7 @@ test('positive fixture: 14 of 14 MET and criterion 15 only ELIGIBLE_FOR_FOUNDER_
 
 test('exactly 8 named negative fixtures exist', () => assert.equal(NEGATIVES.length, 8));
 
-for (const neg of [...NEGATIVES, ...EXTRA_NEGATIVES]) {
+for (const neg of [...NEGATIVES, ...EXTRA_NEGATIVES, ...EVIDENCE_NEGATIVES]) {
   test(`negative fixture ${neg.name}: red with ${neg.code} on criterion ${neg.row}`, () => {
     const rep = evaluateFixture(verifier, neg.build());
     assert.notEqual(rep.verdict, 'ELIGIBLE_FOR_FOUNDER_SIGNATURE');
@@ -40,6 +40,20 @@ for (const neg of [...NEGATIVES, ...EXTRA_NEGATIVES]) {
     assert.ok(codes(row).includes(neg.code), `want ${neg.code}, got ${codes(row)}`);
   });
 }
+
+// ---- derived reduced independence (review PR 750)
+test('same-family verifier at risk 2 is labelled SAME_FAMILY_REDUCED_INDEPENDENCE from the data, manifest boolean false', () => {
+  const ctx = buildSameFamilyRisk2();
+  assert.equal(ctx.manifest.rows.find((r) => r.id === 4).reducedIndependence, false);
+  const row = rowOf(evaluateFixture(verifier, ctx), 4);
+  assert.equal(row.state, 'MET');
+  assert.equal(row.reducedIndependenceDerived, true);
+  assert.ok(codes(row).includes('SAME_FAMILY_REDUCED_INDEPENDENCE'));
+});
+test('a foreign-family verifier set carries no reduced-independence label', () => {
+  const rep = evaluateFixture(verifier, buildPositive());
+  for (const r of rep.rows) assert.ok(!codes(r).includes('SAME_FAMILY_REDUCED_INDEPENDENCE'), `row ${r.id}`);
+});
 
 // ---- T15b: calibration on the real manifest as committed today
 test('calibration: real manifest reports 0 of 14 MET, criterion 10 and 15 no evidence, exit 1', () => {
@@ -143,8 +157,12 @@ const MUTANTS = [
   ['expired', 'false'],
   ['row15deps', 'false'],
   ['hashMismatch', 'false'],
+  ['reducedIndependence', 'false'],
+  ['derivedReduced', 'false'],
 ];
-for (const [name, repl] of MUTANTS) {
+// Statement-level mutants: the check body is replaced by nothing, so the evidence item is silently skipped.
+const SKIP_MUTANTS = ['evidenceMissing', 'evidenceUnreadable'];
+for (const [name, repl] of [...MUTANTS, ...SKIP_MUTANTS.map((n) => [n, ''])]) {
   test(`mutant ${name} is killed`, async () => {
     const src = readFileSync(SRC, 'utf8');
     const re = new RegExp(`/\\*mut:${name}:begin\\*/[\\s\\S]*?/\\*mut:${name}:end\\*/`, 'g');

@@ -148,10 +148,10 @@ export function evaluateRow(row, ctx) {
   // ---- evidence items
   for (const ref of row.evidence) {
     const raw = ctx.readEvidence(ref.file);
-    if (raw === null || raw === undefined) { add('NOT_RUN', 'EVIDENCE_FILE_MISSING', `${ref.file} not found`); continue; }
+    if (raw === null || raw === undefined) { /*mut:evidenceMissing:begin*/ add('NOT_RUN', 'EVIDENCE_FILE_MISSING', `${ref.file} not found`); /*mut:evidenceMissing:end*/ continue; }
     if (/*mut:hashMismatch:begin*/ sha256Hex(raw) !== ref.sha256 /*mut:hashMismatch:end*/) { add('NOT_MET', 'HASH_MISMATCH', `${ref.file} does not hash to the manifest value`); continue; }
     let ev;
-    try { ev = JSON.parse(String(raw)); } catch { add('NOT_MET', 'EVIDENCE_UNREADABLE', `${ref.file} is not JSON`); continue; }
+    try { ev = JSON.parse(String(raw)); } catch { /*mut:evidenceUnreadable:begin*/ add('NOT_MET', 'EVIDENCE_UNREADABLE', `${ref.file} is not JSON`); /*mut:evidenceUnreadable:end*/ continue; }
     if (!isObj(ev) || ev.criterion !== row.id) { add('NOT_MET', 'WRONG_CRITERION', `${ref.file} is not evidence of criterion ${row.id}`); continue; }
 
     if (ev.mockOnly === true || ev.kind === 'MOCK') /*mut:mockOnly:begin*/ add('BLOCKED', 'MOCK_ONLY', 'mock-only evidence cannot support a real-world claim'); /*mut:mockOnly:end*/
@@ -199,7 +199,7 @@ export function evaluateRow(row, ctx) {
     const f = familyOf(a.agent, policy);
     if (f === null) add('BLOCKED', 'UNKNOWN_FAMILY', `author ${a.agent} has no family`); else authorFamilies.add(f.family);
   }
-  if (row.reducedIndependence) add('NOT_MET', 'REDUCED_INDEPENDENCE', 'reduced independence is a lower rung and never closes a criterion alone');
+  if (/*mut:reducedIndependence:begin*/ row.reducedIndependence /*mut:reducedIndependence:end*/) add('NOT_MET', 'REDUCED_INDEPENDENCE', 'reduced independence is a lower rung and never closes a criterion alone');
 
   if (row.verifiers.length === 0) { add('NOT_RUN', 'NO_VERIFIER', 'no verifier recorded'); return out; }
   const qualifying = [];
@@ -224,6 +224,14 @@ export function evaluateRow(row, ctx) {
     distinct.push(q);
   }
   const foreign = distinct.filter((q) => !authorFamilies.has(q.family));
+  // Reduced independence is DERIVED from the data (a counted verifier of the same model family as an author), never
+  // trusted from a typed manifest boolean. Informational at risk 1 to 2 (floor minForeignFamily 0): it does not change the
+  // state by itself, but the row is labelled; at risk 3 to 4 the SAME_FAMILY floor already blocks the shortfall.
+  const sameFamily = distinct.filter((q) => authorFamilies.has(q.family));
+  if (/*mut:derivedReduced:begin*/ sameFamily.length > 0 /*mut:derivedReduced:end*/) {
+    out.reducedIndependenceDerived = true;
+    out.reasons.push({ code: 'SAME_FAMILY_REDUCED_INDEPENDENCE', message: `${sameFamily.map((q) => q.v.agent).join(', ')} share a model family with an author; independence is reduced (derived, not typed)` });
+  }
   const req = row.verifierRequirement;
   if (distinct.length < req.minVerifiers) add('NOT_MET', 'TOO_FEW_VERIFIERS', `${distinct.length} qualifying verifier(s), need ${req.minVerifiers}`);
   if (/*mut:sameFamily:begin*/ foreign.length < req.minForeignFamily /*mut:sameFamily:end*/) add('NOT_MET', 'SAME_FAMILY', `${foreign.length} verifier(s) of a family different from every author, need ${req.minForeignFamily}`);

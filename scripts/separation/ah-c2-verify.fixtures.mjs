@@ -126,6 +126,30 @@ export const EXTRA_NEGATIVES = [
   neg('typed_status_is_invalid', 1, 'INVALID', (c) => { c.manifest.rows[0].status = 'MET'; }, { exitCode: 2 }),
 ];
 
+// Evidence-handling negatives (review PR 750, W693): silently skipping either would otherwise pass.
+export const EVIDENCE_NEGATIVES = [
+  neg('evidence_file_missing', 11, 'EVIDENCE_FILE_MISSING', (c) => { delete c.files[rowIn(c, 11).evidence[0].file]; }),
+  neg('evidence_unparseable', 11, 'EVIDENCE_UNREADABLE', (c) => {
+    const row = rowIn(c, 11); const f = row.evidence[0].file;
+    c.files[f] = '{ not json'; row.evidence[0].sha256 = sha(c.files[f]); // hash matches, content is not JSON
+  }),
+  neg('manifest_typed_reduced_independence', 11, 'REDUCED_INDEPENDENCE', (c) => { rowIn(c, 11).reducedIndependence = true; }),
+];
+
+// Risk 2 row 4 with a single verifier of the SAME family as the author (floor minForeignFamily 0): the verifier must
+// label it itself, with the manifest boolean left false.
+export function buildSameFamilyRisk2() {
+  const c = buildPositive();
+  const row = rowIn(c, 4);
+  row.verifierRequirement = { minVerifiers: 1, minForeignFamily: 0 };
+  row.reducedIndependence = false;
+  const v = { agent: 'deepseek-peer', session: 'session-c4-peer' };
+  row.verifiers = [v];
+  c.reviews = c.reviews.filter((r) => r.criterion !== 4);
+  for (const repo of row.applicableRepos) c.reviews.push({ criterion: 4, 'review-repo': repo, 'review-head': c.manifest.candidate.repos[repo].sha, 'review-verdict': 'APPROVE', 'review-reviewer': v.agent, 'review-session': v.session, source: c.manifest.policy.trustedReviewSource, at: '2026-12-28T11:00:00Z' });
+  return c;
+}
+
 // Runs the positive and negative fixtures against a verifier module (the real one or a mutant).
 export async function runBattery(mod) {
   const results = [];
@@ -148,5 +172,16 @@ export async function runBattery(mod) {
   });
   NEGATIVES.forEach((n) => check('negative', n));
   EXTRA_NEGATIVES.forEach((n) => check('extra', n));
+  EVIDENCE_NEGATIVES.forEach((n) => check('evidence', n));
+  attempt('label', 'same_family_risk2_is_labelled_derived', () => {
+    const rep = evaluateFixture(mod, buildSameFamilyRisk2());
+    const row = rep.rows.find((r) => r.id === 4);
+    if (row.state !== 'MET') return `row 4 state ${row.state}`;
+    return row.reasons.some((r) => r.code === 'SAME_FAMILY_REDUCED_INDEPENDENCE') && row.reducedIndependenceDerived === true ? true : 'label missing';
+  });
+  attempt('label', 'foreign_family_is_not_labelled', () => {
+    const rep = evaluateFixture(mod, buildPositive());
+    return rep.rows.some((r) => r.reasons.some((x) => x.code === 'SAME_FAMILY_REDUCED_INDEPENDENCE')) ? 'positive fixture wrongly labelled' : true;
+  });
   return results;
 }
