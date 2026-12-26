@@ -93,7 +93,7 @@ run "staging_creates_the_seed_lambda" {
     error_message = "staging with enable_demo_seed must plan the demo seed Lambda"
   }
   assert {
-    condition     = aws_lambda_function.demo_seed[0].image_config[0].command[0] == "demo-seed.handler"
+    condition     = aws_lambda_function.demo_seed[0].image_config[0].command[0] == "demo-seed-v2.handler"
     error_message = "the demo seed Lambda must use the demo-seed handler"
   }
 }

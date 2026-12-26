@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { SPEC, handler } from "./run.mjs";
-import { PROTOCOL, SeedContractError, validateRequest } from "./seed-contract.mjs";
+import { PROTOCOL, SeedContractError, isProductionClass, validateRequest } from "./seed-contract.mjs";
+import { redact, seedDatabase } from "./seed-exec.mjs";
 
 const BASE = {
   SEED_TARGET_ENV: "test",
@@ -98,6 +99,38 @@ describe("db-seed contract: rejects before any credential read or command", () =
       await rejected({ ...v2("fixture.kx-test-only-plan", { args: { action: "ensure", ownerPassword: PW } }), target: { environment: e, database: "clinic" } }, "ENV_PRODUCTION_FIXTURE", { ...BASE, SEED_TARGET_ENV: e });
     }
     await rejected(v2("fixture.kx-e2e-org", { args: { action: "retire" } }), "ENV_PRODUCTION_FIXTURE", { ...BASE, KIORLY_ENV: "prod" });
+  });
+  it("W613 F2: every production-class spelling refuses fixtures (trim, case, prod-eu, pilot), whichever variable declares it", async () => {
+    for (const e of [" PROD ", "Production", "PRD", "Live", "pilot", "prod-eu", "production-eu", "Pilot_1"]) {
+      for (const k of ["SEED_TARGET_ENV", "KIORLY_ENV", "ENV_TAG"]) {
+        const env = { ...BASE, ...(k === "SEED_TARGET_ENV" ? {} : { SEED_TARGET_ENV: "test" }), [k]: e };
+        await rejected({ ...v2("fixture.kx-e2e-org", { args: { action: "retire" } }), target: { environment: env.SEED_TARGET_ENV, database: "clinic" } }, "ENV_PRODUCTION_FIXTURE", env);
+      }
+    }
+    assert.equal(isProductionClass("product-lab"), false);
+    assert.equal(isProductionClass("staging"), false);
+  });
+  it("W613 F3: the local placeholder is not an artifact version outside NODE_ENV=test", async () => {
+    for (const ver of ["local", " LOCAL "]) {
+      await rejected({ ...v2("seed"), artifactVersion: ver.trim() }, "ARTIFACT_UNVERSIONED", { ...BASE, SEED_ARTIFACT_VERSION: ver });
+    }
+    const ok = validateRequest({ ...v2("seed"), artifactVersion: "local" }, { ...BASE, SEED_ARTIFACT_VERSION: "local", NODE_ENV: "test" }, SPEC);
+    assert.equal(ok.operation, "seed");
+  });
+  it("W613 F4: child output is redacted before it is logged (URL credentials, password, database url)", async () => {
+    const logged = [];
+    const l = console.log, e = console.error;
+    console.log = (...a) => logged.push(a.join(" "));
+    console.error = (...a) => logged.push(a.join(" "));
+    try {
+      const spawn = () => ({ status: 1, stdout: "connecting postgresql://user:Sup3rSecretPw@db.internal:5432/clinic", stderr: `failed with password ${PW} and DATABASE_URL=postgresql://u2:other-secret-9@h/db` });
+      const out = seedDatabase({ taskRoot: "/task", env: { DATABASE_URL: "postgresql://u2:other-secret-9@h/db", KX_E2E_ORG_OWNER_PASSWORD: PW }, spawn });
+      logged.push(JSON.stringify(out));
+    } finally { console.log = l; console.error = e; }
+    const all = logged.join("\n");
+    for (const secret of ["Sup3rSecretPw", PW, "other-secret-9"]) assert.ok(!all.includes(secret), `leaked ${secret}`);
+    assert.ok(all.includes("***"));
+    assert.equal(redact("plain text"), "plain text");
   });
   it("database identity is checked before any write", async () => {
     const a = await rejected(v2("seed"), "DB_MISMATCH", BASE, { db: "someone-elses" });

@@ -65,6 +65,11 @@ resource "aws_lambda_function" "seed" {
   timeout       = 900
   memory_size   = 3008
 
+  # W613 F1: handler name that only the strict image contains; an older image cannot load it (no default migrate + full seed)
+  image_config {
+    command = ["seed-v2.handler"]
+  }
+
   vpc_config {
     subnet_ids         = module.network[0].isolated_subnet_ids
     security_group_ids = [module.network[0].lambda_security_group_id]

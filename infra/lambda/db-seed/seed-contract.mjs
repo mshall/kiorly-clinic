@@ -10,7 +10,7 @@
  * Request (protocol 2):
  *   { "protocol": 2, "operation": "<name>", "dryRun": false,
  *     "target": { "environment": "<declared env>", "database": "<database name>" },
- *     "artifactVersion": "<version baked into this image>",
+ *     "artifactVersion": "<version the infrastructure declares for this image (SEED_ARTIFACT_VERSION; a label, not proof of the image: the caller preflight checks the image handler name instead)>",
  *     "args": { ...operation specific, validated, unknown keys rejected } }
  *
  * Handler environment (set by infrastructure, never by the caller):
@@ -22,7 +22,11 @@
  */
 
 export const PROTOCOL = 2;
-const PROD = new Set(["prod", "production", "prd", "live"]);
+/** Production-class environment names (W613 F2): normalised (trim, lower case) and matched by family, so prod-eu, production-eu, prod_1, pilot-eu are all refused. */
+export const normaliseEnvName = (v) => String(v ?? "").trim().toLowerCase();
+export const isProductionClass = (v) => /^(prod|production|prd|live|pilot)([^a-z0-9].*)?$/.test(normaliseEnvName(v));
+/** Artifact versions that are never a real image identity. "local" is only tolerated when the handler itself runs under NODE_ENV=test. */
+const NO_VERSION = (v, env) => !v || normaliseEnvName(v) === "unversioned" || (normaliseEnvName(v) === "local" && normaliseEnvName(env.NODE_ENV) !== "test");
 const TOP_KEYS = new Set(["protocol", "operation", "dryRun", "target", "artifactVersion", "args"]);
 
 export class SeedContractError extends Error {
@@ -143,12 +147,12 @@ export function validateRequest(event, env, handlerSpec) {
   const checks = [];
   if (spec.writes) {
     if (!environment) fail("ENV_UNDECLARED", "the function does not declare its environment (SEED_TARGET_ENV / KIORLY_ENV / ENV_TAG): refusing every write");
-    if (spec.kind === "fixture" && (PROD.has(environment) || [env.KIORLY_ENV, env.ENV_TAG].some((t) => PROD.has(String(t ?? "").trim().toLowerCase())))) {
+    if (spec.kind === "fixture" && [environment, env.SEED_TARGET_ENV, env.KIORLY_ENV, env.ENV_TAG].some(isProductionClass)) {
       fail("ENV_PRODUCTION_FIXTURE", "synthetic fixtures are refused in a production environment");
     }
     if (!env.SEED_EXPECTED_DB_NAME?.trim()) fail("DB_IDENTITY_UNCONFIGURED", "the function does not declare the database it may write to (SEED_EXPECTED_DB_NAME): refusing every write");
     const version = env.SEED_ARTIFACT_VERSION?.trim();
-    if (!version || version === "unversioned") fail("ARTIFACT_UNVERSIONED", "this image carries no artifact version (SEED_ARTIFACT_VERSION): refusing every write");
+    if (NO_VERSION(version, env)) fail("ARTIFACT_UNVERSIONED", "this function carries no usable artifact version (SEED_ARTIFACT_VERSION missing, unversioned or the local placeholder): refusing every write");
     if (!legacy) {
       if (!isPlainObject(request.target)) fail("MISSING_TARGET", "target { environment, database } is required for an operation that writes");
       for (const k of Object.keys(request.target)) if (k !== "environment" && k !== "database") fail("UNKNOWN_KEY", `unknown target key: ${k}`);

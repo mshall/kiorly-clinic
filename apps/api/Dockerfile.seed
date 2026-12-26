@@ -46,6 +46,9 @@ COPY --from=build /repo/apps/api/dist-seed ${LAMBDA_TASK_ROOT}/dist-seed
 # workspace packages: node_modules/@kiorly/field-visit is a symlink to ../../packages/field-visit
 COPY --from=build /repo/packages ${LAMBDA_TASK_ROOT}/packages
 COPY infra/lambda/seed-entry/demo-seed.mjs ${LAMBDA_TASK_ROOT}/demo-seed.mjs
+# W613 F1: handler names that only a strict image has; infrastructure and the caller preflight require them
+COPY infra/lambda/seed-entry/seed-v2.mjs ${LAMBDA_TASK_ROOT}/seed-v2.mjs
+COPY infra/lambda/seed-entry/demo-seed-v2.mjs ${LAMBDA_TASK_ROOT}/demo-seed-v2.mjs
 ENV SEED_PRODUCT=kiorly-clinic SEED_BASE_ENTRY=dist-seed/prisma/seed.js SEED_DEMO_ENTRY=dist-seed/prisma/demo/seed-demo.js
 ENV PATH="${LAMBDA_TASK_ROOT}/node_modules/.bin:/usr/local/bin:${PATH}"
 CMD ["index.handler"]

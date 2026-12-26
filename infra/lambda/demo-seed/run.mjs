@@ -16,10 +16,9 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { FIXTURE_OPERATIONS, PROTOCOL, arg, assertDatabaseIdentity, legacyFixtureMapping, publicPlan, rejection, validateRequest } from "../db-seed/seed-contract.mjs";
+import { FIXTURE_OPERATIONS, PROTOCOL, arg, isProductionClass, assertDatabaseIdentity, legacyFixtureMapping, publicPlan, rejection, validateRequest } from "../db-seed/seed-contract.mjs";
 
 const root = process.env.LAMBDA_TASK_ROOT ?? path.dirname(fileURLToPath(import.meta.url));
-const PROD = new Set(["prod", "production", "prd", "live"]);
 /** Event env keys a caller may set (sibling products' URLs / hand-off between seeds). Anything else is ignored. */
 const EVENT_ENV_ALLOWED = new Set(["KIORLY_BASE_URL", "KIORLY_CLIENT_KEY", "LAB_BASE_URL", "PHARMACY_BASE_URL", "DEMO_HANDOFF_JSON", "DEMO_SUB_MAP_JSON", "OIDC_ISSUER", "DEMO_SEED_NOW"]);
 
@@ -27,7 +26,7 @@ export function assertAllowed(env = process.env) {
   if (env.DEMO_SEED_ALLOWED !== "true") throw new Error("Refusing: DEMO_SEED_ALLOWED=true is not set");
   const tags = [env.KIORLY_ENV, env.ENV_TAG].map((v) => v?.trim().toLowerCase()).filter(Boolean);
   if (!tags.length) throw new Error("Refusing: the environment is not declared (KIORLY_ENV / ENV_TAG)");
-  if (tags.some((t) => PROD.has(t))) throw new Error("Refusing: this is a production environment");
+  if (tags.some(isProductionClass)) throw new Error("Refusing: this is a production environment");
 }
 
 function vpceHttps(host) {

@@ -10,14 +10,25 @@ import path from "node:path";
 
 const withBin = (taskRoot, env) => ({ ...env, PATH: `${path.join(taskRoot, "node_modules", ".bin")}:/usr/local/bin:${env.PATH ?? ""}` });
 
+/** Child output is redacted before it is logged or returned (W613 F4): URL credentials and every secret-looking environment value. */
+export function redact(text, env = {}) {
+  let out = String(text ?? "").replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@]*@/gi, "$1***@");
+  const secrets = Object.entries(env)
+    .filter(([k, v]) => /PASSWORD|SECRET|TOKEN|DATABASE_URL|API_KEY|PRIVATE/i.test(k) && typeof v === "string" && v.length >= 6)
+    .map(([, v]) => v)
+    .sort((a, b) => b.length - a.length);
+  for (const s of secrets) out = out.split(s).join("***");
+  return out;
+}
+
 function exec(label, file, args, { taskRoot, env, input, spawn = spawnSync }) {
   console.log(`[db-seed] ${label} ...`);
   const r = spawn(file, args, { encoding: "utf8", input, env, cwd: taskRoot, maxBuffer: 64 * 1024 * 1024 });
-  if (r.stdout) console.log(r.stdout);
-  if (r.stderr) console.error(r.stderr);
-  if (r.error) return { name: label, ok: false, exit: 1, detail: r.error.message };
+  if (r.stdout) console.log(redact(r.stdout, env));
+  if (r.stderr) console.error(redact(r.stderr, env));
+  if (r.error) return { name: label, ok: false, exit: 1, detail: redact(r.error.message, env) };
   const exit = r.status ?? 1;
-  return exit === 0 ? { name: label, ok: true, exit } : { name: label, ok: false, exit, detail: String(r.stderr ?? "").slice(-2000) || `${label} failed` };
+  return exit === 0 ? { name: label, ok: true, exit } : { name: label, ok: false, exit, detail: redact(String(r.stderr ?? "").slice(-2000), env) || `${label} failed` };
 }
 
 const ENUM_REPAIR_SQL = `ALTER TYPE "UserRole" ADD VALUE IF NOT EXISTS 'CLINIC_ADMIN';

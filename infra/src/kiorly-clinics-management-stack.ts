@@ -287,7 +287,8 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
         file: "apps/api/Dockerfile.seed",
         platform: ecr_assets.Platform.LINUX_AMD64,
         // Demo environment: same image, demo-data seed entry (migrate, base, demo) instead of the live idempotent seed.
-        ...(isDemoEnv ? { cmd: ["demo-seed.handler"] } : {}),
+        // W613 F1: handler names that exist only in the strict image (an older image cannot load them, so it never runs its default migrate + full seed)
+        cmd: [isDemoEnv ? "demo-seed-v2.handler" : "seed-v2.handler"],
         ...(useGhaCache
           ? {
               cacheFrom: [{ type: "gha", params: { scope: "kiorly-seed-image" } }],

@@ -2,7 +2,7 @@
 # Runs `prisma migrate deploy` -> compiled base seed -> compiled demo seed (`node dist-seed/...`, no ts-node) inside the isolated subnets with DB access.
 # Created ONLY when enable_demo_seed = true (default false; true only in staging tfvars). A plan with env = "prod" and enable_demo_seed = true FAILS.
 # The Lambda is never invoked by OpenTofu or CI: a human runs scripts/seed-staging.sh (or the `demo_seed_invoke` output) AFTER the first staging deploy.
-# Image: the existing <name>-seed ECR repo (built from apps/api/Dockerfile.seed, handler `demo-seed.handler`); the repo is created when either seed Lambda is enabled.
+# Image: the existing <name>-seed ECR repo (built from apps/api/Dockerfile.seed, handler `demo-seed-v2.handler`); the repo is created when either seed Lambda is enabled.
 
 variable "enable_demo_seed" {
   description = "Create the demo-data seed Lambda (migrate + base seed + demo seed). NON-PRODUCTION ONLY: the plan fails when env = prod."
@@ -117,7 +117,7 @@ resource "aws_lambda_function" "demo_seed" {
   memory_size   = 3008
 
   image_config {
-    command = ["demo-seed.handler"]
+    command = ["demo-seed-v2.handler"]
   }
 
   vpc_config {
