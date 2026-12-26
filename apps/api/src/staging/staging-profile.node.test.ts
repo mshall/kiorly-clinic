@@ -38,7 +38,7 @@ describe("assertSalesDemoResetAllowed fails closed (W598 A-04)", () => {
   });
   it("refuses an unknown declared name even with the override, and mixed prod/non-prod declarations", () => {
     set({ KIORLY_ENV: "pilot", ALLOW_DEMO_RESET: "true" });
-    assert.throws(() => assertSalesDemoResetAllowed(), /not a known non-production/);
+    assert.throws(() => assertSalesDemoResetAllowed(), /declared "pilot"/);
     set({ KIORLY_ENV: "staging", ENV_TAG: "prod", ALLOW_DEMO_RESET: "true" });
     assert.throws(() => assertSalesDemoResetAllowed(), /declared "prod"/);
   });
@@ -50,6 +50,25 @@ describe("assertSalesDemoResetAllowed fails closed (W598 A-04)", () => {
     set({ NODE_ENV: "development" });
     assert.doesNotThrow(() => assertSalesDemoResetAllowed());
     set({ NODE_ENV: "test" });
+    assert.doesNotThrow(() => assertSalesDemoResetAllowed());
+  });
+
+  it("W626: a production-class ENV_TAG next to KIORLY_ENV=staging is refused (PR 723 F1), with or without the override", () => {
+    for (const tag of ["pilot", "prod-eu", "production-eu", "prod1", "prodeu", "live2", "pilot1", " PILOT ", "prd"]) {
+      set({ NODE_ENV: "production", KIORLY_ENV: "staging", ENV_TAG: tag });
+      assert.throws(() => assertSalesDemoResetAllowed(), /refused: environment is declared/, `ENV_TAG=${tag}`);
+      set({ NODE_ENV: "production", KIORLY_ENV: "staging", ENV_TAG: tag, ALLOW_DEMO_RESET: "true" });
+      assert.throws(() => assertSalesDemoResetAllowed(), /refused: environment is declared/, `ENV_TAG=${tag} + override`);
+      set({ KIORLY_ENV: tag, ENV_TAG: "staging" });
+      assert.throws(() => assertSalesDemoResetAllowed(), /refused/, `KIORLY_ENV=${tag}`);
+    }
+  });
+  it("W626: non-production look-alikes (staging, preprod, product-lab) are not mistaken for production", () => {
+    set({ NODE_ENV: "production", KIORLY_ENV: "staging", ENV_TAG: "staging" });
+    assert.doesNotThrow(() => assertSalesDemoResetAllowed());
+    set({ NODE_ENV: "production", KIORLY_ENV: "staging", ENV_TAG: "preprod" });
+    assert.doesNotThrow(() => assertSalesDemoResetAllowed());
+    set({ NODE_ENV: "production", KIORLY_ENV: "staging", ENV_TAG: "product-lab" });
     assert.doesNotThrow(() => assertSalesDemoResetAllowed());
   });
 });
