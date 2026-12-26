@@ -442,3 +442,44 @@ Parity with rows (`kiorly-test-provider-split-parity`, re-run after the runs): `
 
 Status: P5 and AH-C2 criteria are NOT marked MET. Still missing: V4 case 2 fix and cases 6 to 9, V8 Marketplace readers and lazy expiry under a clock the peer accepts, V12 Business smoke, V3 recorded traces, V5 under load, V6, V7, V9, V10 (other lanes), and every check again on LIVE.
 
+## 19b. P5 intensive validation checks V6 and V9 on TEST (W565, 26 Dec 2026)
+
+Labels as in section 17. TEST only, LIVE untouched, MOCK money, synthetic data only, no account id, host id or row value. Nothing here marks P5 or an AH-C2 criterion MET: VerticalBooking readiness 7a keeps its gates, and one database on one environment proves no criterion by itself. Two additive T-11 documents (Clinic PR 692, no role or policy change, saved targeted plans 1 add and 0 destroy each, applied): `kiorly-test-provider-split-restore-drill` (V6) and `kiorly-test-provider-split-services-state` (V9, read only). Method that worked: each document was run from its rendered plan text against a real PostgreSQL 16 (restore drill: 61 checks including 9 mutations: tampered row, missing ledger row, failed upload, write during the dump, failing `pg_restore`, stale scratch database, held deploy lock, wrong environment, less than 3 GiB free) or stubs of docker and curl (services state: 21 checks including a measured outage window); a one-byte change of either script fails the plan (sha256 precondition); offline allow/deny evaluation of the unchanged T-11 policy: 10 allow, 43 deny, 0 failures (FIXTURE_TESTED, not AWS).
+
+### 19b.1 V6 restore drill (the document dumps read-only, restores into `kx_w565_restore_scratch` only, compares every table by row count and md5 of the sorted row texts, the migration ledger and the column catalog, and drops only the scratch database)
+
+| Measure | `kiorly_provider` (Provider) | `platform` (Marketplace) | Label |
+|---|---|---|---|
+| Source at the cut | 293 tables, 26,460 rows, ledger 8 rows | 606 tables, 206,446 rows, ledger 233 rows | MEASURED |
+| Dump (custom format, TOC entries) | 2,494,832 bytes, 2,172 entries, 0.97 s | 11,477,776 bytes, 3,200 entries, 2.40 s | MEASURED |
+| Upload to the backup bucket (`dumps/test/_cutover-snapshots/<db>/drill-<ts>.dump`) | 1.24 s | 1.42 s | MEASURED |
+| Restore on the TEST host (including `CREATE DATABASE`) | 8.30 s | 18.73 s | MEASURED |
+| Verification (counts and md5 of all tables) | 0.69 s | 3.44 s | MEASURED |
+| **RTO** (restore plus verification, host) | **8.98 s** | **22.17 s** | MEASURED |
+| Tables, rows, content md5 per table, ledger md5, column catalog md5 equal to the source at the cut | all PASS (293 of 293, 26,460 of 26,460, ledger `8`) | all PASS (606 of 606, 206,446 of 206,446, ledger `233`) | MEASURED |
+| Source unchanged during the dump (counts and md5 before and after) | yes | yes | MEASURED |
+| **Data-loss window** (cut to the simulated failure, the moment the restore starts) | **3.02 s, 0 rows lost** | **6.72 s, 6 rows written after the cut and not in the restored copy** | MEASURED |
+| Source catalog and ledger after the drill equal to before; scratch database dropped; source database still present | PASS | PASS | MEASURED |
+| The uploaded object read back with T-02 | same size, same sha256 as the document printed, server-side encryption on | not read back | MEASURED |
+| The same uploaded object restored on the workstation | 4.12 s, 293 tables, ledger 8 rows with the same md5 (workstation figure, not the host RTO) | not done | MEASURED |
+
+RPO of the scheduled backup (read-only listing with T-02): `dumps/test/platform/` holds one daily dump (about 01:36 UTC) for each of 20 to 25 Dec, intervals of 24 h, so the daily backup RPO is up to 24 h; the drill above is an on-demand backup whose loss window is the seconds between the cut and the failure (it is not a substitute for a point-in-time log). **`dumps/test/kiorly_provider/` holds no daily dump yet** (the database joined the list after the last run): first uploaded daily dump of `kiorly_provider` UNVERIFIED; the first scheduled run after the list change is the next about 01:36 UTC. Not covered by V6 here: the Marketplace gate backup taken immediately before P5a and the newer-wins replay of `vertical-booking-replay.mjs` (needs the P5a document of W566 and a Marketplace on its own database; VerticalBooking is empty on both sides so a parity pass would be vacuous).
+
+### 19b.3 Window A re-run on the split topology (W565, 26 Dec 2026, TEST only, MEASURED)
+
+Same document, same sha256, Provider and Marketplace idle (W561 released, no other TEST apply or deploy running). Window B (V9, four releases) was NOT started: see 19b.4.
+
+| Measure | `kiorly_provider` | `platform` | Label |
+|---|---|---|---|
+| Source at the cut | 293 tables, 27,505 rows, ledger 8 | 606 tables, 208,076 rows, ledger 233 | MEASURED |
+| Dump / upload | 0.95 s (2,582,259 bytes) / 1.25 s | 2.52 s (11,557,209 bytes) / 1.48 s | MEASURED |
+| Restore including `CREATE DATABASE` / verification | 8.40 s / 0.68 s | 18.41 s / 3.16 s | MEASURED |
+| **RTO** (restore plus verification) | **9.08 s** | **21.58 s** | MEASURED |
+| **Data-loss window** (cut to failure) | **3.01 s, 0 rows after the cut** | **6.92 s, 2 rows written after the cut and absent from the restored copy** | MEASURED |
+| Tables, rows, per-table md5, ledger, catalog equal; source stable; scratch dropped; source present | 10 of 10 rows PASS | 10 of 10 rows PASS | MEASURED |
+
+Containers before and after window A: identical ids, image tags and health (Marketplace API `platform:9b0dc9e5`, Provider `provider:cce5b387-provider-svc`, both ready 200). The first scheduled daily dump of `kiorly_provider` was not read back (the bucket name is not listable with the T-02 role): UNVERIFIED.
+
+### 19b.4 Window B precondition not met (W565, 26 Dec 2026)
+
+Root disk free on the TEST host: 5.73 GiB at the start, 6.47 GiB after the one safe clean that was possible (`passport:fd93d13b` removed; every other unused image is a retained rollback tag or the pinned tool image). The shared release preflight prunes below 8 GiB with `image prune -af`, which would remove the pinned tool image the T-11 documents need. Window B therefore waits for 8 GiB free (root volume expansion, a founder class E item, or an explicit coordinator decision to accept the prune and re-pull the tool image). Nothing of V9 is MET. Note for the run: the Marketplace on TEST is `9b0dc9e5` (aa3a4ac7 plus a UI-only commit, no migration), so the planned return target of the Marketplace release pair is `9b0dc9e5`, not `aa3a4ac7` (deviation, recorded).
