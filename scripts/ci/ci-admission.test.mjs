@@ -300,3 +300,79 @@ test('low: missing gh through main is UNKNOWN with a single call', async () => {
   assert.equal(code, EXIT.UNKNOWN);
   assert.equal(calls, 1, 'a missing gh trips the breaker at once');
 });
+
+// ---- W884 delta review: D1 cache hardening, D2 future-dated entry ----
+import { symlinkSync, chmodSync, mkdirSync, statSync, lstatSync, readdirSync } from 'node:fs';
+
+const freshDir = () => mkdtempSync(join(tmpdir(), 'ci-adm-h-'));
+const goodEntry = (at, over = {}) => ({ at, count: 3, truncated: false, oldestTs: null, ...over });
+const oneRead = async (cache, repos = ['kiorly-clinic']) => { const e = countingExec({}); await collect({ repos, exec: e, sleep: noSleep, now: NOW, cache }); return e.calls.length; };
+
+test('D2 a future-dated cache entry is ignored (clock skew or forgery)', async () => {
+  const dir = freshDir(); const file = join(dir, 'c.json');
+  writeFileSync(file, JSON.stringify({ entries: { 'kiorly-clinic|queued': goodEntry(NOW + 60000), 'kiorly-clinic|in_progress': goodEntry(NOW + 1) } }), { mode: 0o600 });
+  assert.equal(await oneRead(makeFileCache({ file, ttlMs: 600000, clock: () => NOW })), 2, 'both reads fetched live');
+  writeFileSync(file, JSON.stringify({ entries: { 'kiorly-clinic|queued': goodEntry(NOW - 1000), 'kiorly-clinic|in_progress': goodEntry(NOW - 1000) } }), { mode: 0o600 });
+  assert.equal(await oneRead(makeFileCache({ file, ttlMs: 600000, clock: () => NOW })), 0, 'a past entry inside the TTL is served');
+});
+
+test('D1 a symlink at the cache path is never read and never written through', async () => {
+  const dir = freshDir(); const victim = join(dir, 'victim.txt'); const file = join(dir, 'c.json');
+  writeFileSync(victim, 'DO NOT TOUCH', { mode: 0o600 });
+  symlinkSync(victim, file);
+  const cache = makeFileCache({ file, ttlMs: 60000, clock: () => NOW });
+  assert.equal(await oneRead(cache), 2);
+  assert.equal(readFileSync(victim, 'utf8'), 'DO NOT TOUCH', 'victim untouched');
+  assert.equal(lstatSync(file).isSymbolicLink(), false, 'the symlink was replaced by a regular file via rename');
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+  assert.deepEqual(readdirSync(dir).filter((n) => n.endsWith('.tmp')), [], 'no temp file left behind');
+  // a symlink holding valid-looking entries is not served
+  const dir2 = freshDir(); const real = join(dir2, 'real.json'); const link = join(dir2, 'c.json');
+  writeFileSync(real, JSON.stringify({ entries: { 'kiorly-clinic|queued': goodEntry(NOW), 'kiorly-clinic|in_progress': goodEntry(NOW) } }), { mode: 0o600 });
+  symlinkSync(real, link);
+  assert.equal(await oneRead(makeFileCache({ file: link, ttlMs: 60000, clock: () => NOW })), 2);
+});
+
+test('D1 a group/world-writable cache file is ignored; a group/world-writable directory disables the cache', async () => {
+  const dir = freshDir(); const file = join(dir, 'c.json');
+  const body = JSON.stringify({ entries: { 'kiorly-clinic|queued': goodEntry(NOW), 'kiorly-clinic|in_progress': goodEntry(NOW) } });
+  writeFileSync(file, body, { mode: 0o600 }); chmodSync(file, 0o660);
+  assert.equal(await oneRead(makeFileCache({ file, ttlMs: 60000, clock: () => NOW })), 2, 'group-writable file ignored');
+  chmodSync(file, 0o602);
+  assert.equal(await oneRead(makeFileCache({ file, ttlMs: 60000, clock: () => NOW })), 2, 'world-writable file ignored');
+  chmodSync(file, 0o600);
+  assert.equal(await oneRead(makeFileCache({ file, ttlMs: 60000, clock: () => NOW })), 0, 'control: a private file is served');
+  chmodSync(dir, 0o770);
+  assert.equal(makeFileCache({ file, ttlMs: 60000, clock: () => NOW }), undefined, 'group-writable directory: no cache at all');
+  chmodSync(dir, 0o700);
+});
+
+test('D1 a file that is not a regular file, a directory symlink, or a missing directory yields no unsafe cache', () => {
+  const dir = freshDir(); const file = join(dir, 'c.json');
+  mkdirSync(file); // a directory where the file should be: read ignored, write fails quietly
+  const c = makeFileCache({ file, ttlMs: 60000, clock: () => NOW });
+  c.set('k|queued', { count: 1, truncated: false, oldestTs: null }); c.save();
+  assert.equal(lstatSync(file).isDirectory(), true);
+  const realDir = freshDir(); const link = join(freshDir(), 'sub'); symlinkSync(realDir, link);
+  assert.equal(makeFileCache({ file: join(link, 'c.json'), ttlMs: 60000, clock: () => NOW }), undefined, 'a symlinked directory is rejected');
+  assert.equal(makeFileCache({ file: join(dir, 'nope', 'c.json'), ttlMs: 60000, clock: () => NOW }), undefined, 'missing dir without createDir');
+});
+
+test('D1 createDir makes a private 0700 directory and the saved file is 0600', async () => {
+  const base = freshDir(); const file = join(base, 'u', 'cache.json');
+  const c = makeFileCache({ file, ttlMs: 60000, clock: () => NOW, createDir: true });
+  assert.ok(c);
+  assert.equal(statSync(join(base, 'u')).mode & 0o077, 0);
+  await oneRead(c);
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+});
+
+test('D1 the security class never reads or writes the cache', async () => {
+  const dir = freshDir(); const file = join(dir, 'c.json');
+  writeFileSync(file, JSON.stringify({ entries: {} }), { mode: 0o600 });
+  const before = readFileSync(file, 'utf8');
+  const exec = countingExec({}); const w = process.stdout.write.bind(process.stdout); process.stdout.write = () => true;
+  let code; try { code = await main(['--class', 'security', '--cache-ttl', '60', '--cache-file', file], { exec, sleep: noSleep, now: NOW }); } finally { process.stdout.write = w; }
+  assert.equal(code, EXIT.OK);
+  assert.equal(readFileSync(file, 'utf8'), before, 'cache file untouched');
+});

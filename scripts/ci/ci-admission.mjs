@@ -13,9 +13,10 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, lstatSync, mkdirSync, openSync, writeSync, closeSync, renameSync, unlinkSync, constants as FS } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { randomBytes } from 'node:crypto';
 
 export const OWNER = 'mshall';
 // Public Kiorly repositories with Actions enabled (V222_REPOSITORY_ADOPTION_MATRIX_2026-12-27.md, section 3.1).
@@ -84,13 +85,27 @@ export const worstCaseBudget = ({ maxRetries, backoffMs }) => ({ maxCalls: 1 + m
  * Optional short-TTL cache of successful reads only (failures are never cached). `clock` is injectable for tests.
  * The cache can only make a read older by at most ttl; it is a cost control, not a source of truth.
  */
-export function makeFileCache({ file, ttlMs, clock = Date.now }) {
+export function makeFileCache({ file, ttlMs, clock = Date.now, createDir = false }) {
   if (!(ttlMs > 0)) return undefined;
+  const uid = typeof process.getuid === 'function' ? process.getuid() : null;
+  if (uid === null) return undefined; // cannot verify ownership: no cache
+  const dir = dirname(file);
+  // Hardening (W884 D1): the directory must be our own real directory, not group/world writable; the file must be a regular
+  // file (never a symlink) owned by us and not group/world writable. Anything else disables the cache (reads and writes).
+  const ownedPrivate = (st, kind) => st[kind]() && st.uid === uid && (st.mode & 0o022) === 0;
+  let dirOk = false;
+  try {
+    if (createDir) { try { mkdirSync(dir, { mode: 0o700 }); } catch (e) { if (e?.code !== 'EEXIST') throw e; } }
+    dirOk = ownedPrivate(lstatSync(dir), 'isDirectory');
+  } catch { dirOk = false; }
+  if (!dirOk) return undefined;
   let entries = {};
   try {
-    const j = JSON.parse(readFileSync(file, 'utf8'));
-    if (j && typeof j.entries === 'object' && j.entries !== null) entries = j.entries;
-  } catch { /* missing or corrupt: ignore */ }
+    if (ownedPrivate(lstatSync(file), 'isFile')) {
+      const j = JSON.parse(readFileSync(file, 'utf8'));
+      if (j && typeof j.entries === 'object' && j.entries !== null && !Array.isArray(j.entries)) entries = j.entries;
+    }
+  } catch { /* missing, symlink, wrong owner, writable by others, or corrupt: ignore */ }
   const valid = (v) => v && Number.isFinite(v.at) && Number.isInteger(v.count) && v.count >= 0 && typeof v.truncated === 'boolean' && (v.oldestTs === null || Number.isFinite(v.oldestTs));
   return {
     get(key) {
@@ -101,7 +116,18 @@ export function makeFileCache({ file, ttlMs, clock = Date.now }) {
       return { ok: true, count: v.count, truncated: v.truncated, oldestTs: v.oldestTs, oldestAgeMin: v.oldestTs === null ? null : Math.max(0, Math.round((now - v.oldestTs) / 60000)), cached: true };
     },
     set(key, r) { entries[key] = { at: clock(), count: r.count, truncated: r.truncated, oldestTs: r.oldestTs ?? null }; },
-    save() { try { writeFileSync(file, JSON.stringify({ entries })); } catch { /* best effort */ } },
+    save() {
+      // temp file created exclusively, never following a symlink, mode 0600, then renamed over the target (rename replaces a
+      // symlink at the target path instead of writing through it)
+      const tmp = join(dir, `.cache-${process.pid}-${randomBytes(6).toString('hex')}.tmp`);
+      let fd;
+      try {
+        fd = openSync(tmp, FS.O_WRONLY | FS.O_CREAT | FS.O_EXCL | FS.O_NOFOLLOW, 0o600);
+        writeSync(fd, JSON.stringify({ entries }));
+        closeSync(fd); fd = undefined;
+        renameSync(tmp, file);
+      } catch { try { if (fd !== undefined) closeSync(fd); unlinkSync(tmp); } catch { /* best effort */ } }
+    },
   };
 }
 
@@ -196,7 +222,7 @@ export function parseRepos(text) {
 const THRESHOLD_KEYS = Object.freeze(Object.keys(DEFAULT_THRESHOLDS)); // explicit allowlist, no prototype lookups
 
 export function parseArgs(argv) {
-  const o = { cls: 'all', repo: undefined, repos: undefined, json: false, maxRetries: 2, backoffMs: 2000, cacheTtl: 0, cacheFile: join(tmpdir(), 'kiorly-ci-admission-cache.json'), thresholds: {} };
+  const o = { cls: 'all', repo: undefined, repos: undefined, json: false, maxRetries: 2, backoffMs: 2000, cacheTtl: 0, cacheFile: undefined, thresholds: {} };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => { const v = argv[++i]; if (v === undefined) throw new Error(`${a} needs a value`); return v; };
@@ -239,7 +265,9 @@ export async function main(argv, { exec, sleep, now } = {}) {
   let o;
   try { o = parseArgs(argv); } catch (e) { process.stderr.write(`ci-admission: ${e.message}\nusage: ci-admission.mjs [--class all|docs|pr|heavy|deploy|security] [--repo kiorly-x] [--repos a,b] [--cache-ttl SECONDS] [--json] [--max-retries 0..3] [--backoff-ms N] [--th-pr-queued N ...]\n`); return EXIT.USAGE; }
   const run = exec ?? (async (args) => (await promisify(execFile)('gh', args, { maxBuffer: 16 * 1024 * 1024 })).stdout);
-  const cache = makeFileCache({ file: o.cacheFile, ttlMs: o.cacheTtl * 1000 });
+  // Per-user private directory by default. The security class never reads the cache (its answer never depends on counts anyway).
+  const defaultFile = join(tmpdir(), `kiorly-ci-admission-${typeof process.getuid === 'function' ? process.getuid() : 'x'}`, 'cache.json');
+  const cache = o.cls === 'security' ? undefined : makeFileCache({ file: o.cacheFile ?? defaultFile, ttlMs: o.cacheTtl * 1000, createDir: o.cacheFile === undefined });
   const rows = await collect({ repos: o.repos ?? REPOS, exec: run, sleep, now, maxRetries: o.maxRetries, backoffMs: o.backoffMs, cache });
   const subset = Boolean(o.repos) && o.repos.length < REPOS.length;
   const classes = o.cls === 'all' ? CLASSES : [o.cls];
