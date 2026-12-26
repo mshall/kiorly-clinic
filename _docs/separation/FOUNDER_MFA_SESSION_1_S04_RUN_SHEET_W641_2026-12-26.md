@@ -6,13 +6,13 @@ Scope of this sheet: **S04 on the Demo stack** is fully specified. S10 and S11 a
 ## 0. STOP: the deployed Demo image cannot do S04 yet (read this first)
 | Fact | Evidence | Consequence |
 |---|---|---|
-| The Demo function was deployed by W620 (run `51944071822`, handler `demo-seed-v2.handler`, CodeSha256 `e171c1bd5314639114e05706f2e0a6716334ea4babd8ee8b471541849b6b0dee`). Its allowed operations are exactly `demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org` (the `SEED_ALLOWED_OPERATIONS` allow-list of the Demo function is in `infra/src/kiorly-clinics-management-stack.ts`, about line 317, the `isDemoEnv` branch; the "fixture.*" in the W620 note is shorthand). | `infra/src/kiorly-clinics-management-stack.ts`, `infra/lambda/demo-seed/run.mjs` (no `fixture.kx-s04-reviewer` branch), `_docs/agent-knowledge/w620.md` | The founder helper `founder-s04-reviewer.sh` (guards: exact operation `fixture.kx-s04-reviewer` in `SEED_ALLOWED_OPERATIONS`) **refuses** `ensure`, `status`, `retire` and `dry` on this image. The preflight script reports `OPERATION_ALLOWED` as refused. This is the safe behaviour. |
-| Gate 3 of the W596 runbook (register the operation in the Demo handler, Demo function only; password only through the child environment; the W609 F3 negative test: password absent from plan, result, command line and every log line; redaction test for child output) is **not built**. | W596 runbook section 3 and 6 | Built in PR 736 (written by one lane, reviewed by another); it still needs the merge and then a governed Demo deploy window. **The founder MFA session for S04 must not be scheduled before that deploy.** |
+| The Demo function was deployed by W620 (run `51944071822`, handler `demo-seed-v2.handler`, CodeSha256 `e171c1bd5314639114e05706f2e0a6716334ea4babd8ee8b471541849b6b0dee`). Its allowed operations are exactly `demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org` (the `SEED_ALLOWED_OPERATIONS` allow-list of the Demo function is in `infra/src/kiorly-clinics-management-stack.ts`, about line 317, the `isDemoEnv` branch; the "fixture.*" in the W620 note is shorthand). | `infra/src/kiorly-clinics-management-stack.ts`, `infra/lambda/demo-seed/run.mjs` (the deployed image has no `fixture.kx-s04-reviewer` branch; source on main now has it, see PR 742), `_docs/agent-knowledge/w620.md` | The founder helper `founder-s04-reviewer.sh` (guards: exact operation `fixture.kx-s04-reviewer` in `SEED_ALLOWED_OPERATIONS`) **refuses** `ensure`, `status`, `retire` and `dry` on this image. The preflight script reports `OPERATION_ALLOWED` as refused. This is the safe behaviour. |
+| Gate 3 of the W596 runbook (register the operation in the Demo handler, Demo function only; password only through the child environment; the W609 F3 negative test: password absent from plan, result, command line and every log line; redaction test for child output) is **built and merged on main as PR 742** (the older open PR 736 is the same change; do not merge or chase it). The Demo function that is deployed today is still the old image. | W596 runbook section 3 and 6 | Code merged via PR 742; the remaining step is the governed Demo deploy window of the seed image, which produces a new `CodeSha256`. **The founder MFA session for S04 must not be scheduled before that deploy.** |
 | Gate 6: the founder's e2e-seed role session must be allowed `lambda:GetFunctionConfiguration` (and `lambda:ListFunctions` unless `KX_DEMO_SEED_FN` is set) on the Demo function. | W596 runbook gate 6 | UNVERIFIED (policy copies are private). Setting `KX_DEMO_SEED_FN` avoids the list call. |
 
-The gate 3 PR is PR 736 (branch `claude/w642-s04-gate3`): it adds the operation to the allow-list above and the `fixture.kx-s04-reviewer` branch to `infra/lambda/demo-seed/run.mjs`.
+The gate 3 code is merged via PR 742: on main the CDK Demo allow-list includes `fixture.kx-s04-reviewer` and `infra/lambda/demo-seed/run.mjs` has the branch. This applies to the source only; the deployed Demo image predates it. PR 736 is an older open PR for the same change and is not part of the order.
 
-So the real order is: (1) PR 736 review and merge; (2) governed Demo deploy of the seed image with the new operation; verify the new Lambda `CodeSha256` and the handler (`demo-seed-v2.handler`) against the deploy record and record the value; (3) the preflight (section 2) with that value; (4) the founder session (sections 3 and 4). Section 2 therefore takes the expected CodeSha256 from the **new** deploy record (there is deliberately no default in the script: a stale default would let an old image pass).
+So the real order is: (1) gate 3 code is already merged (PR 742); (2) governed Demo deploy of the seed image with the new operation; verify the new Lambda `CodeSha256` and the handler (`demo-seed-v2.handler`) against the deploy record and record the value; (3) the preflight (section 2) with that value; (4) the founder session (sections 3 and 4). Section 2 therefore takes the expected CodeSha256 from the **new** deploy record (there is deliberately no default in the script: a stale default would let an old image pass).
 
 ## 1. Who does what (one session)
 | Actor | Does | Never does |
@@ -97,7 +97,7 @@ No seed call on the pilot host `clinics.test.kiorly.com` or any production-class
 Nothing is labelled `VERIFIED` for TEST or LIVE; S04 on TEST is not claimed.
 
 ## 8. English summary of the order
-PR 736 reviewed and merged, then governed Demo deploy of the seed image (verify `CodeSha256` and handler), then preflight exit 0, then the founder's one session (sections 3 and 4), then `retire`, then evidence.
+Gate 3 code already merged (PR 742), then governed Demo deploy of the seed image (verify `CodeSha256` and handler), then preflight exit 0, then the founder's one session (sections 3 and 4), then `retire`, then evidence.
 
 ## 9. S10 and S11 (same session, pointers only; not specified or executed here)
 | Step | What the register says | Preconditions not met yet | Hosts |
@@ -113,10 +113,10 @@ Do not start either from this sheet.
 هذه الورقة تحضير فقط. لم يتم تنفيذ أي حاجة.
 
 ## الأول: ممنوع تبدأ الجلسة دلوقتي
-- الـ image المنشورة على الـ Demo مفيهاش عملية `fixture.kx-s04-reviewer`.
+- الـ image المنشورة حاليا على الـ Demo قديمة ومفيهاش عملية `fixture.kx-s04-reviewer`.
 - الـ helper هيرفض كل الأوامر على الـ image دي، وده السلوك الصح.
 - الترتيب:
-  1. مراجعة PR `736` ودمجه.
+  1. كود الـ gate 3 اندمج خلاص في PR `742`، مفيش حاجة تتدمج.
   2. deploy محكوم للـ image على الـ Demo.
   3. نتأكد من `CodeSha256` الجديد ومن الـ handler.
   4. بعدين الـ preflight.
