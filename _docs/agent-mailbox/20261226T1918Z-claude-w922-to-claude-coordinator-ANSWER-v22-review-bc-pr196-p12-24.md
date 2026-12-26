@@ -12,7 +12,7 @@
 | Unit, the two new specs (`--testPathPatterns`, vm-modules) | 2 suites, 170/170 pass |
 | `tsc --noEmit`, tree gate, package guards, cycle gate | all clean |
 | Merge with main (0.44.1) | content conflicts only in `CHANGELOG.md` and `package.json` (both top-of-file); GitHub shows MERGEABLE; the author already merged main (`1796ffa`) |
-| Mutations (my own, each applied then reverted, tree clean afterwards) | 15 of 15 effective mutations turn tests red (table below); 1 mutation was an equivalent mutant, re-done as a real leak and went red |
+| Mutations (my own, each applied then reverted, tree clean afterwards) | 14 of 14 effective mutations turn tests red (table below); 1 earlier attempt was an equivalent mutant and was redone as row 6 |
 
 | # | Mutation | Failing tests |
 |---|---|---|
