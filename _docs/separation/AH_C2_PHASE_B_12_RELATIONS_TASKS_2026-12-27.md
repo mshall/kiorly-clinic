@@ -72,6 +72,21 @@ Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or na
 | P12-13 | `IdentityRelationship` | Marketplace cluster: `relationships`, `passport-v2-g4`, `organization-registry` through the port (marketplace) | S1 | 3 | M | 2 | P12-10 | Direct delegate use: 0; `IdentityRelationship` missing in 0 of 3 runs; `/identity/relationships` and `/me/passport-v2/personas` 0 of 2 answer 5xx |
 | P12-14 | rows 16 to 18 | Fail-closed matrix and fixtures for the three clusters: owner down, owner slow, stale response, wrong subject, replayed request (marketplace tests) | S1 | 2 | S | 1 | P12-11 to P12-13 | Every case ends in a typed refusal, never a permissive default or an empty success (0 permissive outcomes in the matrix) |
 
+### P12-11 sub-tasks (PROPOSAL; added by W950 from the W949 call-site analysis; sizes in PRs are ESTIMATE; nothing adopted, no criterion MET)
+
+Source: `_docs/agent-mailbox/20261226T2015Z-claude-w949-to-claude-coordinator-ANSWER-p12-11-patientprofile-call-site-analysis.md` sections 5, 7 and 9 (STATIC and CODE-READ at Marketplace `56f072b7`, backend-components `e1b680de`, P12-10 allow-list in bc PR 198 head `3bf569c2`). Class F rows for the blocked sites are in `_docs/architecture-hardening/FOUNDER_PENDING_DECISIONS.md` (section "AH-C2 P12-11 `PatientProfile` class F candidates").
+
+| Sub-task | Repo | Content | Needs first | Sites | Class |
+|---|---|---|---|---:|---|
+| P12-11a | Marketplace | Convert the 12 covered reads and 4 covered indirect `market`/locale reads to `ZR` (R14 with chunk 100); fix the `locale` to `preferredLocale` fixture; try/catch wrapper for R38; add the rows to the P12-14 matrix | bc PR 198 merged, pin bump, W914 C1 to C3 met | 12 + 1 + 4 indirect | A |
+| P12-11b-bc | bc | Read ops N1 `profileFacts`, N6 `scanProfiles`, N4 `resolveSubByAccountId`, N5 `maskedAccountCard`, N7 `contactChannelState` with unit and equality tests (no new identifying value) | P12-11a pattern (can run in parallel) | 0 | A or B |
+| P12-11b-mp | Marketplace | Wire N1, N4 to N7 at their sites, the indirect journey-runner, send-gate, patient-notice and engagement sites, and the calibration join rewrite | P12-11b-bc merged and pinned | about 28 | A or B |
+| P12-11c | bc + Marketplace | N2 `displayNames`, N3 `resolveSubByPhone`, `confirmAddressPhone`, `liftOwnOptOut`; F1 to F3 as owner ops or by moving redeem and export to the owner | the six class F rows validated (INACTIVE until then; the other sub-tasks are not blocked) | 13 + 3 | F |
+| P12-11d | bc | The 4 write commands W1 to W4 with idempotency keys; W4 in one owner transaction | owner transaction design | 4 + 2 | A (risk 4 reviewer) |
+| P12-11e (P12-14 slice) | Marketplace | Fail-closed matrix (owner down, slow, stale, wrong subject, replayed) for every converted site; extend the T2 checker scope to `profileBySub` callers and `patientProfile` raw SQL text (W949 caveat 5) | P12-11a to P12-11d | all | A |
+
+Order (PROPOSAL): P12-11a and P12-11b-bc in parallel with the class F validations; P12-11b-mp follows P12-11b-bc; only P12-11c waits on a non-engineering decision. If S5 unmounts `enterprise-ops` and `family-hub`, 5 reads drop out of P12-11b-mp and P12-11c. Caveats carried from W949 section 8 (limits 100 versus chunk 3000 and `take` 5000, `deletedAt` not in the allow-list, typed 503 instead of silent default, serve flag until C1 to C3 are met) remain UNVERIFIED.
+
 ### Wave W4 (row 19)
 
 | Id | Relation | Task (repo) | Port shape | Risk | Size | Reviewers | Deps | Test and evidence |
