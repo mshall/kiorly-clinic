@@ -12,6 +12,8 @@ Status: IMPLEMENTED as an opt-in layer, FIXTURE_TESTED. Branch `claude/w896-ws-a
 | `evidenceFor` = `{ checkRunId, checkName, checkHeadSha, conclusion, completedAt, appId }` | record | names the real `ci-required` run: id, `completed_at`, and the GitHub App that produced it |
 | `evaluateCandidateReuse` | `scripts/ci/V223_WS_A_reuse.mjs` (pure, no I/O) | order: `evaluateBaseFreshness` (imported from the gate), then `evaluateCandidateBinding`, then live evidence check |
 
+The gate CLI body is now an un-awaited `async function main()` and loads the reuse module lazily, only when `--evidence-file` is given: a plain run, or a copy of the gate without the sibling file (the `safe-merge` tests copy only the gate), behaves exactly as W868. Without the sibling, an evidence run fails closed.
+
 ## 2. Where the check run comes from (F3)
 
 The check run list is the one the gate already fetched with `gh api repos/<r>/commits/<head>/check-runs?per_page=100` in the SAME invocation, passed in memory to both `--write-evidence` and compare. There is no `--check-runs` or `--evidence-run` file, so there is no second JSON file an operator can edit. A record can never be reused without a live run that has the same id, name, head, `completed`/`success`, `completed_at` and app id. `per_page=100` is the gate's existing page size; more than 100 check runs on one head would be a false reject on a missing run, never a false accept.
@@ -68,4 +70,4 @@ The local base ref must equal the PR base sha from the same API response, via `e
 
 ## 9. Tests
 
-`scripts/ci/V223_WS_A_reuse.test.mjs` (pure and CLI) and the existing `scripts/ci/exact-head-gate.test.mjs`, whose `gh` stub now serves `id` and `app.id` on the check run. Run: `node --test scripts/ci/exact-head-gate.test.mjs scripts/ci/V223_WS_A_reuse.test.mjs`.
+`scripts/ci/V223_WS_A_reuse.test.mjs` (pure and CLI) and the existing `scripts/ci/exact-head-gate.test.mjs`, whose `gh` stub now serves `id` and `app.id` on the check run. Run: `node --test scripts/ci/exact-head-gate.test.mjs scripts/ci/V223_WS_A_reuse.test.mjs` (52 tests) or `node --test scripts/ci/*.test.mjs` (193 tests, all pass, including `safe-merge`).

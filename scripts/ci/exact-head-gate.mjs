@@ -7,8 +7,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-// Additive layer (W896). Import cycle with this file is safe: both sides only use each other's function declarations at call time, never at load.
-import * as reuse from './V223_WS_A_reuse.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
 const SKIP_TOKEN = /\[(?:skip ci|ci skip|skip actions|actions skip|no ci)\]|^\s*skip-checks:\s*true\s*$/im;
@@ -114,7 +112,9 @@ function gh(args) {
   return JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+// The CLI is an un-awaited async main so the evidence layer (V223_WS_A_reuse.mjs, which imports this file) is loaded lazily and only when --evidence-file is used:
+// a plain run, or a copy of this file without the sibling, behaves exactly as W868. A top-level await here would deadlock that import cycle.
+async function main() {
   const argv = process.argv.slice(2);
   const opt = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : dflt; };
   const binding = parseBindingArgs(argv);
@@ -137,6 +137,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     let verdict;
     try {
       const current = currentCandidate(headSha, binding.baseRef, info.base?.sha, { repo, pr, requiredName });
+      const reuse = await import('./V223_WS_A_reuse.mjs');
       if (binding.write) {
         // The evidence is the live run THIS invocation fetched with gh above; there is no separate check-runs file an operator could forge.
         const evidence = reuse.evidenceFor({ checkRuns: runs, headSha, requiredName });
@@ -157,3 +158,4 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   }
   console.log(`exact-head-gate OK: ${requiredName} COMPLETED success on ${headSha} (${repo}#${pr}); merge with --match-head-commit ${headSha}`);
 }
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main().catch((e) => { console.error(`exact-head-gate: ${e.message}`); process.exit(1); });
