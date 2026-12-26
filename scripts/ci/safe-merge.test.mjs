@@ -78,6 +78,17 @@ test('review evaluation: one approval for risk 2, none fails, stale head fails, 
   assert.equal(ev([rec({ pr: 6 })]).ok, false, 'other PR');
   assert.equal(ev([rec({ repo: 'other/repo' })]).ok, false, 'other repo');
 });
+test('W626 (PR 726 Low): a record with an empty or missing review-repo counts for no repository', () => {
+  const two = (over) => [rec(over), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1', ...over })];
+  assert.equal(ev(two({ repo: '' }), { risk: 3 }).ok, false, 'empty repo, two reviewers');
+  assert.equal(ev(two({ repo: undefined }), { risk: 3 }).ok, false, 'undefined repo');
+  assert.equal(ev(two({ repo: '  ' }), { risk: 3 }).ok, false, 'blank repo');
+  assert.equal(ev(two({ repo: REPO.toUpperCase() }), { risk: 3 }).ok, true, 'repo names compare case-insensitively');
+  assert.equal(ev(two({ repo: '' }), { risk: 3, repo: '' }).ok, false, 'an empty record repo never matches an empty requested repo');
+  assert.equal(ev(two({}), { risk: 3 }).ok, true, 'control');
+  const recs = parseVerdictRecords([{ path: 'x', text: ['---', 'type: ANSWER', 'review-pr: 5', `review-head: ${H1}`, 'review-verdict: APPROVE', 'review-reviewer: kimi', 'review-session: k1', '---', ''].join('\n') }]);
+  assert.equal(ev(recs).ok, false, 'a parsed record with no review-repo key is not evidence');
+});
 test('a later changes-requested from one session blocks even with two approvals; a later approve by the same session replaces it', () => {
   const two = [rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1' })];
   assert.equal(ev([...two, rec({ path: '2026/c', session: 'k1', verdict: 'CHANGES_REQUESTED' })], { risk: 3 }).ok, false);

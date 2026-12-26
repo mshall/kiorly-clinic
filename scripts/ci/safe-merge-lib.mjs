@@ -161,7 +161,9 @@ export function evaluateReviews({ records, repo, pr, head, risk, agent, authors 
   if (!Number.isInteger(risk) || risk < 1 || risk > 4) problems.push('risk level missing (add a risk-N label or pass --risk N): refusing to guess');
   if (!agent) problems.push('invoking agent unknown');
   if (problems.length) return { ok: false, problems, approvals: [] };
-  const forPr = records.filter((r) => r.pr === pr && (r.repo === '' || r.repo === repo));
+  // W626 (PR 726 Low): review-repo is REQUIRED and must equal the PR's repository; a record without it is evidence for no repository (PR numbers repeat across repos).
+  const sameRepo = (r) => String(r.repo ?? '').trim() !== '' && String(r.repo).trim().toLowerCase() === String(repo ?? '').trim().toLowerCase();
+  const forPr = records.filter((r) => r.pr === pr && sameRepo(r));
   const onHead = forPr.filter((r) => r.head === head);
   const stale = forPr.filter((r) => r.head !== head && r.verdict === 'APPROVE');
   const blocked = [agent, ...authors];
