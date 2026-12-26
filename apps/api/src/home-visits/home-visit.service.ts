@@ -26,6 +26,7 @@ import { ROUTE_MAPS_PORT, type RouteMapsPort } from "./maps/route-maps.port";
 import type { VisitAddress } from "./visit-address";
 import { districtsFromMarket } from "../field-visit/field-visit.service";
 import { getOperatingSettings } from "../org-settings/operating-settings.contract";
+import { hasShiftOverlap } from "../nurse/nursing-owner-reads.contract";
 
 export type HomeBookingCtx = {
   tenantId: string;
@@ -361,8 +362,7 @@ export class HomeVisitService {
         select: { id: true },
       });
       if (clash) throw new ConflictException({ code: "CLINICIAN_BUSY", message: "The clinician has another appointment at this time" });
-      const shift = await tx.shiftBooking.findFirst({ where: { tenantId, nurseId: clinicianId, status: { in: ["BOOKED", "IN_PROGRESS"] }, startsAt: { lt: v.plannedEndsAt }, endsAt: { gt: v.plannedStartsAt } }, select: { id: true } });
-      if (shift) throw new ConflictException({ code: "CLINICIAN_BUSY", message: "The clinician has a private-duty shift at this time" });
+      if (await hasShiftOverlap(tx, tenantId, clinicianId, v.plannedStartsAt, v.plannedEndsAt)) throw new ConflictException({ code: "CLINICIAN_BUSY", message: "The clinician has a private-duty shift at this time" });
       const moved = await tx.homeVisit.updateMany({ where: { id: v.id, tenantId, state: { in: [HomeVisitState.REQUESTED, HomeVisitState.CONFIRMED] } }, data: { clinicianId, assignedById: actor.userId, assignedAt: now } });
       if (!moved.count) throw new HomeVisitRuleException("HOME_VISIT_NOT_REASSIGNABLE", "Only a visit that has not started can be (re)assigned", 409);
       await tx.appointment.update({ where: { id: v.appointmentId }, data: { clinicianId } });
@@ -419,8 +419,7 @@ export class HomeVisitService {
       });
       if (clash) continue;
       // Assignment refuses a clinician on a private-duty shift, so do not suggest one.
-      const shift = await this.prisma.shiftBooking.findFirst({ where: { tenantId, nurseId: c.clinicianId, status: { in: ["BOOKED", "IN_PROGRESS"] }, startsAt: { lt: v.plannedEndsAt }, endsAt: { gt: v.plannedStartsAt } }, select: { id: true } });
-      if (shift) continue;
+      if (await hasShiftOverlap(this.prisma, tenantId, c.clinicianId, v.plannedStartsAt, v.plannedEndsAt)) continue;
       if (suggestionsRespectTravelAndDailyCap) {
         const planned = await this.existingPlanned(tenantId, c.clinicianId, dayStart, new Date(v.plannedStartsAt.getTime() + 24 * 3600_000), v.appointmentId);
         const fits = this.port.canBookHomeSlot(
