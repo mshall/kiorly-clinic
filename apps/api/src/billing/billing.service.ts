@@ -9,6 +9,7 @@ import { signedMovement } from "./patient-money";
 import { syncInvoiceLedgerLinksForInvoiceAfterCommit } from "../invoices/g01-w329-invoice-ledger-link.contract";
 import { resolveClinicCurrency } from "../common/clinic-currency";
 import { isBaseCurrency } from "../common/base-currencies";
+import { assertPostingAllowed, type PeriodGuardDb } from "../platform/adapters/accounting-period/accounting-period-guard";
 
 const DISCOUNT_APPROVAL_THRESHOLD = 15;
 
@@ -152,6 +153,11 @@ export class BillingService {
     const currency = invoice?.currency ?? asked ?? (await resolveClinicCurrency(this.prisma, tenantId, body.clinicId));
 
     const recorded = await this.prisma.$transaction(async (tx) => {
+      // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard before the posted payment row is created.
+      await assertPostingAllowed(tx as unknown as PeriodGuardDb, {
+        tenantId, ledgerId: body.clinicId, occurredAt: new Date(), intent: "POST", writeSite: "payment.create",
+        actorUserId: user.userId, actorRole: user.role, systemJob: "billing-payment", amountMinor: Math.round(total * 100),
+      });
       const payment = await tx.billingPayment.create({
         data: {
           tenantId,

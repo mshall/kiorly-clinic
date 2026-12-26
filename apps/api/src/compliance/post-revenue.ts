@@ -1,6 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import { Prisma, RevenueStatus, type TransferVerificationStatus, type VisitCollectionMode } from "@prisma/client";
 import { resolveClinicCurrency } from "../common/clinic-currency";
+import { assertPostingAllowed } from "../platform/adapters/accounting-period/accounting-period-guard";
 
 export type PostRevenueParams = {
   tenantId: string;
@@ -25,6 +26,12 @@ export type PostRevenueParams = {
   counterpartyTaxNumber?: string | null;
   clinicTaxRin?: string | null;
   vatPercent?: number;
+  /** U2 additive: staff actor for the period guard (optional; a missing user actor is recorded as SYSTEM:<job>). */
+  actorUserId?: string | null;
+  /** U2 additive: acting staff role; unknown -> no capability (fail closed). */
+  actorRole?: string | null;
+  /** U2 additive: system job name when there is no user actor. */
+  systemJob?: string;
 };
 
 export const SAMPLE_PATIENT_NO_REVENUE = "SAMPLE_PATIENT_NO_REVENUE";
@@ -64,6 +71,19 @@ export async function postRevenue(
   const net = params.netAmount;
   const gross = params.grossAmount;
   const tax = params.taxAmount;
+
+  // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard before the posted revenue row is created.
+  await assertPostingAllowed(tx, {
+    tenantId: params.tenantId,
+    ledgerId: params.clinicId,
+    occurredAt: params.postedAt ?? new Date(),
+    intent: "POST",
+    writeSite: "revenue.post",
+    actorUserId: params.actorUserId ?? null,
+    ...(params.actorRole !== undefined ? { actorRole: params.actorRole } : {}),
+    systemJob: params.systemJob ?? "revenue-post",
+    amountMinor: Math.round(net * 100),
+  });
 
   const row = await tx.revenueEntry.create({
     data: {

@@ -30,6 +30,7 @@ import {
 import { createTenantDocumentsArchive } from "./tenant-documents-export";
 import { generateTenantSqlExport, resolveSqlExportKeys, SQL_EXPORT_ENTITY_KEYS } from "./tenant-sql-export";
 import { assertEncounterWritable } from "../../common/encounter-lock";
+import { assertPostingAllowed, type PeriodGuardDb } from "../../platform/adapters/accounting-period/accounting-period-guard";
 import { assertIdentityNotRemoved, assertMinimumIdentity } from "../../patient-identity/registration-guard.contract";
 import { registrationProvenance } from "../../patient-identity/registration-provenance.contract";
 
@@ -585,6 +586,11 @@ export class AdminDataExplorerService {
         }
         const status = (String(body.status ?? "PENDING") as ExpenseStatus) || ExpenseStatus.PENDING;
         if (!Object.values(ExpenseStatus).includes(status)) throw new BadRequestException("Invalid status");
+        // A-14: admin data explorer money writes go through the single period guard; the period is resolved from the row's date.
+        await assertPostingAllowed(this.guardDb(), {
+          tenantId, ledgerId: clinicId, occurredAt: incurredAt, intent: "POST", writeSite: "admin.expense.create",
+          actorUserId: user.userId, actorRole: user.role, systemJob: "admin-data-explorer", amountMinor: Math.round(amount * 100),
+        });
         const row = await this.prisma.expense.create({
           data: {
             tenantId,
@@ -600,6 +606,7 @@ export class AdminDataExplorerService {
             proofMimeType: body.proofMimeType != null ? String(body.proofMimeType) : null,
           },
         });
+        await this.recordMoneyWriteAudit(user, tenantId, { table, op: "create", id: row.id, clinicId, reason: body.reason });
         return serializeRow(row);
       }
       case "revenue_entries": {
@@ -723,6 +730,28 @@ export class AdminDataExplorerService {
       default:
         throw new BadRequestException("Create not supported for this table");
     }
+  }
+
+  /** D-FIN-PERIOD-CLOSE-1 U2 (A-14): record actor and reason for an admin money-row change in an OPEN period. */
+  private async recordMoneyWriteAudit(user: JwtUser, tenantId: string, p: { table: string; op: "create" | "patch" | "delete"; id: string; clinicId: string | null; reason?: unknown }) {
+    try {
+      await this.prisma.auditLog.create({
+        data: {
+          tenantId,
+          actorId: user.userId,
+          clinicId: p.clinicId,
+          action: "ADMIN_DATA_EXPLORER_MONEY_WRITE",
+          resource: "DataExplorer:" + p.table,
+          resourceId: p.id,
+          metadata: { table: p.table, op: p.op, actorRole: user.role, reason: p.reason != null && String(p.reason).trim() ? String(p.reason).trim() : null } as Prisma.InputJsonValue,
+        },
+      });
+    } catch {
+      // recording must not change the outcome of a permitted write beyond the guard decision
+    }
+  }
+  private guardDb(): PeriodGuardDb {
+    return this.prisma as unknown as PeriodGuardDb;
   }
 
   private async assertEncounterRowWritable(tenantId: string, table: string, id: string): Promise<void> {
@@ -961,7 +990,15 @@ export class AdminDataExplorerService {
           data.status = st;
         }
         if (Object.keys(data).length === 0) throw new BadRequestException("No patchable fields");
+        const currentExpense = await this.prisma.expense.findFirst({ where: { id, tenantId }, select: { clinicId: true, incurredAt: true, currency: true, amount: true } });
+        if (!currentExpense) throw new NotFoundException("Row not found");
+        // A-14: refused when the period is locked (ENFORCE); shadow records would-refuse; otherwise actor and reason are recorded.
+        await assertPostingAllowed(this.guardDb(), {
+          tenantId, ledgerId: currentExpense.clinicId, occurredAt: currentExpense.incurredAt, intent: "AMEND", writeSite: "admin.expense.update",
+          actorUserId: user.userId, actorRole: user.role, systemJob: "admin-data-explorer", entryRef: id,
+        });
         const row = await this.prisma.expense.update({ where: { id }, data });
+        await this.recordMoneyWriteAudit(user, tenantId, { table, op: "patch", id, clinicId: row.clinicId, reason: body.reason ?? body.reasonText });
         return serializeRow(row);
       }
       case "revenue_entries": {
@@ -1048,9 +1085,18 @@ export class AdminDataExplorerService {
     await this.assertEncounterRowWritable(tenantId, table, id);
 
     switch (table) {
-      case "expenses":
+      case "expenses": {
+        const exp = await this.prisma.expense.findFirst({ where: { id, tenantId }, select: { clinicId: true, incurredAt: true, amount: true, currency: true } });
+        if (!exp) throw new NotFoundException("Row not found");
+        // A-14: DELETE of a posted expense is refused in every state when enforced (posted entries are never deleted); shadow only records.
+        await assertPostingAllowed(this.guardDb(), {
+          tenantId, ledgerId: exp.clinicId, occurredAt: exp.incurredAt, intent: "DELETE", writeSite: "admin.expense.delete",
+          actorUserId: user.userId, actorRole: user.role, systemJob: "admin-data-explorer", entryRef: id,
+        });
         await this.prisma.expense.delete({ where: { id } });
+        await this.recordMoneyWriteAudit(user, tenantId, { table, op: "delete", id, clinicId: exp.clinicId, reason: null });
         return { ok: true };
+      }
       case "revenue_entries":
         {
           const existing = await this.prisma.revenueEntry.findFirst({
@@ -1061,7 +1107,14 @@ export class AdminDataExplorerService {
           if (existing.fiscalDocument) {
             throw new BadRequestException("Cannot delete revenue linked to a fiscal document");
           }
+          // A-14: the clearest bypass to close: hard delete of a posted revenue row is refused when the period is locked (and, in ENFORCE, in every state).
+          await assertPostingAllowed(this.guardDb(), {
+            tenantId, ledgerId: existing.clinicId, occurredAt: existing.postedAt, intent: "DELETE", writeSite: "admin.revenue.delete",
+            actorUserId: user.userId, actorRole: user.role, systemJob: "admin-data-explorer", entryRef: id,
+            amountMinor: Math.round(Number(existing.netAmount) * 100),
+          });
           await this.prisma.revenueEntry.delete({ where: { id } });
+          await this.recordMoneyWriteAudit(user, tenantId, { table, op: "delete", id, clinicId: existing.clinicId, reason: null });
           return { ok: true };
         }
       case "clinic_admin_scopes":

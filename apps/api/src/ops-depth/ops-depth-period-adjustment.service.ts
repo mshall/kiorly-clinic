@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { Prisma, UserRole } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { DateTime } from "luxon";
@@ -11,10 +11,12 @@ import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { normalizeIdempotencyKey } from "../patients/patient-create-idempotency.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { dayAdjustmentView, planPeriodAdjustment, totalsByCurrency, type AdjustmentRow, type OriginalRefType } from "./period-adjustment.core";
+import { AccountingPeriodService } from "../platform/adapters/accounting-period/accounting-period.service";
+import { periodActorForPrincipal } from "../platform/adapters/accounting-period/accounting-period-rbac";
 
 export const PERIOD_ADJUSTMENT_FLAG = "clinic.period_adjustments_v1";
 /** Serializes adjustment posting with day close for one clinic (advisory lock inside a transaction). */
-export const periodLockKey = (clinicId: string) => `period-close:${clinicId}`;
+export const periodLockKey = (clinicId: string) => `period:${clinicId}`; // D-FIN-PERIOD-CLOSE-1 U2: per-ledger lock period:<ledgerId> (Clinic ledger = clinic)
 
 const FINANCE_ROLES: readonly string[] = [UserRole.GROUP_ADMIN, UserRole.FINANCE_OFFICER, UserRole.CLINIC_ADMIN];
 
@@ -56,6 +58,8 @@ export class OpsDepthPeriodAdjustmentService {
     private readonly prisma: PrismaService,
     private readonly flags: FeatureFlagsService,
     private readonly audit: AuditService,
+    /** U2 additive: when present and the engine flag is ON, the adjustment is linked to its periods and an accounting.adjustment.posted.v1 event is emitted. */
+    @Optional() private readonly accountingPeriods?: AccountingPeriodService,
   ) {}
 
   private tenantId(user: JwtUser): string {
@@ -219,6 +223,25 @@ export class OpsDepthPeriodAdjustmentService {
           } as Prisma.InputJsonValue,
         },
       });
+      // D-FIN-PERIOD-CLOSE-1 U2 additive: tie the adjustment to the original's period and the open posting period (flag OFF => no-op).
+      if (this.accountingPeriods) {
+        const mapped = periodActorForPrincipal({ userId: user.userId, role: user.role, additionalRoles: user.additionalRoles, isTenantOwner: user.isTenantOwner });
+        await this.accountingPeriods.recordAdjustment(tx, {
+          tenantId,
+          ledgerId: clinicId,
+          adjustmentId: row.id,
+          adjustmentKind: a.kind,
+          originalRefType: a.originalRef.type,
+          originalRefId: a.originalRef.id,
+          originalDay: a.originalDay,
+          postedDay: a.postedDay,
+          currency: a.currency,
+          signedMinor: a.amountMinor,
+          postedAt: row.createdAt,
+          actor: { id: mapped.id, role: mapped.role },
+          timezone: tz,
+        });
+      }
       return { ...this.mapRow(row), idempotentReplay: false as const };
     }).catch(async (e: unknown) => {
       if (e instanceof RefusedPlan) return this.refusal(tenantId, user, clinicId, e.code, e.detail);

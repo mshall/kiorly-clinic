@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { assertPostingAllowed } from "../platform/adapters/accounting-period/accounting-period-guard";
 
 /**
  * W432 (G01 S15 gap 8, ledger row S15-R056): posted revenue rows are amended in place (reduce, rebalance, collect, contract sync). The row keeps only
@@ -33,10 +34,37 @@ const MAX_ROWS = 500;
 
 export async function withRevenueAmendmentHistory<T>(
   tx: Prisma.TransactionClient,
-  ctx: { tenantId: string; where: Prisma.RevenueEntryWhereInput; kind: RevenueAmendmentKind; reasonCode?: string; actorUserId?: string | null },
+  ctx: {
+    tenantId: string;
+    where: Prisma.RevenueEntryWhereInput;
+    kind: RevenueAmendmentKind;
+    reasonCode?: string;
+    actorUserId?: string | null;
+    /** U2 additive: the acting staff role (unknown maps to no capability, fail closed); optional — looked up from the user when omitted. */
+    actorRole?: string | null;
+    /** U2 additive: reviewed write-site id for the period guard audit (default revenue.amend). */
+    writeSite?: string;
+    /** U2 additive: system job name when there is no user actor (SYSTEM:<job>, never a null actor in the period audit). */
+    systemJob?: string;
+  },
   apply: () => Promise<T>,
 ): Promise<T> {
   const before = await tx.revenueEntry.findMany({ where: { ...ctx.where, tenantId: ctx.tenantId }, take: MAX_ROWS });
+  // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard FIRST, before any write. SHADOW (default) never refuses and records WOULD_REFUSE;
+  // ENFORCE needs the engine flag + enforce flag + explicit tenant guardMode ENFORCE; flag OFF returns without touching periods.
+  for (const row of before) {
+    await assertPostingAllowed(tx, {
+      tenantId: ctx.tenantId,
+      ledgerId: row.clinicId,
+      occurredAt: row.postedAt,
+      intent: "AMEND",
+      writeSite: ctx.writeSite ?? "revenue.amend",
+      actorUserId: ctx.actorUserId ?? null,
+      ...(ctx.actorRole !== undefined ? { actorRole: ctx.actorRole } : {}),
+      systemJob: ctx.systemJob ?? "revenue-amendment",
+      entryRef: row.id,
+    });
+  }
   const result = await apply();
   if (before.length === 0) return result;
   const after = await tx.revenueEntry.findMany({ where: { id: { in: before.map((b) => b.id) }, tenantId: ctx.tenantId } });

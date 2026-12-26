@@ -10879,3 +10879,244 @@ model SupplierPaymentReversal {
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, billId])
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// D-FIN-PERIOD-CLOSE-1 U2 (Clinic adapter): shared Accounting Period Engine tables (additive, migration 20271231550000).
+// Every table is tenant scoped and new; no existing table or row is touched. PeriodTransition, PeriodCloseRun and
+// PeriodClosedFigures are append-only (UPDATE/DELETE refused by trigger in the migration). RevenueAmendmentHistory
+// keeps its columns unchanged and gains the same append-only trigger.
+// ---------------------------------------------------------------------------------------------------------------
+
+model AccountingPolicy {
+  id                             String   @id @default(cuid())
+  tenantId                       String
+  ledgerId                       String
+  version                        Int
+  /// ACTIVE | SUPERSEDED
+  status                         String   @default("ACTIVE")
+  /// Tenant guard setting: SHADOW (absent/default) or ENFORCE. Enforcement also needs the engine + enforce flags.
+  guardMode                      String   @default("SHADOW")
+  materialityMinorByCurrency     Json     @default("{}")
+  exceptableChecks               Json     @default("[]")
+  blockingWarnChecks             Json     @default("[]")
+  reopenMaxHours                 Int?
+  requireSecondApproverKinds     Json     @default("{}")
+  wholePeriodScopeKinds          Json     @default("[]")
+  mfaMaxAgeSeconds               Int?
+  approvalThresholdMinorByCurrency Json   @default("{}")
+  adjustmentKindsRequiringApproval Json   @default("[]")
+  autoSoftClose                  Boolean  @default(false)
+  schedule                       Json     @default("{}")
+  countryPolicyRef               String?
+  createdAt                      DateTime @default(now())
+  updatedAt                      DateTime @updatedAt
+
+  @@unique([tenantId, ledgerId, version])
+  @@index([tenantId, ledgerId, status])
+}
+
+model FiscalCalendar {
+  id              String   @id @default(cuid())
+  tenantId        String
+  ledgerId        String
+  version         Int
+  /// Local date YYYY-MM-DD the calendar version takes effect from.
+  effectiveFrom   String
+  timezone        String
+  yearStartMonth  Int?
+  yearStartDay    Int?
+  /// CALENDAR_MONTHS | WEEK_PATTERN
+  pattern         String
+  patternJson     Json     @default("{}")
+  /// ACTIVE | SUPERSEDED
+  status          String   @default("ACTIVE")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([tenantId, ledgerId, version])
+  @@index([tenantId, ledgerId, status])
+}
+
+model AccountingPeriod {
+  id              String    @id @default(cuid())
+  tenantId        String
+  ledgerId        String
+  branchId        String?
+  /// Non-null branch key so the unique index covers entity-level periods ('' when branchId is null).
+  branchKey       String    @default("")
+  /// DAILY_OPERATIONAL | MONTH | QUARTER | FISCAL_YEAR | CUSTOM
+  kind            String
+  calendarVersion Int?
+  label           String
+  localStart      String
+  localEnd        String
+  startsAt        DateTime
+  endsAt          DateTime
+  timeZone        String
+  parentPeriodId  String?
+  parentLabel     String?
+  /// OPEN | SOFT_CLOSED | UNDER_REVIEW | HARD_CLOSED | REOPEN_REQUESTED | REOPENED | RECLOSED
+  state           String    @default("OPEN")
+  version         Int       @default(1)
+  reopenCount     Int       @default(0)
+  lockedAt        DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([tenantId, ledgerId, branchKey, kind, localStart])
+  @@index([tenantId, ledgerId, kind, startsAt])
+  @@index([tenantId, ledgerId, state])
+  @@index([tenantId, parentPeriodId])
+}
+
+/// Append-only audit of every transition and every refusal / would-refuse decision. UPDATE and DELETE are refused by trigger.
+model PeriodTransition {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  ledgerId           String
+  periodId           String?
+  kind               String?
+  /// Engine transition event name, or POST / AMEND / ADJUSTMENT / REVERSAL / DELETE for a guard decision.
+  event              String
+  fromState          String?
+  toState            String?
+  /// ALLOWED | REFUSED | WOULD_REFUSE
+  decision           String
+  code               String?
+  actorId            String
+  actorRole          String
+  reason             String?
+  idempotencyKey     String?
+  requestFingerprint String?
+  version            Int
+  /// Monotonic per tenant+ledger sequence used for the hash chain.
+  seq                Int
+  readinessRunId     String?
+  approvalId         String?
+  requestId          String?
+  writeSite          String?
+  mode               String?
+  hashPrev           String
+  hash               String
+  at                 DateTime @default(now())
+  createdAt          DateTime @default(now())
+
+  @@unique([tenantId, ledgerId, seq])
+  @@index([tenantId, ledgerId, idempotencyKey])
+  @@index([periodId])
+  @@index([tenantId, ledgerId, createdAt])
+}
+
+/// Stored readiness run (append-only). UPDATE and DELETE are refused by trigger.
+model PeriodCloseRun {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  ledgerId            String
+  periodId            String
+  checksJson          Json
+  totalsByCurrencyJson Json
+  inputFingerprint    String
+  canFinalise         Boolean
+  reason              String?
+  preparedBy          String
+  preparedAt          DateTime @default(now())
+  createdAt           DateTime @default(now())
+
+  @@index([tenantId, periodId, preparedAt])
+}
+
+model PeriodException {
+  id            String   @id @default(cuid())
+  tenantId      String
+  ledgerId      String
+  periodId      String
+  closeRunId    String
+  checkId       String
+  currency      String
+  amountMinor   BigInt
+  justification String
+  acceptedBy    String
+  acceptedRole  String
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, periodId])
+  @@index([closeRunId])
+}
+
+model PeriodReopenRequest {
+  id                 String    @id @default(cuid())
+  tenantId           String
+  ledgerId           String
+  periodId           String
+  requestedBy        String
+  requestedRole      String
+  reasonCode         String
+  reasonText         String
+  scopeJson          Json
+  windowStart        DateTime
+  windowEnd          DateTime
+  expectedEffectJson Json?
+  evidenceRef        String?
+  /// PENDING | APPROVED | REJECTED | WITHDRAWN | EXPIRED
+  status             String    @default("PENDING")
+  approvalsJson      Json      @default("[]")
+  approvedBy         String?
+  approvedAt         DateTime?
+  stepUpEvidence     Json?
+  reconcileRunId     String?
+  reclosedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([tenantId, periodId, status])
+}
+
+model PeriodAdjustmentLink {
+  id               String   @id @default(cuid())
+  tenantId         String
+  ledgerId         String
+  adjustmentId     String
+  originalRefType  String
+  originalRefId    String
+  originalPeriodId String?
+  postedPeriodId   String?
+  createdAt        DateTime @default(now())
+
+  @@unique([tenantId, adjustmentId])
+  @@index([tenantId, postedPeriodId])
+}
+
+/// Frozen figures and fingerprint per close (append-only). UPDATE and DELETE are refused by trigger.
+model PeriodClosedFigures {
+  id           String   @id @default(cuid())
+  tenantId     String
+  ledgerId     String
+  periodId     String
+  closeVersion Int
+  fingerprint  String
+  figuresJson  Json
+  createdAt    DateTime @default(now())
+
+  @@unique([tenantId, periodId, closeVersion])
+  @@index([tenantId, periodId])
+}
+
+/// Country policy registry: every parameter starts empty and UNVALIDATED. No legal or statutory value is invented.
+model CountryAccountingPolicy {
+  id           String   @id @default(cuid())
+  tenantId     String
+  countryCode  String
+  parameter    String
+  valueJson    Json?
+  /// UNVALIDATED | VALIDATED
+  status       String   @default("UNVALIDATED")
+  validatedBy  String?
+  evidenceRef  String?
+  validFrom    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([tenantId, countryCode, parameter])
+  @@index([tenantId, countryCode])
+}

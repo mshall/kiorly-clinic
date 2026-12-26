@@ -11,6 +11,7 @@ import { collectionFieldsFromParsed, type ParsedVisitCollection } from "./visit-
 import { postRevenue } from "../compliance/post-revenue";
 import { withRevenueAmendmentHistory } from "../compliance/revenue-amendment-history";
 import { reducePostedRevenueNetWithFiscal, voidPostedRevenuesWithFiscalReturns } from "../compliance/void-revenue-adjustments";
+import { assertPostingAllowed } from "../platform/adapters/accounting-period/accounting-period-guard";
 
 const VISIT_CHARGE_CATEGORIES = ["VISIT", "VISIT_FEE"] as const;
 
@@ -95,6 +96,7 @@ async function adoptAppointmentCheckInPayment(
     encounterId: string;
     appointmentId: string;
     amount: number;
+    actorUserId?: string | null;
   },
 ): Promise<boolean> {
   const aptCharge = await findPostedAppointmentVisitCharge(tx, params.tenantId, params.appointmentId);
@@ -121,6 +123,17 @@ async function adoptAppointmentCheckInPayment(
   }
 
   if (!aptCharge.encounterId || aptCharge.encounterId !== params.encounterId) {
+    // D-FIN-PERIOD-CLOSE-1 U2: closed-period guard before the visit-fee row is amended.
+    await assertPostingAllowed(tx, {
+      tenantId: params.tenantId,
+      ledgerId: aptCharge.clinicId,
+      occurredAt: aptCharge.postedAt,
+      intent: "AMEND",
+      writeSite: "revenue.visit_fee.adopt",
+      actorUserId: params.actorUserId ?? null,
+      systemJob: "visit-fee-adopt",
+      entryRef: aptCharge.id,
+    });
     await tx.revenueEntry.update({
       where: { id: aptCharge.id },
       data: {
@@ -188,6 +201,8 @@ async function upsertBalanceDueRow(
     taxAmount: 0,
     currency: params.currency,
     status: RevenueStatus.RECEIVABLE,
+    actorUserId: params.actorUserId ?? null,
+    systemJob: "visit-fee-balance",
   });
 }
 
@@ -205,6 +220,7 @@ async function amendCollectedVisitFee(
     targetAmount: number;
     clinicTaxRin?: string | null;
     vatPercent?: number;
+    actorUserId?: string | null;
   },
 ): Promise<void> {
   const { paidAmount, targetAmount, collectedRows } = params;
@@ -219,6 +235,7 @@ async function amendCollectedVisitFee(
       patientId: params.patientId,
       currency: params.currency,
       balanceAmount: balance,
+      actorUserId: params.actorUserId ?? null,
     });
     return;
   }
@@ -241,6 +258,7 @@ async function amendCollectedVisitFee(
       patientId: params.patientId,
       currency: params.currency,
       balanceAmount: 0,
+      actorUserId: params.actorUserId ?? null,
     });
     return;
   }
@@ -253,6 +271,7 @@ async function amendCollectedVisitFee(
     patientId: params.patientId,
     currency: params.currency,
     balanceAmount: 0,
+    actorUserId: params.actorUserId ?? null,
   });
 }
 
@@ -433,6 +452,7 @@ export async function upsertEncounterVisitFeeRevenue(
       encounterId,
       appointmentId,
       amount,
+      actorUserId: params.actorUserId ?? null,
     });
     if (adopted) return;
   }
@@ -447,6 +467,16 @@ export async function upsertEncounterVisitFeeRevenue(
   if (appointmentId && encounterRows.length === 0) {
     const aptCharge = await findPostedAppointmentVisitCharge(tx, tenantId, appointmentId);
     if (aptCharge && Number(aptCharge.grossAmount) > 0) {
+      await assertPostingAllowed(tx, {
+        tenantId,
+        ledgerId: aptCharge.clinicId,
+        occurredAt: aptCharge.postedAt,
+        intent: "AMEND",
+        writeSite: "revenue.visit_fee.adopt",
+        actorUserId: params.actorUserId ?? null,
+        systemJob: "visit-fee-adopt",
+        entryRef: aptCharge.id,
+      });
       await tx.revenueEntry.update({
         where: { id: aptCharge.id },
         data: {
@@ -504,6 +534,7 @@ export async function upsertEncounterVisitFeeRevenue(
       targetAmount: amount,
       clinicTaxRin: params.clinicTaxRin,
       vatPercent: params.vatPercent,
+      actorUserId: params.actorUserId ?? null,
     });
     return;
   }
@@ -536,6 +567,16 @@ export async function upsertEncounterVisitFeeRevenue(
     });
     const balanceRow = (await listEncounterVisitFeeLedgerRows(tx, tenantId, encounterId)).find(isReceivableVisitBalance);
     if (balanceRow && params.scheduledTransferChannel?.trim()) {
+      await assertPostingAllowed(tx, {
+        tenantId,
+        ledgerId: balanceRow.clinicId,
+        occurredAt: balanceRow.postedAt,
+        intent: "AMEND",
+        writeSite: "revenue.visit_fee.transfer",
+        actorUserId: params.actorUserId ?? null,
+        systemJob: "visit-fee-transfer",
+        entryRef: balanceRow.id,
+      });
       await tx.revenueEntry.update({
         where: { id: balanceRow.id },
         data: {
@@ -567,6 +608,8 @@ export async function upsertEncounterVisitFeeRevenue(
     collectionMode: parsedCollection?.collectionMode ?? undefined,
     transferChannel: parsedCollection?.transferChannel,
     transferReference: parsedCollection?.transferReference,
+    actorUserId: params.actorUserId ?? null,
+    systemJob: "visit-fee-post",
   });
 }
 

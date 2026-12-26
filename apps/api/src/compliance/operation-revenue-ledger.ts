@@ -14,5 +14,5 @@ export async function syncPostedOperationContractRevenue(
   actorUserId?: string | null,
 ): Promise<void> {
   const where = { tenantId, operationId, status: RevenueStatus.POSTED, category: "OPERATION" };
-  await withRevenueAmendmentHistory(tx, { tenantId, where, kind: "CONTRACT_SYNC", actorUserId: actorUserId ?? null }, () => tx.revenueEntry.updateMany({ where, data }));
+  await withRevenueAmendmentHistory(tx, { tenantId, where, kind: "CONTRACT_SYNC", actorUserId: actorUserId ?? null, writeSite: "revenue.contract_sync", systemJob: "operation-contract-sync" }, () => tx.revenueEntry.updateMany({ where, data }));
 }

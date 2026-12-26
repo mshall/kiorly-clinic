@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
-// Period engine U3 ratchet (docs/tests only). Deterministic; no DB, no network, no clock.
-// REPORT mode: GUARD_REQUIRED=false until U2 adds the guard. It prints unguarded sites; it does not fail.
-const GUARD_REQUIRED = false;
+// Period engine U3 ratchet, flipped by U2 once the single guard choke point exists: GUARD_REQUIRED=true.
+// Every revenueEntry write file must call the wrapper / assertPostingAllowed, except the reviewed staging-only demo purge
+// (design 5.3 step 2 allowlist: migrations, tenant purge, demo reset with an environment guard — assertSalesDemoResetAllowed).
+const GUARD_REQUIRED = true;
+const REVIEWED_GUARD_ALLOWLIST = new Set(["apps/api/src/staging/sales-demo-reset.ts"]);
 function findRoot(): string {
   let d = process.cwd();
   for (let i = 0; i < 8; i++) {
@@ -33,8 +35,8 @@ test('period-write-sites ratchet: baseline rows all still exist (may only shrink
   const missing = BASELINE.sites.filter((s) => !have.has(`${s.file}|${s.op}`));
   assert.equal(missing.length, 0, `baseline rows no longer present: ${missing.map((m) => m.file).join(', ')}`);
 });
-test('period-write-sites: guard-call check (REPORT only, GUARD_REQUIRED=false)', () => {
-  const unguarded = corpus.filter((f) => WRITE.test(f.text) && !/withRevenueAmendmentHistory|assertPostingAllowed/.test(f.text));
+test('period-write-sites: guard-call check (GUARD_REQUIRED=true)', () => {
+  const unguarded = corpus.filter((f) => WRITE.test(f.text) && !REVIEWED_GUARD_ALLOWLIST.has(f.rel) && !/withRevenueAmendmentHistory|assertPostingAllowed/.test(f.text));
   WRITE.lastIndex = 0;
   console.log(`period-write-sites: ${unguarded.length} unguarded revenue write files (report only; GUARD_REQUIRED=${GUARD_REQUIRED})`);
   if (GUARD_REQUIRED) assert.equal(unguarded.length, 0);
