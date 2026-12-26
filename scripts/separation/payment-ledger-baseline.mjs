@@ -5,6 +5,10 @@
 // row ever reaches the output: only counts, sums by (currency, status, tenant bucket), the double-entry difference per
 // transaction group, duplicate idempotency keys, and one SHA-256 of the canonical output.
 //
+// LIMITS: scratch-size databases only (psql output is capped at 1 MiB; larger copies need a server-side aggregation follow-up with GROUP BY).
+// Only schema `public` is read (a table in another schema is reported absent). Run on a quiesced scratch copy: all tables are read in ONE read-only
+// REPEATABLE READ transaction, so the snapshot is consistent, but concurrent writers would still make before and after differ.
+//
 // Honest status: BUILT and FIXTURE_TESTED on synthetic rows. A run against a scratch PostgreSQL is a separate step
 // (`snapshot --url-env NAME`); a run on TEST or LIVE is NOT_RUN here and never marks criterion 9 MET.
 //
@@ -14,7 +18,7 @@
 //   node scripts/separation/payment-ledger-baseline.mjs compare before.json after.json    exit 0 equal digest, 1 differences, 2 usage or unreadable input
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const TOOL_VERSION = '1.0.0-t9a';
@@ -51,7 +55,13 @@ export function canonical(v) {
 /** Tenant ids are never printed: only a short salted-free digest bucket, stable across before and after. */
 export const tenantBucket = (v) => (v === null || v === undefined ? 't:none' : `t:${sha256hex(`tenant\u0000${v}`).slice(0, 8)}`);
 
-const big = (v) => BigInt(v === null || v === undefined || v === '' ? 0 : v);
+/** Never put the offending value in the error: it may be an amount. */
+const big = (v) => {
+  if (v === null || v === undefined || v === '') return 0n;
+  if (typeof v === 'bigint') return v;
+  if ((typeof v === 'number' && Number.isSafeInteger(v)) || (typeof v === 'string' && /^-?\d+$/.test(v))) return BigInt(v);
+  throw new Error('non-integer or unsafe amount value in a money column');
+};
 
 /**
  * Pure aggregator over in-memory rows (used by the fixture path; the SQL path produces the same shape).
@@ -177,6 +187,11 @@ export const MUTATIONS = Object.freeze({
   'change-currency': (i) => { i.PaymentIntent.rows[1].currency = 'USD'; },
   'move-tenant': (i) => { i.PaymentIntent.rows[0].clinicId = 'clinic_other'; },
   'delete-transaction': (i) => { i.LedgerTx.rows.pop(); },
+  'duplicate-refund-key': (i) => { i.Refund.rows[1].idempotencyKey = i.Refund.rows[0].idempotencyKey; },
+  'change-fee': (i) => { i.PaymentIntent.rows[3].feeMinor += 1; },
+  'delete-intent': (i) => { i.PaymentIntent.rows.pop(); },
+  'orphan-entry': (i) => { i.LedgerEntry.rows[0].txId = 'tx_missing'; },
+  'null-idempotency-key': (i) => { i.LedgerTx.rows[0].idempotencyKey = null; },
 });
 
 export function selftest() {
@@ -193,6 +208,12 @@ export function selftest() {
     const rm = buildReport(m);
     results.push({ name: `mutation ${name} changes the digest and reports a difference`, ok: rm.digest !== r0.digest && diffReports(r0, rm).length > 0 });
   }
+  const good = buildReport(clone(base));
+  const tampered = clone(good); tampered.tables.PaymentIntent.count += 1;
+  results.push({ name: 'validateReport accepts a real report and refuses {}, null, wrong tool, bad digest and a hand-edited body',
+    ok: validateReport(good) && !validateReport({}) && !validateReport(null) && !validateReport({ ...good, tool: 'x' }) && !validateReport({ ...good, digest: 'abc' }) && !validateReport(tampered) });
+  results.push({ name: 'the local-only guard refuses query parameters, wrong scheme and remote hosts',
+    ok: ['postgres://u@localhost/x?host=db.example.com', 'postgres://u@localhost/x?hostaddr=192.0.2.1', 'postgres://u@localhost/x?service=s', 'postgres://u@localhost/x?options=-c%20x=y', 'http://localhost/x', 'postgres://u@db.example.com/x'].every((u) => { try { assertLocalUrl(u); return false; } catch { return true; } }) });
   const absent = clone(base); absent.Payout = undefined;
   const ra = buildReport(absent);
   results.push({ name: 'an absent table is reported absent, not as empty', ok: ra.tables.Payout.present === false && diffReports(r0, ra).some((p) => p.startsWith('tables.Payout')) });
@@ -200,34 +221,74 @@ export function selftest() {
 }
 
 // ---------------------------------------------------------------- scratch snapshot through psql (read only, local hosts only)
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1'];
+/** Local scratch only: postgres(ql) scheme, local host, NO query string at all (host, hostaddr, service, options, sslmode... are all refused). Returns the parts. */
 export function assertLocalUrl(url) {
+  if (typeof url !== 'string' || url.includes('?') || url.includes('#')) throw new Error('refused: the database URL must have no query parameters');
   let u;
   try { u = new URL(url); } catch { throw new Error('database URL is not parseable'); }
+  if (u.protocol !== 'postgres:' && u.protocol !== 'postgresql:') throw new Error('refused: scheme must be postgres or postgresql');
+  if (u.search || u.hash) throw new Error('refused: the database URL must have no query parameters');
   const host = u.hostname.replace(/^\[|\]$/g, '');
-  if (!['localhost', '127.0.0.1', '::1'].includes(host)) throw new Error('refused: snapshot runs only against a local scratch database (localhost, 127.0.0.1, ::1)');
-  return true;
+  if (!LOCAL_HOSTS.includes(host)) throw new Error('refused: snapshot runs only against a local scratch database (localhost, 127.0.0.1, ::1)');
+  return { host, port: u.port || '5432', database: decodeURIComponent(u.pathname.replace(/^\//, '')) || 'postgres', user: decodeURIComponent(u.username), password: decodeURIComponent(u.password) };
 }
 
-function psqlJson(url, sql) {
-  const r = spawnSync('psql', ['-X', '-At', '-v', 'ON_ERROR_STOP=1', url, '-c', sql], { encoding: 'utf8', env: { ...process.env, PGOPTIONS: '-c default_transaction_read_only=on' } });
-  if (r.status !== 0) throw new Error(`psql failed (exit ${r.status}): ${(r.stderr || '').split('\n')[0].replace(/postgres(ql)?:\/\/\S+/g, '<url>')}`);
-  return r.stdout.trim();
+/** Environment for psql: nothing inherited that starts with PG (PGHOST, PGHOSTADDR, PGSERVICE, PGOPTIONS, PGPASSFILE...). Credentials come only from the parsed URL. */
+export function cleanPsqlEnv(parts, base = process.env) {
+  const env = {};
+  for (const [k, v] of Object.entries(base)) if (!/^PG/i.test(k) && ['PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR'].includes(k)) env[k] = v;
+  env.PGHOST = parts.host; env.PGPORT = parts.port; env.PGDATABASE = parts.database;
+  if (parts.user) env.PGUSER = parts.user;
+  if (parts.password) env.PGPASSWORD = parts.password;
+  return env;
+}
+
+const MAX_OUT = 1024 * 1024;
+/** One psql session, one explicit READ ONLY REPEATABLE READ transaction for every table (server-side enforcement). */
+export function buildScript() {
+  const lines = ['BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;'];
+  for (const name of TABLE_NAMES) {
+    const spec = MONEY_TABLES[name];
+    const keys = [...new Set(['id', 'txId', 'account', spec.status, spec.currency, spec.tenant, spec.idem, ...spec.sums].filter(Boolean))].map((k) => `'${k}'`).join(',');
+    lines.push(`SELECT 'C|${name}|' || coalesce((SELECT json_agg(column_name ORDER BY column_name) FROM information_schema.columns WHERE table_schema='public' AND table_name='${name}'),'[]')::text;`);
+    // sums and every other column are selected as text (jsonb_each_text), so no value above 2^53 is rounded by JSON.parse
+    lines.push(`SELECT format($q$SELECT 'R|%1$s|' || coalesce(json_agg(r),'[]')::text FROM (SELECT (SELECT json_object_agg(key, value) FROM jsonb_each_text(to_jsonb(t)) WHERE key IN (${keys})) AS r FROM public.%2$I t) q$q$, '${name}', '${name}') WHERE to_regclass('public."${name}"') IS NOT NULL \\gexec`);
+  }
+  lines.push('COMMIT;');
+  return lines.join('\n');
+}
+
+function runPsql(parts, script) {
+  const r = spawnSync('psql', ['-X', '-w', '-At', '-v', 'ON_ERROR_STOP=1', '-f', '-'], { input: script, encoding: 'utf8', env: cleanPsqlEnv(parts), maxBuffer: MAX_OUT });
+  if (r.error && r.error.code === 'ENOBUFS') throw new Error('psql output exceeded 1 MiB: scratch-size databases only; use a smaller copy or add server-side aggregation');
+  if (r.error) throw new Error('could not run psql');
+  if (r.status !== 0) throw new Error(`psql failed (exit ${r.status})`);
+  return r.stdout;
 }
 
 export function snapshotFromDatabase(url, label) {
-  assertLocalUrl(url);
-  const input = {};
-  for (const name of TABLE_NAMES) {
-    const cols = JSON.parse(psqlJson(url, `SELECT coalesce(json_agg(column_name ORDER BY column_name),'[]') FROM information_schema.columns WHERE table_schema='public' AND table_name='${name}'`));
-    if (cols.length === 0) { input[name] = undefined; continue; }
-    const spec = MONEY_TABLES[name];
-    const want = [...new Set(['id', 'txId', 'account', spec.status, spec.currency, spec.tenant, spec.idem, ...spec.sums].filter((c) => c && cols.includes(c)))];
-    // Rows are read into this process only to be aggregated; nothing but the aggregate is written out.
-    const sel = want.map((c) => `"${c}"`).join(',');
-    const rows = JSON.parse(psqlJson(url, `SELECT coalesce(json_agg(t),'[]') FROM (SELECT ${sel} FROM public."${name}") t`));
-    input[name] = { columns: cols, rows };
+  const parts = assertLocalUrl(url);
+  const out = runPsql(parts, buildScript());
+  const cols = {}, rows = {};
+  for (const line of out.split('\n')) {
+    const m = /^([CR])\|([A-Za-z]+)\|(.*)$/.exec(line);
+    if (!m || !TABLE_NAMES.includes(m[2])) continue;
+    try { (m[1] === 'C' ? cols : rows)[m[2]] = JSON.parse(m[3]); } catch { throw new Error('unparseable psql output'); }
   }
+  const input = {};
+  for (const name of TABLE_NAMES) input[name] = cols[name] && cols[name].length ? { columns: cols[name], rows: (rows[name] ?? []).map((r) => r ?? {}) } : undefined;
   return buildReport(input, { label });
+}
+
+/** Strict report check used by compare: tool name, 64-hex digest, object tables, digest recomputed from the body. */
+export function validateReport(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return false;
+  if (r.tool !== 'payment-ledger-baseline') return false;
+  if (typeof r.digest !== 'string' || !/^[0-9a-f]{64}$/.test(r.digest)) return false;
+  if (!r.tables || typeof r.tables !== 'object' || Array.isArray(r.tables)) return false;
+  if (!r.double_entry || typeof r.double_entry !== 'object' || Array.isArray(r.double_entry)) return false;
+  return sha256hex(canonical({ tables: r.tables, double_entry: r.double_entry })) === r.digest;
 }
 
 // ---------------------------------------------------------------- CLI
@@ -243,16 +304,20 @@ function main(argv) {
   if (cmd === 'snapshot') {
     const envName = arg('--url-env');
     if (!envName || !process.env[envName]) { console.error('usage: snapshot --url-env NAME [--label L] [--out file]  (NAME must be an environment variable holding a local scratch URL)'); return 2; }
+    const outFile = arg('--out');
+    if (outFile !== undefined && (!outFile || outFile.startsWith('-'))) { console.error('--out needs a file path'); return 2; }
     let rep;
-    try { rep = snapshotFromDatabase(process.env[envName], arg('--label') ?? 'snapshot'); } catch (e) { console.error(e.message); return 2; }
+    try { rep = snapshotFromDatabase(process.env[envName], arg('--label') ?? 'snapshot'); } catch (e) { console.error(String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '<url>')); return 2; }
     const text = `${JSON.stringify(rep, null, 2)}\n`;
-    if (arg('--out')) writeFileSync(arg('--out'), text); else process.stdout.write(text);
+    if (outFile) { writeFileSync(outFile, text, { mode: 0o600 }); chmodSync(outFile, 0o600); } else process.stdout.write(text);
     return 0;
   }
   if (cmd === 'compare') {
     if (rest.length < 2) { console.error('usage: compare before.json after.json'); return 2; }
     let a, b;
     try { a = JSON.parse(readFileSync(rest[0], 'utf8')); b = JSON.parse(readFileSync(rest[1], 'utf8')); } catch { console.error('unreadable input'); return 2; }
+    if (!validateReport(a) || !validateReport(b)) { console.error('invalid or tampered report (tool, digest, tables or digest recomputation)'); return 2; }
+    if (a.version !== b.version) { console.error('reports come from different tool versions'); return 2; }
     const d = diffReports(a, b);
     console.log(JSON.stringify({ equal: d.length === 0 && a.digest === b.digest, before_digest: a.digest, after_digest: b.digest, differences: d }, null, 2));
     return d.length === 0 && a.digest === b.digest ? 0 : 1;

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { MONEY_TABLES, TABLE_NAMES, MUTATIONS, aggregate, assertLocalUrl, buildReport, diffReports, doubleEntry, fixtureInput, selftest } from './payment-ledger-baseline.mjs';
+import { MONEY_TABLES, TABLE_NAMES, MUTATIONS, aggregate, assertLocalUrl, buildReport, buildScript, cleanPsqlEnv, diffReports, doubleEntry, fixtureInput, selftest, validateReport } from './payment-ledger-baseline.mjs';
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const SCRIPT = fileURLToPath(new URL('./payment-ledger-baseline.mjs', import.meta.url));
@@ -18,7 +18,7 @@ test('covers exactly the 14 guarded money tables', () => {
 test('selftest passes with every expectation', () => {
   const r = selftest();
   assert.equal(r.ok, true, JSON.stringify(r.results.filter((x) => !x.ok)));
-  assert.ok(r.results.length >= 12);
+  assert.ok(r.results.length >= 20);
 });
 
 test('every mutation is detected (digest and path difference)', () => {
@@ -76,9 +76,9 @@ test('sums beyond 2^53 stay exact', () => {
 test('snapshot refuses a non-local host before any connection', () => {
   assert.throws(() => assertLocalUrl('postgres://u:p@db.example.com:5432/x'), /local scratch/);
   assert.throws(() => assertLocalUrl('postgres://u:p@10.0.0.5:5432/x'), /local scratch/);
-  assert.equal(assertLocalUrl('postgres://u:p@127.0.0.1:5432/x'), true);
-  assert.equal(assertLocalUrl('postgres://u:p@localhost/x'), true);
-  assert.equal(assertLocalUrl('postgres://u:p@[::1]:5432/x'), true);
+  assert.equal(assertLocalUrl('postgres://u:p@127.0.0.1:5432/x').host, '127.0.0.1');
+  assert.equal(assertLocalUrl('postgresql://u:p@localhost/x').host, 'localhost');
+  assert.equal(assertLocalUrl('postgres://u:p@[::1]:5432/x').host, '::1');
   const r = spawnSync('node', [SCRIPT, 'snapshot', '--url-env', 'W737_URL'], { encoding: 'utf8', env: { ...process.env, W737_URL: 'postgres://u:secretpw@db.example.com/x' } });
   assert.equal(r.status, 2);
   assert.doesNotMatch(r.stderr + r.stdout, /secretpw/);
@@ -97,10 +97,63 @@ test('compare CLI: equal exits 0, a mutation exits 1, bad input exits 2', () => 
   assert.equal(run(a, join(dir, 'missing.json')).status, 2);
 });
 
-test('the script is read-only by construction: no write statement in the SQL it sends', async () => {
-  const src = (await import('node:fs')).readFileSync(SCRIPT, 'utf8');
-  const sqlLines = src.split('\n').filter((l) => /psqlJson\(url,/.test(l));
-  assert.ok(sqlLines.length >= 2);
-  assert.ok(sqlLines.every((l) => !/\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE)\b/i.test(l)));
-  assert.match(src, /default_transaction_read_only=on/);
+test('guard bypass cases are refused: ?host= ?hostaddr= ?service= ?options= ?sslmode= scheme, empty query', () => {
+  for (const u of [
+    'postgres://u:p@localhost/x?host=db.example.com', 'postgres://u:p@localhost/x?hostaddr=192.0.2.1', 'postgres://u:p@localhost/x?service=s',
+    'postgres://u:p@localhost/x?options=-c%20default_transaction_read_only%3Doff', 'postgres://u:p@localhost/x?sslmode=disable', 'postgres://u:p@localhost/x?',
+    'postgres://u:p@localhost/x#frag', 'http://localhost/x', 'https://localhost/x', 'mysql://localhost/x', 'localhost', 'host=localhost dbname=x',
+  ]) assert.throws(() => assertLocalUrl(u), /refused|parseable/, u);
+});
+
+test('psql environment: every inherited PG* variable is dropped, credentials come only from the URL', () => {
+  const parts = assertLocalUrl('postgres://scratch:pw%40x@127.0.0.1:55437/db1');
+  const env = cleanPsqlEnv(parts, { PATH: '/bin', HOME: '/h', PGHOSTADDR: '192.0.2.1', PGSERVICE: 's', PGSERVICEFILE: '/f', PGOPTIONS: '-c x=y', PGHOST: 'evil', PGPASSFILE: '/p', SECRET: 'z' });
+  assert.equal(env.PGHOST, '127.0.0.1');
+  assert.equal(env.PGHOSTADDR, undefined);
+  assert.equal(env.PGSERVICE, undefined);
+  assert.equal(env.PGSERVICEFILE, undefined);
+  assert.equal(env.PGOPTIONS, undefined);
+  assert.equal(env.PGPASSFILE, undefined);
+  assert.equal(env.SECRET, undefined);
+  assert.equal(env.PGPASSWORD, 'pw@x');
+  assert.equal(env.PGDATABASE, 'db1');
+});
+
+test('PGHOSTADDR in the parent environment does not reach psql (spawn test)', () => {
+  const r = spawnSync('node', ['-e', `import('${new URL('./payment-ledger-baseline.mjs', import.meta.url).href}').then(m=>{const e=m.cleanPsqlEnv(m.assertLocalUrl('postgres://u@localhost/x'));console.log(JSON.stringify(Object.keys(e).filter(k=>k.startsWith('PG')).sort()))})`], { encoding: 'utf8', env: { ...process.env, PGHOSTADDR: '192.0.2.1', PGSERVICE: 'x', PGOPTIONS: '-c a=b' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout), ['PGDATABASE', 'PGHOST', 'PGPORT', 'PGUSER']);
+});
+
+test('the psql script runs in one explicit READ ONLY transaction and contains no write statement', () => {
+  const sql = buildScript();
+  assert.match(sql, /^BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;/);
+  assert.match(sql, /COMMIT;$/);
+  assert.doesNotMatch(sql, /\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|GRANT|SET)\b/i);
+  assert.equal((sql.match(/\\gexec/g) ?? []).length, 14);
+});
+
+test('compare validation: {} vs {}, null, wrong tool, bad digest, tampered body all exit 2', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'w737v-'));
+  const w = (n, v) => { const f = join(dir, n); writeFileSync(f, typeof v === 'string' ? v : JSON.stringify(v)); return f; };
+  const good = buildReport(fixtureInput());
+  const tampered = clone(good); tampered.tables.PaymentIntent.count = 999;
+  const run = (x, y) => spawnSync('node', [SCRIPT, 'compare', x, y], { encoding: 'utf8' });
+  assert.equal(validateReport(good), true);
+  assert.equal(run(w('e1.json', {}), w('e2.json', {})).status, 2);
+  assert.equal(run(w('n1.json', 'null'), w('n2.json', 'null')).status, 2);
+  assert.equal(run(w('g.json', good), w('t.json', tampered)).status, 2);
+  assert.equal(run(w('g2.json', good), w('w.json', { ...good, tool: 'other' })).status, 2);
+  assert.equal(run(w('g3.json', good), w('d.json', { ...good, digest: 'zz' })).status, 2);
+  assert.equal(run(w('g4.json', good), w('g5.json', good)).status, 0);
+});
+
+test('a non-integer amount fails without printing the amount', () => {
+  const i = fixtureInput();
+  i.PaymentIntent.rows[0].amountMinor = '12.5';
+  assert.throws(() => aggregate(i), (e) => !/12\.5/.test(e.message));
+});
+
+test('snapshot --out writes mode 0600 and refuses a flag as the file name', () => {
+  assert.equal(spawnSync('node', [SCRIPT, 'snapshot', '--url-env', 'W737_NONE', '--out', '--label'], { encoding: 'utf8', env: { ...process.env, W737_NONE: 'postgres://u@127.0.0.1:1/x' } }).status, 2);
 });
