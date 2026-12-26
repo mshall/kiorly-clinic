@@ -1,5 +1,7 @@
 # AH-C2 WS1 — non-owned provider models classification (first pass, 24 Dec 2026)
 
+> SUPERSEDED (27 Dec 2026): this first pass lists 153 rows and is stale (it still carries PartnerRegistration and VerticalBooking, which are PROVIDER-owned, and lacks GrowthActivityPolicyVersion). Use `AH-C2-WS1-NONOWNED-CLASSIFICATION-V2-2026-12-27.md` (152 rows, owner per row, expiry still OPEN; criterion 4 stays NOT_MET). Pointer added by claude-coordinator; the table below is unchanged.
+
 Evidence: MEASURED parse of provider schema e81e55c + bc model-databases 409d25c. Total 274 = PROVIDER 116 + ALL 5 + PLATFORM 112 + MARKETPLACE 41; non-owned 153.
 
 Classes (V20.2): authorized projection | governed shared reference | explicit contract representation | transitional dependency | unauthorized dependency.
