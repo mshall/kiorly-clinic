@@ -1,0 +1,264 @@
+#!/usr/bin/env node
+// AH-C2 criterion 9: payment ledger baseline tool (task T9-a of the W715 ranking).
+// Produces a counts-and-sums baseline of the 14 money tables, so a "before" and an "after" run (restored copy,
+// Phase B copy, switch) can be compared byte for byte. Read-only. No row value, no id, no name, no amount of a single
+// row ever reaches the output: only counts, sums by (currency, status, tenant bucket), the double-entry difference per
+// transaction group, duplicate idempotency keys, and one SHA-256 of the canonical output.
+//
+// Honest status: BUILT and FIXTURE_TESTED on synthetic rows. A run against a scratch PostgreSQL is a separate step
+// (`snapshot --url-env NAME`); a run on TEST or LIVE is NOT_RUN here and never marks criterion 9 MET.
+//
+// Usage:
+//   node scripts/separation/payment-ledger-baseline.mjs selftest                          fixture run with 8 mutations (exit 0 only when every expectation holds)
+//   node scripts/separation/payment-ledger-baseline.mjs snapshot --url-env NAME [--out f] read-only snapshot of a LOCAL scratch database (host must be localhost, 127.0.0.1 or ::1)
+//   node scripts/separation/payment-ledger-baseline.mjs compare before.json after.json    exit 0 equal digest, 1 differences, 2 usage or unreadable input
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+export const TOOL_VERSION = '1.0.0-t9a';
+
+/** The 14 guarded money tables (migration 20271225900001). `sums` are integer minor-unit columns; absent columns are reported, not guessed. */
+export const MONEY_TABLES = Object.freeze({
+  PaymentIntent: { sums: ['amountMinor', 'refundedMinor', 'feeMinor', 'rewardMinor'], status: 'status', currency: 'currency', tenant: 'clinicId', idem: null },
+  PaymentAttempt: { sums: ['amountMinor'], status: 'status', currency: 'currency', tenant: null, idem: null },
+  PaymentDispute: { sums: ['amountMinor'], status: 'status', currency: 'currency', tenant: null, idem: null },
+  PaymentMethodToken: { sums: [], status: 'status', currency: null, tenant: null, idem: null },
+  Refund: { sums: ['amountMinor'], status: 'status', currency: null, tenant: null, idem: 'idempotencyKey' },
+  Payout: { sums: ['amountMinor', 'commissionDeductedMinor'], status: 'status', currency: 'currency', tenant: 'clinicId', idem: null },
+  LedgerTx: { sums: [], status: 'kind', currency: null, tenant: 'clinicId', idem: 'idempotencyKey' },
+  LedgerEntry: { sums: ['debitMinor', 'creditMinor'], status: null, currency: 'currency', tenant: null, idem: null },
+  PayLink: { sums: [], status: 'status', currency: 'currency', tenant: 'clinicId', idem: null },
+  PayLinkIssue: { sums: [], status: 'status', currency: null, tenant: null, idem: null },
+  PayRoutingDecision: { sums: [], status: null, currency: null, tenant: null, idem: null },
+  PayWebhookInbox: { sums: [], status: 'status', currency: null, tenant: null, idem: null },
+  PspSettlementFile: { sums: [], status: 'status', currency: null, tenant: null, idem: null },
+  PspSettlementLine: { sums: ['amountMinor', 'feeMinor'], status: 'kind', currency: 'currency', tenant: null, idem: null },
+});
+export const TABLE_NAMES = Object.freeze(Object.keys(MONEY_TABLES));
+
+const sha256hex = (s) => createHash('sha256').update(s).digest('hex');
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Canonical JSON: sorted keys, no whitespace, so the digest does not depend on key order. */
+export function canonical(v) {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`;
+}
+
+/** Tenant ids are never printed: only a short salted-free digest bucket, stable across before and after. */
+export const tenantBucket = (v) => (v === null || v === undefined ? 't:none' : `t:${sha256hex(`tenant\u0000${v}`).slice(0, 8)}`);
+
+const big = (v) => BigInt(v === null || v === undefined || v === '' ? 0 : v);
+
+/**
+ * Pure aggregator over in-memory rows (used by the fixture path; the SQL path produces the same shape).
+ * input: { [table]: { columns: string[], rows: object[] } | undefined }  (undefined = table absent)
+ */
+export function aggregate(input) {
+  const tables = {};
+  for (const name of TABLE_NAMES) {
+    const spec = MONEY_TABLES[name];
+    const t = input[name];
+    if (!t) { tables[name] = { present: false }; continue; }
+    const cols = new Set(t.columns);
+    const has = (c) => c && cols.has(c);
+    const missing = [spec.status, spec.currency, spec.tenant, spec.idem, ...spec.sums].filter((c) => c && !cols.has(c)).sort();
+    const groups = new Map();
+    const idemSeen = new Map();
+    let idemNull = 0;
+    for (const r of t.rows) {
+      const key = canonical({
+        s: has(spec.status) ? (r[spec.status] ?? null) : null,
+        c: has(spec.currency) ? (r[spec.currency] ?? null) : null,
+        t: has(spec.tenant) ? tenantBucket(r[spec.tenant]) : null,
+      });
+      let g = groups.get(key);
+      if (!g) { g = { key: JSON.parse(key), count: 0, sums: Object.fromEntries(spec.sums.filter(has).map((c) => [c, 0n])) }; groups.set(key, g); }
+      g.count++;
+      for (const c of Object.keys(g.sums)) g.sums[c] += big(r[c]);
+      if (has(spec.idem)) {
+        const k = r[spec.idem];
+        if (k === null || k === undefined) idemNull++; else idemSeen.set(k, (idemSeen.get(k) ?? 0) + 1);
+      }
+    }
+    const list = [...groups.values()].map((g) => ({
+      status: g.key.s, currency: g.key.c, tenant: g.key.t, count: g.count,
+      sums: Object.fromEntries(Object.entries(g.sums).map(([c, v]) => [c, v.toString()])),
+    })).sort((a, b) => cmp(canonical(a), canonical(b)));
+    const out = { present: true, count: t.rows.length, missing_columns: missing, groups: list };
+    if (has(spec.idem)) {
+      out.idempotency = { column: spec.idem, null_keys: idemNull, duplicate_keys: [...idemSeen.values()].filter((n) => n > 1).length, rows_minus_distinct: t.rows.length - idemNull - idemSeen.size };
+    }
+    tables[name] = out;
+  }
+  return { tables, double_entry: doubleEntry(input.LedgerTx, input.LedgerEntry) };
+}
+
+/** Per transaction group: debit minus credit must be 0. Output is counts and net sums only. */
+export function doubleEntry(tx, entry) {
+  if (!tx || !entry) return { available: false };
+  const txIds = new Set(tx.rows.map((r) => r.id));
+  const byTx = new Map();
+  let orphanEntries = 0;
+  for (const e of entry.rows) {
+    if (!txIds.has(e.txId)) { orphanEntries++; continue; }
+    const k = `${e.txId}\u0000${e.currency ?? ''}`;
+    byTx.set(k, (byTx.get(k) ?? 0n) + big(e.debitMinor) - big(e.creditMinor));
+  }
+  const withEntries = new Set([...byTx.keys()].map((k) => k.split('\u0000')[0]));
+  const net = {};
+  let unbalanced = 0;
+  for (const [k, v] of byTx) {
+    if (v !== 0n) { unbalanced++; const cur = k.split('\u0000')[1]; net[cur] = ((net[cur] ?? 0n) + v); }
+  }
+  return {
+    available: true,
+    transactions: tx.rows.length,
+    transactions_without_entries: tx.rows.filter((r) => !withEntries.has(r.id)).length,
+    entries_without_transaction: orphanEntries,
+    unbalanced_groups: unbalanced,
+    net_difference_by_currency: Object.fromEntries(Object.keys(net).sort().map((c) => [c, net[c].toString()])),
+  };
+}
+
+export function buildReport(input, { label = 'unlabelled' } = {}) {
+  const body = aggregate(input);
+  const digest = sha256hex(canonical(body));
+  return { tool: 'payment-ledger-baseline', version: TOOL_VERSION, label, evidence: 'SNAPSHOT_COUNTS_AND_SUMS_ONLY', digest, ...body };
+}
+
+/** Differences between two reports as a list of short paths; empty list means equal. Never prints values of single rows (there are none). */
+export function diffReports(a, b) {
+  const out = [];
+  const walk = (x, y, path) => {
+    if (canonical(x) === canonical(y)) return;
+    if (x && y && typeof x === 'object' && typeof y === 'object' && !Array.isArray(x) && !Array.isArray(y)) {
+      for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) walk(x[k], y[k], `${path}.${k}`);
+    } else out.push(path);
+  };
+  walk(a.tables, b.tables, 'tables');
+  walk(a.double_entry, b.double_entry, 'double_entry');
+  return out.sort();
+}
+
+// ---------------------------------------------------------------- fixture and mutations
+export function fixtureInput() {
+  const mk = (columns, rows) => ({ columns, rows });
+  const intents = [];
+  for (let i = 0; i < 12; i++) intents.push({ id: `pay_${i}`, clinicId: `clinic_${i % 3}`, amountMinor: 10000 + i * 250, refundedMinor: i % 4 === 0 ? 1000 : 0, feeMinor: 150, rewardMinor: 0, currency: i % 5 === 0 ? 'USD' : 'EGP', status: ['CAPTURED', 'CREATED', 'REFUNDED'][i % 3] });
+  const tx = [], entries = [], refunds = [];
+  for (let i = 0; i < 12; i++) {
+    tx.push({ id: `tx_${i}`, idempotencyKey: `idem_${i}`, kind: i % 2 ? 'CAPTURE' : 'REFUND', clinicId: `clinic_${i % 3}` });
+    const amt = 10000 + i * 250;
+    entries.push({ id: `e_${i}_d`, txId: `tx_${i}`, account: 'psp', debitMinor: amt, creditMinor: 0, currency: i % 5 === 0 ? 'USD' : 'EGP' });
+    entries.push({ id: `e_${i}_c`, txId: `tx_${i}`, account: 'clinic', debitMinor: 0, creditMinor: amt, currency: i % 5 === 0 ? 'USD' : 'EGP' });
+  }
+  for (let i = 0; i < 3; i++) refunds.push({ id: `rf_${i}`, paymentId: `pay_${i}`, amountMinor: 1000, status: 'SETTLED', idempotencyKey: `rfidem_${i}` });
+  const input = {};
+  for (const n of TABLE_NAMES) input[n] = mk(MONEY_TABLES[n].sums.concat(['id', MONEY_TABLES[n].status, MONEY_TABLES[n].currency, MONEY_TABLES[n].tenant, MONEY_TABLES[n].idem].filter(Boolean)), []);
+  input.PaymentIntent.rows = intents;
+  input.LedgerTx.rows = tx;
+  input.LedgerEntry.columns = [...input.LedgerEntry.columns, 'txId', 'account'];
+  input.LedgerEntry.rows = entries;
+  input.Refund.rows = refunds;
+  return input;
+}
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+export const MUTATIONS = Object.freeze({
+  'delete-ledger-entry': (i) => { i.LedgerEntry.rows.pop(); },
+  'flip-debit-amount': (i) => { i.LedgerEntry.rows[0].debitMinor += 1; },
+  'duplicate-idempotency-key': (i) => { i.LedgerTx.rows[1].idempotencyKey = i.LedgerTx.rows[0].idempotencyKey; },
+  'change-intent-amount': (i) => { i.PaymentIntent.rows[2].amountMinor += 1; },
+  'change-intent-status': (i) => { i.PaymentIntent.rows[0].status = 'FAILED'; },
+  'change-currency': (i) => { i.PaymentIntent.rows[1].currency = 'USD'; },
+  'move-tenant': (i) => { i.PaymentIntent.rows[0].clinicId = 'clinic_other'; },
+  'delete-transaction': (i) => { i.LedgerTx.rows.pop(); },
+});
+
+export function selftest() {
+  const results = [];
+  const base = fixtureInput();
+  const r0 = buildReport(clone(base), { label: 'before' });
+  const r1 = buildReport(clone(base), { label: 'after' });
+  results.push({ name: 'identical input gives equal digest and no differences', ok: r0.digest === r1.digest && diffReports(r0, r1).length === 0 });
+  results.push({ name: 'fixture is balanced and has no duplicate idempotency key', ok: r0.double_entry.unbalanced_groups === 0 && r0.tables.LedgerTx.idempotency.duplicate_keys === 0 && r0.tables.Refund.idempotency.rows_minus_distinct === 0 });
+  results.push({ name: 'output contains no row id and no raw tenant id', ok: !/pay_\d|tx_\d|clinic_\d/.test(JSON.stringify(r0)) });
+  results.push({ name: 'key order of input rows does not change the digest', ok: buildReport({ ...clone(base), PaymentIntent: { columns: base.PaymentIntent.columns, rows: [...clone(base.PaymentIntent.rows)].reverse() } }).digest === r0.digest });
+  for (const [name, fn] of Object.entries(MUTATIONS)) {
+    const m = clone(base); fn(m);
+    const rm = buildReport(m);
+    results.push({ name: `mutation ${name} changes the digest and reports a difference`, ok: rm.digest !== r0.digest && diffReports(r0, rm).length > 0 });
+  }
+  const absent = clone(base); absent.Payout = undefined;
+  const ra = buildReport(absent);
+  results.push({ name: 'an absent table is reported absent, not as empty', ok: ra.tables.Payout.present === false && diffReports(r0, ra).some((p) => p.startsWith('tables.Payout')) });
+  return { ok: results.every((r) => r.ok), results };
+}
+
+// ---------------------------------------------------------------- scratch snapshot through psql (read only, local hosts only)
+export function assertLocalUrl(url) {
+  let u;
+  try { u = new URL(url); } catch { throw new Error('database URL is not parseable'); }
+  const host = u.hostname.replace(/^\[|\]$/g, '');
+  if (!['localhost', '127.0.0.1', '::1'].includes(host)) throw new Error('refused: snapshot runs only against a local scratch database (localhost, 127.0.0.1, ::1)');
+  return true;
+}
+
+function psqlJson(url, sql) {
+  const r = spawnSync('psql', ['-X', '-At', '-v', 'ON_ERROR_STOP=1', url, '-c', sql], { encoding: 'utf8', env: { ...process.env, PGOPTIONS: '-c default_transaction_read_only=on' } });
+  if (r.status !== 0) throw new Error(`psql failed (exit ${r.status}): ${(r.stderr || '').split('\n')[0].replace(/postgres(ql)?:\/\/\S+/g, '<url>')}`);
+  return r.stdout.trim();
+}
+
+export function snapshotFromDatabase(url, label) {
+  assertLocalUrl(url);
+  const input = {};
+  for (const name of TABLE_NAMES) {
+    const cols = JSON.parse(psqlJson(url, `SELECT coalesce(json_agg(column_name ORDER BY column_name),'[]') FROM information_schema.columns WHERE table_schema='public' AND table_name='${name}'`));
+    if (cols.length === 0) { input[name] = undefined; continue; }
+    const spec = MONEY_TABLES[name];
+    const want = [...new Set(['id', 'txId', 'account', spec.status, spec.currency, spec.tenant, spec.idem, ...spec.sums].filter((c) => c && cols.includes(c)))];
+    // Rows are read into this process only to be aggregated; nothing but the aggregate is written out.
+    const sel = want.map((c) => `"${c}"`).join(',');
+    const rows = JSON.parse(psqlJson(url, `SELECT coalesce(json_agg(t),'[]') FROM (SELECT ${sel} FROM public."${name}") t`));
+    input[name] = { columns: cols, rows };
+  }
+  return buildReport(input, { label });
+}
+
+// ---------------------------------------------------------------- CLI
+function main(argv) {
+  const [cmd, ...rest] = argv;
+  const arg = (n) => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
+  if (cmd === 'selftest') {
+    const r = selftest();
+    for (const x of r.results) console.log(`${x.ok ? 'PASS' : 'FAIL'} ${x.name}`);
+    console.log(`evidence: FIXTURE_TESTED (synthetic rows); scratch database run NOT_RUN; criterion 9 not marked MET`);
+    return r.ok ? 0 : 1;
+  }
+  if (cmd === 'snapshot') {
+    const envName = arg('--url-env');
+    if (!envName || !process.env[envName]) { console.error('usage: snapshot --url-env NAME [--label L] [--out file]  (NAME must be an environment variable holding a local scratch URL)'); return 2; }
+    let rep;
+    try { rep = snapshotFromDatabase(process.env[envName], arg('--label') ?? 'snapshot'); } catch (e) { console.error(e.message); return 2; }
+    const text = `${JSON.stringify(rep, null, 2)}\n`;
+    if (arg('--out')) writeFileSync(arg('--out'), text); else process.stdout.write(text);
+    return 0;
+  }
+  if (cmd === 'compare') {
+    if (rest.length < 2) { console.error('usage: compare before.json after.json'); return 2; }
+    let a, b;
+    try { a = JSON.parse(readFileSync(rest[0], 'utf8')); b = JSON.parse(readFileSync(rest[1], 'utf8')); } catch { console.error('unreadable input'); return 2; }
+    const d = diffReports(a, b);
+    console.log(JSON.stringify({ equal: d.length === 0 && a.digest === b.digest, before_digest: a.digest, after_digest: b.digest, differences: d }, null, 2));
+    return d.length === 0 && a.digest === b.digest ? 0 : 1;
+  }
+  console.error('usage: selftest | snapshot --url-env NAME | compare before.json after.json');
+  return 2;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) process.exit(main(process.argv.slice(2)));
