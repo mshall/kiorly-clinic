@@ -86,10 +86,6 @@ export function migrationChanges({ dir, base, head, cwd, run = git }) {
     return { status: status[0], path, sql: status[0] === 'A' && /\.sql$/i.test(path) ? run(['show', `${head}:${path}`], cwd) : undefined };
   });
 }
-// Every path changed between the deployed LIVE sha and the release sha, from git (renames count as delete + add, so both sides are checked).
-export function changedPathsBetween({ base, head, cwd, run = git }) {
-  return run(['diff', '--name-only', '--no-renames', `${base}..${head}`], cwd).split('\n').filter(Boolean);
-}
 export function ghApi(path) {
   const r = spawnSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(`gh api ${path} failed`);
@@ -97,11 +93,10 @@ export function ghApi(path) {
 }
 
 // api(path) -> parsed JSON. Injected so tests never touch the network.
-export function collect({ target, repo, sha, baseSha, windowRef, testRunId, previousArtifact, policy, api = ghApi, changes, rolloutMode = 'all-at-once', flagChanges = [], classes = [], rollbackAutomatic = true, rollbackDocExists, testEnvironment = 'kx-test', changedPaths, now = new Date().toISOString() }) {
+export function collect({ target, repo, sha, baseSha, windowRef, testRunId, previousArtifact, policy, api = ghApi, changes, rolloutMode = 'all-at-once', flagChanges = [], classes = [], rollbackAutomatic = true, rollbackDocExists, testEnvironment = 'kx-test', now = new Date().toISOString() }) {
   const t = policy.liveTargets?.[target];
   if (!t) throw new Error(`${target} is not a registered LIVE target`);
   const evidence = { schema: 'kiorly-live-evidence/1', collectedAtUtc: now, target, repo, sha, window: { ref: windowRef }, scope: { classes, flagValueChanges: flagChanges, publicActivation: false, publicRegistryPublish: false, destructive: false, dataBackfill: false, ahC2Cutover: false, privilegedAccessChange: false, newSpend: false }, rollout: { mode: rolloutMode } };
-  if (t.maintenanceScope) { evidence.scope.kind = t.maintenanceScope.kind; evidence.scope.changedPaths = Array.isArray(changedPaths) ? changedPaths : []; }
   // CI: every required check of this exact sha (paginated by the API default of 100; the aggregate gate is a single check)
   const runs = api(`repos/mshall/${repo}/commits/${sha}/check-runs?per_page=100`);
   const best = new Map();
@@ -153,7 +148,6 @@ export function main(argv = process.argv.slice(2)) {
         rolloutMode: arg('--rollout', argv) ?? 'all-at-once', flagChanges: list(arg('--flag-changes', argv)), classes: list(arg('--classes', argv)),
         rollbackAutomatic: (arg('--rollback-automatic', argv) ?? 'true') === 'true', testEnvironment: arg('--test-environment', argv) ?? 'kx-test',
         rollbackDocExists: existsSync(join(cwd, t.rollbackDoc)),
-        changedPaths: t.maintenanceScope ? changedPathsBetween({ base: baseSha, head: sha, cwd }) : undefined,
       });
       writeFileSync(resolve(arg('--out', argv)), JSON.stringify(ev, null, 2)); console.log(`live evidence written for ${target} @ ${sha.slice(0, 8)}`); return 0;
     }

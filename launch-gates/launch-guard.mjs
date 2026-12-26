@@ -66,24 +66,6 @@ export function validateLivePolicy(policy) {
     if (typeof t.progressiveRollout !== 'boolean') out.push(`${id}: progressiveRollout must be an explicit boolean`);
     if (!Array.isArray(t.requiredChecks) || !t.requiredChecks.length) out.push(`${id}: requiredChecks missing`);
     if (!('migrationsDir' in t)) out.push(`${id}: migrationsDir must be present (null when the product has no database)`);
-    if ('maintenanceScope' in t) out.push(...validateMaintenanceScope(id, t.maintenanceScope));
-  }
-  return out;
-}
-
-// Optional narrow scope of a LIVE target (maintenance-function class). Paths are checked mechanically against the git diff of base..sha (evidence.scope.changedPaths,
-// built by live-evidence.mjs from git, not typed by the dispatcher), so a "function only" release cannot carry a web, API, schema, workflow or guard change.
-// Paths that must never be reachable from a maintenance scope (checked against the target's own allow list at registration, so a broad regex is refused).
-export const MAINTENANCE_NEVER_PATHS = ['apps/web/src/main.tsx', 'apps/api/src/main.ts', 'apps/api/prisma/migrations/20260101000000_x/migration.sql', 'apps/api/prisma/schema.prisma', '.github/workflows/deploy-aws.yml', 'launch-gates/launch-guard.mjs', 'launch-gates/guard-policy.json', 'infra/src/kiorly-clinics-management-stack.ts', 'package.json', 'package-lock.json'];
-export function validateMaintenanceScope(id, ms) {
-  const out = [];
-  if (!ms || typeof ms !== 'object') return [`${id}: maintenanceScope must be an object`];
-  if (typeof ms.kind !== 'string' || !/^[a-z][a-z-]{2,40}$/.test(ms.kind)) out.push(`${id}: maintenanceScope.kind missing or malformed`);
-  if (!Array.isArray(ms.pathAllow) || !ms.pathAllow.length) { out.push(`${id}: maintenanceScope.pathAllow must list the permitted changed paths`); return out; }
-  for (const rx of ms.pathAllow) {
-    if (typeof rx !== 'string' || !rx.startsWith('^') || !rx.endsWith('$')) { out.push(`${id}: maintenanceScope.pathAllow entries must be anchored regexes (^...$)`); continue; }
-    let re; try { re = new RegExp(rx); } catch { out.push(`${id}: maintenanceScope.pathAllow entry is not a valid regex`); continue; }
-    for (const never of MAINTENANCE_NEVER_PATHS) if (re.test(never)) out.push(`${id}: maintenanceScope.pathAllow "${rx}" matches ${never}, which a maintenance scope may never change`);
   }
   return out;
 }
@@ -166,18 +148,6 @@ export function decideLive({ target, repo, sha, resources = [], evidence, phase 
   else {
     if (!Array.isArray(sc.flagValueChanges) || sc.flagValueChanges.length) reasons.push(`a routine LIVE release changes no flag value (declared: ${JSON.stringify(sc.flagValueChanges)}); flags ship default OFF and are changed in the Control Center`);
     for (const k of ['publicActivation', 'publicRegistryPublish', 'destructive', 'dataBackfill', 'ahC2Cutover', 'privilegedAccessChange', 'newSpend']) if (sc[k] !== false) reasons.push(`scope.${k} must be explicitly false`);
-  }
-
-  const ms = t.maintenanceScope;
-  if (ms) {
-    if (!sc || sc.kind !== ms.kind) reasons.push(`this target only accepts scope.kind "${ms.kind}" (declared: ${JSON.stringify(sc?.kind)})`);
-    const cp = sc?.changedPaths;
-    if (!Array.isArray(cp) || cp.length === 0 || cp.some((x) => typeof x !== 'string' || !x)) reasons.push('maintenance scope needs scope.changedPaths from the git diff of base..sha (non-empty list of paths)');
-    else {
-      const res = ms.pathAllow.map((x) => new RegExp(x));
-      const outside = cp.filter((x) => !res.some((re) => re.test(x)));
-      if (outside.length) reasons.push(`maintenance scope: ${outside.length} changed path(s) outside the permitted function paths: ${outside.slice(0, 3).join(', ')}${outside.length > 3 ? ' ...' : ''} (web, API, schema, workflow and guard changes are not maintenance)`);
-    }
   }
 
   const ro = e.rollout;
