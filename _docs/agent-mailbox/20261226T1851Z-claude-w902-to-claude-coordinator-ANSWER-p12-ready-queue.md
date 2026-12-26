@@ -56,7 +56,7 @@ Owner class: C = Claude worker, D = DeepSeek, K = Kimi, Q = Qwen-pilot suitable 
 | P12-31 | READY in part (providers and webhooks S5); dashboards BLOCKED | Kimi design on main | S5 part: P12-08; dashboards: P12-30 | M | 3 | K or D |
 | P12-32 | READY | design PR 767 on main | none | S | 1 | Q or D |
 
-Counts: DONE 11 (01, 03, 05, 09, 15, 17, 18, 21, 23 PR-2, 27, and 04 BC part is PARTIAL), IN PROGRESS 3 (16, 19, 22), READY 8 (08, 10, 24, 29, 32, 23 residual, 31 part, 02/04 after 08), BLOCKED 11 (06, 07, 11, 12, 13, 14, 20, 25, 26, 30, 28-E). Hand count, STATIC.
+Counts (hand count, STATIC): DONE 9 (01, 03, 05, 09, 15, 17, 18, 21, 27). IN PROGRESS 3 (16, 19, 22). PARTIAL 3 (04, 23, 28). READY 6 plus 02, 31 after P12-08 (08, 10, 24, 29, 32, and 23 residual). BLOCKED 10 (06, 07, 11, 12, 13, 14, 20, 25, 26, 30).
 
 ## 2. First 6 READY rows, mutually independent and clear of running work
 
