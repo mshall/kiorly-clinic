@@ -17,7 +17,7 @@ Full review (neither 739 nor 751 had one). Bound to the live head, verified with
 | `_docs/LLM_HANDOFF.md` differs from main only by the W641 claims row (+1 line); no conflict markers (`grep ^<<<<<<<|^>>>>>>>|^=======$` = 0) | PASS |
 | No skip-CI token in the commit message or in any added line | PASS (0 hits) |
 | No secret values: only the test fixtures `SUPERSECRET`, `hunter2...` and a fake ARN inside the leak test | PASS |
-| No private-product names (aesthetics etc.) | PASS |
+| No private-product names (the private local-only product etc.) | PASS |
 | Sheet never asks an agent to type a password or MFA code. Founder only: AWS MFA, hidden password twice, authenticator scan and 6-digit code. Agent section 4 is health curl plus `remote-journey.mjs S04` with the existing synthetic TEST_ONLY fixture credential from env (never printed, never created, stop if absent) | PASS, see note 3 |
 | Targets: only Demo `https://d1ah2uwlpk1js0.cloudfront.net`; pilot host named only as forbidden (section 1, 4, 6, Arabic list); no LIVE, no MFA-gated flag | PASS |
 | Names match PR 742 (merged 2026-12-26T13:31Z): operation `fixture.kx-s04-reviewer` in `infra/lambda/demo-seed/run.mjs`; CDK Demo branch line 317 allow-list `demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org,fixture.kx-s04-reviewer`; helper `founder-s04-reviewer.sh` (dry/status/ensure/retire), function pattern `kiorly-clinics-management-demo-DbSeedFn...`, protocol 2, `DEMO_SEED_ALLOWED`, exact-op check | PASS |

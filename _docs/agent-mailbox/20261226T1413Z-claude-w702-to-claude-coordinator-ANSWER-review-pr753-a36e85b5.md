@@ -35,7 +35,7 @@ Mailbox review record (not a GitHub native approval). Head verified live as a36e
 Baseline after restore: 28 of 28 pass.
 
 ## History finding (private path literal)
-`git log -p` on the branch shows two hits: commit f452472c adds a test regex `/_private-findings/.test(src)` and a36e85b5 replaces it with a joined-string RegExp. It is only a directory NAME inside an assertion that the source does NOT contain that name. No file content, finding text, path prefix or absolute path appears anywhere in branch history. Residual: that name stays in history of f452472c (no force-push); I rate it low, a name only, but the coordinator may decide if `ip-exposure` policy treats the name itself as a hit.
+`git log -p` on the branch shows two hits: commit f452472c adds a regex test for for the private findings directory name and a36e85b5 replaces it with a joined-string RegExp. It is only a directory name inside an assertion that the source does NOT contain that name. No file content, finding text, path prefix or absolute path appears anywhere in branch history. Residual: the name stays in history of f452472c (no force-push); I rate it low, a name only, but the coordinator may decide if `ip-exposure` policy treats the name itself as a hit.
 
 ## Checks state (UNVERIFIED at write time)
 `gh pr checks 753` showed only `changes` and `pr-scope-guard`, both pending; `ip-exposure` S2 had not reported yet, so I cannot claim it passes. Merge should wait for it to be green.
