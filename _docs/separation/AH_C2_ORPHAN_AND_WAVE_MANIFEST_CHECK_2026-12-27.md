@@ -166,3 +166,15 @@ The checker validates only that `shape` is S1 to S6, `class` is A to G and `stat
 - Section 3 counts the delegate calls of provider-services `main`; it does not show which are on a request path, nor whether a remote reader replaces the delegate at run time.
 - W730's 21 relations are MEASURED-SCRATCH on Marketplace PR 601 head `67e6cbd9`; they were not re-measured here. W0 wiring is not merged, so the 6 A rows stay expected-to-disappear, not measured.
 - No plan, manifest, registry, schema, flag, gate or default was changed. T-A8 stays NOT MET.
+
+## 7. Adoption note (W781, 27 Dec 2026, coordinator class A)
+
+| Edit | Result | Reason |
+|---|---|---|
+| E1, E2, E3, E4 (with N7), E5 | APPLIED to the plan | STATIC re-check on Clinic `origin/main`, Marketplace `0b860deb`, backend-components `main`: `ProductRegistration` is a W0 row; `Message.dedupeKey` exists; `jwt-auth.guard.ts` (backend-components, `auth` module SHARED, embedded in both services) reads `ControlCenterJitGrant` for internal principals; backend-components PR 186 exists. The 6/3/6/3/1/1/1 split of the 21 relations is taken from W730's note, not re-measured (MEASURED-SCRATCH). The E5 edge path rule for public routes is worded UNVERIFIED |
+| E6 | NOT applied | The text "not named by Marketplace code" is wrong: `RefundDestinationChoice` is passed as a value in `growth/growth-zone-reads.ts`, created on a transaction alias in `growth/rewards/rewards-port.service.ts` and read by raw SQL in `reward-reconcile.job.ts`, and it is listed in `data-split-access.json`. It is reached but invisible to the T-A8 static reach (W782 V3), so it needs a wave decision (the reach has an alias blind spot), not a note that it stays outside the 164 |
+| E7 | NOT applied | "no port, no wave, no declared mode" for the 11 MARKETPLACE models is wrong for 10 of 11: they are read through `MARKETPLACE_OWNED_READS` and `MARKETPLACE_OWNED_ACCESS` (W782 V7); only `VerticalBooking` is a raw delegate call. The correct section is W782's task list (`AH_C2_REGISTRY_GAPS_AND_PROVIDER_READS_TASKS_2026-12-27.md`) |
+| M1 to M6 | APPLIED in marketplace PR 606 | per-model `shape` and notes only; counts unchanged; `phase-b-wave-check.mjs --reach <T-A8 report>`: 164 reached, 164 classified, PASS. The manifest is a hand-kept proposal file (no generator writes it) |
+| M7 | honoured | unreached models stay out of the manifest |
+
+Follow-up (not done here, outside "shape and notes only"): the manifest `gates.perWave.W0.relations` list names 5 relations while the plan threshold now names 6 (`ProductRegistration` added); changing a gate list is the coordinator's call.
