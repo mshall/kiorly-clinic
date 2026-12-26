@@ -14,7 +14,7 @@
 //   v11  tenant isolation: 3 synthetic tenants, cross-tenant confirm / release / list matrix, authentication negatives
 //   v12  Marketplace outage: stop the Marketplace, the real Provider keeps serving, bookings continue, recover cleanly
 //   v8   scheduled readers with a CONTROLLED clock (SIMULATED, never real elapsed time): the clone runs with a clock offset (a Date shim) over simulated weekly and month-end steps
-// V4 cases 6 to 9 (W668): dry by default; P5_V4_EXTRA=apply drives them. Case 6 and 7 send signed synthetic vertical events as source `kiorly` (needs KIORLY_WEBHOOK_SECRET in the environment, no partner row); case 8 uses mp-stop / mp-start and reads the outbox;
+// V4 cases 6 to 9 (W668): dry by default; P5_V4_EXTRA=apply (exactly that string: no spaces, no capitals) drives them, anything else is the dry plan. The exit status is NOT the verdict: PARTIAL exits 0, read the `V4 summary` and `check v4 verdict=` lines. Case 6 and 7 send signed synthetic vertical events as source `kiorly` (needs KIORLY_WEBHOOK_SECRET in the environment, no partner row); case 8 uses mp-stop / mp-start and reads the outbox;
 // case 9 makes a signed owner-port read of the synthetic booking (needs SEPARATION_PORT_SECRET and a caller name: P5_OWNER_PORT_CALLER or the first SEPARATION_PORT_ALLOWED_CALLERS) with db-block / db-unblock. A missing prerequisite is NOT_RUN (never a pass); any wrong answer is FAIL.
 // Host actions (database block, Marketplace stop) are NOT done here: the driver writes a request file into P5_CTL_DIR and the fixed document's host loop executes only allow-listed verbs, then writes an ack file.
 // Environment: P5_APP_DIR (Provider app dir with node_modules, default /app/apps/api), P5_CTL_DIR, P5_RUN (run id, [a-z0-9]{4,12}), P5_CHECKS (comma list), scale knobs P5_V1_CLIENTS P5_V1_OPS P5_V2_RACES
@@ -186,6 +186,28 @@ export async function runCase9(io) {
   return { v: j.v, why: j.why, detail: `outage_reads=${during.length} typed=${during.filter(ownerOutageAnswerOk).length} recovered_s=${recoveredS === null ? 'never' : recoveredS.toFixed(1)}` };
 }
 
+/** W678: P5_V4_EXTRA is `apply` ONLY when it is exactly the string `apply` (no trim, no case folding, no abbreviations); anything else, unset included, is the dry plan. A near miss never starts the host faults. */
+export function parseV4Extra(raw) { return raw === 'apply' ? 'apply' : 'dry'; }
+/**
+ * W678: the process exit code is NOT the verdict. Only a FAIL (or a driver stop) is non-zero: a PARTIAL verdict (a case NOT_RUN, a dry run) exits 0, so the contract for
+ * consumers is the `V4 summary` / `check v4 verdict=...` / `SUMMARY v4=...` lines and the evidence file, never the exit status alone. `stopCode` is the driver's own stop code (3).
+ */
+export function exitCodeOf(results, stopCode = 0) { return stopCode || (Object.values(results).includes('FAIL') ? 1 : 0); }
+/** W678: remembers which host faults are ON (db-block, mp-stop) so a signal can restore them. wrap(host) records the on-verb BEFORE it is sent (an unacked request may still apply) and forgets it only after the off-verb is acked ok. */
+const OFF_VERB = Object.freeze({ 'db-block': 'db-unblock', 'mp-stop': 'mp-start' });
+export function createFaultTracker() {
+  const on = new Map();
+  const wrap = (host) => async (verb, arg = '', ...rest) => {
+    if (OFF_VERB[verb]) on.set(`${verb}\u0000${arg}`, { off: OFF_VERB[verb], arg });
+    const r = await host(verb, arg, ...rest);
+    if (Object.values(OFF_VERB).includes(verb) && r?.ok) for (const [k, v] of on) if (v.off === verb && v.arg === arg) on.delete(k);
+    return r;
+  };
+  const pending = () => [...on.values()].map((v) => ({ verb: v.off, arg: v.arg }));
+  const restoreAll = async (host) => { const out = []; for (const { verb, arg } of pending()) { let r; try { r = await host(verb, arg, 60); } catch (e) { r = { ok: false, why: String(e?.message || e).slice(0, 60) }; } out.push({ verb, arg, ok: !!r?.ok }); } return out; };
+  return { wrap, pending, restoreAll };
+}
+
 // ───────────────────────────── runtime ─────────────────────────────
 async function run() {
 const env = process.env;
@@ -260,7 +282,7 @@ const mirrorLines = () => childLog.filter((l) => /mirror/i.test(l)).length;
 const errLines = () => childLog.filter((l) => /\bERROR\b/.test(l) && !/Mapped \{/.test(l)).map((l) => l.replace(/\u001b\[[0-9;]*m/g, '').replace(/[A-Za-z0-9_-]{24,}/g, '<id>').slice(0, 160));
 
 // ───────────────────────────── host verbs ─────────────────────────────
-async function host(verb, arg = '', waitS = 90) {
+async function hostRaw(verb, arg = '', waitS = 90) {
   if (!CTL) return { ok: false, why: 'no control dir' };
   const id = `${Date.now()}-${randomBytes(3).toString('hex')}`;
   fs.writeFileSync(`${CTL}/req.${id}.tmp`, `${verb} ${arg}\n`); fs.renameSync(`${CTL}/req.${id}.tmp`, `${CTL}/req.${id}`);
@@ -270,6 +292,10 @@ async function host(verb, arg = '', waitS = 90) {
   }
   return { ok: false, why: 'ack timeout' };
 }
+const faults = createFaultTracker(); const host = faults.wrap(hostRaw);
+// W678: SIGTERM / SIGINT while a host fault is ON (db-block, mp-stop): issue the matching restore verbs before exiting (143 / 130); nothing else is done.
+let signalled = false;
+for (const [sig, exitCode] of [['SIGTERM', 143], ['SIGINT', 130]]) process.on(sig, async () => { if (signalled) return; signalled = true; const p = faults.pending(); out(`${sig}: restoring ${p.length} host fault(s): ${p.map((x) => x.verb + (x.arg ? ' ' + x.arg : '')).join(', ') || 'none'}`); const r = await faults.restoreAll(hostRaw); out(`${sig}: restore results ${JSON.stringify(r)}`); try { await stopClone(); } catch { /* best effort */ } process.exit(r.every((x) => x.ok) ? exitCode : 4); });
 let outage = false; // true while an announced host outage (Marketplace stopped or a database blocked) is running
 async function guard() { // host health: pause while the 1-minute load is high or the real Marketplace is not ready (outside an announced outage), at most 4 minutes in total
   for (let i = 0; i < 120; i++) {
@@ -463,7 +489,7 @@ async function recoverCheck(token, tag, slotBase, maxS = 60) { // service answer
   return null;
 }
 // V4 cases 6 to 9: wiring of the real I/O to the runners above (the logic and the verdicts live in the exported, unit tested functions)
-const V4_EXTRA = (env.P5_V4_EXTRA || 'dry').trim().toLowerCase() === 'apply' ? 'apply' : 'dry';
+const V4_EXTRA = parseV4Extra(env.P5_V4_EXTRA);
 const WEBHOOK_SECRET = (env.P5_KIORLY_WEBHOOK_SECRET || env.KIORLY_WEBHOOK_SECRET || '').trim();
 const PORT_SECRET = (env.SEPARATION_PORT_SECRET || '').trim();
 const PORT_CALLER = (env.P5_OWNER_PORT_CALLER || (env.SEPARATION_PORT_ALLOWED_CALLERS || '').split(',').map((x) => x.trim()).filter(Boolean)[0] || '').trim();
@@ -623,7 +649,7 @@ finally {
   await stopClone(); idp.close(); await pool.end().catch(() => undefined);
   const sum = Object.entries(results).map(([k, v]) => `${k}=${v}`).join(' ');
   out(`SUMMARY ${sum || 'none'} total_s=${((Date.now() - T0) / 1000).toFixed(0)}`);
-  if (Object.values(results).includes('FAIL')) code = code || 1;
+  code = exitCodeOf(results, code);
 }
 process.exit(code);
 }

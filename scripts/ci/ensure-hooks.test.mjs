@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, readFileSync, chmodSync, symlinkSync, existsSync, statSync } from 'node:fs';
+import { realpathSync, mkdtempSync, mkdirSync, writeFileSync, copyFileSync, readFileSync, chmodSync, symlinkSync, existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -183,4 +183,45 @@ test('install-git-hooks.sh does not claim "Git hooks installed" when ensure-hook
   }
   const ok = run(wt, 'bash', ['scripts/install-git-hooks.sh']); assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /Git hooks installed/);
+});
+
+// ───────── W678 follow-ups from the W677 review of PR 744 ─────────
+test('W678 idempotency is not vacuous: a second NON-quiet run prints exactly one OK line and no change line (no "->", "repaired" or "restore:")', () => {
+  const f = fixture(); const wt = f.addWt('wt1');
+  const first = run(wt, 'bash', ['scripts/ci/ensure-hooks.sh']); assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout, /-> '\.githooks'/); // the first run really changed something (so the second assertion compares against a non-empty baseline)
+  const second = run(wt, 'bash', ['scripts/ci/ensure-hooks.sh']); assert.equal(second.status, 0, second.stderr);
+  const lines = second.stdout.split('\n').filter(Boolean);
+  assert.equal(lines.length, 1, second.stdout); assert.match(lines[0], /^ensure-hooks: OK: \d+ worktree\(s\) run their own/);
+  assert.doesNotMatch(second.stdout, /->|repaired|restore:/);
+});
+
+const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+test('W678 --check flags a worktree whose .githooks/pre-push lacks main-push-guard as STALE (stderr, named, changes nothing); a worktree with the guard is not flagged; fix mode flags it too', () => {
+  const f = fixture(); const wt = f.addWt('wt1');
+  run(wt, 'bash', ['scripts/ci/ensure-hooks.sh', '--quiet']);
+  const before = git(f.shared, 'config', '--get', 'core.hooksPath');
+  const chk = run(wt, 'bash', ['scripts/ci/ensure-hooks.sh', '--check']);
+  assert.match(chk.stderr, new RegExp(`STALE ${esc(realpathSync(f.shared))}: \\.githooks/pre-push does not call main-push-guard`)); // the stale shared main checkout
+  assert.doesNotMatch(chk.stderr, new RegExp(`STALE ${esc(realpathSync(wt))}:`)); // the up-to-date worktree is not flagged
+  assert.equal(git(f.shared, 'config', '--get', 'core.hooksPath'), before); // --check changed nothing
+  const fix = run(wt, 'bash', ['scripts/ci/ensure-hooks.sh', '--quiet']); assert.match(fix.stderr, /STALE .*main-push-guard/);
+  // once the stale checkout is brought up to date the flag disappears
+  git(f.shared, 'pull', '-q', '--ff-only', 'origin', 'main');
+  const chk2 = run(wt, 'bash', ['scripts/ci/ensure-hooks.sh', '--check']); assert.equal(chk2.status, 0, chk2.stderr); assert.doesNotMatch(chk2.stderr, /STALE/);
+});
+
+test('W678 repair output says a Cursor dispatcher hook path is being replaced and how to restore it; a non-Cursor old value gets no such sentence; per-worktree overrides too', () => {
+  const f = fixture(); const wt = f.addWt('wt1');
+  const fix = run(wt, 'bash', ['scripts/ci/ensure-hooks.sh']); assert.equal(fix.status, 0, fix.stderr);
+  assert.match(fix.stdout, /NOTE: '.*' is a Cursor dispatcher hook path and it is being replaced by '\.githooks'/);
+  assert.match(fix.stdout, /to put the dispatcher back run the restore command above/);
+  assert.match(fix.stdout, /\(restore: git config --local core\.hooksPath /); // the restore command itself is on the change line just above
+  // a worktree override that is the dispatcher again (Cursor re-pointed it): same sentence on repair
+  git(wt, 'config', '--worktree', 'core.hooksPath', f.disp);
+  const fix2 = run(wt, 'bash', ['scripts/ci/ensure-hooks.sh']); assert.match(fix2.stdout, /worktree override repaired/); assert.match(fix2.stdout, /Cursor dispatcher hook path/);
+  // a plain non-Cursor old value: repaired, no Cursor sentence
+  const g = fixture(); git(g.shared, 'config', 'core.hooksPath', '/some/other/hooks'); const wt3 = g.addWt('wt1');
+  const fix3 = run(wt3, 'bash', ['scripts/ci/ensure-hooks.sh']); assert.equal(fix3.status, 0, fix3.stderr);
+  assert.match(fix3.stdout, /-> '\.githooks'/); assert.doesNotMatch(fix3.stdout, /Cursor/);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pct, summarize, providerIdOf, holdRefOf, slotAt, pacer, verdict, RUN_RE, V4_CASES, v4Verdict, verticalEventBody, judgeSteps, judgeCase6, judgeCase8, judgeCase9, ownerOutageAnswerOk, runCase6, runCase7, runCase8, runCase9 } from './p5-ivg-driver.mjs';
+import { pct, summarize, providerIdOf, holdRefOf, slotAt, pacer, verdict, RUN_RE, V4_CASES, v4Verdict, verticalEventBody, judgeSteps, judgeCase6, judgeCase8, judgeCase9, ownerOutageAnswerOk, runCase6, runCase7, runCase8, runCase9, parseV4Extra, exitCodeOf, createFaultTracker } from './p5-ivg-driver.mjs';
 
 test('percentiles use the nearest-rank rule and an empty set gives null', () => {
   const v = Array.from({ length: 100 }, (_, i) => i + 1);
@@ -161,4 +161,56 @@ test('judgeCase9 never passes a recovery that is null or a missing during list',
   const good = { baseline: { http: 200, found: true }, blocked: true, unblocked: true, during: [{ http: 503, code: 'UNAVAILABLE', hasResult: false }], recovered: { found: true }, recoveredS: 1 };
   assert.equal(judgeCase9(good).v, 'PASS');
   for (const m of [{ recoveredS: null }, { recovered: null }, { during: [] }, { during: undefined }, { blocked: false }, { unblocked: false }]) assert.equal(judgeCase9({ ...good, ...m }).v, 'FAIL', JSON.stringify(m));
+});
+
+// ───────── W678 follow-ups from the W674 review of PR 745 ─────────
+test('W678 case 9: when ownerRead THROWS after db-block, db-unblock is still issued (finally) and the throw is not swallowed into a pass', async () => {
+  const a = io9(); const real = a.io.ownerRead; let n = 0;
+  a.io.ownerRead = async (id) => { n++; if (n === 2) throw new Error('boom'); return real(id); }; // call 1 = baseline, call 2 = first read under db-block
+  await assert.rejects(() => runCase9(a.io), /boom/);
+  assert.deepEqual(a.verbs, ['db-block', 'db-unblock']); // the restore verb ran
+  // and with a throw on a later outage read
+  const b = io9(); const realB = b.io.ownerRead; let m = 0; b.io.ownerRead = async (id) => { m++; if (m === 5) throw new Error('late'); return realB(id); };
+  await assert.rejects(() => runCase9(b.io), /late/); assert.deepEqual(b.verbs, ['db-block', 'db-unblock']);
+});
+
+test('W678 parseV4Extra: only the exact string `apply` applies; every near miss (case, spaces, abbreviations, unset) is dry', () => {
+  assert.equal(parseV4Extra('apply'), 'apply');
+  for (const v of [undefined, null, '', 'dry', 'Apply', 'APPLY', ' apply', 'apply ', 'apply\n', ' apply ', 'app', 'applyx', 'true', '1', 'yes', 'apply,dry']) assert.equal(parseV4Extra(v), 'dry', JSON.stringify(v));
+});
+
+test('W678 exit status is not the verdict: PARTIAL (and PASS) exit 0, FAIL exits 1, a driver stop keeps its own code; the V4 verdict line is the contract', () => {
+  const partial = v4Verdict([1, 2, 3, 4, 5].map((n) => ({ n, verdict: 'PASS' })).concat([6, 7, 8, 9].map((n) => ({ n, verdict: 'NOT_RUN' }))));
+  assert.equal(partial, 'PARTIAL');
+  assert.equal(exitCodeOf({ v4: partial }), 0); // documented: PARTIAL exits 0
+  assert.equal(exitCodeOf({ v4: 'PASS' }), 0);
+  assert.equal(exitCodeOf({ v4: 'FAIL' }), 1); assert.equal(exitCodeOf({ v1: 'PASS', v4: 'FAIL' }), 1);
+  assert.equal(exitCodeOf({}), 0); assert.equal(exitCodeOf({ v4: 'PASS' }, 3), 3); assert.equal(exitCodeOf({ v4: 'FAIL' }, 3), 3);
+});
+
+test('W678 fault tracker: on-verbs stay pending until the matching off-verb is acked ok; restoreAll issues exactly the restore verbs (same argument), once; a failed restore is reported', async () => {
+  const sent = []; const base = async (v, a = '') => { sent.push(`${v} ${a}`.trim()); return { ok: true }; };
+  const t = createFaultTracker(); const host = t.wrap(base);
+  assert.deepEqual(t.pending(), []);
+  await host('db-block', 'provider'); await host('mp-stop', ''); await host('db-terminate', 'provider'); // db-terminate is not a standing fault
+  assert.deepEqual(t.pending(), [{ verb: 'db-unblock', arg: 'provider' }, { verb: 'mp-start', arg: '' }]);
+  await host('db-unblock', 'platform'); // wrong argument: provider block stays on
+  assert.equal(t.pending().length, 2);
+  await host('db-unblock', 'provider'); assert.deepEqual(t.pending(), [{ verb: 'mp-start', arg: '' }]);
+  sent.length = 0; const r = await t.restoreAll(base);
+  assert.deepEqual(sent, ['mp-start']); assert.deepEqual(r, [{ verb: 'mp-start', arg: '', ok: true }]);
+  // an off-verb that is NOT acked leaves the fault pending (so a signal retries it); an on-verb whose ack times out still counts as on
+  const t2 = createFaultTracker(); const bad = t2.wrap(async () => ({ ok: false, why: 'ack timeout' }));
+  await bad('db-block', 'platform'); assert.equal(t2.pending().length, 1); await bad('db-unblock', 'platform'); assert.equal(t2.pending().length, 1);
+  const rr = await t2.restoreAll(async () => { throw new Error('x'); }); assert.deepEqual(rr, [{ verb: 'db-unblock', arg: 'platform', ok: false }]);
+});
+
+test('W678 SIGTERM restore set: a fault the run never turned off (hung read under db-block) is exactly what restoreAll would undo (the signal wiring itself is UNVERIFIED without a host)', async () => {
+  const sent = []; const t = createFaultTracker(); const host = t.wrap(async (v, a = '') => { sent.push(`${v} ${a}`.trim()); return { ok: true }; });
+  const io = io9(); io.io.host = host; let n = 0; const real = io.io.ownerRead;
+  io.io.ownerRead = (id) => { n++; if (n === 3) return new Promise(() => {}); return real(id); }; // hangs under db-block: the run never reaches its own db-unblock
+  void runCase9(io.io); await new Promise((r) => setImmediate(r));
+  assert.deepEqual(t.pending(), [{ verb: 'db-unblock', arg: 'provider' }]); // what the SIGTERM handler would restore
+  sent.length = 0; await t.restoreAll(async (v, a) => { sent.push(`${v} ${a}`); return { ok: true }; });
+  assert.deepEqual(sent, ['db-unblock provider']);
 });
