@@ -1,0 +1,60 @@
+# S04 review journey (W596): applicant, documents, review, rejection, resubmission, unauthorized reviewers, isolation, concurrency, audit, the Demo-only reviewer controls and privileged MFA.
+# Additive and path-filtered, not part of ci-required. Synthetic data, private Postgres service, private port. Label: FIXTURE_TESTED. Deploys nothing, touches no environment.
+name: S04 review journey
+on:
+  pull_request:
+    paths:
+      - "scripts/business-only/journey/s04-review.mjs"
+      - "scripts/business-only/s04-reviewer/**"
+      - "apps/api/prisma/kx-s04-reviewer.*"
+      - "apps/api/prisma/kx-test-only-plan.*"
+      - "apps/api/src/clinician-verification/**"
+      - "apps/api/scripts/business-only-reference.ts"
+      - ".github/workflows/business-only-s04-review.yml"
+  workflow_dispatch:
+concurrency:
+  group: s04-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  journey:
+    name: S04 review journey
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:18-alpine
+        env:
+          POSTGRES_USER: cms
+          POSTGRES_PASSWORD: cms
+          POSTGRES_DB: cms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cms -d cms"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      JOURNEY_PG_URL: postgresql://cms:cms@localhost:5432/cms
+      DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-node-deps
+      - name: Helper and reviewer-seed unit tests
+        run: |
+          bash scripts/business-only/s04-reviewer/founder-s04-reviewer.test.sh
+          npm run build -w @kiorly/field-visit --silent
+          cd apps/api && node --import ./test-env-setup.mjs --import tsx --test src/clinician-verification/kx-s04-reviewer.node.test.ts
+      - name: Build the API
+        run: npm run build -w api
+      - name: Run the S04 review journey
+        run: node scripts/business-only/journey/s04-review.mjs --report "$RUNNER_TEMP/s04-review-report.json"
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: s04-review-journey-report
+          path: ${{ runner.temp }}/s04-review-report.json
+          if-no-files-found: ignore
