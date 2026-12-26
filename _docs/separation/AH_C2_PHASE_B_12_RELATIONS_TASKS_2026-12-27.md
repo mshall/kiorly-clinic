@@ -73,7 +73,7 @@ Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or na
 
 | Id | Relation | Task (repo) | Port shape | Risk | Size | Reviewers | Deps | Test and evidence |
 |---|---|---|---|---|---|---|---|---|
-| P12-15 | `PaymentIntent` | Coordinator adopts W643 route R2 (class C). Not code: a recorded decision plus the T3 routing read it conditions (Clinic docs) | decision | 2 | S | coordinator plus 1 | none | Recorded in the register with evidence; R1 (a platform credential in the Marketplace) stays rejected (class G) |
+| P12-15 | `PaymentIntent` | Coordinator adopts W643 route R2 (class C). Not code: a recorded decision plus the T3 routing read it conditions (Clinic docs) | decision | 2 | S | coordinator plus 1 | none | Recorded in the register with evidence; R1 (a platform credential in the Marketplace) stays rejected (class G). **Status: decided (coordinator), 27 Dec 2026: route R2-b adopted (class C), recorded in `FOUNDER_PENDING_DECISIONS.md` section "2026-12-27: coordinator class C decision"; R2-c not adopted; the `RefundDestinationChoice` owner conflict stays OPEN (decide before P12-16 step 2); T3 routing read still pending.** Step 1 of P12-16 (static inventory and PR split): `AH_C2_P12_16_PAY_OWNER_INVENTORY_2026-12-27.md` |
 | P12-16 | `PaymentIntent` | Marketplace: `pay-owner` remote mode for the 8 modules (pay, commissions, patient-pay, family-hub, finance-documents, revenue-assurance, ops, enterprise-ops), reads and writes through the existing port; money stays MOCK (marketplace) | S1 `pay-owner` | 4 | L | 2 plus financial checklist | P12-15, P12-17 for the commissions module | W643 tests T-B1 to T-B7 (0 of 20 money tables on `kiorly_marketplace`, rows added through the Marketplace connection 0, owner e2e `pass=10 fail=0`, double entry difference 0); same intent key twice = 1 intent; `/pay/intents/:id`, `/me/payments/:id`, `/admin/payments/settings` 0 of 3 5xx; no legal value (refund window, reserve, hold) touched (those stay F, INACTIVE) |
 | P12-17 | `PaymentIntent` (via `commissions`) | `commission-owner` port on the `pay-owner` pattern: tenant scoped, idempotent, no card data (backend-components, additive minor). Needed only if the call-site check shows `commissions` reads `PaymentIntent` in process (UNVERIFIED) | S1 | 4 | M | 2 plus financial checklist | P12-15 | Port tests: tenant isolation, idempotent replay, typed 503; 0 card data fields in the contract (contract test) |
 
@@ -121,7 +121,7 @@ Critical path (ESTIMATE, in PRs not days): P12-15 then P12-08 then P12-07 for W2
 | Item | Class | What would change it |
 |---|---|---|
 | All code tasks, shapes, routing rules on TEST | A | a flag default, class or gate change (D/G, founder-only) |
-| P12-15 adopt R2 | C (coordinator) | R2 rejected: re-plan; R1 is G and not proposed |
+| P12-15 adopt R2 (decided 27 Dec 2026 as R2-b) | C (coordinator) | R2 rejected: re-plan; R1 is G and not proposed |
 | P12-10 replicated or returned patient fields | A if a subset of the existing port contract | any new clinical or identifying field: F |
 | P12-16, P12-17 money routing | A (mechanism, MOCK money) | any legal value (refund window, reserve, hold): F, stays INACTIVE; real funds: out of scope |
 | P12-18 to P12-20 audit | A with risk 4 and an independent reviewer | any droppable audit write or changed retention: F or G |
