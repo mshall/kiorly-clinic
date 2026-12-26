@@ -92,7 +92,7 @@ Order inside the session: S10 apply, then S11 approval, then S04 review. Estimat
 | 1 | Journey script tests run by W567 (26 Dec, workstation under load): `evidence.test.mjs`, `journey-lib.test.mjs`, `pricing-fixture.test.mjs`, `remote-journey.test.mjs` 19 of 19 pass; `test-window.test.sh` 37 passed 0 failed; `aws-test-journey.test.sh` 30 passed 0 failed | MEASURED |
 | 2 | Window W-3 (one Marketplace hold; F, H-x1 and the Business journey) prepared in `_docs/release-rollback/TEST_WINDOW_CHECKLIST.md`; waits for the coordinator's grant and the S19/S20 product decision | BUILT, not run |
 | 3 | Business-only manifest apply and the db-seed Lambda carrying `kxE2eBusinessOnly` (both deploys) | coordinator authorisation, one TEST deploy at a time; not requested here because W561, W563, W565 and W566 hold TEST |
-| 4 | PR 675 (journey script fixes: exact extra TEST host, applicant submit) is still OPEN (MEASURED `gh pr view`, 26 Dec); the closure run needs it merged (its red shard was reported unrelated by W529; re-check on the current head) | open, engineering |
+| 4 | PR 675 (journey script fixes) is MERGED (squash `afeeb8f1`) and PR 695 (exact extra TEST host in `test-window.sh` and `aws-test-journey.sh`) is MERGED (`d241cbbc`) (MEASURED `gh pr view`, 26 Dec, W568) | done |
 | 5 | Archive of the evidence JSON: the journey evidence stays outside the repo by design (metadata only). The closure run adds one table row with the run id and the file hash to this document | open |
 | 6 | Smoke classification of the static hosts `app` and `admin` during a Marketplace hold (workspace smoke) | open, engineering, no founder |
 
@@ -156,5 +156,61 @@ Candidate agent-doable next lanes (none needs a decision): criterion 4 verifier,
 ## 7. Non-claims
 
 No criterion, step or gate is marked VERIFIED. The W529/W535 results are TEST on the synthetic Demo stack, not the shared TEST host with the Business-only manifest. The evidence JSON files are outside the repo and were not re-read by W567. S19 and S20 PASS rows are for the products named in the table. LIVE has no separation evidence.
+
+## 8. Closure run W-3 (W568, 26 Dec 2026): verification only, TEST only
+
+Status: **VERIFICATION RUN, nothing deployed, released, held, recreated, pruned or flagged.** Labels: MEASURED (this run), CODE-READ, UNVERIFIED. LIVE untouched, no Huawei, synthetic data only, no real credential or PHI. Evidence JSON outside the repo (`~/kiorly-fi-evidence/w568-w3/`, run id `w568-w3`, metadata only).
+Constraints that shaped the run (all coordinator orders of 26 Dec): the TEST host root disk had about 6.5 GiB free, below the 8 GiB deploy preflight floor (W565, MEASURED earlier), so no container change, no Marketplace hold (a hold is an SSM release), no release and no rollback were run; the founder was asleep; S10, S11 stay founder-only. One window: no deploy or apply in flight (MEASURED: `gh run list --status in_progress` empty on Clinic, workspace, provider-sites, marketplace and provider-services at the start; W565 released its claim, W570 held).
+
+### 8.1 Where the run happened
+| Item | Value |
+|---|---|
+| Stack | the Clinic Demo stack (CloudFormation `kiorly-clinics-management-demo`, exact host named in `BO_EXTRA_TEST_HOSTS`), seeded through the existing db-seed Lambda (`{"kxE2eOrg":"ensure","kxE2eBusinessOnly":true}` and `{"kxTestOnlyPlan":"ensure"}`, both answered 200, no function error) |
+| Driver | `remote-journey.mjs` phases A, B, P, S04, snapshot, `verify:closure` from main at `d241cbbc` plus later docs commits |
+| Read-only TEST probes | Demo `/health/ready` 200 `{"status":"ok","database":"ok"}`; Marketplace-facing hosts `app`, `admin`, `business` 200 (NOT held); `clinics.test.kiorly.com` ready 200 |
+| Finding F1 (stack identity) | `clinics.test.kiorly.com` is served by the main Clinic stack `kiorly-clinics-management` (its CloudFront origin is the main Clinic App Runner service, not the Demo one), which the handoff of 18 Dec records as **the live pilot** ("there is no separate Clinic TEST", cc-clinic-link; mailbox 17 Dec). Its data is Dr Ahmed's tenant. This run therefore did **not** seed or submit anything there (the standing rule: never touch Dr Ahmed's live data). The S04 applicant was kept on the synthetic Demo stack where it already sat PENDING. A founder click in `https://clinics.test.kiorly.com/platform/verifications` would NOT see the synthetic applicant. See 8.4 |
+
+### 8.2 S01 to S20 in this run
+| Step | Verdict | Evidence (MEASURED) |
+|---|---|---|
+| S01 | PASS (Demo, Marketplace not held) | ready 200, database ok; the held precondition S0 NOT satisfied (see C1) |
+| S02, S03 | PASS | 401 without token, wrong password refused, owner login, 1 branch |
+| S04 | **PARTIAL** | applicant already PENDING from W529, provider gets 403 on the review queue, review decision NOT performed (founder, privileged MFA) |
+| S05 to S09 | PASS | plan limit typed refusal, staff created, hours stored, service priced 175 EGP, patient plus Passport claim and replay |
+| S10 | **BLOCKED-HUMAN** | no provider-site host: founder `tofu apply` of the `kiorly.sites` additions (FOUNDER-MFA-SESSION-1). `sites-origin.test.kiorly.com` answers 404, `book.test.kiorly.com` 404 (read-only probe). Not simulated |
+| S11 | **BLOCKED-HUMAN** | `clinic.direct_site_api_v1` launch-locked, W104 approval and a DIRECT_SITE credential. Flag not touched, MFA not bypassed |
+| S12 to S15 | PASS | booking, overlap refusal, reschedule, cancel; check-in and encounter; invoice 300 EGP; mock provider confirmed, one synthetic 300 EGP card payment (health token read from the stack's own secret, 200 with it, never printed) |
+| S16 | **PARTIAL** (decision: the seeded-org verdict stands) | seat preview refused, `Subscription has no plan price`; wallet read ok; top-up 403 (flag off). Coordinator decision recorded: S16 stays the seeded-org verdict, the priced fixture S16T is a complement, not a replacement |
+| S16T (complement) | **FAIL on re-run** (PASS 25 Dec, W529) | `fixture subscription must start ACTIVE on LITE, got CANCELLED/PRO`: the fixture lifecycle ends the subscription CANCELLED on PRO and `ensure` never resets an existing subscription (`kx-test-only-plan.seed.ts` creates it only when absent). A harness idempotency defect, not a product defect; engineering follow-up (reset the fixture subscription in `ensure`). Not worked around: no direct database write, and a `retire` would deactivate the S04 applicant |
+| S17, S18 | PASS | templated-channel rule and SMS queued on the mock provider; seven report routes 200 |
+| S19 | **NOT RE-RUN** (25 Dec PASS stands, narrower) | a release changes containers or the Demo stack; forbidden with the disk below the floor. Decision recorded: S19 runs on Provider Sites with the Marketplace held, plus the Clinic Business-only build once PR 675 is merged (it is). Last measured: run `51780890590`, Marketplace held, Clinic ready 200 |
+| S20 | **NOT RE-RUN** (25 Dec PASS stands, narrower); **Clinic: NOT EXERCISED** | last measured: revert `3cb372dc`, run `51784054288`. Open gap G-CR: the Clinic Demo deploy runs only from `main`, so there is no re-release path for a Clinic rollback (a revert commit plus a deploy would be needed); S20 for the Clinic is not exercised |
+| Upgrade safety | PASS | `snapshot` then `verify:closure`: ready 200, owner signs in, counts identical (patients 4, appointments 6, invoices 3). There was no release between them, so this proves the check works, not S19 |
+
+Run result: 17 steps PASS or PARTIAL as listed, 1 FAIL (S16T re-run), 2 BLOCKED-HUMAN (S10, S11), 2 NOT RE-RUN (S19, S20). Evidence files (sha256 prefixes): `1ac81972f382` (A), `842571ec09fc` (B), `a014f5c82bde` (P), `43091db6d03d` (S04), `f9e75d18e3fd` (snapshot), `4d7524cfeb4c` (verify).
+
+### 8.3 Closure checklist C1 to C8 after this run
+| # | Verdict | Why |
+|---|---|---|
+| C1 | NOT MET | not one `test-window.sh run` with the Business-only manifest and the Marketplace held: no hold, no apply of `kx-test.business-only.json`, 20-row file has S04 PARTIAL, S10 and S11 BLOCKED, S16T FAIL, S19 and S20 not run |
+| C2 | NOT MET | S19 and S20 not run under the hold (disk floor); 25 Dec rows stand as narrower evidence |
+| C3 | NOT MET | AH-C2 criteria unchanged (0 of 14 MET, section 6); this run adds nothing to them |
+| C4 | PENDING | after C3 |
+| C5 | NOT RUN | P5 V1 to V12 on the exact head; not part of this run |
+| C6 | NO_GO | unchanged (evaluator last recorded NO_GO; not re-run) |
+| C7 | green on PR heads | `Business-only journey` workflow; PR 675 and PR 695 merged green; not re-run here |
+| C8 | NOT STARTED | LIVE untouched |
+**Overall: NO_GO**, as expected: S04 (founder review), S10 (founder apply), S11 (flag approval) are founder-only, and C1 and C2 need a window with disk above the floor.
+
+### 8.4 What the founder (and the coordinator) must still do
+| # | Item | Detail |
+|---|---|---|
+| 1 | S04 review | The synthetic applicant (`applicant@kx-test-only.kiorly.test`, fixture tenant, PENDING) is on the Demo stack, not on `clinics.test.kiorly.com`. Either review it on the Demo stack (needs a platform-admin identity there: UNVERIFIED that one exists) or the coordinator decides whether a synthetic applicant may be created on the pilot stack (this run did not, per the Dr Ahmed rule). Then rerun `remote-journey.mjs` phase `S04` and record PASS |
+| 2 | S10 | `tofu plan` then `apply` of the `kiorly.sites` additions only, via the founder MFA session helper (section 2.2) |
+| 3 | S11 | W104 approval of `clinic.direct_site_api_v1` and a DIRECT_SITE credential (section 2.3), after S10 |
+| 4 | Window W-4 | free the TEST host root disk above 8 GiB (W563 lane), then the real closure run: hold, Business-only manifest, S19 and S20 on Provider Sites, rollback verify |
+| 5 | Engineering | S16T `ensure` must reset the fixture subscription; a Clinic re-release path for rollback (or accept revert plus deploy) |
+
+Non-claims: nothing here is VERIFIED; the S16T FAIL is a re-run of a PASS and is reported as such; the Demo stack is not the shared TEST host; LIVE has no separation evidence.
 
 `[creative-tools]` n/a.
