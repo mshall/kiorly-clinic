@@ -46,7 +46,7 @@ jobs:
         run: node scripts/ci/docs-only/secret-scan.mjs
       # Self-test of the classification (red-first, fails when a code path is misclassified as docs). Needs no install.
       - name: Docs-only classification self-test (always runs)
-        run: node --test scripts/ci/docs-only/allowlist.test.mjs
+        run: node --test scripts/ci/docs-only/allowlist.test.mjs scripts/ci/docs-only/allowlist-classifier-controls.test.mjs
       - id: c
         if: ${{ github.event_name == 'pull_request' }}
         uses: mshall/kiorly-workspace/.github/actions/changes@48179f42512f9631b972e648716e553bdc32052d
@@ -57,6 +57,8 @@ jobs:
         env:
           DETECTED: ${{ steps.c.outputs.code }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
+          # Literal copy of DOCS_ONLY_REGEX (scripts/ci/docs-only/allowlist.mjs); allowlist.test.mjs and allowlist-classifier-controls.test.mjs assert it is identical to the `docs-regex` input above.
+          DOCS_REGEX: '^_docs/LLM_HANDOFF\.md$|^_docs/agent-mailbox/|^_docs/(agent-knowledge|agent-onboarding|architecture-hardening|runbooks|kuxf|experience|ci-speed)/.+\.md$|^_docs/ci-speed/[^/]+\.evidence\.json$'
         run: |
           set -uo pipefail
           if [ "${{ github.event_name }}" != "pull_request" ]; then
@@ -66,10 +68,19 @@ jobs:
           fi
           code="$DETECTED"
           if [ "$code" = false ]; then
-            changed="$(git diff --name-only "$PR_BASE" HEAD || true)"
-            if [ -z "$changed" ] || printf '%s\n' "$changed" | grep -Eq '^(\.github/|scripts/ci/)'; then
+            # Recompute the file list WITHOUT rename detection: a plain `git diff --name-only` (used by the external `changes` action) reports only
+            # the NEW path of a rename, so a code or test file renamed into an allowlisted markdown path would read as docs-only. --no-renames lists
+            # both the old and the new path. The verdict is the logical OR of both checks: it can only move from docs to code, never the other way.
+            if ! changed="$(git diff --no-renames --name-only "$PR_BASE" HEAD)"; then changed=""; fi
+            if [ -z "$changed" ]; then
               code=true
-              echo "hard guard: .github/ or scripts/ci/ changed (or diff unreadable): full suite"
+              echo "hard guard: diff unreadable or empty: full suite"
+            elif printf '%s\n' "$changed" | grep -Eq '^(\.github/|scripts/ci/)'; then
+              code=true
+              echo "hard guard: .github/ or scripts/ci/ changed: full suite"
+            elif printf '%s\n' "$changed" | grep -Evq "$DOCS_REGEX"; then
+              code=true
+              echo "hard guard: a path (including the old path of a rename) is outside the docs allowlist: full suite"
             fi
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
