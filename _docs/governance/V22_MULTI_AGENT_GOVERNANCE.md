@@ -47,3 +47,4 @@ SENT, DELIVERED, ACKNOWLEDGED, ASSIGNED, IN_PROGRESS, COMPLETED, UNREACHABLE. On
 
 ## Known enforcement limits (honest)
 No GitHub organization, so no native required-reviewer rule; the gate is an engineering check on the trusted base plus the mailbox record. Branch protection stays as is.
+- Enforcement tooling (W604, V22.1 item 13): `scripts/ci/safe-merge.sh` (fail-closed merge wrapper bound to the exact head and to review records on the trusted base) and the main-push guard in `.githooks/pre-push`. Runbook, review record format and limits: `_docs/runbooks/SAFE_MERGE.md`. Client-side hooks can be bypassed with `--no-verify`; the wrapper protects only agents that use it.
