@@ -6,11 +6,13 @@ Scope of this sheet: **S04 on the Demo stack** is fully specified. S10 and S11 a
 ## 0. STOP: the deployed Demo image cannot do S04 yet (read this first)
 | Fact | Evidence | Consequence |
 |---|---|---|
-| The Demo function was deployed by W620 (run `51944071822`, handler `demo-seed-v2.handler`, CodeSha256 `e171c1bd5314639114e05706f2e0a6716334ea4babd8ee8b471541849b6b0dee`). Its allowed operations are exactly `demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org` (`infra/tofu/modules/product-stack/demo_seed.tf` line 41; the "fixture.*" in the W620 note is shorthand). | `demo_seed.tf`, `infra/lambda/demo-seed/run.mjs` (no `fixture.kx-s04-reviewer` branch), `_docs/agent-knowledge/w620.md` | The founder helper `founder-s04-reviewer.sh` (guards: exact operation `fixture.kx-s04-reviewer` in `SEED_ALLOWED_OPERATIONS`) **refuses** `ensure`, `status`, `retire` and `dry` on this image. The preflight script reports `OPERATION_ALLOWED` as refused. This is the safe behaviour. |
-| Gate 3 of the W596 runbook (register the operation in the Demo handler, Demo function only; password only through the child environment; the W609 F3 negative test: password absent from plan, result, command line and every log line; redaction test for child output) is **not built**. | W596 runbook section 3 and 6 | Needs a small engineering PR (it is written by an owner lane, reviewed by another, then a governed Demo deploy window). **The founder MFA session for S04 must not be scheduled before that deploy.** |
+| The Demo function was deployed by W620 (run `51944071822`, handler `demo-seed-v2.handler`, CodeSha256 `e171c1bd5314639114e05706f2e0a6716334ea4babd8ee8b471541849b6b0dee`). Its allowed operations are exactly `demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org` (the `SEED_ALLOWED_OPERATIONS` allow-list of the Demo function is in `infra/src/kiorly-clinics-management-stack.ts`, about line 317, the `isDemoEnv` branch; the "fixture.*" in the W620 note is shorthand). | `infra/src/kiorly-clinics-management-stack.ts`, `infra/lambda/demo-seed/run.mjs` (no `fixture.kx-s04-reviewer` branch), `_docs/agent-knowledge/w620.md` | The founder helper `founder-s04-reviewer.sh` (guards: exact operation `fixture.kx-s04-reviewer` in `SEED_ALLOWED_OPERATIONS`) **refuses** `ensure`, `status`, `retire` and `dry` on this image. The preflight script reports `OPERATION_ALLOWED` as refused. This is the safe behaviour. |
+| Gate 3 of the W596 runbook (register the operation in the Demo handler, Demo function only; password only through the child environment; the W609 F3 negative test: password absent from plan, result, command line and every log line; redaction test for child output) is **not built**. | W596 runbook section 3 and 6 | Built in PR 736 (written by one lane, reviewed by another); it still needs the merge and then a governed Demo deploy window. **The founder MFA session for S04 must not be scheduled before that deploy.** |
 | Gate 6: the founder's e2e-seed role session must be allowed `lambda:GetFunctionConfiguration` (and `lambda:ListFunctions` unless `KX_DEMO_SEED_FN` is set) on the Demo function. | W596 runbook gate 6 | UNVERIFIED (policy copies are private). Setting `KX_DEMO_SEED_FN` avoids the list call. |
 
-So the real order is: (1) gate 3 PR, independent review, merge; (2) governed Demo deploy; new CodeSha256 recorded; (3) this run sheet with that new value. Section 2 therefore takes the expected CodeSha256 from the **new** deploy record (there is deliberately no default in the script: a stale default would let an old image pass).
+The gate 3 PR is PR 736 (branch `claude/w642-s04-gate3`): it adds the operation to the allow-list above and the `fixture.kx-s04-reviewer` branch to `infra/lambda/demo-seed/run.mjs`.
+
+So the real order is: (1) PR 736 review and merge; (2) governed Demo deploy of the seed image with the new operation; verify the new Lambda `CodeSha256` and the handler (`demo-seed-v2.handler`) against the deploy record and record the value; (3) the preflight (section 2) with that value; (4) the founder session (sections 3 and 4). Section 2 therefore takes the expected CodeSha256 from the **new** deploy record (there is deliberately no default in the script: a stale default would let an old image pass).
 
 ## 1. Who does what (one session)
 | Actor | Does | Never does |
@@ -56,7 +58,8 @@ URLs (Demo stack only): site `https://d1ah2uwlpk1js0.cloudfront.net`; readiness 
 1. Open the scoped e2e-seed session with your own helper and your AWS MFA prompt (the single AWS MFA interaction). Same terminal for all following commands.
 2. `export KX_DEMO_SEED_FN="..."` (as in section 2), then `bash scripts/business-only/s04-reviewer/founder-s04-reviewer.sh dry`. Expected: `target: <fn> (Demo, environment demo, artifact <version>)`, `result: OK`. Nothing is written.
 3. `bash scripts/business-only/s04-reviewer/founder-s04-reviewer.sh status`. Expected before: reviewer does not exist yet (booleans and counts only).
-4. `bash scripts/business-only/s04-reviewer/founder-s04-reviewer.sh ensure`. Type a new password of at least 16 characters twice (hidden). Expected: `result: OK`, then the hint to sign in. Never share the password.
+4. `bash scripts/business-only/s04-reviewer/founder-s04-reviewer.sh ensure`. Type a new password twice (hidden). The helper checks the rules before sending anything and refuses with a reason if one fails: at least 16 characters; no `reviewer` and no `kiorly` anywhere in it, in any letter case; no leading or trailing whitespace; the two entries must match. Expected: `result: OK`, then the hint to sign in. Never share the password.
+   If the Demo function refuses, the helper prints the CLI's own log lines (lines starting `kx-s04-reviewer`, never the password) and `result: NOT_OK`. Read the reason there, fix it, run `ensure` again (it is safe to repeat). If the reason is not clear, run `retire` and tell the coordinator the printed lines (no secrets).
 5. Open `https://d1ah2uwlpk1js0.cloudfront.net`, sign in as `s04.reviewer@kx-test-only.kiorly.test` with that password. Expected: the authenticator enrolment page (`MFA_SETUP_REQUIRED` is the first protected answer). Scan the code, type the 6-digit code yourself (the single Demo MFA interaction).
 6. Menu "Doctor verification": open only applicants whose organisation name starts with `[TEST_ONLY]`. Approve one with the four checklist items (`documents_readable`, `syndicate_card`, `specialty_match`, `national_id_present`). Optionally reject another with a reason to see the rejection path. Do not decide anything that is not `[TEST_ONLY]`.
 7. Tell the coordinator "done" in chat (no secrets). Keep the terminal session open.
@@ -94,7 +97,7 @@ No seed call on the pilot host `clinics.test.kiorly.com` or any production-class
 Nothing is labelled `VERIFIED` for TEST or LIVE; S04 on TEST is not claimed.
 
 ## 8. English summary of the order
-gate 3 PR merged, then governed Demo deploy, then preflight exit 0, then the founder's one session (sections 3 and 4), then `retire`, then evidence.
+PR 736 reviewed and merged, then governed Demo deploy of the seed image (verify `CodeSha256` and handler), then preflight exit 0, then the founder's one session (sections 3 and 4), then `retire`, then evidence.
 
 ## 9. S10 and S11 (same session, pointers only; not specified or executed here)
 | Step | What the register says | Preconditions not met yet | Hosts |
@@ -112,8 +115,14 @@ Do not start either from this sheet.
 ## الأول: ممنوع تبدأ الجلسة دلوقتي
 - الـ image المنشورة على الـ Demo مفيهاش عملية `fixture.kx-s04-reviewer`.
 - الـ helper هيرفض كل الأوامر على الـ image دي، وده السلوك الصح.
-- لازم الأول: PR صغير للربط (`gate 3`) يتراجع ويتدمج، وبعدين deploy محكوم على الـ Demo.
-- بعدها تتسجل قيمة `CodeSha256` الجديدة، وتتحط في الأمر تحت.
+- الترتيب:
+  1. مراجعة PR `736` ودمجه.
+  2. deploy محكوم للـ image على الـ Demo.
+  3. نتأكد من `CodeSha256` الجديد ومن الـ handler.
+  4. بعدين الـ preflight.
+  5. بعدين جلسة المؤسس.
+- قيمة `CodeSha256` الجديدة تتحط في الأمر تحت.
+- قائمة العمليات المسموحة في ملف `infra/src/kiorly-clinics-management-stack.ts` (حوالي سطر `317`).
 
 ## قبل الجلسة (الـ agent بيجهز)
 1. افتح الـ session بتاعتك بدور `kiorly-test-e2e-seed` (طلب الـ MFA بتاع AWS مرة واحدة).
@@ -124,7 +133,16 @@ Do not start either from this sheet.
 ## خطوات المؤسس
 1. افتح التيرمنال بتاعك واعمل الـ session.
 2. شغل `founder-s04-reviewer.sh dry` وبعدها `status`.
-3. شغل `founder-s04-reviewer.sh ensure` واكتب كلمة سر جديدة طولها 16 حرف على الأقل، مرتين، من غير ما تتعرض.
+3. شغل `founder-s04-reviewer.sh ensure` واكتب كلمة سر جديدة مرتين (مش بتظهر).
+   - الـ helper بيراجع القواعد قبل ما يبعت أي حاجة.
+   - 16 حرف على الأقل.
+   - ممنوع تكون فيها `reviewer` أو `kiorly`، بأي حروف كبيرة أو صغيرة.
+   - ممنوع مسافة في الأول أو في الآخر.
+   - المرتين لازم يتطابقوا.
+   - لو واحدة فشلت، بيقولك السبب ومبيبعتش حاجة.
+   - لو الـ function رفضت، الـ helper بيطبع سطور الـ log بتاعة الـ CLI (من غير كلمة السر).
+   - اقرا السبب، وصلحه، وشغل `ensure` تاني (آمن لو اتكرر).
+   - لو السبب مش واضح، شغل `retire` وابعت السطور للـ coordinator.
 4. افتح `https://d1ah2uwlpk1js0.cloudfront.net` وسجل دخول بالإيميل `s04.reviewer@kx-test-only.kiorly.test`.
 5. هتظهر شاشة تفعيل الـ authenticator: امسح الكود واكتب الرقم بنفسك.
 6. من قائمة "Doctor verification" افتح المتقدمين اللي اسمهم بيبدأ بـ `[TEST_ONLY]` بس.
