@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PickListItem } from "@/components/searchable-pick-list";
 import { ValidationIssuesDialog } from "@/components/validation-issues-dialog";
@@ -29,6 +29,7 @@ export function AddClinicDialog({ open, onOpenChange }: AddClinicDialogProps) {
   const { data: clinics = [] } = useClinicsQuery();
 
   const [form, setForm] = useState(() => emptyClinicForm(orgBaseCurrency));
+  const openerRef = useRef<HTMLElement | null>(null);
 
   const validation = useValidationIssuesDialog({ intent: "create" });
 
@@ -74,7 +75,21 @@ export function AddClinicDialog({ open, onOpenChange }: AddClinicDialogProps) {
           if (!o) resetWizard();
         }}
       >
-        <DialogContent className="max-h-[min(90vh,40rem)] overflow-y-auto sm:max-w-xl" aria-describedby={undefined}>
+        <DialogContent
+          className="max-h-[min(90vh,40rem)] overflow-y-auto sm:max-w-xl"
+          aria-describedby={undefined}
+          onOpenAutoFocus={() => {
+            const active = document.activeElement as HTMLElement | null;
+            if (active && active !== document.body && !active.closest("[role=\"dialog\"]")) openerRef.current = active;
+          }}
+          onCloseAutoFocus={(e) => {
+            const opener = openerRef.current;
+            if (opener && opener.isConnected !== false) {
+              e.preventDefault();
+              opener.focus();
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{t("admin.addClinicDialogTitle", "Add clinic")}</DialogTitle>
           </DialogHeader>
