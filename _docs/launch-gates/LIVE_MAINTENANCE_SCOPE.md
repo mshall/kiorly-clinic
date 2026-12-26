@@ -9,6 +9,12 @@ Authority: founder P0 item 5 (26 Dec 2026), the coordinator authorised this gove
 - Registration self-check (`validateLivePolicy`): a `pathAllow` entry must be anchored and must not match any path in `MAINTENANCE_NEVER_PATHS` (web, API, prisma schema and migrations, deploy workflow, guard and policy, CDK stack, package files). A broad regex such as `^apps/.*$` makes the whole LIVE policy invalid, so every LIVE decision fails closed.
 - Every existing requirement and every blocked class is unchanged and still tested with the scope present (CI on the exact sha, same sha on TEST with smoke, additive migrations, rollback, restore point under 60 min with a passed check, window reference, no flag value change, all scope booleans false, G20 and founder approval never read).
 
+## Changes after Kimi review of `095648dc` (M1, M2, M3, m4)
+- M1: a hard runtime CEILING (`MAINTENANCE_CEILING`: `infra/lambda/**` and `apps/api/Dockerfile.seed` only) is applied to every actual changed path, in addition to the target's `pathAllow`. Web, API source, prisma, workflows, `launch-gates/**` (guard, evidence builder, tests), `scripts/**`, CDK and tofu, package files and every root file are outside by construction. Registration also refuses a `pathAllow` matching any of `MAINTENANCE_NEVER_PATHS` or `MAINTENANCE_PROBE_PATHS`.
+- M2: tests assert hardcoded forbidden lists independent of the exported constants, assert the constants' critical members, and mutants (delete a never path, disable the ceiling, disable the ancestor check, delete a probe path) are killed.
+- M3: `collect` computes the changed paths from git itself (a caller list is ignored) and records `scope.baseSha`, `scope.baseShaSource` and `scope.baseIsAncestor` (`git merge-base --is-ancestor`). The guard requires `scope.baseSha` equal to the migration base, the registered `deployedShaSource`, and an ancestor. A scope cannot be registered without naming `deployedShaSource`. **Residual (honest):** the deploy driver still has to read the deployed LIVE sha from that registered source; the guard cannot read AWS. A registration PR must wire and verify that source.
+- m4: changed paths must be plain repo-relative paths (no control characters, whitespace, quotes, backslash, `.`/`..`, `//`, leading `/`).
+
 ## Why no real target is registered (not verifiable, not guessed)
 | Needed for a real registration | Finding (CODE-READ) |
 |---|---|

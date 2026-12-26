@@ -74,16 +74,26 @@ export function validateLivePolicy(policy) {
 // Optional narrow scope of a LIVE target (maintenance-function class). Paths are checked mechanically against the git diff of base..sha (evidence.scope.changedPaths,
 // built by live-evidence.mjs from git, not typed by the dispatcher), so a "function only" release cannot carry a web, API, schema, workflow or guard change.
 // Paths that must never be reachable from a maintenance scope (checked against the target's own allow list at registration, so a broad regex is refused).
+export const MAINTENANCE_PROBE_PATHS = ['apps/web/src/features/auth/login-page.tsx', 'apps/api/src/auth/auth.service.ts', 'launch-gates/tests/x.test.mjs', 'launch-gates/live-evidence.mjs', 'launch-gates/launch-eval.mjs', 'scripts/cicd-deploy.sh', 'scripts/live/deploy.sh', 'infra/tofu/main.tf', 'infra/src/main.ts', '.github/actions/setup-node-deps/action.yml', 'packages/field-visit/src/index.ts', 'vendor/x.js', 'Dockerfile', 'README.md'];
 export const MAINTENANCE_NEVER_PATHS = ['apps/web/src/main.tsx', 'apps/api/src/main.ts', 'apps/api/prisma/migrations/20260101000000_x/migration.sql', 'apps/api/prisma/schema.prisma', '.github/workflows/deploy-aws.yml', 'launch-gates/launch-guard.mjs', 'launch-gates/guard-policy.json', 'infra/src/kiorly-clinics-management-stack.ts', 'package.json', 'package-lock.json'];
+// Hard CEILING enforced at runtime on every actual changed path, independent of the target's own pathAllow (a registration cannot widen it). A maintenance release may
+// only touch Lambda function code under infra/lambda/ and the seed image Dockerfile; everything else (web, API source, prisma, workflows, launch-gates incl. this guard,
+// its evidence builder and tests, scripts, CDK/tofu, package files, any root file) is outside the class by construction.
+export const MAINTENANCE_CEILING = ['^infra/lambda/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$', '^apps/api/Dockerfile\\.seed$'];
+// A changed path must be a plain repo-relative path: no control characters, whitespace, quotes, backslash, leading slash, "." or ".." segments, empty segments.
+const PLAIN_PATH = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
+export const plainRepoPath = (x) => typeof x === 'string' && PLAIN_PATH.test(x) && !x.split('/').some((seg) => seg === '.' || seg === '..');
 export function validateMaintenanceScope(id, ms) {
   const out = [];
   if (!ms || typeof ms !== 'object') return [`${id}: maintenanceScope must be an object`];
   if (typeof ms.kind !== 'string' || !/^[a-z][a-z-]{2,40}$/.test(ms.kind)) out.push(`${id}: maintenanceScope.kind missing or malformed`);
+  if (typeof ms.deployedShaSource !== 'string' || !ms.deployedShaSource.trim()) out.push(`${id}: maintenanceScope.deployedShaSource missing (name the trusted source of the currently deployed LIVE sha; the diff window is deployed..sha)`);
   if (!Array.isArray(ms.pathAllow) || !ms.pathAllow.length) { out.push(`${id}: maintenanceScope.pathAllow must list the permitted changed paths`); return out; }
   for (const rx of ms.pathAllow) {
     if (typeof rx !== 'string' || !rx.startsWith('^') || !rx.endsWith('$')) { out.push(`${id}: maintenanceScope.pathAllow entries must be anchored regexes (^...$)`); continue; }
     let re; try { re = new RegExp(rx); } catch { out.push(`${id}: maintenanceScope.pathAllow entry is not a valid regex`); continue; }
     for (const never of MAINTENANCE_NEVER_PATHS) if (re.test(never)) out.push(`${id}: maintenanceScope.pathAllow "${rx}" matches ${never}, which a maintenance scope may never change`);
+    for (const probe of MAINTENANCE_PROBE_PATHS) if (re.test(probe)) out.push(`${id}: maintenanceScope.pathAllow "${rx}" matches ${probe}, which is outside the maintenance ceiling`);
   }
   return out;
 }
@@ -174,10 +184,16 @@ export function decideLive({ target, repo, sha, resources = [], evidence, phase 
     const cp = sc?.changedPaths;
     if (!Array.isArray(cp) || cp.length === 0 || cp.some((x) => typeof x !== 'string' || !x)) reasons.push('maintenance scope needs scope.changedPaths from the git diff of base..sha (non-empty list of paths)');
     else {
-      const res = ms.pathAllow.map((x) => new RegExp(x));
-      const outside = cp.filter((x) => !res.some((re) => re.test(x)));
-      if (outside.length) reasons.push(`maintenance scope: ${outside.length} changed path(s) outside the permitted function paths: ${outside.slice(0, 3).join(', ')}${outside.length > 3 ? ' ...' : ''} (web, API, schema, workflow and guard changes are not maintenance)`);
+      const res = ms.pathAllow.map((x) => new RegExp(x)), ceil = MAINTENANCE_CEILING.map((x) => new RegExp(x));
+      const malformed = cp.filter((x) => !plainRepoPath(x));
+      if (malformed.length) reasons.push(`maintenance scope: ${malformed.length} changed path(s) are not plain repo-relative paths (control characters, whitespace, quotes, "..", "//" or a leading "/" are refused)`);
+      const outside = cp.filter((x) => plainRepoPath(x) && !(res.some((re) => re.test(x)) && ceil.some((re) => re.test(x))));
+      if (outside.length) reasons.push(`maintenance scope: ${outside.length} changed path(s) outside the permitted function paths: ${outside.slice(0, 3).join(', ')}${outside.length > 3 ? ' ...' : ''} (web, API, schema, workflow, guard, evidence builder, test and script changes are not maintenance)`);
     }
+    // the diff window must be deployedLIVEsha..sha from the registered trusted source, never a caller-chosen base
+    if (sc?.baseSha !== e.migrations?.baseSha || !HEX40.test(sc?.baseSha ?? '')) reasons.push('maintenance scope: scope.baseSha must be the 40-hex deployed LIVE sha and equal the migration base sha');
+    if (sc?.baseShaSource !== ms.deployedShaSource) reasons.push(`maintenance scope: scope.baseShaSource must be the registered source "${ms.deployedShaSource}"`);
+    if (sc?.baseIsAncestor !== true) reasons.push('maintenance scope: the deployed LIVE sha must be an ancestor of the release sha (scope.baseIsAncestor)');
   }
 
   const ro = e.rollout;

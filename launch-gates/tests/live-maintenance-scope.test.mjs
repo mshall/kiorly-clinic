@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decide, validateLivePolicy, validateMaintenanceScope, MAINTENANCE_NEVER_PATHS } from '../launch-guard.mjs';
+import { decide, validateLivePolicy, validateMaintenanceScope, MAINTENANCE_NEVER_PATHS, MAINTENANCE_CEILING, MAINTENANCE_PROBE_PATHS, plainRepoPath } from '../launch-guard.mjs';
 import { collect, changedPathsBetween } from '../live-evidence.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -14,7 +14,8 @@ const SHA = 'a'.repeat(40), BASE = 'b'.repeat(40), NOW = '2026-12-26T12:00:00Z';
 const iso = (m) => new Date(Date.parse(NOW) - m * 60_000).toISOString();
 const TARGET = 'live:synthetic-maintenance';
 const KIND = 'maintenance-function';
-const MS = { kind: KIND, pathAllow: ['^infra/lambda/db-seed/[^/]+$', '^apps/api/Dockerfile\\.seed$'] };
+const SRC = 'cloudformation-output:DeployedSha';
+const MS = { kind: KIND, deployedShaSource: SRC, pathAllow: ['^infra/lambda/db-seed/[^/]+$', '^apps/api/Dockerfile\\.seed$'] };
 const mkPolicy = () => {
   const p = structuredClone(real);
   p.liveTargets = { [TARGET]: { repos: ['kiorly-synthetic'], resourceAllow: '^synthetic-stack-DbSeedFn[A-Z0-9]+-[A-Za-z0-9]+$', testWorkflowPath: '.github/workflows/deploy-demo.yml', requiredChecks: ['ci-required'], migrationsDir: 'db/migrations', rollbackDoc: 'docs/ROLLBACK.md', restorePointKind: 'snapshot', progressiveRollout: false, automaticRollback: true, maintenanceScope: structuredClone(MS), note: 'synthetic' } };
@@ -27,7 +28,7 @@ const good = () => ({
   test: { sha: SHA, runId: '42', environment: 'kx-test', workflowPath: '.github/workflows/deploy-demo.yml', conclusion: 'success', smokePassed: true, verifiedAtUtc: iso(60) },
   migrations: { checked: true, sha: SHA, baseSha: BASE, dir: 'db/migrations', destructive: [], dataRewriting: [], modifiedExisting: [], additiveOnly: true },
   rollback: { doc: 'docs/ROLLBACK.md', docExists: true, previousArtifact: 'previous-image-digest', needsDataRewrite: false, automatic: true },
-  scope: { kind: KIND, changedPaths: ['infra/lambda/db-seed/run.mjs', 'apps/api/Dockerfile.seed'], classes: [], flagValueChanges: [], publicActivation: false, publicRegistryPublish: false, destructive: false, dataBackfill: false, ahC2Cutover: false, privilegedAccessChange: false, newSpend: false },
+  scope: { kind: KIND, baseSha: BASE, baseShaSource: SRC, baseIsAncestor: true, changedPaths: ['infra/lambda/db-seed/run.mjs', 'apps/api/Dockerfile.seed'], classes: [], flagValueChanges: [], publicActivation: false, publicRegistryPublish: false, destructive: false, dataBackfill: false, ahC2Cutover: false, privilegedAccessChange: false, newSpend: false },
   rollout: { mode: 'all-at-once' },
   restorePoint: { id: 'snap-1', kind: 'snapshot', takenAtUtc: iso(5), restoreCheck: { passed: true, checkedAtUtc: iso(2) } },
 });
@@ -39,11 +40,54 @@ test('maintenance scope allow: only function paths changed, with the full routin
   const r = await decide(args()); assert.equal(r.allowed, true, r.reasons.join('; '));
   assert.deepEqual(validateLivePolicy(policy), []);
 });
-test('maintenance scope block: every path a maintenance release may never change is refused, one bad path refuses the whole release', async () => {
-  for (const never of MAINTENANCE_NEVER_PATHS) await refused(mut((e) => { e.scope.changedPaths.push(never); }), /outside the permitted function paths/, never);
-  for (const other of ['apps/web/src/App.tsx', 'apps/api/prisma/migrations/20261226000000_a/migration.sql', 'infra/lambda/demo-seed/run.mjs', 'infra/lambda/db-seed/sub/x.mjs', '.github/workflows/deploy-aws.yml', 'launch-gates/tests/x.mjs']) {
-    await refused(mut((e) => { e.scope.changedPaths = [other]; }), /outside the permitted function paths/, other);
+// Hardcoded, independent of the exported constants: deleting an entry from the implementation cannot make these pass.
+const FORBIDDEN = ['apps/web/src/main.tsx', 'apps/web/src/features/auth/login-page.tsx', 'apps/api/src/main.ts', 'apps/api/src/auth/auth.service.ts', 'apps/api/prisma/schema.prisma', 'apps/api/prisma/migrations/20261226000000_a/migration.sql', 'apps/api/prisma/seed.ts',
+  '.github/workflows/deploy-aws.yml', '.github/actions/setup-node-deps/action.yml', 'launch-gates/launch-guard.mjs', 'launch-gates/guard-policy.json', 'launch-gates/live-evidence.mjs', 'launch-gates/launch-eval.mjs', 'launch-gates/tests/live-maintenance-scope.test.mjs',
+  'scripts/cicd-deploy.sh', 'scripts/live/deploy.sh', 'infra/src/kiorly-clinics-management-stack.ts', 'infra/tofu/main.tf', 'infra/package.json', 'packages/field-visit/src/index.ts', 'package.json', 'package-lock.json', 'Dockerfile', 'README.md', 'apps/api/Dockerfile'];
+test('maintenance scope runtime ceiling: every forbidden path is refused when it appears in the diff, whatever the allow list', async () => {
+  for (const bad of FORBIDDEN) await refused(mut((e) => { e.scope.changedPaths.push(bad); }), /outside the permitted function paths/, bad);
+});
+test('maintenance scope runtime ceiling alone (registration passes, so only the runtime check can refuse): paths outside infra/lambda and the seed Dockerfile', async () => {
+  for (const [rx, path] of [['^apps/api/src/staging/[^/]+$', 'apps/api/src/staging/x.ts'], ['^docs/[^/]+$', 'docs/x.md'], ['^tools/[^/]+$', 'tools/x.mjs'], ['^infra/other/[^/]+$', 'infra/other/x.tf']]) {
+    const p = mkPolicy(); p.liveTargets[TARGET].maintenanceScope.pathAllow = [rx];
+    assert.deepEqual(validateLivePolicy(p), [], `registration passes for ${rx}, so the runtime ceiling is what refuses`);
+    const ev = good(); ev.scope.changedPaths = [path];
+    const r = await decide(args({ policy: p, evidence: ev }));
+    assert.equal(r.allowed, false, rx); assert.match(r.reasons.join(), /outside the permitted function paths/, rx);
   }
+});
+test('maintenance scope runtime ceiling: Kimi M1 probes (broad but anchored allow lists) are refused at registration AND at runtime', async () => {
+  for (const [rx, path] of [['^apps/web/src/features/.*$', 'apps/web/src/features/auth/login-page.tsx'], ['^apps/api/src/auth/.*$', 'apps/api/src/auth/auth.service.ts'], ['^launch-gates/tests/.*$', 'launch-gates/tests/live-maintenance-scope.test.mjs'], ['^launch-gates/live-evidence\\.mjs$', 'launch-gates/live-evidence.mjs'], ['^scripts/cicd-deploy\\.sh$', 'scripts/cicd-deploy.sh']]) {
+    const p = mkPolicy(); p.liveTargets[TARGET].maintenanceScope.pathAllow = [rx];
+    assert.notDeepEqual(validateLivePolicy(p), [], `registration must refuse ${rx}`);
+    const r = await decide(args({ policy: p, evidence: Object.assign(good(), { scope: { ...good().scope, changedPaths: [path] } }) }));
+    assert.equal(r.allowed, false, rx);
+  }
+  // the ceiling alone (pathAllow validation bypassed by calling decide on a policy the registration check would refuse is impossible: decideLive fails closed first)
+  const p = mkPolicy(); p.liveTargets[TARGET].maintenanceScope.pathAllow = ['^apps/web/src/features/.*$'];
+  assert.match((await decide(args({ policy: p }))).reasons.join(), /LIVE policy invalid/);
+});
+test('maintenance scope: the ceiling and the probe list contain the critical members (a deleted entry fails here)', () => {
+  assert.deepEqual(MAINTENANCE_CEILING, ['^infra/lambda/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$', '^apps/api/Dockerfile\\.seed$']);
+  for (const must of ['package-lock.json', 'package.json', 'launch-gates/launch-guard.mjs', 'launch-gates/guard-policy.json', '.github/workflows/deploy-aws.yml', 'apps/api/prisma/schema.prisma', 'infra/src/kiorly-clinics-management-stack.ts', 'apps/web/src/main.tsx', 'apps/api/src/main.ts']) assert.ok(MAINTENANCE_NEVER_PATHS.includes(must), must);
+  for (const must of ['launch-gates/live-evidence.mjs', 'launch-gates/tests/x.test.mjs', 'scripts/cicd-deploy.sh', 'apps/api/src/auth/auth.service.ts', 'apps/web/src/features/auth/login-page.tsx', '.github/actions/setup-node-deps/action.yml']) assert.ok(MAINTENANCE_PROBE_PATHS.includes(must), must);
+});
+test('maintenance scope path hygiene (m4): control characters, whitespace, quotes, dot segments, double slash, backslash and absolute paths are refused', async () => {
+  for (const bad of ['infra/lambda/db-seed/run.mjs\n', 'infra/lambda/db-seed/run.mjs ', ' infra/lambda/db-seed/run.mjs', 'infra/lambda/db-seed/run\t.mjs', '"infra/lambda/db-seed/run.mjs"', 'infra/lambda/db-seed/../../web/x.ts', 'infra/lambda/./db-seed/run.mjs', 'infra//lambda/db-seed/run.mjs', 'infra\\lambda\\db-seed\\run.mjs', '/infra/lambda/db-seed/run.mjs', 'infra/lambda/db-seed/run.mjs\u0000']) {
+    assert.equal(plainRepoPath(bad), false, JSON.stringify(bad));
+    await refused(mut((e) => { e.scope.changedPaths = [bad]; }), /not plain repo-relative|outside the permitted/, JSON.stringify(bad));
+  }
+  assert.equal(plainRepoPath('infra/lambda/db-seed/run.mjs'), true);
+});
+test('maintenance scope diff window (M3): base must be the deployed LIVE sha from the registered source, an ancestor of the release sha, equal to the migration base', async () => {
+  await refused(mut((e) => { delete e.scope.baseSha; }), /scope\.baseSha must be the 40-hex/);
+  await refused(mut((e) => { e.scope.baseSha = 'c'.repeat(40); }), /equal the migration base sha/);
+  await refused(mut((e) => { e.scope.baseShaSource = 'workflow-input'; }), /registered source/);
+  await refused(mut((e) => { delete e.scope.baseShaSource; }), /registered source/);
+  await refused(mut((e) => { e.scope.baseIsAncestor = false; }), /ancestor/);
+  await refused(mut((e) => { delete e.scope.baseIsAncestor; }), /ancestor/);
+  const p = mkPolicy(); delete p.liveTargets[TARGET].maintenanceScope.deployedShaSource;
+  assert.match(validateLivePolicy(p).join(), /deployedShaSource missing/, 'a scope cannot be registered without a named trusted source for the deployed sha');
 });
 test('maintenance scope block: kind missing or other, changed paths missing, empty or malformed (a declaration alone is never enough)', async () => {
   await refused(mut((e) => { delete e.scope.kind; }), /only accepts scope\.kind/);
@@ -93,15 +137,18 @@ test('maintenance scope registration self-check refuses broad, unanchored or mal
   const r = decide(args({ policy: p }));
   return r.then((x) => { assert.equal(x.allowed, false); assert.match(x.reasons.join(), /LIVE policy invalid/, 'a bad registration fails closed'); });
 });
-test('maintenance scope evidence builder takes the changed paths from git, not from the dispatcher', () => {
-  const run = (a) => { assert.deepEqual(a, ['diff', '--name-only', '--no-renames', `${BASE}..${SHA}`]); return 'infra/lambda/db-seed/run.mjs\n\napps/web/src/x.ts\n'; };
-  assert.deepEqual(changedPathsBetween({ base: BASE, head: SHA, cwd: '.', run }), ['infra/lambda/db-seed/run.mjs', 'apps/web/src/x.ts']);
+test('maintenance scope evidence builder computes the changed paths and the ancestor check from git itself (no caller-supplied list)', () => {
+  const calls = [];
+  const run = (a) => { calls.push(a); if (a[0] === 'merge-base') return ''; assert.deepEqual(a, ['diff', '--name-only', '--no-renames', `${BASE}..${SHA}`]); return 'infra/lambda/db-seed/run.mjs\n\napps/web/src/x.ts\n'; };
+  assert.deepEqual(changedPathsBetween({ base: BASE, head: SHA, cwd: '.', run: (a) => run(a) }), ['infra/lambda/db-seed/run.mjs', 'apps/web/src/x.ts']);
   const api = (p) => /check-runs/.test(p) ? { check_runs: [{ name: 'ci-required', status: 'completed', conclusion: 'success', completed_at: iso(10) }] } : /jobs/.test(p) ? { jobs: [{ steps: [{ name: 'Smoke', conclusion: 'success' }] }] } : { head_sha: SHA, id: 42, path: '.github/workflows/deploy-demo.yml@refs/heads/main', conclusion: 'success', updated_at: iso(30) };
-  const ev = collect({ target: TARGET, repo: 'kiorly-synthetic', sha: SHA, baseSha: BASE, windowRef: 'w', testRunId: '42', previousArtifact: 'prev', policy, api, changes: [], rollbackDocExists: true, changedPaths: ['infra/lambda/db-seed/run.mjs', 'apps/web/src/x.ts'], now: NOW });
-  assert.equal(ev.scope.kind, KIND);
-  assert.deepEqual(ev.scope.changedPaths, ['infra/lambda/db-seed/run.mjs', 'apps/web/src/x.ts']);
-  const none = collect({ target: TARGET, repo: 'kiorly-synthetic', sha: SHA, baseSha: BASE, windowRef: 'w', testRunId: '42', previousArtifact: 'prev', policy, api, changes: [], rollbackDocExists: true, now: NOW });
-  assert.deepEqual(none.scope.changedPaths, [], 'no diff given means an empty list, which the guard refuses');
+  const base = { target: TARGET, repo: 'kiorly-synthetic', sha: SHA, baseSha: BASE, windowRef: 'w', testRunId: '42', previousArtifact: 'prev', policy, api, changes: [], rollbackDocExists: true, baseShaSource: SRC, now: NOW };
+  const ev = collect({ ...base, gitRun: run, changedPaths: ['infra/lambda/db-seed/run.mjs'] });
+  assert.equal(ev.scope.kind, KIND); assert.equal(ev.scope.baseSha, BASE); assert.equal(ev.scope.baseShaSource, SRC); assert.equal(ev.scope.baseIsAncestor, true);
+  assert.deepEqual(ev.scope.changedPaths, ['infra/lambda/db-seed/run.mjs', 'apps/web/src/x.ts'], 'a changedPaths argument is ignored; git is the only source');
+  assert.deepEqual(calls.find((c) => c[0] === 'merge-base'), ['merge-base', '--is-ancestor', BASE, SHA]);
+  const notAncestor = collect({ ...base, gitRun: (a) => { if (a[0] === 'merge-base') throw new Error('not ancestor'); return 'infra/lambda/db-seed/run.mjs\n'; } });
+  assert.equal(notAncestor.scope.baseIsAncestor, false, 'an unrelated base is recorded as not an ancestor, which the guard refuses');
 });
 test('the real policy stays inert: no LIVE target registered, no maintenance scope registered without verified resource names, rollback and restore scripts', () => {
   assert.deepEqual(Object.keys(real.liveTargets), []);

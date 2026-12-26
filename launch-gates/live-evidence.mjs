@@ -97,11 +97,15 @@ export function ghApi(path) {
 }
 
 // api(path) -> parsed JSON. Injected so tests never touch the network.
-export function collect({ target, repo, sha, baseSha, windowRef, testRunId, previousArtifact, policy, api = ghApi, changes, rolloutMode = 'all-at-once', flagChanges = [], classes = [], rollbackAutomatic = true, rollbackDocExists, testEnvironment = 'kx-test', changedPaths, now = new Date().toISOString() }) {
+export function collect({ target, repo, sha, baseSha, windowRef, testRunId, previousArtifact, policy, api = ghApi, changes, rolloutMode = 'all-at-once', flagChanges = [], classes = [], rollbackAutomatic = true, rollbackDocExists, testEnvironment = 'kx-test', baseShaSource, cwd = process.cwd(), gitRun = git, now = new Date().toISOString() }) {
   const t = policy.liveTargets?.[target];
   if (!t) throw new Error(`${target} is not a registered LIVE target`);
   const evidence = { schema: 'kiorly-live-evidence/1', collectedAtUtc: now, target, repo, sha, window: { ref: windowRef }, scope: { classes, flagValueChanges: flagChanges, publicActivation: false, publicRegistryPublish: false, destructive: false, dataBackfill: false, ahC2Cutover: false, privilegedAccessChange: false, newSpend: false }, rollout: { mode: rolloutMode } };
-  if (t.maintenanceScope) { evidence.scope.kind = t.maintenanceScope.kind; evidence.scope.changedPaths = Array.isArray(changedPaths) ? changedPaths : []; }
+  // maintenance scope: the changed paths are computed HERE from git (base..sha); a caller cannot pass a list. The base must be an ancestor of sha.
+  if (t.maintenanceScope) {
+    let ancestor = false; try { gitRun(['merge-base', '--is-ancestor', baseSha, sha], cwd); ancestor = true; } catch { ancestor = false; }
+    evidence.scope = { ...evidence.scope, kind: t.maintenanceScope.kind, baseSha, baseShaSource, baseIsAncestor: ancestor, changedPaths: changedPathsBetween({ base: baseSha, head: sha, cwd, run: gitRun }) };
+  }
   // CI: every required check of this exact sha (paginated by the API default of 100; the aggregate gate is a single check)
   const runs = api(`repos/mshall/${repo}/commits/${sha}/check-runs?per_page=100`);
   const best = new Map();
@@ -153,7 +157,7 @@ export function main(argv = process.argv.slice(2)) {
         rolloutMode: arg('--rollout', argv) ?? 'all-at-once', flagChanges: list(arg('--flag-changes', argv)), classes: list(arg('--classes', argv)),
         rollbackAutomatic: (arg('--rollback-automatic', argv) ?? 'true') === 'true', testEnvironment: arg('--test-environment', argv) ?? 'kx-test',
         rollbackDocExists: existsSync(join(cwd, t.rollbackDoc)),
-        changedPaths: t.maintenanceScope ? changedPathsBetween({ base: baseSha, head: sha, cwd }) : undefined,
+        baseShaSource: arg('--base-sha-source', argv), cwd,
       });
       writeFileSync(resolve(arg('--out', argv)), JSON.stringify(ev, null, 2)); console.log(`live evidence written for ${target} @ ${sha.slice(0, 8)}`); return 0;
     }
