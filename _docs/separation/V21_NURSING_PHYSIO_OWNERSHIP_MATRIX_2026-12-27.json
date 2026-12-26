@@ -1,0 +1,2387 @@
+{
+  "schema": "kiorly.v21.ownership-matrix.v1",
+  "generatedAt": "2026-12-26T23:51:57.542Z",
+  "labels": [
+    "CODE-READ",
+    "MEASURED"
+  ],
+  "clinicHead": "8f995b791b5d7158f6dd701e7663b50f3bf5db40",
+  "schemaModels": 419,
+  "modelSet": {
+    "names": 31,
+    "present": 31,
+    "missing": [],
+    "duplicateDefinitions": 0,
+    "rows": [
+      {
+        "name": "NurseRosterProfile",
+        "delegate": "nurseRosterProfile",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 6231,
+        "exists": true
+      },
+      {
+        "name": "CarePlan",
+        "delegate": "carePlan",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 6249,
+        "exists": true
+      },
+      {
+        "name": "CarePlanVisit",
+        "delegate": "carePlanVisit",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 6297,
+        "exists": true
+      },
+      {
+        "name": "VisitRecord",
+        "delegate": "visitRecord",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 6309,
+        "exists": true
+      },
+      {
+        "name": "DoctorOrder",
+        "delegate": "doctorOrder",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 6372,
+        "exists": true
+      },
+      {
+        "name": "MedicationAdministration",
+        "delegate": "medicationAdministration",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 6401,
+        "exists": true
+      },
+      {
+        "name": "ShiftBooking",
+        "delegate": "shiftBooking",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 6427,
+        "exists": true
+      },
+      {
+        "name": "ShiftOffer",
+        "delegate": "shiftOffer",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 8203,
+        "exists": true
+      },
+      {
+        "name": "Wound",
+        "delegate": "wound",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 8108,
+        "exists": true
+      },
+      {
+        "name": "WoundMeasurement",
+        "delegate": "woundMeasurement",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 8129,
+        "exists": true
+      },
+      {
+        "name": "VisitRecordAmendment",
+        "delegate": "visitRecordAmendment",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 8157,
+        "exists": true
+      },
+      {
+        "name": "VisitVerification",
+        "delegate": "visitVerification",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 8173,
+        "exists": true
+      },
+      {
+        "name": "NurseChecklistTemplate",
+        "delegate": "nurseChecklistTemplate",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 8381,
+        "exists": true
+      },
+      {
+        "name": "VisitPhoto",
+        "delegate": "visitPhoto",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 8407,
+        "exists": true
+      },
+      {
+        "name": "NursingAssessment",
+        "delegate": "nursingAssessment",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 8059,
+        "exists": true
+      },
+      {
+        "name": "NursingCareTask",
+        "delegate": "nursingCareTask",
+        "group": "nursing-core",
+        "proposedOwner": "NURSING",
+        "schemaLine": 8084,
+        "exists": true
+      },
+      {
+        "name": "VerticalHold",
+        "delegate": "verticalHold",
+        "group": "mixed-vertical",
+        "proposedOwner": "SHARED_VERTICAL_HOLD_FORMS_ACCEPTANCE (target owner decision: NURSING_OWNER_SERVICE proposal)",
+        "schemaLine": 8431,
+        "exists": true
+      },
+      {
+        "name": "VerticalFormSubmission",
+        "delegate": "verticalFormSubmission",
+        "group": "mixed-vertical",
+        "proposedOwner": "SHARED_VERTICAL_HOLD_FORMS_ACCEPTANCE (target owner decision: NURSING_OWNER_SERVICE proposal)",
+        "schemaLine": 8453,
+        "exists": true
+      },
+      {
+        "name": "VerticalPlanAcceptance",
+        "delegate": "verticalPlanAcceptance",
+        "group": "mixed-vertical",
+        "proposedOwner": "SHARED_VERTICAL_HOLD_FORMS_ACCEPTANCE (target owner decision: NURSING_OWNER_SERVICE proposal)",
+        "schemaLine": 8470,
+        "exists": true
+      },
+      {
+        "name": "CarePlanRequest",
+        "delegate": "carePlanRequest",
+        "group": "nursing-marketplace-facing",
+        "proposedOwner": "NURSING",
+        "schemaLine": 6456,
+        "exists": true
+      },
+      {
+        "name": "LabSampleCollection",
+        "delegate": "labSampleCollection",
+        "group": "nursing-marketplace-facing",
+        "proposedOwner": "NURSING",
+        "schemaLine": 6489,
+        "exists": true
+      },
+      {
+        "name": "LabSampleTube",
+        "delegate": "labSampleTube",
+        "group": "nursing-marketplace-facing",
+        "proposedOwner": "NURSING",
+        "schemaLine": 6527,
+        "exists": true
+      },
+      {
+        "name": "PhysioReferral",
+        "delegate": "physioReferral",
+        "group": "physio",
+        "proposedOwner": "PHYSIO",
+        "schemaLine": 5863,
+        "exists": true
+      },
+      {
+        "name": "PhysioAssessment",
+        "delegate": "physioAssessment",
+        "group": "physio",
+        "proposedOwner": "PHYSIO",
+        "schemaLine": 5883,
+        "exists": true
+      },
+      {
+        "name": "PhysioTreatmentPlan",
+        "delegate": "physioTreatmentPlan",
+        "group": "physio",
+        "proposedOwner": "PHYSIO",
+        "schemaLine": 5905,
+        "exists": true
+      },
+      {
+        "name": "PhysioProgressNote",
+        "delegate": "physioProgressNote",
+        "group": "physio",
+        "proposedOwner": "PHYSIO",
+        "schemaLine": 5935,
+        "exists": true
+      },
+      {
+        "name": "PhysioOutcomeMeasure",
+        "delegate": "physioOutcomeMeasure",
+        "group": "physio",
+        "proposedOwner": "PHYSIO",
+        "schemaLine": 5955,
+        "exists": true
+      },
+      {
+        "name": "PhysioHepLink",
+        "delegate": "physioHepLink",
+        "group": "physio",
+        "proposedOwner": "PHYSIO",
+        "schemaLine": 5973,
+        "exists": true
+      },
+      {
+        "name": "PhysioOutcomeScore",
+        "delegate": "physioOutcomeScore",
+        "group": "physio",
+        "proposedOwner": "PHYSIO",
+        "schemaLine": 8250,
+        "exists": true
+      },
+      {
+        "name": "PhysioOutcomeInvite",
+        "delegate": "physioOutcomeInvite",
+        "group": "physio",
+        "proposedOwner": "PHYSIO",
+        "schemaLine": 8270,
+        "exists": true
+      },
+      {
+        "name": "PhysioAuthorisation",
+        "delegate": "physioAuthorisation",
+        "group": "physio",
+        "proposedOwner": "PHYSIO",
+        "schemaLine": 8363,
+        "exists": true
+      }
+    ],
+    "adjacentSamePrefixNotInSet": [
+      {
+        "name": "ExerciseLibraryItem",
+        "schemaLine": 8286
+      },
+      {
+        "name": "HepAdherenceLog",
+        "schemaLine": 8308
+      },
+      {
+        "name": "VisitFeedback",
+        "schemaLine": 8508
+      },
+      {
+        "name": "VisitSurvey",
+        "schemaLine": 8753
+      }
+    ]
+  },
+  "counts": {
+    "nurseSourceFilesNonTest": 61,
+    "physioSourceFilesNonTest": 8,
+    "ownerSourceFilesNonTest": 69,
+    "testFilesMentioningOwned": 20,
+    "seedFilesMentioningOwned": 1,
+    "ownedDelegateCallsOwnerCode": {
+      "total": 248,
+      "read": 157,
+      "write": 91,
+      "other": 0
+    },
+    "ownedDelegateCallsNonOwnerNonTest": 0,
+    "ownerDelegateMentionsNonOwnerNonTest": 0,
+    "outboundNonOwnedDelegates": {
+      "distinct": 55,
+      "withWrites": 28,
+      "written": [
+        "HepAdherenceLog",
+        "Tenant",
+        "ExerciseLibraryItem",
+        "GroupSession",
+        "GroupSessionSeat",
+        "ReferrerLink",
+        "ClinicalIncident",
+        "ClinicalOrder",
+        "AuditLog",
+        "ProcedureChecklistRun",
+        "VitalsObservation",
+        "Encounter",
+        "ClinicFormTemplate",
+        "ClinicFormSubmission",
+        "ClinicFormLink",
+        "PayerPlan",
+        "PayerPlanServicePrice",
+        "InsuranceEligibilityCheck",
+        "ClaimDenialWork",
+        "InsurancePreauthorisation",
+        "StockItem",
+        "StockLot",
+        "StockMovement",
+        "Equipment",
+        "InstalmentPlan",
+        "VisitFeedback",
+        "VisitSurvey",
+        "PatientDataRequest"
+      ],
+      "readOnly": [
+        "Patient",
+        "Clinic",
+        "User",
+        "PatientServicePackage",
+        "ClinicianHomeSettings",
+        "HomeVisit",
+        "BillingPaymentAllocation",
+        "Appointment",
+        "AppointmentType",
+        "PatientRecordShareConsent",
+        "PatientFamilyLink",
+        "MessagingConsent",
+        "DrugProduct",
+        "PatientAllergy",
+        "ClinicianVerification",
+        "ClinicianAvailabilityTemplate",
+        "HomeSafetyAlert",
+        "ProfessionalRegistration",
+        "PatientExternalRef",
+        "TenantEntitlementOverride",
+        "Invoice",
+        "SlotHold",
+        "PayerCompany",
+        "ServiceCatalogItem",
+        "ContractServicePrice",
+        "ClaimLine",
+        "PatientInsuranceMembership"
+      ]
+    },
+    "ownerMarketplaceImports": 11,
+    "ownerKiorlyImports": 2,
+    "ownerClinicalImports": 12,
+    "reverseImportsIntoOwner": 22,
+    "routes": {
+      "clinical/physio-wc.controller.ts": 32,
+      "clinical/physio.controller.ts": 11,
+      "nurse/clinic-insurance-v2.controller.ts": 9,
+      "nurse/clinic-wc.controller.ts": 24,
+      "nurse/nurse-agency.controller.ts": 3,
+      "nurse/nurse-clinical.controller.ts": 28,
+      "nurse/nurse-edition.controller.ts": 7,
+      "nurse/nurse-lab.controller.ts": 5,
+      "nurse/nurse-mar.controller.ts": 6,
+      "nurse/nurse-wc.controller.ts": 66,
+      "nurse/nurse-workforce.controller.ts": 2,
+      "nurse/vertical-v1.controller.ts": 14,
+      "nurse/visit-plans.controller.ts": 8
+    },
+    "routesTotal": 215,
+    "transactionsInOwnerCode": 23,
+    "advisoryLocksInOwnerCode": 5,
+    "crossOwnerFkBindings": 13,
+    "internalFkBindings": 8
+  },
+  "routes": [
+    {
+      "file": "clinical/physio-wc.controller.ts",
+      "controller": "clinical/physio/wc",
+      "routes": 32
+    },
+    {
+      "file": "clinical/physio.controller.ts",
+      "controller": "clinical/physio",
+      "routes": 11
+    },
+    {
+      "file": "nurse/clinic-insurance-v2.controller.ts",
+      "controller": "clinic/insurance-v2",
+      "routes": 9
+    },
+    {
+      "file": "nurse/clinic-wc.controller.ts",
+      "controller": "clinic/wc",
+      "routes": 24
+    },
+    {
+      "file": "nurse/nurse-agency.controller.ts",
+      "controller": "nurse/agency",
+      "routes": 3
+    },
+    {
+      "file": "nurse/nurse-clinical.controller.ts",
+      "controller": "nurse",
+      "routes": 28
+    },
+    {
+      "file": "nurse/nurse-edition.controller.ts",
+      "controller": "public/nurse",
+      "routes": 7
+    },
+    {
+      "file": "nurse/nurse-lab.controller.ts",
+      "controller": "nurse",
+      "routes": 5
+    },
+    {
+      "file": "nurse/nurse-mar.controller.ts",
+      "controller": "nurse/mar",
+      "routes": 6
+    },
+    {
+      "file": "nurse/nurse-wc.controller.ts",
+      "controller": "nurse",
+      "routes": 66
+    },
+    {
+      "file": "nurse/nurse-workforce.controller.ts",
+      "controller": "nurse/workforce",
+      "routes": 2
+    },
+    {
+      "file": "nurse/vertical-v1.controller.ts",
+      "controller": "vertical/v1",
+      "routes": 14
+    },
+    {
+      "file": "nurse/visit-plans.controller.ts",
+      "controller": "visit-plans",
+      "routes": 8
+    }
+  ],
+  "ownedDelegateCallsByModel": {
+    "NurseRosterProfile": {
+      "read": 5,
+      "write": 1,
+      "other": 0
+    },
+    "CarePlan": {
+      "read": 16,
+      "write": 22,
+      "other": 0
+    },
+    "CarePlanVisit": {
+      "read": 11,
+      "write": 4,
+      "other": 0
+    },
+    "VisitRecord": {
+      "read": 19,
+      "write": 3,
+      "other": 0
+    },
+    "DoctorOrder": {
+      "read": 6,
+      "write": 5,
+      "other": 0
+    },
+    "MedicationAdministration": {
+      "read": 2,
+      "write": 1,
+      "other": 0
+    },
+    "ShiftBooking": {
+      "read": 14,
+      "write": 2,
+      "other": 0
+    },
+    "ShiftOffer": {
+      "read": 3,
+      "write": 5,
+      "other": 0
+    },
+    "Wound": {
+      "read": 3,
+      "write": 3,
+      "other": 0
+    },
+    "WoundMeasurement": {
+      "read": 3,
+      "write": 2,
+      "other": 0
+    },
+    "VisitRecordAmendment": {
+      "read": 2,
+      "write": 1,
+      "other": 0
+    },
+    "VisitVerification": {
+      "read": 5,
+      "write": 5,
+      "other": 0
+    },
+    "NurseChecklistTemplate": {
+      "read": 5,
+      "write": 3,
+      "other": 0
+    },
+    "VisitPhoto": {
+      "read": 4,
+      "write": 1,
+      "other": 0
+    },
+    "NursingAssessment": {
+      "read": 5,
+      "write": 2,
+      "other": 0
+    },
+    "NursingCareTask": {
+      "read": 3,
+      "write": 2,
+      "other": 0
+    },
+    "VerticalHold": {
+      "read": 4,
+      "write": 3,
+      "other": 0
+    },
+    "VerticalFormSubmission": {
+      "read": 1,
+      "write": 1,
+      "other": 0
+    },
+    "VerticalPlanAcceptance": {
+      "read": 0,
+      "write": 1,
+      "other": 0
+    },
+    "CarePlanRequest": {
+      "read": 5,
+      "write": 4,
+      "other": 0
+    },
+    "LabSampleCollection": {
+      "read": 2,
+      "write": 2,
+      "other": 0
+    },
+    "LabSampleTube": {
+      "read": 1,
+      "write": 0,
+      "other": 0
+    },
+    "PhysioReferral": {
+      "read": 7,
+      "write": 2,
+      "other": 0
+    },
+    "PhysioAssessment": {
+      "read": 3,
+      "write": 2,
+      "other": 0
+    },
+    "PhysioTreatmentPlan": {
+      "read": 10,
+      "write": 5,
+      "other": 0
+    },
+    "PhysioProgressNote": {
+      "read": 3,
+      "write": 1,
+      "other": 0
+    },
+    "PhysioOutcomeMeasure": {
+      "read": 3,
+      "write": 1,
+      "other": 0
+    },
+    "PhysioHepLink": {
+      "read": 2,
+      "write": 1,
+      "other": 0
+    },
+    "PhysioOutcomeScore": {
+      "read": 5,
+      "write": 2,
+      "other": 0
+    },
+    "PhysioOutcomeInvite": {
+      "read": 2,
+      "write": 2,
+      "other": 0
+    },
+    "PhysioAuthorisation": {
+      "read": 3,
+      "write": 2,
+      "other": 0
+    }
+  },
+  "nonOwnerOwnedDelegateCalls": [],
+  "nonOwnerOwnedDelegateMentions": {},
+  "harnessFiles": {
+    "clinical/wc-physio.integration.test.ts": 6,
+    "mobile/wc-staff-app-field.integration.test.ts": 2,
+    "nurse/g01-nursing-no-offduty-tracking.integration.test.ts": 2,
+    "nurse/k1-nursing-day.integration.test.ts": 4,
+    "nurse/kn01-nurse.integration.test.ts": 7,
+    "nurse/kn02-care-plans.integration.test.ts": 2,
+    "nurse/kn03-care-plan-requests.integration.test.ts": 5,
+    "nurse/lab-sample.integration.test.ts": 6,
+    "nurse/nurse-integrity.integration.test.ts": 3,
+    "nurse/nurse-operations.integration.test.ts": 4,
+    "nurse/shift-overlap.integration.test.ts": 2,
+    "nurse/visit-plans.integration.test.ts": 2,
+    "nurse/w356-care-plan-pause-resume.integration.test.ts": 4,
+    "nurse/wc-nurse-must.integration.test.ts": 4,
+    "nurse/wc-nurse-should.integration.test.ts": 7,
+    "nurse/wc-ops-rows.integration.test.ts": 2,
+    "nurse/wc-shared-rows.integration.test.ts": 2,
+    "nurse/wc-vertical-v1.integration.test.ts": 4,
+    "nurse/wc-vertical-writes.integration.test.ts": 3,
+    "nurse/wc-visit-plan-pause.integration.test.ts": 1
+  },
+  "seedFiles": [
+    {
+      "file": "apps/api/prisma/demo/seed-rev23.ts",
+      "mentions": 18,
+      "genericTenantReset": false
+    }
+  ],
+  "outboundRows": [
+    {
+      "model": "Patient",
+      "reads": 30,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 30,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT"
+    },
+    {
+      "model": "HepAdherenceLog",
+      "reads": 4,
+      "writes": 2,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 6,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "Tenant",
+      "reads": 26,
+      "writes": 1,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 27,
+      "proposedOwnerClass": "PLATFORM (owner decision P1)",
+      "portClass": "PLATFORM_TYPED_COMMAND"
+    },
+    {
+      "model": "ExerciseLibraryItem",
+      "reads": 6,
+      "writes": 3,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 9,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "Clinic",
+      "reads": 17,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 17,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT"
+    },
+    {
+      "model": "User",
+      "reads": 21,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 21,
+      "proposedOwnerClass": "PLATFORM (owner decision P1)",
+      "portClass": "PLATFORM_PORT"
+    },
+    {
+      "model": "GroupSession",
+      "reads": 6,
+      "writes": 2,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 8,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "GroupSessionSeat",
+      "reads": 1,
+      "writes": 5,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 6,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "ReferrerLink",
+      "reads": 1,
+      "writes": 2,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 3,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "PatientServicePackage",
+      "reads": 1,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 1,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT"
+    },
+    {
+      "model": "ClinicianHomeSettings",
+      "reads": 5,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 5,
+      "proposedOwnerClass": "BUSINESS_SCHEDULING",
+      "portClass": "SCHEDULING_AUTHORITY_PROTOCOL_OR_NATIVE_READ"
+    },
+    {
+      "model": "HomeVisit",
+      "reads": 12,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 12,
+      "proposedOwnerClass": "BUSINESS_SCHEDULING",
+      "portClass": "SCHEDULING_AUTHORITY_PROTOCOL_OR_NATIVE_READ"
+    },
+    {
+      "model": "BillingPaymentAllocation",
+      "reads": 1,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 1,
+      "proposedOwnerClass": "BUSINESS_FINANCE (owner decision AH-C1)",
+      "portClass": "FINANCE_PORT"
+    },
+    {
+      "model": "Appointment",
+      "reads": 27,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 27,
+      "proposedOwnerClass": "BUSINESS_SCHEDULING",
+      "portClass": "SCHEDULING_AUTHORITY_PROTOCOL_OR_NATIVE_READ"
+    },
+    {
+      "model": "AppointmentType",
+      "reads": 8,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 8,
+      "proposedOwnerClass": "BUSINESS_SCHEDULING",
+      "portClass": "SCHEDULING_AUTHORITY_PROTOCOL_OR_NATIVE_READ"
+    },
+    {
+      "model": "PatientRecordShareConsent",
+      "reads": 1,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 1,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT"
+    },
+    {
+      "model": "PatientFamilyLink",
+      "reads": 4,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 4,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT"
+    },
+    {
+      "model": "MessagingConsent",
+      "reads": 3,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 3,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT"
+    },
+    {
+      "model": "ClinicalIncident",
+      "reads": 9,
+      "writes": 4,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 13,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "ClinicalOrder",
+      "reads": 3,
+      "writes": 3,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 6,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "AuditLog",
+      "reads": 0,
+      "writes": 4,
+      "kinds": [
+        "write"
+      ],
+      "sites": 4,
+      "proposedOwnerClass": "PLATFORM (owner decision P1)",
+      "portClass": "PLATFORM_TYPED_COMMAND"
+    },
+    {
+      "model": "DrugProduct",
+      "reads": 1,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 1,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT_FAIL_CLOSED"
+    },
+    {
+      "model": "PatientAllergy",
+      "reads": 1,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 1,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT_FAIL_CLOSED"
+    },
+    {
+      "model": "ClinicianVerification",
+      "reads": 5,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 5,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT"
+    },
+    {
+      "model": "ClinicianAvailabilityTemplate",
+      "reads": 2,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 2,
+      "proposedOwnerClass": "BUSINESS_SCHEDULING",
+      "portClass": "SCHEDULING_AUTHORITY_PROTOCOL_OR_NATIVE_READ"
+    },
+    {
+      "model": "HomeSafetyAlert",
+      "reads": 3,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 3,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT"
+    },
+    {
+      "model": "ProcedureChecklistRun",
+      "reads": 2,
+      "writes": 1,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 3,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "ProfessionalRegistration",
+      "reads": 1,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 1,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT"
+    },
+    {
+      "model": "PatientExternalRef",
+      "reads": 1,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 1,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT"
+    },
+    {
+      "model": "TenantEntitlementOverride",
+      "reads": 1,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 1,
+      "proposedOwnerClass": "PLATFORM (owner decision P1)",
+      "portClass": "PLATFORM_PORT"
+    },
+    {
+      "model": "Invoice",
+      "reads": 2,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 2,
+      "proposedOwnerClass": "BUSINESS_FINANCE (owner decision AH-C1)",
+      "portClass": "FINANCE_PORT"
+    },
+    {
+      "model": "SlotHold",
+      "reads": 1,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 1,
+      "proposedOwnerClass": "BUSINESS_SCHEDULING",
+      "portClass": "SCHEDULING_AUTHORITY_PROTOCOL_OR_NATIVE_READ"
+    },
+    {
+      "model": "VitalsObservation",
+      "reads": 4,
+      "writes": 2,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 6,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "Encounter",
+      "reads": 1,
+      "writes": 1,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 2,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "ClinicFormTemplate",
+      "reads": 8,
+      "writes": 4,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 12,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "ClinicFormSubmission",
+      "reads": 4,
+      "writes": 1,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 5,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "ClinicFormLink",
+      "reads": 1,
+      "writes": 2,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 3,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "PayerCompany",
+      "reads": 3,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 3,
+      "proposedOwnerClass": "BUSINESS_FINANCE (owner decision AH-C1)",
+      "portClass": "FINANCE_PORT"
+    },
+    {
+      "model": "PayerPlan",
+      "reads": 5,
+      "writes": 3,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 8,
+      "proposedOwnerClass": "BUSINESS_FINANCE (owner decision AH-C1)",
+      "portClass": "FINANCE_PORT"
+    },
+    {
+      "model": "ServiceCatalogItem",
+      "reads": 3,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 3,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT"
+    },
+    {
+      "model": "PayerPlanServicePrice",
+      "reads": 1,
+      "writes": 1,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 2,
+      "proposedOwnerClass": "BUSINESS_FINANCE (owner decision AH-C1)",
+      "portClass": "FINANCE_PORT"
+    },
+    {
+      "model": "ContractServicePrice",
+      "reads": 2,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 2,
+      "proposedOwnerClass": "BUSINESS_FINANCE (owner decision AH-C1)",
+      "portClass": "FINANCE_PORT"
+    },
+    {
+      "model": "InsuranceEligibilityCheck",
+      "reads": 4,
+      "writes": 1,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 5,
+      "proposedOwnerClass": "BUSINESS_FINANCE (owner decision AH-C1)",
+      "portClass": "FINANCE_PORT"
+    },
+    {
+      "model": "ClaimLine",
+      "reads": 4,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 4,
+      "proposedOwnerClass": "BUSINESS_FINANCE (owner decision AH-C1)",
+      "portClass": "FINANCE_PORT"
+    },
+    {
+      "model": "PatientInsuranceMembership",
+      "reads": 2,
+      "writes": 0,
+      "kinds": [
+        "read"
+      ],
+      "sites": 2,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "READ_PORT"
+    },
+    {
+      "model": "ClaimDenialWork",
+      "reads": 1,
+      "writes": 1,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 2,
+      "proposedOwnerClass": "BUSINESS_FINANCE (owner decision AH-C1)",
+      "portClass": "FINANCE_PORT"
+    },
+    {
+      "model": "InsurancePreauthorisation",
+      "reads": 4,
+      "writes": 2,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 6,
+      "proposedOwnerClass": "BUSINESS_FINANCE (owner decision AH-C1)",
+      "portClass": "FINANCE_PORT"
+    },
+    {
+      "model": "StockItem",
+      "reads": 2,
+      "writes": 1,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 3,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "StockLot",
+      "reads": 1,
+      "writes": 1,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 2,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "StockMovement",
+      "reads": 4,
+      "writes": 1,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 5,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "Equipment",
+      "reads": 2,
+      "writes": 2,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 4,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "InstalmentPlan",
+      "reads": 2,
+      "writes": 2,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 4,
+      "proposedOwnerClass": "BUSINESS_FINANCE (owner decision AH-C1)",
+      "portClass": "FINANCE_PORT"
+    },
+    {
+      "model": "VisitFeedback",
+      "reads": 5,
+      "writes": 3,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 8,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "VisitSurvey",
+      "reads": 4,
+      "writes": 2,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 6,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    },
+    {
+      "model": "PatientDataRequest",
+      "reads": 2,
+      "writes": 2,
+      "kinds": [
+        "read",
+        "write"
+      ],
+      "sites": 4,
+      "proposedOwnerClass": "BUSINESS",
+      "portClass": "TYPED_COMMAND"
+    }
+  ],
+  "rawSqlInOwner": [
+    {
+      "file": "clinical/physio-wc.service.ts",
+      "line": 422,
+      "tables": [
+        "GroupSession"
+      ],
+      "sql": "await tx.$queryRaw`SELECT id FROM \"GroupSession\" WHERE id = ${groupId} FOR UPDATE`;"
+    },
+    {
+      "file": "clinical/physio-wc.service.ts",
+      "line": 443,
+      "tables": [
+        "GroupSession"
+      ],
+      "sql": "await tx.$queryRaw`SELECT id FROM \"GroupSession\" WHERE id = ${groupId} FOR UPDATE`;"
+    },
+    {
+      "file": "nurse/incidents.service.ts",
+      "line": 112,
+      "tables": [
+        "ClinicalIncident"
+      ],
+      "sql": "await tx.$queryRaw`SELECT id FROM \"ClinicalIncident\" WHERE id = ${id} FOR UPDATE`;"
+    },
+    {
+      "file": "nurse/medication-administration.service.ts",
+      "line": 43,
+      "tables": [],
+      "sql": "await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`mar:${tenantId}:${input.patientId}`}))`;"
+    },
+    {
+      "file": "nurse/medication-administration.service.ts",
+      "line": 45,
+      "tables": [
+        "DoctorOrder"
+      ],
+      "sql": "if (input.doctorOrderId) await tx.$queryRaw`SELECT 1 FROM \"DoctorOrder\" WHERE \"id\" = ${input.doctorOrderId} FOR UPDATE`;"
+    },
+    {
+      "file": "nurse/medication-administration.service.ts",
+      "line": 46,
+      "tables": [
+        "VisitRecord"
+      ],
+      "sql": "if (input.visitAppointmentId) await tx.$queryRaw`SELECT 1 FROM \"VisitRecord\" WHERE \"appointmentId\" = ${input.visitAppointmentId} FOR UPDATE`;"
+    },
+    {
+      "file": "nurse/shift-overlap.contract.ts",
+      "line": 10,
+      "tables": [],
+      "sql": "await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${tenantId}:${clinicianId}`}))`;"
+    },
+    {
+      "file": "nurse/shift.service.ts",
+      "line": 45,
+      "tables": [],
+      "sql": "await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${tenantId}:${input.nurseId}`}))`;"
+    },
+    {
+      "file": "nurse/visit-record-amendments.service.ts",
+      "line": 37,
+      "tables": [
+        "VisitRecord"
+      ],
+      "sql": "await tx.$queryRaw`SELECT id FROM \"VisitRecord\" WHERE id = ${rec0.id} FOR UPDATE`;"
+    },
+    {
+      "file": "nurse/wc-forms.service.ts",
+      "line": 96,
+      "tables": [],
+      "sql": "await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`form:${tenantId}:${familyRef}`}))`;"
+    },
+    {
+      "file": "nurse/wc-forms.service.ts",
+      "line": 125,
+      "tables": [
+        "ClinicFormTemplate"
+      ],
+      "sql": "await tx.$executeRaw`SELECT id FROM \"ClinicFormTemplate\" WHERE id = ${id} FOR UPDATE`;"
+    },
+    {
+      "file": "nurse/wc-insurance.service.ts",
+      "line": 162,
+      "tables": [
+        "InsurancePreauthorisation"
+      ],
+      "sql": "await tx.$executeRaw`SELECT id FROM \"InsurancePreauthorisation\" WHERE id = ${id} FOR UPDATE`;"
+    },
+    {
+      "file": "nurse/wc-ops-rows.service.ts",
+      "line": 108,
+      "tables": [],
+      "sql": "await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`inv:${tenantId}`}))`;"
+    },
+    {
+      "file": "nurse/wc-shared-rows.service.ts",
+      "line": 116,
+      "tables": [
+        "InstalmentPlan"
+      ],
+      "sql": "await tx.$queryRaw`SELECT id FROM \"InstalmentPlan\" WHERE id = ${planId} FOR UPDATE`;"
+    },
+    {
+      "file": "nurse/wc-shared-rows.service.ts",
+      "line": 315,
+      "tables": [
+        "VisitSurvey"
+      ],
+      "sql": "await tx.$executeRaw`SELECT id FROM \"VisitSurvey\" WHERE id = ${surveyRef} FOR UPDATE`;"
+    },
+    {
+      "file": "nurse/wc-shared-rows.service.ts",
+      "line": 372,
+      "tables": [
+        "PatientDataRequest"
+      ],
+      "sql": "await tx.$queryRaw`SELECT id FROM \"PatientDataRequest\" WHERE id = ${id} FOR UPDATE`;"
+    }
+  ],
+  "imports": {
+    "ownerMarketplaceImports": [
+      {
+        "file": "nurse/care-plan-request.service.ts",
+        "line": 9,
+        "spec": "../marketplace/marketplace-patient-intake.service",
+        "statement": "import { MarketplacePatientIntakeService } from \"../marketplace/marketplace-patient-intake.service\";"
+      },
+      {
+        "file": "nurse/lab-sample.service.ts",
+        "line": 9,
+        "spec": "../marketplace/record-share.service",
+        "statement": "import { RecordShareService } from \"../marketplace/record-share.service\";"
+      },
+      {
+        "file": "nurse/nurse.module.ts",
+        "line": 18,
+        "spec": "../marketplace/marketplace-patient-intake.service",
+        "statement": "import { MarketplacePatientIntakeService } from \"../marketplace/marketplace-patient-intake.service\";"
+      },
+      {
+        "file": "nurse/nurse.module.ts",
+        "line": 25,
+        "spec": "../marketplace/record-share.service",
+        "statement": "import { RecordShareService } from \"../marketplace/record-share.service\";"
+      },
+      {
+        "file": "nurse/vertical-v1.controller.ts",
+        "line": 5,
+        "spec": "../marketplace/marketplace-client.decorator.contract",
+        "statement": "import { MarketplaceClient } from \"../marketplace/marketplace-client.decorator.contract\";"
+      },
+      {
+        "file": "nurse/vertical-v1.controller.ts",
+        "line": 6,
+        "spec": "../marketplace/platform-integration-client.service",
+        "statement": "import type { PlatformIntegrationPrincipal } from \"../marketplace/platform-integration-client.service\";"
+      },
+      {
+        "file": "nurse/vertical-v1.controller.ts",
+        "line": 8,
+        "spec": "../marketplace/marketplace-auth.guard.contract",
+        "statement": "import { MarketplaceAuthGuard } from \"../marketplace/marketplace-auth.guard.contract\";"
+      },
+      {
+        "file": "nurse/vertical-v1.service.ts",
+        "line": 15,
+        "spec": "../marketplace/kiorly-connect.service",
+        "statement": "import { marketplaceApiBase } from \"../marketplace/kiorly-connect.service\";"
+      },
+      {
+        "file": "nurse/vertical-v1.service.ts",
+        "line": 18,
+        "spec": "../marketplace/marketplace-booking.service",
+        "statement": "import { MarketplaceBookingService } from \"../marketplace/marketplace-booking.service\";"
+      },
+      {
+        "file": "nurse/vertical-v1.service.ts",
+        "line": 19,
+        "spec": "../marketplace/platform-integration-client.service",
+        "statement": "import type { PlatformIntegrationPrincipal } from \"../marketplace/platform-integration-client.service\";"
+      },
+      {
+        "file": "nurse/vertical-v1.service.ts",
+        "line": 20,
+        "spec": "../marketplace/slot-hold.service",
+        "statement": "import { SlotHoldService } from \"../marketplace/slot-hold.service\";"
+      }
+    ],
+    "ownerKiorlyImports": [
+      {
+        "file": "nurse/vertical-v1.service.ts",
+        "line": 13,
+        "spec": "../kiorly/attribution-evidence.service",
+        "statement": "import { signEvidenceRequest } from \"../kiorly/attribution-evidence.service\";"
+      },
+      {
+        "file": "nurse/vertical-v1.service.ts",
+        "line": 14,
+        "spec": "../kiorly/commission-statement-signing.contract",
+        "statement": "import { statementSigningSecret } from \"../kiorly/commission-statement-signing.contract\";"
+      }
+    ],
+    "ownerClinicalImports": [
+      {
+        "file": "nurse/assessments.service.ts",
+        "line": 5,
+        "spec": "../clinical/instruments/instrument-licences.contract",
+        "statement": "import { clearedInstrumentCodes, InstrumentNotLicensedError } from \"../clinical/instruments/instrument-licences.contract\";"
+      },
+      {
+        "file": "nurse/assessments.service.ts",
+        "line": 6,
+        "spec": "../clinical/instruments/instruments.contract",
+        "statement": "import { InstrumentError, instrumentByCode, instrumentsFor, instrumentUsable, instrumentView, scoreInstrument, type Answers, type Trigger } from \"../clinical/instruments/instruments.contract\";"
+      },
+      {
+        "file": "nurse/mar-safety.ts",
+        "line": 2,
+        "spec": "../clinical/allergy-ingredient-map",
+        "statement": "import { allergyMatchesIngredients } from \"../clinical/allergy-ingredient-map\";"
+      },
+      {
+        "file": "nurse/nurse-wc-should.service.ts",
+        "line": 6,
+        "spec": "../clinical/clinical-media.contract",
+        "statement": "import { readClinicalMedia, storeClinicalMedia } from \"../clinical/clinical-media.contract\";"
+      },
+      {
+        "file": "nurse/nurse-wc.controller.ts",
+        "line": 10,
+        "spec": "../clinical/clinical-media.contract",
+        "statement": "import { MEDIA_ROUTE_LIMIT } from \"../clinical/clinical-media.contract\";"
+      },
+      {
+        "file": "nurse/nurse-wc.controller.ts",
+        "line": 11,
+        "spec": "../clinical/instruments/instrument-licences.contract",
+        "statement": "import { recordInstrumentLicence } from \"../clinical/instruments/instrument-licences.contract\";"
+      },
+      {
+        "file": "nurse/nurse-wc.controller.ts",
+        "line": 21,
+        "spec": "../clinical/instruments/instruments.contract",
+        "statement": "import type { Answers } from \"../clinical/instruments/instruments.contract\";"
+      },
+      {
+        "file": "nurse/vertical-v1.service.ts",
+        "line": 6,
+        "spec": "../clinical/physio-pack.contract",
+        "statement": "import { directAccessAllowed } from \"../clinical/physio-pack.contract\";"
+      },
+      {
+        "file": "nurse/vertical-v1.service.ts",
+        "line": 7,
+        "spec": "../clinical/physio-wc.service",
+        "statement": "import { programmeOf } from \"../clinical/physio-wc.service\";"
+      },
+      {
+        "file": "nurse/vertical-v1.service.ts",
+        "line": 8,
+        "spec": "../clinical/instruments/instruments.contract",
+        "statement": "import { instrumentByCode } from \"../clinical/instruments/instruments.contract\";"
+      },
+      {
+        "file": "nurse/vertical-v1.service.ts",
+        "line": 21,
+        "spec": "../clinical/instruments/instruments.contract",
+        "statement": "import { InstrumentError, scoreInstrument, type Answers } from \"../clinical/instruments/instruments.contract\";"
+      },
+      {
+        "file": "nurse/wounds.service.ts",
+        "line": 5,
+        "spec": "../clinical/clinical-media.contract",
+        "statement": "import { readClinicalMedia, storeClinicalMedia, type StoredMedia } from \"../clinical/clinical-media.contract\";"
+      }
+    ],
+    "reverseImports": [
+      {
+        "file": "appointments/appointments.service.ts",
+        "line": 66,
+        "spec": "../nurse/shift-overlap.contract",
+        "statement": "import { assertNoShiftOverlap } from \"../nurse/shift-overlap.contract\";"
+      },
+      {
+        "file": "auth/kiorly-oidc.controller.ts",
+        "line": 24,
+        "spec": "../nurse/nurse-edition",
+        "statement": "import { resolveEdition } from \"../nurse/nurse-edition\";"
+      },
+      {
+        "file": "common/vertical-events.ts",
+        "line": 7,
+        "spec": "../nurse/wc-shared-rows.service",
+        "statement": "import { wcProduct } from \"../nurse/wc-shared-rows.service\";"
+      },
+      {
+        "file": "home-visits/home-visit.service.ts",
+        "line": 29,
+        "spec": "../nurse/nursing-owner-reads.contract",
+        "statement": "import { hasShiftOverlap } from \"../nurse/nursing-owner-reads.contract\";"
+      },
+      {
+        "file": "kiorly/commission-charge.service.ts",
+        "line": 47,
+        "spec": "../nurse/nursing-owner-reads.contract",
+        "statement": "import { carePlanSequenceOf } from \"../nurse/nursing-owner-reads.contract\";"
+      },
+      {
+        "file": "marketplace/marketplace-booking.service.ts",
+        "line": 61,
+        "spec": "../nurse/shift-overlap.contract",
+        "statement": "import { assertNoShiftOverlap } from \"../nurse/shift-overlap.contract\";"
+      },
+      {
+        "file": "marketplace/marketplace.controller.ts",
+        "line": 8,
+        "spec": "../nurse/visit-plan.service",
+        "statement": "import { VisitPlanService } from \"../nurse/visit-plan.service\";"
+      },
+      {
+        "file": "marketplace/marketplace.controller.ts",
+        "line": 9,
+        "spec": "../nurse/visit-plans.dto.contract",
+        "statement": "import { VisitPlanAvailabilityBodyDto } from \"../nurse/visit-plans.dto.contract\";"
+      },
+      {
+        "file": "marketplace/marketplace.controller.ts",
+        "line": 21,
+        "spec": "../nurse/care-plan-request.service",
+        "statement": "import { CarePlanRequestService, type CarePlanRequestBody } from \"../nurse/care-plan-request.service\";"
+      },
+      {
+        "file": "marketplace/marketplace.controller.ts",
+        "line": 22,
+        "spec": "../nurse/lab-sample.service",
+        "statement": "import { LabSampleService, type LabStatusPush } from \"../nurse/lab-sample.service\";"
+      },
+      {
+        "file": "marketplace/marketplace.module.ts",
+        "line": 36,
+        "spec": "../nurse/nurse.module",
+        "statement": "import { NurseModule } from \"../nurse/nurse.module\";"
+      },
+      {
+        "file": "marketplace/marketplace.module.ts",
+        "line": 37,
+        "spec": "../nurse/vertical-v1.controller.contract",
+        "statement": "import { VerticalV1Controller } from \"../nurse/vertical-v1.controller.contract\";"
+      },
+      {
+        "file": "marketplace/marketplace.module.ts",
+        "line": 38,
+        "spec": "../nurse/vertical-v1.service",
+        "statement": "import { VerticalV1Service } from \"../nurse/vertical-v1.service\";"
+      },
+      {
+        "file": "marketplace/marketplace.module.ts",
+        "line": 39,
+        "spec": "../nurse/wc-shared-rows.service",
+        "statement": "import { WcSharedRowsService } from \"../nurse/wc-shared-rows.service\";"
+      },
+      {
+        "file": "messaging/public-appointment-reschedule.controller.ts",
+        "line": 9,
+        "spec": "../nurse/shift-overlap.contract",
+        "statement": "import { assertNoShiftOverlap } from \"../nurse/shift-overlap.contract\";"
+      },
+      {
+        "file": "messaging/waitlist-autofill.service.ts",
+        "line": 22,
+        "spec": "../nurse/nursing-owner-reads.contract",
+        "statement": "import { hasShiftOverlap } from \"../nurse/nursing-owner-reads.contract\";"
+      },
+      {
+        "file": "mobile/mobile.module.ts",
+        "line": 6,
+        "spec": "../nurse/nurse.module",
+        "statement": "import { NurseModule } from \"../nurse/nurse.module\";"
+      },
+      {
+        "file": "mobile/mobile.service.ts",
+        "line": 12,
+        "spec": "../nurse/visit-record.service",
+        "statement": "import { VisitRecordService } from \"../nurse/visit-record.service\";"
+      },
+      {
+        "file": "mobile/mobile.service.ts",
+        "line": 13,
+        "spec": "../nurse/vitals",
+        "statement": "import type { VitalsInput } from \"../nurse/vitals\";"
+      },
+      {
+        "file": "passport-v2-g2/asset-release.ts",
+        "line": 3,
+        "spec": "../nurse/nursing-owner-reads.contract",
+        "statement": "import { carePlanSubjectOf } from \"../nurse/nursing-owner-reads.contract\";"
+      },
+      {
+        "file": "scheduling/scheduling.service.ts",
+        "line": 25,
+        "spec": "../nurse/shift-overlap.contract",
+        "statement": "import { assertNoShiftOverlap } from \"../nurse/shift-overlap.contract\";"
+      },
+      {
+        "file": "signup/signup-provision.service.ts",
+        "line": 27,
+        "spec": "../nurse/nurse-services",
+        "statement": "import { NURSE_SERVICE_CATALOGUE } from \"../nurse/nurse-services\";"
+      }
+    ]
+  },
+  "overlapContract": {
+    "callers": [
+      "appointments/appointments.service.ts:858 await assertNoShiftOverlap(tx, tenantId, dto.clinicianId.trim(), start, end);",
+      "home-visits/home-visit.service.ts:365 if (await hasShiftOverlap(tx, tenantId, clinicianId, v.plannedStartsAt, v.plannedEndsAt)) throw new ConflictException({ code: \"CLINICIAN_BUSY\", messag",
+      "home-visits/home-visit.service.ts:422 if (await hasShiftOverlap(this.prisma, tenantId, c.clinicianId, v.plannedStartsAt, v.plannedEndsAt)) continue;",
+      "marketplace/marketplace-booking.service.ts:369 await assertNoShiftOverlap(tx, tenantId, body.clinicianId, start, end);",
+      "marketplace/marketplace-booking.service.ts:718 await assertNoShiftOverlap(tx, appt.tenantId, appt.clinicianId, start, end);",
+      "messaging/public-appointment-reschedule.controller.ts:53 await assertNoShiftOverlap(tx, tenantId, apt.clinicianId, start, endsAt);",
+      "messaging/waitlist-autofill.service.ts:480 return hasShiftOverlap(this.prisma, slot.tenantId, slot.clinicianId, slot.startsAt, end);",
+      "nurse/shift-overlap.contract.ts:11 if (await hasShiftOverlap(tx, tenantId, clinicianId, start, end)) throw new ConflictException({ code: \"CLINICIAN_BUSY\", message: \"The clinician has a ",
+      "scheduling/scheduling.service.ts:394 await assertNoShiftOverlap(tx, tenantId, body.clinicianId, start, end);"
+    ],
+    "locksInCallers": [
+      "appointments/appointments.service.ts:843 await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${tenantId}:${dto.clinicianId.trim()}`}))`;",
+      "appointments/appointments.service.ts:1194 await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${tenantId}:${clinicianId}`}))`;",
+      "home-visits/home-visit.service.ts:359 await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${tenantId}:${clinicianId}`}))`;",
+      "marketplace/marketplace-booking.service.ts:299 await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${tenantId}:${body.clinicianId}`}))`;",
+      "marketplace/marketplace-booking.service.ts:679 await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${appt.tenantId}:${appt.clinicianId}`}))`; // Slice C T03: the same per-clinician lock reception u",
+      "marketplace/slot-hold.service.ts:105 await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`slot-hold:${body.clinicianId}`}))`;",
+      "scheduling/slot.service.ts:439 await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`mkt-cap:${clinicianId}:${day}`}))`;"
+    ]
+  },
+  "transactions": [
+    "clinical/physio-wc.service.ts:206",
+    "clinical/physio-wc.service.ts:241",
+    "clinical/physio-wc.service.ts:421",
+    "clinical/physio-wc.service.ts:442",
+    "clinical/physio.service.ts:174",
+    "nurse/assessments.service.ts:72",
+    "nurse/incidents.service.ts:111",
+    "nurse/lab-sample.service.ts:193",
+    "nurse/lab-sample.service.ts:324",
+    "nurse/medication-administration.service.ts:42",
+    "nurse/shift.service.ts:43",
+    "nurse/vertical-v1.service.ts:478",
+    "nurse/visit-record-amendments.service.ts:34",
+    "nurse/wc-forms.service.ts:94",
+    "nurse/wc-forms.service.ts:124",
+    "nurse/wc-forms.service.ts:196",
+    "nurse/wc-forms.service.ts:256",
+    "nurse/wc-insurance.service.ts:161",
+    "nurse/wc-ops-rows.service.ts:107",
+    "nurse/wc-shared-rows.service.ts:115",
+    "nurse/wc-shared-rows.service.ts:314",
+    "nurse/wc-shared-rows.service.ts:371",
+    "nurse/wounds.service.ts:100"
+  ],
+  "advisoryLocks": [
+    "nurse/medication-administration.service.ts:43 await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`mar:${tenantId}:${input.patientId}`}))`;",
+    "nurse/shift-overlap.contract.ts:10 await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${tenantId}:${clinicianId}`}))`;",
+    "nurse/shift.service.ts:45 await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`appt-book:${tenantId}:${input.nurseId}`}))`;",
+    "nurse/wc-forms.service.ts:96 await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`form:${tenantId}:${familyRef}`}))`;",
+    "nurse/wc-ops-rows.service.ts:108 await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`inv:${tenantId}`}))`;"
+  ],
+  "crossOwnerFkBindings": [
+    {
+      "from": "PhysioReferral",
+      "fromLine": 5866,
+      "field": "tenant",
+      "to": "Tenant",
+      "hasFields": true,
+      "fields": [
+        "tenantId"
+      ],
+      "onDelete": "Cascade",
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": false
+    },
+    {
+      "from": "PhysioAssessment",
+      "fromLine": 5886,
+      "field": "tenant",
+      "to": "Tenant",
+      "hasFields": true,
+      "fields": [
+        "tenantId"
+      ],
+      "onDelete": "Cascade",
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": false
+    },
+    {
+      "from": "PhysioTreatmentPlan",
+      "fromLine": 5908,
+      "field": "tenant",
+      "to": "Tenant",
+      "hasFields": true,
+      "fields": [
+        "tenantId"
+      ],
+      "onDelete": "Cascade",
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": false
+    },
+    {
+      "from": "NurseRosterProfile",
+      "fromLine": 6234,
+      "field": "tenant",
+      "to": "Tenant",
+      "hasFields": true,
+      "fields": [
+        "tenantId"
+      ],
+      "onDelete": "Cascade",
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": false
+    },
+    {
+      "from": "CarePlan",
+      "fromLine": 6252,
+      "field": "tenant",
+      "to": "Tenant",
+      "hasFields": true,
+      "fields": [
+        "tenantId"
+      ],
+      "onDelete": "Cascade",
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": false
+    },
+    {
+      "from": "VisitRecord",
+      "fromLine": 6312,
+      "field": "tenant",
+      "to": "Tenant",
+      "hasFields": true,
+      "fields": [
+        "tenantId"
+      ],
+      "onDelete": "Cascade",
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": false
+    },
+    {
+      "from": "VitalsObservation",
+      "fromLine": 6349,
+      "field": "visitRecord",
+      "to": "VisitRecord",
+      "hasFields": true,
+      "fields": [
+        "visitRecordId"
+      ],
+      "onDelete": "SetNull",
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": false
+    },
+    {
+      "from": "DoctorOrder",
+      "fromLine": 6375,
+      "field": "tenant",
+      "to": "Tenant",
+      "hasFields": true,
+      "fields": [
+        "tenantId"
+      ],
+      "onDelete": "Cascade",
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": false
+    },
+    {
+      "from": "MedicationAdministration",
+      "fromLine": 6404,
+      "field": "tenant",
+      "to": "Tenant",
+      "hasFields": true,
+      "fields": [
+        "tenantId"
+      ],
+      "onDelete": "Cascade",
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": false
+    },
+    {
+      "from": "ShiftBooking",
+      "fromLine": 6430,
+      "field": "tenant",
+      "to": "Tenant",
+      "hasFields": true,
+      "fields": [
+        "tenantId"
+      ],
+      "onDelete": "Cascade",
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": false
+    },
+    {
+      "from": "CarePlanRequest",
+      "fromLine": 6459,
+      "field": "tenant",
+      "to": "Tenant",
+      "hasFields": true,
+      "fields": [
+        "tenantId"
+      ],
+      "onDelete": "Cascade",
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": false
+    },
+    {
+      "from": "LabSampleCollection",
+      "fromLine": 6492,
+      "field": "tenant",
+      "to": "Tenant",
+      "hasFields": true,
+      "fields": [
+        "tenantId"
+      ],
+      "onDelete": "Cascade",
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": false
+    },
+    {
+      "from": "LabSampleCollection",
+      "fromLine": 6494,
+      "field": "order",
+      "to": "ClinicalOrder",
+      "hasFields": true,
+      "fields": [
+        "orderId"
+      ],
+      "onDelete": "Cascade",
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": false
+    }
+  ],
+  "crossOwnerVirtualBackRelations": [
+    {
+      "from": "Tenant",
+      "fromLine": 1496,
+      "field": "physioReferrals",
+      "to": "PhysioReferral",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": true
+    },
+    {
+      "from": "Tenant",
+      "fromLine": 1505,
+      "field": "carePlans",
+      "to": "CarePlan",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": true
+    },
+    {
+      "from": "Tenant",
+      "fromLine": 1506,
+      "field": "carePlanRequests",
+      "to": "CarePlanRequest",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": true
+    },
+    {
+      "from": "Tenant",
+      "fromLine": 1507,
+      "field": "labSampleCollections",
+      "to": "LabSampleCollection",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": true
+    },
+    {
+      "from": "Tenant",
+      "fromLine": 1508,
+      "field": "visitRecords",
+      "to": "VisitRecord",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": true
+    },
+    {
+      "from": "Tenant",
+      "fromLine": 1510,
+      "field": "doctorOrders",
+      "to": "DoctorOrder",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": true
+    },
+    {
+      "from": "Tenant",
+      "fromLine": 1511,
+      "field": "medicationAdministrations",
+      "to": "MedicationAdministration",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": true
+    },
+    {
+      "from": "Tenant",
+      "fromLine": 1512,
+      "field": "shiftBookings",
+      "to": "ShiftBooking",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": true
+    },
+    {
+      "from": "Tenant",
+      "fromLine": 1513,
+      "field": "nurseRosterProfiles",
+      "to": "NurseRosterProfile",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": true
+    },
+    {
+      "from": "Tenant",
+      "fromLine": 1514,
+      "field": "physioAssessments",
+      "to": "PhysioAssessment",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": true
+    },
+    {
+      "from": "Tenant",
+      "fromLine": 1515,
+      "field": "physioPlans",
+      "to": "PhysioTreatmentPlan",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": true
+    },
+    {
+      "from": "ClinicalOrder",
+      "fromLine": 2523,
+      "field": "sampleCollection",
+      "to": "LabSampleCollection",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "non_owned_to_owned",
+      "virtualBackRelation": true
+    },
+    {
+      "from": "VisitRecord",
+      "fromLine": 6333,
+      "field": "vitals",
+      "to": "VitalsObservation",
+      "hasFields": false,
+      "fields": [],
+      "onDelete": null,
+      "direction": "owned_to_non_owned",
+      "virtualBackRelation": true
+    }
+  ],
+  "internalFkBindings": [
+    {
+      "from": "PhysioTreatmentPlan",
+      "fromLine": 5913,
+      "field": "referral",
+      "to": "PhysioReferral",
+      "fields": "referralId",
+      "onDelete": "SetNull"
+    },
+    {
+      "from": "PhysioProgressNote",
+      "fromLine": 5939,
+      "field": "plan",
+      "to": "PhysioTreatmentPlan",
+      "fields": "planId",
+      "onDelete": "Cascade"
+    },
+    {
+      "from": "PhysioHepLink",
+      "fromLine": 5977,
+      "field": "plan",
+      "to": "PhysioTreatmentPlan",
+      "fields": "planId",
+      "onDelete": "Cascade"
+    },
+    {
+      "from": "CarePlanVisit",
+      "fromLine": 6300,
+      "field": "carePlan",
+      "to": "CarePlan",
+      "fields": "carePlanId",
+      "onDelete": "Cascade"
+    },
+    {
+      "from": "MedicationAdministration",
+      "fromLine": 6407,
+      "field": "visitRecord",
+      "to": "VisitRecord",
+      "fields": "visitRecordId",
+      "onDelete": "SetNull"
+    },
+    {
+      "from": "MedicationAdministration",
+      "fromLine": 6409,
+      "field": "doctorOrder",
+      "to": "DoctorOrder",
+      "fields": "doctorOrderId",
+      "onDelete": "Restrict"
+    },
+    {
+      "from": "LabSampleTube",
+      "fromLine": 6531,
+      "field": "collection",
+      "to": "LabSampleCollection",
+      "fields": "collectionId",
+      "onDelete": "Cascade"
+    },
+    {
+      "from": "WoundMeasurement",
+      "fromLine": 8133,
+      "field": "wound",
+      "to": "Wound",
+      "fields": "woundId",
+      "onDelete": "Cascade"
+    }
+  ],
+  "flags": {
+    "total": 44,
+    "launchLocked": [
+      "clinic.physio_dictation",
+      "nurse.care_plans",
+      "nurse.dictation",
+      "nurse.individual_kiorly_listing",
+      "nurse.mar",
+      "nurse.payroll_draft",
+      "nurse.replacement_suggestions"
+    ]
+  },
+  "curated": {
+    "date": "2026-12-27",
+    "claimedBy": "DeepSeek (agent v21-nursing-physio-matrix), coordinator claude-coordinator via lead, founder addendum STEER 20261226T2342Z",
+    "programme": "_docs/separation/ADMIN_CONTROL_CENTER_SEPARATION_PROGRAMME_2026-12-27.md",
+    "evidenceLabels": [
+      "CODE-READ",
+      "MEASURED"
+    ],
+    "nothingVerifiedAtRuntime": true,
+    "pins": {
+      "clinic": "8f995b791b5d7158f6dd701e7663b50f3bf5db40",
+      "clinicNote": "code-relevant change since W614 pin a8bf90606 is PR 743 merged 4c6a8f608 (U1-U4 owner reads, guard, U5 ratchet); other commits are docs/mailbox or unrelated test flake",
+      "marketplace": "44fce9a29585230f79ab9be2e5ccd3cc7fdd33c4",
+      "provider-services": "2d21d97336a352b860d58681de7e41b1392437da",
+      "backend-components": "7e60118ad499224d02916c02f4f711e229fb71b3",
+      "contracts": "bb67cd257f7c122fc1d6d970f49e585f8bfc885f",
+      "workspace": "adeeffc562b27860e1abe24bb68e2df90e07bb30",
+      "business-mobile": "b424ef1d0fe3192a52b6583f189cd2f579c466be",
+      "account": "62be4a2fc6a4ebddbc329ba805a1100c031a0dd7",
+      "dental": "b54e3bb2b4e933b8cfdc4097b6e9139c0d1a764a",
+      "radiology": "8a83d99d05b9bc0e6d9b92bbb7275764e54a8248",
+      "pharmacy": "766953b52a5c22476de42e9d3fc0863cb5d6156f",
+      "lab": "baccd0c512b221f0dff54926eb46f16cabc7ccf6",
+      "health-twin": "8fa76d2f7a2bc445810c3dd9e07426d1dbfe65ab",
+      "ui-components": "2f2ad35c30f8c259bcee03c12b07e66a4bf7cb19",
+      "provider-sites": "3cb372dcf178629cd4037dcf5107b9370f5a14ab",
+      "pay-contract": "911911dd5ded6fd32056f1fb4ceb3ea8b63165f8",
+      "erx-core": "d8e6b4f4542bf876a5547e66b522b207f9bd7d91",
+      "patient-identity": "204b429413615bf00113733ffbf8150497e61e64",
+      "migration-hub": "78a1e1304d55fdf90add4a3555f2640b2dc2c527"
+    },
+    "targetOwnerSummary": {
+      "NURSING": {
+        "count": 19,
+        "models": "16 nursing-core + 3 nursing-marketplace-facing"
+      },
+      "VERTICAL_PRODUCTS": {
+        "count": 3,
+        "models": "VerticalHold, VerticalFormSubmission, VerticalPlanAcceptance",
+        "note": "shared Nursing+Physio vertical-v1 module; interim custodian proposed NURSING owner service until PHYSIO extraction (decision D-V21-2)"
+      },
+      "PHYSIO": {
+        "count": 9
+      },
+      "total": 31,
+      "rule": "one authoritative owner per record; key = (database, table); model name alone is not a key (homonym M7)"
+    },
+    "externalReadersThroughOwnerFunctions": [
+      {
+        "model": "ShiftBooking",
+        "via": "nurse/shift-overlap.contract.ts assertNoShiftOverlap + nurse/nursing-owner-reads.contract.ts hasShiftOverlap",
+        "callers": [
+          "appointments/appointments.service.ts:858 (inside create tx, under appt-book lock at :843)",
+          "scheduling/scheduling.service.ts:394 (inside createSeries tx, per session)",
+          "marketplace/marketplace-booking.service.ts:369 (createBooking tx, under appt-book lock :299)",
+          "marketplace/marketplace-booking.service.ts:718 (reschedule tx, under appt-book lock :679)",
+          "messaging/public-appointment-reschedule.controller.ts:53 (apply tx)",
+          "home-visits/home-visit.service.ts:365 (assign tx, under appt-book lock :359)",
+          "home-visits/home-visit.service.ts:422 (suggest filter, read only)",
+          "messaging/waitlist-autofill.service.ts:480 (slotTaken filter, read only, outside the accept tx at :336-365)"
+        ],
+        "externalWriters": 0,
+        "note": "8 call sites in 6 non-owner files; all in-process owner functions today; P3 blocker L11"
+      },
+      {
+        "model": "CarePlanVisit",
+        "via": "nurse/nursing-owner-reads.contract.ts carePlanSequenceOf",
+        "callers": [
+          "kiorly/commission-charge.service.ts:136 (inside the charge transaction; BR55 money path, risk 4)"
+        ],
+        "externalWriters": 0
+      },
+      {
+        "model": "CarePlan",
+        "via": "nurse/nursing-owner-reads.contract.ts carePlanSubjectOf",
+        "callers": [
+          "passport-v2-g2/asset-release.ts:52 (CARE_PLAN release adapter)"
+        ],
+        "externalWriters": 0
+      },
+      {
+        "model": "CarePlanRequest",
+        "via": "owner service receive() through marketplace/marketplace.controller.ts:56-62",
+        "callers": [
+          "Provider homecare/care-plan.service.ts:20 via signed POST marketplace/v1/care-plan-requests (HMAC, idempotent on requestRef)"
+        ],
+        "externalWriters": 0
+      },
+      {
+        "model": "LabSampleCollection / LabSampleTube",
+        "via": "owner service applyLabStatus() through marketplace/marketplace.controller.ts:78-79",
+        "callers": [
+          "Provider nurse-lab-relay outbox; marketplace demo seed"
+        ],
+        "externalWriters": 0
+      },
+      {
+        "model": "VisitRecord",
+        "via": "in-process VisitRecordService (same repo staff app)",
+        "callers": [
+          "mobile/mobile.service.ts:12,37 (stays until P4)"
+        ],
+        "externalWriters": 0
+      }
+    ],
+    "crossRepoRecheck": {
+      "method": "git grep -n -w -E over 31 model names + 31 delegate names at each origin/main (non-CI, static only)",
+      "hits": {
+        "marketplace": {
+          "head": "44fce9a2",
+          "lines": 76,
+          "files": 41,
+          "classification": "UI/i18n/api clients, registries, demo seeds, homonym VerticalPlanAcceptance in its schema + boundary maps + migration 20270508090000_vertical_patient, guard tests; 0 real Clinic table reads/writes; H6 guard still names 4 of 31 (27 missing); H4 workspace e2e unchanged"
+        },
+        "provider-services": {
+          "head": "2d21d97",
+          "lines": 59,
+          "files": 15,
+          "classification": "own homonym VerticalPlanAcceptance table (schema:5637, baseline migration), own TS interface VisitRecord (provider-site-nursing/nursing-site-core.ts:197), text/comments, verticals mock; 0 Clinic table reads"
+        },
+        "backend-components": {
+          "head": "7e60118",
+          "lines": 2,
+          "files": 2,
+          "classification": "flag text nurse.wound_care in flag-catalogue.ts:415; VerticalPlanAcceptance:PROVIDER homonym in model-databases.json:582"
+        },
+        "contracts": {
+          "head": "bb67cd2",
+          "lines": 77,
+          "files": 29,
+          "classification": "event names/aggregateType, fixtures, flags catalogue, generated SDK, docs; payload-only"
+        },
+        "workspace": {
+          "head": "adeeffc5",
+          "lines": 104,
+          "files": 34,
+          "classification": "docs/registries/event aggregateType + e2e/test/14-care-plan.e2e.ts four raw SQL reads on CarePlanRequest via q('kiorly',...) (H4, harness); platform tests use word wound/skills"
+        },
+        "business-mobile": {
+          "head": "b424ef1",
+          "lines": 22,
+          "files": 13,
+          "classification": "HTTP API clients to /nurse/mar and /nurse/visits, TS types, i18n, tests; no DB handle"
+        },
+        "health-twin": {
+          "head": "8fa76d2",
+          "lines": 1,
+          "files": 1,
+          "classification": "docs/twin/GATE0_INVENTORY.md:30 plans an adapter later; no code (watch: must use owner port)"
+        },
+        "lab": {
+          "head": "baccd0c",
+          "lines": 7,
+          "files": 5,
+          "classification": "seeds, demo-nurse-lab.json, test-data docs; no DB reach"
+        },
+        "zeroHits": [
+          "account 62be4a2",
+          "dental b54e3bb",
+          "radiology 8a83d99",
+          "pharmacy 766953b",
+          "ui-components 2f2ad35",
+          "provider-sites 3cb372d",
+          "pay-contract 911911d",
+          "erx-core d8e6b4f",
+          "patient-identity 204b429",
+          "migration-hub 78a1e13"
+        ]
+      },
+      "notSearched": [
+        "kiorly-workspace-private",
+        "private local-only product",
+        "kiorly-legacy-backend (no pinned checkout)"
+      ]
+    },
+    "existingGapsCodeRead": [
+      {
+        "id": "G1",
+        "file": "apps/api/src/appointments/appointments.service.ts:1193-1198",
+        "finding": "the appointment update/reschedule path takes the appt-book lock and calls findSchedulingConflicts (appointments only); it does not call assertNoShiftOverlap, so a desk reschedule can move an appointment onto a private-duty shift. Not runtime-tested."
+      },
+      {
+        "id": "G2",
+        "file": "apps/api/src/messaging/waitlist-autofill.service.ts:300-365,471-481",
+        "finding": "respondToOffer checks slotTaken() (appointments + hasShiftOverlap) before/outside its booking transaction and takes no appt-book clinician lock; the appointment is created at :347 after a CAS on the offer. Race with a shift booking or another appointment writer."
+      },
+      {
+        "id": "G3",
+        "file": "apps/api/src/marketplace/slot-hold.service.ts:105",
+        "finding": "hold creation serialises on slot-hold:<clinicianId> (no tenant in the key) and does not consult ShiftBooking; a patient hold can sit on a private-duty shift window until it expires or is refused at confirmation (marketplace-booking.service.ts:369)."
+      },
+      {
+        "id": "G4",
+        "file": "multiple",
+        "finding": "lock-key fragmentation for one clinician-time invariant: appt-book:<tenant>:<clinician> (appointments 843/1194, home-visit 359, marketplace-booking 299/679, shift.service 45, shift-overlap.contract 10), computed bigint lockKey = f(clinician chars, start ms) (marketplace-booking 300/680), slot-hold:<clinician> (slot-hold.service 105), mkt-cap:<clinician>:<day> (slot.service 439), plus mar:, form:, inv: locks for other resources."
+      },
+      {
+        "id": "G5",
+        "file": "apps/api/src/scheduling/scheduling.service.ts:389-409",
+        "finding": "createSeries takes the appt-book lock only through assertNoShiftOverlap per session and never checks appointment clashes; existing behaviour."
+      },
+      {
+        "id": "G6",
+        "file": "apps/api/src/nurse/shift.service.ts:45-56",
+        "finding": "shift booking checks the Business Appointment table inside its own transaction (reverse-direction cross-owner read) and writes ShiftBooking in the same transaction; this is the second half of the P3 blocker."
+      },
+      {
+        "id": "G7",
+        "file": "home-visits/home-visit.service.ts:422; messaging/waitlist-autofill.service.ts:480",
+        "finding": "two read-only suggestion paths call hasShiftOverlap with the root client; advisory only, they can degrade to skip on authority outage without weakening a write."
+      }
+    ],
+    "decisionsNeeded": [
+      {
+        "id": "D-V21-1",
+        "decision": "owner shape, repo name and database names for Nursing and Physio (D-AD approved; shape not specified in the readiness plan)"
+      },
+      {
+        "id": "D-V21-2",
+        "decision": "one owner for the 3 mixed vertical models: proposed VERTICAL_PRODUCTS shared vertical-v1 module with interim custodian NURSING owner service until PHYSIO extraction; never row-split"
+      },
+      {
+        "id": "D-V21-3",
+        "decision": "scheduling authority topology: recommended Business scheduling owner for clinician-time occupancy (protocol design doc); rejected Nursing authority because it puts a remote call on every appointment booking and breaks Clinic failure isolation"
+      },
+      {
+        "id": "D-V21-4",
+        "decision": "disposition of 13 cross-owner FK constraints (11 Tenant cascades, LabSampleCollection.order -> ClinicalOrder Cascade, VitalsObservation.visitRecord -> VisitRecord SetNull) and the 8 internal FKs that move together"
+      },
+      {
+        "id": "D-V21-5",
+        "decision": "P1 owner row for each of the 55 non-owned delegates touched by owner code (28 written, 27 read-only); port classes are PROPOSED in outboundRows of this JSON (not decided)"
+      },
+      {
+        "id": "D-V21-6",
+        "decision": "Marketplace owner extends CLINIC_CLINICAL_STORES from 4 of 31 to 31 (grow-only) closing H6; not done in this docs-only task"
+      },
+      {
+        "id": "D-V21-7",
+        "decision": "workspace H4: replace 4 raw SQL CarePlanRequest reads in e2e/test/14-care-plan.e2e.ts or tag them OWNER_DB_HARNESS bound to the owner DB"
+      },
+      {
+        "id": "D-V21-8",
+        "decision": "add a caller-supplied idempotency key to the shift booking command (ShiftService.book has none today) so the hold/confirm protocol is exactly-once across retries"
+      }
+    ],
+    "notRun": [
+      "no test, query, database log scan or counter measurement (readiness checks 9 and 10 remain UNVERIFIED)",
+      "no runtime, TEST or LIVE evidence",
+      "no code, schema, migration, flag, gate or deploy change"
+    ]
+  }
+}
