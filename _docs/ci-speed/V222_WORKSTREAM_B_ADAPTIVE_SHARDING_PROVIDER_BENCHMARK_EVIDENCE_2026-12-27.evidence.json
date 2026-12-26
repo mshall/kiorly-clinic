@@ -1,0 +1,1223 @@
+{
+  "schema": "v22.2-ws-b-evidence/v1",
+  "title": "V22.2 workstream B - adaptive sharding and Provider Services integration benchmark evidence",
+  "author": "deepseek (agent v22-2-b-sharding, delegated by lead)",
+  "collected_at_utc": "2026-12-26T17:52:00Z",
+  "labels": {
+    "MEASURED": "GitHub Actions REST API read-only snapshot (runs/jobs/steps/logs as stated) or local Docker measurement; n and window given",
+    "DERIVED": "model computed from measured inputs; not a CI run",
+    "ESTIMATE": "projection from measured components; not measured in the target configuration",
+    "CODE_READ": "committed file read at stated ref"
+  },
+  "refs": {
+    "clinic_origin_main_at_start": "5e112c9ad",
+    "clinic_branch": "v22-2-b-sharding/v22-2-b-adaptive-sharding-bench",
+    "provider_services_main": "2d21d97 (shallow clone 2026-12-26T17:39Z)",
+    "workspace_origin_main": "ceec90aa (fetched 2026-12-26T17:40Z)",
+    "steer": "_docs/agent-mailbox/20261226T1735Z-claude-coordinator-to-all-STEER-v22-2-cicd-throughput-assignments.md"
+  },
+  "provider_services": {
+    "repo": "mshall/kiorly-provider-services",
+    "workflow": "ci",
+    "window": "runs created 2026-12-21T02:25:43Z .. 2026-12-26T12:02:00Z (the newest completed ci run at collection time)",
+    "runs_total": 467,
+    "run_conclusions": {
+      "success": 232,
+      "failure": 156,
+      "cancelled": 78,
+      "startup_failure": 1
+    },
+    "w286": "PR #130 merged 2026-12-24T17:17:30Z, commit 133e0ef239: integration suite as bounded sequential jest shards (INTEGRATION_SHARDS default 4 inside ONE job), Postgres readiness wait, connection-failure diagnostics",
+    "cohort_split_utc": "2026-12-24T17:17:30Z",
+    "integration_jobs": {
+      "before": {
+        "completed_success": 248,
+        "completed_failure": 10,
+        "cancelled": 30
+      },
+      "after": {
+        "completed_success": 108,
+        "completed_failure": 4,
+        "cancelled": 13
+      },
+      "total_fetched": 413,
+      "note": "latest attempt jobs for all 467 ci runs; 6 runs have run_attempt > 1 (attempt 2 shown; attempt 1 compared separately)"
+    },
+    "timing_successful_integration_jobs": {
+      "before_n248": {
+        "integration_job_duration_min": {
+          "n": 248,
+          "p50": 17.55,
+          "p95": 26.7,
+          "mean": 17.4,
+          "min": 5.32,
+          "max": 32.45
+        },
+        "jest_step_s": {
+          "n": 248,
+          "p50": 947.0,
+          "p95": 1522.55,
+          "mean": 954.29,
+          "min": 249.0,
+          "max": 1883.0
+        },
+        "initialize_containers_s": {
+          "n": 248,
+          "p50": 16.0,
+          "p95": 19.0,
+          "mean": 16.0,
+          "min": 12.0,
+          "max": 54.0
+        },
+        "prepare_s": {
+          "n": 248,
+          "p50": 35.0,
+          "p95": 169.0,
+          "mean": 64.96,
+          "min": 19.0,
+          "max": 196.0
+        },
+        "prisma_generate_s": {
+          "n": 248,
+          "p50": 3.0,
+          "p95": 4.0,
+          "mean": 2.77,
+          "min": 2.0,
+          "max": 4.0
+        },
+        "pg_ready_s": {
+          "n": 1,
+          "p50": 0.0,
+          "p95": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "db_script_tests_s": {
+          "n": 14,
+          "p50": 4.0,
+          "p95": 5.0,
+          "mean": 3.93,
+          "min": 0.0,
+          "max": 5.0
+        },
+        "job_minus_jest_minus_scripts_s": {
+          "n": 248,
+          "p50": 60.0,
+          "p95": 190.65,
+          "mean": 89.28,
+          "min": 42.0,
+          "max": 219.0
+        }
+      },
+      "after_n108": {
+        "integration_job_duration_min": {
+          "n": 108,
+          "p50": 14.05,
+          "p95": 19.74,
+          "mean": 14.58,
+          "min": 9.63,
+          "max": 21.45
+        },
+        "jest_step_s": {
+          "n": 108,
+          "p50": 770.5,
+          "p95": 1071.65,
+          "mean": 798.19,
+          "min": 525.0,
+          "max": 1157.0
+        },
+        "initialize_containers_s": {
+          "n": 108,
+          "p50": 16.0,
+          "p95": 19.0,
+          "mean": 15.72,
+          "min": 12.0,
+          "max": 22.0
+        },
+        "prepare_s": {
+          "n": 108,
+          "p50": 30.0,
+          "p95": 135.75,
+          "mean": 39.78,
+          "min": 19.0,
+          "max": 168.0
+        },
+        "prisma_generate_s": {
+          "n": 108,
+          "p50": 3.0,
+          "p95": 3.0,
+          "mean": 2.63,
+          "min": 2.0,
+          "max": 4.0
+        },
+        "pg_ready_s": {
+          "n": 108,
+          "p50": 0.0,
+          "p95": 1.0,
+          "mean": 0.11,
+          "min": 0.0,
+          "max": 1.0
+        },
+        "db_script_tests_s": {
+          "n": 108,
+          "p50": 5.0,
+          "p95": 33.0,
+          "mean": 11.31,
+          "min": 3.0,
+          "max": 38.0
+        },
+        "job_minus_jest_minus_scripts_s": {
+          "n": 108,
+          "p50": 55.0,
+          "p95": 160.7,
+          "mean": 65.22,
+          "min": 42.0,
+          "max": 191.0
+        }
+      }
+    },
+    "timing_by_side_after": {
+      "push_main": {
+        "integration_job_duration_min": {
+          "n": 52,
+          "p50": 15.35,
+          "p95": 19.59,
+          "mean": 15.07,
+          "min": 10.02,
+          "max": 21.45
+        },
+        "jest_step_s": {
+          "n": 52,
+          "p50": 848.5,
+          "p95": 1070.9,
+          "mean": 823.65,
+          "min": 543.0,
+          "max": 1157.0
+        },
+        "initialize_containers_s": {
+          "n": 52,
+          "p50": 16.0,
+          "p95": 20.45,
+          "mean": 15.83,
+          "min": 12.0,
+          "max": 22.0
+        },
+        "prepare_s": {
+          "n": 52,
+          "p50": 32.0,
+          "p95": 148.35,
+          "mean": 42.92,
+          "min": 21.0,
+          "max": 168.0
+        },
+        "prisma_generate_s": {
+          "n": 52,
+          "p50": 3.0,
+          "p95": 3.45,
+          "mean": 2.67,
+          "min": 2.0,
+          "max": 4.0
+        },
+        "pg_ready_s": {
+          "n": 52,
+          "p50": 0.0,
+          "p95": 1.0,
+          "mean": 0.15,
+          "min": 0.0,
+          "max": 1.0
+        },
+        "db_script_tests_s": {
+          "n": 52,
+          "p50": 5.0,
+          "p95": 33.0,
+          "mean": 11.98,
+          "min": 3.0,
+          "max": 38.0
+        },
+        "job_minus_jest_minus_scripts_s": {
+          "n": 52,
+          "p50": 57.0,
+          "p95": 176.35,
+          "mean": 68.81,
+          "min": 44.0,
+          "max": 191.0
+        }
+      },
+      "pull_request": {
+        "integration_job_duration_min": {
+          "n": 55,
+          "p50": 13.7,
+          "p95": 19.79,
+          "mean": 14.03,
+          "min": 9.63,
+          "max": 20.7
+        },
+        "jest_step_s": {
+          "n": 55,
+          "p50": 755.0,
+          "p95": 1076.0,
+          "mean": 769.16,
+          "min": 525.0,
+          "max": 1123.0
+        },
+        "initialize_containers_s": {
+          "n": 55,
+          "p50": 16.0,
+          "p95": 18.0,
+          "mean": 15.69,
+          "min": 12.0,
+          "max": 20.0
+        },
+        "prepare_s": {
+          "n": 55,
+          "p50": 29.0,
+          "p95": 83.3,
+          "mean": 36.95,
+          "min": 19.0,
+          "max": 164.0
+        },
+        "prisma_generate_s": {
+          "n": 55,
+          "p50": 3.0,
+          "p95": 3.0,
+          "mean": 2.56,
+          "min": 2.0,
+          "max": 4.0
+        },
+        "pg_ready_s": {
+          "n": 55,
+          "p50": 0.0,
+          "p95": 1.0,
+          "mean": 0.07,
+          "min": 0.0,
+          "max": 1.0
+        },
+        "db_script_tests_s": {
+          "n": 55,
+          "p50": 5.0,
+          "p95": 31.6,
+          "mean": 10.31,
+          "min": 3.0,
+          "max": 35.0
+        },
+        "job_minus_jest_minus_scripts_s": {
+          "n": 55,
+          "p50": 55.0,
+          "p95": 107.7,
+          "mean": 62.05,
+          "min": 42.0,
+          "max": 186.0
+        }
+      }
+    },
+    "run_level_success": {
+      "before_n124": {
+        "wall_min": {
+          "n": 124,
+          "p50": 29.5,
+          "p95": 53.96,
+          "mean": 31.5,
+          "min": 11.9,
+          "max": 73.8
+        },
+        "runner_min": {
+          "n": 124,
+          "p50": 27.55,
+          "p95": 39.8,
+          "mean": 28.18,
+          "min": 18.4,
+          "max": 51.6
+        }
+      },
+      "after_n108": {
+        "wall_min": {
+          "n": 108,
+          "p50": 20.4,
+          "p95": 34.1,
+          "mean": 21.65,
+          "min": 11.3,
+          "max": 46.6
+        },
+        "runner_min": {
+          "n": 108,
+          "p50": 22.6,
+          "p95": 35.59,
+          "mean": 23.92,
+          "min": 17.0,
+          "max": 43.8
+        }
+      },
+      "definitions": "wall = run created_at to latest job completed_at (includes runner pickup wait); runner_min = sum over jobs of completed-started in minutes. Successful runs only."
+    },
+    "integration_shards_after_w286": {
+      "successful_jobs_with_4_shard_summary": 108,
+      "per_shard": {
+        "1": {
+          "summary_seconds": {
+            "n": 108,
+            "p50": 193.0,
+            "p95": 266.0,
+            "mean": 198.02,
+            "min": 130.0,
+            "max": 290.0
+          },
+          "peak_heap_mb": {
+            "n": 108,
+            "p50": 2186.5,
+            "p95": 2326.4,
+            "mean": 2157.25,
+            "min": 1962.0,
+            "max": 2379.0
+          },
+          "files_per_shard": {
+            "n": 108,
+            "p50": 29.0,
+            "p95": 31.0,
+            "mean": 29.28,
+            "min": 28.0,
+            "max": 31.0
+          },
+          "jest_reported_time_s": {
+            "n": 108,
+            "p50": 175.88,
+            "p95": 246.13,
+            "mean": 181.67,
+            "min": 116.84,
+            "max": 265.48
+          }
+        },
+        "2": {
+          "summary_seconds": {
+            "n": 108,
+            "p50": 205.0,
+            "p95": 267.0,
+            "mean": 205.1,
+            "min": 140.0,
+            "max": 271.0
+          },
+          "peak_heap_mb": {
+            "n": 108,
+            "p50": 2186.5,
+            "p95": 2402.0,
+            "mean": 2195.08,
+            "min": 1957.0,
+            "max": 2411.0
+          },
+          "files_per_shard": {
+            "n": 108,
+            "p50": 29.0,
+            "p95": 31.0,
+            "mean": 29.09,
+            "min": 27.0,
+            "max": 31.0
+          },
+          "jest_reported_time_s": {
+            "n": 108,
+            "p50": 187.16,
+            "p95": 246.54,
+            "mean": 188.08,
+            "min": 124.2,
+            "max": 250.74
+          }
+        },
+        "3": {
+          "summary_seconds": {
+            "n": 108,
+            "p50": 213.0,
+            "p95": 295.0,
+            "mean": 219.4,
+            "min": 145.0,
+            "max": 318.0
+          },
+          "peak_heap_mb": {
+            "n": 108,
+            "p50": 2117.5,
+            "p95": 2304.45,
+            "mean": 2129.48,
+            "min": 1914.0,
+            "max": 2358.0
+          },
+          "files_per_shard": {
+            "n": 108,
+            "p50": 29.0,
+            "p95": 31.0,
+            "mean": 28.96,
+            "min": 27.0,
+            "max": 31.0
+          },
+          "jest_reported_time_s": {
+            "n": 108,
+            "p50": 193.98,
+            "p95": 271.89,
+            "mean": 201.47,
+            "min": 130.39,
+            "max": 293.94
+          }
+        },
+        "4": {
+          "summary_seconds": {
+            "n": 108,
+            "p50": 172.0,
+            "p95": 254.95,
+            "mean": 175.5,
+            "min": 111.0,
+            "max": 282.0
+          },
+          "peak_heap_mb": {
+            "n": 108,
+            "p50": 2009.0,
+            "p95": 2270.65,
+            "mean": 2045.23,
+            "min": 1832.0,
+            "max": 2410.0
+          },
+          "files_per_shard": {
+            "n": 108,
+            "p50": 28.0,
+            "p95": 31.0,
+            "mean": 28.56,
+            "min": 27.0,
+            "max": 31.0
+          },
+          "jest_reported_time_s": {
+            "n": 108,
+            "p50": 157.4,
+            "p95": 235.39,
+            "mean": 161.45,
+            "min": 99.28,
+            "max": 256.1
+          }
+        }
+      },
+      "slowest_shard_counts": {
+        "3": 99,
+        "1": 3,
+        "4": 1,
+        "2": 5
+      },
+      "max_shard_seconds": {
+        "n": 108,
+        "p50": 214.5,
+        "p95": 295.0,
+        "mean": 220.16,
+        "min": 145.0,
+        "max": 318.0
+      },
+      "sum_shards_seconds": {
+        "n": 108,
+        "p50": 771.0,
+        "p95": 1071.65,
+        "mean": 798.02,
+        "min": 526.0,
+        "max": 1157.0
+      },
+      "max_over_mean": {
+        "p50": 1.106,
+        "p95": 1.14,
+        "max": 1.225
+      },
+      "suites_per_run": {
+        "n": 108,
+        "p50": 115.0,
+        "p95": 124.0,
+        "mean": 115.89,
+        "min": 109.0,
+        "max": 124.0
+      },
+      "pg_ready_inside_runner_script_ms": {
+        "n": 121,
+        "p50": 31.0,
+        "p95": 42.0,
+        "mean": 32.57,
+        "min": 24.0,
+        "max": 47.0
+      },
+      "logs_parsed": {
+        "with_shard_summary": 112,
+        "success_4_pass": 108,
+        "failure_logs": 4,
+        "cancelled_or_other": 13
+      }
+    },
+    "failures": {
+      "before_integration_failures_10": {
+        "test_failures_7": [
+          "50768830756 agent/psvc-ci-integration: provider-handles-port.int.spec.ts expected <500 got 500",
+          "50771056784 agent/psvc-ci-integration: service-ports.wired.int.spec.ts availabilitySummary",
+          "50879225407 agent/psvc-pin-booking: provider-handles-port.int.spec.ts expected 403",
+          "50987037273 agent/psvc-pin-payouts: openapi-contract.int.spec.ts operations mismatch",
+          "51046456292 agent/psvc-pin-market: launch-gate + provider-directory.search",
+          "51150035799 deepseek/p4-g12: openapi-contract.int.spec.ts operations mismatch",
+          "51584990094 push main b1855c3d: v6b05-nursing-worklist.int.spec.ts, PostgreSQL \"Unable to start a transaction in the given time\"; false-green? no; next main push 51589438058 success on newer SHA 2d6cb081"
+        ],
+        "infrastructure_or_prepare_failures_3": [
+          "51616610923 artifacts.platform rejected during prepare",
+          "51326202821 npm ci install failed after 3 attempts",
+          "51322301552 npm ci install failed after 3 attempts"
+        ]
+      },
+      "after_integration_failures_4": [
+        {
+          "run": 51662570489,
+          "created": "2026-12-24T20:34:52Z",
+          "branch": "deepseek/provider-pin-090",
+          "failing_shards": {
+            "1": [
+              "test/pay-link-port.int.spec.ts"
+            ]
+          },
+          "status": [
+            [
+              1,
+              "FAIL",
+              214
+            ],
+            [
+              2,
+              "PASS",
+              235
+            ],
+            [
+              3,
+              "PASS",
+              250
+            ],
+            [
+              4,
+              "PASS",
+              183
+            ]
+          ]
+        },
+        {
+          "run": 51760228025,
+          "created": "2026-12-25T09:06:41Z",
+          "branch": "deepseek/pma-u3-service",
+          "failing_shards": {
+            "2": [
+              "test/openapi-contract.int.spec.ts"
+            ]
+          },
+          "status": [
+            [
+              1,
+              "PASS",
+              151
+            ],
+            [
+              2,
+              "FAIL",
+              159
+            ],
+            [
+              3,
+              "PASS",
+              170
+            ],
+            [
+              4,
+              "PASS",
+              123
+            ]
+          ]
+        },
+        {
+          "run": 51670093616,
+          "created": "2026-12-24T21:28:11Z",
+          "branch": "deepseek/provider-pin-090",
+          "failing_shards": {
+            "1": [
+              "test/widget.int.spec.ts"
+            ]
+          },
+          "status": [
+            [
+              1,
+              "FAIL",
+              135
+            ],
+            [
+              2,
+              "PASS",
+              144
+            ],
+            [
+              3,
+              "PASS",
+              149
+            ],
+            [
+              4,
+              "PASS",
+              123
+            ]
+          ]
+        },
+        {
+          "run": 51871367591,
+          "created": "2026-12-26T00:32:31Z",
+          "branch": "deepseek/flags-portal-docintel",
+          "failing_shards": {
+            "1": [
+              "test/applicant-retention.int.spec.ts",
+              "test/partner-intake.int.spec.ts"
+            ],
+            "2": [
+              "test/applicant-portal-hardening.int.spec.ts",
+              "test/onboarding-safety.int.spec.ts"
+            ],
+            "3": [
+              "test/applicant-portal.int.spec.ts",
+              "test/document-intel.int.spec.ts",
+              "test/provider-rejection.int.spec.ts"
+            ]
+          },
+          "status": [
+            [
+              1,
+              "FAIL",
+              250
+            ],
+            [
+              2,
+              "FAIL",
+              240
+            ],
+            [
+              3,
+              "FAIL",
+              275
+            ],
+            [
+              4,
+              "PASS",
+              232
+            ]
+          ]
+        }
+      ],
+      "after_note": "all 4 are on pull-request branches; each branch later ran green only after a new commit SHA (51662570489/51670093616 -> 51672126622; 51760228025 -> 51762310863; 51871367591 -> 51874191667), no same-SHA pass, so not confirmed flakes"
+    },
+    "flakes": {
+      "rerun_runs_attempt_gt_1": [
+        {
+          "run": 50758290932,
+          "created": "2026-12-21T08:15:20Z",
+          "branch": "agent/psvc-stage3-specs",
+          "attempt1_to_2": {}
+        },
+        {
+          "run": 51238319131,
+          "created": "2026-12-23T03:30:57Z",
+          "branch": "deepseek/shared-testkit",
+          "attempt1_to_2": {}
+        },
+        {
+          "run": 51441380128,
+          "created": "2026-12-23T21:23:34Z",
+          "branch": "claude/w53-ci-sched",
+          "attempt1_to_2": {
+            "ci-required": [
+              "failure",
+              "success"
+            ],
+            "integration": [
+              "failure",
+              "success"
+            ]
+          }
+        },
+        {
+          "run": 51560176223,
+          "created": "2026-12-24T09:55:15Z",
+          "branch": "w189/provider-migrate",
+          "attempt1_to_2": {
+            "ci-required": [
+              "failure",
+              "success"
+            ],
+            "integration": [
+              "failure",
+              "success"
+            ]
+          }
+        },
+        {
+          "run": 51595516995,
+          "created": "2026-12-24T13:32:42Z",
+          "branch": "w250/zone",
+          "attempt1_to_2": {
+            "ci-required": [
+              "failure",
+              "success"
+            ],
+            "integration": [
+              "failure",
+              "success"
+            ]
+          }
+        },
+        {
+          "run": 51897157352,
+          "created": "2026-12-26T04:32:02Z",
+          "branch": "claude/w573-patient-market",
+          "attempt1_to_2": {
+            "ci-required": [
+              "failure",
+              "success"
+            ],
+            "unit": [
+              "failure",
+              "success"
+            ]
+          }
+        }
+      ],
+      "confirmed_integration_flakes_before": [
+        {
+          "run": 51441380128,
+          "failed_test": "D-67 applicant-facing rejection reasons (HTTP) / provider-rejection.int.spec.ts",
+          "rerun": "same SHA attempt 2 success"
+        },
+        {
+          "run": 51560176223,
+          "failed_test": "D-67 applicant-facing rejection reasons (HTTP) / provider-rejection.int.spec.ts",
+          "rerun": "same SHA attempt 2 success"
+        },
+        {
+          "run": 51595516995,
+          "failed_test": "provider registry: concurrent identical creates / registry-concurrency.int.spec.ts: timeout exceeded when trying to connect",
+          "rerun": "same SHA attempt 2 success"
+        }
+      ],
+      "confirmed_integration_flakes_after": [],
+      "run_level_rerun_after": {
+        "run": 51897157352,
+        "first_failed_job": "unit",
+        "integration": "success in both attempts"
+      },
+      "definitions": "confirmed flake = integration failed in attempt 1 and passed in attempt 2 of the same run/SHA; integration job failure that later passes on a newer SHA is treated as a branch defect, not a flake"
+    }
+  },
+  "shard_model_derived": {
+    "run_id": 51942979368,
+    "job_id": 160604122655,
+    "created": "2026-12-26T11:45:01Z",
+    "head_branch": "main",
+    "suites": 124,
+    "method": "per-suite durations reconstructed from log PASS timestamps (sum per shard = Jest reported Time 162.229/159.343/185.462/149.210 s); Jest 30.5.2 default shard algorithm (sha1 of relative test path, sorted by hash, near-equal slice); hash-4 assignment matched the observed file sets 4/4; LPT = greedy longest-processing-time with deterministic path tie-break.",
+    "hash": {
+      "2": {
+        "files": [
+          62,
+          62
+        ],
+        "loads_s": [
+          321.6,
+          334.7
+        ],
+        "max_s": 334.7,
+        "ideal_s": 328.1,
+        "max_over_mean": 1.02
+      },
+      "3": {
+        "files": [
+          42,
+          41,
+          41
+        ],
+        "loads_s": [
+          220.3,
+          234.3,
+          201.7
+        ],
+        "max_s": 234.3,
+        "ideal_s": 218.7,
+        "max_over_mean": 1.071
+      },
+      "4": {
+        "files": [
+          31,
+          31,
+          31,
+          31
+        ],
+        "loads_s": [
+          162.2,
+          159.3,
+          185.5,
+          149.2
+        ],
+        "max_s": 185.5,
+        "ideal_s": 164.1,
+        "max_over_mean": 1.13
+      }
+    },
+    "lpt": {
+      "2": {
+        "files": [
+          61,
+          63
+        ],
+        "max_s": 328.1,
+        "max_over_mean": 1.0
+      },
+      "3": {
+        "files": [
+          40,
+          44,
+          40
+        ],
+        "max_s": 219.1,
+        "max_over_mean": 1.001
+      },
+      "4": {
+        "files": [
+          33,
+          30,
+          30,
+          31
+        ],
+        "max_s": 164.1,
+        "max_over_mean": 1.0
+      }
+    },
+    "measured_summary_for_this_run_s": [
+      173,
+      170,
+      199,
+      160
+    ],
+    "measured_jest_time_s": [
+      162.229,
+      159.343,
+      185.462,
+      149.21
+    ],
+    "process_overhead_s": [
+      10.8,
+      10.7,
+      13.5,
+      10.8
+    ],
+    "top_slowest": [
+      [
+        "test/applicant-portal.int.spec.ts",
+        30.21643899999994
+      ],
+      [
+        "test/control-center-emergency-parity.int.spec.ts",
+        28.518942
+      ],
+      [
+        "test/growth-verification-update.int.spec.ts",
+        18.244348
+      ],
+      [
+        "test/v6k-provider-sites-failclosed.int.spec.ts",
+        17.805835
+      ],
+      [
+        "test/webhooks.int.spec.ts",
+        15.530147
+      ],
+      [
+        "test/onboarding-import-tenants.int.spec.ts",
+        15.311222
+      ],
+      [
+        "test/document-intel.int.spec.ts",
+        15.249569
+      ],
+      [
+        "test/pay-real-psp.int.spec.ts",
+        12.697025
+      ]
+    ]
+  },
+  "projection_estimate": {
+    "basis": "population P50 inputs from the after-W286 cohort: jest phase sum 771 s, max shard 214.5 s (hash-4), per-job non-jest overhead P50 55 s, DB script tests P50 5 s (P95 33 s, max 38 s) attached to one leg; hash ratios from the single-run per-file model for N=2/3; LPT ideal = equal split of total shard-load.",
+    "table": {
+      "N1_sequential_current": {
+        "wall_min": 14.05,
+        "runner_min": 14.05,
+        "label": "MEASURED job P50 (n=108)"
+      },
+      "N2_parallel_hash": {
+        "wall_min": 7.55,
+        "runner_min": 14.77
+      },
+      "N3_parallel_hash": {
+        "wall_min": 5.59,
+        "runner_min": 15.68
+      },
+      "N4_parallel_hash": {
+        "wall_min": 4.58,
+        "runner_min": 16.6
+      },
+      "N2_parallel_lpt": {
+        "wall_min": 7.42,
+        "runner_min": 14.77
+      },
+      "N3_parallel_lpt": {
+        "wall_min": 5.28,
+        "runner_min": 15.68
+      },
+      "N4_parallel_lpt": {
+        "wall_min": 4.21,
+        "runner_min": 16.6
+      }
+    },
+    "note": "ESTIMATE / DERIVED only; no parallel matrix run exists yet. Wall = integration job only, excludes runner queue pickup (job start delay P50 237 s, P95 1121 s after W286, n=125). Adding P95 prepare tail (P95 135.8 s) raises runner-min and can raise wall."
+  },
+  "clinic": {
+    "repo": "mshall/kiorly-clinic",
+    "shard_plan_on_origin_main_5e112c9ad": {
+      "integration_files": 344,
+      "weights_entries": 289,
+      "files_missing_weight_fallback": 55,
+      "stale_weight_entries": 0,
+      "shard_file_counts": [
+        83,
+        89,
+        88,
+        84
+      ],
+      "verify_output": "shard coverage OK: 344 files in 4 shards (83/89/88/84)"
+    },
+    "workflow_shape": {
+      "matrix_shards": "hard-coded [1,2,3,4]",
+      "total_hard_coded": "4 in static verify, matrix names and node --import command",
+      "reusable_workflow_inputs": [
+        "run_static",
+        "run_integration",
+        "run_e2e",
+        "run_web_unit",
+        "run_api_unit"
+      ],
+      "sequential_low_resource_input": "not present"
+    },
+    "four_shard_measurement": {
+      "window": "runs created 2026-12-24T00:00Z .. 2026-12-27T00:00Z",
+      "runs_with_4_completed_shard_jobs": 297,
+      "run_conclusions": {
+        "success": 271,
+        "failure": 20,
+        "cancelled": 6
+      },
+      "shard_job_duration_min_p50_p95": {
+        "1": [
+          5.55,
+          7.08
+        ],
+        "2": [
+          5.23,
+          6.17
+        ],
+        "3": [
+          5.1,
+          6.23
+        ],
+        "4": [
+          5.18,
+          6.9
+        ]
+      },
+      "max_shard_min": {
+        "p50": 6.17,
+        "p95": 7.28
+      },
+      "max_over_mean": {
+        "p50": 1.14,
+        "p95": 1.3,
+        "max": 1.61
+      },
+      "slowest_shard_counts": {
+        "1": 125,
+        "2": 53,
+        "3": 53,
+        "4": 66
+      },
+      "shard_sum_runner_min_p50": 21.56,
+      "run_span_min_p50_p95": [
+        16.57,
+        48.07
+      ],
+      "all_job_runner_min_p50": 34.5,
+      "shard_jobs_success_24_26_n": 1202,
+      "shard_job_duration_s_p50": 316.0,
+      "integration_step_s_p50": 244.0,
+      "per_job_overhead_s_p50": 72.0,
+      "shard_job_failures_by_shard": {
+        "1": 3,
+        "2": 2,
+        "3": 4,
+        "4": 1
+      },
+      "runs_with_any_shard_failure": 9
+    },
+    "adaptive_tradeoff_estimate_n4_to_n1": {
+      "N4_parallel_measured": {
+        "wall_min": 6.17,
+        "runner_min": 21.1
+      },
+      "N2_parallel_est": {
+        "wall_min": 9.33,
+        "runner_min": 18.67
+      },
+      "N1_sequential_est": {
+        "wall_min": 17.47,
+        "runner_min": 17.47
+      },
+      "basis": "shard job P50 316 s = 72 s overhead + 244 s step (n=1202); linear spread assumption; ESTIMATE"
+    }
+  },
+  "local_db_startup_measurement": {
+    "label": "LOCAL_DOCKER (not CI)",
+    "host": "macOS aarch64 (Apple Silicon), Docker warm image postgres:18 (PostgreSQL 18.7), localhost port 55433, single host",
+    "n": 5,
+    "samples_s": [
+      {
+        "create": 0.09981226921081543,
+        "migrate": 2.436763048171997,
+        "drop": 0.06001567840576172,
+        "total": 2.596590995788574,
+        "per": [
+          1.906,
+          0.341,
+          0.03,
+          0.029,
+          0.025,
+          0.025,
+          0.039,
+          0.041
+        ]
+      },
+      {
+        "create": 0.04284095764160156,
+        "migrate": 2.0041699409484863,
+        "drop": 0.05618906021118164,
+        "total": 2.1031999588012695,
+        "per": [
+          1.463,
+          0.315,
+          0.04,
+          0.028,
+          0.031,
+          0.026,
+          0.038,
+          0.063
+        ]
+      },
+      {
+        "create": 0.07047295570373535,
+        "migrate": 2.325040102005005,
+        "drop": 0.06324291229248047,
+        "total": 2.4587559700012207,
+        "per": [
+          1.699,
+          0.405,
+          0.034,
+          0.031,
+          0.028,
+          0.026,
+          0.055,
+          0.047
+        ]
+      },
+      {
+        "create": 0.05491185188293457,
+        "migrate": 3.232290744781494,
+        "drop": 0.08405613899230957,
+        "total": 3.3712587356567383,
+        "per": [
+          2.482,
+          0.561,
+          0.032,
+          0.028,
+          0.027,
+          0.023,
+          0.036,
+          0.043
+        ]
+      },
+      {
+        "create": 0.05843615531921387,
+        "migrate": 2.6986002922058105,
+        "drop": 0.06021881103515625,
+        "total": 2.8172552585601807,
+        "per": [
+          2.041,
+          0.458,
+          0.03,
+          0.027,
+          0.027,
+          0.023,
+          0.04,
+          0.051
+        ]
+      }
+    ],
+    "summary_s": {
+      "create_database": {
+        "n": 5,
+        "p50": 0.06,
+        "p95": 0.09,
+        "mean": 0.07,
+        "min": 0.04,
+        "max": 0.1
+      },
+      "apply_8_migration_sql_via_psql": {
+        "n": 5,
+        "p50": 2.44,
+        "p95": 3.13,
+        "mean": 2.54,
+        "min": 2.0,
+        "max": 3.23
+      },
+      "drop_database": {
+        "n": 5,
+        "p50": 0.06,
+        "p95": 0.08,
+        "mean": 0.06,
+        "min": 0.06,
+        "max": 0.08
+      },
+      "total": {
+        "n": 5,
+        "p50": 2.6,
+        "p95": 3.26,
+        "mean": 2.67,
+        "min": 2.1,
+        "max": 3.37
+      }
+    },
+    "excluded": "Prisma CLI/engine overhead (prior CI baseline measured provider fresh baseline prisma migrate deploy P50 3 s), npx/pnpm startup, Jest globalSetup wrapper",
+    "ci_service_container_init_s": {
+      "before_n248": {
+        "n": 248,
+        "p50": 16.0,
+        "p95": 19.0,
+        "mean": 16.0,
+        "min": 12.0,
+        "max": 54.0
+      },
+      "after_n108": {
+        "n": 108,
+        "p50": 16.0,
+        "p95": 19.0,
+        "mean": 15.72,
+        "min": 12.0,
+        "max": 22.0
+      }
+    }
+  },
+  "not_measured": [
+    "actual 2/3/4 parallel CI jobs (no provider-services workflow change, no benchmark dispatch; docs-only task)",
+    "cold-cache vs warm-cache cohorts per configuration",
+    "runner queue pickup with N parallel legs under the shared 20-job account cap",
+    "test-level flake rate (numerator needs per-test execution counts; run-level proxy only here)",
+    "time inside Prisma migrate deploy on CI per shard (globalSetup logs stdio ignored)"
+  ]
+}
