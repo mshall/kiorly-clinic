@@ -105,7 +105,9 @@ jobs:
         run: |
           FN="$(cd "$STACK_DIR" && tofu output -raw db_seed_function_name 2>/dev/null || true)"
           if [ -n "$FN" ] && [ "$FN" != "null" ]; then
-            aws lambda invoke --function-name "$FN" --cli-read-timeout 900 /tmp/seed-out.json && cat /tmp/seed-out.json
+            # W597: explicit operations; the preflight refuses a function that may still run an older seed image
+            node scripts/seed-invoke.mjs --function "$FN" --region "${AWS_REGION:-eu-central-1}" --operation migrate
+            node scripts/seed-invoke.mjs --function "$FN" --region "${AWS_REGION:-eu-central-1}" --operation seed
           fi
 
       - name: Smoke (health/ready)

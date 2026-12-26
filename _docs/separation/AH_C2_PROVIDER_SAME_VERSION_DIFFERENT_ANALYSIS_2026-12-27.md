@@ -48,3 +48,31 @@ Overall: whether it is safe to choose automatically depends only on the class, a
 1. The read-only rerun of section 4 and the bucket table (counts per class, column names only).
 2. If A only: implement the unit rule in `scripts/provider-group-sync.mjs` with red-first tests (equal stamps, either null, later stamp on each side, `nextSlotAt` alone must not win), rerun `replay dry` (expect conflicts 0), then the armed cut and drill step 9b.
 3. If B, C or D present: bring only those rows (column names and counts) back to the coordinator; do not apply.
+
+## 8. Measured bucket of the 6 rows (W603, 26 Dec 2026, read-only, TEST only; labels MEASURED, CODE-READ)
+Result: **all 6 rows are class A** (derived index drift). Counts and column names only; no ids, no values.
+
+### 8.1 What was run (read-only, verified from the code first)
+- CODE-READ (provider-services `5ddaa42`, `scripts/provider-group-sync.mjs`): `replay` without `--apply` sets the source session `default_transaction_read_only = on`, reads the target with SELECT only (`describe`, `readRows`, `seqPos`), and returns at the dry-run branch before the `BEGIN` of the apply branch. Neither database is written. The same holds for `verify`.
+- Correction to section 4 (MEASURED): the tool prints the differing column names per row, but the T-11 documents pipe the tool output through a jq filter that deletes every `rows` list (counts and non-row keys stay). So `replay dry` through `kiorly-test-provider-split-replay` can never show per-row columns, which is why W588 recorded only counts. The path that does show column names without a new document: `kiorly-test-provider-split-run action=verify-equal` prints, for a non-kernel table such as `Provider`, the key `columns` = the union of the differing column names over all rows of the table.
+- Window (T-11 existing role, session `kx-psplit-w603`, no role created, nothing to delete): freeze apply (the replay document refuses while the Provider runs, exit 8), `replay dry since=2026-12-25T21:46:29Z` and `run verify-equal` (migrate image `1893cae0`) while frozen, then the Provider was released again on the switched database. Done twice (second time to measure on a frozen state, see 8.2).
+
+### 8.2 Evidence
+| Item | Result |
+|---|---|
+| `replay dry` frozen, run 1 (SSM `613a87a3`) and run 2 (SSM `050cc627`) | identical to W588: exit 3 `CONFLICTS`; table `Provider`: `SAME_VERSION_DIFFERENT` 6, `TOUCH` 1, `SAME` 8 (15 rows); totals INSERT 1,247, UPDATE 3 to 4, TOUCH 1, SAME 9,890; no other conflict class; VerticalBooking 0 conflicts |
+| `verify-equal`, Provider running, 1 min after release (SSM `a2438ff6`) | `Provider` `DIFFERENT`, 15 vs 15 rows, 0 missing, 0 extra, `columns` = `nextSlotAt`, `slotIndexedAt`, `syncedAt` |
+| `verify-equal`, Provider frozen (SSM `e26b5ed0`) | same: `Provider` `DIFFERENT`, 15 vs 15, columns = `nextSlotAt`, `slotIndexedAt`, `syncedAt` |
+
+### 8.3 The bucket table (6 rows)
+| Class | Rows | Differing column names | Basis |
+|---|---|---|---|
+| A. Derived index drift (`nextSlotAt`, `slotIndexedAt`, `syncedAt`) | **6** | `nextSlotAt` (every row), plus `slotIndexedAt` and or `syncedAt` | set argument below |
+| B. `status` | 0 | none | `status` is in no row's differing set |
+| C. Projection columns (`raw`, `sourceVersion`, names, fees-derived, `searchText`, `latitude`...) | 0 | none | none of them is in any row's differing set |
+| D. Other (`market`, identity columns) | 0 | none | same |
+Set argument (CODE-READ `classifyTable` plus MEASURED union): a row whose differing columns are all inside `TOUCH_COLUMNS.Provider = [slotIndexedAt, syncedAt]` is `TOUCH`, not `SAME_VERSION_DIFFERENT`. The 6 conflict rows therefore each differ in at least one column outside that pair. The union of differing columns over the whole table is exactly {`nextSlotAt`, `slotIndexedAt`, `syncedAt`}, so that column can only be `nextSlotAt`, for every one of the 6 rows, and no row differs in `status`, a projection column or an identity column. This is the bucket by the key `columns` union; the exact per-row column set (for example whether a row also differs in `slotIndexedAt`) is UNVERIFIED, and it does not change the class.
+Limit: B-class data (`MarketplaceRestriction` rows and `liftedAt` times) and the sync cursor in `KvState` (the optional reads of section 4) were not read; with no `status` and no projection column in the union they are not needed to classify these rows.
+
+### 8.4 Consequence
+Section 5 rule A applies to all 6 rows and choosing automatically is safe (derived cache, self-healing). Small tool change in `scripts/provider-group-sync.mjs` (provider-services): replace the per-column `TOUCH_COLUMNS.Provider = [slotIndexedAt, syncedAt]` rule by a unit rule: a new constant (for example `UNIT_COLUMNS = { Provider: [['nextSlotAt', 'slotIndexedAt']] }`) so a difference confined to `nextSlotAt`, `slotIndexedAt` and `syncedAt` is `TOUCH` for the table without a version; the pair moves as ONE unit (later non-null `slotIndexedAt` wins both values; equal or either null: write NULL to both), `syncedAt` keeps the later stamp, and the apply SQL must write the unit in one statement (today a TOUCH writes only the stamp columns). Red-first tests (names for the implementer): `Provider nextSlotAt and slotIndexedAt differ, no other column: TOUCH, later slotIndexedAt side wins as a unit`; `Provider nextSlotAt differs with equal slotIndexedAt: NULL pair`; `Provider either slotIndexedAt null: NULL pair`; `Provider nextSlotAt alone is never taken per column`; `Provider nextSlotAt plus status differing stays SAME_VERSION_DIFFERENT`; `Provider nextSlotAt plus sourceVersion differing stays SAME_VERSION_DIFFERENT`; `apply writes the unit in one statement and a second run is UP_TO_DATE`; `mutation: swapping the winning side or taking nextSlotAt per column fails a test`. The reconciliation itself is owned by the DeepSeek lane, not done here.

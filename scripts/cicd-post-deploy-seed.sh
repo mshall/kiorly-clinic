@@ -20,40 +20,10 @@ if [[ -z "$FN" || "$FN" == "None" || "$FN" == "null" ]]; then
   exit 0
 fi
 
-echo "Invoking seed Lambda: ${FN}"
-OUT="$(mktemp)"
-INVOKE_META="$(mktemp)"
-aws lambda invoke \
-  --function-name "$FN" \
-  --region "$AWS_REGION" \
-  --cli-read-timeout 900 \
-  --cli-connect-timeout 60 \
-  --output json \
-  "$OUT" > "$INVOKE_META"
-
-echo "Lambda invoke metadata:"
-cat "$INVOKE_META"
-echo ""
-echo "Lambda payload:"
-cat "$OUT"
-echo ""
-
-if grep -q '"ok":true' "$OUT"; then
-  echo "OK  post-deploy idempotent seed"
-  exit 0
-fi
-
-if grep -q '"FunctionError"' "$INVOKE_META"; then
-  echo "WARN  Lambda invoke reported FunctionError — checking CloudWatch for completed OK …"
-  if aws logs tail "/aws/lambda/${FN}" --region "$AWS_REGION" --since 15m --format short --no-follow 2>/dev/null \
-    | tail -n 80 | grep -q '\[db-seed\] completed OK'; then
-    echo "OK  post-deploy idempotent seed (CloudWatch confirmed success despite FunctionError)"
-    exit 0
-  fi
-  echo "::error::Post-deploy seed Lambda failed. Check CloudWatch: /aws/lambda/${FN}"
-  aws logs tail "/aws/lambda/${FN}" --region "$AWS_REGION" --since 45m --format short --no-follow 2>/dev/null | tail -n 120 || true
-  exit 1
-fi
-
-echo "::error::Seed Lambda returned unexpected payload"
-exit 1
+# W597: explicit operations only. The schema migration and the seed are two separate invocations; a preflight refuses to send
+# a payload to a function that may still run an older image (which would fall back to migrate + full seed on an unknown payload).
+echo "Invoking seed Lambda: ${FN} (operation migrate, then operation seed)"
+DIR="$(cd "$(dirname "$0")" && pwd)"
+node "$DIR/seed-invoke.mjs" --function "$FN" --region "$AWS_REGION" --operation migrate
+node "$DIR/seed-invoke.mjs" --function "$FN" --region "$AWS_REGION" --operation seed
+echo "OK  post-deploy migrate + idempotent seed"

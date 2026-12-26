@@ -186,7 +186,7 @@ export function SignupPage() {
                   </>
                 )}
                 <Label htmlFor="phone">{t("signup.phone")}</Label>
-                <Input id="phone" inputMode="tel" autoComplete="tel" placeholder={dialCodeFor(market)} value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <Input id="phone" dir="ltr" inputMode="tel" autoComplete="tel" placeholder={dialCodeFor(market)} value={phone} onChange={(e) => setPhone(e.target.value)} />
                 <Button className="w-full" disabled={busy || !phone} onClick={() => void onSendOtp()}>
                   {t("signup.sendOtp")}
                 </Button>
@@ -196,7 +196,7 @@ export function SignupPage() {
               <>
                 <p className="text-sm text-muted-foreground">{t("signup.otpHint")}</p>
                 <Label htmlFor="otp">{t("signup.otp")}</Label>
-                <Input id="otp" inputMode="numeric" value={otp} onChange={(e) => setOtp(e.target.value)} />
+                <Input id="otp" dir="ltr" inputMode="numeric" value={otp} onChange={(e) => setOtp(e.target.value)} />
                 <Button className="w-full" disabled={busy || otp.length < 4} onClick={() => void onVerifyOtp()}>
                   {t("signup.verifyOtp")}
                 </Button>

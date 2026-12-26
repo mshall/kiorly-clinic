@@ -4,74 +4,74 @@
     "id": "V20",
     "sha256": "c2076c27a902d60ccd63e8292deef9715016e3839421cc9d41627b3e31ebd04d"
   },
-  "generatedAtUtc": "2026-12-24T18:09:50Z",
+  "generatedAtUtc": "2026-12-26T10:52:22Z",
   "candidate": {
-    "id": "observed-main-heads-2026-12-24",
+    "id": "observed-main-heads-2026-12-26",
     "environment": "aws-test",
     "repos": {
       "kiorly-clinic": {
         "branch": "main",
-        "sha": "1a080d1e1316d79ab8072ee2412596c65ad3dfae",
+        "sha": "8ecfd9b9a77f971f22f5706d9a710d96dce40cd3",
         "artifactDigest": null
       },
       "kiorly-marketplace": {
         "branch": "main",
-        "sha": "620920426751640032a4e1c951d43401431d3463",
+        "sha": "c0007b1aba819e33d19606c638771ded4b1aaf89",
         "artifactDigest": null
       },
       "kiorly-workspace": {
         "branch": "main",
-        "sha": "75fdb7b9c798d040c67286dfc9d4ebacb9eba84c",
+        "sha": "c09661dbadea10a5a7e96bd3cdb94bfe9d9ce505",
         "artifactDigest": null
       },
       "kiorly-pharmacy": {
         "branch": "main",
-        "sha": "bf0f04a53fb8c4a2737076b14ce7df0c01cb2890",
+        "sha": "766953b52a5c22476de42e9d3fc0863cb5d6156f",
         "artifactDigest": null
       },
       "kiorly-lab": {
         "branch": "main",
-        "sha": "5f231dc77ebeec05a58fac034248e60278b8ccdc",
+        "sha": "baccd0c512b221f0dff54926eb46f16cabc7ccf6",
         "artifactDigest": null
       },
       "kiorly-dental": {
         "branch": "main",
-        "sha": "94c5db1a2f44699e2dc440549de59fde4bee38da",
+        "sha": "b54e3bb2b4e933b8cfdc4097b6e9139c0d1a764a",
         "artifactDigest": null
       },
       "kiorly-radiology": {
         "branch": "main",
-        "sha": "ab809711174c3d131a2d9fc2dcd884d82a4418e6",
+        "sha": "8a83d99d05b9bc0e6d9b92bbb7275764e54a8248",
         "artifactDigest": null
       },
       "kiorly-account": {
         "branch": "main",
-        "sha": "32e20e2897f8eebff51706fb6959c256b47894e3",
+        "sha": "608d41b24e71a4c6d0ba4b9c36cd118b84fa08ab",
         "artifactDigest": null
       },
       "kiorly-migration-hub": {
         "branch": "main",
-        "sha": "86df4d5b51b910a0d2342356f458a4d902054628",
+        "sha": "78a1e1304d55fdf90add4a3555f2640b2dc2c527",
         "artifactDigest": null
       },
       "kiorly-contracts": {
         "branch": "main",
-        "sha": "5eb94d420c5d39b91145b38597a6b07ffaeba2fb",
+        "sha": "bb67cd257f7c122fc1d6d970f49e585f8bfc885f",
         "artifactDigest": null
       },
       "kiorly-business-mobile": {
         "branch": "main",
-        "sha": "9cb618e1ab955f1fe7ff9205c23b3345862258cc",
+        "sha": "af5a61c95bc86ada0a5f36bada6344167047a134",
         "artifactDigest": null
       },
       "kiorly-provider-services": {
         "branch": "main",
-        "sha": "e77d7c11826fbbcffedc7aeff0493179a5fcdf50",
+        "sha": "5ddaa42d04e885be6e9181f005ddfb0a48121282",
         "artifactDigest": null
       },
       "kiorly-provider-sites": {
         "branch": "main",
-        "sha": "56fe4174461db846be9e3059ca874d05a787d0de",
+        "sha": "3cb372dcf178629cd4037dcf5107b9370f5a14ab",
         "artifactDigest": null
       }
     },

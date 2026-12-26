@@ -54,11 +54,14 @@ describe("kx-e2e-org seed: Business-only opt-in", () => {
     assert.equal(kxE2eOptionsFromEnv({ KX_E2E_BUSINESS_ONLY: "1" }).businessOnly, true);
     assert.equal(kxE2eOptionsFromEnv({ KX_E2E_BUSINESS_ONLY: "TRUE" }).businessOnly, true);
   });
-  it("the Lambda forwards the opt-in only for kxE2eBusinessOnly === true", async () => {
+  it("the Lambda forwards the opt-in only for businessOnly === true (W597: strict contract, executor + legacy mapping)", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
-    const src = fs.readFileSync(path.resolve(__dirname, "../../../../infra/lambda/db-seed/run.mjs"), "utf8");
-    assert.match(src, /event\.kxE2eBusinessOnly === true/);
-    assert.match(src, /KX_E2E_BUSINESS_ONLY: businessOnly === true \? "1" : ""/);
+    const dir = path.resolve(__dirname, "../../../../infra/lambda/db-seed");
+    const exec = fs.readFileSync(path.join(dir, "seed-exec.mjs"), "utf8");
+    assert.match(exec, /KX_E2E_BUSINESS_ONLY: args\.businessOnly === true \? "1" : ""/);
+    const contract = fs.readFileSync(path.join(dir, "seed-contract.mjs"), "utf8");
+    assert.match(contract, /businessOnly: event\.kxE2eBusinessOnly/);
+    assert.match(contract, /businessOnly: \{ validate: arg\.boolean \}/);
   });
 });

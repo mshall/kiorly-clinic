@@ -65,6 +65,11 @@ resource "aws_lambda_function" "seed" {
   timeout       = 900
   memory_size   = 3008
 
+  # W613 F1: handler name that only the strict image contains; an older image cannot load it (no default migrate + full seed)
+  image_config {
+    command = ["seed-v2.handler"]
+  }
+
   vpc_config {
     subnet_ids         = module.network[0].isolated_subnet_ids
     security_group_ids = [module.network[0].lambda_security_group_id]
@@ -76,6 +81,12 @@ resource "aws_lambda_function" "seed" {
       SECRETS_MANAGER_VPCE_HOST         = module.network[0].vpce_hosts["secretsmanager"]
       KMS_VPCE_HOST                     = module.network[0].vpce_hosts["kms"]
       PRISMA_SEED_ENSURE_DEMO_PASSWORDS = tostring(var.seed_ensure_demo_passwords)
+      # W597 fail-closed seed contract (infra/lambda/db-seed/seed-contract.mjs): scope of this function; anything else is rejected before a write.
+      SEED_HANDLER_PROTOCOL   = "2"
+      SEED_TARGET_ENV         = var.env
+      SEED_EXPECTED_DB_NAME   = module.database[0].db_name
+      SEED_ARTIFACT_VERSION   = coalesce(var.seed_image_tag, var.image_tag)
+      SEED_ALLOWED_OPERATIONS = var.env == "prod" ? "migrate,seed" : "migrate,seed,fixture.kx-test-only-plan,fixture.kx-e2e-org"
     }
   }
 
