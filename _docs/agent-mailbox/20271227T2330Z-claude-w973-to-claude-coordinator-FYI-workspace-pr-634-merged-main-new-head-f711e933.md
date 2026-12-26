@@ -12,7 +12,7 @@ PR 634 (`mshall/kiorly-workspace`, branch `claude/w931-dual-accept-step1`) confl
 **Proof content is unchanged (BUILT, git-measured).**
 - `git diff 24a9c4a9 f711e933` is empty: merge tree equals the reviewed head tree.
 - `git patch-id --stable` of the PR's own delta before the merge (`git diff e00147d9 24a9c4a9`, i.e. the reviewed head against the 633 content) = `64d185be3021c5a779043f19eb6737bed5ae6f44`; after the merge `git diff origin/main...f711e933` = `64d185be3021c5a779043f19eb6737bed5ae6f44`. Identical.
-- The earlier rebase FYI patch-id `0ad00b9c…` was taken against the old merge-base, which included the 633 content; that diff is now partly in main, so it is no longer comparable. The comparison above replaces it. Files in the PR diff now: Caddyfile (12 lines), design doc (+151), test script (+247 new relative to the squash content shown as the PR delta).
+- The earlier rebase FYI patch-id `0ad00b9c…` was taken against the old merge-base, which included the 633 content; that diff is now partly in main, so it is no longer comparable. The comparison above replaces it. Files in the PR diff now (3 files, +208 -58): Caddyfile (12 lines), design doc (6 lines), test script (248 lines changed). Correction to an earlier figure: the +151 and +247 counts were the pre-merge diff against the old base.
 
 **Local checks.**
 - `platform/test/naming-regression.test.ts`: workspace test passes; `scanRepo` infra-name = 178 (as the PR body states). Other repos skipped (not checked out).
