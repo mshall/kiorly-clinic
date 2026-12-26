@@ -47,8 +47,19 @@ test('every token spelling the gate knows is refused on code', () => {
     for (const t of ['[skip ci]', '[CI SKIP]', '[skip actions]', '[actions skip]', '[no ci]', 'x\n\nskip-checks: true']) assert.ok(refused(r.check(`m ${t}\n`)), t);
   } finally { r.done(); }
 });
-test('a token only in a git comment line is ignored (git strips it)', () => {
-  const r = repo(); try { r.put('a.ts'); assert.equal(r.check(`feat: a\n# ${TOKEN} from the template\n`).status, 0); } finally { r.done(); }
+test('a token on a `#` line is NOT ignored: git only strips comment lines when it opens an editor, `-m` and `-F` keep them (W719)', () => {
+  const r = repo(); try {
+    r.put('a.ts');
+    // This replaced "a token only in a git comment line is ignored (git strips it)": that held for editor commits only (cleanup=strip).
+    // With `-m`/`-F` (cleanup=whitespace) git stores the `#` line verbatim, so the token reaches the commit and suppresses CI on the head.
+    for (const m of [`feat: a\n# ${TOKEN} from the template\n`, `fix\n\n# ${TOKEN}`, `feat: a\n   # ${TOKEN}\n`, `feat: a\n#${TOKEN}\n`, `# ${TOKEN}\nfeat: a\n`, 'x\n\nskip-checks: true\n# trailing comment\n']) {
+      const out = r.check(m); assert.ok(refused(out), JSON.stringify(m)); assert.match(out.stderr, /Reword the message without the token/);
+    }
+    assert.equal(r.check('feat: a\n# Please enter the commit message for your changes.\n#\n').status, 0, 'a `#` line without a token is still fine');
+  } finally { r.done(); }
+});
+test('a `#` line with the token on a docs-only commit still passes (docs may carry the token)', () => {
+  const r = repo(); try { r.put('_docs/a.md'); assert.equal(r.check(`docs: a\n# ${TOKEN}\n`).status, 0); } finally { r.done(); }
 });
 test('a rename away from a code path to a docs path still counts as code (old name is checked)', () => {
   const r = repo(); try {
@@ -142,4 +153,19 @@ test('hook: the hook fails closed when the script is missing', { skip: !HOOK_PRE
 });
 test('hook: --no-verify bypasses the client-side check (documented limit; the exact-head gate is the backstop)', { skip: !HOOK_PRESENT && 'real hook absent' }, () => {
   const r = hooked(); try { r.put('src/a.ts'); assert.equal(r.commit('-q', '--no-verify', '-m', `feat ${TOKEN}`).status, 0); } finally { r.done(); }
+});
+test('hook (W719): a real `git commit -m` and `git commit -F file` with the token on a `#` line are refused on code, nothing is committed', { skip: !HOOK_PRESENT && 'real hook absent' }, () => {
+  const r = hooked(); try {
+    r.put('src/a.ts');
+    const viaM = r.commit('-q', '-m', `fix\n\n# ${TOKEN}`);
+    assert.equal(viaM.status, 1, viaM.stderr); assert.match(viaM.stderr, /REFUSED/);
+    const f = join(r.dir, 'msg.txt'); writeFileSync(f, `fix\n\n# ${TOKEN}\n`);
+    const viaF = r.commit('-q', '-F', f);
+    assert.equal(viaF.status, 1, viaF.stderr); assert.match(viaF.stderr, /REFUSED/);
+    assert.notEqual(r.git('rev-parse', '-q', '--verify', 'HEAD').status, 0, 'no commit was created');
+    assert.equal(r.commit('-q', '-m', 'fix\n\n# an ordinary comment').status, 0);
+  } finally { r.done(); }
+});
+test('hook (W719): the same `#` token line on a docs-only `git commit -m` is allowed', { skip: !HOOK_PRESENT && 'real hook absent' }, () => {
+  const r = hooked(); try { r.put('_docs/a.md'); assert.equal(r.commit('-q', '-m', `docs\n\n# ${TOKEN}`).status, 0); } finally { r.done(); }
 });
