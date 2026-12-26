@@ -39,6 +39,13 @@ The hook delegates to the guard script and refuses the push if the script is mis
 - The wrapper merges server-side (`gh pr merge`), so it never passes through this hook and needs no exemption.
 - Everything else in the hook is unchanged (no local CI by default, `FORCE_LOCAL_CI_TEST`, `SKIP_CI_TEST`).
 
+## Skip-CI token on a code PR (W658, 27 Dec incident)
+A skip-CI token in a commit message (the bracketed phrase GitHub reads, or a `skip-checks: true` trailer; list in `scripts/ci/exact-head-gate.mjs`) suppresses every Actions run on that push, so `ci-required` never exists on the head and the fix costs a new head and voids the reviews bound to the old one. Code PRs never carry it; only docs-only commits (`_docs/**`, `*.md`) may.
+- `exact-head-gate.mjs` now says it plainly: when the head commit carries the token and has no `ci-required` run it reports that the token suppressed CI and names the remedy (push a new head without the token, wait for `ci-required` on it, re-record the reviews). A token in an earlier commit also fails the gate with the same remedy. It still fails closed; nothing is relaxed.
+- Local check: `.githooks/commit-msg` calls `scripts/ci/no-skip-token-on-code.sh`, which refuses the token when the commit touches any non-docs path (staged paths; an amend also counts the amended commit's paths). `scripts/ci/no-skip-token-on-code.sh --commit <rev>` inspects an existing commit. It works wherever `core.hooksPath` is `.githooks`; a dispatcher that only runs `pre-push` will not call it. Like the pre-push guard it is bypassed by `--no-verify`, so the gate above is the backstop.
+- Write your own commit messages and PR bodies by describing the token in words, never with the literal characters.
+- Tests: `node --test scripts/ci/no-skip-token-on-code.test.mjs scripts/ci/exact-head-gate.test.mjs`.
+
 ## Honest limits
 - Client-side hooks can be bypassed (`git push --no-verify`, a different `core.hooksPath`, another clone). The test `hook: --no-verify bypasses...` documents it. The hook is a seat belt for honest mistakes, not access control.
 - The shared checkout's `core.hooksPath` may point to a dispatcher that runs this repo's `.githooks/pre-push`; a clean clone must run `git config core.hooksPath .githooks` to enable it.

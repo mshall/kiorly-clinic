@@ -49,3 +49,37 @@ test('with commit messages given, a skip token fails the gate even when the head
   assert.equal(r.ok, false);
   assert.ok(r.problems.some((p) => /skip/i.test(p)));
 });
+
+// W658: the token is built from parts so this file never carries it as a literal.
+const TOKEN = '[' + 'skip ci' + ']';
+test('W658: no run on a head whose commit carries the token says so, names the cause and the remedy, and still fails', () => {
+  const r = gate([], { headCommitMessage: `feat: x ${TOKEN}`, commitMessages: ['a', `feat: x ${TOKEN}`] });
+  assert.equal(r.ok, false);
+  const text = r.problems.join(' | ');
+  assert.match(text, /head commit .*skip token.*suppressed CI/i);
+  assert.match(text, /push a new head without the token/i);
+  assert.doesNotMatch(text, /^no ci-required check run/i, 'the generic message is replaced, not left first');
+});
+test('W658: the head commit is taken from the last commit message when headCommitMessage is not given', () => {
+  const r = gate([], { commitMessages: ['a', `b ${TOKEN}`] });
+  assert.match(r.problems.join(' | '), /head commit .*suppressed CI/i);
+});
+test('W658: a token only in an earlier commit still fails closed, with the remedy, and keeps the generic no-run problem', () => {
+  const r = gate([], { headCommitMessage: 'clean', commitMessages: [`old ${TOKEN}`, 'clean'] });
+  assert.equal(r.ok, false);
+  const text = r.problems.join(' | ');
+  assert.match(text, /no ci-required check run/i);
+  assert.match(text, /push a new head without the token/i);
+  assert.doesNotMatch(text, /head commit .*suppressed/i);
+});
+test('W658: a green head run does not excuse a token on the head commit', () => {
+  const r = gate([run()], { headCommitMessage: `x ${TOKEN}`, commitMessages: [`x ${TOKEN}`] });
+  assert.equal(r.ok, false);
+  assert.match(r.problems.join(' | '), /push a new head without the token/i);
+});
+test('W658: without any token the generic no-run message is unchanged', () => {
+  const r = gate([], { headCommitMessage: 'clean', commitMessages: ['clean'] });
+  assert.equal(r.ok, false);
+  assert.equal(r.problems.length, 1);
+  assert.match(r.problems[0], /^no ci-required check run on exact head aaaaaaaa/);
+});
