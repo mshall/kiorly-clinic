@@ -21,7 +21,7 @@ test('the run script has exactly one definition of plat_q and no direct platform
   for (const name of ['BP0', 'BP1', 'BPS']) assert.match(SRC, new RegExp(`${name}="\\$\\(plat_q `), `${name} uses plat_q`);
 });
 
-function run(relationPresent) {
+function run(relationPresent, platQ = PLAT_Q) {
   const dir = mkdtempSync(path.join(tmpdir(), 'w602-'));
   const log = path.join(dir, 'calls.log');
   // fake pgq: the catalog probe answers t or f; any other platform statement naming the table while it is absent is the missing-relation error the database would log
@@ -30,11 +30,12 @@ set -u
 LOG=${JSON.stringify(log)}
 pgq() { echo "$1|$2" >> "$LOG"
   case "$2" in
-    *to_regclass*) echo ${relationPresent ? 't' : 'f'};;
+    *"to_regclass('public.\\"VerticalBooking\\"')"*) echo ${relationPresent ? 't' : 'f'};;
+    *to_regclass*) echo f;;   # a probe of any other name finds nothing, exactly like the database
     *VerticalBooking*) ${relationPresent ? 'echo 42' : 'echo "ERROR: relation \\"VerticalBooking\\" does not exist" >> "$LOG.errors"; return 1'};;
     *) echo other;;
   esac; }
-${PLAT_Q}
+${platQ}
 echo "result=$(plat_q 'select count(*) from "VerticalBooking"')"
 `;
   const r = spawnSync('bash', ['-c', script], { encoding: 'utf8' });
@@ -62,4 +63,14 @@ test('the guard can fail: an unguarded query on a quarantined table produces the
   const script = `pgq() { case "$2" in *VerticalBooking*) echo missing >> ${JSON.stringify(errFile)}; return 1;; esac; }\npgq platform 'select count(*) from "VerticalBooking"'`;
   spawnSync('bash', ['-c', script]);
   assert.equal(rd(errFile, 'utf8').trim(), 'missing');
+});
+
+test('mutants are killed: a probe of the wrong table name, and a missing probe, both fail the present and quarantined cases', () => {
+  const EXACT = 'to_regclass(\'public.\\"VerticalBooking\\"\')';
+  assert.ok(PLAT_Q.includes(EXACT), 'the real probe names the exact table');
+  const wrong = PLAT_Q.replace('VerticalBooking\\"\')', 'WrongTable\\"\')');
+  assert.notEqual(wrong, PLAT_Q, 'the mutation applied');
+  assert.notEqual(run(true, wrong).out, 'result=42', 'wrong probe name: the present table is wrongly reported absent');
+  const noProbe = 'plat_q() { pgq platform "$1"; }';
+  assert.notDeepEqual(run(false, noProbe).errors, [], 'no probe: the quarantined table is queried and the error appears');
 });
