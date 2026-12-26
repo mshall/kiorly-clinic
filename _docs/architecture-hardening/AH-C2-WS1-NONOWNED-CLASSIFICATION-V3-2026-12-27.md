@@ -1,5 +1,7 @@
 # AH-C2 WS1: non-owned provider models, table V3 with adopted expiry (27 Dec 2026, W728)
 
+> Pointer (W742): `AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1-2026-12-27.md` re-labels 10 rows from PV1 to PV2 (typed platform call sites); use V3.1 for those rows.
+
 Carries the `expires_when` column for the 152 rows of `AH-C2-WS1-NONOWNED-CLASSIFICATION-V2-2026-12-27.md`. V2 and the 24 Dec file are not edited by this change except for one pointer line in V2. Owner and class of every row are copied unchanged from V2 (checked by script, see Evidence).
 
 Decision source: the coordinator adopted the wave proposal in `AH-C2-WS1-EXPIRY-PROPOSAL-2026-12-27.md` (W725, PV0 to PV9) as the working expiry rule for the V2 table, with three decisions:
