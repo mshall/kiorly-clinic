@@ -159,3 +159,54 @@ Nothing. The bottleneck is runner waiting, and `ci.yml` had active owners (aa724
 2. Provider-services `integration` (13.6 min P50, the longest job): shard behind the same check name, up to about 6 min.
 3. Make merge tooling wait for `two-service` (or add it to `ci-required` after coordinator sign-off): quality, not speed.
 4. SEO audit + Lighthouse (10.5 min P50 on main): split, 3 to 5 min when runners are free.
+
+## 2026-12-26T00:30Z - daily review 4 - Phase A (formal), Phase C recorder collecting
+
+`SEPARATION VERIFIED on TEST | evidence` is still not posted, so the formal phase stays A. The Phase C shadow-comparison recorder (W495, marketplace PR 568) is running; its clock started 2026-12-25T07:17:35Z. Nothing was applied by this review. MEASURED with gh unless marked ESTIMATE. `[creative-tools]` not applicable: no UI/UX or design work.
+
+### CI wall minutes, primary workflow (success + failure; main = push up to 20, PR up to 10; before = review 3)
+| Repo | main P50 | main P95 | PR P50 | PR P95 | runner min P50 main / PR | merge ready P50 / P95 (n) |
+|---|---|---|---|---|---|---|
+| marketplace | 36.6 > 22.0 | 97.2 > 96.7 | 35.5 > 6.2 (see note) | 74.1 > 13.8 | 120.1 / 104.5 | 65.9 / 412.2 (29) |
+| provider-services | 25.4 > 20.4 | 47.0 > 29.5 | 18.7 > 17.2 | 24.8 > 21.0 | 26.3 / 25.9 | 22.4 / 53.4 (28) |
+| clinic (CI test) | n/a | n/a | 9.2 > 8.0 | 28.0 > 10.8 | n/a / 34.7 | 24.0 / 222.4 (61) |
+| account | 12.5 > 13.4 | 27.3 > 27.3 | 12.8 > 11.6 | 34.1 > 20.3 | 14.8 / 14.8 | 15.2 / 1926 (5) |
+| pharmacy | 17.5 > 13.9 | 35.8 > 20.5 | 15.0 > 12.2 | 19.6 > 14.7 | 16.6 / 17.1 | 17.5 / 812 (23) |
+| lab | 14.2 > 13.6 | 28.4 > 29.6 | 12.9 > 12.2 | 15.9 > 19.5 | 20.0 / 20.2 | 17.8 / 1186 (17) |
+| radiology | 11.1 > 10.9 | 26.8 > 26.8 | 19.5 > 11.6 | 25.8 > 14.1 | 6.7 / 7.7 | 14.6 / 1336 (10) |
+| dental | 9.4 > 9.5 | 23.1 > 23.1 | 10.2 > 9.2 | 18.4 > 11.5 | 5.9 / 5.5 | 12.6 / 56.8 (7) |
+| workspace (architecture) | n/a > 1.6 | n/a > 3.0 | n/a > 1.9 | n/a > 4.0 | 1.8 / 1.9 | 9.7 / 87.0 (28) |
+| backend-components | 10.3 > 7.1 | 31.5 > 16.7 | 8.6 > 3.4 | 23.9 > 7.8 | 7.0 / 7.2 | 21.6 / 109.1 (29) |
+| ui-components | 13.1 > 8.4 | 38.7 > 26.3 | 8.5 > 7.2 | 11.8 > 11.8 | 2.1 / 1.9 | 7.9 / 15.1 (6) |
+
+- Runner queue collapsed: marketplace job queue P50 / P95 was 6.7 / 27.7 (PR) and 2.6 / 32.6 (main); now 0.1 / 2.7 and 1.1 / 23.3. Inference: less load on the shared 20-job account cap (risk R1), not a workflow change. Main P95 is still long.
+- Note on marketplace PR P50 6.2: the sample mixes reruns (timed from the rerun start) and early failures. Successful first-attempt runs: 6.2 (selective), 10.7, 12.4, 14.2 min (n=4). Target "normal PR P95 <= 8" NOT met.
+- Merge readiness is created-to-merged for PRs merged since 2026-12-25T00:35Z; long P95 values include PRs left open and are not CI time. P95 on n < 10 is indicative only.
+- Workspace rows use a different workflow from review 3, so there is no before value.
+
+### Two-service watch (marketplace)
+- Main 20 runs: shard max P50 5.9 / P95 6.8 min (was 6.0 / 9.7), imbalance P50 1.3, prepare 0.1 / 0.2, api-integration max 5.3 / 5.6 (was 5.2 / 8.3).
+- Last job to finish: SEO audit + Lighthouse 11 of 20 main runs (10.8 min P50, the longest job), two-service 9 of 20. PR: two-service 5 of 10. SEO audit is now the main-run critical path.
+- two-service is still not in the `ci-required` needs list.
+
+### Phase C counters (stats.mjs on branch phase-c-ledger)
+0.72 of 7 days; 12 PRs recorded, 9 narrowed, 8 of 30 compared (all against the main run, 0 shadow runs, 0 added minutes); missed failures 0 confirmed, 0 open; 2 false-positive selection candidates (PR 565: playwright-hermetic, site-audit); accuracy 1.0 on n=8 (too small to claim); classes below minimum: ui, api, database, financial, security. Not ready for coordinator review.
+
+### Failures and flakiness
+- Marketplace main 2 of 20 failed: 51770437326 (shard 10/10, `lab-correction-wallet.int.spec.ts` suite failed to run, pg `Socket` TypeError with 97 of 97 tests passing; flaky suspect, FL-13) and 51724767930 (`growth-performance.int.spec.ts` p95 122 ms against 80 ms, FL-11 again). Later main runs passed.
+- PR 51832853391: `engagement.int.spec.ts` NT-01 failed once in two-service (not classified).
+- PR failures marketplace 3 of 10 with 3 reruns in the sample; provider-services 0 of 20 main and 0 of 10 PR; contract failures: none seen in the sample (no consumer contract suite yet).
+
+### Item 12
+- Full-suite execution: two-service ran on 7 of 10 marketplace PR runs (was 5 of 10), 20 of 20 main. Of the 3 without it, 2 failed early; 1 was a successful selective run (39 runner min against about 106 for full runs: about 67 saved, ESTIMATE).
+- Cache hit rate: not measured. Shard imbalance 1.3. Missed regressions: 0 recorded.
+- Collector rows for 26 Dec and dashboard updated.
+
+### Applied this run
+Nothing.
+
+### Remaining improvements (ESTIMATE)
+1. SEO audit + Lighthouse: split into two jobs with the same pages and assertions, 3 to 5 min off the marketplace main wall. Marketplace owner; `ci.yml` has had several active lanes.
+2. Provider-services `integration` (16.9 min P50 main, 14.3 PR; other jobs about 2 min): shard behind the same check name, about 6 to 8 min. Owner: provider separation.
+3. growth-performance p95 test: move to a lane less sensitive to shared runners without changing the threshold (owner: marketplace).
+4. Require two-service on the exact head in merge tooling, or add it to `ci-required` after coordinator sign-off (quality, not speed).
