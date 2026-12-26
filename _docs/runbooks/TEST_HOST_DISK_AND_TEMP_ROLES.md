@@ -34,7 +34,7 @@ Trend: 11.61 GiB free after the W557 clean, 9.2 GiB now after three more release
 |---|---|---|
 | T-01 apply | 16, 25 Dec 22:47 | keep (deployment) |
 | T-02 restore read | 6, 25 Dec 22:57 | keep (backup and restore) |
-| T-03 Aesthetics push | 3, 24 Dec 23:13 | keep (on hold, other lane) |
+| T-03 image push (other lane) | 3, 24 Dec 23:13 | keep (on hold, other lane) |
 | T-05 analytics smoke | 3, 25 Dec 08:54 | keep (verification) |
 | T-06 CI trust | 1, 25 Dec 05:31 | REMOVED: single purpose done (workspace PR 616), claim DONE, no reference in any runbook or window |
 | T-07 e2e seed | 6, 25 Dec 13:26 | keep (Business window journeys) |
