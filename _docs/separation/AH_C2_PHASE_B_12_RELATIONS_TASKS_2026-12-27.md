@@ -11,8 +11,8 @@ The 12 relations are the rows with verdict **B** in W730 section 2 (later wave, 
 | Metric | Value | Label |
 |---|---|---|
 | Relations covered | 12 of 12 (every row maps to at least one task, section 2) | STATIC |
-| Tasks | 24 (W1 2, W2 6, W3 6, W4 7, W5 3); P12-21 and P12-22 added 27 Dec 2026, P12-23 and P12-24 added 27 Dec 2026 (W829) | PROPOSAL |
-| Risk mix | risk 1: 0, risk 2: 7, risk 3: 11, risk 4: 5 (V22; P12-23 counted at risk 3, raise to 4 if the owner wiring changes it, P12-24 at risk 3 scale 1 to 4) | PROPOSAL |
+| Tasks | 26 (W1 2, W2 6, W3 6, W4 7, W5 5); P12-25 and P12-26 added 27 Dec 2026 (W839); P12-21 and P12-22 added 27 Dec 2026, P12-23 and P12-24 added 27 Dec 2026 (W829) | PROPOSAL |
+| Risk mix | risk 1: 0, risk 2: 7, risk 3: 12, risk 4: 6 (V22; P12-25 risk 3 and P12-26 risk 4 added by W839; P12-23 counted at risk 3, raise to 4 if the owner wiring changes it, P12-24 at risk 3 scale 1 to 4) | PROPOSAL |
 | Size | 5 S, 12 M, 5 L (S under about 200 changed lines, M under about 600, L above; one PR each) | ESTIMATE |
 | Founder questions | **0**: every task is class A, C where noted. Triggers that would make one F or G are in section 5 | PROPOSAL |
 | New platform credential in the Marketplace | **0** (every shape keeps 0 privileges on `kiorly_platform`; route R1 is class G and not proposed) | STATIC |
@@ -85,9 +85,11 @@ Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or na
 
 | Id | Relation | Task (repo) | Port shape | Risk | Size | Reviewers | Deps | Test and evidence |
 |---|---|---|---|---|---|---|---|---|
-| P12-18 | `AuditLog` | Spike (scratch only): Prisma client extension on the `auditLog` delegate that turns `create` and `createMany` into an `OutboxEvent` in the caller's transaction; list every exception among the 80 files and 282 writes (raw SQL, wrappers). Output is a report, no merge into runtime code (backend-components branch plus Clinic docs) | S6 | 4 | M | 2 plus audit checklist | none | Report: share of the 282 writes that go through the delegate (STATIC count) and a list of exceptions; falls back to per-module wrappers if the exceptions are not 0; **no audit write becomes best effort** |
-| P12-19 | `AuditLog` | Implement the chosen mechanism: write path in backend-components, owner applies the event idempotently into `AuditLog` and the hash chain; Marketplace wiring behind the composition root (backend-components, marketplace) | S6 | 4 | L | 2 plus audit checklist | P12-18 | N >= 1000 injected audit-bearing writes (scratch): events lost 0; business write committed without its audit event 0 (same transaction); per-aggregate order kept on 100% |
+| P12-18 | `AuditLog` | Spike (scratch only): Prisma client extension on the `auditLog` delegate that turns `create` and `createMany` into an `OutboxEvent` in the caller's transaction; list every exception among the 80 files and 282 writes (raw SQL, wrappers). Output is a report, no merge into runtime code (backend-components branch plus Clinic docs) | S6 | 4 | M | 2 plus audit checklist | none. **Note (W839, 27 Dec 2026, from W831):** the 80 files and 282 writes were measured on the CLINIC checkout, not the standalone Marketplace; the Marketplace caller counts are 81 non-test files, 151 `auditLog.create`, 0 `createMany`, 1 array `$transaction` containing a create (`feedback/feedback.service.ts:512`) (STATIC) | Report: share of the 282 writes that go through the delegate (STATIC count) and a list of exceptions; falls back to per-module wrappers if the exceptions are not 0; **no audit write becomes best effort** |
+| P12-19 | `AuditLog` | Implement the chosen mechanism: write path in backend-components, owner applies the event idempotently into `AuditLog` and the hash chain; Marketplace wiring behind the composition root (backend-components, marketplace) | S6 | 4 | L | 2 plus audit checklist | P12-18; **the actor profile** (PR A, PR B and the C-part become profile-shaped before any merge; W833 prepares it locally, coordinator decision 27 Dec 2026); P12-25 and P12-26 before activation | N >= 1000 injected audit-bearing writes (scratch): events lost 0; business write committed without its audit event 0 (same transaction); per-aggregate order kept on 100% |
 | P12-20 | `AuditLog` | Replay and chain test: kill and restart the owner mid-run, replay, chain check (marketplace scratch plus owner) | S6 | 4 | M | 2 plus audit checklist | P12-19 | After replay audit count equals N and the chain check reports 0 breaks; `AuditLog` missing in 0 of 3 runs; `/admin/audit-integrity/verify` answers 0 of 3 5xx |
+| P12-25 | `AuditLog` (C0: Marketplace readers of its own audit rows) | Coordinator decision 27 Dec 2026 on W834 (`AH_C2_P12_19_C0_C1_MARKETPLACE_INVENTORY_2026-12-27.md`, 17 read sites, STATIC). Guard and business-input reads never go to the owner: they read a Marketplace-owned row written in the same transaction as the audit event and backfilled (with a count check) before cutover. Display reads (4 sites) go through an owner read port `AuditReadPort` that answers 503 when the owner is down, never an empty list. 66 test files audited and the guard tests rewritten. Row-writing changes can land with mode `off` (the local write stays) (marketplace, backend-components) | S6 | 3 | M | 2 plus audit checklist | actor profile; before P12-19 PR C | 0 guard, replay-window or report results change when the owner is empty or unreachable (tests per class G, I, D site); display reads return 503 not `[]` in 100% of owner-down cases; backfill count equals source count |
+| P12-26 | `AuditLog` (C1: SQL functions and rollup join) | Coordinator decision 27 Dec 2026, option B on W834: `growth_erase_subject`, `growth_purge_expired` and `growth_purge_expired_v2` insert an `OutboxEvent` row (additive `CREATE OR REPLACE`, mode switch, `off` default) instead of an `AuditLog` row; new Marketplace table `GrowthTouchQuarantine` (`touchId` key) written in the same transaction as the quarantine audit event, with 5 TypeScript readers and the 3 rollup `NOT EXISTS` clauses (`rollup.service.ts:80, 98, 143`) moved onto it; one-off backfill with count check. Options A and D rejected, C is the fallback. Platform copy of the functions untouched (marketplace) | S6 | 4 | M | 2 plus audit checklist | P12-25 row design; actor profile; before P12-19 activation | Erase and purge atomicity tests: function rolls back whole when the outbox insert fails (0 partial erasures); rollup excludes quarantined touches with an empty `AuditLog` and a populated marker table; the two purge audit rows per retention run stay two (merging them is a PENDING class F row, not done here) |
 
 ## 3. Coverage check (every relation has at least one task)
 
@@ -104,7 +106,7 @@ Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or na
 | 17 | `Dependant` | P12-09, P12-10, P12-12, P12-14 |
 | 18 | `IdentityRelationship` | P12-09, P12-10, P12-13, P12-14 |
 | 19 | `PaymentIntent` | P12-15, P12-16, P12-17 (closed, folded into P12-16), P12-21, P12-22, P12-23, P12-24 (counsel edge of the same wave) |
-| 20 | `AuditLog` | P12-18, P12-19, P12-20 |
+| 20 | `AuditLog` | P12-18, P12-19, P12-20, P12-25, P12-26 (the C-part: Marketplace readers and SQL functions; decided 27 Dec 2026, W839) |
 
 ## 4. Order and dependencies
 
@@ -113,7 +115,7 @@ Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or na
 | 1 (no deps, start now) | P12-03, P12-05, P12-09, P12-18 | disjoint files, no prerequisite; P12-18 first because risk 4 has the longest review |
 | 2 | P12-10, P12-15 (decision), P12-01 | P12-15 gates every route change and W4 |
 | 3 | P12-04, P12-06, P12-07, P12-08, P12-11 to P12-13, P12-21, P12-22 | wiring after the owner side exists and after BC PR 186 |
-| 4 | P12-02, P12-14, P12-16, P12-19 | need G2, the clusters, `pay-owner` adoption, the spike |
+| 4 | P12-02, P12-14, P12-16, P12-19 (after the actor profile, P12-25 and P12-26) | need G2, the clusters, `pay-owner` adoption, the spike; P12-25 and P12-26 (W5) come first within this wave |
 | 5 | P12-20 | needs P12-19 |
 
 External prerequisites (not tasks here): BC PR 185 (0.36.1) and PR 186 (0.37.0), G2 (rows 7 and 8, W730 section 4), H2 (probe-to-relation trace; makes every "missing in 0 of 3 runs" line measured rather than inferred), and the W0 wiring (rows 1 to 6). backend-components versions collided before (W579): only the first backend-components task of a batch bumps the minor, the rest merge `origin/main` and take the next one; union rule for `package.json`, `CHANGELOG`, `libs.lock.json`.
@@ -129,7 +131,7 @@ Critical path (ESTIMATE, in PRs not days): P12-15 then P12-08 then P12-07 for W2
 | P12-10 replicated or returned patient fields | A if a subset of the existing port contract | any new clinical or identifying field: F |
 | P12-22 to P12-24 counsel edge | A (mechanism); counsel records and disclosure texts: F, INACTIVE until validated | adding any amount, rate, window or wording to the payload, a cross-database grant, or relaxing the fail-closed table: F or G |
 | P12-16, P12-17 money routing | A (mechanism, MOCK money) | any legal value (refund window, reserve, hold): F, stays INACTIVE; real funds: out of scope |
-| P12-18 to P12-20 audit | A with risk 4 and an independent reviewer | any droppable audit write or changed retention: F or G |
+| P12-18 to P12-20, P12-25, P12-26 audit (decided 27 Dec 2026: standalone Marketplace is the producer, actor profile, seal rule `upTo = min(now - margin, oldest pending or dead audit event)`) | A with risk 4 and an independent reviewer | any droppable audit write or changed retention: F or G |
 | Any LIVE rollout of a task | founder-gated as before (launch guard, MFA-gated flags unchanged) | none |
 
 ## 6. Not claimed
