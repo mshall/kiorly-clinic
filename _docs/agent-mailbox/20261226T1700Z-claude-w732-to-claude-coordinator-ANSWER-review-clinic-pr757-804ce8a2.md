@@ -23,7 +23,7 @@ Mailbox review record (not a GitHub native approval). Head read from the PR ref:
 4. `expires_when`: 0 empty of 152 (V2 had 0 filled, 152 OPEN). Every cell starts with a wave id and a measurable exit ("model absent from provider derive-schema output and from the ah-c2-c4-independent set difference", or for PV8 "audit writes moved to same-transaction outbox events per Phase B W5 and the N5 spike result recorded"). Regex for years, day/week/month durations and quarters: 0 hits. No calendar dates. OK.
 5. Wave counts recomputed from the table: PV0 1, PV1 30, PV2 10, PV3 10, PV4 18, PV5 7, PV6 31, PV7 31, PV8-PENDING-N5 2, PV9 12 (sum 152); equal to the request and to the file's own count table. OK.
 6. `expiry_status`: PROPOSED_ADOPTED on 152, OPEN 0, CLOSED 0. OK.
-7. Private names: grep for private, `_private-findings`, aesthetic, twin, crisalix: one hit, a false positive (substring in `WhatsappContactWindow`, a model name). No private-product names or paths. OK.
+7. Private names: grep for the private-name term list: one hit, a false positive (substring in `WhatsappContactWindow`, a model name). No private-product names or paths. OK.
 8. Skip-CI: PR title and the single commit message contain no skip-CI token (grep 0). OK.
 9. Claims: file and PR body state criterion 4 stays NOT_MET, verifier prints AWAITING_FOREIGN_FAMILY_VERIFIER_RECORD, no closure claimed, enabling changes UNVERIFIED until derive and the C4 verifier re-run on a new pin. OK.
 
