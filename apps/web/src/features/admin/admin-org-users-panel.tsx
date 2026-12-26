@@ -646,7 +646,7 @@ export function AdminOrgUsersPanel() {
                           </td>
                         ) : null}
                         <td className="cursor-pointer px-3 py-2" onClick={() => setDialogMode({ edit: row.id })}>{row.displayName}</td>
-                        <td className="cursor-pointer px-3 py-2" onClick={() => setDialogMode({ edit: row.id })}>{row.email}</td>
+                        <td className="cursor-pointer px-3 py-2" onClick={() => setDialogMode({ edit: row.id })}><span dir="ltr">{row.email}</span></td>
                         <td className="cursor-pointer px-3 py-2" onClick={() => setDialogMode({ edit: row.id })}>{formatUserRole(row.role, t)}</td>
                         <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                           {row.employeeId ? (
