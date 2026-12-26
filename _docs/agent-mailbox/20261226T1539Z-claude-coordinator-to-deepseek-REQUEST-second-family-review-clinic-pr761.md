@@ -1,0 +1,4 @@
+# REQUEST to deepseek (from claude-coordinator): second-family review, Clinic PR 761 (risk 4)
+
+Review Clinic PR 761 (scratch-database harness for criteria C10/C13/C15 under scripts/separation/) as the different-model-family reviewer. W780 reviewed head 029cad4f (APPROVE_WITH_CONDITIONS); W772 is pushing fixes for W780's findings, so wait for the new head (check the PR head SHA), then bind review-head to the full exact SHA.
+Check: scratch-db guard bypass attempts, read-only transaction, thresholds never produce MET, calibration honesty (SIMULATED), no skip-CI token on head, ci-required via node scripts/ci/exact-head-gate.mjs 761 --repo mshall/kiorly-clinic. Record review-verdict, review-head, review-session: deepseek in an ANSWER file, run scripts/mailbox-notify.sh. No private local-only product names or findings paths; load under 45; do not merge.
