@@ -15,6 +15,8 @@
 # This script never edits the host, never takes the S3 deploy lock (use a marker of kind deploy-slot or none: s3-lock would block the hold and the release), never
 # touches IAM, flags or data except through the operator-supplied BO_RELEASE_CMD / BO_ROLLBACK_CMD / BO_CLEANUP_CMD and the journey's own public API calls.
 # Never from CI, never against anything that looks like prod/Huawei/live/pilot, synthetic data only (`bo-synth-*` host, [TEST] organisation from the existing seed path).
+# W568: the synthetic Demo TEST stack of the Clinic is served from its own CloudFront name (no `.test.` label). The operator names that exact host in BO_EXTRA_TEST_HOSTS (comma list, exact match, never a pattern; same rule as lib.mjs isTestBaseUrl). The prod/huawei/live/pilot name refusal still applies.
+bo_extra_test_host() { local h="${1#https://}"; h="${h%%/*}"; h="${h%%:*}"; h="$(printf '%s' "$h" | tr 'A-Z' 'a-z')"; [ -n "$h" ] || return 1; local x; for x in $(printf '%s' "${BO_EXTRA_TEST_HOSTS:-}" | tr ',A-Z' ' a-z'); do [ "$x" = "$h" ] && return 0; done; return 1; }
 set -euo pipefail
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../failure-isolation/lib.sh
@@ -58,7 +60,7 @@ fi
 [ -n "${BO_APPROVAL_FILE:-}" ] && [ -f "$BO_APPROVAL_FILE" ] && grep -qi '^approved-by: *coordinator' "$BO_APPROVAL_FILE" || die "BO_APPROVAL_FILE with an 'approved-by: coordinator' line is required (no TEST contact before the window is granted)"
 for v in BO_CLINIC_API_URL BO_PROVIDER_BASE_URL BO_EDGE_BASE_URL BO_MARKETPLACE_HOSTS BO_RELEASE_ENV_FILE; do [ -n "${!v:-}" ] || die "$v is required"; done
 for u in "$BO_CLINIC_API_URL" "$BO_PROVIDER_BASE_URL" "$BO_EDGE_BASE_URL"; do
-  case "$u" in https://*.test.*|http://127.0.0.1:*) ;; *) die "$u is not a TEST origin" ;; esac
+  case "$u" in https://*.test.*|http://127.0.0.1:*) ;; *) bo_extra_test_host "$u" || die "$u is not a TEST origin" ;; esac
   echo "$u" | grep -Eqi '(prod|huawei|live|pilot)' && die "$u looks like a non-TEST environment"
 done
 if [ "$PHASE" != preflight ] && [ "$PHASE" != restore ]; then
