@@ -14,6 +14,7 @@
  * Refuses to run when the database holds a LIVE Egypt market organisation count we cannot tell apart? No: it only touches rows it created (market
  * code TEST_ONLY, tenant name prefix `[TEST_ONLY]`).
  */
+import { ensureFixtureSubscription } from "./kx-test-only-subscription";
 import { ClinicalSpecialty, PrismaClient, UserRole, type Prisma } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
@@ -80,14 +81,7 @@ export async function ensureTestOnlyPricingFixture(prisma: PrismaClient, ownerPa
   }
   const lite = await prisma.plan.findFirst({ where: { key: "LITE" } });
   const litePrice = lite ? await prisma.planPrice.findFirst({ where: { planId: lite.id, marketId: market.id, interval: "MONTHLY", cohortKey: TEST_ONLY_COHORT_KEY } }) : null;
-  if (lite && litePrice && !(await prisma.subscription.findUnique({ where: { tenantId: tenant.id } }))) {
-    await prisma.subscription.create({
-      data: {
-        tenantId: tenant.id, planId: lite.id, planPriceId: litePrice.id, status: "ACTIVE", interval: "MONTHLY", clinicianSeats: 1,
-        currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + 30 * 86_400_000),
-      },
-    });
-  }
+  if (lite && litePrice) await ensureFixtureSubscription(prisma, tenant.id, lite.id, litePrice.id);
   if (!(await prisma.clinic.findFirst({ where: { tenantId: tenant.id, licenseNumber: LICENSE } }))) {
     await prisma.clinic.create({
       data: {
