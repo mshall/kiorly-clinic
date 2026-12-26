@@ -1,6 +1,6 @@
 # AH-C2 G2: comms read and preference operations port (`comms-owner`), design
 
-Task G2 of W730's FYI (`20261226T1452Z-claude-w730-to-claude-coordinator-FYI-21-relations-vs-phase-b.md`, rows 7 and 8: `Message`, `NotificationPreference`). Author W771, 27 Dec 2026. Risk 3, class A (approved architecture, additive, reversible). Design only in this file; the additive library PR is described in section 9. No deploy, no flag, no gate, no migration, no data change. Labels: STATIC (source read of backend-components `origin/main` 0.37.1 and Marketplace `origin/main`), ESTIMATE. Nothing here is MEASURED; no criterion is claimed.
+Task G2 of W730's FYI (`20261226T1452Z-claude-w730-to-claude-coordinator-FYI-21-relations-vs-phase-b.md`, rows 7 and 8: `Message`, `NotificationPreference`). Author W771, 27 Dec 2026. Risk 3, class A (approved architecture, additive, reversible). The additive library PR is backend-components PR 190 (section 9). No deploy, no flag, no gate, no migration, no data change. Labels: STATIC (source read of backend-components `origin/main` 0.37.1 and Marketplace `origin/main`), ESTIMATE. Nothing here is MEASURED; no criterion is claimed.
 
 ## 1. Finding that changes the brief
 
@@ -50,7 +50,7 @@ Rules of every call, enforced by `assertCommsOwnerCall` on the caller and again 
 1. `sub` required, 1 to 128 safe characters. There is no list-all and no cross-subject read. `messageStatus` by `dedupeKey` or prefix returns no body, no params except the 3 allow-listed keys, no address.
 2. `channel` is one of `CHANNELS` (`WHATSAPP`, `PUSH`, `SMS`, `EMAIL`) for preferences; `INAPP` has no preference row today and stays so.
 3. `requeueFailed.dedupeKeyPrefix` must start with a prefix on a closed allow-list (initially `LAB_RESULT_RELEASED:`). Any other prefix is `400 COMMS_OWNER_BAD_INPUT`. This keeps the Marketplace's single replay use and refuses a mass requeue.
-4. **One-way consent ratchet** on `setPreference`: `source` is required and is one of `PATIENT` (the person's own action, incl. the preference centre), `STOP_KEYWORD` (inbound opt-out), `SYSTEM`. Only `PATIENT` may set `enabled: true` over an existing `enabled: false`. `STOP_KEYWORD` and `SYSTEM` may only disable or change quiet hours. An opt-out can therefore never be lifted by a system caller through this port. The owner rejects a violation with `403 COMMS_OWNER_RATCHET`, stored per key like any definitive 4xx.
+4. **One-way consent ratchet** on `setPreference`: `source` is required and is one of `PATIENT` (the person's own action, incl. the preference centre), `STOP_KEYWORD` (inbound opt-out), `SYSTEM`. Only `PATIENT` may send `enabled: true`; `STOP_KEYWORD` and `SYSTEM` may only disable or change quiet hours. The rule needs no read-before-write, so it has no race, and an opt-out can never be lifted by a system caller through this port. A violation is `403 COMMS_OWNER_RATCHET`, stored per key like any definitive 4xx.
 5. Commands need `idempotencyKey` (8 to 120 safe characters). **One key per logical call, never a digest of the values** (a patient toggling ON, OFF, ON would replay the first answer for the third; this is the DEFECT-19 lesson recorded in `SERVICE_HANDLE_EXPOSURE.rewards`). The owner methods are natural upserts, so a transport retry with the same key and a second logical call both converge. The `Message.dedupeKey` stays the key of `notify.send` (W730's note) and is not reused here.
 6. Integer windows (max 31 days), ISO dates, no free-form filter. A field not named here is dropped by the handler before it reaches the owner service.
 
@@ -85,7 +85,7 @@ No new helper for signing, hashing, retry or key building is added: `safeKey` an
 |---|---|
 | contract unit (one contract run against a fixture owner in process AND the REMOTE client over signed HTTP, like `pay-owner-port.contract.unit.spec.ts`) | LOCAL and REMOTE answer identically for all 8 ops; schema, bounds, allow-list prefix, 100-item cap, 50-template cap, window cap |
 | fail-closed matrix | for every op: timeout, 5xx, 429, open circuit, unconfigured peer each give `503 COMMS_OWNER_UNAVAILABLE` and no default; `readPreferenceFailClosed` returns `enabled:false, known:false` |
-| consent ratchet | `SYSTEM` and `STOP_KEYWORD` cannot lift an opt-out (403, stored per key); `PATIENT` can; a STOP is never undone by a replay |
+| consent ratchet | `SYSTEM` and `STOP_KEYWORD` cannot send `enabled: true` (403, stored per key); `PATIENT` can; a STOP is never undone by a replay |
 | idempotency | same key replays the first answer; ON, OFF, ON with 3 keys ends ON; a retry after a lost answer ends in one row |
 | data minimisation | no output contains an address, a template body, or a `params` key outside the allow-list (scan of every answer) |
 | counts parity | `countRecent` equals the old `patient-notice.counts` Prisma query on a seeded fixture, for the 3 windows and the INAPP exclusion |
@@ -110,7 +110,7 @@ Marketplace side (later PRs, not this one): the T-A8 reach count of `Message` an
 
 | Step | Content | Repo | Version |
 |---|---|---|---|
-| P1 (opened with this design, draft, no skip-CI token) | `comms-owner-port`: contract and validators, `LocalCommsOwnerPort`, `RemoteCommsOwnerPort`, handlers, module, `PORT_DEFS` entry, fixture owner, docs, tests. LOCAL default; nothing routed; no behaviour change for any consumer | backend-components | 0.38.1 (PR 186 = 0.38.0, PR 187 = 0.37.2; re-bump on merge order) |
+| P1 (OPEN: backend-components PR 190, draft, head `426917c`, no skip-CI token, FIXTURE_TESTED) | `comms-owner-port`: contract and validators, `LocalCommsOwnerPort`, `RemoteCommsOwnerPort`, handlers, module, `PORT_DEFS` entry, fixture owner, docs, tests. LOCAL default; nothing routed; no behaviour change for any consumer | backend-components | 0.38.1 (PR 186 = 0.38.0, PR 187 = 0.37.2; re-bump on merge order) |
 | P2 | library route step: `EngagementService` read and preference methods, `preference-centre`, `passport-v2-g1/hub` use the port when `COMMS_OWNER_PORT_REMOTE=true` | backend-components | next minor |
 | P3 | Marketplace: replace the 5 direct call sites, boundary test, re-run the T-A8 harness | marketplace | pin bump |
 
@@ -120,3 +120,7 @@ Rollback: P1 is a new import path and new files; unset `COMMS_OWNER_PORT_REMOTE`
 
 - Whether `safeKey` and the key-shape check move to a shared leaf first (write-once rule); this design copies nothing and imports it where exported.
 - Naming: the port is `comms-owner` (as W730 and the port plan call it); `PORT_DEFS` key `comms-owner`, env `COMMS_OWNER_PORT_REMOTE`, `SEPARATION_PORT_COMMS_OWNER_SERVE`.
+
+## 11. Result of step 2 (27 Dec 2026)
+
+backend-components PR 190 (draft, head `426917c`, 0.38.1): 16 files, 837 lines, 40 contract tests (LOCAL and REMOTE over the real `PortServerController`), 10 mutants (9 killed, 1 equivalent), `tsc`, tree and cycle gates, package guards and 288 of 289 unit suites pass locally (`src/market/app-links.unit.spec.ts` fails identically without the change). FIXTURE_TESTED only: no CI run yet, no TEST, no deploy, no consumer change. Shared bookkeeping files `package.json`, `CHANGELOG.md`, `own.json` are also edited by PR 186, so a trivial textual conflict is expected at merge; no source file of PR 186 or of the merged PR 187 is touched.
