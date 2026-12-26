@@ -3,10 +3,10 @@
 #   T-02 kiorly-test-backup-restore-read read-only TEST dump prefix for restore drills (boundary + perms)
 #   T-03 kiorly-test-aesthetics-push     push to ONE image repository, TEST only (boundary + perms)
 #   T-05 kiorly-test-analytics-smoke     run ONLY the kiorly-test-analytics-smoke-* SSM documents on the TEST host (analytics.tf), read their output (W467)
-#   T-06 kiorly-test-ci-trust            read the TEST CI role `kx-test-ci` and update ITS trust policy only, plus the TEST state key (targeted apply, W496)
+#   T-06 kiorly-test-ci-trust            REMOVED 26 Dec 2026 (W563, purpose complete, see README "Removed roles")
 #   T-08 kiorly-test-db-split            run ONLY the kiorly-test-db-split-* SSM documents on the TEST host (dbsplit.tf): empty split databases, host list, read-only verify (W536)
 #   T-09 kiorly-test-host-triage         run ONLY the kiorly-test-host-triage-* SSM documents on the TEST host (hosttriage.tf), read-only host facts and logs (W539)
-#   T-10 kiorly-test-provider-flags      run ONLY the kiorly-test-provider-flags-* SSM documents on the TEST host (providerflags.tf) and create-only, no read, no update, ONE secret bag /kx/test/kiorly_provider (W545)
+#   T-10 kiorly-test-provider-flags      REMOVED 26 Dec 2026 (W563, purpose complete, see README "Removed roles"); its three SSM documents stay in providerflags.tf
 #   T-11 kiorly-test-provider-split     run ONLY the kiorly-test-provider-split-* SSM documents on the TEST host (providersplit.tf): platform snapshot + timed restore proof, hash-checked provider-migrate / provider-group-sync runs against kiorly_provider, read-only views (W547)
 #   T-12 kiorly-test-pay-owner-port      run ONLY the kiorly-test-pay-owner-port-* SSM documents on the TEST host (payowner.tf): value-free probe and the signed MOCK end-to-end proof of the pay-owner port (W550)
 #   T-07 kiorly-test-e2e-seed            invoke the ONE TEST db-seed Lambda and read the ONE secret /kx/test/e2e, nothing else (W512)
@@ -67,14 +67,6 @@ locals {
       boundary    = "d-w467-smoke-boundary.json"
       policies    = { perms = "d-w467-smoke-permissions.json" }
     }
-    trust = {
-      name        = "kiorly-test-ci-trust"
-      purpose     = "T-06"
-      description = "Read kx-test-ci and update ITS trust policy only (targeted OpenTofu apply of the TEST CI role), temporary, 1h sessions, boundary"
-      session     = "kx-ci-trust-*"
-      boundary    = "d-w496-trust-boundary.json"
-      policies    = { perms = "d-w496-trust-permissions.json" }
-    }
     split = {
       name        = "kiorly-test-db-split"
       purpose     = "T-08"
@@ -90,14 +82,6 @@ locals {
       session     = "kx-triage-*"
       boundary    = "d-w539-triage-boundary.json"
       policies    = { perms = "d-w539-triage-permissions.json" }
-    }
-    flags = {
-      name        = "kiorly-test-provider-flags"
-      purpose     = "T-10"
-      description = "Run ONLY the kiorly-test-provider-flags-* SSM documents on the TEST host and create the ONE secret bag /kx/test/kiorly_provider (create-only, no read, no update), temporary, 1h sessions, boundary"
-      session     = "kx-flags-*"
-      boundary    = "d-w545-flags-boundary.json"
-      policies    = { perms = "d-w545-flags-permissions.json" }
     }
     psplit = {
       name        = "kiorly-test-provider-split"
