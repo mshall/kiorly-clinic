@@ -22,7 +22,8 @@ const client = new pg.Client({
     const r = await client.query({ text, rowMode: 'array' });
     for (const row of r.rows) process.stdout.write(row.map((v) => (v === null || v === undefined ? '' : String(v))).join(sep) + '\n');
     await client.end();
-    process.exit(0);
+    // W561: stdout is a pipe (asynchronous on Linux); exiting before it drains cut the output at about 330 KB (about 2,300 rows), so the parity compared a prefix. Exit only after every write has flushed.
+    process.stdout.write('', () => process.exit(0));
   } catch (err) {
     process.stderr.write('ERROR: ' + String((err && err.message) || err).split('\n')[0].slice(0, 200) + '\n');
     process.exit(1);

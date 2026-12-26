@@ -219,6 +219,19 @@ Rules: run per environment (TEST first; LIVE only after its own section 6 prereq
 | V11 | Tenant isolation | at least 3 tenants x every route of section 5: 0 cross-tenant reads or writes; org A events never touch org B | cross-tenant matrix | `g01-s12-class-separation.int.spec.ts` and W532 tests FIXTURE_TESTED; matrix on the owned table at scale UNVERIFIED |
 | V12 | Business without the Marketplace (G8) | full vertical journey and the Business web smoke with the Marketplace stopped after P5a | W529/W510 journey | partly evidenced (W484, W510, W512); on the split target UNVERIFIED |
 
+**7a.1 Status on TEST after W561 (26 Dec 2026; MEASURED unless marked; PARTIAL or better is never MET, LIVE needs its own run).** Details, counts and latencies: AH-C2 plan section 19.
+
+| # | TEST status | Label |
+|---|---|---|
+| V1 | PASS: 64 clients, 20,080 operations, 0 lost, 0 duplicated, 0 double-booked | MEASURED |
+| V2 | PASS: 2,000 collisions, exactly one winner each, replays equal | MEASURED |
+| V3 | parity with 9,596 rows PASS (0 missing, 0 differing, 918 owner-only); recorded traces not run | MEASURED, PARTIAL |
+| V4 | 4 PASS, 1 FAIL (database unavailable answers 500 INTERNAL_ERROR, not a typed 503: provider-services), 4 NOT_RUN | MEASURED, FAIL |
+| V8 | clone clock +7, +14, +31 days SIMULATED: no relation errors; Marketplace readers and lazy expiry NOT exercised | SIMULATED, PARTIAL |
+| V11 | PASS: 3 tenants, 247 checks, 0 cross reads or writes | MEASURED |
+| V12 | Provider kept serving 870 of 870 holds during a 45 s outage and recovered in 14 s; Business web smoke NOT_RUN | MEASURED, PARTIAL |
+| V5, V6, V7, V9, V10 | unchanged by W561 (other lanes) | see W559, W565, W566 |
+
 Order inside a run: V3 and V6 first (data safety), V1, V2, V4, V5, V11 together, V8 and V10 over the whole run, V7, V9, V12, then V3 again as the end parity. Evidence is one JSON per check (counts, thresholds, head SHAs, SIMULATED flag), recorded by the check's owner; G1 to G9 become PASS only with this recorded evidence for the environment. Quarantine ends the moment the run passes. Gate backup retention (section 7 table, rows 3 and 4) is kept and blocks nothing.
 
 Dependencies that remain real (no date, only a predecessor): Provider on its own database (AH-C2, W549), the Pay owner service (W544 port, DeepSeek), the P5 code lane (section 2.3 order), the authenticated TEST driver, and for LIVE the founder-governed MFA path and the LIVE topology fact. Audit: `_docs/governance/PRELAUNCH_EVIDENCE_GATES_AUDIT_2026-12-26.md`.
