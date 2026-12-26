@@ -29,6 +29,7 @@ COPY --from=build /repo/apps/api/prisma ${LAMBDA_TASK_ROOT}/prisma
 COPY --from=build /repo/apps/api/prisma.config.ts ${LAMBDA_TASK_ROOT}/prisma.config.ts
 # prisma/*.ts imports under ../src (tsx resolves .ts at runtime) — keep in sync with dockerfile-seed-src-coverage.node.test.ts
 COPY apps/api/src/common/seed-demo-guard.ts ${LAMBDA_TASK_ROOT}/src/common/seed-demo-guard.ts
+COPY apps/api/src/common/demo-seed-guard.ts ${LAMBDA_TASK_ROOT}/src/common/demo-seed-guard.ts
 COPY apps/api/src/prisma/create-prisma-client.ts ${LAMBDA_TASK_ROOT}/src/prisma/create-prisma-client.ts
 COPY apps/api/src/entitlements ${LAMBDA_TASK_ROOT}/src/entitlements
 COPY apps/api/src/feature-flags/feature-flag-keys.ts ${LAMBDA_TASK_ROOT}/src/feature-flags/feature-flag-keys.ts
