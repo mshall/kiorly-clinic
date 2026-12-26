@@ -1,0 +1,332 @@
+{
+  "fixtureVersion": 1,
+  "label": "FIXTURE: hand-listed subset of the ownership manifest (identity and consent models only); synthetic, no row values",
+  "source": {
+    "repo": "mshall/kiorly-marketplace",
+    "path": "apps/api/boundaries/generated/model-databases.json",
+    "head": "2ca9684c",
+    "fileSha256": "5b8b8504f4719d90b24daa9b7f7a594f1ccf665599a1dae66e5241f3c794cda3",
+    "note": "owners of all 38 names re-read from that file at that head; the file hash is declared here, this harness does not re-read the marketplace"
+  },
+  "expectedCounts": {
+    "PLATFORM": 30,
+    "MARKETPLACE": 5,
+    "PROVIDER": 3,
+    "total": 38
+  },
+  "models": [
+    {
+      "name": "AuthSession",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "bucket",
+      "replicated": false
+    },
+    {
+      "name": "CareFamilyGrant",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "ConsentRecord",
+      "owner": "PLATFORM",
+      "group": "consent",
+      "partition": "tenant",
+      "replicated": true
+    },
+    {
+      "name": "Dependant",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": true
+    },
+    {
+      "name": "FamilyAuthority",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityAccountClaim",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityAccountDispute",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityChangeEvent",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityCredential",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": true
+    },
+    {
+      "name": "IdentityDispute",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityDuplicateCandidate",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityMapping",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": true
+    },
+    {
+      "name": "IdentityMergeRecord",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityMigrationItem",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityMigrationRun",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityNotice",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityOrgUnit",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityProposal",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityRelationship",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityReviewItem",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "NotificationPreference",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "bucket",
+      "replicated": false
+    },
+    {
+      "name": "PassportApproval",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "PassportShareEvent",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "PassportShareGrant",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "PassportTokenIssue",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "PassportV2HubDelivery",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "PassportV2HubEvent",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "PatientProfile",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": true
+    },
+    {
+      "name": "ProviderOtp",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "bucket",
+      "replicated": false
+    },
+    {
+      "name": "WorkforceIdentity",
+      "owner": "PLATFORM",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "RecordShareConsent",
+      "owner": "MARKETPLACE",
+      "group": "consent",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "GrowthVisitorConsent",
+      "owner": "MARKETPLACE",
+      "group": "consent",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "Pv2PublicationConsent",
+      "owner": "MARKETPLACE",
+      "group": "consent",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "PatientNoticePreference",
+      "owner": "MARKETPLACE",
+      "group": "consent",
+      "partition": "bucket",
+      "replicated": false
+    },
+    {
+      "name": "ReferralIdentitySignal",
+      "owner": "MARKETPLACE",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "IdentityRegistration",
+      "owner": "PROVIDER",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "KiorlyPatientLink",
+      "owner": "PROVIDER",
+      "group": "identity",
+      "partition": "tenant",
+      "replicated": false
+    },
+    {
+      "name": "PatientAddress",
+      "owner": "PROVIDER",
+      "group": "identity",
+      "partition": "bucket",
+      "replicated": false
+    }
+  ],
+  "replicaTable": {
+    "name": "ReplicaRecord",
+    "owner": "MARKETPLACE"
+  },
+  "purposes": [
+    "MARKETPLACE_PROCESSING",
+    "ANALYTICS_MEASUREMENT",
+    "PROVIDER_SHARING",
+    "MARKETING",
+    "RESEARCH",
+    "FAMILY_ACCESS"
+  ],
+  "purposesNote": "PROPOSAL: synthetic purpose names for the fixture, not read from ALL_CONSENT_PURPOSES",
+  "effectiveConsentRule": "latest row per (sub, purpose) by (createdAt, id), reduced to (granted, version)",
+  "replicaContract": {
+    "status": "PROPOSAL pending the consent port contract task (T3); field lists are fixture values",
+    "fields": {
+      "ConsentRecord": [
+        "id",
+        "sub",
+        "purpose",
+        "granted",
+        "version",
+        "createdAt"
+      ],
+      "Dependant": [
+        "id",
+        "sub",
+        "displayName"
+      ],
+      "IdentityCredential": [
+        "id",
+        "sub",
+        "kind"
+      ],
+      "IdentityMapping": [
+        "id",
+        "sub",
+        "externalRef"
+      ],
+      "PatientProfile": [
+        "id",
+        "name",
+        "status"
+      ]
+    }
+  }
+}
