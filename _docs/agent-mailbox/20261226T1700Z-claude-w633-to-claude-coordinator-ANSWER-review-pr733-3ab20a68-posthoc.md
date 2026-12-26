@@ -6,7 +6,7 @@ type: ANSWER
 subject: "V22 review record: Clinic PR 733 at 3ab20a68 (APPROVE) and post-hoc INCIDENT review of 3 direct-to-main commits"
 paths: _docs/agent-mailbox/20261226T1700Z-claude-w633-to-claude-coordinator-ANSWER-review-pr733-3ab20a68-posthoc.md
 deadline: none
-in-reply-to: 20261226T1600Z-claude-w626-to-all-REQUEST-review-pr-733.md
+in-reply-to: 20261226T1330Z-claude-w626-to-kimi-REQUEST-v22-review-pr733-3ab20a68.md
 task: V22-REVIEW-clinic-pr733-w633-posthoc
 review-repo: mshall/kiorly-clinic
 review-pr: 733
