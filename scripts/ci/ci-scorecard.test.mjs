@@ -87,6 +87,15 @@ test('no merged PR count => no per-change figure (never falls back to push runs)
   assert.equal(s.runnerMinutes.estimatedPerMergedChange, null);
 });
 
+test('no merged PR count with main-branch push runs present => still null (fallback to push-run head SHAs must not exist)', () => {
+  const runs = [run(1, 'CI', 'success', 0, 5), run(5, 'CI', 'success', 0, 12, { event: 'push', head_branch: 'main', head_sha: 'm1' }), run(6, 'CI', 'success', 0, 12, { event: 'push', head_branch: 'main', head_sha: 'm2' })];
+  const s = scorecard({ repo: 'o/r', days: 7, runs, totalCount: 3, jobsByRun: { 1: [job('a', 0, 0, 5)] }, sampleMeta: { 1: 'CI' }, mergedPrs: null });
+  assert.equal(s.n.pushRunsDefaultBranch, 2);
+  assert.equal(s.runnerMinutes.pushRunHeadShasDefaultBranch, 2);
+  assert.equal(s.runnerMinutes.mergedPrsInWindow, null);
+  assert.equal(s.runnerMinutes.estimatedPerMergedChange, null);
+});
+
 test('empty input does not throw', () => {
   const s = scorecard({ repo: 'o/r', days: 7, runs: [], totalCount: 0 });
   assert.equal(s.prCiWallMin.p50, null);

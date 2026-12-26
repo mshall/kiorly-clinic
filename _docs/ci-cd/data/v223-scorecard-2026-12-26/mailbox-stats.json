@@ -1,12 +1,13 @@
 {
   "files": 2206,
   "parsed": 1403,
-  "reviewNamed": 373,
+  "reviewNamed": 387,
+  "reviewNamedTyped": 373,
   "requests": 107,
   "answers": 256,
   "paired": 30,
-  "lagP50": 3,
-  "lagP95": 65,
+  "lagP50": 3.5,
+  "lagP95": 177.7,
   "lagMax": 300,
   "unanswered": 77,
   "newestUnanswered": [

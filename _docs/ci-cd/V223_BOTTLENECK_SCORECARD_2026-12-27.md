@@ -83,13 +83,13 @@ Reproduce: `node scripts/ci/ci-mailbox-stats.mjs _docs/agent-mailbox` (read-only
 
 | Measure | Value |
 |---|---|
-| Files with "review" in the name | 373 (REQUEST 107, ANSWER 256) |
+| Files with "review" in the name | 387 (373 of them carry a typed `-to-...-TYPE-` name: REQUEST 107, ANSWER 256; 1,403 of 2,206 names are typed, the rest are legacy `x-to-y.md` names) |
 | REQUESTs matched to an ANSWER (same worker pair, answer later) | 30 of 107 |
-| Lag of matched pairs P50 / P95 / max (label minutes) | 3 / 65 / 300 |
+| Lag of matched pairs P50 / P95 / max (label minutes) | 3.5 / 177.7 / 300 (percentiles by linear interpolation, type 7, as in section 0) |
 | REQUESTs without a name-matching ANSWER | 77 (UNVERIFIED: many are answered by a differently named file or inside a PR) |
 | Newest unmatched REQUESTs | listed in the JSON (`newestUnanswered`) |
 
-Caveat: file timestamps are agent-assigned labels and run ahead of wall clock, so lags are label-minutes and approximate. ANSWERs exceed REQUESTs because coordinator QUEUE assignments produce answers without a REQUEST file. By file counts the queue is not provably growing, but dozens of REQUESTs have no name-matching answer, including risk-3 work needing two reviewers. A proper measure needs PR review records bound to SHA, not file names. Recommended owner: coordinator (WS C). The per-hour peak and the v2 queue table from the first draft are not reproduced by the script and are dropped.
+Caveat: file timestamps are agent-assigned labels and run ahead of wall clock, so lags are label-minutes and approximate. ANSWERs exceed REQUESTs because coordinator QUEUE assignments produce answers without a REQUEST file. By file counts the queue is not provably growing, but dozens of REQUESTs have no name-matching answer, including risk-3 work needing two reviewers. A proper measure needs PR review records bound to SHA, not file names. Recommended owner: coordinator (WS C). Pairing uses typed names only; legacy untyped names are counted in the 387 but cannot be paired. The per-hour peak and the v2 queue table from the first draft are not reproduced by the script and are dropped.
 
 ## 5. Gap list (not measured, not available)
 

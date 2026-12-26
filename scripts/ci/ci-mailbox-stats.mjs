@@ -30,8 +30,15 @@ export function stats(names) {
     if (a) { used.add(a.n); lags.push((a.t - r.t) / 60000); } else unanswered.push(r.n);
   }
   lags.sort((a, b) => a - b);
-  const q = (p) => (lags.length ? lags[Math.floor(p * (lags.length - 1))] : null);
-  return { files: names.length, parsed: rows.length, reviewNamed: rev.length, requests: req.length, answers: ans.length, paired: lags.length, lagP50: q(0.5), lagP95: q(0.95), lagMax: lags.length ? lags[lags.length - 1] : null, unanswered: unanswered.length, newestUnanswered: unanswered.slice(-8) };
+  // linear interpolation between closest ranks (type 7), same as the scorecard percentiles
+  const q = (p) => {
+    if (!lags.length) return null;
+    const h = p * (lags.length - 1);
+    const lo = Math.floor(h);
+    const hi = Math.min(lo + 1, lags.length - 1);
+    return Math.round((lags[lo] + (h - lo) * (lags[hi] - lags[lo])) * 10) / 10;
+  };
+  return { files: names.length, parsed: rows.length, reviewNamed: names.filter((n) => /review/i.test(n)).length, reviewNamedTyped: rev.length, requests: req.length, answers: ans.length, paired: lags.length, lagP50: q(0.5), lagP95: q(0.95), lagMax: lags.length ? lags[lags.length - 1] : null, unanswered: unanswered.length, newestUnanswered: unanswered.slice(-8) };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : '_docs/agent-mailbox';
