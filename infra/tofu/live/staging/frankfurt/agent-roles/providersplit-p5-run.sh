@@ -84,7 +84,7 @@ while :; do
     esac
     printf '%s' "$verb${arg:+ $arg}" | grep -Eq '^[a-z-]{1,12}( [a-z]{1,10})?$' || { verb="verb"; arg="not-printed"; }
     echo "host_verb $verb ${arg:-none}: $res $(awk -v a="$t1" -v b="$(now)" 'BEGIN{printf "%.1fs", b-a}')"
-    printf '%s\n' "$res" > "$WORK/ctl/ack.$id.tmp"; mv "$WORK/ctl/ack.$id.tmp" "$WORK/ctl/ack.$id"
+    printf '%s\n' "$res" > "$WORK/ctl/ack.$id.tmp"; chmod 644 "$WORK/ctl/ack.$id.tmp"; mv "$WORK/ctl/ack.$id.tmp" "$WORK/ctl/ack.$id"
   done
   sleep 0.3
 done

@@ -418,3 +418,27 @@ Labels as in section 17. TEST only, LIVE untouched, MOCK money, no real data. Th
 | V1, V2, V4, V8, V11, V12 | not covered | load and collision driver, fault injection matrix, controlled-clock jobs, tenant matrix, Business without the Marketplace on the split target |
 
 Findings: (1) restart and kill cycles are cheap now (4 to 7 s down); the 3 to 3.5 minute downtime of a switch or rollback is the release workflow (`up --wait`, smoke), not the container start; a faster rollback path could recreate the container directly from a fixed document instead of dispatching the release, at the price of bypassing the release smoke (not done, a design choice for the coordinator). (2) The Provider keeps the switch across any release (the env file is read at recreate time), confirmed by the W560 release landing during the window. (3) `switch-verify` shows `platform-jobs-1 missing`: the container is named without the suffix (cosmetic). (4) The shared prelude leaves 0600 temp files in `/run` until reboot (runbook section 11). (5) `not_valid_constraints=1` on `kiorly_provider` is unchanged (17.4 finding 4).
+
+## 19. P5 synthetic validation driver on TEST (W561, 26 Dec 2026; TEST only, synthetic data, mock partner, no money)
+
+Tooling: `scripts/separation/p5-ivg-driver.mjs` (hash-checked, embedded) run by the fixed document `kiorly-test-provider-split-p5` (T-11 name pattern, no role or policy change; plan 1 add 0 destroy, offline allow/deny 13 and 72 with 0 failures, stub-host harness 64 checks, 8 of 8 mutations caught). A one-shot container from the image the TEST Provider runs starts its own copy of the Provider service (mock partner, no jobs, throwaway identity key) against the real `kiorly_provider` database and mirror, then drives the real HTTP routes with synthetic patients `p5ivg_<run>_*` (rows kept so the parity has data). Host actions are four allow-listed verbs with watchdogs. Memory is capped (the TEST host has 3.8 GB, no swap, about 650 MB available): container 450 MB, the document refuses below 600 MB available.
+
+MEASURED on TEST (host load stayed under 4 during the runs; the Mac that dispatches them was under high load, which does not affect these host-side latencies):
+
+| Check | Verdict | Exact numbers |
+|---|---|---|
+| V1 concurrency | PASS | 64 clients, 20,080 operations in 335.5 s (59.9 per s, rate-capped), 6,707 bookings, 0 lost, 0 wrong state, 0 duplicate rows, 0 duplicate holdRef, 0 double-booked slots, 0 unexpected answers; hold p50/p95/p99 31.3/401.8/937.1 ms, confirm 24.9/300.6/593.2, release 23.8/262.6/633.2 |
+| V2 collisions | PASS | 2,000 collisions (1,000 different-key races of 4, 1,000 same-key storms of 6) plus 200 replays: 0 violations, 3,000 losers all 409 SLOT_UNAVAILABLE |
+| V11 isolation | PASS | 3 tenants, 100 bookings each, 247 checks: 240 cross-tenant answers all 404 BOOKING_NOT_FOUND, 0 cross reads or writes, 4 auth negatives all 401 |
+| V4 faults | FAIL (1 of 9) | pass 4 (provider killed during confirm: 0 acked-but-missing, ready 6.1 s; connections dropped; Marketplace stopped; Marketplace database unavailable), fail 1, not run 4 |
+| V12 Marketplace outage | PARTIAL | 45 s outage, 870 holds, 870 ok, 0 errors, real Provider ready 200 throughout, Marketplace back in 14 s; the Business web smoke is NOT_RUN (needs a privileged session) |
+| V8 controlled clock | PARTIAL, SIMULATED | clone clock +7, +14, +31 days: starts ready, 0 relation errors, confirmed booking stays CONFIRMED; lazy hold expiry NOT exercised (a list under a shifted clock is refused by the signed peer call with 401 STALE_TIMESTAMP, the peer replay window); Marketplace readers NOT_RUN (need a privileged step-up) |
+
+V4 case 2 (provider database unavailable, simulated with ALLOW_CONNECTIONS off because the databases share one server): all 16 holds answered 500 INTERNAL_ERROR instead of a typed retryable 503 UNAVAILABLE; no data loss, recovery in 0.1 s without a restart. Root cause lane: provider-services (the global error mapping of database connection errors). V4 cases 6 and 7 need a synthetic signed partner registration row, case 8 needs a before and after outbox view, case 9 needs a signed Marketplace owner read: NOT_RUN.
+
+Parity with rows (`kiorly-test-provider-split-parity`, re-run after the runs): `parity_p5=PASS`, source 9,596, owner 10,514, missing 0, differing 0, 918 owner-only rows (created while the Marketplace copy was stopped or blocked: the mirror is best effort and is not back-filled, expected). The first re-run showed a false FAIL (source 3,210, owner 2,347): the psql stand-in of the document exited before its pipe drained and cut the output at about 330 KB, so the parity compared a prefix. Fixed in `providersplit-ops-psql-shim.cjs` (exit after the flush); with an empty table this was invisible. Real Provider after the runs: restarts 0, ready 200, flag snapshot FRESH, the logs view shows 0 relation or permission errors.
+
+`SANDBOX_PAYMENTS_ALLOWED` on the Marketplace TEST: read-only view `kiorly-test-provider-split-mpenv` shows `true` (set by the governed kx-test env template), `PAYMENT_MODE=mock`, `PSP_MODE` unset; nothing was changed.
+
+Status: P5 and AH-C2 criteria are NOT marked MET. Still missing: V4 case 2 fix and cases 6 to 9, V8 Marketplace readers and lazy expiry under a clock the peer accepts, V12 Business smoke, V3 recorded traces, V5 under load, V6, V7, V9, V10 (other lanes), and every check again on LIVE.
+

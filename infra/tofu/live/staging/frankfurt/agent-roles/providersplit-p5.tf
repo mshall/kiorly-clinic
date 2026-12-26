@@ -7,7 +7,7 @@
 
 locals {
   # sha256 of the driver embedded below (scripts/separation/p5-ivg-driver.mjs of this change); a plan fails if the file changes without a new review of this constant
-  p5_drv_sha  = "cda061a662b8a5b4ef58ee164d4eff89d828383c6a2737c62f205b7107110c80"
+  p5_drv_sha  = "f924224b999aaf5f84c57a9c1c6eabd77de39d5e705ff4b7d66fbc9ff1d25400"
   p5_drv_file = file("${path.module}/../../../../../../scripts/separation/p5-ivg-driver.mjs")
   p5_script_run = replace(replace(file("${path.module}/providersplit-p5-run.sh"),
     "@@DRV_B64@@", replace(base64gzip(local.p5_drv_file), "/(.{200})/", "$1\n")),
@@ -40,4 +40,21 @@ resource "aws_ssm_document" "provider_split_p5" {
       error_message = "the embedded P5 driver differs from its reviewed sha256 constant: review the change, then update the constant in providersplit-p5.tf"
     }
   }
+}
+
+# Read-only companion (W561): prints the payment-mode words of the running Marketplace container (no secret, no other value).
+resource "aws_ssm_document" "provider_split_mpenv" {
+  name            = "kiorly-test-provider-split-mpenv"
+  document_type   = "Command"
+  document_format = "JSON"
+  tags            = { Purpose = "T-11" }
+  content = jsonencode({
+    schemaVersion = "2.2"
+    description   = "W561 TEST read-only: SANDBOX_PAYMENTS_ALLOWED, PAYMENT_MODE, PSP_MODE and NODE_ENV of the running Marketplace container, as words only."
+    mainSteps = [{
+      action = "aws:runShellScript"
+      name   = "mpEnv"
+      inputs = { timeoutSeconds = "120", runCommand = split("\n", trimspace("${local.sw2_lib}\n${file("${path.module}/providersplit-p5-mpenv.sh")}")) }
+    }]
+  })
 }

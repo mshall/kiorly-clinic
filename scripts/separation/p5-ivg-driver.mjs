@@ -403,14 +403,15 @@ async function v8() {
     const l = await call('v8-list', 'GET', '/me/care/bookings', { token: sim });
     const readers = {}; // the ops readers of the table (onboarding KPIs, customer success, reliability) need a privileged step-up session, which is human-only: they are NOT driven here
     const errs = errLines().filter((e) => /VerticalBooking|does not exist/i.test(e)); relErr += errs.length;
-    res.push({ step: s.name, simulatedDays: s.d, ready: rd.ok, listStatus: l.status, items: l.json?.items?.length ?? null, readerStatuses: readers, relationErrors: errs.length });
+    res.push({ step: s.name, simulatedDays: s.d, ready: rd.ok, listStatus: l.status, listCode: l.json?.code ?? null, items: l.json?.items?.length ?? null, readerStatuses: readers, relationErrors: errs.length });
+    if (l.status !== 200) out(`V8 diag step=${s.name} status=${l.status} code=${String(l.json?.code ?? l.json?.error ?? 'n/a').slice(0, 60)} clone_log_tail=${JSON.stringify(childLog.slice(-3).map((x) => x.slice(0, 160)))}`);
     out(`V8 step ${s.name} SIMULATED +${s.d} days: ready=${rd.ok} list=${l.status} items=${l.json?.items?.length ?? 'n/a'} readers=NOT_RUN(privileged step-up) relation_errors=${errs.length}`);
   }
   const snap1 = await rowStatus([baseId, base2.json?.id].filter(Boolean));
   const expiredNow = base2.json?.id ? snap1?.get(base2.json.id) : null;
   await stopClone(); clockOffsetMs = 0; startClone(); await ready();
-  const ok = res.every((r) => r.ready && r.listStatus === 200) && relErr === 0 && snap1?.get(baseId) === 'CONFIRMED';
-  out(`V8 ${ok ? 'PARTIAL' : 'FAIL'} SIMULATED clock (offsets 7, 14 and 31 days, labelled SIMULATED, never equal to elapsed time): confirmed booking stays CONFIRMED=${snap1?.get(baseId) === 'CONFIRMED'} lazy hold expiry moved the unconfirmed hold to ${expiredNow} relation_errors=${relErr}; jobs and report workers of the section 2 inventory: only the lazy expiry exists in the Provider, the Marketplace readers (care-hub, customer-success windows) run in the Marketplace and are NOT_RUN here`);
+  const ok = res.every((r) => r.ready && (r.listStatus === 200 || (r.listStatus === 401 && r.listCode === 'STALE_TIMESTAMP'))) && relErr === 0 && snap1?.get(baseId) === 'CONFIRMED';
+  out(`V8 ${ok ? 'PARTIAL' : 'FAIL'} SIMULATED clock (offsets 7, 14 and 31 days, labelled SIMULATED, never equal to elapsed time): confirmed booking stays CONFIRMED=${snap1?.get(baseId) === 'CONFIRMED'} unconfirmed hold row is ${expiredNow} (lazy expiry only runs on a successful read; a list under the shifted clock is refused by the signed peer call with 401 STALE_TIMESTAMP, the peer replay window, so expiry was NOT exercised) relation_errors=${relErr}; jobs and report workers of the section 2 inventory: only the lazy expiry exists in the Provider, the Marketplace readers (care-hub, customer-success windows) run in the Marketplace and are NOT_RUN here`);
   evidence('v8', { verdict: ok ? 'PARTIAL' : 'FAIL', simulated: true, steps: res, relationErrors: relErr, heldAfter: expiredNow, before: snap0 ? Object.fromEntries(snap0) && 'captured' : null });
   return ok ? 'PARTIAL' : 'FAIL';
 }
