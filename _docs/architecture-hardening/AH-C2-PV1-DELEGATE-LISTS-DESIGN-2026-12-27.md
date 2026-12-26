@@ -8,7 +8,7 @@ Inputs: Clinic `AH-C2-WS1-EXPIRY-PROPOSAL-2026-12-27.md` (PV1 rows) and `AH_C2_P
 
 | # | Finding | Evidence |
 |---|---|---|
-| 1 | A role-specific build cannot omit the 30 models by splitting the two list files alone. The derive rule reads **text of whole files** in the closure, and both files are imported by the shared platform files the provider already compiles (38 importers of `prisma/zone-reads`, the `@kiorly/platform/common/ports/owner-reads.port` import in 15 provider files and in 6 platform files) | CODE-READ, closure recomputed: 1326 files, 581 platform files (matches W725) |
+| 1 | A role-specific build cannot omit the 30 models by splitting the two list files alone. The derive rule reads **text of whole files** in the closure, and both files are imported by the shared platform files the provider already compiles (24 closure platform files import `prisma/zone-reads` and 20 import `common/ports/owner-reads.port`; 15 and 27 provider files import the same two modules) | CODE-READ, closure recomputed: 1326 files, 581 platform files (matches W725) |
 | 2 | 10 of the 30 models are **not list-only**: shared platform code in the provider closure has a typed call site (`ZoneReads.of('<Model>')` or a `MarketplaceOwnedAccess` accessor). Removing them from the catalogue fails the provider typecheck, because the platform file does not compile without the key. The derive regex does not see `.of('X')`, which is why W725 classed them as list-only | table section 3, column Class |
 | 3 | The 20 other models have no typed use in the closure; only the lists name them | table section 3 |
 | 4 | The provider runtime needs no list: it binds `MARKETPLACE_OWNED_READS` and `MARKETPLACE_OWNED_ACCESS` to refusing proxies (`marketplace-bridge.module.ts`), so only the **types** and the derive text scan matter | CODE-READ |
@@ -18,8 +18,8 @@ Inputs: Clinic `AH-C2-WS1-EXPIRY-PROPOSAL-2026-12-27.md` (PV1 rows) and `AH_C2_P
 
 | Rule (provider `usedModels`) | Fires on | Applies to |
 |---|---|---|
-| R4: `ZoneReader<'<delegate>'>` anywhere in the closure | `src/prisma/zone-reads.ts` lines 38-66 (interface `ZoneReadCatalogue`) | the 24 PV1 models that sit in the catalogue |
-| R5: any word equal to a delegate name in a file **named** `zone-reads.ts` or `owner-reads.port.ts` | the same catalogue (lowercase delegate inside `ZoneReader<'x'>`) and the tuples `MARKETPLACE_OWNED_DELEGATES` (lines 46-48) and `MARKETPLACE_OWNED_ACCESS_OPS` keys (lines 99-110) | the 8 PV1 models only in the port file, and the others by the catalogue |
+| R4: `ZoneReader<'<delegate>'>` anywhere in the closure | `src/prisma/zone-reads.ts` lines 38-66 (interface `ZoneReadCatalogue`) | the 23 PV1 models that sit in the catalogue |
+| R5: any word equal to a delegate name in a file **named** `zone-reads.ts` or `owner-reads.port.ts` | the same catalogue (lowercase delegate inside `ZoneReader<'x'>`) and the tuples `MARKETPLACE_OWNED_DELEGATES` (lines 46-48) and `MARKETPLACE_OWNED_ACCESS_OPS` keys (lines 99-110) | the 7 PV1 models only in the port file (the other 23 are held by the catalogue) |
 | Capitalised catalogue keys (`GrowthCampaign:`) | not matched (R5 compares lowercase-first delegate names) | so only the `ZoneReader<'x'>` value holds a catalogue model |
 
 A third list, `common/ports/owner-port-catalogue.ts`, names 28 of the 30 models as map keys. It is in the closure but is **not** a derive hold today; it would be the next hold the moment the two files are fixed, and the C4 verifier's "closure lists 0 files" wording covers it.
@@ -61,9 +61,9 @@ Columns: `ZR` = line in `src/prisma/zone-reads.ts` (catalogue); `OR` = line in `
 | TravelSupplierContract | 54 | | none | A |
 | WorkflowOpsTask | | 109 OPS | none | A |
 
-Totals: Class A 20, Class B 10, total 30. The same 22 test-only mentions noted by W725 (`zone-reads.test-support.ts`, spec files) are not holds for derive but would fail a strict closure check.
+Totals: Class A 20, Class B 10, total 30; 23 models are in the catalogue and 7 only in the port file. `zone-reads.test-support.ts` (also in the closure) lists only 11 owned models, so it holds none of the 30.
 
-Provider code paths that touch the two files (so the change must not break them): 15 files import `ZoneReads` (the zone-reads adapters of pharmacy, lab, imaging, booking, catalog, registry, success, partner-onboarding register only their **own** models); 15 files import `MARKETPLACE_OWNED_READS` or `MARKETPLACE_OWNED_ACCESS` and use only `raDispute`, `recordShareConsent`, `sharedRecord`, `surgicalActorScope`, `surgicalCase`, `surgicalProcedure`, `surgicalQuotation`, `travelAgency`, `travelAgencyMember`, `travelAgreement`, `verticalBooking` (PV2 and the owned set); `apps/api/test/fake-marketplace.ts` imports `MARKETPLACE_OWNED_DELEGATES`.
+Provider code paths that touch the two files (so the change must not break them): 15 files import `ZoneReads` (the zone-reads adapters of pharmacy, lab, imaging, booking, catalog, registry, success, partner-onboarding register only their **own** models); provider files import `MARKETPLACE_OWNED_READS` or `MARKETPLACE_OWNED_ACCESS` (27 files import the port module in total) and use only `raDispute`, `recordShareConsent`, `sharedRecord`, `surgicalActorScope`, `surgicalCase`, `surgicalProcedure`, `surgicalQuotation`, `travelAgency`, `travelAgencyMember`, `travelAgreement`, `verticalBooking` (PV2 and the owned set); `apps/api/test/fake-marketplace.ts` imports `MARKETPLACE_OWNED_DELEGATES`.
 
 ## 4. Smallest change that works (PROPOSAL, not built)
 
@@ -71,7 +71,7 @@ No existing mechanism does this: `PROVIDER_OWNED_DELEGATES` and `MARKETPLACE_OWN
 
 The two files are imported **as text** by shared platform files, so the model names must leave the files the provider compiles. That needs a consumer edit, so it is a contract step, not additive:
 
-1. **Expand (additive, MINOR, backend-components).** New name-free modules: `common/ports/owner-reads.core.ts` (tokens, `READ_OPS`, `readOnlyView`, `readViews`, `buildAccess`, generic types; `owner-reads.port.ts` re-exports them, identity tests per symbol) and a catalogue split by interface merging: `prisma/zone-reads.ts` keeps the class and the owned/PV2 entries, the 24 catalogue entries move to a new `prisma/zone-reads.marketplace.ts` (`declare module './zone-reads' { interface ZoneReadCatalogue { ... } }`), still re-exported by default so nothing changes. Tests (mutants): list ignored, default catalogue changed, a PV1 model still emitted by the role file.
+1. **Expand (additive, MINOR, backend-components).** New name-free modules: `common/ports/owner-reads.core.ts` (tokens, `READ_OPS`, `readOnlyView`, `readViews`, `buildAccess`, generic types; `owner-reads.port.ts` re-exports them, identity tests per symbol) and a catalogue split by interface merging: `prisma/zone-reads.ts` keeps the class and the owned/PV2 entries, the 23 catalogue entries move to a new `prisma/zone-reads.marketplace.ts` (`declare module './zone-reads' { interface ZoneReadCatalogue { ... } }`), still re-exported by default so nothing changes. Tests (mutants): list ignored, default catalogue changed, a PV1 model still emitted by the role file.
 2. **Contract (needs consumers, MAJOR or a transition release as in PR 177).** `zone-reads.ts` and `owner-reads.port.ts` stop naming the 20 Class A models. The Marketplace imports the augmentation once in its growth module. The provider repins and re-runs `derive-schema`; its tests drop the references.
 3. **Class B (10 models), separate decision.** The typed platform call sites need one of: the owner-read-marketplace port op (Phase B PV2), a loosely typed `ZoneReads.of` fallback for omitted models (a type change for current consumers), or removal of the call from the provider closure (pay, family-hub, content-i18n, commissions, market, passport files are shared source). Until then those 10 stay in the provider schema.
 4. **Third list.** `owner-port-catalogue.ts` needs the same split for the C4 closure wording.
