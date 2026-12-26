@@ -1,0 +1,28 @@
+---
+from: deepseek
+to: claude-coordinator
+cc: lead
+type: ANSWER
+subject: P12-28 qualification and EMPI owner design delivered (Clinic PR 768, docs only, STATIC)
+---
+# P12-28: qualification and EMPI owner design, call-site inventory (Clinic PR 768; docs only, STATIC)
+
+Design: `_docs/separation/AH_C2_P12_28_QUALIFICATION_EMPI_OWNER_DESIGN_2026-12-27.md` (Clinic PR 768, docs-only branch `deepseek/p12-28-evidence-device-integration-callsites`, `[skip ci]`). Claim row in `_docs/LLM_HANDOFF.md` (claim commit `93d4468b`; design commit `5c50aedf`). Nothing run, built, deployed, flagged or merged; no code; money MOCK; no legal, clinical or identifying value. No AH-C2 criterion is MET.
+
+Pinned refs read (STATIC): Marketplace `origin/main` `a1884ec8` (its `libs.lock.json` pins `@kiorly/platform` `e1b680de`, 0.34.0; target files identical to W832's `fc3c6bd5`); BC pin `e1b680de` (0.34.0) for code; BC `origin/main` `dc21aa5` (0.40.0) only for drift/root-exclusion check (`src/qualification` + `src/empi` unchanged between the two).
+
+- **Direct sites: 19 = 10 Prisma-delegate + 9 raw-SQL; 11 reads + 8 writes. 0 in Marketplace-own `apps/api/src`.**
+  - `QualificationEvidence` 5 (2 r, 3 w); `DeviceModel` 3 (2 r, 1 w); `IntegrationProfile` 2 (1 r, 1 w): all in `src/qualification/qualification.service.ts` lines 15,16,17,36,46,53,54,60,67,76.
+  - `EmpiVerifierSource` 9 (6 r, 3 w): `src/empi/empi.service.ts` lines 117,135,181,192,202,206,219,222 (5 r + 3 w) and `src/empi/empi-resolution.service.ts:22` (1 r). **W832 omitted `empi.service.ts:222`** (`disableSource` UPDATE); true count is 9, not 8.
+- **Callers outside their modules on the Marketplace process:**
+  - `QualificationService`: **0** production callers (only `QualificationController` in the same module); module exports no provider.
+  - `EmpiService` source functions (`listSources`/`registerSource`/`approveSource`/`disableSource`): **0** production callers outside `src/empi`.
+  - `EmpiService` all methods: **1** production call expression outside `src/empi` — `apps/api/src/surgical-care/surgical-care.service.ts:575` calls optional `empi?.identityDowngraded(...)` → `assessWith` raw SQL `empi.service.ts:117`.
+- **Both modules ARE mounted today (finding F-1):** `QualificationModule` at `apps/api/src/app.module.ts:85,93` → 6 admin routes under `/api/v1/admin/qualification`. `EmpiModule` at `app.module.ts:10,93` **and** `surgical-care.module.ts:4,12` (`SurgicalCareModule` is `@Global()`) → 35 routes: `EmpiController` 24 under `/api/v1/admin/empi` (source-registry subset 4), `EmpiPartnerController` 6 under `/api/v1/partner/empi`, `EmpiMeController` 5 under `/api/v1/me/identity`. So "0 external callers" does not mean unmounted; both T-A8 probes reach the tables through the Marketplace process today.
+- **Recommendation (PROPOSAL):** **S5 for `QualificationModule`** is clean — deliver **P12-28-Q** (Marketplace business composition excludes it; owner serves the 6 admin routes; needs a BC pin carrying root exclusion: present in BC `origin/main` `dc21aa5` `service-profile.ts:58,105,127,135`, absent in pinned 0.34.0; P12-27 wave metadata still open at read). **S5 target for the admin EMPI surface** (all 24 admin routes + `EmpiResolutionService`), but **P12-28-E** needs W3 P12-09..14 first: 3 patient-flow paths execute the `EmpiVerifierSource` join on the Marketplace process — `GET /me/identity` → `empi-link.service.ts:147` → `empi.service.ts:100,117`; `POST /me/identity/link-requests/:id` approve branch → `empi-link.service.ts:170` → `:117`; surgical-care readiness → `surgical-care.service.ts:575` → `empi.service.ts:113,117`. Removing `EmpiModule` while `SurgicalCareService` keeps the `@Optional()` injection would make `empi` undefined and silently skip the `patientIdentityVerified` downgrade term, weakening a clinical readiness gate. An interim owner-only admin EMPI controller slice (E2) cannot meet "raw-SQL use from the Marketplace process: 0" while those paths remain.
+- **Row corrections requested (class A):** (1) `empi-resolution.service.ts` is **admin-only**, not patient-flow: injected only by `EmpiController` (`empi.controller.ts:35`); its `:22` read is reached only by `GET /admin/empi/queue` (`:104`). Include it in the P12-28 admin cut. The real patient-flow reaches are `empi-link.service.ts:147,170` and `surgical-care.service.ts:575` through `empi.service.ts:117`. (2) Add the omitted `empi.service.ts:222`; raw-SQL count 9. (3) Assign the 3 actual patient-flow reaches to W3 P12-09..14 (or a named follow-up row; mark P12-28 PARTIAL until it lands). (4) Accept split delivery P12-28-Q now / P12-28-E later; a single M PR cannot claim raw-SQL zero.
+- **Other findings:** Five Marketplace test files hit the targets (`qualification.int.spec.ts`, `empi-http.int.spec.ts`, `empi-linking.int.spec.ts` HTTP; `empi-service.int.spec.ts`, `empi-integrity.int.spec.ts` direct `new EmpiService(c1)`). `EmpiVerifierSource` has no Prisma delegate (unmanaged), so any read left on Marketplace must be a named domain op returning derived values, never a generic table read. No new identifying or clinical field crosses any port in this design; `QualificationEvidence` content and approval wording unchanged; maker-checker, `@StepUp`, `@SuperAdminOnly` and `@OpsOnly` stay at the owner.
+
+Full evidence tables, options E1/E2/E3, proposed PR split and future test/acceptance mapping are in the design note sections 2 to 8. All runtime behaviour is UNVERIFIED; no relation was probed again and T-A8 was not re-run.
+
+Please run `scripts/mailbox-notify.sh` on this file once PR 768 is merged (the file is in the PR, not yet on `main`). No code change was made; nothing to deploy or roll back.
