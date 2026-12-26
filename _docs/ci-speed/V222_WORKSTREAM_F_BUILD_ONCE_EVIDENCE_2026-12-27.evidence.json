@@ -1,0 +1,706 @@
+{
+  "schema": "v22.2-workstream-f.clinic-build-once-audit.evidence/v1",
+  "title": "V22.2 workstream F — Clinic CI/CD build-once/test-many/deploy-same-artifact audit evidence",
+  "author": "DeepSeek (V22.2 WS-F)",
+  "captured_at_utc": "2026-12-26T17:45:00Z",
+  "collection": {
+    "method": "GitHub REST API via gh (read-only): actions/workflows, actions/runs, actions/runs/{id}/jobs (per attempt), actions/runs/{id}/logs (zip, 3 runs), contents (ledger); git ls-remote / git show for CODE-READ refs",
+    "repos_scanned": [
+      "mshall/kiorly-clinic",
+      "mshall/kiorly-workspace",
+      "mshall/kiorly-marketplace",
+      "mshall/kiorly-provider-services",
+      "mshall/kiorly-backend-components"
+    ]
+  },
+  "refs": {
+    "clinic_origin_main_at_audit_start": "5e112c9ad",
+    "clinic_origin_main_after_rebase": "dfc57847f",
+    "clinic_claim_commit": "f6e28bf9e",
+    "note": "cited workflow/script/infra blobs identical at 5e112c9ad and dfc57847f (docs-only commits between); measured runs are from the live repo API, not from a snapshot",
+    "workspace_main": "ceec90aa78de6ddf4a5387385c600cbe78a7b081",
+    "workspace_ci_reusable_library_branch": "not present on remote at 17:45Z; PR 410 (head ci/reusable-library) MERGED 2026-12-20T19:26:13Z; content now on main",
+    "marketplace_main": "cb81e16",
+    "provider_services_main": "2d21d97",
+    "backend_components_main": "91a64cd",
+    "marketplace_phase_c_ledger_branch_sha": "71edbaba913d6404694c95f8d1d15e7a02ec5f36"
+  },
+  "windows": {
+    "runs_7d": {
+      "from": "2026-12-19T17:45:00Z",
+      "to": "2026-12-26T17:45:00Z"
+    },
+    "runs_24h": {
+      "from": "2026-12-25T17:45:00Z",
+      "to": "2026-12-26T17:45:00Z"
+    }
+  },
+  "clinic_workflows": {
+    "files": 17,
+    "build_participants": 9,
+    "non_build": 8,
+    "upload_artifact_uses": 5,
+    "upload_workflows": 3,
+    "download_artifact_uses": 3,
+    "download_workflows": 1,
+    "build_output_uploads": 0,
+    "build_output_downloads": 0,
+    "uploads": [
+      {
+        "file": ".github/workflows/business-only-journey.yml",
+        "line": 60,
+        "name": "business-only-journey-report",
+        "what": "journey/window JSON reports"
+      },
+      {
+        "file": ".github/workflows/business-only-s04-review.yml",
+        "line": 56,
+        "name": "s04-review-journey-report",
+        "what": "journey report JSON"
+      },
+      {
+        "file": ".github/workflows/deploy-aws.yml",
+        "line": 208,
+        "name": "aws-deploy-launch-guard-log",
+        "what": "launch guard log"
+      },
+      {
+        "file": ".github/workflows/deploy-aws.yml",
+        "line": 240,
+        "name": "aws-deploy-full-log",
+        "what": "deploy log (retention 3 days)"
+      },
+      {
+        "file": ".github/workflows/deploy-aws.yml",
+        "line": 372,
+        "name": "aws-deploy-diagnostics",
+        "what": "diagnostics log (retention 3 days)"
+      }
+    ],
+    "downloads": [
+      {
+        "file": ".github/workflows/deploy-aws.yml",
+        "line": 289,
+        "name": "aws-deploy-full-log",
+        "job": "post_deploy_diagnostics"
+      },
+      {
+        "file": ".github/workflows/deploy-aws.yml",
+        "line": 296,
+        "name": "aws-deploy-launch-guard-log",
+        "job": "post_deploy_diagnostics"
+      },
+      {
+        "file": ".github/workflows/deploy-aws.yml",
+        "line": 391,
+        "name": "aws-deploy-diagnostics",
+        "job": "cursor_investigate_deploy"
+      }
+    ]
+  },
+  "runs_7d": {
+    "total": 1527,
+    "normal": 1521,
+    "workflow_error_runs": 6,
+    "workflow_error_note": "3x ci-test-reusable.yml + 3x ci-test.yml, event push/pull_request on branch claude/ci-shard, 2026-12-23T03:30-03:40Z, failure (pre-merge sharding branch)",
+    "by_workflow": {
+      "Business-only journey": {
+        "total": 25,
+        "success": 22,
+        "failure": 1,
+        "cancelled": 2,
+        "other": 0
+      },
+      "S04 review journey": {
+        "total": 10,
+        "success": 9,
+        "failure": 0,
+        "cancelled": 1,
+        "other": 0
+      },
+      "CI image warm": {
+        "total": 4,
+        "success": 4,
+        "failure": 0,
+        "cancelled": 0,
+        "other": 0
+      },
+      "(workflow errors) .github/workflows/ci-test-reusable.yml": {
+        "total": 3,
+        "success": 0,
+        "failure": 3,
+        "cancelled": 0,
+        "other": 0
+      },
+      "CI test": {
+        "total": 448,
+        "success": 347,
+        "failure": 25,
+        "cancelled": 76,
+        "other": 0
+      },
+      "(workflow errors) .github/workflows/ci-test.yml": {
+        "total": 3,
+        "success": 0,
+        "failure": 3,
+        "cancelled": 0,
+        "other": 0
+      },
+      "Deploy Demo test environment": {
+        "total": 15,
+        "success": 15,
+        "failure": 0,
+        "cancelled": 0,
+        "other": 0
+      },
+      "Deploy to AWS": {
+        "total": 6,
+        "success": 2,
+        "failure": 4,
+        "cancelled": 0,
+        "other": 0
+      },
+      "Infra plan (OpenTofu)": {
+        "total": 57,
+        "success": 38,
+        "failure": 14,
+        "cancelled": 5,
+        "other": 0
+      },
+      "ip-exposure": {
+        "total": 78,
+        "success": 43,
+        "failure": 33,
+        "cancelled": 2,
+        "other": 0
+      },
+      "Launch gates": {
+        "total": 54,
+        "success": 49,
+        "failure": 0,
+        "cancelled": 5,
+        "other": 0
+      },
+      "Mailbox event": {
+        "total": 270,
+        "success": 247,
+        "failure": 9,
+        "cancelled": 14,
+        "other": 0
+      },
+      "pr-scope-guard": {
+        "total": 244,
+        "success": 227,
+        "failure": 0,
+        "cancelled": 17,
+        "other": 0
+      },
+      "PR synth and build": {
+        "total": 309,
+        "success": 283,
+        "failure": 1,
+        "cancelled": 25,
+        "other": 0
+      },
+      "security-scan": {
+        "total": 1,
+        "success": 0,
+        "failure": 1,
+        "cancelled": 0,
+        "other": 0
+      }
+    }
+  },
+  "runs_24h": {
+    "total": 459,
+    "by_workflow": {
+      "Business-only journey": {
+        "total": 14,
+        "success": 12,
+        "failure": 0,
+        "cancelled": 2,
+        "other": 0
+      },
+      "S04 review journey": {
+        "total": 10,
+        "success": 9,
+        "failure": 0,
+        "cancelled": 1,
+        "other": 0
+      },
+      "CI image warm": {
+        "total": 1,
+        "success": 1,
+        "failure": 0,
+        "cancelled": 0,
+        "other": 0
+      },
+      "CI test": {
+        "total": 113,
+        "success": 89,
+        "failure": 3,
+        "cancelled": 21,
+        "other": 0
+      },
+      "Deploy Demo test environment": {
+        "total": 1,
+        "success": 1,
+        "failure": 0,
+        "cancelled": 0,
+        "other": 0
+      },
+      "Infra plan (OpenTofu)": {
+        "total": 20,
+        "success": 19,
+        "failure": 0,
+        "cancelled": 1,
+        "other": 0
+      },
+      "ip-exposure": {
+        "total": 76,
+        "success": 41,
+        "failure": 33,
+        "cancelled": 2,
+        "other": 0
+      },
+      "Launch gates": {
+        "total": 11,
+        "success": 10,
+        "failure": 0,
+        "cancelled": 1,
+        "other": 0
+      },
+      "Mailbox event": {
+        "total": 47,
+        "success": 46,
+        "failure": 1,
+        "cancelled": 0,
+        "other": 0
+      },
+      "pr-scope-guard": {
+        "total": 117,
+        "success": 107,
+        "failure": 0,
+        "cancelled": 10,
+        "other": 0
+      },
+      "PR synth and build": {
+        "total": 49,
+        "success": 45,
+        "failure": 0,
+        "cancelled": 4,
+        "other": 0
+      }
+    }
+  },
+  "pr_head_multiplicity": {
+    "window": "runs_7d",
+    "note": "pull_request event, workflow-error runs excluded",
+    "heads_with_any_workflow_run": 451,
+    "heads_with_2_or_more_workflows": 417,
+    "heads_with_CI_test_and_PR_synth_and_build": 305,
+    "heads_with_CI_test_only_not_PR_synth": 141,
+    "CI_test_pr_runs": 447,
+    "CI_test_distinct_heads": 446,
+    "PR_synth_pr_runs": 309,
+    "PR_synth_distinct_heads": 308,
+    "CI_test_heads_with_success": 346
+  },
+  "ci_test_sample": {
+    "selection": "14 most recent completed CI test workflow runs (attempt 1) at capture time",
+    "window": {
+      "first_created": "2026-12-26T14:55:23Z",
+      "last_created": "2026-12-26T17:01:38Z"
+    },
+    "n": 14,
+    "full_suite_successes_n": 7,
+    "docs_only_successes_n": 1,
+    "cancelled_or_partial_n": 6,
+    "full_suite_successes": {
+      "runner_minutes_per_run": [
+        38.1,
+        35.7,
+        34.7,
+        38.3,
+        35.5,
+        38.2,
+        36.9
+      ],
+      "runner_minutes_p50": 36.9,
+      "runner_minutes_min": 34.7,
+      "runner_minutes_max": 38.3,
+      "wall_minutes_p50": 11
+    },
+    "per_job_minutes_full_successes": {
+      "changes": {
+        "n": 7,
+        "p50": 0.47,
+        "sum": 3.2
+      },
+      "CI test / CI test (static)": {
+        "n": 7,
+        "p50": 5.87,
+        "sum": 40.3
+      },
+      "CI test / CI test (e2e)": {
+        "n": 7,
+        "p50": 4.35,
+        "sum": 29.8
+      },
+      "CI test / CI test (money coverage)": {
+        "n": 7,
+        "p50": 2.73,
+        "sum": 20.8
+      },
+      "CI test / CI test (integration N/4)": {
+        "n": 28,
+        "p50": 5.58,
+        "sum": 160.7
+      },
+      "CI test / CI test": {
+        "n": 7,
+        "p50": 0.08,
+        "sum": 0.7
+      },
+      "ci-required": {
+        "n": 7,
+        "p50": 0.28,
+        "sum": 2
+      }
+    },
+    "steps_full_successes": {
+      "Run ./.github/actions/ci-test-db": {
+        "n": 49,
+        "p50": 0.55,
+        "sum": 27.2
+      },
+      "Start Postgres": {
+        "n": 49,
+        "p50": 0.32,
+        "sum": 16.1
+      },
+      "Setup Node.js dependencies": {
+        "n": 49,
+        "p50": 0.17,
+        "sum": 8.4
+      },
+      "Build API and web for E2E": {
+        "n": 7,
+        "p50": 1.63,
+        "sum": 12
+      },
+      "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1": {
+        "n": 70,
+        "p50": 0.07,
+        "sum": 4.2
+      },
+      "E2E golden flow (Playwright)": {
+        "n": 7,
+        "p50": 0.65,
+        "sum": 4.8
+      },
+      "Typecheck (api + web)": {
+        "n": 7,
+        "p50": 1.83,
+        "sum": 12.6
+      },
+      "Unit tests (api)": {
+        "n": 7,
+        "p50": 1.95,
+        "sum": 14
+      },
+      "Integration tests (api, shard 1/4)": {
+        "n": 7,
+        "p50": 5,
+        "sum": 34.4
+      },
+      "Integration tests (api, shard 2/4)": {
+        "n": 7,
+        "p50": 4.1,
+        "sum": 28.8
+      },
+      "Integration tests (api, shard 3/4)": {
+        "n": 7,
+        "p50": 4.45,
+        "sum": 31.1
+      },
+      "Integration tests (api, shard 4/4)": {
+        "n": 7,
+        "p50": 4.4,
+        "sum": 32.9
+      },
+      "Money-path coverage gate (QA-02)": {
+        "n": 7,
+        "p50": 1.63,
+        "sum": 12.6
+      }
+    },
+    "derived_per_run_from_sums": {
+      "ci-test-db composite (7 invocations/run)": 3.89,
+      "Start Postgres (7 invocations/run)": 2.3,
+      "ci-test-db + Start Postgres per run": 6.19,
+      "Setup Node.js dependencies (7 invocations/run)": 1.2,
+      "Build API and web for E2E (1/run) p50": 1.63
+    }
+  },
+  "deploy_to_aws_sample": {
+    "selection": "25 most recent completed Deploy to AWS workflow runs (attempt 1) at capture time",
+    "first_created": "2026-12-17T02:31Z",
+    "last_created": "2026-12-24T08:59:56Z",
+    "n": 25,
+    "outcomes": {
+      "success": 16,
+      "failure": 6,
+      "cancelled": 3
+    },
+    "success_breakdown": {
+      "deploy_succeeded_full": 6,
+      "deploy_succeeded_api": 6,
+      "deploy_succeeded_web": 1,
+      "deploy_skipped_nothing_to_deploy": 3
+    },
+    "failure_breakdown": {
+      "launch_block_refused_before_deploy_step": 3,
+      "ci_test_failed_before_deploy": 2,
+      "post_deploy_smoke_failed_after_deploy_step": 1
+    },
+    "deploy_job_minutes_on_deployed_successes": {
+      "full": {
+        "n": 6,
+        "values": [
+          12.65,
+          12.78,
+          12.93,
+          13,
+          13.53,
+          10.58
+        ],
+        "p50": 12.78,
+        "min": 10.58,
+        "max": 13.53
+      },
+      "api": {
+        "n": 6,
+        "values": [
+          12.12,
+          11.07,
+          10.92,
+          11.58,
+          10.3,
+          9.97
+        ],
+        "p50": 10.92,
+        "min": 9.97,
+        "max": 12.12
+      },
+      "web": {
+        "n": 1,
+        "values": [
+          1.48
+        ]
+      }
+    },
+    "deploy_step_minutes_on_deployed_successes": {
+      "full": {
+        "n": 6,
+        "p50": 12.1
+      },
+      "api": {
+        "n": 6,
+        "p50": 10.2
+      },
+      "web": {
+        "n": 1,
+        "value": 0.97
+      }
+    },
+    "ci_suite_in_same_run": {
+      "serial_single_job_runs": 17,
+      "serial_successes_n": 12,
+      "serial_successes_minutes": [
+        17.52,
+        25.67,
+        22.92,
+        19.5,
+        25.57,
+        17.58,
+        18.73,
+        17.52,
+        19.08,
+        22.02,
+        20.17,
+        18.4
+      ],
+      "parallel_sharded_era_runs": 3,
+      "parallel_note": "the 3 runs created 23-24 Dec 2026 used the parallel reusable jobs (static 5.1-5.7, e2e 4.0-4.9, money 3.1-3.3, integration shards 3.1-6.4 min); all 3 failed in the deploy job Launch block or CI before a deploy step"
+    },
+    "phase_breakdown_from_logs_3_runs": [
+      {
+        "run_id": 50396697426,
+        "scope": "full",
+        "created": "2026-12-18T21:56:49Z",
+        "deploy_job_min": 12.65,
+        "cicd_deploy_step_min": 11.98,
+        "web_build_min": 0.72,
+        "cdk_deploy_to_apprunner_ok_min": 10.41,
+        "seed_image_build_min": 2.04,
+        "api_image_build_min": 2.91,
+        "both_docker_images_min": 5.1,
+        "cloudformation_update_min": 4.1
+      },
+      {
+        "run_id": 50242476030,
+        "scope": "full",
+        "created": "2026-12-18T06:45Z",
+        "deploy_job_min": 13,
+        "cicd_deploy_step_min": 12.1,
+        "web_build_min": 0.72,
+        "cdk_deploy_to_apprunner_ok_min": 10.22,
+        "seed_image_build_min": 2.02,
+        "api_image_build_min": 2.78,
+        "both_docker_images_min": 4.95,
+        "cloudformation_update_min": 4.05
+      },
+      {
+        "run_id": 50091113400,
+        "scope": "api",
+        "created": "2026-12-17T15:39:28Z",
+        "deploy_job_min": 12.12,
+        "cicd_deploy_step_min": 11.31,
+        "web_build_min": 0,
+        "web_note": "api scope restores apps/web/dist from S3 instead of building",
+        "cdk_deploy_to_apprunner_ok_min": 10.04,
+        "seed_image_build_min": 2,
+        "api_image_build_min": 2.99,
+        "both_docker_images_min": 5.13,
+        "cloudformation_update_min": 3.59
+      }
+    ],
+    "docker_image_share_of_deploy_job": {
+      "values": [
+        0.403,
+        0.381,
+        0.423
+      ],
+      "range": "38-42%"
+    }
+  },
+  "demo_deploy_sample": {
+    "selection": "19 most recent completed Deploy Demo test environment runs",
+    "first_created": "2026-12-19T14:31Z",
+    "last_created": "2026-12-26T11:55:15Z",
+    "n": 19,
+    "jobs_per_run": 1,
+    "success_n": 16,
+    "success_minutes_values": [
+      12.9,
+      11.4,
+      12.9,
+      13.5,
+      13.1,
+      11.3,
+      11.9,
+      13,
+      11.5,
+      12.2,
+      13.1,
+      13.2,
+      13.1,
+      12.6,
+      13.9,
+      12.3
+    ],
+    "success_p50": 12.88,
+    "success_min": 11.27,
+    "success_max": 13.93,
+    "failure_n": 3,
+    "failure_minutes_values": [
+      25.73,
+      1.03,
+      7.95
+    ],
+    "workflow_contains_test_job": false
+  },
+  "pr_synth_sample": {
+    "selection": "10 most recent completed PR synth and build runs",
+    "first_created": "2026-12-26T12:38:37Z",
+    "last_created": "2026-12-26T14:22:58Z",
+    "n": 10,
+    "success_n": 7,
+    "cancelled_n": 3,
+    "success_job_min_p50": 1.3,
+    "synth_step_min_p50": 0.92,
+    "synth_step_min_range": [
+      0.75,
+      1.1
+    ]
+  },
+  "tofu_deploy_release": {
+    "Deploy (OpenTofu - staging) workflow_total_runs": 0,
+    "Release (OpenTofu - production) workflow_total_runs": 0,
+    "Drift (OpenTofu) workflow_total_runs": 0,
+    "checked_at_utc": "2026-12-26T17:44Z"
+  },
+  "org_artifact_scan": {
+    "note": "grep-based count over .github/** files at each repo HEAD; upload/download uses, not unique artifacts",
+    "rows": {
+      "clinic": {
+        "upload_artifact_uses": 5,
+        "download_artifact_uses": 3,
+        "build_output_handoffs": 0
+      },
+      "marketplace": {
+        "upload_artifact_uses": 10,
+        "download_artifact_uses": 1,
+        "build_output_handoffs": 0,
+        "downloads_note": "two-service-fallback-* logs"
+      },
+      "provider_services": {
+        "upload_artifact_uses": 3,
+        "download_artifact_uses": 0,
+        "build_output_handoffs": 0
+      },
+      "backend_components": {
+        "upload_artifact_uses": 2,
+        "download_artifact_uses": 2,
+        "build_output_handoffs": 2,
+        "names": [
+          "platform-artifact",
+          "schema-source-artifact"
+        ]
+      },
+      "workspace": {
+        "upload_artifact_uses": 6,
+        "download_artifact_uses": 0,
+        "build_output_handoffs": 0
+      }
+    }
+  },
+  "prior_context_not_remeasured": {
+    "marketplace_provider_build_cache_hit": "90.5% PR (prepare 3/9 hit, shard restores 55/55; hit 0.10-0.15 min vs miss 2.42-3.48 min) — PRIOR-MEASURED in _docs/ci-speed/deepseek-ah-v-velocity-baseline-2026-12-23.md section 5.1 (23 Dec 2026), not re-measured here"
+  },
+  "phase_c_ledger": {
+    "branch": "phase-c-ledger",
+    "sha": "71edbaba913d6404694c95f8d1d15e7a02ec5f36",
+    "branch_commit_time": "2026-12-26T13:26:51Z",
+    "events": 47,
+    "types": {
+      "selection": 25,
+      "comparison": 18,
+      "skip": 3,
+      "shadow_requested": 1
+    },
+    "selection_narrowed": 20,
+    "selection_sampled": 20,
+    "first_event_ts": "2026-12-25T18:49:57.346Z",
+    "last_event_ts": "2026-12-26T13:26:08.527Z",
+    "has_artifact_or_digest_fields": false
+  },
+  "claims_check": {
+    "checked_paths": [
+      "_docs/ci-speed/V222_WORKSTREAM_F_BUILD_ONCE_ARTIFACT_2026-12-27.md",
+      "_docs/ci-speed/V222_WORKSTREAM_F_BUILD_ONCE_EVIDENCE_2026-12-27.evidence.json"
+    ],
+    "result": "OVERLAP only with kimi broad _docs row (new additive files only; no kimi file touched); disclosed in claim row"
+  }
+}
