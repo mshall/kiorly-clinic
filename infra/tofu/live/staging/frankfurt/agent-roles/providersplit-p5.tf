@@ -7,7 +7,7 @@
 
 locals {
   # sha256 of the raw bytes of the driver embedded below (scripts/separation/p5-ivg-driver.mjs); a plan fails if the file changes without a new review of this constant. Refresh: shasum -a 256 scripts/separation/p5-ivg-driver.mjs. CI guard: scripts/separation/p5-driver-sha-pin.test.mjs (W689)
-  p5_drv_sha  = "ce553ef16ad91004af48fc9360d013866b37354e5f04f416fd4fb40a675ab1b4"
+  p5_drv_sha  = "b7025139c9e48c2f55839d196c9079be2ffb803d6391c85334148d94cfc0f7cf"
   p5_drv_file = file("${path.module}/../../../../../../scripts/separation/p5-ivg-driver.mjs")
   p5_script_run = replace(replace(file("${path.module}/providersplit-p5-run.sh"),
     "@@DRV_B64@@", replace(base64gzip(local.p5_drv_file), "/(.{200})/", "$1\n")),
