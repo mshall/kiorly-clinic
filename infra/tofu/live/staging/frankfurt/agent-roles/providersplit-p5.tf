@@ -6,8 +6,8 @@
 #        The document refuses unless the Provider is on its own database, both services are ready, the flag snapshot is FRESH, no deploy holds the host lock, the host load is under 10, the root disk has 8 GiB and memory 2 GiB free.
 
 locals {
-  # sha256 of the driver embedded below (scripts/separation/p5-ivg-driver.mjs of this change); a plan fails if the file changes without a new review of this constant
-  p5_drv_sha  = "f924224b999aaf5f84c57a9c1c6eabd77de39d5e705ff4b7d66fbc9ff1d25400"
+  # sha256 of the raw bytes of the driver embedded below (scripts/separation/p5-ivg-driver.mjs); a plan fails if the file changes without a new review of this constant. Refresh: shasum -a 256 scripts/separation/p5-ivg-driver.mjs. CI guard: scripts/separation/p5-driver-sha-pin.test.mjs (W689)
+  p5_drv_sha  = "b7025139c9e48c2f55839d196c9079be2ffb803d6391c85334148d94cfc0f7cf"
   p5_drv_file = file("${path.module}/../../../../../../scripts/separation/p5-ivg-driver.mjs")
   p5_script_run = replace(replace(file("${path.module}/providersplit-p5-run.sh"),
     "@@DRV_B64@@", replace(base64gzip(local.p5_drv_file), "/(.{200})/", "$1\n")),
