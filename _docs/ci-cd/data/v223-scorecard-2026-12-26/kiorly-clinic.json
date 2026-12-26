@@ -1,0 +1,317 @@
+{
+  "repo": "mshall/kiorly-clinic",
+  "windowDays": 7,
+  "generatedAt": "2026-12-26T18:18:36.713Z",
+  "coverage": {
+    "oldestCreatedAt": "2026-12-24T14:24:32Z",
+    "newestCreatedAt": "2026-12-26T18:15:09Z"
+  },
+  "caps": {
+    "fetchedRuns": 1000,
+    "apiTotalCount": 1612,
+    "truncatedByApiCap": true,
+    "apiCap": 1000
+  },
+  "n": {
+    "completedRuns": 1000,
+    "prRuns": 769,
+    "pushRunsDefaultBranch": 49,
+    "sampledRunsWithJobs": 18,
+    "jobs": 63
+  },
+  "prCiWallMin": {
+    "n": 679,
+    "p50": 3,
+    "p95": 27.8
+  },
+  "prCiWallMinFirstAttempt": {
+    "n": 673,
+    "p50": 2.9,
+    "p95": 28
+  },
+  "queueMinJobLevel": {
+    "n": 51,
+    "p50": 0.1,
+    "p95": 0.7,
+    "label": "job.started_at - job.created_at over sampled runs"
+  },
+  "runnerMinutes": {
+    "sampledTotal": 118.6,
+    "perSampledRun": 6.6,
+    "estimatedWindowTotal": 6588.9,
+    "mergedChanges": 49,
+    "estimatedPerMergedChange": 134.5,
+    "label": "ESTIMATE from sampled job durations, NOT billed minutes (no rounding, no multipliers)"
+  },
+  "cancellationRatePct": 9.3,
+  "perWorkflow": [
+    {
+      "workflow": "CI test",
+      "completed": 275,
+      "success": 213,
+      "failure": 9,
+      "cancelled": 53,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 4.1,
+      "cancellationRate": 19.3
+    },
+    {
+      "workflow": "pr-scope-guard",
+      "completed": 255,
+      "success": 238,
+      "failure": 0,
+      "cancelled": 17,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 6.7
+    },
+    {
+      "workflow": "PR synth and build",
+      "completed": 161,
+      "success": 149,
+      "failure": 0,
+      "cancelled": 12,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 7.5
+    },
+    {
+      "workflow": "Mailbox event",
+      "completed": 131,
+      "success": 122,
+      "failure": 8,
+      "cancelled": 1,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 6.2,
+      "cancellationRate": 0.8
+    },
+    {
+      "workflow": "ip-exposure",
+      "completed": 80,
+      "success": 45,
+      "failure": 33,
+      "cancelled": 2,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 42.3,
+      "cancellationRate": 2.5
+    },
+    {
+      "workflow": "Infra plan (OpenTofu)",
+      "completed": 28,
+      "success": 26,
+      "failure": 0,
+      "cancelled": 2,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 7.1
+    },
+    {
+      "workflow": "Launch gates",
+      "completed": 23,
+      "success": 20,
+      "failure": 0,
+      "cancelled": 3,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 13
+    },
+    {
+      "workflow": "Business-only journey",
+      "completed": 20,
+      "success": 18,
+      "failure": 0,
+      "cancelled": 2,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 10
+    },
+    {
+      "workflow": "Deploy Demo test environment",
+      "completed": 15,
+      "success": 15,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "S04 review journey",
+      "completed": 10,
+      "success": 9,
+      "failure": 0,
+      "cancelled": 1,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 10
+    },
+    {
+      "workflow": "CI image warm",
+      "completed": 2,
+      "success": 2,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    }
+  ],
+  "perWorkflowWallMin": [
+    {
+      "workflow": "pr-scope-guard",
+      "n": 238,
+      "p50": 0.6,
+      "p95": 4.5
+    },
+    {
+      "workflow": "CI test",
+      "n": 222,
+      "p50": 14.7,
+      "p95": 48.5
+    },
+    {
+      "workflow": "PR synth and build",
+      "n": 149,
+      "p50": 2.1,
+      "p95": 10.4
+    },
+    {
+      "workflow": "Mailbox event",
+      "n": 130,
+      "p50": 0.5,
+      "p95": 5.6
+    },
+    {
+      "workflow": "ip-exposure",
+      "n": 78,
+      "p50": 0.5,
+      "p95": 2.8
+    },
+    {
+      "workflow": "Infra plan (OpenTofu)",
+      "n": 26,
+      "p50": 3.3,
+      "p95": 8.5
+    },
+    {
+      "workflow": "Launch gates",
+      "n": 20,
+      "p50": 0.6,
+      "p95": 3
+    },
+    {
+      "workflow": "Business-only journey",
+      "n": 18,
+      "p50": 3.4,
+      "p95": 6.9
+    },
+    {
+      "workflow": "Deploy Demo test environment",
+      "n": 15,
+      "p50": 13.6,
+      "p95": 15.7
+    },
+    {
+      "workflow": "S04 review journey",
+      "n": 9,
+      "p50": 3.7,
+      "p95": 7.6
+    },
+    {
+      "workflow": "CI image warm",
+      "n": 2,
+      "p50": 3.1,
+      "p95": 5.4
+    }
+  ],
+  "jobsPerSampledRun": {
+    "n": 18,
+    "p50": 1,
+    "p95": 10
+  },
+  "setupSteps": {
+    "setupMin": 10.4,
+    "stepMin": 116,
+    "sharePct": 9,
+    "label": "steps matching setup/checkout/install/cache/artifact names over sampled jobs; name-regex proxy"
+  },
+  "rerunToGreen": {
+    "groups": 988,
+    "groupsWithFailure": 55,
+    "rerunToGreen": 5,
+    "rate": 9.1,
+    "label": "flake PROXY: a failed sha later green on the same workflow; real code fixes pushed to the same sha are not possible, but amended heads get a new sha and are not counted"
+  },
+  "shardTails": {
+    "runsWithShards": 3,
+    "tailRatioP50": 1.2,
+    "tailRatioP95": 1.2,
+    "topShards": [
+      {
+        "name": "CI test / CI test (integration 4/4)",
+        "n": 3,
+        "p50": 6.3,
+        "p95": 6.6,
+        "max": 6.7
+      },
+      {
+        "name": "CI test / CI test (integration 1/4)",
+        "n": 3,
+        "p50": 6,
+        "p95": 6.4,
+        "max": 6.4
+      },
+      {
+        "name": "CI test / CI test (integration 2/4)",
+        "n": 3,
+        "p50": 4.9,
+        "p95": 5.9,
+        "max": 6
+      },
+      {
+        "name": "CI test / CI test (integration 3/4)",
+        "n": 3,
+        "p50": 5.5,
+        "p95": 5.6,
+        "max": 5.7
+      }
+    ],
+    "worstRuns": [
+      {
+        "runId": "51986261980",
+        "shards": 4,
+        "maxMin": 6.7,
+        "medianMin": 5.7,
+        "tailRatio": 1.2,
+        "slowest": "CI test / CI test (integration 4/4)"
+      },
+      {
+        "runId": "51987139998",
+        "shards": 4,
+        "maxMin": 6.4,
+        "medianMin": 6.1,
+        "tailRatio": 1.1,
+        "slowest": "CI test / CI test (integration 1/4)"
+      },
+      {
+        "runId": "51986992714",
+        "shards": 4,
+        "maxMin": 6.3,
+        "medianMin": 5.4,
+        "tailRatio": 1.2,
+        "slowest": "CI test / CI test (integration 4/4)"
+      }
+    ]
+  }
+}

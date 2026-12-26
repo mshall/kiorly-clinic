@@ -1,0 +1,246 @@
+{
+  "repo": "mshall/kiorly-backend-components",
+  "windowDays": 7,
+  "generatedAt": "2026-12-26T18:19:23.146Z",
+  "coverage": {
+    "oldestCreatedAt": "2026-12-20T18:55:53Z",
+    "newestCreatedAt": "2026-12-26T18:17:13Z"
+  },
+  "caps": {
+    "fetchedRuns": 521,
+    "apiTotalCount": 521,
+    "truncatedByApiCap": false,
+    "apiCap": 1000
+  },
+  "n": {
+    "completedRuns": 521,
+    "prRuns": 295,
+    "pushRunsDefaultBranch": 206,
+    "sampledRunsWithJobs": 18,
+    "jobs": 84
+  },
+  "prCiWallMin": {
+    "n": 258,
+    "p50": 7,
+    "p95": 32.1
+  },
+  "prCiWallMinFirstAttempt": {
+    "n": 256,
+    "p50": 7,
+    "p95": 32.2
+  },
+  "queueMinJobLevel": {
+    "n": 81,
+    "p50": 1.1,
+    "p95": 3.3,
+    "label": "job.started_at - job.created_at over sampled runs"
+  },
+  "runnerMinutes": {
+    "sampledTotal": 52.8,
+    "perSampledRun": 2.9,
+    "estimatedWindowTotal": 1528.7,
+    "mergedChanges": 183,
+    "estimatedPerMergedChange": 8.4,
+    "label": "ESTIMATE from sampled job durations, NOT billed minutes (no rounding, no multipliers)"
+  },
+  "cancellationRatePct": 8.6,
+  "perWorkflow": [
+    {
+      "workflow": "ci",
+      "completed": 474,
+      "success": 413,
+      "failure": 16,
+      "cancelled": 45,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 3.7,
+      "cancellationRate": 9.5
+    },
+    {
+      "workflow": "ip-exposure",
+      "completed": 24,
+      "success": 24,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "release-platform-artifact",
+      "completed": 12,
+      "success": 9,
+      "failure": 3,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 25,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "release-schema-source",
+      "completed": 4,
+      "success": 2,
+      "failure": 2,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 50,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": ".github/workflows/ci.yml",
+      "completed": 2,
+      "success": 0,
+      "failure": 2,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 100,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "npm_and_yarn in /. - Update #1819183865",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "github_actions in /. - Update #1819183840",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "npm_and_yarn in /. - Update #1819183765",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "github_actions in /. - Update #1819183743",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "gitleaks-debug",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    }
+  ],
+  "perWorkflowWallMin": [
+    {
+      "workflow": "ci",
+      "n": 429,
+      "p50": 6.3,
+      "p95": 30.8
+    },
+    {
+      "workflow": "ip-exposure",
+      "n": 24,
+      "p50": 0.4,
+      "p95": 2.9
+    },
+    {
+      "workflow": "release-platform-artifact",
+      "n": 12,
+      "p50": 3.2,
+      "p95": 6.4
+    },
+    {
+      "workflow": "release-schema-source",
+      "n": 4,
+      "p50": 1.5,
+      "p95": 1.6
+    },
+    {
+      "workflow": ".github/workflows/ci.yml",
+      "n": 2,
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workflow": "npm_and_yarn in /. - Update #1819183865",
+      "n": 1,
+      "p50": 3.8,
+      "p95": 3.8
+    },
+    {
+      "workflow": "github_actions in /. - Update #1819183840",
+      "n": 1,
+      "p50": 2.2,
+      "p95": 2.2
+    },
+    {
+      "workflow": "npm_and_yarn in /. - Update #1819183765",
+      "n": 1,
+      "p50": 2.5,
+      "p95": 2.5
+    },
+    {
+      "workflow": "github_actions in /. - Update #1819183743",
+      "n": 1,
+      "p50": 2.1,
+      "p95": 2.1
+    },
+    {
+      "workflow": "gitleaks-debug",
+      "n": 1,
+      "p50": 0.3,
+      "p95": 0.3
+    }
+  ],
+  "jobsPerSampledRun": {
+    "n": 18,
+    "p50": 1.5,
+    "p95": 11
+  },
+  "setupSteps": {
+    "setupMin": 6,
+    "stepMin": 48.9,
+    "sharePct": 12.3,
+    "label": "steps matching setup/checkout/install/cache/artifact names over sampled jobs; name-regex proxy"
+  },
+  "rerunToGreen": {
+    "groups": 517,
+    "groupsWithFailure": 24,
+    "rerunToGreen": 4,
+    "rate": 16.7,
+    "label": "flake PROXY: a failed sha later green on the same workflow; real code fixes pushed to the same sha are not possible, but amended heads get a new sha and are not counted"
+  },
+  "shardTails": {
+    "runsWithShards": 0,
+    "tailRatioP50": null,
+    "tailRatioP95": null,
+    "topShards": [],
+    "worstRuns": []
+  }
+}

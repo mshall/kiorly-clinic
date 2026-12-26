@@ -29,6 +29,33 @@ export const jobWallMin = (job) => ms(job.started_at, job.completed_at) / MIN;
 export const jobQueueMin = (job) => ms(job.created_at, job.started_at) / MIN;
 export const isShardJob = (name) => /(shard|\b\d+\s*\/\s*\d+\b|\(\s*\d+\s*,\s*\d+\s*\)|[-_ ]\d+\s*of\s*\d+)/i.test(name || '');
 
+export const SETUP_STEP_RE = /^(set up job|post |complete job|run actions\/checkout|checkout|run actions\/setup|setup|install|restore|cache|run npm (ci|install)|npm (ci|install)|prisma generate|download|upload)/i;
+export function stepSetupShare(jobs) {
+  let setup = 0;
+  let total = 0;
+  for (const j of jobs) {
+    if (j.conclusion === 'skipped') continue;
+    for (const st of j.steps || []) {
+      const d = ms(st.started_at, st.completed_at) / MIN;
+      if (!Number.isFinite(d) || st.conclusion === 'skipped') continue;
+      total += d;
+      if (SETUP_STEP_RE.test(st.name || '')) setup += d;
+    }
+  }
+  return { setupMin: r1(setup), stepMin: r1(total), sharePct: total ? r1((100 * setup) / total) : null, label: 'steps matching setup/checkout/install/cache/artifact names over sampled jobs; name-regex proxy' };
+}
+
+export function perWorkflowWall(runs) {
+  const by = new Map();
+  for (const r of runs) {
+    if ((r.status && r.status !== 'completed') || !(r.conclusion === 'success' || r.conclusion === 'failure')) continue;
+    const e = by.get(r.name) || [];
+    e.push(runWallMin(r));
+    by.set(r.name, e);
+  }
+  return [...by.entries()].map(([workflow, d]) => ({ workflow, ...dist(d) })).sort((a, b) => b.n - a.n);
+}
+
 export function perWorkflowRates(runs) {
   const by = new Map();
   for (const r of runs) {
@@ -120,6 +147,7 @@ export function scorecard({ repo, days, runs, totalCount, jobsByRun = {}, defaul
     repo,
     windowDays: days,
     generatedAt: now.toISOString(),
+    coverage: runs.length ? { oldestCreatedAt: runs.reduce((m, r) => (r.created_at < m ? r.created_at : m), runs[0].created_at), newestCreatedAt: runs.reduce((m, r) => (r.created_at > m ? r.created_at : m), runs[0].created_at) } : null,
     caps: { fetchedRuns: runs.length, apiTotalCount: totalCount ?? null, truncatedByApiCap: totalCount !== undefined && totalCount !== null && totalCount > runs.length, apiCap: 1000 },
     n: { completedRuns: completed.length, prRuns: pr.length, pushRunsDefaultBranch: push.length, sampledRunsWithJobs: sampledRuns, jobs: allJobs.length },
     prCiWallMin: dist(timed(pr)),
@@ -135,6 +163,9 @@ export function scorecard({ repo, days, runs, totalCount, jobsByRun = {}, defaul
     },
     cancellationRatePct: completed.length ? r1((100 * completed.filter((r) => r.conclusion === 'cancelled').length) / completed.length) : null,
     perWorkflow: perWorkflowRates(completed),
+    perWorkflowWallMin: perWorkflowWall(completed),
+    jobsPerSampledRun: dist(Object.values(jobsByRun).map((j) => j.filter((x) => x.conclusion !== 'skipped').length)),
+    setupSteps: stepSetupShare(allJobs),
     rerunToGreen: rerunToGreen(completed),
     shardTails: shardTails(jobsByRun),
   };
@@ -160,13 +191,13 @@ export function fetchRuns(repo, sinceIso, maxPages = 10) {
 }
 export function fetchJobs(repo, runId) {
   const d = gh([`repos/${repo}/actions/runs/${runId}/jobs?per_page=100&filter=latest`]);
-  return d.jobs.map(({ name, status, conclusion, created_at, started_at, completed_at }) => ({ name, status, conclusion, created_at, started_at, completed_at }));
+  return d.jobs.map(({ name, status, conclusion, created_at, started_at, completed_at, steps }) => ({ name, status, conclusion, created_at, started_at, completed_at, steps: (steps || []).map((x) => ({ name: x.name, conclusion: x.conclusion, started_at: x.started_at, completed_at: x.completed_at })) }));
 }
 // Sample: newest first-attempt PR runs of the heaviest workflows plus newest default-branch pushes.
 export function pickSample(runs, count) {
   const done = runs.filter((r) => r.conclusion !== 'skipped');
   const byWf = new Map();
-  for (const r of done) byWf.set(r.name, (byWf.get(r.name) || 0) + 1);
+  for (const r of done) byWf.set(r.name, (byWf.get(r.name) || 0) + (runWallMin(r) || 0)); // rank by total wall minutes, not run count
   const top = [...byWf.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => x[0]);
   const pick = [];
   const per = Math.max(1, Math.floor(count / (top.length || 1)));

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { percentile, perWorkflowRates, rerunToGreen, shardTails, scorecard, isShardJob, pickSample } from './ci-scorecard.mjs';
+import { stepSetupShare, perWorkflowWall, percentile, perWorkflowRates, rerunToGreen, shardTails, scorecard, isShardJob, pickSample } from './ci-scorecard.mjs';
 
 const T = (m) => new Date(Date.UTC(2026, 11, 20, 0, m, 0)).toISOString();
 const run = (id, name, conclusion, start, end, extra = {}) => ({ id, name, event: 'pull_request', status: 'completed', conclusion, run_attempt: 1, created_at: T(start), run_started_at: T(start), updated_at: T(end), head_sha: `sha${id}`, head_branch: 'x', ...extra });
@@ -88,4 +88,22 @@ test('empty input does not throw', () => {
 test('pickSample uses first-attempt runs of heaviest workflows', () => {
   const runs = [run(1, 'CI', 'success', 0, 1), run(2, 'CI', 'success', 5, 6, { run_attempt: 2 }), run(3, 'lint', 'success', 9, 10)];
   assert.deepEqual(pickSample(runs, 2).sort(), [1, 3]);
+});
+
+test('setup step share and per-workflow wall', () => {
+  const st = (name, a, b) => ({ name, conclusion: 'success', started_at: T(a), completed_at: T(b) });
+  const jobs = [{ conclusion: 'success', steps: [st('Set up job', 0, 1), st('Run actions/checkout@v4', 1, 2), st('Run npm ci', 2, 5), st('Run tests', 5, 15)] }];
+  const s = stepSetupShare(jobs);
+  assert.equal(s.setupMin, 5);
+  assert.equal(s.stepMin, 15);
+  assert.equal(s.sharePct, 33.3);
+  const w = perWorkflowWall([run(1, 'CI', 'success', 0, 10), run(2, 'CI', 'success', 0, 20), run(3, 'CI', 'cancelled', 0, 99)]);
+  assert.equal(w[0].n, 2);
+  assert.equal(w[0].p50, 15);
+});
+
+test('coverage window reported from fetched runs', () => {
+  const s = scorecard({ repo: 'o/r', days: 7, runs: [run(1, 'CI', 'success', 5, 6), run(2, 'CI', 'success', 50, 51)], totalCount: 2 });
+  assert.equal(s.coverage.oldestCreatedAt, T(5));
+  assert.equal(s.coverage.newestCreatedAt, T(50));
 });
