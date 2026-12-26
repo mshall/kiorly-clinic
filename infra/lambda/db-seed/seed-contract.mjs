@@ -22,9 +22,14 @@
  */
 
 export const PROTOCOL = 2;
-/** Production-class environment names (W613 F2): normalised (trim, lower case) and matched by family, so prod-eu, production-eu, prod_1, pilot-eu are all refused. */
+/**
+ * Production-class environment names, ONE shared rule (W613 F2, W626 N1): normalised (trim, lower case) and matched by family with or without a separator,
+ * so prod-eu, production-eu, prod_1, prod1, prodeu, live2, pilot1 are all refused. `product...` (product-lab) and `preprod` are not.
+ * Consumers: this contract, the demo handler and the caller preflight (scripts/seed-invoke.mjs) import it; the API guard carries the byte-identical pattern (a test pins it).
+ */
 export const normaliseEnvName = (v) => String(v ?? "").trim().toLowerCase();
-export const isProductionClass = (v) => /^(prod|production|prd|live|pilot)([^a-z0-9].*)?$/.test(normaliseEnvName(v));
+export const PRODUCTION_CLASS_RE = /^(production|prod(?!uct)|prd|live|pilot)/;
+export const isProductionClass = (v) => PRODUCTION_CLASS_RE.test(normaliseEnvName(v));
 /** Artifact versions that are never a real image identity. "local" is only tolerated when the handler itself runs under NODE_ENV=test. */
 const NO_VERSION = (v, env) => !v || normaliseEnvName(v) === "unversioned" || (normaliseEnvName(v) === "local" && normaliseEnvName(env.NODE_ENV) !== "test");
 const TOP_KEYS = new Set(["protocol", "operation", "dryRun", "target", "artifactVersion", "args"]);

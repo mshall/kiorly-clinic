@@ -44,7 +44,11 @@ describe("seed-invoke preflight: image identity and production class (W613 F1, F
       assert.throws(() => preflight({ ...FX, SEED_TARGET_ENV: e }, "fixture.kx-e2e-org", CMD), /production-class/, e);
       assert.throws(() => preflight({ ...FX, SEED_TARGET_ENV: "staging", ENV_TAG: e }, "fixture.kx-e2e-org", CMD), /production-class/, e);
     }
-    for (const e of ["staging", "test", "demo", "product-lab"]) assert.doesNotThrow(() => preflight({ ...FX, SEED_TARGET_ENV: e }, "fixture.kx-e2e-org", CMD), e);
+    for (const e of ["prod1", "prodeu", "production2", "live2", "pilot1"]) {
+      assert.throws(() => preflight({ ...FX, SEED_TARGET_ENV: e }, "fixture.kx-e2e-org", CMD), /production-class/, e);
+      assert.throws(() => preflight({ ...FX, SEED_TARGET_ENV: "staging", ENV_TAG: e }, "fixture.kx-e2e-org", CMD), /production-class/, e);
+    }
+    for (const e of ["staging", "test", "demo", "product-lab", "preprod"]) assert.doesNotThrow(() => preflight({ ...FX, SEED_TARGET_ENV: e }, "fixture.kx-e2e-org", CMD), e);
   });
   it("F3: the local placeholder or a missing artifact version is refused", () => {
     for (const ver of ["local", " LOCAL ", "", undefined]) assert.throws(() => preflight({ ...NEW_FN, SEED_ARTIFACT_VERSION: ver }, "seed", CMD), /artifact version/);

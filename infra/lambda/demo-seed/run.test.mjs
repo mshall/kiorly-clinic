@@ -1,7 +1,7 @@
 // node --test infra/lambda/demo-seed   (offline; no AWS)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertAllowed, handler } from "./run.mjs";
+import { assertAllowed, handler, run as runChild } from "./run.mjs";
 
 describe("demo seed Lambda guard (Q10)", () => {
   it("refuses without DEMO_SEED_ALLOWED=true", () => {
@@ -11,6 +11,10 @@ describe("demo seed Lambda guard (Q10)", () => {
     for (const e of ["prod", "production", "PROD", "live"]) assert.throws(() => assertAllowed({ DEMO_SEED_ALLOWED: "true", KIORLY_ENV: e }), /production/);
     assert.throws(() => assertAllowed({ DEMO_SEED_ALLOWED: "true", KIORLY_ENV: "staging", ENV_TAG: "prod" }), /production/);
     assert.throws(() => assertAllowed({ DEMO_SEED_ALLOWED: "true" }), /not declared/);
+    for (const e of ["prod1", "prodeu", "production2", "live2", "pilot1", "pilot-eu"]) {
+      assert.throws(() => assertAllowed({ DEMO_SEED_ALLOWED: "true", KIORLY_ENV: e }), /production/, e);
+      assert.throws(() => assertAllowed({ DEMO_SEED_ALLOWED: "true", KIORLY_ENV: "staging", ENV_TAG: e }), /production/, e);
+    }
   });
   it("allows staging", () => {
     assert.doesNotThrow(() => assertAllowed({ DEMO_SEED_ALLOWED: "true", KIORLY_ENV: "staging" }));
@@ -123,5 +127,26 @@ describe("demo seed Lambda: fail-closed payload contract (W597)", () => {
   });
   it("the production guard still runs first", async () => {
     await assert.rejects(handler(v2("describe"), { env: { ...ENV, KIORLY_ENV: "prod" } }), /production/);
+  });
+});
+
+describe("demo seed Lambda: child output is redacted like the other handlers (W626, PR 719 N2)", () => {
+  it("stdout and stderr never carry URL credentials or secret-looking env values", () => {
+    const out = [], err = [];
+    const wo = process.stdout.write.bind(process.stdout), we = process.stderr.write.bind(process.stderr), l = console.log;
+    process.stdout.write = (c) => { out.push(String(c)); return true; };
+    process.stderr.write = (c) => { err.push(String(c)); return true; };
+    console.log = () => undefined;
+    let res;
+    try {
+      const spawn = () => ({ status: 0, stdout: "DEMO_HANDOFF {}\nconnect postgresql://user:Sup3rSecretPw@db.internal/clinic", stderr: "token abcdef-token-9 DATABASE_URL=postgresql://u2:other-secret-9@h/db" });
+      res = runChild("demo", ["node", "x.js"], { DATABASE_URL: "postgresql://u2:other-secret-9@h/db", SOME_API_TOKEN: "abcdef-token-9" }, undefined, spawn);
+    } finally { process.stdout.write = wo; process.stderr.write = we; console.log = l; }
+    const all = [...out, ...err].join("\n");
+    for (const secret of ["Sup3rSecretPw", "other-secret-9", "abcdef-token-9"]) assert.ok(!all.includes(secret), `leaked ${secret}`);
+    assert.ok(all.includes("***"));
+    assert.ok(all.includes("DEMO_HANDOFF"), "non-secret output still passes through");
+    assert.equal(res.exit, 0);
+    assert.ok(res.stdout.includes("DEMO_HANDOFF {}"), "the hand-off line is still parsed from the raw stdout");
   });
 });

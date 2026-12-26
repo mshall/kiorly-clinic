@@ -15,13 +15,13 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { isProductionClass } from "../infra/lambda/db-seed/seed-contract.mjs";
 
 export const SUPPORTED_PROTOCOL = "2";
 
 /** Handler names that exist only inside an image that carries the strict contract (W613 F1). An older image has no such file, so it cannot load them. */
 export const STRICT_HANDLERS = new Set(["seed-v2.handler", "demo-seed-v2.handler"]);
 const normEnv = (v) => String(v ?? "").trim().toLowerCase();
-const PRODUCTION_CLASS = /^(prod|production|prd|live|pilot)([^a-z0-9].*)?$/;
 
 /** The handler command the function runs, from `get-function-configuration` (ImageConfigResponse.ImageConfig.Command). */
 export const imageCommand = (cfg) => cfg?.ImageConfigResponse?.ImageConfig?.Command ?? [];
@@ -43,7 +43,7 @@ export function preflight(fnEnv, operation, command) {
     if (!allowed.includes(operation)) throw new Error(`preflight: operation ${operation} is not enabled on this function (allowed: ${allowed.join(", ") || "none"}). Nothing was sent.`);
     const declared = ["SEED_TARGET_ENV", "KIORLY_ENV", "ENV_TAG"].map((k) => normEnv(v[k])).filter(Boolean);
     if (!declared.length) throw new Error("preflight: the function declares no environment. Nothing was sent.");
-    if (operation.startsWith("fixture.") && declared.some((d) => PRODUCTION_CLASS.test(d))) throw new Error("preflight: synthetic fixtures are refused in a production-class environment. Nothing was sent.");
+    if (operation.startsWith("fixture.") && declared.some(isProductionClass)) throw new Error("preflight: synthetic fixtures are refused in a production-class environment. Nothing was sent.");
     if (!normEnv(v.SEED_ARTIFACT_VERSION) || normEnv(v.SEED_ARTIFACT_VERSION) === "local") throw new Error("preflight: the function has no real artifact version (missing or the local placeholder). Nothing was sent.");
   }
 }
