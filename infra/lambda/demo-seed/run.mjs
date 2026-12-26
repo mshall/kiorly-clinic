@@ -4,7 +4,10 @@
  *   SEED_BASE_ENTRY   compiled base seed that must run first (plans, market, dev clients)  (optional)
  *   SEED_SYNC_ENTRY  compiled provider sync (kiorly-marketplace only; step "sync" runs it between the Kiorly seeds and the Kiorly demo seed)
  *   SEED_MIGRATE      "true" -> `prisma migrate deploy` first (default true)
- * Event: { "reset": true|false, "steps": ["migrate","base","demo"], "env": { KIORLY_BASE_URL, LAB_BASE_URL, DEMO_HANDOFF_JSON, ... } }   (all optional)
+ * Event (W597, fail-closed; see ../db-seed/seed-contract.mjs): protocol 2 { protocol, operation, dryRun?, target, artifactVersion, args } with operations
+ *   describe | demo.seed (args { steps: ["migrate"|"base"|"sync"|"demo", ...] REQUIRED, reset?, env? }) | fixture.kx-test-only-plan | fixture.kx-e2e-org.
+ * `steps` is never defaulted: a request without it is rejected, and `migrate` runs only when it is listed. Legacy shapes still understood:
+ *   { steps, reset?, env? } (explicit steps), {kxTestOnlyPlan, ownerPassword}, {kxE2eOrg, ownerPassword, kxE2eBusinessOnly?}. Empty, unknown or version-mismatched payloads are rejected.
  * Returns { ok, steps: [{ name, exit }], handoff } where `handoff` is the JSON the seed printed on a `DEMO_HANDOFF {...}` line (passed on to the next product's seed).
  *
  * Guards: refuses unless DEMO_SEED_ALLOWED=true AND KIORLY_ENV/ENV_TAG is not production (the compiled seeds repeat the check, src/common/demo-seed-guard.ts).
@@ -13,8 +16,9 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { FIXTURE_OPERATIONS, PROTOCOL, arg, assertDatabaseIdentity, legacyFixtureMapping, publicPlan, rejection, validateRequest } from "../db-seed/seed-contract.mjs";
 
-const root = path.dirname(fileURLToPath(import.meta.url));
+const root = process.env.LAMBDA_TASK_ROOT ?? path.dirname(fileURLToPath(import.meta.url));
 const PROD = new Set(["prod", "production", "prd", "live"]);
 /** Event env keys a caller may set (sibling products' URLs / hand-off between seeds). Anything else is ignored. */
 const EVENT_ENV_ALLOWED = new Set(["KIORLY_BASE_URL", "KIORLY_CLIENT_KEY", "LAB_BASE_URL", "PHARMACY_BASE_URL", "DEMO_HANDOFF_JSON", "DEMO_SUB_MAP_JSON", "OIDC_ISSUER", "DEMO_SEED_NOW"]);
@@ -53,7 +57,7 @@ async function databaseUrl(client) {
   const host = j.host ?? j.hostname ?? j.endpoint ?? process.env.DB_HOST;
   if (!host) throw new Error("DB secret has no host");
   const db = j.dbname ?? j.database ?? process.env.DB_NAME ?? "postgres";
-  return `postgresql://${encodeURIComponent(String(j.username ?? ""))}:${encodeURIComponent(String(j.password ?? ""))}@${host}:${j.port ?? 5432}/${db}?schema=public&sslmode=no-verify&connection_limit=5`;
+  return { databaseName: db, url: `postgresql://${encodeURIComponent(String(j.username ?? ""))}:${encodeURIComponent(String(j.password ?? ""))}@${host}:${j.port ?? 5432}/${db}?schema=public&sslmode=no-verify&connection_limit=5` };
 }
 
 /** DEMO_SEED_RUNTIME_SECRETS = { ENV_NAME: "arn:...:secret:name-xxxx[:jsonKey::]" } (the App Runner secret syntax) -> env values for the child only. */
@@ -82,54 +86,102 @@ function run(name, args, env, input) {
   return { name, exit: r.status ?? 1, stdout: r.stdout ?? "" };
 }
 
-export async function handler(event = {}) {
-  assertAllowed();
-  console.log(`[demo-seed] NON-PRODUCTION demo seed: product=${process.env.SEED_PRODUCT ?? "?"} env=${process.env.KIORLY_ENV} reset=${Boolean(event.reset)}`);
-  const client = await sm();
-  const env = { ...process.env, ...(await runtimeSecrets(client)) };
-  for (const [k, v] of Object.entries(event.env ?? {})) if (EVENT_ENV_ALLOWED.has(k) && typeof v === "string") env[k] = v;
-  if (event.reset) env.DEMO_REISSUE_LINKS = "true"; // the Lab seed re-issues the nurse-sample report link on a reset
-  env.DATABASE_URL = await databaseUrl(client);
-  env.PATH = `${path.join(root, "node_modules", ".bin")}:/usr/local/bin:${process.env.PATH ?? ""}`;
-  // W529: explicit synthetic-fixture actions of the Clinic (prisma/kx-test-only-plan.cli.ts, prisma/kx-e2e-org.cli.ts); payload only, never part of the default steps, absent files in other products make them fail closed.
-  // The payload carries a generated synthetic password: it is passed through the child's environment only and is never logged or returned.
-  if (event.kxTestOnlyPlan === "ensure" || event.kxTestOnlyPlan === "retire") {
-    const s = run("kx-test-only-plan", ["npx", "tsx", "prisma/kx-test-only-plan.cli.ts"], { ...env, KX_TEST_ONLY_PLAN_ACTION: event.kxTestOnlyPlan, KX_TEST_ONLY_PLAN_OWNER_PASSWORD: String(event.ownerPassword ?? "") });
-    return { ok: s.exit === 0, steps: [{ name: s.name, exit: s.exit }] };
+const DEMO_STEPS = ["migrate", "base", "sync", "demo"];
+export const SPEC = {
+  name: "demo-seed",
+  operations: {
+    describe: { kind: "read", writes: false, args: {}, steps: () => [] },
+    "demo.seed": {
+      kind: "seed",
+      writes: true,
+      // steps is REQUIRED: there is no default step list, so `migrate` can never run implicitly
+      args: { steps: { required: true, validate: arg.stringArrayOf(DEMO_STEPS) }, reset: { validate: arg.boolean }, env: { validate: arg.stringMapOf([...EVENT_ENV_ALLOWED]) } },
+      steps: (a) => a.steps.map((name) => ({ name, writes: true, effect: name === "migrate" ? "schema (explicitly requested)" : "demo data" })),
+    },
+    ...FIXTURE_OPERATIONS,
+  },
+  /** Legacy demo shape: { steps (required), reset?, env? } only. {} and { reset } alone are NOT mapped (they used to run migrate + base + demo). */
+  legacy(event) {
+    const keys = Object.keys(event);
+    if (Array.isArray(event.steps) && keys.every((k) => ["steps", "reset", "env"].includes(k))) return { operation: "demo.seed", args: { steps: event.steps, reset: event.reset, env: event.env } };
+    return legacyFixtureMapping(event);
+  },
+};
+
+export async function handler(event, deps = {}) {
+  const env0 = deps.env ?? process.env;
+  assertAllowed(env0);
+  let plan;
+  try {
+    plan = validateRequest(event, env0, SPEC);
+  } catch (err) {
+    const r = rejection(err);
+    console.error(`[demo-seed] REJECTED ${r.code}: ${r.error}`);
+    return r;
   }
-  if (event.kxE2eOrg === "ensure" || event.kxE2eOrg === "retire") {
-    const s = run("kx-e2e-org", ["npx", "tsx", "prisma/kx-e2e-org.cli.ts"], { ...env, KX_E2E_ORG_ACTION: event.kxE2eOrg, KX_E2E_ORG_OWNER_PASSWORD: String(event.ownerPassword ?? ""), KX_E2E_BUSINESS_ONLY: event.kxE2eBusinessOnly === true ? "1" : "" });
-    return { ok: s.exit === 0, steps: [{ name: s.name, exit: s.exit }] };
+  const shown = publicPlan(plan);
+  console.log(`[demo-seed] NON-PRODUCTION demo seed plan ${JSON.stringify(shown)}`);
+  if (plan.operation === "describe") return { ok: true, dryRun: true, plan: shown, handler: { name: SPEC.name, protocol: PROTOCOL, operations: Object.keys(SPEC.operations) }, steps: [] };
+
+  const client = await (deps.sm ?? sm)();
+  let db;
+  try {
+    db = await (deps.databaseUrl ?? databaseUrl)(client);
+    assertDatabaseIdentity(plan, db.databaseName);
+  } catch (err) {
+    const r = rejection(err);
+    console.error(`[demo-seed] REJECTED ${r.code}: ${r.error}`);
+    return { ...r, plan: shown, steps: [] };
   }
-  const wanted = event.steps ?? ["migrate", "base", "demo"];
+  if (plan.dryRun) return { ok: true, dryRun: true, plan: shown, steps: [] };
+
+  const runStep = deps.run ?? run;
+  const env = { ...env0, ...(await (deps.runtimeSecrets ?? runtimeSecrets)(client)) };
+  const args = plan.args;
+  for (const [k, v] of Object.entries(args.env ?? {})) env[k] = v; // keys already restricted to EVENT_ENV_ALLOWED by the contract
+  if (args.reset) env.DEMO_REISSUE_LINKS = "true"; // the Lab seed re-issues the nurse-sample report link on a reset
+  env.DATABASE_URL = db.url;
+  env.PATH = `${path.join(root, "node_modules", ".bin")}:/usr/local/bin:${env0.PATH ?? ""}`;
+
+  // synthetic fixtures: their own CLI only, never part of a step list, no migration. The password goes through the child's environment only.
+  if (plan.operation === "fixture.kx-test-only-plan") {
+    const s = runStep("kx-test-only-plan", ["npx", "tsx", "prisma/kx-test-only-plan.cli.ts"], { ...env, KX_TEST_ONLY_PLAN_ACTION: args.action, KX_TEST_ONLY_PLAN_OWNER_PASSWORD: String(args.ownerPassword ?? "") });
+    return { ok: s.exit === 0, plan: shown, steps: [{ name: s.name, exit: s.exit }] };
+  }
+  if (plan.operation === "fixture.kx-e2e-org") {
+    const s = runStep("kx-e2e-org", ["npx", "tsx", "prisma/kx-e2e-org.cli.ts"], { ...env, KX_E2E_ORG_ACTION: args.action, KX_E2E_ORG_OWNER_PASSWORD: String(args.ownerPassword ?? ""), KX_E2E_BUSINESS_ONLY: args.businessOnly === true ? "1" : "" });
+    return { ok: s.exit === 0, plan: shown, steps: [{ name: s.name, exit: s.exit }] };
+  }
+
+  const wanted = args.steps;
   const steps = [];
   let handoff = null;
-  if (wanted.includes("migrate") && process.env.SEED_MIGRATE !== "false") {
-    const s = run("migrate", ["npx", "prisma", "migrate", "deploy"], env);
+  const commands = {
+    migrate: () => ["npx", "prisma", "migrate", "deploy"],
+    base: () => ["node", env0.SEED_BASE_ENTRY],
+    sync: () => ["node", env0.SEED_SYNC_ENTRY],
+    demo: () => ["node", env0.SEED_DEMO_ENTRY, ...(args.reset ? ["--reset"] : [])],
+  };
+  // an explicitly requested step whose entry is not configured in this image fails closed (it used to be skipped silently)
+  for (const name of DEMO_STEPS.filter((n) => wanted.includes(n))) {
+    if (name !== "migrate" && !env0[{ base: "SEED_BASE_ENTRY", sync: "SEED_SYNC_ENTRY", demo: "SEED_DEMO_ENTRY" }[name]]) {
+      steps.push({ name, exit: 1, error: "entry not configured in this image" });
+      return { ok: false, plan: shown, steps };
+    }
+    if (name === "migrate" && env0.SEED_MIGRATE === "false") {
+      steps.push({ name, exit: 1, error: "migrate requested but SEED_MIGRATE=false on this function" });
+      return { ok: false, plan: shown, steps };
+    }
+    const s = runStep(name, commands[name](), env);
     steps.push({ name: s.name, exit: s.exit });
-    if (s.exit !== 0) return { ok: false, steps };
-  }
-  if (wanted.includes("base") && process.env.SEED_BASE_ENTRY) {
-    const s = run("base", ["node", process.env.SEED_BASE_ENTRY], env);
-    steps.push({ name: s.name, exit: s.exit });
-    if (s.exit !== 0) return { ok: false, steps };
-  }
-  if (wanted.includes("sync") && process.env.SEED_SYNC_ENTRY) {
-    const s = run("sync", ["node", process.env.SEED_SYNC_ENTRY], env);
-    steps.push({ name: s.name, exit: s.exit });
-    if (s.exit !== 0) return { ok: false, steps };
-  }
-  if (wanted.includes("demo")) {
-    const entry = process.env.SEED_DEMO_ENTRY;
-    if (!entry) throw new Error("SEED_DEMO_ENTRY is not configured in this image");
-    const s = run("demo", ["node", entry, ...(event.reset ? ["--reset"] : [])], env);
-    steps.push({ name: s.name, exit: s.exit });
-    const line = s.stdout.split("\n").find((l) => l.startsWith("DEMO_HANDOFF "));
-    if (line) { try { handoff = JSON.parse(line.slice("DEMO_HANDOFF ".length)); } catch { /* ignore */ } }
-    if (s.exit !== 0) return { ok: false, steps, handoff };
+    if (name === "demo") {
+      const line = s.stdout.split("\n").find((l) => l.startsWith("DEMO_HANDOFF "));
+      if (line) { try { handoff = JSON.parse(line.slice("DEMO_HANDOFF ".length)); } catch { /* ignore */ } }
+    }
+    if (s.exit !== 0) return { ok: false, plan: shown, steps, handoff };
   }
   console.log("[demo-seed] completed OK");
-  return { ok: true, steps, handoff };
+  return { ok: true, plan: shown, steps, handoff };
 }
 
 // Local/CI dry run of the guard only: `node run.mjs --check`

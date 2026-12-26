@@ -307,6 +307,13 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
         // "false": the post-deploy seed never re-sets the password of an existing account (the live organisation's
         // logins must not fall back to the published demo password on every deploy). See Docs/Test_Data_Users.md.
         PRISMA_SEED_ENSURE_DEMO_PASSWORDS: "false",
+        // W597 fail-closed seed contract (infra/lambda/db-seed/seed-contract.mjs): the function declares what it is and what it may run.
+        // Payloads outside this scope are rejected before any write; the pilot function never allows synthetic fixtures (a governed change adds them).
+        SEED_HANDLER_PROTOCOL: "2",
+        SEED_TARGET_ENV: envSlug ?? "clinic-platform-cell",
+        SEED_EXPECTED_DB_NAME: "clinic",
+        SEED_ARTIFACT_VERSION: process.env.SEED_ARTIFACT_VERSION ?? process.env.GITHUB_SHA ?? "local",
+        SEED_ALLOWED_OPERATIONS: isDemoEnv ? "demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org" : "migrate,seed",
         // Demo environment only: the demo-seed guard (non-production declared + explicit allow). The live stack never sets these.
         ...(isDemoEnv ? { DEMO_SEED_ALLOWED: "true", KIORLY_ENV: envSlug! } : {}),
       },

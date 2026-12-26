@@ -76,6 +76,12 @@ resource "aws_lambda_function" "seed" {
       SECRETS_MANAGER_VPCE_HOST         = module.network[0].vpce_hosts["secretsmanager"]
       KMS_VPCE_HOST                     = module.network[0].vpce_hosts["kms"]
       PRISMA_SEED_ENSURE_DEMO_PASSWORDS = tostring(var.seed_ensure_demo_passwords)
+      # W597 fail-closed seed contract (infra/lambda/db-seed/seed-contract.mjs): scope of this function; anything else is rejected before a write.
+      SEED_HANDLER_PROTOCOL   = "2"
+      SEED_TARGET_ENV         = var.env
+      SEED_EXPECTED_DB_NAME   = module.database[0].db_name
+      SEED_ARTIFACT_VERSION   = coalesce(var.seed_image_tag, var.image_tag)
+      SEED_ALLOWED_OPERATIONS = var.env == "prod" ? "migrate,seed" : "migrate,seed,fixture.kx-test-only-plan,fixture.kx-e2e-org"
     }
   }
 
