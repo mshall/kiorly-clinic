@@ -1,5 +1,7 @@
 # AH-C2 WS1: non-owned provider models, corrected table V2 (27 Dec 2026, W720)
 
+> Pointer (W728): `AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-2026-12-27.md` carries the adopted `expires_when` and `expiry_status` for these 152 rows; the cells below stay empty on purpose.
+
 Supersedes the row set of `AH-C2-WS1-NONOWNED-CLASSIFICATION-2026-12-24.md` (the 24 Dec file is left untouched: its path sits under stale DeepSeek WS1/WS9 claims, so this is an additive file; the coordinator decides whether to add a pointer line there).
 
 Evidence (CODE-READ, recomputed with `scripts/separation/ah-c2-c4-independent.mjs` from Clinic PR 754, head read from `origin/claude/c4-independent-verifier`; no MET claimed):
