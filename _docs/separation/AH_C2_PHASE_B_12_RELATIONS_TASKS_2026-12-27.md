@@ -87,6 +87,23 @@ Source: `_docs/agent-mailbox/20261226T2015Z-claude-w949-to-claude-coordinator-AN
 
 Order (PROPOSAL): P12-11a and P12-11b-bc in parallel with the class F validations; P12-11b-mp follows P12-11b-bc; only P12-11c waits on a non-engineering decision. If S5 unmounts `enterprise-ops` and `family-hub`, 5 reads drop out of P12-11b-mp and P12-11c. Caveats carried from W949 section 8 (limits 100 versus chunk 3000 and `take` 5000, `deletedAt` not in the allow-list, typed 503 instead of silent default, serve flag until C1 to C3 are met) remain UNVERIFIED.
 
+### P12-12 and P12-13 sub-tasks (PROPOSAL; added by W957 from the W954 call-site analysis; sizes in PRs are ESTIMATE; nothing adopted, no criterion MET)
+
+Source: `_docs/separation/AH_C2_P12_12_13_DEPENDANT_IDENTITYREL_CALLSITES_2026-12-27.md` sections 3, 4, 5 and 7 (STATIC and CODE-READ at Marketplace `56f072b7`, platform library `91a64cd5`, owner ports at bc main `13c1ac2d`). `Dependant`: 30 sites (16 Marketplace, 14 bc); `IdentityRelationship`: 30 sites (4 Marketplace, 26 bc); op names G1 to G5 are PROPOSAL. Class F rows for the blocked sites are in `_docs/architecture-hardening/FOUNDER_PENDING_DECISIONS.md` (section "AH-C2 P12-12 `Dependant` and P12-13 `IdentityRelationship` class F candidates").
+
+| Sub-task | Repo | Content | Needs first | Sites | Class |
+|---|---|---|---|---:|---|
+| P12-12 PR 1 (pin bump) | Marketplace | `libs.lock.json` to a bc commit with P12-10 (0.47.0); fix the `locale` fixture as in P12-11a | P12-11a pattern | 0 | A |
+| P12-12a | bc | `G1 guardianFacts` (linked, expired, code), `G2 guardianSummary` (counts), `G3 dependantsLive` (batch), `G4 guardianDependantIds`; one equality fixture over `assertGuardian`, `guardianMayShare` and the Marketplace inline filters (exists, unknown, deleted, expired, wrong guardian) | pin bump | 0 | A or B |
+| P12-12b | Marketplace | Convert D1 (decision part), D2, D3, D4, D5, D8 (guardian check before the transaction), D9, D12, D13, D16, care-hub:57; D7 and D11 use `guardianCheck`; fail-closed lines for the matrix | P12-12a merged and pinned | 13 + 1 indirect | A or B |
+| P12-12c | bc + Marketplace | F1, F5, F6, F7 decided first, then `G5 dependantLabels` or the owner-side route for D6, D10, D14, D15; bc B2, B4, B6, B7, B10 together with the P12-11 F1 to F3 decisions | class F rows validated (INACTIVE until then; every other sub-task is not blocked) | 4 + 5 | F |
+| P12-12d | bc | Commands `addDependant`, `updateDependant`, `removeDependant`; DW4 (dependant anonymisation at `patient.service.ts:258`) ships inside P12-11d's W4 transaction | P12-11d transaction design | 4 | A (risk 4 reviewer) |
+| P12-13a | bc | Generic reader registry lines and 15 named ops; apply the 14-column select (W954 section 4.3) instead of 25 columns; F2 to F4 default to the interim safe defaults unless validated | P12-10 merged (done), pin bump | 0 | A (F2 to F4 only if the default is changed) |
+| P12-13b | Marketplace | Wire M1 to M4; remove the delegate from `passport-v2-g4`; pin bump | P12-13a merged | 4 | A |
+| P12-14 slice | Marketplace | Fail-closed matrix for every converted site (refuse for guardian decisions and authorization, degrade for labels, skip for sweeps); extend the T2 checker to the indirect `assertGuardian`, `guardianMayShare` and `listDependants` callers | P12-12b, P12-12d, P12-13b | all | A |
+
+Order (PROPOSAL): pin bump, then P12-12a and P12-13a in parallel with each other and with the class F validations; P12-12b after P12-12a; P12-13b after P12-13a; only P12-12c waits on a non-engineering decision and it blocks only itself. If S5 unmounts `family-hub`, B2 leaves the process. Risks carried from W954 section 6 stay UNVERIFIED: three implementations of one guardian decision (one fixture needed), D9, D12 and D16 have no expiry rule today so moving them to `guardianCheck` is stricter (G1 returns `expired` separately so each site keeps its rule), remote call inside the D8 `$transaction`, fan-out limits (D5 batches via `G3`, refuse on truncation), replica path for `Dependant` unproven. Reviewers: 2 distinct reviewers each (risk 3); P12-13a and the guardian fixture also take the SPECIALIST_REVIEW_POLICY security and clinical-safety checklist by hand (advisory only).
+
 ### Wave W4 (row 19)
 
 | Id | Relation | Task (repo) | Port shape | Risk | Size | Reviewers | Deps | Test and evidence |
