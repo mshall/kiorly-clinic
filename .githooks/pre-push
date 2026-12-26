@@ -4,6 +4,11 @@
 # and blocks development. Opt in only when you intentionally want a laptop gate.
 set -euo pipefail
 
+# W604 (V22.1 item 13): main-push guard (logic and rules in scripts/ci/main-push-guard.sh). Fails closed if the guard script is missing.
+_guard="$(git rev-parse --show-toplevel)/scripts/ci/main-push-guard.sh"
+[[ -f "$_guard" ]] || { echo "pre-push REFUSED: $_guard is missing" >&2; exit 1; }
+bash "$_guard" "$@"
+
 if [[ "${FORCE_LOCAL_CI_TEST:-}" == "1" ]]; then
   ROOT="$(git rev-parse --show-toplevel)"
   cd "$ROOT"
