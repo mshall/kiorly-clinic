@@ -2,14 +2,14 @@
 # Disk guard (W586). Local, no model tokens. Run by a launchd user agent every 20 minutes.
 # Measures real free space on the data volume. Below PRUNE_GIB: `docker builder prune -f` only
 # (never -a, never volumes, containers, images). Below LIST_GIB: also LISTS merged-clean worktrees
-# (dry run of wt-clean.py, never --apply) for the coordinator. Logs to the local findings folder.
+# (dry run of wt-clean.py, never --apply) for the coordinator. Logs to GUARD_LOG (set at install time, outside any repo).
 # Flags: --dry-run (measure and say what would run, delete nothing). Env overrides for tests:
 # PRUNE_GIB, LIST_GIB, GUARD_LOG, GUARD_VOL.
 set -u
 VOL="${GUARD_VOL:-/System/Volumes/Data}"
 PRUNE_GIB="${PRUNE_GIB:-175}"
 LIST_GIB="${LIST_GIB:-155}"
-LOG="${GUARD_LOG:-/Users/shall/Documents/Peraonal/Work/_private-findings/disk-guard.log}"
+LOG="${GUARD_LOG:-$HOME/.kiorly-disk-guard/disk-guard.log}"
 DOCKER="${DOCKER:-/usr/local/bin/docker}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1

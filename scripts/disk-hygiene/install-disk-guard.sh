@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs/uninstalls the disk guard as a launchd user agent. Usage: install-disk-guard.sh [--uninstall]
+# Installs/uninstalls the disk guard as a launchd user agent. Usage: [GUARD_LOG=<file outside any repo>] install-disk-guard.sh [--uninstall]
 set -eu
 LABEL="com.kiorly.disk-guard"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
@@ -18,6 +18,7 @@ cat > "$PLIST" <<PL
 <plist version="1.0"><dict>
 <key>Label</key><string>$LABEL</string>
 <key>ProgramArguments</key><array><string>/bin/bash</string><string>$DEST/disk-guard.sh</string></array>
+<key>EnvironmentVariables</key><dict><key>GUARD_LOG</key><string>${GUARD_LOG:-$DEST/disk-guard.log}</string></dict>
 <key>StartInterval</key><integer>1200</integer>
 <key>RunAtLoad</key><true/>
 <key>StandardOutPath</key><string>/dev/null</string>
