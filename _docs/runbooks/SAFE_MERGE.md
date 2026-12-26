@@ -39,6 +39,13 @@ The hook delegates to the guard script and refuses the push if the script is mis
 - The wrapper merges server-side (`gh pr merge`), so it never passes through this hook and needs no exemption.
 - Everything else in the hook is unchanged (no local CI by default, `FORCE_LOCAL_CI_TEST`, `SKIP_CI_TEST`).
 
+## Making the guard active in every worktree (W636, `scripts/ci/ensure-hooks.sh`)
+Root cause of W599 and W626 (MEASURED on this machine, 26 Dec 2026): `core.hooksPath` was set, but in the ONE config shared by all worktrees (`<repo>/.git/config`) it pointed to a Cursor dispatcher (`~/.cursor/agent-hooks/<id>`) whose saved original path is the ABSOLUTE path of the shared main checkout's `.githooks`. That checkout is never edited, so it lagged origin/main and had no guard; all 47 worktrees ran the old hook and `git push origin HEAD:main` of code went through. A relative `core.hooksPath=.githooks` is resolved against each worktree's own top, so each worktree runs its own committed hook.
+- One-time, from any checkout or worktree: `bash scripts/ci/ensure-hooks.sh` (writes the shared local git config, repairs per-worktree overrides, prints what it changed and how to restore). It is local config, not versioned, never pushed; new worktrees need nothing. `scripts/install-git-hooks.sh` now calls it.
+- Check, changes nothing: `bash scripts/ci/ensure-hooks.sh --check` (exit 1 names every worktree whose effective hooksPath is not `.githooks`). Run it at task start and after Cursor updates (a tool that re-points `core.hooksPath` brings the failure back; the check detects it). No-op outside git, with `CI=true` or `ENSURE_HOOKS_SKIP=1`, so it is safe in `prepare`/Docker.
+- Worktrees on a commit older than the guard have no `.githooks/pre-push`: rebase them on origin/main (`--check` prints a NOTE).
+- Tests: `node --test scripts/ci/ensure-hooks.test.mjs` (local bare remote; reproduces the unguarded push, then proves the fix blocks it in old and new worktrees). `--no-verify` still bypasses, as above.
+
 ## Honest limits
 - Client-side hooks can be bypassed (`git push --no-verify`, a different `core.hooksPath`, another clone). The test `hook: --no-verify bypasses...` documents it. The hook is a seat belt for honest mistakes, not access control.
 - The shared checkout's `core.hooksPath` may point to a dispatcher that runs this repo's `.githooks/pre-push`; a clean clone must run `git config core.hooksPath .githooks` to enable it.
