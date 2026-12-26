@@ -27,7 +27,7 @@ Probe: 19 routes, 7 answered 200 (four health routes, `discovery/providers`, `pu
 
 ## 3. Non-owned relations the code reached (MEASURED-SCRATCH, this run)
 
-The set varies by a table or two between runs because start-up jobs race the probes (3, 7, 7 and 8 relations in four runs on the same commit). The union is what matters: every one is owned by PLATFORM and is read by a SHARED-zone module that now runs on the Marketplace database (finding N1).
+The set varies by a table or two between runs because start-up jobs race the probes (3, 7, 8, 8 and 8 relations in five runs on the same commit, the last three with the 45 s settle). The union is what matters: every one is owned by PLATFORM and is read by a SHARED-zone module that now runs on the Marketplace database (finding N1).
 
 | Relation | Owner | Occurrences | Module context | Nearest frames (runtime) |
 |---|---|---|---|---|
