@@ -1,0 +1,16 @@
+<!-- Founder-approved decision-card format (26 Dec 2026). Use with mcp__visualize show_widget (HTML mode). Replace the D array. Pill kinds: w=warning, d=danger (financial), a=accent, n=neutral. -->
+<h2 class="sr-only">decision cards with copy buttons</h2>
+<div dir="rtl" style="display:grid;gap:12px;font-size:14px;line-height:1.7">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span id="st" style="font-size:13px;color:var(--text-secondary)" aria-live="polite">اضغط نسخ على أي كارت أو نسخ الكل</span><button id="all" type="button">نسخ كل القرارات</button></div>
+<div id="list" style="display:grid;gap:12px"></div></div>
+<script>
+var D=[{n:'1',t:'العنوان',p:'الحالة',k:'w',why:'ليه',opt:'الاختيارات',rec:'التوصية',blk:'بيعطّل إيه'}];
+var pill={w:['var(--bg-warning)','var(--text-warning)'],d:['var(--bg-danger)','var(--text-danger)'],a:['var(--bg-accent)','var(--text-accent)'],n:['var(--bg-neutral)','var(--text-secondary)']};
+var st=document.getElementById('st');function note(m){st.textContent=m;}
+function txt(d){return ['القرار '+d.n+': '+d.t,'الحالة: '+d.p,'ليه: '+d.why,'الاختيارات: '+d.opt,'توصيتي: '+d.rec,'بيعطّل: '+d.blk].join('\t');}
+function copy(s,m){function fb(){var ta=document.createElement('textarea');ta.value=s;ta.setAttribute('readonly','');ta.style.cssText='position:absolute;opacity:0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(ta);note(ok?m:'ما اتنسخش، حدد النص وانسخه يدويًا');}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(function(){note(m);},fb);}else{fb();}}
+function line(p0,l,t,s){var p=document.createElement('p');p.style.margin='4px 0';var a=document.createElement('span');a.textContent=l+': ';a.style.color='var(--text-secondary)';var b=document.createElement('span');b.textContent=t;if(s)b.style.fontWeight='500';p.appendChild(a);p.appendChild(b);p0.appendChild(p);}
+var list=document.getElementById('list');
+D.forEach(function(d){var c=document.createElement('div');c.style.cssText='background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem';var h=document.createElement('div');h.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';var t=document.createElement('span');t.textContent=d.n+'. '+d.t;t.style.cssText='font-weight:500;font-size:15px';var r=document.createElement('span');r.style.cssText='display:flex;align-items:center;gap:8px';var pl=document.createElement('span');pl.textContent=d.p;pl.style.cssText='background:'+pill[d.k][0]+';color:'+pill[d.k][1]+';padding:2px 10px;border-radius:8px;font-size:12px';var b=document.createElement('button');b.type='button';b.textContent='نسخ';b.setAttribute('aria-label','نسخ القرار '+d.n);b.addEventListener('click',function(){copy(txt(d),'اتنسخ القرار '+d.n);});r.appendChild(pl);r.appendChild(b);h.appendChild(t);h.appendChild(r);c.appendChild(h);line(c,'ليه',d.why,false);line(c,'الاختيارات',d.opt,false);line(c,'توصيتي',d.rec,true);line(c,'بيعطّل',d.blk,false);list.appendChild(c);});
+document.getElementById('all').addEventListener('click',function(){copy(D.map(txt).join('\n'),'اتنسخت كل القرارات');});
+</script>
