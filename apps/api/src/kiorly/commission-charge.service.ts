@@ -44,6 +44,7 @@ import { disputeWindowDaysWith } from "./commission-rate-params";
 import { rateParamsOf } from "./commission-rate-view";
 import { commissionTenderKind, tenderKindName, type TenderKind } from "./commission-tender";
 import { commissionAmountMinor, effectiveRateAt, specForTender, type RateHistoryRow } from "./commission-rate-view";
+import { carePlanSequenceOf } from "../nurse/nursing-owner-reads.contract";
 
 const AUTO_CONFIRM_MS = 24 * 60 * 60 * 1000;
 
@@ -132,8 +133,8 @@ export class CommissionChargeService {
     // GRW-P1-D1: the first attended visit of a booking made through a provider link counts on that link (counters only; independent of commission).
     await recordLinkAttended(tx, apt, attendedAt);
     // BR55: only the FIRST attended visit is commissionable. A care-plan follow-up (sequence > 1) never is, whatever its booking source.
-    const planVisit = await tx.carePlanVisit.findUnique({ where: { appointmentId }, select: { sequence: true } });
-    const followUpVisit = Boolean(planVisit && planVisit.sequence > 1);
+    const planSequence = await carePlanSequenceOf(tx, appointmentId);
+    const followUpVisit = planSequence !== null && planSequence > 1;
     // clinic.commission_settlement OFF: new commission charges stop; already-CONFIRMED charges still settle.
     if (!(await flagOn(this.flags, tenantId, "clinic.commission_settlement"))) return;
 
