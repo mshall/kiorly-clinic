@@ -1,0 +1,318 @@
+// W604 (V22.1 item 13): behaviour tests for scripts/ci/safe-merge.sh, safe-merge-lib.mjs and the pre-push main guard. They run the REAL scripts against
+// fixtures: a throwaway Clinic-shaped repo with a bare origin (verdict records on origin/main), a fake `gh` on PATH that serves JSON files and records
+// `gh pr merge` calls, and a real `git push` through the real hook.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync, execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, readFileSync, existsSync, chmodSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  classifyPaths, isDocsPath, riskFromLabels, resolveRisk, parseFrontMatter, parseVerdictRecords, evaluateReviews, branchBelongsToAgent, prFacts,
+} from './safe-merge-lib.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = join(HERE, '..', '..');
+const H1 = 'a'.repeat(40);
+const H2 = 'b'.repeat(40);
+const REPO = 'mshall/kiorly-clinic';
+
+const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { encoding: 'utf8' });
+const tmp = () => mkdtempSync(join(tmpdir(), 'w604-'));
+
+// ---------- pure logic ----------
+test('docs-only paths are _docs/** and *.md; everything else is code (fail safe, empty list is not docs)', () => {
+  assert.equal(isDocsPath('_docs/agent-mailbox/x.md'), true);
+  assert.equal(isDocsPath('README.md'), true);
+  assert.equal(isDocsPath('scripts/ci/safe-merge.sh'), false);
+  assert.equal(isDocsPath('.githooks/pre-push'), false);
+  assert.equal(isDocsPath('_docsx/a.ts'), false);
+  assert.equal(classifyPaths(['_docs/a.md', 'b.md']).docsOnly, true);
+  assert.equal(classifyPaths(['_docs/a.md', 'apps/api/x.ts']).docsOnly, false);
+  assert.equal(classifyPaths([]).docsOnly, false);
+});
+test('risk comes from labels or an argument, the higher wins, missing is null', () => {
+  assert.equal(riskFromLabels(['bug', 'risk-3']), 3);
+  assert.equal(riskFromLabels(['risk:2', 'risk-4']), 4);
+  assert.equal(riskFromLabels(['risk-9', 'enhancement']), null);
+  assert.equal(resolveRisk(2, 3), 3);
+  assert.equal(resolveRisk(4, 1), 4);
+  assert.equal(resolveRisk(null, null), null);
+});
+test('front matter and verdict records parse; a file without a review-pr is not a record', () => {
+  assert.deepEqual(parseFrontMatter('---\na: 1\nb-c: x y\n---\nbody'), { a: '1', 'b-c': 'x y' });
+  assert.deepEqual(parseFrontMatter('no front matter'), {});
+  assert.deepEqual(parseFrontMatter('---\na: 1\n'), {});
+  const r = parseVerdictRecords([{ path: 'p', text: '---\ntype: ANSWER\nreview-pr: 7\nreview-head: ' + H1 + '\nreview-verdict: approve\nreview-reviewer: Kimi\nreview-session: S1\n---\n' }, { path: 'q', text: '---\ntype: ANSWER\n---\n' }]);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].verdict, 'APPROVE');
+  assert.equal(r[0].reviewer, 'kimi');
+});
+test('branch ownership: <agent>/<task> and <family>/<agent>-<task> belong to the agent, a lookalike does not', () => {
+  assert.equal(branchBelongsToAgent('w604/safe-merge', 'w604'), true);
+  assert.equal(branchBelongsToAgent('claude/w604-docs', 'w604'), true);
+  assert.equal(branchBelongsToAgent('claude/w6041-docs', 'w604'), false);
+  assert.equal(branchBelongsToAgent('kimi/bk-04', 'w604'), false);
+});
+test('prFacts rejects a missing sha and odd branch names', () => {
+  assert.throws(() => prFacts({ head: { sha: 'abc', ref: 'x' }, base: { ref: 'main' } }));
+  assert.throws(() => prFacts({ head: { sha: H1, ref: 'x;rm -rf' }, base: { ref: 'main' } }));
+});
+const rec = (over = {}) => ({ path: '2026/a', repo: REPO, pr: 5, head: H1, verdict: 'APPROVE', reviewer: 'kimi', session: 'k1', ...over });
+const ev = (records, over = {}) => evaluateReviews({ records, repo: REPO, pr: 5, head: H1, risk: 2, agent: 'w604', ...over });
+test('review evaluation: one approval for risk 2, none fails, stale head fails, self fails, same session counts once', () => {
+  assert.equal(ev([rec()]).ok, true);
+  assert.equal(ev([]).ok, false);
+  assert.equal(ev([rec({ head: H2 })]).ok, false, 'approval for another head is void');
+  assert.match(ev([rec({ head: H2 })]).problems.join(' '), /older head/);
+  assert.equal(ev([rec({ reviewer: 'w604', session: 'w604' })]).ok, false, 'self review');
+  assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'kimi-alias' })], { risk: 3 }).ok, false, 'two files of one session are one reviewer');
+  assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1' })], { risk: 3 }).ok, true);
+  assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1' })], { risk: 4 }).ok, true);
+  assert.equal(ev([rec()], { risk: 4 }).ok, false);
+  assert.equal(ev([rec()], { risk: null }).ok, false, 'no risk');
+  assert.equal(ev([rec({ pr: 6 })]).ok, false, 'other PR');
+  assert.equal(ev([rec({ repo: 'other/repo' })]).ok, false, 'other repo');
+});
+test('a later changes-requested from one session blocks even with two approvals; a later approve by the same session replaces it', () => {
+  const two = [rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1' })];
+  assert.equal(ev([...two, rec({ path: '2026/c', session: 'k1', verdict: 'CHANGES_REQUESTED' })], { risk: 3 }).ok, false);
+  assert.equal(ev([rec({ path: '2026/a', verdict: 'CHANGES_REQUESTED' }), rec({ path: '2026/b', verdict: 'APPROVE' })]).ok, true);
+});
+
+// ---------- the real wrapper against fixtures ----------
+const GATE_PROBLEM_STUBS = {
+  // CLI path imports a module that does not exist: exit non-zero with MODULE_NOT_FOUND (the W582 shape). Exports stay valid so the lib still loads.
+  moduleNotFound: "export const commitsWithSkipToken = () => [];\nif (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) await import('./does-not-exist.mjs');\n",
+  // Exits 0 without printing the OK line: must still be treated as failure.
+  silentZero: "export const commitsWithSkipToken = () => [];\nif (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) process.exit(0);\n",
+};
+
+function makeFixture({ gateStub, risk = 2, files = ['_docs/x.md'], headRef = 'kimi/task', head = H1, state = 'open', draft = false, labels, verdicts = [], mergeFail = false, checkConclusion = 'success', commitMessages = ['feat: x'] } = {}) {
+  const dir = tmp();
+  const origin = join(dir, 'origin.git');
+  const work = join(dir, 'clinic');
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin]);
+  execFileSync('git', ['init', '-q', '-b', 'main', work]);
+  mkdirSync(join(work, 'scripts', 'ci'), { recursive: true });
+  mkdirSync(join(work, '_docs', 'agent-mailbox'), { recursive: true });
+  for (const f of ['safe-merge.sh', 'safe-merge-lib.mjs', 'exact-head-gate.mjs']) copyFileSync(join(HERE, f), join(work, 'scripts', 'ci', f));
+  chmodSync(join(work, 'scripts', 'ci', 'safe-merge.sh'), 0o755);
+  if (gateStub) writeFileSync(join(work, 'scripts', 'ci', 'exact-head-gate.mjs'), GATE_PROBLEM_STUBS[gateStub]);
+  writeFileSync(join(work, 'scripts', 'ci', 'package.json'), '{"type":"module"}\n'); // fixture-only, so .mjs resolves the same as in the repo
+  for (const [i, v] of verdicts.entries()) {
+    const body = ['---', 'from: ' + v.reviewer, 'to: all', 'type: ANSWER', `review-repo: ${v.repo ?? REPO}`, `review-pr: ${v.pr ?? 5}`, `review-head: ${v.head ?? head}`,
+      `review-verdict: ${v.verdict ?? 'APPROVE'}`, `review-reviewer: ${v.reviewer}`, `review-session: ${v.session}`, '---', 'record', ''].join('\n');
+    writeFileSync(join(work, '_docs', 'agent-mailbox', `2026122700${String(i).padStart(2, '0')}Z-${v.reviewer}-to-all-ANSWER-review.md`), body);
+  }
+  git(work, 'add', '-A'); git(work, 'commit', '-q', '-m', 'fixture [skip ci]');
+  git(work, 'remote', 'add', 'origin', origin); git(work, 'push', '-q', 'origin', 'main');
+  // a verdict that exists ONLY in the working tree (never on origin/main) must not count
+  writeFileSync(join(work, '_docs', 'agent-mailbox', '20261227990ZZ-local-only-ANSWER.md'), ['---', 'type: ANSWER', 'review-pr: 5', `review-head: ${head}`, 'review-verdict: APPROVE', 'review-reviewer: ghost', 'review-session: g1', '---', ''].join('\n'));
+
+  const fix = join(dir, 'fix'); mkdirSync(join(fix, 'bin'), { recursive: true });
+  const prLabels = labels ?? (risk ? [{ name: `risk-${risk}` }] : []);
+  writeFileSync(join(fix, 'pr.json'), JSON.stringify({ state, draft, head: { sha: head, ref: headRef }, base: { ref: 'main' }, labels: prLabels }));
+  writeFileSync(join(fix, 'files.txt'), files.join('\n') + '\n');
+  writeFileSync(join(fix, 'checks.json'), JSON.stringify({ check_runs: [{ name: 'ci-required', head_sha: head, status: 'completed', conclusion: checkConclusion, completed_at: '2026-12-27T10:00:00Z' }] }));
+  writeFileSync(join(fix, 'commits.json'), JSON.stringify(commitMessages.map((m) => ({ commit: { message: m } }))));
+  const gh = `#!/usr/bin/env bash
+F="${fix}"
+args="$*"
+case "$args" in
+  "pr merge"*) echo "$args" >> "$F/merge.log"; ${mergeFail ? 'exit 1' : 'exit 0'} ;;
+  *"/files"*) cat "$F/files.txt" ;;
+  *"/check-runs"*) cat "$F/checks.json" ;;
+  *"/pulls/"*"/commits"*) cat "$F/commits.json" ;;
+  *"/pulls/"*) cat "$F/pr.json" ;;
+  *) echo "unexpected gh call: $args" >&2; exit 9 ;;
+esac
+`;
+  writeFileSync(join(fix, 'bin', 'gh'), gh); chmodSync(join(fix, 'bin', 'gh'), 0o755);
+  return { dir, work, fix, mergeLog: () => (existsSync(join(fix, 'merge.log')) ? readFileSync(join(fix, 'merge.log'), 'utf8') : '') };
+}
+function runWrapper(fx, { agent = 'w604', verified = H1, subject = 'docs: x', extra = [], cwd } = {}) {
+  const r = spawnSync('bash', [join(fx.work, 'scripts', 'ci', 'safe-merge.sh'), '5', '--verified-sha', verified, '--subject', subject, '--agent', agent, ...extra], {
+    cwd: cwd ?? fx.work, encoding: 'utf8', env: { ...process.env, PATH: `${join(fx.fix, 'bin')}:${process.env.PATH}`, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' },
+  });
+  return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
+}
+const approve = (reviewer, session, over = {}) => ({ reviewer, session, ...over });
+const CODE = ['apps/api/src/x.ts'];
+
+test('wrapper: happy path (docs PR, risk 2, one exact-head approval) merges with --squash and --match-head-commit', () => {
+  const fx = makeFixture({ verdicts: [approve('kimi', 'k1')] });
+  const r = runWrapper(fx);
+  assert.equal(r.code, 0, r.out);
+  assert.match(fx.mergeLog(), new RegExp(`--squash --match-head-commit ${H1} --subject docs: x --body`));
+});
+test('wrapper: finds the gate from the script location even when run from an unrelated git repo (W582)', () => {
+  const fx = makeFixture({ verdicts: [approve('kimi', 'k1')] });
+  const other = join(fx.dir, 'other'); execFileSync('git', ['init', '-q', other]);
+  const r = runWrapper(fx, { cwd: other });
+  assert.equal(r.code, 0, r.out);
+});
+test('wrapper: a gate that dies with MODULE_NOT_FOUND fails the wrapper, never merges (W582, no pipe hides the exit)', () => {
+  const fx = makeFixture({ gateStub: 'moduleNotFound', verdicts: [approve('kimi', 'k1')] });
+  const r = runWrapper(fx);
+  assert.notEqual(r.code, 0, r.out);
+  assert.match(r.out, /exact-head-gate exited/);
+  assert.equal(fx.mergeLog(), '');
+});
+test('wrapper: a gate that exits 0 without confirming the sha is treated as a failure', () => {
+  const fx = makeFixture({ gateStub: 'silentZero', verdicts: [approve('kimi', 'k1')] });
+  const r = runWrapper(fx);
+  assert.notEqual(r.code, 0, r.out);
+  assert.match(r.out, /did not confirm/);
+  assert.equal(fx.mergeLog(), '');
+});
+test('wrapper: a failing ci-required on the exact head is refused', () => {
+  const fx = makeFixture({ checkConclusion: 'failure', verdicts: [approve('kimi', 'k1')] });
+  const r = runWrapper(fx);
+  assert.notEqual(r.code, 0); assert.equal(fx.mergeLog(), '');
+});
+test('wrapper: head differs from the verified sha (new push) is refused', () => {
+  const fx = makeFixture({ head: H2, verdicts: [approve('kimi', 'k1', { head: H2 })] });
+  const r = runWrapper(fx, { verified: H1 });
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /not the verified sha/); assert.equal(fx.mergeLog(), '');
+});
+test('wrapper: an approval recorded for an older head is stale after a new head and is rejected', () => {
+  const fx = makeFixture({ head: H2, verdicts: [approve('kimi', 'k1', { head: H1 })] });
+  const r = runWrapper(fx, { verified: H2 });
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /older head/); assert.equal(fx.mergeLog(), '');
+});
+test('wrapper: self-approval (reviewer is the invoking agent) is rejected', () => {
+  const fx = makeFixture({ verdicts: [approve('w604', 'w604s')] });
+  const r = runWrapper(fx);
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /self-review/); assert.equal(fx.mergeLog(), '');
+});
+test('wrapper: a PR whose branch belongs to the invoking agent is rejected even with reviews', () => {
+  const fx = makeFixture({ headRef: 'claude/w604-safe-merge', verdicts: [approve('kimi', 'k1')] });
+  const r = runWrapper(fx, { agent: 'w604' });
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /never merges its own PR/); assert.equal(fx.mergeLog(), '');
+});
+test('wrapper: no review record at all is rejected; a verdict that exists only in the working tree does not count', () => {
+  const fx = makeFixture({ verdicts: [] });
+  const r = runWrapper(fx);
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /needs 1 APPROVE/); assert.equal(fx.mergeLog(), '');
+});
+test('wrapper: risk 3 needs two distinct sessions (one is refused, two merge); the PR label sets the risk', () => {
+  const one = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1')] });
+  const r1 = runWrapper(one, { subject: 'feat: x' });
+  assert.notEqual(r1.code, 0, r1.out); assert.match(r1.out, /risk 3 needs 2/); assert.equal(one.mergeLog(), '');
+  const dup = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1'), approve('kimi', 'k1')] });
+  assert.notEqual(runWrapper(dup, { subject: 'feat: x' }).code, 0, 'one session twice is one review');
+  const two = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1'), approve('deepseek', 'd1')] });
+  const r2 = runWrapper(two, { subject: 'feat: x' });
+  assert.equal(r2.code, 0, r2.out); assert.match(two.mergeLog(), /--squash --match-head-commit/);
+});
+test('wrapper: the author cannot downgrade risk with --risk below the label', () => {
+  const fx = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1')] });
+  const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '1'] });
+  assert.notEqual(r.code, 0, r.out); assert.equal(fx.mergeLog(), '');
+});
+test('wrapper: --risk supplies the level when no label exists; with neither the wrapper refuses', () => {
+  const none = makeFixture({ risk: null, verdicts: [approve('kimi', 'k1')] });
+  const r0 = runWrapper(none);
+  assert.notEqual(r0.code, 0, r0.out); assert.match(r0.out, /risk level missing/); assert.equal(none.mergeLog(), '');
+  const arg = makeFixture({ risk: null, verdicts: [approve('kimi', 'k1')] });
+  assert.equal(runWrapper(arg, { extra: ['--risk', '2'] }).code, 0);
+});
+test('wrapper: a skip token in the squash title is refused for a code PR and allowed for a docs-only PR', () => {
+  const code = makeFixture({ files: CODE, verdicts: [approve('kimi', 'k1')] });
+  const r = runWrapper(code, { subject: 'feat(x): thing [skip ci]' });
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /skip token/); assert.equal(code.mergeLog(), '');
+  const ok = makeFixture({ files: CODE, verdicts: [approve('kimi', 'k1')] });
+  assert.equal(runWrapper(ok, { subject: 'feat(x): thing' }).code, 0);
+  const docs = makeFixture({ files: ['_docs/a.md', 'README.md'], verdicts: [approve('kimi', 'k1')] });
+  assert.equal(runWrapper(docs, { subject: 'docs: x [skip ci]' }).code, 0);
+  const mixed = makeFixture({ files: ['_docs/a.md', 'scripts/x.sh'], verdicts: [approve('kimi', 'k1')] });
+  assert.notEqual(runWrapper(mixed, { subject: 'docs: x [skip ci]' }).code, 0, 'any code path makes the PR a code PR');
+});
+test('wrapper: draft, closed, bad args and a failing gh merge all refuse', () => {
+  assert.notEqual(runWrapper(makeFixture({ draft: true, verdicts: [approve('kimi', 'k1')] })).code, 0);
+  assert.notEqual(runWrapper(makeFixture({ state: 'closed', verdicts: [approve('kimi', 'k1')] })).code, 0);
+  assert.notEqual(runWrapper(makeFixture({ verdicts: [approve('kimi', 'k1')] }), { verified: 'abc' }).code, 0);
+  const fail = makeFixture({ mergeFail: true, verdicts: [approve('kimi', 'k1')] });
+  const r = runWrapper(fail);
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /gh pr merge failed/);
+});
+
+// ---------- the real pre-push hook with a real git push ----------
+function makeHookRepo() {
+  const dir = tmp();
+  const origin = join(dir, 'origin.git');
+  const work = join(dir, 'work');
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin]);
+  execFileSync('git', ['init', '-q', '-b', 'main', work]);
+  mkdirSync(join(work, '.githooks'), { recursive: true });
+  copyFileSync(join(REPO_ROOT, '.githooks', 'pre-push'), join(work, '.githooks', 'pre-push'));
+  chmodSync(join(work, '.githooks', 'pre-push'), 0o755);
+  mkdirSync(join(work, '_docs'), { recursive: true });
+  writeFileSync(join(work, '_docs', 'a.md'), 'a\n');
+  git(work, 'add', '-A'); git(work, 'commit', '-q', '-m', 'init');
+  git(work, 'remote', 'add', 'origin', origin);
+  execFileSync('git', ['-C', work, 'push', '-q', 'origin', 'main']); // hook not active yet (hooksPath=/dev/null is only set by `git` helper)
+  git(work, 'config', 'core.hooksPath', '.githooks');
+  return { dir, work, origin };
+}
+function push(work, refspec, env = {}) {
+  const r = spawnSync('git', ['-C', work, '-c', 'core.hooksPath=.githooks', 'push', 'origin', refspec], { encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', ...env } });
+  return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
+}
+const commitFile = (work, path, text = 'x\n') => { mkdirSync(dirname(join(work, path)), { recursive: true }); writeFileSync(join(work, path), text); git(work, 'add', '-A'); git(work, 'commit', '-q', '-m', `edit ${path}`); };
+const remoteMain = (origin) => execFileSync('git', ['-C', origin, 'rev-parse', 'main'], { encoding: 'utf8' }).trim();
+
+test('hook: a code commit pushed directly to main from main is refused and origin main does not move', () => {
+  const { work, origin } = makeHookRepo(); const before = remoteMain(origin);
+  commitFile(work, 'apps/api/src/guard.ts');
+  const r = push(work, 'main');
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /code commit/); assert.equal(remoteMain(origin), before);
+});
+test('hook: HEAD:main from a PR branch carrying code is refused (the W599 incident)', () => {
+  const { work, origin } = makeHookRepo(); const before = remoteMain(origin);
+  git(work, 'checkout', '-q', '-b', 'claude/w599-guard'); commitFile(work, 'scripts/ci/guard.mjs');
+  const r = push(work, 'HEAD:main');
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /W599/); assert.equal(remoteMain(origin), before);
+  const r2 = push(work, 'HEAD:refs/heads/main');
+  assert.notEqual(r2.code, 0, r2.out);
+});
+test('hook: a code commit hidden under a later docs commit, or reverted, is still refused (per-commit paths, not the net diff)', () => {
+  const { work, origin } = makeHookRepo(); const before = remoteMain(origin);
+  commitFile(work, 'src/a.ts'); git(work, 'rm', '-q', 'src/a.ts'); git(work, 'commit', '-q', '-m', 'revert'); commitFile(work, '_docs/b.md');
+  const r = push(work, 'main');
+  assert.notEqual(r.code, 0, r.out); assert.equal(remoteMain(origin), before);
+});
+test('hook: a docs-only push passes from main and from a worktree branch (HEAD:main)', () => {
+  const { work, origin } = makeHookRepo();
+  commitFile(work, '_docs/agent-mailbox/m.md'); commitFile(work, 'README.md');
+  const r = push(work, 'main');
+  assert.equal(r.code, 0, r.out); assert.equal(remoteMain(origin), git(work, 'rev-parse', 'HEAD').trim());
+  git(work, 'checkout', '-q', '-b', 'claude/docs'); commitFile(work, '_docs/c.md');
+  const r2 = push(work, 'HEAD:main');
+  assert.equal(r2.code, 0, r2.out); assert.match(r2.out, /docs-only push to main/);
+});
+test('hook: pushing a code commit to a non-main branch still works (PR flow), and deleting main is refused', () => {
+  const { work, origin } = makeHookRepo();
+  git(work, 'checkout', '-q', '-b', 'claude/feature'); commitFile(work, 'apps/api/src/y.ts');
+  const r = push(work, 'claude/feature');
+  assert.equal(r.code, 0, r.out);
+  const d = push(work, ':main');
+  assert.notEqual(d.code, 0, d.out); assert.match(d.out, /deleting main/); assert.ok(remoteMain(origin));
+});
+test('hook: existing behaviour is unchanged (default skip message, SKIP_CI_TEST) for non-main pushes', () => {
+  const { work } = makeHookRepo();
+  git(work, 'checkout', '-q', '-b', 'claude/f2'); commitFile(work, '_docs/z.md');
+  const r = push(work, 'claude/f2');
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /skipping local ci:test/);
+  const s = push(work, 'claude/f2', { SKIP_CI_TEST: '1' });
+  assert.equal(s.code, 0, s.out); assert.match(s.out, /SKIP_CI_TEST=1/);
+});
+test('hook: --no-verify bypasses the client-side guard (documented limit, proves the guard is not server enforcement)', () => {
+  const { work, origin } = makeHookRepo();
+  commitFile(work, 'apps/x.ts');
+  const r = spawnSync('git', ['-C', work, '-c', 'core.hooksPath=.githooks', 'push', '--no-verify', 'origin', 'main'], { encoding: 'utf8' });
+  assert.equal(r.status, 0); assert.equal(remoteMain(origin), git(work, 'rev-parse', 'HEAD').trim());
+  rmSync(origin, { recursive: true, force: true });
+});
