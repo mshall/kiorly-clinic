@@ -175,7 +175,7 @@ function scratch() {
 const s = JSON.parse(require('fs').readFileSync(${JSON.stringify(state)}, 'utf8'));
 const a = process.argv[2] === 'api' ? process.argv[3] : '';
 if (/\\/pulls\\/\\d+\\/commits/.test(a)) console.log(JSON.stringify([{ sha: s.head, commit: { message: 'head' } }]));
-else if (/check-runs/.test(a)) console.log(JSON.stringify({ check_runs: [{ name: 'ci-required', head_sha: s.head, status: 'completed', conclusion: 'success', completed_at: '2026-12-27T10:00:00Z' }] }));
+else if (/check-runs/.test(a)) console.log(JSON.stringify({ check_runs: [{ id: 4242, app: { id: 15368 }, name: 'ci-required', head_sha: s.head, status: 'completed', conclusion: 'success', completed_at: '2026-12-27T10:00:00Z' }] }));
 else console.log(JSON.stringify({ head: { sha: s.head }, base: { sha: s.base } }));
 `);
   chmodSync(join(bin, 'gh'), 0o755);

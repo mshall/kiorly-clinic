@@ -7,6 +7,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+// Additive layer (W896). Import cycle with this file is safe: both sides only use each other's function declarations at call time, never at load.
+import * as reuse from './V223_WS_A_reuse.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
 const SKIP_TOKEN = /\[(?:skip ci|ci skip|skip actions|actions skip|no ci)\]|^\s*skip-checks:\s*true\s*$/im;
@@ -136,13 +138,17 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     try {
       const current = currentCandidate(headSha, binding.baseRef, info.base?.sha, { repo, pr, requiredName });
       if (binding.write) {
-        writeFileSync(evidencePath, `${JSON.stringify(current, null, 2)}\n`);
+        // The evidence is the live run THIS invocation fetched with gh above; there is no separate check-runs file an operator could forge.
+        const evidence = reuse.evidenceFor({ checkRuns: runs, headSha, requiredName });
+        if (!evidence) throw new Error('no completed success check run to record as evidence');
+        writeFileSync(evidencePath, `${JSON.stringify({ schema: reuse.SCHEMA, ...current, evidenceFor: evidence }, null, 2)}\n`);
         console.log(`exact-head-gate: candidate recorded in ${evidencePath} (base ${current.baseSha.slice(0, 8)}, merge tree ${current.mergeTreeHash.slice(0, 8)})`);
         verdict = { ok: true, problems: [] };
       } else {
         let record;
         try { record = existsSync(evidencePath) ? JSON.parse(readFileSync(evidencePath, 'utf8')) : undefined; } catch { record = undefined; }
-        verdict = evaluateCandidateBinding({ record, current });
+        verdict = reuse.evaluateCandidateReuse({ record, current, checkRuns: runs, prBaseSha: info.base?.sha, requiredName });
+        if (verdict.ok) console.log(`exact-head-gate: candidate class ${verdict.class} (binds what this tool observed, not what CI tested; the exact-head check above is what gates the merge)`);
       }
     } catch (e) {
       verdict = { ok: false, problems: [`could not compute the candidate merge tree: ${String(e.message).split('\n')[0]}`] };
