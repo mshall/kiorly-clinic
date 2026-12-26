@@ -13,7 +13,7 @@ Method (STATIC, reproducible): `git grep -E "(paymentIntent|PaymentIntent)\.(fin
 2. **Only 8 of the 145 sites (8 reads, 0 writes) sit in modules other than `pay`.** They are the true "caller" surface: commissions 2, enterprise-ops 1, family-hub 1, finance-documents 1, ops 2, patient-pay 1. The other 137 sites (80 reads, all 57 writes) are inside the `pay` module, which is the Pay owner's own engine.
 3. **All 57 writes are inside the owner engine** (`pay.service.ts` 35, `pay-orchestrator.service.ts` 19, `pay-reads.handle.ts` 1 (`claimSub`), `pay-payouts.service.ts` 1, `pay-started-sweeper.ts` 1). After the switch they run at the owner, not in the Marketplace. P12-16 therefore does not rewrite 57 writes: it makes sure **no Marketplace-resident code path reaches them except through a signed command** (section 4).
 4. **Existing owner surfaces cover most caller reads; the gaps are small and named** (section 3): 3 owner ports exist today (`pay-owner`, `payOrder`, `payReads`); 5 new read operations cover the 8 caller reads, plus 3 to 4 more only if the Pay admin controllers stay mounted in the Marketplace (section 3.3).
-5. **Open items, not decided here:** the `RefundDestinationChoice` owner (section 6), where the Pay admin controllers are served after the switch (section 3.3), and whether `commissions` needs a `commission-owner` port at all (section 7: STATIC answer, probably not).
+5. **Decided and open items:** `RefundDestinationChoice` is MARKETPLACE-owned (decided 27 Dec 2026, class B, section 6). Open: where the Pay admin controllers are served after the switch (section 3.3), and whether `commissions` needs a `commission-owner` port at all (section 7: STATIC answer, probably not).
 
 ## 1. The surfaces that exist today (STATIC)
 
@@ -53,7 +53,7 @@ These are in `apps/api/src` of the Marketplace (revenue-assurance is the 8th Pay
 | M-1 | `revenue-assurance/ra-finance.service.ts:174` | `tx.paymentIntent.findUnique` inside a transaction, taken only when `payOrder` is not bound | already switches to `payOrder.getIntent` when bound | the in-transaction fallback must be removed (a Marketplace statement on a money table) and the fee flow made a saga (I-7); W643 hazard 1 |
 | M-2 | `growth/rewards/reward-expiry.job.ts:72-74` | raw SQL `NOT EXISTS` on `PaymentIntent` per booking (lot expiry) | cross-table SQL | **N-6** `payReads.bookingsWithCaptured` (booking ids in, returns the subset with a captured intent, and the subset with a `CREATED` intent); the job then filters in the Marketplace. W643 hazard 2 |
 | M-3 | `growth/corporate/corporate-benefit.service.ts:131` | raw SQL `NOT EXISTS` on `PaymentIntent` per booking | cross-table SQL | the same **N-6**. W643 hazard 3 |
-| M-4 | `growth/rewards/reward-reconcile.job.ts:56-65` | raw SQL joining `PaymentIntent`, `Refund`, `RefundDestinationChoice` and `RewardLot` | a four-way join across the two future databases | cannot be one query after the split: owner returns per-refund restored-amount facts (**N-7** `payReads.refundFactsByPeriod`, bounded) and the Marketplace compares against its own `RewardLot`. Depends on the `RefundDestinationChoice` owner (section 6). W643 hazard 4 |
+| M-4 | `growth/rewards/reward-reconcile.job.ts:56-65` | raw SQL joining `PaymentIntent`, `Refund`, `RefundDestinationChoice` and `RewardLot` | a four-way join across the two future databases | cannot be one query after the split: owner returns per-refund facts for given refund ids (**N-7** `payReads.refundFactsByIds`, bounded, ids <= 200) and the Marketplace compares against its own `RewardLot`. Depends on the `RefundDestinationChoice` owner (section 6). W643 hazard 4 |
 | M-5 | `passport-finance/*`, `growth/payment-signals`, care-hub, continuity, referral | payment facts | already read through `PAY_READS` (`payReads`) | none known (STATIC); confirm in step 2 that no direct model access remains |
 
 ### 2.3 `pay` module (137 sites: 80 reads, 57 writes), by file
@@ -72,7 +72,7 @@ These are in `apps/api/src` of the Marketplace (revenue-assurance is the 8th Pay
 | `pay/orchestration/pay-started-sweeper.ts` | 0 | 0 | 0 | 1 | ENGINE job | at the owner |
 | `pay/pay-ledger.ts` | 1 | 0 | 0 | 0 | ENGINE (currency lookup inside a ledger transaction) | at the owner |
 | `pay/pay-payouts.service.ts` | 0 | 0 | 0 | 1 | ENGINE (payout cancel) | at the owner |
-| `pay/refund-destination.service.ts` | 1 | 0 | 0 | 0 | ENGINE (refund destination, reads `RefundDestinationChoice` through a zone read at line 576 of `pay.service.ts`) | at the owner; see section 6 |
+| `pay/refund-destination.service.ts` | 1 | 0 | 0 | 0 | ENGINE (refund destination; the choice row is read at `pay.service.ts:576`, and after the switch the Pay owner calls the Marketplace port to get it) | at the owner; see section 6 |
 | `pay/dev-pay.controller.ts` | 2 | 1 | 0 | 0 | DEV (`dev/payments`) | must not be mounted in the Marketplace (mount condition UNVERIFIED) |
 | (test double `pay-orchestrator.fake-db.ts`) | - | - | - | - | excluded | n/a |
 
@@ -106,29 +106,31 @@ Two shapes. **Option 1 (smaller, preferred by W799 as a PROPOSAL):** the `pay` m
 |---|---|---|
 | No Marketplace module imports `PayService`, `PayOrchestratorService`, `PayPayoutsService` or `PayReconcileService` and calls them in process | an in-process call would write `PaymentIntent` on `kiorly_marketplace` | a lint or scanner rule (the boundary scanner W783 already has a reach finder; add the Pay engine classes) |
 | `PayModule` controllers and jobs (sweepers, reconcile, reminders) are not registered in the Marketplace module graph | the engine would run twice, or fail with 42P01 | the boot test T-A8 of W643 |
-| `PrismaService` of the Marketplace has no `paymentIntent` delegate in its generated client | T-B1: 0 of 20 money tables on `kiorly_marketplace` | `prismaClient.schema` of the Marketplace, W643 T-B1 |
+| `PrismaService` of the Marketplace has no `paymentIntent` delegate in its generated client | T-B1: 0 of 19 money tables on `kiorly_marketplace` (19 after the `RefundDestinationChoice` decision, section 6) | `prismaClient.schema` of the Marketplace, W643 T-B1 |
 | The 4 hazards of section 2.2 are gone | cross-database SQL and a transaction across databases | grep returns 0; saga tests V-6 |
 
 ## 5. Money reads outside the 88 (STATIC, for P12-16 scope)
 
-`PaymentIntent` is one of 20 money tables; the same modules also touch the others. Not inventoried here (out of the 88 and 57), but they are in P12-16's scope and the inventory in step 2 must extend to them: `commissions` reads `payout` (2 sites) and `refund`/ledger tables; `ops` (`executive-dashboard.service.ts` 4, `internal-dashboards.service.ts` 3); `patient-pay.service.ts:122` reads `Refund` joined to `PaymentIntent` through a relation (`where payment: { sub }`), which the `PaymentIntent` grep does not see. UNVERIFIED counts: a follow-up grep for the other 19 tables is part of step 2 (PROPOSAL: same script, model name parameterised, output committed).
+`PaymentIntent` is one of 19 PLATFORM money tables (20 before the `RefundDestinationChoice` decision, section 6); the same modules also touch the others. Not inventoried here (out of the 88 and 57), but they are in P12-16's scope and the inventory in step 2 must extend to them: `commissions` reads `payout` (2 sites) and `refund`/ledger tables; `ops` (`executive-dashboard.service.ts` 4, `internal-dashboards.service.ts` 3); `patient-pay.service.ts:122` reads `Refund` joined to `PaymentIntent` through a relation (`where payment: { sub }`), which the `PaymentIntent` grep does not see. UNVERIFIED counts: a follow-up grep for the other 19 tables is part of step 2 (PROPOSAL: same script, model name parameterised, output committed).
 
-## 6. OPEN: `RefundDestinationChoice` owner (evidence only, no decision)
+## 6. DECIDED: `RefundDestinationChoice` is owned by MARKETPLACE (coordinator, class B, 27 Dec 2026)
 
-The table is the 20th money table of W643 T-B1. Two records disagree on its owner. This document lists the evidence and does not choose.
+Decision source: `AH_C2_REFUND_DESTINATION_CHOICE_OWNER_RECOMMENDATION_2026-12-27.md` (W800). The evidence W799 listed before the decision stays below for the record (STATIC).
 
-| # | Evidence | Says | Label |
-|---|---|---|---|
-| E-1 | backend-components `src/model-databases.json` line 494 and platform `table-database-map.json` (basis "inferred", no declared decision) | PLATFORM | STATIC |
-| E-2 | data-split rule D6 (every Pay ledger model is PLATFORM; single writer in PLATFORM); W643 route R3 text | PLATFORM | STATIC |
-| E-3 | `AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1`: row `RefundDestinationChoice`, PLATFORM, transitional, wave exit PV2 | PLATFORM (transitional) | STATIC |
-| E-4 | backend-components `src/common/ports/owner-port-catalogue.ts` line 32, `ZONE_READ_OWNER`: `RefundDestinationChoice: 'MARKETPLACE'` (same at `e1b680de` and `origin/main`) | MARKETPLACE | STATIC |
-| E-5 | Marketplace `growth/rewards/rewards-port.service.ts:25` creates the row inside a Marketplace transaction (and emits `RefundDestinationChosen`); `growth/growth-zone-reads.ts:22` provides it as a zone read | the writer is Marketplace code | STATIC |
-| E-6 | backend-components `pay/pay.service.ts:576` (owner side) reads it through `zoneReads.of('RefundDestinationChoice')` | the Pay owner is a reader | STATIC |
-| E-7 | Marketplace `growth/rewards/reward-reconcile.job.ts:65` joins `Refund` to it in raw SQL | the Marketplace is also a reader, across a money table | STATIC |
-| E-8 | `AH_C2_R1_R2_REGISTRY_AND_SCANNER_ALIASES` F1 and `data-split sync` refused by D6 because the scanner infers MARKETPLACE; `AH_C2_ORPHAN_AND_WAVE_MANIFEST_CHECK` A7 and E6: in the 20 money tables but in no wave | conflict recorded, not decided | STATIC |
+| # | Evidence | Says |
+|---|---|---|
+| E-1 | backend-components `src/model-databases.json` line 494 and platform `table-database-map.json` (basis "inferred") | PLATFORM |
+| E-2 | data-split rule D6 and W643 route R3 text | PLATFORM |
+| E-3 | `AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1`: PLATFORM, transitional, wave exit PV2 | PLATFORM (transitional) |
+| E-4 | `owner-port-catalogue.ts` line 32, `ZONE_READ_OWNER`: MARKETPLACE | MARKETPLACE |
+| E-5 | Marketplace `growth/rewards/rewards-port.service.ts:25` creates the row in a Marketplace transaction | the writer is Marketplace code |
+| E-6 | `pay/pay.service.ts:576` reads it through `zoneReads.of('RefundDestinationChoice')` | the Pay owner is a reader |
+| E-7 | Marketplace `reward-reconcile.job.ts:65` joins `Refund` to it in raw SQL | the Marketplace is also a reader |
+| E-8 | registry and orphan-check documents: conflict recorded, not decided | n/a |
 
-What the choice changes (PROPOSAL for the decider, not a recommendation): if PLATFORM, the Marketplace's write at E-5 becomes an owner command (a new `pay-owner` command `recordRefundDestination`, idempotent, key = refund id) and M-4 uses N-7; the table stays inside the 20 and T-B1 holds as written. If MARKETPLACE, the table leaves the 20 (T-B1 counts 19, a change to a founder-set closure criterion text that needs the coordinator's and probably the founder's visibility), the owner's read at E-6 becomes a reverse port call to the Marketplace, and M-4 stays a Marketplace query without a Pay join. **Status: OPEN; must be decided (class A or B, coordinator) before P12-16 step 2.**
+Corrections to the first version of this section (noted by W800): (a) **call direction:** the Pay owner calls the Marketplace port to read the choice, and the Marketplace writes the row; it is not a Marketplace read of Pay data. (b) **the "20 tables" count** is the count in W643's tests (T-B1 to T-B3), not a founder-set closure criterion; changing it to 19 is a test and registry change, not a weakening of criteria 2, 3 or 9.
+
+Consequences (from the decision; docs only here, nothing applied): `payLedger.models` 20 to 19; a declared MARKETPLACE override and a `table-ownership.json` row; regenerate the map pair; `ZONE_READ_OWNER` unchanged; wave manifest stays 164 models and W4 stays 31; T-B1 to T-B3 count 19 tables; in this inventory PR-3 drops `recordRefundDestination` and N-7 becomes `refundFactsByIds`. The owner-side read at E-6 becomes a call through a Marketplace-owned port (a reverse direction call, new port operation to be designed in P12-16 step 2; fail closed with a typed 503 as for every owner port). **Status: DECIDED; execution Not started.**
 
 ## 7. P12-17 (`commission-owner` port): STATIC answer to the UNVERIFIED call-site check
 
@@ -140,13 +142,13 @@ All PRs are risk 4 (money). Reviewer rule for every one: **two reviewers, from t
 
 | PR | Repo | Content | Depends on | Rollback | Evidence label to reach |
 |---|---|---|---|---|---|
-| **PR-0** (decision, not code) | Clinic docs | `RefundDestinationChoice` owner decision (section 6) and the section 3.3 option decision | T3 routing read for 3.3 | n/a | decision recorded |
+| **PR-0** (decision, not code) | Clinic docs | `RefundDestinationChoice` owner decision DONE (section 6, class B); the section 3.3 option decision remains | T3 routing read for 3.3 | n/a | decision recorded |
 | **PR-1** | Clinic docs plus a script in the Marketplace `tools/` | The inventory as a reproducible script and a committed snapshot (this document, section 2 and appendix A, parameterised by model) extended to the other 19 money tables (section 5); a CI check that the count has not grown | none | revert | FIXTURE_TESTED |
 | **PR-2** | backend-components (additive minor) | Read operations N-1 to N-5 on `payReads`, with contract tests (0 card fields, cross-tenant 404, typed 503, bounds) and the parity fixture matrix (V-4, V-5) | PR-1 | unpublished ops are unused until PR-4 | FIXTURE_TESTED |
-| **PR-3** | backend-components (additive minor) | N-6 and N-7 (raw-SQL replacements) and, if the PR-0 decision is PLATFORM, the idempotent `recordRefundDestination` command | PR-0, PR-2 | same | FIXTURE_TESTED |
+| **PR-3** | backend-components (additive minor) | N-6 and N-7 (raw-SQL replacements; N-7 is `refundFactsByIds`). No `recordRefundDestination` command: the Marketplace keeps writing the row (section 6) | PR-0, PR-2 | same | FIXTURE_TESTED |
 | **PR-4** | Marketplace | wire the 8 caller sites (C-1 to C-8) to `payReads` and remove direct `PaymentIntent` access; remove the M-1 fallback; replace M-2 to M-4 raw SQL by N-6 and N-7; saga for the reward, sponsorship, corporate and fee flows (I-7), tests V-6 | PR-2, PR-3 | unset `PAY_OWNER_PORT_REMOTE`, repoint URL, restart (I-8) | FIXTURE_TESTED, then MEASURED-SCRATCH |
 | **PR-5** | Marketplace plus workspace compose | stop mounting the `pay` module controllers and jobs on the Marketplace process and route them to the owner (section 3.3 option 1); depends on the T3 answer and P12-08's money rules | PR-0, T3, P12-08 | previous routing restored | TEST only |
-| **PR-6** | Marketplace | W643 tests T-B1 to T-B7 against the Marketplace image with the route on (0 of 20 money tables on `kiorly_marketplace`, rows added 0, owner e2e `pass=10 fail=0`, double entry difference 0, same key twice gives 1 intent) and V-7 to V-10 of the recommendation | PR-4, PR-5 | n/a (tests) | MEASURED on TEST after a window; never VERIFIED here |
+| **PR-6** | Marketplace | W643 tests T-B1 to T-B7 against the Marketplace image with the route on (0 of 19 money tables on `kiorly_marketplace`, rows added 0, owner e2e `pass=10 fail=0`, double entry difference 0, same key twice gives 1 intent) and V-7 to V-10 of the recommendation | PR-4, PR-5 | n/a (tests) | MEASURED on TEST after a window; never VERIFIED here |
 
 P12-17 maps to PR-2 (N-1, N-2) if section 7 is accepted; otherwise a PR-2b `commission-owner` port on the `pay-owner` pattern (tenant scoped, idempotent, no card data, typed 503, contract test), same reviewer rule. Order: PR-0 and PR-1 in parallel, then PR-2, PR-3, PR-4; PR-5 in parallel with PR-4 once T3 answers; PR-6 last. Longest sequential chain: PR-1, PR-2, PR-3, PR-4, PR-6 (5 PRs, ESTIMATE). No calendar waits; each PR has the numeric thresholds above.
 
