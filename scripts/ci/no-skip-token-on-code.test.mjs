@@ -88,6 +88,22 @@ test('fails closed: no argument, unreadable message file, bad rev, not a git rep
   } finally { r.done(); }
 });
 
+test('fails closed when the staged paths cannot be read (corrupt index), even though the message carries the token', () => {
+  const r = repo(); try {
+    r.put('_docs/a.md');
+    writeFileSync(join(r.dir, '.git', 'index'), 'not a git index');
+    const out = r.check(`docs ${TOKEN}\n`);
+    assert.ok(refused(out), out.stderr);
+    assert.match(out.stderr, /cannot read the staged paths/);
+  } finally { r.done(); }
+});
+test('a nested `_docs` folder or a `.md` look-alike is code, not docs (prefix and suffix rules are anchored)', () => {
+  const r = repo(); try {
+    r.put('apps/api/_docs/x.ts'); assert.ok(refused(r.check(`m ${TOKEN}\n`)), 'nested _docs/');
+    r.git('reset', '-q'); r.put('notes.md.ts'); assert.ok(refused(r.check(`m ${TOKEN}\n`)), '.md.ts');
+  } finally { r.done(); }
+});
+
 function hooked() {
   const r = repo();
   mkdirSync(join(r.dir, '.githooks'), { recursive: true });
