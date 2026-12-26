@@ -12,7 +12,14 @@
 export type SeedEnv = Record<string, string | undefined>;
 
 const ENV_VARS = ["KIORLY_ENV", "ENV_TAG"] as const;
-const PROD_NAMES = new Set(["prod", "production", "prd", "live"]);
+/**
+ * W626 (PR 719 N1): production-class by FAMILY, with or without a separator: prod, prod-eu, prod_1, prod1, prodeu, production2, prd, live, live2, pilot, pilot1.
+ * `product...` (product-lab) and `preprod` are not. Keep byte-identical with `isProductionClass` in infra/lambda/db-seed/seed-contract.mjs (a drift test pins both).
+ */
+export const PRODUCTION_CLASS_RE = /^(production|prod(?!uct)|prd|live|pilot)/;
+export function isProductionClassName(value: string | undefined | null): boolean {
+  return PRODUCTION_CLASS_RE.test(String(value ?? "").trim().toLowerCase());
+}
 const NON_PROD_NAMES = new Set(["dev", "development", "local", "test", "testing", "staging", "stage", "demo", "qa", "sandbox", "preview"]);
 
 export class DemoSeedRefusedError extends Error {
@@ -23,9 +30,14 @@ export class DemoSeedRefusedError extends Error {
 }
 
 /** The declared deployment environment (lower-case), or null when nothing declares one. Throws when two variables disagree on prod. */
+/** Every declared environment value (KIORLY_ENV, ENV_TAG), trimmed and lower-cased; empty values dropped. */
+export function declaredEnvironments(env: SeedEnv = process.env): string[] {
+  return ENV_VARS.map((k) => env[k]?.trim().toLowerCase()).filter((v): v is string => Boolean(v));
+}
+
 export function declaredEnvironment(env: SeedEnv = process.env): string | null {
-  const values = ENV_VARS.map((k) => env[k]?.trim().toLowerCase()).filter((v): v is string => Boolean(v));
-  const prod = values.find((v) => PROD_NAMES.has(v));
+  const values = declaredEnvironments(env);
+  const prod = values.find(isProductionClassName);
   if (prod) return prod;
   return values[0] ?? null;
 }
@@ -46,7 +58,7 @@ function databaseLooksProduction(url: string | undefined): string | null {
 export function checkDemoSeedAllowed(env: SeedEnv = process.env): string {
   if (env.DEMO_SEED_ALLOWED !== "true") throw new DemoSeedRefusedError("DEMO_SEED_ALLOWED=true is not set");
   const declared = declaredEnvironment(env);
-  if (declared && PROD_NAMES.has(declared)) throw new DemoSeedRefusedError(`environment is "${declared}" (production)`);
+  if (declared && isProductionClassName(declared)) throw new DemoSeedRefusedError(`environment is "${declared}" (production)`);
   if (env.ALLOW_PRODUCTION_DEMO_SEED || env.ALLOW_DEMO_SEED === "prod") throw new DemoSeedRefusedError("there is no override that allows demo data in production");
   if (declared === null) {
     if ((env.NODE_ENV ?? "").toLowerCase() === "production") throw new DemoSeedRefusedError("NODE_ENV=production and no KIORLY_ENV/ENV_TAG declares a non-production environment");
