@@ -14,15 +14,19 @@ Non-goals (all stated honestly):
 
 ## 2. The tool: `scripts/ci/ci-admission.mjs`
 
-Read-only. Per repository it makes two `gh run list` calls (`--status queued`, `--status in_progress`, one page of 100) across the 16 public Actions-enabled Kiorly repositories (the list comes from `V222_REPOSITORY_ADOPTION_MATRIX_2026-12-27.md` section 3.1; the 11 private repositories have Actions disabled and use local CI, so they cannot queue hosted runs). That is 32 calls per invocation, run sequentially.
+Read-only. Per repository it makes two `gh run list` calls (`--status queued`, `--status in_progress`, one page of 100) across the 16 public Actions-enabled Kiorly repositories (the list comes from `V222_REPOSITORY_ADOPTION_MATRIX_2026-12-27.md` section 3.1; the 11 private repositories have Actions disabled and use local CI, so they cannot queue hosted runs). That is at most 32 calls per invocation when nothing fails, run sequentially (worst case under a rate limit: see the circuit breaker below).
 
 ```
 node scripts/ci/ci-admission.mjs --class pr --repo kiorly-marketplace
 node scripts/ci/ci-admission.mjs --class heavy --repo kiorly-clinic --json
-node scripts/ci/ci-admission.mjs                       # all classes, table
+node scripts/ci/ci-admission.mjs --repo kiorly-clinic  # all classes, table, heavy evaluated for that repo
+node scripts/ci/ci-admission.mjs                       # all classes; heavy is NOT_EVALUATED (needs --repo) and ignored in the exit code
+node scripts/ci/ci-admission.mjs --class docs --repos clinic,lab --cache-ttl 60
 ```
 
-Exit codes (distinct, so agents and scripts can branch): **0 OK**, **10 DEFER**, **20 UNKNOWN**, 2 usage error. With `--class all` the code is the most restrictive of the non-security classes (UNKNOWN > DEFER > OK), because security is never delayed.
+Options: `--repo` (target repository, validated against the constant list; it selects the verdict row and the per-repo rules but does not shrink the reads, because the standing rule is account-wide), `--repos a,b` (read only these, short names allowed, anything outside the constant list is a usage error), `--cache-ttl SECONDS` (0..600, default 0 = off), `--cache-file` (default `kiorly-ci-admission-cache.json` in the OS temp dir), `--max-retries 0..3`, `--backoff-ms 0..10000`, `--th-<name> N` for the five thresholds named in the table below (explicit allowlist, anything else is a usage error), `--json`.
+
+Exit codes (distinct, so agents and scripts can branch): **0 OK**, **10 DEFER**, **20 UNKNOWN**, 2 usage error. An unexpected internal error also exits **20** (never Node's default 1, never 0). With `--class all` the code is the most restrictive of the non-security classes (UNKNOWN > DEFER > OK), because security is never delayed.
 
 ### Decision per class of work (defaults, all overridable with `--th-<name> N`)
 
@@ -40,6 +44,12 @@ The thresholds above are **DESIGN defaults**, not measured optima. Only the valu
 
 ### Fail-safe behaviour (never fail open)
 
+- **Circuit breaker (W884 C1):** after the first read whose retries end in a 403/429 (or a missing `gh`), no further `gh` call is made and every remaining read is UNKNOWN ("not retried"). Worst case under a persistent rate limit is `1 + max-retries` calls (default **3**, was 96 before the breaker) and `backoff-ms * (4^max-retries - 1) / 3` of sleep (default **10 s**, was about 320 s). `--max-retries` is capped at 3 and `--backoff-ms` at 10000, so the absolute worst case is 4 calls and 210 s. Retry-After and `x-ratelimit-reset` are not honoured (UNVERIFIED how `gh` surfaces them).
+- **No rows is UNKNOWN (C3):** `decide()` with an empty repository list never returns OK (except `security`, which is never delayed).
+- **Subset reads (C2):** with `--repos` that is smaller than the full list a verdict can be DEFER (a lower bound) or UNKNOWN, never OK, because repositories outside the subset are not counted. Use the full read (optionally cached) for an OK.
+- **Cache (C2):** only successful reads are cached, failures never; entries older than the TTL, from the future, or malformed are ignored; the cache file is in the OS temp dir. It is off by default. A cached count can be up to TTL seconds old, so keep it short (60 s). It affects only the counts; `security` is OK regardless.
+- Only `queued` and `in_progress` are read. `waiting` (environment approval, holds no runner) and `pending`/`requested` are not counted: counting them costs about 50 percent more calls and they are rare. The count can therefore be slightly low.
+
 - HTTP 403 or 429 (rate limit): retried up to 2 times with exponential backoff (2 s, 8 s by default), then that read is UNKNOWN.
 - Any other error, a missing `gh`, or output that is not a JSON array: UNKNOWN for that read, not retried, never counted as zero.
 - If any read is UNKNOWN the answer is UNKNOWN, never OK. The one exception is DEFER: a partial read is a valid lower bound, so if the counts already seen breach a threshold the answer is DEFER (more queued runs can only make it worse). The starvation exemption is disabled on a partial read.
@@ -50,7 +60,7 @@ An agent that gets UNKNOWN does not push heavy work on its own judgment: it wait
 
 ### Tests
 
-`scripts/ci/ci-admission.test.mjs`, 19 tests on fixture JSON with a fake `gh` (no network, no sleeping): thresholds at the boundary (4 vs 5), heavy extra rules, starvation exemption and its limits, rate-limit backoff delays and recovery, non-retried errors, malformed output, partial-read lower bound, full-page truncation, security never delayed, distinct exit codes, argument validation, and the repository list. Run: `node --test scripts/ci/ci-admission.test.mjs`.
+`scripts/ci/ci-admission.test.mjs`, 32 tests on fixture JSON with a fake `gh` (no network, no sleeping): thresholds at the boundary (4 vs 5), heavy extra rules, starvation exemption and its limits, rate-limit backoff delays and recovery, non-retried errors, malformed output, partial-read lower bound, full-page truncation, security never delayed, distinct exit codes, argument validation, the repository list, and the W884 follow-ups: persistent-403 call count (3, not 96), `--repos` validation and injection rejection, cache TTL and corruption, zero rows, own-key threshold allowlist, `all` without `--repo`, internal error exit 20, missing `gh`. Run: `node --test scripts/ci/ci-admission.test.mjs`.
 
 ## 3. Priority classes
 
@@ -83,7 +93,7 @@ Each push runs CI again, and superseded runs only cancel within the same PR. Rul
 2. DEFER: do not push. Check again after the window the output suggests (no polling loops: at most one check every 5 minutes, same as the existing `gh pr checks` rule). If the work is P0 say so and push.
 3. UNKNOWN: treat as DEFER for everything except P0; after one retry in 5 minutes, send a mailbox REQUEST to the coordinator naming the failure (rate limit or other).
 4. The coordinator can use the same output to hold PR mode (the existing "hold-PR mode" referenced in agent assignments) with numbers rather than a feeling.
-5. The tool reads only public run metadata through the user's own `gh` login. It sends nothing anywhere and writes nothing. Every agent running it consumes API quota (32 calls per run); do not loop it.
+5. The tool reads only public run metadata through the user's own `gh` login. It sends nothing anywhere and writes nothing. Every agent running it consumes API quota (up to 32 calls per run); do not loop it. Use `--cache-ttl 60` when several agents check in the same minute.
 
 ## 7. Recording and measuring throughput per agent
 
@@ -99,8 +109,9 @@ Sources: merged PRs per agent by branch prefix `<agent>/` (`gh pr list --state m
 - The account concurrent-job cap is **UNVERIFIED**. GitHub documents plan-based concurrency limits for standard hosted runners (the Free plan is much lower than paid plans), but we have not confirmed the cap that applies to this account, nor whether the 16 repositories share it. The `heavyInProgress` threshold of 10 is an assumption standing in for it. Verify by reading GitHub's current limits page and by watching whether `queued` grows while `in_progress` plateaus (record the plateau value).
 - `gh run list` shows run-level `queued`, not job-level waiting. A run marked `in_progress` can still have jobs waiting for a runner. The queue number is a proxy, not a wait time. The adoption matrix measured job-level queue separately.
 - The counts are a snapshot. Two agents can both see OK and push together. The 2-runs-in-flight rule and the mailbox announcement reduce this; the tool cannot remove it.
+- The repository list is a constant and goes stale: when a repository is added, renamed or enables Actions, update `REPOS` from the adoption matrix section 3.1 (a renamed repository returns 404 and stays UNKNOWN, a safe but standing false alarm; a new one is invisible and under-counts).
 - It sees only the 16 listed repositories and only runs visible to the agent's `gh` token. Runs in repositories outside the list that share the account's runners are invisible to it.
-- Rate limits: 32 calls per invocation is small against 5,000 per hour for an authenticated user, but many agents on one login share that budget. That is why UNKNOWN exists.
+- Rate limits: Up to 32 calls per invocation is small against 5,000 per hour for an authenticated user, but many agents on one login share that budget. That is why UNKNOWN exists.
 - A DEFER thresholds table tuned on guesses can cost throughput by waiting needlessly. That is why section 7 exists: change a threshold only with data.
 
 ## 9. Workload-aware agent counts (section 06)
@@ -122,7 +133,7 @@ Until data exists, keep the standing pool rules from the existing memory and ass
 
 | Item | Status |
 |---|---|
-| `ci-admission.mjs` plus 19 fixture tests | IMPLEMENTED locally (not pushed, not merged) |
+| `ci-admission.mjs` plus 32 fixture tests (W884 conditions C1 to C3 and low items applied) | IMPLEMENTED locally (not pushed, not merged); W884 delta review pending |
 | One live read-only run against the 16 repositories | MEASURED once (exit 0, 0 queued, 3 in progress at that moment); a single sample, no conclusion |
 | Thresholds other than the value 5 | DESIGN, UNVERIFIED |
 | Starvation exemption effect | UNVERIFIED |
