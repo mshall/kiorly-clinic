@@ -47,7 +47,7 @@ The thresholds above are **DESIGN defaults**, not measured optima. Only the valu
 - **Circuit breaker (W884 C1):** after the first read whose retries end in a 403/429 (or a missing `gh`), no further `gh` call is made and every remaining read is UNKNOWN ("not retried"). Worst case under a persistent rate limit is `1 + max-retries` calls (default **3**, was 96 before the breaker) and `backoff-ms * (4^max-retries - 1) / 3` of sleep (default **10 s**, was about 320 s). `--max-retries` is capped at 3 and `--backoff-ms` at 10000, so the absolute worst case is 4 calls and 210 s. Retry-After and `x-ratelimit-reset` are not honoured (UNVERIFIED how `gh` surfaces them).
 - **No rows is UNKNOWN (C3):** `decide()` with an empty repository list never returns OK (except `security`, which is never delayed).
 - **Subset reads (C2):** with `--repos` that is smaller than the full list a verdict can be DEFER (a lower bound) or UNKNOWN, never OK, because repositories outside the subset are not counted. Use the full read (optionally cached) for an OK.
-- **Cache (C2):** only successful reads are cached, failures never; entries older than the TTL, from the future, or malformed are ignored; the cache file is in the OS temp dir. It is off by default. A cached count can be up to TTL seconds old, so keep it short (60 s). It affects only the counts; `security` is OK regardless.
+- **Cache (C2, hardened by W884 D1):** only successful reads are cached, failures never; entries older than the TTL, dated in the future, or malformed are ignored. It is off by default. The default location is a per-user directory `kiorly-ci-admission-<uid>` in the OS temp dir, created with mode 0700. The directory must be a real directory (not a symlink) owned by the current user and not group/world writable, and the cache file must be a regular file (never a symlink) owned by the current user and not group/world writable; otherwise the cache is ignored and never written. Writes go to an exclusively created temp file (`O_EXCL|O_NOFOLLOW`, mode 0600) that is renamed over the target, so a symlink planted at the cache path is replaced, never written through. A custom `--cache-file` must sit in such a directory (a file directly in `/tmp` disables the cache). The `security` class never reads or writes the cache. The owner check is CODE-READ only: a file owned by another user cannot be created in a test without root. A cached count can be up to TTL seconds old, so keep it short (60 s). It affects only the counts; `security` is OK regardless.
 - Only `queued` and `in_progress` are read. `waiting` (environment approval, holds no runner) and `pending`/`requested` are not counted: counting them costs about 50 percent more calls and they are rare. The count can therefore be slightly low.
 
 - HTTP 403 or 429 (rate limit): retried up to 2 times with exponential backoff (2 s, 8 s by default), then that read is UNKNOWN.
@@ -60,7 +60,7 @@ An agent that gets UNKNOWN does not push heavy work on its own judgment: it wait
 
 ### Tests
 
-`scripts/ci/ci-admission.test.mjs`, 32 tests on fixture JSON with a fake `gh` (no network, no sleeping): thresholds at the boundary (4 vs 5), heavy extra rules, starvation exemption and its limits, rate-limit backoff delays and recovery, non-retried errors, malformed output, partial-read lower bound, full-page truncation, security never delayed, distinct exit codes, argument validation, the repository list, and the W884 follow-ups: persistent-403 call count (3, not 96), `--repos` validation and injection rejection, cache TTL and corruption, zero rows, own-key threshold allowlist, `all` without `--repo`, internal error exit 20, missing `gh`. Run: `node --test scripts/ci/ci-admission.test.mjs`.
+`scripts/ci/ci-admission.test.mjs`, 38 tests on fixture JSON with a fake `gh` (no network, no sleeping): thresholds at the boundary (4 vs 5), heavy extra rules, starvation exemption and its limits, rate-limit backoff delays and recovery, non-retried errors, malformed output, partial-read lower bound, full-page truncation, security never delayed, distinct exit codes, argument validation, the repository list, and the W884 follow-ups: persistent-403 call count (3, not 96), `--repos` validation and injection rejection, cache TTL and corruption, zero rows, own-key threshold allowlist, `all` without `--repo`, internal error exit 20, missing `gh`. Run: `node --test scripts/ci/ci-admission.test.mjs`.
 
 ## 3. Priority classes
 
@@ -133,7 +133,7 @@ Until data exists, keep the standing pool rules from the existing memory and ass
 
 | Item | Status |
 |---|---|
-| `ci-admission.mjs` plus 32 fixture tests (W884 conditions C1 to C3 and low items applied) | IMPLEMENTED locally (not pushed, not merged); W884 delta review pending |
+| `ci-admission.mjs` plus 38 fixture tests (W884 conditions C1 to C3 and low items applied) | IMPLEMENTED locally (not pushed, not merged); W884 delta review pending |
 | One live read-only run against the 16 repositories | MEASURED once (exit 0, 0 queued, 3 in progress at that moment); a single sample, no conclusion |
 | Thresholds other than the value 5 | DESIGN, UNVERIFIED |
 | Starvation exemption effect | UNVERIFIED |
