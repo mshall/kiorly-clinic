@@ -3,6 +3,7 @@ import { after, before, describe, it } from "node:test";
 import { AppointmentStatus, HomeVisitState, PrismaClient } from "@prisma/client";
 import { encryptVisitAddress } from "./address-crypto";
 import { buildKit, buildWorld, cleanup, seedVisit, snapshotFor, type World } from "./hv-test-kit";
+import { stringLeaksLocation } from "./hv-payload-privacy";
 import { createPrismaClient } from "../prisma/create-prisma-client";
 
 const prisma = createPrismaClient();
@@ -151,7 +152,7 @@ describe("HV* home visits (integration)", () => {
     walk(ev!.payload);
     assert.ok(!keys.some((k) => /^(lat|lng|latitude|longitude|address|line1|line2|geo|coords?)$/i.test(k)), text);
     assert.ok(!values.some((v) => typeof v === "number" && (Math.abs(v - 30.05) < 0.1 || Math.abs(v - 31.33) < 0.1)), text);
-    assert.ok(!values.some((v) => typeof v === "string" && /Example|30\.0[0-9]|31\.3[0-9]/.test(v)), text);
+    assert.ok(!values.some((v) => typeof v === "string" && stringLeaksLocation(v)), text);
   });
 
   it("HVSAF04 (BR61): unsafe abort is never a no-show; the deposit is held for review, the incident is logged and the safety contact is alerted", async () => {
