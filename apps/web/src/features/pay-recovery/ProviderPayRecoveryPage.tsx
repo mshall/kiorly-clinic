@@ -1,15 +1,15 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  Button, EmptyState, KiorlyUIProvider, StatusPill, Table, Tabs, TextField,
+  Button, Dialog, EmptyState, KiorlyUIProvider, StatusPill, Table, Tabs, TextField,
   type TableColumn,
 } from "@kiorly/ui-components/react";
 import { createNotIntegratedPayRecoveryApi, UNINTEGRATED_EMPTY_SNAPSHOT } from "./pay-recovery-api-fixtures";
 import {
   APPEAL_REASON_CODES, DISPUTE_REASON_CODES, NOT_INTEGRATED_CODE, appealReasonLabelKey, balanceCardsForCurrency,
   disputeReasonLabelKey, payoutNetConsistent, providerHoldView, providerViewsFlagOn, recoveryStateLabelKey,
-  runAppealAttempt, runDisputeAttempt, runDownloadAttempt, formatMinorDisplay, type AttemptOutcome, type PayRecoveryApi,
+  runAppealAttempt, runDisputeAttempt, runDownloadAttempt, formSubmitAvailability, dialogKeyAction, pickFocusReturnCandidate, formatMinorDisplay, type AttemptOutcome, type PayRecoveryApi,
   type ProviderFinanceSnapshot, type RecoveryScheduleRow, type ProviderHoldRow, type StatementRow, type ThreadMessageRow, type UpcomingPayoutRow,
 } from "./pay-recovery-model";
 
@@ -21,6 +21,10 @@ export interface ProviderPayRecoveryPageProps {
 }
 
 type Notice = { readonly tone: "status" | "alert"; readonly textKey: string; readonly code?: string } | null;
+
+const DIALOG_FOCUSABLE_SELECTOR = "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])";
+const dialogFocusables = (d: HTMLElement | null): HTMLElement[] =>
+  d ? Array.from(d.querySelectorAll<HTMLElement>(DIALOG_FOCUSABLE_SELECTOR)).filter((el) => el.tabIndex >= 0) : [];
 
 function noticeFromAttempt(a: AttemptOutcome): Notice {
   if (a.state === "validation") return { tone: "alert", textKey: a.fieldErrorKey };
@@ -42,6 +46,48 @@ export function ProviderPayRecoveryPage(props: ProviderPayRecoveryPageProps) {
   const [aReason, setAReason] = useState<string>(APPEAL_REASON_CODES[0]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<"dispute" | "appeal" | null>(null);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const wasDialogOpenRef = useRef(false);
+  const busyRef = useRef(busy);
+  useEffect(() => { busyRef.current = busy; }, [busy]);
+  const dialogOpen = pendingConfirm !== null;
+
+  useEffect(() => {
+    if (!dialogOpen) return;
+    const initial = dialogFocusables(dialogRef.current)[0];
+    if (initial) initial.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      const els = dialogFocusables(dialogRef.current);
+      const idx = els.indexOf(document.activeElement as HTMLElement);
+      const d = dialogKeyAction(e.key, e.shiftKey, idx, els.length, !busyRef.current);
+      if (d.preventDefault) { e.preventDefault(); e.stopPropagation(); }
+      if (d.close) setPendingConfirm(null);
+      else if (d.focusIndex !== null) els[d.focusIndex]?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [dialogOpen]);
+
+  useEffect(() => {
+    if (dialogOpen) { wasDialogOpenRef.current = true; return; }
+    if (!wasDialogOpenRef.current) return;
+    wasDialogOpenRef.current = false;
+    const saved = returnFocusRef.current;
+    const fallback = document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    const which = pickFocusReturnCandidate(Boolean(saved && saved.isConnected), Boolean(fallback && fallback.isConnected));
+    const target = which === "saved" ? saved : which === "fallback" ? fallback : null;
+    if (target) target.focus();
+  }, [dialogOpen]);
+
+  const confirmAction = async () => {
+    if (!pendingConfirm || busy) return;
+    const kind = pendingConfirm;
+    if (kind === "dispute") await applyAttempt(() => runDisputeAttempt(api, { providerRef: snap.providerRef, country: snap.country, subjectRef: dSubject, reasonCode: dReason }));
+    else await applyAttempt(() => runAppealAttempt(api, { providerRef: snap.providerRef, country: snap.country, subjectRef: aSubject, reasonCode: aReason }));
+    setPendingConfirm(null);
+  };
 
   const money = (minor: number, currency: string) => <span dir="ltr" data-testid="provider-ltr-money">{currency + " " + formatMinorDisplay(minor)}</span>;
 
@@ -70,7 +116,7 @@ export function ProviderPayRecoveryPage(props: ProviderPayRecoveryPageProps) {
   }
 
   const payoutCols: TableColumn<UpcomingPayoutRow>[] = [
-    { id: "id", header: t("providerDesk.refCol"), cell: (r) => <code dir="ltr">{r.id}</code>, rowHeader: true },
+    { id: "id", header: t("providerDesk.refCol"), cell: (r) => <code dir="ltr" data-testid="provider-ltr-ref">{r.id}</code>, rowHeader: true },
     { id: "gross", header: t("providerDesk.grossCol"), numeric: true, cell: (r) => money(r.amountMinor, r.currency) },
     { id: "ded", header: t("providerDesk.deductionCol"), numeric: true, cell: (r) => money(r.deductionMinor, r.currency) },
     { id: "net", header: t("providerDesk.netCol"), numeric: true, cell: (r) => money(r.netMinor, r.currency) },
@@ -83,7 +129,7 @@ export function ProviderPayRecoveryPage(props: ProviderPayRecoveryPageProps) {
   ];
 
   const recCols: TableColumn<RecoveryScheduleRow>[] = [
-    { id: "id", header: t("providerDesk.refCol"), cell: (r) => <code dir="ltr">{r.id}</code>, rowHeader: true },
+    { id: "id", header: t("providerDesk.refCol"), cell: (r) => <code dir="ltr" data-testid="provider-ltr-ref">{r.id}</code>, rowHeader: true },
     { id: "rem", header: t("providerDesk.remainingCol"), numeric: true, cell: (r) => money(r.remainingMinor, r.currency) },
     { id: "inst", header: t("providerDesk.installmentCol"), numeric: true, cell: (r) => money(r.installmentMinor, r.currency) },
     { id: "next", header: t("providerDesk.nextDateCol"), cell: (r) => <span dir="ltr">{r.nextDateIso.slice(0, 10)}</span> },
@@ -91,7 +137,7 @@ export function ProviderPayRecoveryPage(props: ProviderPayRecoveryPageProps) {
   ];
 
   const holdCols: TableColumn<ProviderHoldRow>[] = [
-    { id: "id", header: t("providerDesk.refCol"), cell: (r) => <code dir="ltr">{r.id}</code>, rowHeader: true },
+    { id: "id", header: t("providerDesk.refCol"), cell: (r) => <code dir="ltr" data-testid="provider-ltr-ref">{r.id}</code>, rowHeader: true },
     { id: "amt", header: t("providerDesk.amountCol"), numeric: true, cell: (r) => money(r.amountMinor, r.currency) },
     { id: "st", header: t("providerDesk.stateCol"), cell: (r) => { const v = providerHoldView(r); return <StatusPill tone="info">{t(`providerDesk.${v.statusLabelKey}`)}</StatusPill>; } },
     { id: "legal", header: t("providerDesk.noticeStateCol"), cell: (r) => { const v = providerHoldView(r); return t(`providerDesk.${v.legalStateLabelKey}`); } },
@@ -100,7 +146,7 @@ export function ProviderPayRecoveryPage(props: ProviderPayRecoveryPageProps) {
   ];
 
   const stmCols: TableColumn<StatementRow>[] = [
-    { id: "id", header: t("providerDesk.refCol"), cell: (r) => <code dir="ltr">{r.id}</code>, rowHeader: true },
+    { id: "id", header: t("providerDesk.refCol"), cell: (r) => <code dir="ltr" data-testid="provider-ltr-ref">{r.id}</code>, rowHeader: true },
     { id: "per", header: t("providerDesk.periodCol"), cell: (r) => <span dir="ltr">{r.periodKey}</span> },
     { id: "close", header: t("providerDesk.closingCol"), numeric: true, cell: (r) => money(r.closingMinor, r.currency) },
     {
@@ -177,9 +223,12 @@ export function ProviderPayRecoveryPage(props: ProviderPayRecoveryPageProps) {
                 </select></div>
               </div>
             </div>
-            <Button type="button" variant="primary" disabled={busy} data-testid="submit-dispute" onClick={() => void applyAttempt(() => runDisputeAttempt(api, { providerRef: snap.providerRef, country: snap.country, subjectRef: dSubject, reasonCode: dReason }))}>
+            <Button type="button" variant="primary" disabled={formSubmitAvailability({ providerRef: snap.providerRef, country: snap.country, subjectRef: dSubject, reasonCode: dReason }, DISPUTE_REASON_CODES, busy).disabled} data-testid="submit-dispute" onClick={(e) => { returnFocusRef.current = e.currentTarget; setPendingConfirm("dispute"); }}>
               {t("providerDesk.submitDisputeAction")}
             </Button>
+            {formSubmitAvailability({ providerRef: snap.providerRef, country: snap.country, subjectRef: dSubject, reasonCode: dReason }, DISPUTE_REASON_CODES, busy).reasonKey ? (
+              <p className="text-sm" data-testid="dispute-submit-reason">{t(`providerDesk.${formSubmitAvailability({ providerRef: snap.providerRef, country: snap.country, subjectRef: dSubject, reasonCode: dReason }, DISPUTE_REASON_CODES, busy).reasonKey}`)}</p>
+            ) : null}
           </section>
           <section className="rounded-xl border p-4 space-y-3" aria-label={t("providerDesk.appealTitle")}>
             <h3 className="font-semibold">{t("providerDesk.appealTitle")}</h3>
@@ -192,9 +241,12 @@ export function ProviderPayRecoveryPage(props: ProviderPayRecoveryPageProps) {
                 </select></div>
               </div>
             </div>
-            <Button type="button" variant="primary" disabled={busy} data-testid="submit-appeal" onClick={() => void applyAttempt(() => runAppealAttempt(api, { providerRef: snap.providerRef, country: snap.country, subjectRef: aSubject, reasonCode: aReason }))}>
+            <Button type="button" variant="primary" disabled={formSubmitAvailability({ providerRef: snap.providerRef, country: snap.country, subjectRef: aSubject, reasonCode: aReason }, APPEAL_REASON_CODES, busy).disabled} data-testid="submit-appeal" onClick={(e) => { returnFocusRef.current = e.currentTarget; setPendingConfirm("appeal"); }}>
               {t("providerDesk.submitAppealAction")}
             </Button>
+            {formSubmitAvailability({ providerRef: snap.providerRef, country: snap.country, subjectRef: aSubject, reasonCode: aReason }, APPEAL_REASON_CODES, busy).reasonKey ? (
+              <p className="text-sm" data-testid="appeal-submit-reason">{t(`providerDesk.${formSubmitAvailability({ providerRef: snap.providerRef, country: snap.country, subjectRef: aSubject, reasonCode: aReason }, APPEAL_REASON_CODES, busy).reasonKey}`)}</p>
+            ) : null}
           </section>
           <section className="rounded-xl border p-4 space-y-2" aria-label={t("providerDesk.threadTitle")}>
             <h3 className="font-semibold">{t("providerDesk.threadTitle")}</h3>
@@ -239,6 +291,24 @@ export function ProviderPayRecoveryPage(props: ProviderPayRecoveryPageProps) {
           </div>
         ) : null}
         <Tabs label={t("providerDesk.tabsAria")} items={tabItems} value={tab} onValueChange={setTab} dir={dir} />
+        <Dialog
+          ref={dialogRef}
+          open={dialogOpen}
+          onOpenChange={(o) => { if (!o && !busy) setPendingConfirm(null); }}
+          title={pendingConfirm === "appeal" ? t("providerDesk.appealTitle") : t("providerDesk.disputeTitle")}
+          description={t("providerDesk.subtitle")}
+          closeLabel={t("common.close")}
+          dismissible={!busy}
+          data-testid="pay-confirm-dialog"
+          footer={(
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" disabled={busy} data-testid="cancel-confirm-action" onClick={() => setPendingConfirm(null)}>{t("common.cancel")}</Button>
+              <Button type="button" variant="primary" disabled={busy} data-testid="confirm-submit-action" onClick={() => void confirmAction()}>{pendingConfirm === "appeal" ? t("providerDesk.submitAppealAction") : t("providerDesk.submitDisputeAction")}</Button>
+            </div>
+          )}
+        >
+          <p className="text-sm"><span dir="ltr" data-testid="confirm-ref-preview">{pendingConfirm === "appeal" ? aSubject : dSubject}</span></p>
+        </Dialog>
       </div>
     </KiorlyUIProvider>
   );

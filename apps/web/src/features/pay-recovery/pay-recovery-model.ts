@@ -200,3 +200,32 @@ export function formatMinorDisplay(minor: number): string {
   const grouped = new Intl.NumberFormat("en-US", { useGrouping: true, maximumFractionDigits: 0 }).format(major);
   return `${grouped}.${frac}`;
 }
+export function formSubmitAvailability(draft: ReasonedDraftInput, allowedReasons: readonly string[], busy: boolean): { readonly disabled: boolean; readonly reasonKey: "errorSubjectRef" | "errorReasonCode" | null } {
+  if (busy) return Object.freeze({ disabled: true, reasonKey: null });
+  const v = validateReasonedDraft(draft, allowedReasons);
+  if (!v.ok) return Object.freeze({ disabled: true, reasonKey: v.fieldErrorKey });
+  return Object.freeze({ disabled: false, reasonKey: null });
+}
+
+export function nextFocusIndex(currentIndex: number, delta: 1 | -1, count: number): number {
+  if (count <= 0) return -1;
+  if (currentIndex < 0 || currentIndex >= count) return delta === 1 ? 0 : count - 1;
+  return (currentIndex + delta + count) % count;
+}
+
+export function dialogKeyAction(key: string, shiftKey: boolean, currentIndex: number, count: number, dismissible = true): { readonly preventDefault: boolean; readonly close: boolean; readonly focusIndex: number | null } {
+  if (key === "Escape") return dismissible ? { preventDefault: true, close: true, focusIndex: null } : { preventDefault: true, close: false, focusIndex: null };
+  if (key !== "Tab") return { preventDefault: false, close: false, focusIndex: null };
+  const idx = nextFocusIndex(currentIndex, shiftKey ? -1 : 1, count);
+  return { preventDefault: true, close: false, focusIndex: idx >= 0 ? idx : null };
+}
+
+export function pickFocusReturnCandidate(savedConnected: boolean, fallbackConnected: boolean): "saved" | "fallback" | "none" {
+  if (savedConnected) return "saved";
+  if (fallbackConnected) return "fallback";
+  return "none";
+}
+
+export function providerPayEntryVisible(input: { readonly navAllowed: boolean; readonly flagValue?: boolean | null }): boolean {
+  return input.navAllowed === true && providerViewsFlagOn(input.flagValue);
+}
