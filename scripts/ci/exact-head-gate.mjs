@@ -10,19 +10,26 @@ import { pathToFileURL } from 'node:url';
 const SHA = /^[0-9a-f]{40}$/;
 const SKIP_TOKEN = /\[(?:skip ci|ci skip|skip actions|actions skip|no ci)\]|^\s*skip-checks:\s*true\s*$/im;
 
+const REMEDY = 'Remedy: push a new head without the token (a new commit with a clean message; code PRs never carry it), then wait for ci-required on that new head. Reviews bound to the old head are void and must be re-recorded.';
+
 /** Commit messages that carry a skip token. */
 export function commitsWithSkipToken(messages) {
   return (messages ?? []).filter((m) => SKIP_TOKEN.test(String(m)));
 }
 
 /** Pure verdict. `checkRuns` are GitHub check-run objects (name, head_sha, status, conclusion, completed_at). */
-export function evaluateExactHeadGate({ headSha, checkRuns, requiredName = 'ci-required', commitMessages }) {
+export function evaluateExactHeadGate({ headSha, checkRuns, requiredName = 'ci-required', commitMessages, headCommitMessage }) {
   const problems = [];
   if (typeof headSha !== 'string' || !SHA.test(headSha)) problems.push('head sha is not a full 40-character lowercase hex sha');
   if (typeof requiredName !== 'string' || requiredName.trim() === '') problems.push('required check name is empty');
   if (problems.length) return { ok: false, problems };
   const runs = (Array.isArray(checkRuns) ? checkRuns : []).filter((r) => r && r.name === requiredName && r.head_sha === headSha);
-  if (runs.length === 0) problems.push(`no ${requiredName} check run on exact head ${headSha.slice(0, 8)} (a skipped or token push has none)`);
+  // W658: the head commit is the one a skip token suppresses CI for; name that cause instead of the generic "no run" (still a failure either way).
+  const messages = Array.isArray(commitMessages) ? commitMessages : [];
+  const headMessage = headCommitMessage ?? messages.at(-1);
+  const headHasToken = headMessage !== undefined && commitsWithSkipToken([headMessage]).length > 0;
+  if (runs.length === 0 && headHasToken) problems.push(`the head commit ${headSha.slice(0, 8)} carries a skip token, which suppressed CI: no ${requiredName} check run exists on it. ${REMEDY}`);
+  else if (runs.length === 0) problems.push(`no ${requiredName} check run on exact head ${headSha.slice(0, 8)} (a skipped or token push has none)`);
   else {
     // The newest run decides; an unfinished run (a rerun in flight) is newest by definition.
     const stamp = (r) => (r.completed_at ? Date.parse(r.completed_at) : Number.POSITIVE_INFINITY);
@@ -31,7 +38,7 @@ export function evaluateExactHeadGate({ headSha, checkRuns, requiredName = 'ci-r
     else if (latest.conclusion !== 'success') problems.push(`${requiredName} concluded ${latest.conclusion ?? '(none)'}: only success is acceptance (skipped and neutral are not)`);
   }
   const tokens = commitsWithSkipToken(commitMessages);
-  if (tokens.length) problems.push(`${tokens.length} commit message(s) carry a skip token: those commits were not run, a green tip is not acceptance for them`);
+  if (tokens.length) problems.push(`${tokens.length} commit message(s) carry a skip token: those commits were not run, a green tip is not acceptance for them${runs.length === 0 && headHasToken ? '' : `. ${REMEDY}`}`);
   return { ok: problems.length === 0, problems };
 }
 
@@ -49,8 +56,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const info = gh(['api', `repos/${repo}/pulls/${pr}`]);
   const headSha = info.head.sha;
   const runs = gh(['api', `repos/${repo}/commits/${headSha}/check-runs?per_page=100`]).check_runs;
-  const commits = gh(['api', `repos/${repo}/pulls/${pr}/commits?per_page=100`]).map((c) => c.commit.message);
-  const { ok, problems } = evaluateExactHeadGate({ headSha, checkRuns: runs, requiredName, commitMessages: commits });
+  const commitObjs = gh(['api', `repos/${repo}/pulls/${pr}/commits?per_page=100`]);
+  const commits = commitObjs.map((c) => c.commit.message);
+  const headCommitMessage = commitObjs.find((c) => c.sha === headSha)?.commit.message;
+  const { ok, problems } = evaluateExactHeadGate({ headSha, checkRuns: runs, requiredName, commitMessages: commits, headCommitMessage });
   if (!ok) { console.error(`exact-head-gate FAILED for ${repo}#${pr} @ ${headSha}: ${problems.join('; ')}`); process.exit(1); }
   console.log(`exact-head-gate OK: ${requiredName} COMPLETED success on ${headSha} (${repo}#${pr}); merge with --match-head-commit ${headSha}`);
 }

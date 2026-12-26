@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# W658: refuse a CI-skip token in a commit that touches code (logic in scripts/ci/no-skip-token-on-code.sh). Fails closed if the script is missing.
+set -euo pipefail
+_check="$(git rev-parse --show-toplevel)/scripts/ci/no-skip-token-on-code.sh"
+[[ -f "$_check" ]] || { echo "commit-msg REFUSED: $_check is missing" >&2; exit 1; }
+bash "$_check" "$@"
