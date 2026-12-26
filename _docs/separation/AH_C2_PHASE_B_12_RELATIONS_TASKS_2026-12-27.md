@@ -11,9 +11,9 @@ The 12 relations are the rows with verdict **B** in W730 section 2 (later wave, 
 | Metric | Value | Label |
 |---|---|---|
 | Relations covered | 12 of 12 (every row maps to at least one task, section 2) | STATIC |
-| Tasks | 20 (W1 2, W2 6, W3 6, W4 3, W5 3) | PROPOSAL |
-| Risk mix | risk 1: 0, risk 2: 6, risk 3: 9, risk 4: 5 (V22 scale 1 to 4) | PROPOSAL |
-| Size | 4 S, 11 M, 5 L (S under about 200 changed lines, M under about 600, L above; one PR each) | ESTIMATE |
+| Tasks | 22 (W1 2, W2 6, W3 6, W4 5, W5 3); P12-21 and P12-22 added 27 Dec 2026 | PROPOSAL |
+| Risk mix | risk 1: 0, risk 2: 7, risk 3: 10, risk 4: 5 (V22 scale 1 to 4) | PROPOSAL |
+| Size | 5 S, 12 M, 5 L (S under about 200 changed lines, M under about 600, L above; one PR each) | ESTIMATE |
 | Founder questions | **0**: every task is class A, C where noted. Triggers that would make one F or G are in section 5 | PROPOSAL |
 | New platform credential in the Marketplace | **0** (every shape keeps 0 privileges on `kiorly_platform`; route R1 is class G and not proposed) | STATIC |
 
@@ -74,9 +74,10 @@ Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or na
 | Id | Relation | Task (repo) | Port shape | Risk | Size | Reviewers | Deps | Test and evidence |
 |---|---|---|---|---|---|---|---|---|
 | P12-15 | `PaymentIntent` | Coordinator adopts W643 route R2 (class C). Not code: a recorded decision plus the T3 routing read it conditions (Clinic docs) | decision | 2 | S | coordinator plus 1 | none | Recorded in the register with evidence; R1 (a platform credential in the Marketplace) stays rejected (class G). **Status: decided (coordinator), 27 Dec 2026: route R2-b adopted (class C), recorded in `FOUNDER_PENDING_DECISIONS.md` section "2026-12-27: coordinator class C decision"; R2-c not adopted; `RefundDestinationChoice` is MARKETPLACE-owned (coordinator, class B, 27 Dec 2026): W643 T-B1 to T-B3 count 19 money tables, PR-3 drops `recordRefundDestination`, N-7 is `refundFactsByIds`; T3 routing read still pending.** Step 1 of P12-16 (static inventory and PR split): `AH_C2_P12_16_PAY_OWNER_INVENTORY_2026-12-27.md` |
-| P12-16 | `PaymentIntent` | Marketplace: `pay-owner` remote mode for the 8 modules (pay, commissions, patient-pay, family-hub, finance-documents, revenue-assurance, ops, enterprise-ops), reads and writes through the existing port; money stays MOCK (marketplace) | S1 `pay-owner` | 4 | L | 2 plus financial checklist | P12-15; the commissions module is covered by N-1 and N-2 (P12-17 closed) | W643 tests T-B1 to T-B7 (0 of 19 money tables on `kiorly_marketplace`, rows added through the Marketplace connection 0, owner e2e `pass=10 fail=0`, double entry difference 0); same intent key twice = 1 intent; `/pay/intents/:id`, `/me/payments/:id`, `/admin/payments/settings` 0 of 3 5xx; no legal value (refund window, reserve, hold) touched (those stay F, INACTIVE) |
-| P12-17 | `PaymentIntent` (via `commissions`) | **Closed: not needed, folded into P12-16 (N-1, N-2) plus one read-only counsel-gate read op (P12-21).** Coordinator decision, class A, 27 Dec 2026, on W803 evidence (`AH_C2_P12_17_COMMISSION_OWNER_NEED_2026-12-27.md`, STATIC): `commissions` has 2 `PaymentIntent` sites, both reads, both covered by the Pay-owned `payReads` ops; the Marketplace has 0 call sites into the commission services. Old text, kept as history: `commission-owner` port on the `pay-owner` pattern | n/a | n/a | n/a | n/a | n/a | none (closed; N-1 and N-2 are tested under P12-16) |
-| P12-21 | `CommissionPolicy` (W4, via `commissions`) | Residual read from W803 section 4 (A-1): `integrations-center.service.ts:38` calls `COUNSEL_GATE_PORT.state(market)`, which reads `CommissionPolicy`. Either one read-only owner operation (no write, no card data, tenant scoped, typed 503) or move that page block to the owner (Marketplace) | S1 (read op) | 2 | S | 2 | P12-16 | Class A. The page shows the counsel block or a typed absent state with 0 of 3 5xx; 0 `CommissionPolicy` reads through the Marketplace database connection after the switch; no legal value changed |
+| P12-16 | `PaymentIntent` | Marketplace: `pay-owner` remote mode for the 8 modules (pay, commissions, patient-pay, family-hub, finance-documents, revenue-assurance, ops, enterprise-ops), reads and writes through the existing port; money stays MOCK (marketplace) | S1 `pay-owner` | 4 | L | 2 plus financial checklist | P12-15; the commissions module is covered by N-1 and N-2 (P12-17 closed); **P12-22 PR-3 before PR-4 switches `commissions` to the owner.** PR-2 needs no counsel operation (W821); PR-4 checklist adds (c) the 4 `/admin/commissions/policy` routes stay on the Marketplace (governance slice) and (d) the disclosure DRAFT seed stays in the Marketplace seed | W643 tests T-B1 to T-B7 (0 of 19 money tables on `kiorly_marketplace`, rows added through the Marketplace connection 0, owner e2e `pass=10 fail=0`, double entry difference 0); same intent key twice = 1 intent; `/pay/intents/:id`, `/me/payments/:id`, `/admin/payments/settings` 0 of 3 5xx; no legal value (refund window, reserve, hold) touched (those stay F, INACTIVE) |
+| P12-17 | `PaymentIntent` (via `commissions`) | **Closed: not needed, folded into P12-16 (N-1, N-2) plus the counsel edge: P12-21 (Marketplace-local display provider) and P12-22 (owner replica for enforcement), not a read op.** Coordinator decision, class A, 27 Dec 2026, on W803 evidence (`AH_C2_P12_17_COMMISSION_OWNER_NEED_2026-12-27.md`, STATIC): `commissions` has 2 `PaymentIntent` sites, both reads, both covered by the Pay-owned `payReads` ops; the Marketplace has 0 call sites into the commission services. Old text, kept as history: `commission-owner` port on the `pay-owner` pattern | n/a | n/a | n/a | n/a | n/a | none (closed; N-1 and N-2 are tested under P12-16) |
+| P12-21 | `GrowthConfigVersion` counsel kind (W4 module `commissions`; corrected by W814: not `CommissionPolicy`) | Marketplace-local `CounselGatePort` provider over `GrowthConfigService.resolve` and the pure `gateDecision`, so the Integrations Control Center block survives the unmount of `CommissionsModule`. Design `AH_C2_P12_21_COUNSEL_GATE_READ_DESIGN_2026-12-27.md` (W814). No owner operation. P12-22 PR-3 may share the local counsel read; the second to merge rebases | none (Marketplace-local) | 2 | S | 1 plus 1 | none (before the commissions unmount) | Class A. The page shows the counsel block with 0 of 3 5xx; 0 W4 model reads on the integrations-center path; existing `commission-policy.int.spec.ts:223-232` unchanged and also green with the commissions module not mounted; no legal value changed |
+| P12-22 | `GrowthConfigVersion` counsel and disclosure kinds (W4 owner reads and gates; F-2 of W814) | Design `AH_C2_P12_22_COUNSEL_CONFIG_EDGE_DESIGN_2026-12-27.md` (W821). 3 PRs plus owner wiring inside P12-16 PR-4: PR-1 backend-components: `COUNSEL_RECORD_SOURCE` port, service split, pure in-force function, additive reason code; PR-2 backend-components: replica source (`ReplicaService` S3), allow-listed snapshot, heartbeat and age bound, boot assertion for real mode (F-4); PR-3 Marketplace: publish hook at the 4 write sites in the same transaction, heartbeat, `republish-all`, governance slice (4 routes), seed split. Marketplace stays the single writer; owner never writes or reads `kiorly_marketplace` | S3 replica (fallback: existing reverse `owner-read-marketplace`) | 3 | M (3 PRs: M, M, M) | 2 plus financial and security checklists | PR-1 none; PR-2 PR-1; PR-3 PR-2 and a BC release; P12-16 PR-4 needs PR-3 | Class A (mechanism); every counsel value and disclosure text is class F, INACTIVE until validated, none set here. Parity matrix >= 500 cases 0 differences; closed on missing, deleted, unparsable, stale (real mode) and unbound source (boot fails); contract test pins the allow-list; scratch pair: replica lag p99 <= 30 s over >= 200 changes, 0 reads of `GrowthConfigVersion` over the owner connection, owner role 0 privileges on `kiorly_marketplace`, closed after the Marketplace is stopped longer than the age bound; existing int and e2e tests unchanged |
 
 ### Wave W5 (row 20)
 
@@ -100,7 +101,7 @@ Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or na
 | 16 | `PatientProfile` | P12-09, P12-10, P12-11, P12-14 |
 | 17 | `Dependant` | P12-09, P12-10, P12-12, P12-14 |
 | 18 | `IdentityRelationship` | P12-09, P12-10, P12-13, P12-14 |
-| 19 | `PaymentIntent` | P12-15, P12-16, P12-17 (closed, folded into P12-16), P12-21 |
+| 19 | `PaymentIntent` | P12-15, P12-16, P12-17 (closed, folded into P12-16), P12-21, P12-22 (counsel edge of the same wave) |
 | 20 | `AuditLog` | P12-18, P12-19, P12-20 |
 
 ## 4. Order and dependencies
@@ -109,7 +110,7 @@ Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or na
 |---|---|---|
 | 1 (no deps, start now) | P12-03, P12-05, P12-09, P12-18 | disjoint files, no prerequisite; P12-18 first because risk 4 has the longest review |
 | 2 | P12-10, P12-15 (decision), P12-01 | P12-15 gates every route change and W4 |
-| 3 | P12-04, P12-06, P12-07, P12-08, P12-11 to P12-13, P12-21 | wiring after the owner side exists and after BC PR 186 |
+| 3 | P12-04, P12-06, P12-07, P12-08, P12-11 to P12-13, P12-21, P12-22 | wiring after the owner side exists and after BC PR 186 |
 | 4 | P12-02, P12-14, P12-16, P12-19 | need G2, the clusters, `pay-owner` adoption, the spike |
 | 5 | P12-20 | needs P12-19 |
 
@@ -124,6 +125,7 @@ Critical path (ESTIMATE, in PRs not days): P12-15 then P12-08 then P12-07 for W2
 | All code tasks, shapes, routing rules on TEST | A | a flag default, class or gate change (D/G, founder-only) |
 | P12-15 adopt R2 (decided 27 Dec 2026 as R2-b) | C (coordinator) | R2 rejected: re-plan; R1 is G and not proposed |
 | P12-10 replicated or returned patient fields | A if a subset of the existing port contract | any new clinical or identifying field: F |
+| P12-22 counsel edge | A (mechanism); counsel records and disclosure texts: F, INACTIVE until validated | adding any amount, rate, window or wording to the payload, a cross-database grant, or relaxing the fail-closed table: F or G |
 | P12-16, P12-17 money routing | A (mechanism, MOCK money) | any legal value (refund window, reserve, hold): F, stays INACTIVE; real funds: out of scope |
 | P12-18 to P12-20 audit | A with risk 4 and an independent reviewer | any droppable audit write or changed retention: F or G |
 | Any LIVE rollout of a task | founder-gated as before (launch guard, MFA-gated flags unchanged) | none |
