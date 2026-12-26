@@ -17,9 +17,9 @@ const noSleep = async () => {};
 const read = (fx, o = {}) => collect({ exec: fakeExec(fx), sleep: noSleep, now: NOW, ...o });
 
 test('summarizeRuns counts, ages the oldest, flags a full page as truncated', () => {
-  assert.deepEqual(summarizeRuns(runs(3), NOW), { count: 3, truncated: false, oldestAgeMin: 30 });
+  assert.deepEqual(summarizeRuns(runs(3), NOW), { count: 3, truncated: false, oldestAgeMin: 30, oldestTs: Date.parse('2026-12-27T11:30:00Z') });
   assert.equal(summarizeRuns(runs(100), NOW).truncated, true);
-  assert.deepEqual(summarizeRuns('[]', NOW), { count: 0, truncated: false, oldestAgeMin: null });
+  assert.deepEqual(summarizeRuns('[]', NOW), { count: 0, truncated: false, oldestAgeMin: null, oldestTs: null });
   assert.throws(() => summarizeRuns('{}'));
   assert.throws(() => summarizeRuns('not json'));
 });
@@ -158,4 +158,145 @@ test('main: exit code per class, JSON output, security always 0, all = most rest
 test('the repository list is the 16 public Actions-enabled Kiorly repositories, all prefixed', () => {
   assert.equal(REPOS.length, 16); assert.equal(new Set(REPOS).size, 16);
   assert.ok(REPOS.every((r) => /^kiorly-[a-z-]+$/.test(r)));
+});
+
+// ---- W884 review follow-up (C1, C2, C3 and low items) ----
+import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseRepos, makeFileCache, mainSafe, worstCaseBudget } from './ci-admission.mjs';
+
+const countingExec = (fx) => { const calls = []; const f = fakeExec(fx); const g = async (a) => { calls.push(a); return f(a); }; g.calls = calls; return g; };
+const all403 = Object.fromEntries(REPOS.map((r) => [r, { queued: 'HTTP 403: API rate limit exceeded', in_progress: 'HTTP 403: API rate limit exceeded' }]));
+
+test('C1 circuit breaker: a persistent 403 stops after the first exhausted read (3 calls, not 96) and the rest are UNKNOWN', async () => {
+  const exec = countingExec(all403); const delays = [];
+  const rows = await collect({ exec, sleep: async (ms) => delays.push(ms), now: NOW, maxRetries: 2, backoffMs: 2000 });
+  assert.equal(exec.calls.length, 3, 'initial + 2 retries, then no more calls');
+  assert.ok(exec.calls.length < 96 / 10);
+  assert.deepEqual(delays, [2000, 8000]);
+  assert.equal(rows.length, REPOS.length);
+  assert.ok(rows.every((r) => !r.queued.ok && !r.running.ok));
+  assert.ok(rows.slice(1).every((r) => /not retried/.test(r.queued.reason)));
+  assert.equal(decide('pr', rows, { repo: 'kiorly-clinic' }).decision, 'UNKNOWN');
+  assert.equal(decide('security', rows).decision, 'OK');
+});
+
+test('C1 a non-rate-limit error does not trip the breaker', async () => {
+  const exec = countingExec({ 'kiorly-clinic': { queued: 'HTTP 404: Not Found' } });
+  await collect({ exec, sleep: noSleep, now: NOW });
+  assert.equal(exec.calls.length, REPOS.length * 2);
+});
+
+test('C1 the worst-case budget is bounded and reported', () => {
+  assert.deepEqual(worstCaseBudget({ maxRetries: 2, backoffMs: 2000 }), { maxCalls: 3, maxSleepMs: 10000 });
+  assert.throws(() => parseArgs(['--max-retries', '4']));
+  assert.throws(() => parseArgs(['--backoff-ms', '20000']));
+});
+
+test('C2 --repos is validated against the constant list; unknown names and injection are rejected', () => {
+  assert.deepEqual(parseRepos('kiorly-clinic,lab,kiorly-clinic'), ['kiorly-clinic', 'kiorly-lab']);
+  for (const bad of ['', 'kiorly-nope', 'kiorly-clinic;rm -rf /', '../x', 'kiorly-clinic,,', '--json']) assert.throws(() => parseRepos(bad), bad);
+  assert.throws(() => parseArgs(['--repo', 'evil/x']));
+  assert.throws(() => parseArgs(['--repos', 'kiorly-lab', '--repo', 'kiorly-clinic']), '--repo must be inside --repos');
+});
+
+test('C2 --repos reads only those repositories, and a subset is never OK (unlisted repos not counted), but may DEFER', async () => {
+  const exec = countingExec({ 'kiorly-clinic': { queued: 12 } });
+  let out = ''; const w = process.stdout.write.bind(process.stdout); process.stdout.write = (s) => { out += s; return true; };
+  let code, code2;
+  try {
+    code = await main(['--class', 'pr', '--repos', 'kiorly-clinic,kiorly-lab', '--repo', 'kiorly-lab'], { exec, sleep: noSleep, now: NOW });
+    code2 = await main(['--class', 'pr', '--repos', 'kiorly-lab'], { exec: countingExec({}), sleep: noSleep, now: NOW });
+  } finally { process.stdout.write = w; }
+  assert.equal(exec.calls.length, 4);
+  assert.equal(code, EXIT.DEFER, 'a lower bound already breaches');
+  assert.equal(code2, EXIT.UNKNOWN, 'subset cannot prove OK');
+});
+
+test('C2 cache: off by default, honoured within the TTL, ignored after it, never stores failures, tolerates corruption', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ci-adm-'));
+  const file = join(dir, 'cache.json');
+  let t = NOW;
+  const mk = (ttl) => makeFileCache({ file, ttlMs: ttl, clock: () => t });
+  const repos = ['kiorly-clinic', 'kiorly-lab'];
+  const e1 = countingExec({ 'kiorly-clinic': { queued: 3 } });
+  await collect({ repos, exec: e1, sleep: noSleep, now: t, cache: mk(60000) });
+  assert.equal(e1.calls.length, 4);
+  t += 30000;
+  const e2 = countingExec({});
+  const rows = await collect({ repos, exec: e2, sleep: noSleep, now: t, cache: mk(60000) });
+  assert.equal(e2.calls.length, 0, 'served from cache');
+  assert.equal(rows[0].queued.count, 3);
+  assert.equal(rows[0].queued.oldestAgeMin, 31, 'oldest age advances with the cache age (30.5 min rounds to 31)');
+  t += 40000;
+  const e3 = countingExec({});
+  await collect({ repos, exec: e3, sleep: noSleep, now: t, cache: mk(60000) });
+  assert.equal(e3.calls.length, 4, 'expired');
+  const e4 = countingExec({});
+  await collect({ repos, exec: e4, sleep: noSleep, now: t, cache: mk(0) });
+  assert.equal(e4.calls.length, 4, 'ttl 0 = off');
+  // failures are never cached
+  const f = join(dir, 'f.json');
+  const bad = countingExec({ 'kiorly-clinic': { queued: 'HTTP 404' } });
+  await collect({ repos: ['kiorly-clinic'], exec: bad, sleep: noSleep, now: t, cache: makeFileCache({ file: f, ttlMs: 60000, clock: () => t }) });
+  const saved = JSON.parse(readFileSync(f, 'utf8'));
+  assert.ok(!('kiorly-clinic|queued' in saved.entries));
+  // corrupted file and malformed entries are ignored
+  writeFileSync(file, '{not json');
+  const e5 = countingExec({});
+  await collect({ repos, exec: e5, sleep: noSleep, now: t, cache: mk(60000) });
+  assert.equal(e5.calls.length, 4);
+  writeFileSync(file, JSON.stringify({ entries: { 'kiorly-clinic|queued': { at: t, count: 'x' } } }));
+  const e6 = countingExec({});
+  await collect({ repos: ['kiorly-clinic'], exec: e6, sleep: noSleep, now: t, cache: mk(60000) });
+  assert.equal(e6.calls.length, 2);
+  assert.ok(existsSync(file));
+});
+
+test('C2 --cache-ttl is validated', () => {
+  assert.equal(parseArgs([]).cacheTtl, 0);
+  assert.equal(parseArgs(['--cache-ttl', '60']).cacheTtl, 60);
+  for (const bad of ['-1', 'x', '100000']) assert.throws(() => parseArgs(['--cache-ttl', bad]), bad);
+});
+
+test('C3 zero rows is never OK', () => {
+  for (const c of ['docs', 'pr', 'heavy', 'deploy']) assert.equal(decide(c, [], { repo: 'kiorly-clinic' }).decision, 'UNKNOWN', c);
+  assert.equal(decide('security', []).decision, 'OK', 'security is never delayed');
+  assert.equal(totals([]).complete, false);
+});
+
+test('a failed starvation-exempt read disables the exemption (partial read)', async () => {
+  const rows = await read({ 'kiorly-clinic': { queued: 7 }, 'kiorly-lab': { in_progress: 'HTTP 500' } }, { maxRetries: 0 });
+  assert.notEqual(decide('pr', rows, { repo: 'kiorly-dental' }).decision, 'OK');
+  assert.equal(decide('pr', rows, { repo: 'kiorly-dental' }).numbers.starvationExempt, undefined);
+});
+
+test('low: --class all without --repo marks heavy NOT_EVALUATED and excludes it from the exit code', async () => {
+  let out = ''; const w = process.stdout.write.bind(process.stdout); process.stdout.write = (s) => { out += s; return true; };
+  let code;
+  try { code = await main(['--json'], { exec: fakeExec({}), sleep: noSleep, now: NOW }); } finally { process.stdout.write = w; }
+  assert.equal(code, EXIT.OK);
+  assert.equal(JSON.parse(out).results.heavy.decision, 'NOT_EVALUATED');
+});
+
+test('low: threshold keys use an own-property allowlist (constructor, __proto__, toString rejected)', () => {
+  for (const k of ['constructor', '__proto__', 'to-string', 'has-own-property']) assert.throws(() => parseArgs([`--th-${k}`, '1']), k);
+  assert.equal(parseArgs(['--th-docs-queued', '30']).thresholds.docsQueued, 30);
+});
+
+test('low: an internal error exits 20 (UNKNOWN), never 1 and never OK', async () => {
+  const w = process.stdout.write.bind(process.stdout); const e = process.stderr.write.bind(process.stderr);
+  process.stdout.write = () => { throw new Error('boom'); }; process.stderr.write = () => true;
+  let code; try { code = await mainSafe([], { exec: fakeExec({}), sleep: noSleep, now: NOW }); } finally { process.stdout.write = w; process.stderr.write = e; }
+  assert.equal(code, EXIT.UNKNOWN);
+});
+
+test('low: missing gh through main is UNKNOWN with a single call', async () => {
+  let calls = 0;
+  const exec = async () => { calls++; const e = new Error('spawn gh ENOENT'); e.code = 'ENOENT'; throw e; };
+  const w = process.stdout.write.bind(process.stdout); process.stdout.write = () => true;
+  let code; try { code = await main(['--class', 'pr'], { exec, sleep: noSleep, now: NOW }); } finally { process.stdout.write = w; }
+  assert.equal(code, EXIT.UNKNOWN);
+  assert.equal(calls, 1, 'a missing gh trips the breaker at once');
 });
