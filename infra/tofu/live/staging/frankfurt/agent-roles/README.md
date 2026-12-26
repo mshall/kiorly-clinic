@@ -30,3 +30,7 @@ Removed only after proof of obsolescence (purpose complete, claim DONE, no use a
 - T-06 entry: name `kiorly-test-ci-trust`, session `kx-ci-trust-*`, boundary file `d-w496-trust-boundary.json`, policy `d-w496-trust-permissions.json`.
 - T-10 entry: name `kiorly-test-provider-flags`, session `kx-flags-*`, boundary file `d-w545-flags-boundary.json`, policy `d-w545-flags-permissions.json`.
 - Kept on purpose: T-01 apply, T-02 restore, T-03 (on hold, other lane), T-05 analytics smoke, T-07 e2e seed (Business window journeys), T-08 (Phase B databases), T-09 triage, T-11 provider split (and every document of it), T-12 pay-owner port.
+
+## Removed roles (W587, 26 Dec 2026)
+- T-13 `kiorly-test-root-volume-grow`: created and removed in the same lane (4 add, then 4 destroy, saved plans, offline evaluation 0 errors, 5 of 5 mutations detected). Purpose: `ec2:ModifyVolume` on the ONE TEST host root volume with `ec2:VolumeSize` at most 50, plus read-only volume views; session `kx-volgrow-*`; boundary files `d-w587-volgrow-boundary.json` and `d-w587-volgrow-permissions.json` stay private. Recreate by adding the `volgrow` entry back to `local.roles` and a saved targeted plan.
+- T-09 addition (W587, `hosttriage-grow.tf`): document `kiorly-test-host-triage-grow-root` (`mode=dry|apply`, grows the root partition and ext4 or xfs file system online, stops when the disk is not larger than the partition or the host is busy). Kept: no role change, the existing prefix covers it.

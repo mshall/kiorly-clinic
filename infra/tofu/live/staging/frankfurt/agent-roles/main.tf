@@ -9,7 +9,8 @@
 #   T-10 kiorly-test-provider-flags      REMOVED 26 Dec 2026 (W563, purpose complete, see README "Removed roles"); its three SSM documents stay in providerflags.tf
 #   T-11 kiorly-test-provider-split     run ONLY the kiorly-test-provider-split-* SSM documents on the TEST host (providersplit.tf): platform snapshot + timed restore proof, hash-checked provider-migrate / provider-group-sync runs against kiorly_provider, read-only views (W547)
 #   T-12 kiorly-test-pay-owner-port      run ONLY the kiorly-test-pay-owner-port-* SSM documents on the TEST host (payowner.tf): value-free probe and the signed MOCK end-to-end proof of the pay-owner port (W550)
-#   T-07 kiorly-test-e2e-seed            invoke the ONE TEST db-seed Lambda and read the ONE secret /kx/test/e2e, nothing else (W512)
+#   T-13 kiorly-test-root-volume-grow    REMOVED 26 Dec 2026 (W587, purpose complete, see README "Removed roles")
+#   T-07 kiorly-test-e2e-seed           invoke the ONE TEST db-seed Lambda and read the ONE secret /kx/test/e2e, nothing else (W512)
 # T-04 (status credentials) is a GitHub credential, not an AWS role: not part of this stack.
 # Rules: one named principal, assume-role only (STS, max session 3600 s), a session-name pattern for audit, a permission boundary set at
 # creation, no IAM users, no access keys, no LIVE, no Huawei. Policy documents are private (var.policy_dir); the trust is built here.
