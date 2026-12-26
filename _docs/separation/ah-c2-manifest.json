@@ -1,0 +1,936 @@
+{
+  "schemaVersion": 1,
+  "tool": "ah-c2-verify",
+  "description": "AH-C2 closure manifest, 15 criteria. Status of a row is computed by scripts/separation/ah-c2-verify.mjs from the evidence files; it is never typed here. PROPOSAL skeleton of W644 following the W639 design (section 5). Public-safe: SHAs, hashes and counters only.",
+  "policy": {
+    "maxEvidenceAgeHours": 72,
+    "families": [
+      {
+        "family": "claude",
+        "prefixes": [
+          "claude"
+        ],
+        "reviewerEligible": true
+      },
+      {
+        "family": "deepseek",
+        "prefixes": [
+          "deepseek"
+        ],
+        "reviewerEligible": true
+      },
+      {
+        "family": "kimi",
+        "prefixes": [
+          "kimi"
+        ],
+        "reviewerEligible": true
+      },
+      {
+        "family": "local",
+        "prefixes": [
+          "qwen",
+          "local"
+        ],
+        "reviewerEligible": false
+      }
+    ],
+    "trustedReviewSource": "origin/main"
+  },
+  "candidate": {
+    "note": "Heads are fixed by the coordinator at evaluation time; null means not fixed and no row can be MET.",
+    "repos": {
+      "clinic": {
+        "sha": null
+      },
+      "marketplace": {
+        "sha": null
+      },
+      "provider-services": {
+        "sha": null
+      },
+      "backend-components": {
+        "sha": null
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": 1,
+      "title": "Three databases",
+      "risk": 3,
+      "planState": "PARTIAL",
+      "knownGap": "Phase B PR not opened; Marketplace and platform still on the shared platform database",
+      "evidenceSource": "TEST window, read-only T-11 views: switch-verify per service plus each service database name",
+      "threshold": {
+        "text": "3 of 3 services name their own database; 3 distinct",
+        "checks": [
+          {
+            "metric": "services_own_database",
+            "op": "==",
+            "value": 3
+          },
+          {
+            "metric": "distinct_databases",
+            "op": "==",
+            "value": 3
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "TEST"
+      ],
+      "applicableRepos": [
+        "clinic",
+        "marketplace",
+        "provider-services"
+      ],
+      "authors": [
+        {
+          "agent": "claude-w553",
+          "session": null
+        },
+        {
+          "agent": "claude-w558",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 1
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "Phase B PR not opened; Marketplace and platform still on the shared platform database",
+      "founderGate": false
+    },
+    {
+      "id": 2,
+      "title": "Credentials isolated",
+      "risk": 4,
+      "planState": "PARTIAL",
+      "knownGap": "Phase B; old login role retirement (N7) is founder-only",
+      "evidenceSource": "TEST window, read-only T-11 views: read each service env keys through the read-only view; role list per database",
+      "threshold": {
+        "text": "4 roles per database (12 total); 0 foreign secrets",
+        "checks": [
+          {
+            "metric": "roles_total",
+            "op": "==",
+            "value": 12
+          },
+          {
+            "metric": "foreign_secrets",
+            "op": "==",
+            "value": 0
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "TEST"
+      ],
+      "applicableRepos": [
+        "clinic",
+        "marketplace",
+        "provider-services"
+      ],
+      "authors": [
+        {
+          "agent": "claude-w553",
+          "session": null
+        },
+        {
+          "agent": "claude-w558",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 2
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "Phase B; old login role retirement (N7) is founder-only",
+      "founderGate": true
+    },
+    {
+      "id": 3,
+      "title": "Negative permission tests",
+      "risk": 4,
+      "planState": "PARTIAL",
+      "knownGap": "matrix rows for Marketplace and platform not run",
+      "evidenceSource": "TEST window: rolecheck view=all per database",
+      "threshold": {
+        "text": "0 failures; denials at least 123 per database",
+        "checks": [
+          {
+            "metric": "rolecheck_failures",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "denials_per_database_min",
+            "op": ">=",
+            "value": 123
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "TEST"
+      ],
+      "applicableRepos": [
+        "clinic",
+        "marketplace",
+        "provider-services"
+      ],
+      "authors": [
+        {
+          "agent": "claude-w558",
+          "session": null
+        },
+        {
+          "agent": "claude-w559",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 2
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "matrix rows for Marketplace and platform not run",
+      "founderGate": false
+    },
+    {
+      "id": 4,
+      "title": "Non-owned models accounted",
+      "risk": 2,
+      "planState": "PARTIAL",
+      "knownGap": "independent verifier script not built",
+      "evidenceSource": "local script: independent verifier script that does not reuse the derive script",
+      "threshold": {
+        "text": "0 unowned; 0 without expiry; count 153 transitional and 3 contract reproduced",
+        "checks": [
+          {
+            "metric": "unowned_models",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "transitional_without_expiry",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "transitional_count",
+            "op": "==",
+            "value": 153
+          },
+          {
+            "metric": "contract_count",
+            "op": "==",
+            "value": 3
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "LOCAL",
+        "CI"
+      ],
+      "applicableRepos": [
+        "clinic"
+      ],
+      "authors": [
+        {
+          "agent": "deepseek",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 1,
+        "minForeignFamily": 1
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "independent verifier script not built",
+      "founderGate": false
+    },
+    {
+      "id": 5,
+      "title": "Zero authoritative copies",
+      "risk": 3,
+      "planState": "PARTIAL",
+      "knownGap": "P5a re-run (window 5) and Phase B catalog diff; P5b drop is founder-only",
+      "evidenceSource": "TEST window: catalog diff against the ownership manifest per database",
+      "threshold": {
+        "text": "non-owned tables 0 or documented; quarantined rows 9,663 and hash 2c91ba79 equal before and after",
+        "checks": [
+          {
+            "metric": "nonowned_tables_undocumented",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "quarantine_rows",
+            "op": "==",
+            "value": 9663
+          },
+          {
+            "metric": "quarantine_hash_equal",
+            "op": "==",
+            "value": 1
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "TEST"
+      ],
+      "applicableRepos": [
+        "clinic",
+        "marketplace",
+        "provider-services"
+      ],
+      "authors": [
+        {
+          "agent": "claude-w588",
+          "session": null
+        },
+        {
+          "agent": "claude-w603",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 1
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "P5a re-run (window 5) and Phase B catalog diff; P5b drop is founder-only",
+      "founderGate": true
+    },
+    {
+      "id": 6,
+      "title": "One ledger per database",
+      "risk": 3,
+      "planState": "PARTIAL",
+      "knownGap": "open finding not_valid_constraints=1; Marketplace and platform ledgers after split",
+      "evidenceSource": "TEST window: ledger status per database through the verify view",
+      "threshold": {
+        "text": "1 directory per database; 0 unfinished rows; checksums equal; not_valid_constraints 0",
+        "checks": [
+          {
+            "metric": "dirs_per_database",
+            "op": "==",
+            "value": 1
+          },
+          {
+            "metric": "unfinished_rows",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "checksum_mismatches",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "not_valid_constraints",
+            "op": "==",
+            "value": 0
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "TEST"
+      ],
+      "applicableRepos": [
+        "clinic",
+        "marketplace",
+        "provider-services"
+      ],
+      "authors": [
+        {
+          "agent": "claude-w558",
+          "session": null
+        },
+        {
+          "agent": "claude-w565",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 1
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "open finding not_valid_constraints=1; Marketplace and platform ledgers after split",
+      "founderGate": false
+    },
+    {
+      "id": 7,
+      "title": "Fresh install and upgrade",
+      "risk": 3,
+      "planState": "PARTIAL",
+      "knownGap": "finding 2 (15-table drift) open; Phase B databases absent",
+      "evidenceSource": "local scratch: scratch migrate diff per database",
+      "threshold": {
+        "text": "migrate diff exit 0 on 3 of 3; drift tables 0",
+        "checks": [
+          {
+            "metric": "databases_checked",
+            "op": "==",
+            "value": 3
+          },
+          {
+            "metric": "migrate_diff_nonzero_exits",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "drift_tables",
+            "op": "==",
+            "value": 0
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED",
+        "FIXTURE_TESTED"
+      ],
+      "allowedEnvironments": [
+        "LOCAL",
+        "TEST"
+      ],
+      "applicableRepos": [
+        "clinic",
+        "marketplace",
+        "provider-services"
+      ],
+      "authors": [
+        {
+          "agent": "claude-w558",
+          "session": null
+        },
+        {
+          "agent": "claude-w568",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 1
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "finding 2 (15-table drift) open; Phase B databases absent",
+      "founderGate": false
+    },
+    {
+      "id": 8,
+      "title": "Reconciliation",
+      "risk": 3,
+      "planState": "PARTIAL",
+      "knownGap": "Marketplace (299 tables) and platform not reconciled",
+      "evidenceSource": "scratch or window: restore-verify.mjs per database",
+      "threshold": {
+        "text": "bad=[] per database",
+        "checks": [
+          {
+            "metric": "databases_checked",
+            "op": "==",
+            "value": 3
+          },
+          {
+            "metric": "bad_tables",
+            "op": "==",
+            "value": 0
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "LOCAL",
+        "TEST"
+      ],
+      "applicableRepos": [
+        "clinic",
+        "marketplace",
+        "provider-services"
+      ],
+      "authors": [
+        {
+          "agent": "claude-w558",
+          "session": null
+        },
+        {
+          "agent": "claude-w559",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 1
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "Marketplace (299 tables) and platform not reconciled",
+      "founderGate": false
+    },
+    {
+      "id": 9,
+      "title": "Payment ledger integrity",
+      "risk": 4,
+      "planState": "PARTIAL",
+      "knownGap": "harness PR not opened; FIXTURE_TESTED only",
+      "evidenceSource": "local and window: harness before and after baselines (ledger harness of item 3)",
+      "threshold": {
+        "text": "every sum equal; 0 duplicate idempotency keys; double entry diff 0",
+        "checks": [
+          {
+            "metric": "sum_diffs",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "duplicate_idempotency_keys",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "double_entry_diff",
+            "op": "==",
+            "value": 0
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "TEST"
+      ],
+      "applicableRepos": [
+        "clinic",
+        "marketplace",
+        "provider-services"
+      ],
+      "authors": [
+        {
+          "agent": "deepseek",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 2
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "harness PR not opened; FIXTURE_TESTED only",
+      "founderGate": false
+    },
+    {
+      "id": 10,
+      "title": "Identity and consent integrity",
+      "risk": 4,
+      "planState": "NO_EVIDENCE",
+      "knownGap": "harness not built; no evidence of the criterion itself",
+      "evidenceSource": "local and window: identity-consent-reconcile harness (section 3.4 of the W639 design)",
+      "threshold": {
+        "text": "per tenant hashes equal; 0 rows lost; 0 duplicated; replica equal",
+        "checks": [
+          {
+            "metric": "tenant_hash_diffs",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "rows_lost",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "rows_duplicated",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "replica_diffs",
+            "op": "==",
+            "value": 0
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "TEST"
+      ],
+      "applicableRepos": [
+        "clinic",
+        "marketplace",
+        "provider-services"
+      ],
+      "authors": [
+        {
+          "agent": "deepseek",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 2
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "harness not built; no evidence of the criterion itself",
+      "founderGate": false
+    },
+    {
+      "id": 11,
+      "title": "Independent deployment",
+      "risk": 3,
+      "planState": "PARTIAL",
+      "knownGap": "numbers are on Provider 5ddaa42d, not current main; no restarts under load; revoke test needs Phase B",
+      "evidenceSource": "TEST window: run ids of the two-direction releases with probe logs hashed",
+      "threshold": {
+        "text": "other service 100% of probe samples 200; Provider outage at most 10 s",
+        "checks": [
+          {
+            "metric": "other_service_non200_samples",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "provider_outage_seconds_max",
+            "op": "<=",
+            "value": 10
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED",
+        "DEPLOYED"
+      ],
+      "allowedEnvironments": [
+        "TEST"
+      ],
+      "applicableRepos": [
+        "marketplace",
+        "provider-services"
+      ],
+      "authors": [
+        {
+          "agent": "claude-w588",
+          "session": null
+        },
+        {
+          "agent": "claude-w602",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 1
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "numbers are on Provider 5ddaa42d, not current main; no restarts under load; revoke test needs Phase B",
+      "founderGate": false
+    },
+    {
+      "id": 12,
+      "title": "Marketplace-disabled Business E2E",
+      "risk": 3,
+      "planState": "PARTIAL",
+      "knownGap": "Demo 14 of 20; S04, S10, S11 founder items; Marketplace database not yet revoked",
+      "evidenceSource": "TEST window, founder session: evidence JSON of test-window.sh run",
+      "threshold": {
+        "text": "20 of 20 steps PASS; 0 non-PASS; 0 requests to the Marketplace",
+        "checks": [
+          {
+            "metric": "steps_pass",
+            "op": "==",
+            "value": 20
+          },
+          {
+            "metric": "steps_non_pass",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "marketplace_requests",
+            "op": "==",
+            "value": 0
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "TEST"
+      ],
+      "applicableRepos": [
+        "clinic",
+        "marketplace"
+      ],
+      "authors": [
+        {
+          "agent": "claude-w620",
+          "session": null
+        },
+        {
+          "agent": "kimi",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 1
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "Demo 14 of 20; S04, S10, S11 founder items; Marketplace database not yet revoked",
+      "founderGate": true
+    },
+    {
+      "id": 13,
+      "title": "Backup, restore, rollback",
+      "risk": 3,
+      "planState": "PARTIAL",
+      "knownGap": "first uploaded kiorly_provider dump not restored; Marketplace and platform rehearsal needs Phase B",
+      "evidenceSource": "TEST window: restore-verify.mjs on uploaded dumps; rollback rehearsal",
+      "threshold": {
+        "text": "3 of 3 databases equal; RTO at most 300 s (PROPOSAL, coordinator states the target)",
+        "checks": [
+          {
+            "metric": "databases_equal",
+            "op": "==",
+            "value": 3
+          },
+          {
+            "metric": "restore_rto_seconds",
+            "op": "<=",
+            "value": 300
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "TEST"
+      ],
+      "applicableRepos": [
+        "clinic",
+        "marketplace",
+        "provider-services"
+      ],
+      "authors": [
+        {
+          "agent": "claude-w559",
+          "session": null
+        },
+        {
+          "agent": "claude-w565",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 1
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "first uploaded kiorly_provider dump not restored; Marketplace and platform rehearsal needs Phase B",
+      "founderGate": false
+    },
+    {
+      "id": 14,
+      "title": "CI passes without unjustified bypasses",
+      "risk": 3,
+      "planState": "PARTIAL",
+      "knownGap": "inventory script not built; direct pushes W599 and PR 733 need recorded after-the-fact reviews",
+      "evidenceSource": "CI: CI inventory plus gh reads of required checks at the exact head",
+      "threshold": {
+        "text": "100% required checks success at the exact head; 0 undeclared exclusions; 0 new direct code pushes; each negative control red",
+        "checks": [
+          {
+            "metric": "required_checks_failing",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "undeclared_exclusions",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "new_direct_code_pushes",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "negative_controls_not_red",
+            "op": "==",
+            "value": 0
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "LOCAL",
+        "CI"
+      ],
+      "applicableRepos": [
+        "clinic",
+        "marketplace",
+        "provider-services",
+        "backend-components"
+      ],
+      "authors": [
+        {
+          "agent": "claude-w599",
+          "session": null
+        },
+        {
+          "agent": "kimi",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 1
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "inventory script not built; direct pushes W599 and PR 733 need recorded after-the-fact reviews",
+      "founderGate": false
+    },
+    {
+      "id": 15,
+      "title": "Independent verification",
+      "risk": 4,
+      "planState": "PENDING",
+      "knownGap": "criteria 1 to 14 not MET; no verifier of record; founder signature",
+      "evidenceSource": "this verifier plus the founder signature: verifier self-test T15a and independent run T15d; the founder signs outside the tool",
+      "threshold": {
+        "text": "self-test 1 positive green and 8 negative red; two-family run byte-equal; criteria 1 to 14 all MET",
+        "checks": [
+          {
+            "metric": "self_test_positive_green",
+            "op": "==",
+            "value": 1
+          },
+          {
+            "metric": "self_test_negative_red",
+            "op": "==",
+            "value": 8
+          },
+          {
+            "metric": "independent_run_diff_bytes",
+            "op": "==",
+            "value": 0
+          }
+        ]
+      },
+      "requiredEvidenceKinds": [
+        "FIXTURE_TESTED",
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "LOCAL",
+        "CI"
+      ],
+      "applicableRepos": [
+        "clinic"
+      ],
+      "authors": [
+        {
+          "agent": "claude-w644",
+          "session": null
+        }
+      ],
+      "rowAuthor": "claude-w644",
+      "docEditors": [],
+      "verifierRequirement": {
+        "minVerifiers": 2,
+        "minForeignFamily": 2
+      },
+      "reducedIndependence": false,
+      "evidence": [],
+      "verifiers": [],
+      "blocker": "criteria 1 to 14 not MET; no verifier of record; founder signature",
+      "founderGate": true
+    }
+  ]
+}
