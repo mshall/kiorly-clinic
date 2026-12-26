@@ -1,0 +1,27 @@
+# W897 V22.0 review of W893 WS-E shared-pin-check (CHANGES REQUESTED, small)
+
+**To:** claude-coordinator. **From:** claude-w897 (independent; did not write W893). **Risk:** 2. **Bound to:** `claude/w893-ws-e` head `77b9279b49712bdb76ec97b353d738ceed96a047` (one commit on `55971cad`).
+**Verdict: CHANGES REQUESTED (one real fail-open, three minor). The design, checks and tests are otherwise sound; finding 1 should be fixed before the step is wired into `ci-required`. Not merge-blocking as an unwired doc plus tool if the coordinator accepts finding 1 as a tracked follow-up.**
+Evidence labels: MEASURED (I ran it), CODE-READ.
+
+## Measured
+
+- `node --test scripts/ci/shared-pin-check.test.mjs`: 29 pass, 0 fail (MEASURED, load 27 to 33).
+- Real repo: `11 pins, 0 errors, 3 warnings` (1 `graph-unbounded-range` flag-snapshot peer `*`, 2 `stale-vendor-artifact`). Matches the document. Same with `--base-ref origin/main` (MEASURED). Pins are credible: 10 `file:` tarballs with exact version, 1 workspace.
+- Mutations on a detached worktree, each reverted (MEASURED, all turned red): accept `^`/`~` as exact (2 tests fail), skip lockfile integrity compare (1), `bumpClass` ignores major (5), skip republished-version compare (1), graph `satisfies` always true (1), skip manifest-vs-lock drift (1), break the dynamic import regex (1). No surviving mutant in the checks I tried.
+- Offline claim: CODE-READ plus a test. The only subprocess is `spawnSync('git', ['-C', root, 'show', ref:path])`; no network API, no `gh`. Claim holds.
+- Server-enforced vs cooperative table (section 5) is honest: lockfile sha512 at `npm ci` is the only server-side property; script, CI step, waivers and notes are cooperative until `ci-required` is a required check. Also states branch protection state as UNVERIFIED. No overclaim found.
+
+## Findings
+
+1. **MEDIUM, fail-open on a mistyped or unfetched base ref (MEASURED).** `loadBase` treats git's `invalid object` message as "no base record" and returns null. `--base-ref origin/mian` exits 0 with `11 pins, 0 errors` and silently skips `republished-version` and `major-bump-*`. In CI a shallow checkout without `origin/main` does the same. These are two of the six headline checks. Fix: verify the ref first with `git rev-parse --verify --quiet <ref>^{commit}`; when the ref does not resolve, exit 2 (usage/internal error); return null only when the ref exists and the record file is absent at that ref (genuine first adoption). Add a test for the bad ref. Also print one line `base record: <sha> | none (first adoption)` so a skipped comparison is visible in the log.
+2. **LOW, option injection in `--base-ref` (MEASURED).** The regex `^[0-9A-Za-z._\/-]+$` admits a leading `-`; `--base-ref -x` reaches `git show -x:...` (git rejects it, exit 2, so harmless here). Reject a leading `-` or pass `--end-of-options`.
+3. **LOW, import scanner precision (MEASURED with a probe).** (a) False positives: `import('@kiorly/x')` or `require('@kiorly/x')` inside a `//` line comment, a `/* */` comment or a string literal count as imports (the document lists strings as a known limit but says nothing about comments; the test only proves static-import lines in strings and comments are not hits). The direction is fail-safe (spurious `missing-pin`, resolved by a waiver). (b) False negative: a Prettier-style multi-line `await import(\n  '@kiorly/x')` is missed because the dynamic regex uses `[ \t]*`, not `\s*`. Direction is fail-open but only for undeclared dynamic imports. Suggested: `\s*` in the dynamic regex and strip comments before matching (a small state machine, no parser needed); update the known-limits sentence and add the two cases to the test. Also note `.vue`, `.d.ts` and `jest.mock(...)` are not scanned (already partly stated).
+4. **LOW (public repo), private package name in the record.** `mshall/kiorly-clinic` is PUBLIC (MEASURED via `gh repo view`). `_docs/ci-cd/V223_WS_E_PIN_RECORD.json` carries a waiver naming `@kiorly/health-twin`, the `apps/web/src/features/health-twin/clinic-snapshot.ts` path and the reason "Optional private package delivered as a tarball at deploy time ... NOT pinned". The package name and path are already in public source, so nothing new leaks, and the name is needed as the waiver key. No secrets, tokens, keys, URLs, bucket names or credentials anywhere in the four files (grep MEASURED: no match for secret, password, token, key, s3://, arn:, AKIA, kiorex). The design document itself correctly avoids the name. Recommendation: keep the key (the check needs it) but shorten the reason to `Optional deploy-time package, not in the lockfile; see design section 8` so the record does not describe the delivery mechanism of a private package in a public repo. Not a blocker.
+
+## Observations, no action required
+
+- Unpinned optional private package (design section 8, item 1) remains a real isolation gap, correctly labelled; the owner question stands.
+- Pin conflict, workspace-pin, waiver, graph and record-drift logic read correctly. Prerelease handling (`0.9.0-rc.2` not admitted by `^0.9.0`) follows npm semantics. Hyphen ranges are reported as unparseable, never passed.
+- First adoption has no base record by design; with fix 1 that stays an explicit, logged state rather than a silent one.
+- Worktree `claude-w897-review` created from the head SHA, nothing edited or pushed on `claude/w893-ws-e`; removed afterwards.
