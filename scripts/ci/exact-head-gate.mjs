@@ -60,9 +60,39 @@ export function evaluateCandidateBinding({ record, current }) {
   if (badRec.length) problems.push(`record is incomplete or malformed (${badRec.join(', ')}): treated as no evidence`);
   if (badCur.length) problems.push(`current candidate is incomplete or malformed (${badCur.join(', ')}): cannot bind`);
   if (problems.length) return { ok: false, problems };
+  for (const f of ['repo', 'pr', 'requiredName']) if (current[f] !== undefined && record[f] !== current[f]) problems.push(`record ${f} (${String(record[f])}) differs from the candidate's (${String(current[f])}): evidence for another repo, PR or check`);
+  if (problems.length) return { ok: false, problems };
   if (record.headSha !== current.headSha) problems.push(`record is for head ${record.headSha.slice(0, 8)}, candidate head is ${current.headSha.slice(0, 8)}: stale evidence`);
   else if (record.mergeTreeHash !== current.mergeTreeHash) problems.push(`merge tree changed (${record.mergeTreeHash.slice(0, 8)} -> ${current.mergeTreeHash.slice(0, 8)}${record.baseSha !== current.baseSha ? `, base moved ${record.baseSha.slice(0, 8)} -> ${current.baseSha.slice(0, 8)}` : ''}): stale, re-qualify on the current base`);
   return { ok: problems.length === 0, problems };
+}
+
+/**
+ * C1 (W871 F1): the local base ref must be the PR's real base tip. A stale local origin/main would make a moved base look unmoved and the compare
+ * pass wrongly. Fail closed on any mismatch or malformed value; the remedy is `git fetch origin <base>`.
+ */
+export function evaluateBaseFreshness({ localBaseSha, prBaseSha }) {
+  if (typeof prBaseSha !== 'string' || !SHA.test(prBaseSha)) return { ok: false, problems: ['the PR base sha from GitHub is missing or malformed: cannot prove the local base is current'] };
+  if (typeof localBaseSha !== 'string' || !SHA.test(localBaseSha)) return { ok: false, problems: ['the local base ref did not resolve to a full sha'] };
+  if (localBaseSha !== prBaseSha) return { ok: false, problems: [`local base ref is ${localBaseSha.slice(0, 8)} but the PR base on GitHub is ${prBaseSha.slice(0, 8)}: stale local ref, run git fetch origin and retry`] };
+  return { ok: true, problems: [] };
+}
+
+/** C2 (W871 F2/F3): binding flags. Returns { error } for a usage problem (caller exits 2). A flag value may never start with '-'. */
+export function parseBindingArgs(argv) {
+  const value = (name) => {
+    const i = argv.indexOf(name);
+    if (i < 0) return { present: false };
+    const v = argv[i + 1];
+    if (typeof v !== 'string' || v === '' || v.startsWith('-')) return { present: true, bad: `${name} needs a value that does not start with '-'` };
+    return { present: true, value: v };
+  };
+  const ev = value('--evidence-file');
+  const base = value('--base-ref');
+  const write = argv.includes('--write-evidence');
+  for (const x of [ev, base]) if (x.bad) return { error: x.bad };
+  if (!ev.present && (write || base.present)) return { error: `${write ? '--write-evidence' : '--base-ref'} requires --evidence-file (otherwise nothing is recorded or compared)` };
+  return { evidenceFile: ev.value, baseRef: base.value ?? 'origin/main', write };
 }
 
 function git(args) {
@@ -70,10 +100,12 @@ function git(args) {
 }
 
 /** Current candidate values: merge-tree of base ref and head (git >= 2.38). Throws on conflict or old git, which the caller reports as a failure. */
-function currentCandidate(headSha, baseRef) {
+function currentCandidate(headSha, baseRef, prBaseSha, { repo, pr, requiredName }) {
   const baseSha = git(['rev-parse', '--verify', `${baseRef}^{commit}`]);
+  const fresh = evaluateBaseFreshness({ localBaseSha: baseSha, prBaseSha });
+  if (!fresh.ok) throw new Error(fresh.problems[0]);
   const mergeTreeHash = git(['merge-tree', '--write-tree', baseSha, headSha]).split('\n')[0];
-  return { headSha, baseSha, mergeTreeHash };
+  return { headSha, baseSha, mergeTreeHash, repo, pr: Number(pr), requiredName };
 }
 
 function gh(args) {
@@ -83,6 +115,8 @@ function gh(args) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const argv = process.argv.slice(2);
   const opt = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : dflt; };
+  const binding = parseBindingArgs(argv);
+  if (binding.error) { console.error(`exact-head-gate: usage error: ${binding.error}`); process.exit(2); }
   const pr = argv.find((a) => /^\d+$/.test(a));
   const repo = opt('--repo', 'mshall/kiorly-clinic');
   const requiredName = opt('--check', 'ci-required');
@@ -96,13 +130,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { ok, problems } = evaluateExactHeadGate({ headSha, checkRuns: runs, requiredName, commitMessages: commits, headCommitMessage });
   if (!ok) { console.error(`exact-head-gate FAILED for ${repo}#${pr} @ ${headSha}: ${problems.join('; ')}`); process.exit(1); }
   // Opt-in candidate binding. --base-ref <ref> (default origin/main) with --evidence-file <path>: compare; --write-evidence: record after the green verdict.
-  const evidencePath = opt('--evidence-file', undefined);
+  const evidencePath = binding.evidenceFile;
   if (evidencePath) {
     let verdict;
     try {
-      const current = currentCandidate(headSha, opt('--base-ref', 'origin/main'));
-      if (argv.includes('--write-evidence')) {
-        writeFileSync(evidencePath, `${JSON.stringify({ ...current, repo, pr: Number(pr), requiredName }, null, 2)}\n`);
+      const current = currentCandidate(headSha, binding.baseRef, info.base?.sha, { repo, pr, requiredName });
+      if (binding.write) {
+        writeFileSync(evidencePath, `${JSON.stringify(current, null, 2)}\n`);
         console.log(`exact-head-gate: candidate recorded in ${evidencePath} (base ${current.baseSha.slice(0, 8)}, merge tree ${current.mergeTreeHash.slice(0, 8)})`);
         verdict = { ok: true, problems: [] };
       } else {

@@ -1,7 +1,12 @@
 // G01 lane L18 (S26 "never use skip-ci as acceptance"): the pre-merge evaluator accepts only a COMPLETED, successful `ci-required` check run on the EXACT head sha.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateExactHeadGate, commitsWithSkipToken, evaluateCandidateBinding } from './exact-head-gate.mjs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { evaluateExactHeadGate, commitsWithSkipToken, evaluateCandidateBinding, evaluateBaseFreshness, parseBindingArgs } from './exact-head-gate.mjs';
 
 const HEAD = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
@@ -120,4 +125,102 @@ test('binding: two undefined/empty sides never match each other', () => {
 test('binding: current values missing fails closed', () => assert.equal(bind(cand(), undefined).ok, false));
 test('binding does not change the base verdict: a red head stays red regardless of the binding module', () => {
   assert.equal(gate([run({ conclusion: 'failure' })]).ok, false);
+});
+
+// W871 C1: the local base ref must equal the PR's real base tip (a stale origin/main must not pass).
+test('C1 base freshness: equal passes; stale, missing or malformed fail closed', () => {
+  assert.equal(evaluateBaseFreshness({ localBaseSha: H('b'), prBaseSha: H('b') }).ok, true);
+  const stale = evaluateBaseFreshness({ localBaseSha: H('b'), prBaseSha: H('d') });
+  assert.equal(stale.ok, false);
+  assert.match(stale.problems[0], /stale local ref.*git fetch/);
+  for (const bad of [undefined, '', 'abc', 'B'.repeat(40), 5]) {
+    assert.equal(evaluateBaseFreshness({ localBaseSha: H('b'), prBaseSha: bad }).ok, false, `pr ${String(bad)}`);
+    assert.equal(evaluateBaseFreshness({ localBaseSha: bad, prBaseSha: H('b') }).ok, false, `local ${String(bad)}`);
+  }
+  assert.equal(evaluateBaseFreshness({}).ok, false);
+});
+// W871 C2: usage errors for flag misuse.
+test('C2 args: --write-evidence or --base-ref without --evidence-file is a usage error; a value starting with - is rejected', () => {
+  assert.ok(parseBindingArgs(['7', '--write-evidence']).error);
+  assert.ok(parseBindingArgs(['7', '--base-ref', 'origin/main']).error);
+  assert.ok(parseBindingArgs(['7', '--evidence-file', '--write-evidence']).error);
+  assert.ok(parseBindingArgs(['7', '--evidence-file']).error);
+  assert.ok(parseBindingArgs(['7', '--evidence-file', 'e.json', '--base-ref', '--output=x']).error);
+  assert.ok(parseBindingArgs(['7', '--evidence-file', '']).error);
+  assert.deepEqual(parseBindingArgs(['7']), { evidenceFile: undefined, baseRef: 'origin/main', write: false });
+  assert.deepEqual(parseBindingArgs(['7', '--evidence-file', 'e.json', '--write-evidence', '--base-ref', 'main']), { evidenceFile: 'e.json', baseRef: 'main', write: true });
+});
+// W871 C3: record metadata is compared when the candidate carries it.
+test('C3 binding: a record for another repo, PR or check name fails', () => {
+  const meta = { repo: 'o/r', pr: 7, requiredName: 'ci-required' };
+  assert.equal(bind({ ...cand(), ...meta }, { ...cand(), ...meta }).ok, true);
+  for (const over of [{ repo: 'o/x' }, { pr: 8 }, { requiredName: 'other' }]) assert.equal(bind({ ...cand(), ...meta, ...over }, { ...cand(), ...meta }).ok, false, JSON.stringify(over));
+  assert.equal(bind(cand(), { ...cand(), ...meta }).ok, false, 'a record without metadata cannot satisfy a candidate that has it');
+});
+
+// W871 C4: CLI-level tests with a stubbed `gh` and a scratch git repo.
+const HERE = dirname(fileURLToPath(import.meta.url));
+const GATE = join(HERE, 'exact-head-gate.mjs');
+function scratch() {
+  const dir = mkdtempSync(join(tmpdir(), 'ehg-'));
+  const g = (...a) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { encoding: 'utf8' }).trim();
+  g('init', '-q', '-b', 'main');
+  writeFileSync(join(dir, 'a.txt'), 'a\n'); g('add', '.'); g('commit', '-qm', 'base');
+  g('checkout', '-qb', 'pr'); writeFileSync(join(dir, 'b.txt'), 'b\n'); g('add', '.'); g('commit', '-qm', 'head');
+  const head = g('rev-parse', 'HEAD'); g('checkout', '-q', 'main');
+  g('update-ref', 'refs/remotes/origin/main', 'main');
+  const bin = join(dir, 'bin'); mkdirSync(bin);
+  const state = join(dir, 'state.json');
+  writeFileSync(join(bin, 'gh'), `#!/usr/bin/env node
+const s = JSON.parse(require('fs').readFileSync(${JSON.stringify(state)}, 'utf8'));
+const a = process.argv[2] === 'api' ? process.argv[3] : '';
+if (/\\/pulls\\/\\d+\\/commits/.test(a)) console.log(JSON.stringify([{ sha: s.head, commit: { message: 'head' } }]));
+else if (/check-runs/.test(a)) console.log(JSON.stringify({ check_runs: [{ name: 'ci-required', head_sha: s.head, status: 'completed', conclusion: 'success', completed_at: '2026-12-27T10:00:00Z' }] }));
+else console.log(JSON.stringify({ head: { sha: s.head }, base: { sha: s.base } }));
+`);
+  chmodSync(join(bin, 'gh'), 0o755);
+  const setState = (o) => writeFileSync(state, JSON.stringify(o));
+  setState({ head, base: g('rev-parse', 'main') });
+  const run = (args) => spawnSync('node', [GATE, '7', '--repo', 'o/r', ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  return { dir, g, head, setState, run, ev: join(dir, 'ev.json') };
+}
+test('C4 CLI: no binding flags behaves as before (OK, exit 0)', () => {
+  const s = scratch(); const r = s.run([]);
+  assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /exact-head-gate OK/);
+});
+test('C4 CLI: usage errors exit 2 and write nothing', () => {
+  const s = scratch();
+  assert.equal(s.run(['--write-evidence']).status, 2);
+  const r = s.run(['--evidence-file', '--write-evidence']); assert.equal(r.status, 2);
+  assert.equal(existsSync(join(s.dir, '--write-evidence')), false);
+});
+test('C4 CLI: write then compare passes; base moved with a changed tree fails; identical tree passes; malformed or missing record fails', () => {
+  const s = scratch();
+  assert.equal(s.run(['--evidence-file', s.ev]).status, 1, 'compare with no record fails closed');
+  assert.equal(s.run(['--evidence-file', s.ev, '--write-evidence']).status, 0);
+  assert.equal(s.run(['--evidence-file', s.ev]).status, 0);
+  // base moves with an empty commit: same tree, passes
+  s.g('commit', '-q', '--allow-empty', '-m', 'noop'); s.g('update-ref', 'refs/remotes/origin/main', 'main');
+  s.setState({ head: s.head, base: s.g('rev-parse', 'main') });
+  assert.equal(s.run(['--evidence-file', s.ev]).status, 0, 'identical merge tree');
+  // base moves with new content: stale
+  writeFileSync(join(s.dir, 'c.txt'), 'c\n'); s.g('add', '.'); s.g('commit', '-qm', 'more'); s.g('update-ref', 'refs/remotes/origin/main', 'main');
+  s.setState({ head: s.head, base: s.g('rev-parse', 'main') });
+  const r = s.run(['--evidence-file', s.ev]); assert.equal(r.status, 1); assert.match(r.stderr, /merge tree changed/);
+  writeFileSync(s.ev, '{not json'); assert.equal(s.run(['--evidence-file', s.ev]).status, 1);
+});
+test('C4/C1 CLI: a stale local origin/main (GitHub base moved, local ref not fetched) fails closed', () => {
+  const s = scratch();
+  assert.equal(s.run(['--evidence-file', s.ev, '--write-evidence']).status, 0);
+  writeFileSync(join(s.dir, 'c.txt'), 'c\n'); s.g('add', '.'); s.g('commit', '-qm', 'more');
+  s.setState({ head: s.head, base: s.g('rev-parse', 'main') }); // GitHub's base moved; refs/remotes/origin/main still old
+  const r = s.run(['--evidence-file', s.ev]); assert.equal(r.status, 1); assert.match(r.stderr, /stale local ref/);
+  assert.equal(s.run(['--evidence-file', s.ev, '--write-evidence']).status, 1, 'write is refused on a stale base too');
+});
+test('C4 CLI: a merge conflict fails closed', () => {
+  const s = scratch();
+  s.g('checkout', '-q', 'pr'); writeFileSync(join(s.dir, 'a.txt'), 'pr\n'); s.g('commit', '-qam', 'edit a'); const head = s.g('rev-parse', 'HEAD');
+  s.g('checkout', '-q', 'main'); writeFileSync(join(s.dir, 'a.txt'), 'main\n'); s.g('commit', '-qam', 'edit a main'); s.g('update-ref', 'refs/remotes/origin/main', 'main');
+  s.setState({ head, base: s.g('rev-parse', 'main') });
+  const r = s.run(['--evidence-file', s.ev, '--write-evidence']); assert.equal(r.status, 1); assert.match(r.stderr, /could not compute the candidate merge tree/);
 });
