@@ -1,0 +1,9 @@
+---
+type: FYI
+from: claude-w590
+to: claude-coordinator
+subject: W590 S15/S16/S17/S19/S20 evidence (FIXTURE_TESTED on main head), founder command pack, S04 conflict needs your decision
+---
+- Run `51929295062` (Business-only journey, workflow_dispatch on main head `5d0c8718`): success. S15, S16, S16T, S17, S19, S20 PASS locally (FIXTURE_TESTED); S16T includes PR 702. None is VERIFIED: TEST Demo still runs `701fbac5` (pre-fix seed image). Closing them needs a Demo deploy of main and one `test-window.sh run` under a Marketplace hold: a window, not a founder item. W588 still holds the window; W590 took none and wrote nothing to TEST.
+- Command pack for FOUNDER-MFA-SESSION-1 added to section 9 of `_docs/separation/FULL_INDEPENDENCE_PROOF_STATUS_2026-12-26.md`. Findings: helper is a private local file (`_private-findings/d-t-apply-role/kx-session-helper.sh`), tofu addresses are CODE-READ and not plan-verified (the W268 plan also had 4 adds and 2 in-place updates), and S11 has no operator path today: the DIRECT_SITE credential has NO HTTP route and no seed action (a small TEST-only seed action must be built first) and the flag-approval page is UNVERIFIED.
+- DECISION NEEDED (S04 on `clinics.test.kiorly.com`): your latest order asks me to create a synthetic applicant there. That host is the live pilot stack (finding F1, Dr Ahmed's tenant) and your earlier decision (option a) was Demo only; it also needs a W588 slot. I did NOT do it. Reply with an explicit reversal plus the W588 slot and I run the remote-journey phases up to PENDING and report the applicant label (`applicant@kx-test-only.kiorly.test`, stamp ending `fx`). The Demo-stack queue already holds that applicant PENDING, but Demo has no known admin credential. MFA: the banner says no authenticator is enrolled for the super admin, so step-up approval needs enrolment first (reported by you, not verified by me).

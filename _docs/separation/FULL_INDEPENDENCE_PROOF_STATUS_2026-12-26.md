@@ -223,3 +223,80 @@ Run result: 17 steps PASS or PARTIAL as listed, 1 FAIL (S16T re-run), 2 BLOCKED-
 Non-claims: nothing here is VERIFIED; the S16T FAIL is a re-run of a PASS and is reported as such; the Demo stack is not the shared TEST host; LIVE has no separation evidence.
 
 `[creative-tools]` n/a.
+
+## 9. S15, S16, S17, S19, S20 without a founder decision (W590, 26 Dec 2026)
+
+Status: **EVIDENCE RUN plus command pack, nothing deployed, applied, flagged or written on TEST.** Labels: MEASURED, FIXTURE_TESTED, CODE-READ, UNVERIFIED. No hosts, account ids, secrets or codes in this section. No TEST window was taken (W588 holds it; its claim row is still IN PROGRESS, MEASURED in `_docs/LLM_HANDOFF.md`).
+
+### 9.1 Measured run on the exact main head
+`Business-only journey` workflow dispatched on main: run `51929295062`, head `5d0c8718e491d429c53e1a099ca0c5dc569d9263`, conclusion success (static gate and harness tests, API build, 18-step local journey, TEST-window runner against a private stack). Private PostgreSQL, Marketplace absent (11 Marketplace variables absent, closed ports). It contains the S16T fixture fix (PR 702, `c60392ef`).
+
+| Step | Verdict | Label | What this run proves | Exact remaining blocker |
+|---|---|---|---|---|
+| S15 | PASS (mock payment provider confirmed, one synthetic 300 EGP card payment recorded) | FIXTURE_TESTED on `5d0c8718`; MEASURED on TEST Demo 26 Dec (W568, build `701fbac5`) | step passes locally on the current head and on TEST Demo | not VERIFIED: TEST Demo runs `701fbac5`, not `5d0c8718` (MEASURED build-id); closure run C1 on the Business-only manifest with the Marketplace held |
+| S16 | PASS locally (subscription ACTIVE, add-on, seat preview, wallet, top-up refused with flag off); TEST seeded org stays PARTIAL | FIXTURE_TESTED on `5d0c8718`; TEST Demo PARTIAL (MEASURED, W568) | local seed is priced; TEST seeded subscription is unpriced by design | the coordinator verdict stands (seeded-org PARTIAL, S16T complement) |
+| S16T | PASS locally (priced XTS plan, upgrade, scheduled downgrade, isolation) | FIXTURE_TESTED on `5d0c8718` | PR 702 fixes the re-run FAIL seen on TEST (the `ensure` reset) | on TEST the fix needs the Demo seed Lambda image rebuilt from main: a deploy, so a coordinator window. UNVERIFIED on TEST until then; the Demo currently still carries the pre-fix image (build `701fbac5`, MEASURED) |
+| S17 | PASS (templated-channel rule, SMS queued on the mock provider, outbox row SENT) | FIXTURE_TESTED on `5d0c8718`; MEASURED on TEST Demo 26 Dec (W568) | same as S15 | same as S15 |
+| S19 | PASS (only the Clinic API process replaced, build B ready, sessions re-issued, data untouched) | FIXTURE_TESTED on `5d0c8718`; TEST narrower evidence unchanged (Provider Sites, section 1) | local upgrade proof on the current head | decision of the product for the window plus a Marketplace hold on TEST (window, not founder) |
+| S20 | PASS (previous build serves again, data and additive ledger unchanged) | FIXTURE_TESTED on `5d0c8718`; TEST narrower evidence unchanged | local rollback proof | same as S19; Clinic re-release path for rollback on TEST (gap G-CR) is engineering |
+| Epilogue | PASS: egress of builds A and B reaches only the database; the API stays up with Marketplace-shaped addresses configured and refused | FIXTURE_TESTED | no Marketplace dependency on the Clinic path | none |
+
+Verdict for the five: **0 of 5 can be marked VERIFIED**. All five are FIXTURE_TESTED on the exact main head; S15 and S17 also have MEASURED TEST Demo passes (earlier head). What closes each one is a single TEST window run on the exact deployed head, which is not founder work: (1) deploy Clinic main to the Demo stack (also rebuilds the seed image for S16T), (2) one `test-window.sh run` with the Marketplace held. Both wait for the TEST window now held by W588.
+
+### 9.2 Founder command pack for FOUNDER-MFA-SESSION-1 (copy and paste; the founder runs it, the agent never holds the MFA)
+Order: S10, then S11, then S04. Nothing here contains a secret; the MFA code is typed only into the helper prompt.
+
+**Pre-checks (the coordinator runs them before the session, read-only)**
+| Check | Command | State now |
+|---|---|---|
+| No other TEST window open | `grep -n "TEST WINDOW HELD" _docs/LLM_HANDOFF.md` and `gh run list --status in_progress` on Clinic, workspace, provider-sites, marketplace, provider-services | W588 row is IN PROGRESS and has not released the window (MEASURED 26 Dec). Do not start until its row says DONE or the coordinator grants a slot |
+| Helper exists | `ls /Users/shall/Documents/Peraonal/Work/_private-findings/d-t-apply-role/kx-session-helper.sh` | present (MEASURED). The helper is local and private; it is NOT in a repo |
+| Role exists | `aws iam get-role --role-name kx-test-tofu-apply` (founder admin session) | UNVERIFIED here (no AWS call made) |
+
+**1. S10: `tofu plan` then `apply` of the `kiorly.sites` additions (TEST only)**
+```bash
+# own terminal; MFA code typed at the prompt only
+ROLE=apply MFA_SERIAL=<your MFA device ARN> /Users/shall/Documents/Peraonal/Work/_private-findings/d-t-apply-role/kx-session-helper.sh
+source ~/.kx-sessions/apply.env
+aws sts get-caller-identity --query Arn --output text    # must show assumed-role/kx-test-tofu-apply/kx-test-apply-...; abort otherwise
+cd <workspace checkout>/infra/tofu/envs/test              # repo mshall/kiorly-workspace, branch main; on this workstation a checkout is /Users/shall/Documents/Peraonal/Work/kiorex-v2 (UNVERIFIED that its working tree is clean and on main; use a fresh worktree)
+git fetch origin && git status -sb                        # must equal origin/main (tfvars carries the kiorly.sites entry and root_volume_gb = 50)
+tofu init -input=false
+# an untargeted plan of this env is known to fail on the user_data size (W553, W555): use targets
+tofu plan -input=false -out=/tmp/kx-sites.tfplan \
+  -target='module.stack.module.cdn_api_edge_aws[0].aws_cloudfront_distribution.this["kiorly.sites"]' \
+  -target='module.stack.module.dns_zone_aws[0].aws_route53_record.cdn'
+tofu show -no-color /tmp/kx-sites.tfplan | grep -E "^Plan:|will be (created|destroyed|updated|replaced)|must be replaced"
+```
+Resource addresses are CODE-READ from `infra/tofu/modules/stack/main.tf` (`cdn_api_edge_aws`, `dns_zone_aws`) and `modules/cdn_api_edge/aws/main.tf` (distribution `this`, `for_each` over services) and `modules/dns_zone/aws/main.tf` (record `cdn`, keys `<service>/<A|AAAA>`); no plan was run by W590, so the exact set printed is UNVERIFIED. Expected from the W268 plan (MEASURED then, read-only): distribution, Route 53 A and AAAA, one 5xx alarm added, plus 2 in-place updates (CI role invalidation list, report-only CSP source list); 0 destroy. The alarm and the two updates come from a new `services` entry, so if the targeted plan omits them add the targets the plan names; do not widen to the whole env.
+```bash
+# STOP unless: destroy count is 0 AND "must be replaced" is absent AND every created/updated address mentions kiorly.sites, the CI role policy or the static-site CSP
+tofu show -no-color /tmp/kx-sites.tfplan | grep -Ei "destroyed|must be replaced" && echo "STOP: destroy or replace in plan" || echo "no destroy, no replace"
+tofu apply -input=false /tmp/kx-sites.tfplan
+# re-plan with the same targets must say No changes
+tofu plan -input=false -detailed-exitcode \
+  -target='module.stack.module.cdn_api_edge_aws[0].aws_cloudfront_distribution.this["kiorly.sites"]' \
+  -target='module.stack.module.dns_zone_aws[0].aws_route53_record.cdn' ; echo "exit=$?  (0 = No changes)"
+rm -f /tmp/kx-sites.tfplan ~/.kx-sessions/apply.env
+```
+Expected afterwards: `sites-origin.test.kiorly.com` stops answering the DNS or edge 404 seen before (MEASURED 404 on 26 Dec). The Caddy route stays off (`KX_SITES_ROUTE` unset), so a served site is still not expected; the agent then runs `BO_STEPS=S10` and records the real verdict. Rollback: `tofu destroy` with the same targets (founder step; per `infra/tofu/docs/PROVIDER_SITES_ORIGIN.md`).
+
+**2. S11: W104 approval and the DIRECT_SITE credential**
+| Part | What exists (CODE-READ) | Exact step | State |
+|---|---|---|---|
+| Flag `clinic.direct_site_api_v1` | `SECURITY_SENSITIVE_ACCESS`, OFF_UNTIL_GATE, launch-locked (`_docs/flags/FLAG_INVENTORY.md`); service refuses with 403 `FEATURE_DISABLED` while off (`direct-site.service.ts`) | the control-plane admin flag write with step-up MFA in the Clinic platform admin (flags page of the target stack); the exact page path and the control-plane location for the W104 approval record are **UNVERIFIED** (not found in repo docs). The coordinator must name the stack and page before the session; the founder never flips it blind | UNVERIFIED |
+| DIRECT_SITE credential | `DirectSiteClientService.create(name, {clinicIds|tenantIds})` returns `clientKey` and a one-time `secret` (hash stored). The file states there is deliberately **no HTTP provisioning route**; no seed or db-seed action calls it (grep of `apps`, `scripts`, `infra` MEASURED: only the module, guard, service and tests) | there is no existing operator step to issue it on TEST. A small additive db-seed action (TEST-only, synthetic tenant allowlist, secret delivered into a mode-600 file or the stack secret store, never printed) must be built first; engineering, no founder decision, needs a Clinic image rebuild (a window) | BLOCKED (gap, not built) |
+| Depends on | S10 served host; W154 merged | see S10 | BLOCKED |
+
+**3. S04: Doctor verification review**
+| Item | Value |
+|---|---|
+| Stack | Demo stack, **not** `clinics.test.kiorly.com` (that host is the live pilot with Dr Ahmed's tenant, finding F1; the coordinator decision of 26 Dec was option (a): Demo only) |
+| Link | `https://d1ah2uwlpk1js0.cloudfront.net/platform/verifications` (menu "Doctor verification") |
+| Applicant | synthetic fixture applicant `applicant@kx-test-only.kiorly.test`, tenant stamp ending `fx`, PENDING since W529 (MEASURED W568; not re-read by W590) |
+| Checklist values to tick | `documents_readable`, `syndicate_card`, `specialty_match`, `national_id_present` |
+| Sign-in blocker | Demo is password-only; no known platform-admin credential on Demo (UNVERIFIED that `superadmin@kiorly.com` exists there). Same-session needs a Demo-only reviewer, which is a decision to create an admin identity (section 8.5) |
+| After approval | agent reruns `remote-journey.mjs` phase `S04`; expected provider `VERIFIED`, provider 403 on the queue |
+| If the founder is already signed in on `clinics.test.kiorly.com` (platform super admin) | the queue there shows "Pending in queue 0" (coordinator report, 26 Dec). Seeding a synthetic applicant on that stack touches the live pilot and was NOT done by W590: it needs an explicit coordinator reversal of the Dr Ahmed rule plus a W588 slot. MFA: the page banner says the super admin has no authenticator enrolled yet, so a step-up approval needs the enrolment first (reported, not verified by W590) |
+
+Non-claims: nothing in section 9 is VERIFIED; the run is a private fixture on the main head, not the deployed Demo build; no TEST write, no AWS call, no flag touched.
