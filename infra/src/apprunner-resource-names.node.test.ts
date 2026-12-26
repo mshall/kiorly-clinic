@@ -48,7 +48,7 @@ describe("Demo test environment isolation (envSlug)", () => {
     assert.ok(src.includes("deletionProtection: !isDemoEnv"));
   });
   it("runs the demo-data seed entry only in the demo stack", () => {
-    assert.ok(src.includes('cmd: ["demo-seed.handler"]'));
+    assert.ok(src.includes('cmd: [isDemoEnv ? "demo-seed-v2.handler" : "seed-v2.handler"]'));
     assert.ok(src.includes('DEMO_SEED_ALLOWED: "true"'));
   });
   it("main.ts appends the slug to the stack id and validates it", () => {

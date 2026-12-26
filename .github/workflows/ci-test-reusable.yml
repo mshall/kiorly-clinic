@@ -126,7 +126,7 @@ jobs:
             "tools/passport-qualify/v2/test/*.test.mjs" "tools/passport-qualify/v3/test/*.test.mjs" \
             "tools/passport-qualify/v4/test/*.test.mjs" "tools/passport-qualify/v4/store/test/*.test.mjs" \
             tools/guides/clinic/validate.test.mjs tools/ci-speed/ci-cost-model.test.mjs \
-            infra/lambda/demo-seed/run.test.mjs \
+            infra/lambda/demo-seed/run.test.mjs infra/lambda/db-seed/run.test.mjs scripts/seed-invoke.test.mjs \
             infra/tofu/modules/aws/provider-site-edge/tests/edge-function.test.mjs
 
       # W443: the root `npm run test:unit` also runs the infra unit tests (15 run, the 3 CDK synth tests skip themselves under

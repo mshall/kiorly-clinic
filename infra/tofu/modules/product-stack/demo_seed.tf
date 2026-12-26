@@ -2,7 +2,7 @@
 # Runs `prisma migrate deploy` -> compiled base seed -> compiled demo seed (`node dist-seed/...`, no ts-node) inside the isolated subnets with DB access.
 # Created ONLY when enable_demo_seed = true (default false; true only in staging tfvars). A plan with env = "prod" and enable_demo_seed = true FAILS.
 # The Lambda is never invoked by OpenTofu or CI: a human runs scripts/seed-staging.sh (or the `demo_seed_invoke` output) AFTER the first staging deploy.
-# Image: the existing <name>-seed ECR repo (built from apps/api/Dockerfile.seed, handler `demo-seed.handler`); the repo is created when either seed Lambda is enabled.
+# Image: the existing <name>-seed ECR repo (built from apps/api/Dockerfile.seed, handler `demo-seed-v2.handler`); the repo is created when either seed Lambda is enabled.
 
 variable "enable_demo_seed" {
   description = "Create the demo-data seed Lambda (migrate + base seed + demo seed). NON-PRODUCTION ONLY: the plan fails when env = prod."
@@ -33,8 +33,14 @@ locals {
       DEMO_SEED_ALLOWED                 = "true"
       ALLOW_DEMO_SEED                   = "true"
       PRISMA_SEED_ENSURE_DEMO_PASSWORDS = tostring(var.seed_ensure_demo_passwords)
-      MODE                              = "mock" # staging providers stay mock: seeded flows work without real providers
-      DEMO_SEED_RUNTIME_SECRETS         = jsonencode(local.runtime_secrets)
+      # W597 fail-closed seed contract: the demo function runs the demo seed and the synthetic fixtures only; never a bare migration or an implicit step list.
+      SEED_HANDLER_PROTOCOL     = "2"
+      SEED_TARGET_ENV           = var.env
+      SEED_EXPECTED_DB_NAME     = one(module.database[*].db_name)
+      SEED_ARTIFACT_VERSION     = coalesce(var.seed_image_tag, var.image_tag)
+      SEED_ALLOWED_OPERATIONS   = "demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org"
+      MODE                      = "mock" # staging providers stay mock: seeded flows work without real providers
+      DEMO_SEED_RUNTIME_SECRETS = jsonencode(local.runtime_secrets)
     },
     var.demo_seed_env,
   )
@@ -111,7 +117,7 @@ resource "aws_lambda_function" "demo_seed" {
   memory_size   = 3008
 
   image_config {
-    command = ["demo-seed.handler"]
+    command = ["demo-seed-v2.handler"]
   }
 
   vpc_config {
@@ -135,7 +141,7 @@ output "demo_seed_function_name" {
 output "demo_seed_invoke" {
   description = "How to run the demo seed once the staging stack is deployed (a human does this; OpenTofu never invokes it)."
   value = local.demo_seed_enabled ? join("", [
-    "aws lambda invoke --function-name ${local.name}-demo-seed --cli-read-timeout 900 --payload '{\"reset\":false}' --cli-binary-format raw-in-base64-out /tmp/${local.name}-demo-seed.json",
-    " && cat /tmp/${local.name}-demo-seed.json   # {\"reset\":true} removes and re-creates the demo records only; or run scripts/seed-staging.sh (all products, in order)",
+    "aws lambda invoke --function-name ${local.name}-demo-seed --cli-read-timeout 900 --payload '{\"steps\":[\"migrate\",\"base\",\"demo\"],\"reset\":false}' --cli-binary-format raw-in-base64-out /tmp/${local.name}-demo-seed.json",
+    " && cat /tmp/${local.name}-demo-seed.json   # {\"steps\":[...],\"reset\":true} removes and re-creates the demo records only; or run scripts/seed-staging.sh (all products, in order)",
   ]) : null
 }
