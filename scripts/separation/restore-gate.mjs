@@ -7,7 +7,7 @@
 // Verdict words: PASS_SCOPE (every required database restored and equal inside the stated scope), FAIL, NOT_RUN. NEVER "MET": criterion 13
 // stays NOT MET until the TEST-window steps run and two independent verifiers re-derive the numbers (criterion 15).
 //
-// Usage: node scripts/separation/restore-gate.mjs eval results.json [--rto-max-seconds N]   |   node scripts/separation/restore-gate.mjs selftest
+// Usage: node scripts/separation/restore-gate.mjs eval results.json   |   node scripts/separation/restore-gate.mjs selftest
 // Exit: 0 PASS_SCOPE, 1 FAIL or NOT_RUN, 2 usage or unreadable input.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -26,7 +26,7 @@ export function evaluateDatabase(d, { rtoMax = DEFAULT_RTO_MAX_SECONDS } = {}) {
   if (checks.length < 6) f('CHECKS_MISSING', `restore-verify reports 6 checks, got ${checks.length}`);
   for (const c of checks) if (c.ok !== true) f('CHECK_FAILED', String(c.name));
   if (!Number.isInteger(d.tables?.dump) || d.tables.dump <= 0 || d.tables.dump !== d.tables.restored) f('TABLE_COUNT', `dump ${d.tables?.dump} restored ${d.tables?.restored}`);
-  if (!Number.isInteger(d.rows?.dump) || d.rows.dump < 0 || d.rows.dump !== d.rows.restored) f('ROW_COUNT', `dump ${d.rows?.dump} restored ${d.rows?.restored}`);
+  if (!Number.isInteger(d.rows?.dump) || d.rows.dump <= 0 || d.rows.dump !== d.rows.restored) f('ROW_COUNT', `dump ${d.rows?.dump} restored ${d.rows?.restored}; zero rows with ${d.tables?.dump} tables never passes`);
   if (!(Number.isInteger(d.md5?.checked) && d.md5.checked > 0 && d.md5.equal === d.md5.checked)) f('MD5', `equal ${d.md5?.equal} of ${d.md5?.checked}; threshold 100%`);
   if (d.md5?.checked !== d.tables?.dump) f('MD5_COVERAGE', `md5 compared ${d.md5?.checked} tables, dump has ${d.tables?.dump}`);
   if (typeof d.skipped === 'number' && d.skipped > 0) f('SKIPPED', `${d.skipped} step(s) skipped counts as failure`);
@@ -51,7 +51,8 @@ export function evaluateRollback(r) {
 }
 
 export function evaluate(input, opts = {}) {
-  const rtoMax = opts.rtoMax ?? input?.rtoMaxSeconds ?? DEFAULT_RTO_MAX_SECONDS;
+  // The threshold is a constant in code (PROPOSAL). It is never read from the input file; only a caller in code (tests) may pass opts.rtoMax.
+  const rtoMax = opts.rtoMax ?? DEFAULT_RTO_MAX_SECONDS;
   const list = Array.isArray(input?.databases) ? input.databases : [];
   const dbs = list.map((d) => evaluateDatabase(d, { rtoMax }));
   const seen = new Set(dbs.map((d) => d.name));
@@ -64,7 +65,7 @@ export function evaluate(input, opts = {}) {
   else if (missing.length || passedCounted < REQUIRED_DATABASES.length || rollback.state === 'NOT_RUN') verdict = 'NOT_RUN';
   else verdict = 'PASS_SCOPE';
   return {
-    tool: 'restore-gate/1.0.0-w772', verdict, rtoMaxSeconds: rtoMax, rtoMaxStatus: 'PROPOSAL',
+    tool: 'restore-gate/1.0.0-w772', verdict, rtoMaxSeconds: rtoMax, rtoMaxStatus: 'PROPOSAL', rtoMaxSource: 'constant in code, not from the input',
     databasesPassedAsDailyDump: `${passedCounted} of ${REQUIRED_DATABASES.length}`, missingDatabases: missing, duplicateEntries: duplicates,
     databases: dbs, rollback,
     note: 'PASS_SCOPE is not MET: the TEST-window runs and two independent verifiers are still required (criterion 15).',
@@ -108,14 +109,11 @@ export function main(argv = process.argv.slice(2), io = { out: (s) => process.st
   if (cmd === 'eval' && file) {
     let input;
     try { input = JSON.parse(readFileSync(file, 'utf8')); } catch { io.err('usage error: cannot read or parse the results file\n'); return 2; }
-    const i = argv.indexOf('--rto-max-seconds');
-    const rtoMax = i >= 0 ? Number(argv[i + 1]) : undefined;
-    if (rtoMax !== undefined && !(rtoMax > 0)) { io.err('usage error: --rto-max-seconds must be a positive number\n'); return 2; }
-    const rep = evaluate(input, { rtoMax });
+    const rep = evaluate(input);
     io.out(`${JSON.stringify(rep, null, 2)}\n`);
     return rep.verdict === 'PASS_SCOPE' ? 0 : 1;
   }
-  io.err('usage: restore-gate.mjs eval results.json [--rto-max-seconds N] | selftest\n');
+  io.err('usage: restore-gate.mjs eval results.json | selftest\n');
   return 2;
 }
 

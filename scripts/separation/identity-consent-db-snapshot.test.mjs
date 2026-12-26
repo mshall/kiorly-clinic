@@ -43,6 +43,13 @@ test('fixture SQL covers all 39 tables and is deterministic', () => {
   assert.equal((a.sql.match(/CREATE TABLE/g) ?? []).length, 39);
 });
 
+test('fixture SQL starts with a guard that raises a clear error on a used database', () => {
+  const sql = buildFixtureSql().sql.split('\n');
+  assert.equal(sql[0], 'BEGIN;');
+  assert.match(sql[1], /RAISE EXCEPTION 'w772 fixture: this scratch database already holds fixture tables/);
+  assert.ok(sql.findIndex((l) => l.startsWith('CREATE TABLE')) > 1);
+});
+
 // Needs a throwaway local PostgreSQL loaded with the fixture: set W772_SCRATCH_URL (local scratch only). Skipped in CI.
 // docker run -d --rm --name w772-pg -e POSTGRES_PASSWORD=x -p 127.0.0.1:55772:5432 postgres:18
 // node scripts/separation/identity-consent-db-fixture.mjs | docker exec -i w772-pg psql -U postgres -v ON_ERROR_STOP=1

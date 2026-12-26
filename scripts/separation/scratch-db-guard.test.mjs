@@ -29,6 +29,8 @@ test('psql environment drops every inherited PG variable and uses only the URL',
   assert.equal(env.PGOPTIONS, undefined);
   assert.equal(env.PGPASSFILE, undefined);
   assert.equal(env.AWS_SECRET_ACCESS_KEY, undefined);
+  assert.equal(env.HOME, undefined);
+  assert.equal(env.PATH, '/bin');
 });
 
 test('script is one READ ONLY transaction', () => {

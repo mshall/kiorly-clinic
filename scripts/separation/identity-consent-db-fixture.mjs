@@ -12,6 +12,8 @@ const lit = (v, t) => (v === undefined || v === null ? 'NULL' : t === 'jsonb' ? 
 export function buildFixtureSql(seed = DEFAULT_SEED) {
   const ds = generateDataset({ seed });
   const out = ['BEGIN;'];
+  const names = Object.keys(ds.tables).map((n) => `'${n}'`).join(',');
+  out.push(`DO $w772$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN (${names})) THEN RAISE EXCEPTION 'w772 fixture: this scratch database already holds fixture tables; use a fresh container or run: DROP SCHEMA public CASCADE; CREATE SCHEMA public;'; END IF; END $w772$;`);
   for (const [name, rows] of Object.entries(ds.tables)) {
     const cols = new Map();
     for (const r of rows) for (const [k, v] of Object.entries(r)) { const t = ty(v); if (!cols.has(k)) cols.set(k, t); else if (cols.get(k) !== t) cols.set(k, 'jsonb'); }

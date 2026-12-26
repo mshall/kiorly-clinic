@@ -22,10 +22,10 @@ export function assertLocalUrl(url) {
   };
 }
 
-/** psql environment: no inherited PG* variable (PGHOST, PGHOSTADDR, PGSERVICE, PGOPTIONS, PGPASSFILE...); credentials only from the URL. */
+/** psql environment: HOME is not passed (psql then cannot read ~/.pgpass or ~/.pg_service.conf); no inherited PG* variable (PGHOST, PGHOSTADDR, PGSERVICE, PGOPTIONS, PGPASSFILE...); credentials only from the URL. */
 export function cleanPsqlEnv(parts, base = process.env) {
   const env = {};
-  for (const [k, v] of Object.entries(base)) if (['PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR'].includes(k)) env[k] = v;
+  for (const [k, v] of Object.entries(base)) if (['PATH', 'LANG', 'LC_ALL', 'TMPDIR'].includes(k)) env[k] = v;
   env.PGHOST = parts.host; env.PGPORT = parts.port; env.PGDATABASE = parts.database;
   if (parts.user) env.PGUSER = parts.user;
   if (parts.password) env.PGPASSWORD = parts.password;

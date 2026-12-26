@@ -75,9 +75,9 @@ node scripts/separation/identity-consent-reconcile.mjs compare before.json after
 | # | Assertion | Threshold |
 |---|---|---|
 | B1 | `restore-verify.mjs` checks for the database (tables, rows, foreign keys, NOT VALID, invalid indexes, sequences) | 6 of 6 ok |
-| B2 | tables in dump equal restored; rows in dump equal restored | 100% |
+| B2 | tables in dump equal restored; rows in dump equal restored; zero rows with a nonzero table count never passes | 100%, rows above 0 |
 | B3 | per-table md5 comparison (operator records `checked` and `equal`) | `equal` = `checked` = tables in dump (coverage 100%) |
-| B4 | RTO of the restore of the **first uploaded daily dump** | at most 300 s (**PROPOSAL**, coordinator has not accepted a figure; measured so far 8.98 s and 22.17 s) |
+| B4 | RTO of the restore of the **first uploaded daily dump** | at most 300 s, a constant in the code and never read from the input file (**PROPOSAL**, coordinator has not accepted a figure; measured so far 8.98 s and 22.17 s) |
 | B5 | dump file sha256 recorded | 64 hex |
 | B6 | databases covered as daily-uploaded dumps | 3 of 3 (`platform`, `kiorly_provider`, `kiorly_marketplace`); on-demand dumps do not count |
 | B7 | skipped steps | 0 (skipped counts as failure) |

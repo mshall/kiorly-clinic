@@ -43,3 +43,16 @@ test('CLI: unreadable file exit 2, selftest exit 0', () => {
   assert.equal(main(['selftest'], io), 0);
   assert.equal(main([], io), 2);
 });
+
+test('the input file cannot set the rto threshold; the report states PROPOSAL', () => {
+  const x = evaluate({ rtoMaxSeconds: 100000, databases: [] });
+  assert.equal(x.rtoMaxSeconds, 300);
+  assert.equal(x.rtoMaxStatus, 'PROPOSAL');
+  const base = { name: 'platform', dumpKind: 'daily-uploaded', dumpSha256: 'b'.repeat(64), skipped: 0, rtoSeconds: 5000, checks: Array.from({ length: 6 }, () => ({ ok: true })), tables: { dump: 2, restored: 2 }, rows: { dump: 5, restored: 5 }, md5: { checked: 2, equal: 2 } };
+  assert.equal(evaluate({ rtoMaxSeconds: 100000, databases: [base] }).databases[0].state, 'FAIL');
+});
+
+test('zero rows with a nonzero table count never passes', () => {
+  const d = { name: 'platform', dumpKind: 'daily-uploaded', dumpSha256: 'b'.repeat(64), skipped: 0, rtoSeconds: 1, checks: Array.from({ length: 6 }, () => ({ ok: true })), tables: { dump: 293, restored: 293 }, rows: { dump: 0, restored: 0 }, md5: { checked: 293, equal: 293 } };
+  assert.ok(evaluateDatabase(d).failures.some((x) => x.code === 'ROW_COUNT'));
+});
