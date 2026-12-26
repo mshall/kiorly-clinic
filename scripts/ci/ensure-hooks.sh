@@ -28,6 +28,8 @@ for _a in "$@"; do
 done
 _say() { [[ "$_quiet" == 1 ]] || echo "ensure-hooks: $*"; }
 _warn() { echo "ensure-hooks: $*" >&2; }
+# Shell-safe quoting for the restore commands (printf %q output is eval-safe for any value: quotes, spaces, $(...), backticks).
+_q() { printf '%q' "$1"; }
 
 if [[ "${CI:-}" == "true" || "${ENSURE_HOOKS_SKIP:-}" == "1" ]]; then exit 0; fi
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
@@ -36,10 +38,11 @@ _want=".githooks"
 _problems=0
 
 if [[ "$_mode" == fix ]]; then
-  _old="$(git config --local --get core.hooksPath || true)"
-  if [[ "$_old" != "$_want" ]]; then
+  _was_set=1; _old="$(git config --local --get core.hooksPath)" || { _was_set=0; _old=""; }
+  if [[ "$_was_set" == 0 || "$_old" != "$_want" ]]; then
     git config --local core.hooksPath "$_want"
-    _say "shared core.hooksPath: '${_old:-<unset>}' -> '$_want' (restore: git config --local core.hooksPath '${_old}')"
+    if [[ "$_was_set" == 1 ]]; then _restore="git config --local core.hooksPath $(_q "$_old")"; else _restore="git config --local --unset core.hooksPath"; fi
+    _say "shared core.hooksPath: $([[ "$_was_set" == 1 ]] && echo "'$_old'" || echo '<unset>') -> '$_want' (restore: $_restore)"
   fi
 fi
 
@@ -55,9 +58,10 @@ for _wt in "${_wts[@]}"; do
   _eff="$(git -C "$_wt" config --get core.hooksPath || true)"
   if [[ "$_eff" != "$_want" && "$_eff" != "$_wt/$_want" ]]; then
     # A per-worktree override (extensions.worktreeConfig) beats the shared value; repair it in fix mode.
-    if [[ "$_mode" == fix && -n "$(git -C "$_wt" config --worktree --get core.hooksPath 2>/dev/null || true)" ]]; then
+    _wold="$(git -C "$_wt" config --worktree --get core.hooksPath 2>/dev/null || true)"
+    if [[ "$_mode" == fix && -n "$_wold" ]]; then
       git -C "$_wt" config --worktree core.hooksPath "$_want"
-      _say "worktree override repaired: $_wt"
+      _say "worktree override repaired: $_wt: '$_wold' -> '$_want' (restore: git -C $(_q "$_wt") config --worktree core.hooksPath $(_q "$_wold"))"
       _eff="$_want"
     fi
   fi
