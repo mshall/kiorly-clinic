@@ -84,11 +84,16 @@ case "$cmd" in
     echo "target: $FN (Demo). Choose the reviewer password (at least 16 characters, not shown)."
     IFS= read -rs -p "password: " PW; echo; IFS= read -rs -p "again:    " PW2; echo
     [ "$PW" = "$PW2" ] || die "the two entries differ"
+    # the same rules the CLI enforces (assertAcceptablePassword), checked here without echoing anything, so a refusal comes with its reason
     [ "${#PW}" -ge 16 ] || die "at least 16 characters are required"
+    pwl="$(printf '%s' "$PW" | tr '[:upper:]' '[:lower:]')"
+    case "$pwl" in *reviewer*|*kiorly*) unset PW PW2 pwl; die "the password must not contain the account or product name (no 'reviewer', no 'kiorly', any case)" ;; esac
+    unset pwl
+    [[ "$PW" =~ ^[[:space:]] || "$PW" =~ [[:space:]]$ ]] && die "the password must not start or end with whitespace"
     payload ensure false > "$TMPD/base.json"
     printf '%s' "$PW" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));j.args.reviewerPassword=s;require("fs").writeFileSync(process.argv[2],JSON.stringify(j),{mode:0o600})})' "$TMPD/base.json" "$TMPD/payload.json"
     unset PW PW2
-    invoke "$TMPD/payload.json" no; rc=$?
+    invoke "$TMPD/payload.json" yes; rc=$? # the tail shows only the CLI's own "kx-s04-reviewer ..." lines (never the password) so a refusal comes with its reason
     [ "$rc" = 0 ] && echo "Next: sign in as s04.reviewer@kx-test-only.kiorly.test on the Demo site; enrol your authenticator when asked; then review. Run 'retire' when done."
     exit $rc ;;
   *) die "unknown command '$cmd' (plan|dry|status|ensure|retire)" ;;

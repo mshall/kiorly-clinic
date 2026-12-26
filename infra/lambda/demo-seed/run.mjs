@@ -123,12 +123,13 @@ export const SPEC = {
   },
 };
 
-/** Replace every secret argument value of the raw event (reviewerPassword, ownerPassword) in a message that is about to be logged or returned. */
-export function scrubSecrets(text, event) {
-  let out = String(text ?? "");
-  const args = event && typeof event === "object" && event.args && typeof event.args === "object" ? event.args : {};
-  for (const v of [args.reviewerPassword, args.ownerPassword, event?.ownerPassword]) if (typeof v === "string" && v.length >= 6) out = out.split(v).join("***");
-  return out;
+/**
+ * A rejection that is safe to log and return (W642 L1/L2, W609 F3). The shared contract echoes caller-controlled values in its messages (protocol, operation, unknown key names)
+ * and a non-contract error can carry a fragment of a secret document, so neither the message nor any event content is ever returned or logged: only the stable code.
+ */
+export function safeRejection(err) {
+  const r = rejection(err);
+  return { ok: false, rejected: r.rejected, code: r.code, error: r.rejected ? `request rejected (${r.code})` : "internal error while preparing the request", executed: [] };
 }
 
 export async function handler(event, deps = {}) {
@@ -138,9 +139,7 @@ export async function handler(event, deps = {}) {
   try {
     plan = validateRequest(event, env0, SPEC);
   } catch (err) {
-    // the contract echoes a few caller-controlled values (protocol, operation, unknown key names) in its messages: scrub the password if the caller put it anywhere there (W642, W609 F3)
-    const r = rejection(err);
-    r.error = scrubSecrets(r.error, event);
+    const r = safeRejection(err);
     console.error(`[demo-seed] REJECTED ${r.code}: ${r.error}`);
     return r;
   }
@@ -154,8 +153,7 @@ export async function handler(event, deps = {}) {
     db = await (deps.databaseUrl ?? databaseUrl)(client);
     assertDatabaseIdentity(plan, db.databaseName);
   } catch (err) {
-    const r = rejection(err);
-    r.error = scrubSecrets(r.error, event);
+    const r = safeRejection(err);
     console.error(`[demo-seed] REJECTED ${r.code}: ${r.error}`);
     return { ...r, plan: shown, steps: [] };
   }

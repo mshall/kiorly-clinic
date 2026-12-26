@@ -266,6 +266,41 @@ describe("demo seed Lambda: fixture.kx-s04-reviewer (W642 gate 3)", () => {
     }
   });
 
+  it("F3 (L1): a password with quote and backslash, or placed in a protocol, operation, or any key name, is never echoed (raw, JSON-escaped, URL-encoded or base64)", async () => {
+    const PWQ = 'pa"ss\\word-1234567890';
+    const forms = [PWQ, JSON.stringify(PWQ), JSON.stringify(PWQ).slice(1, -1), encodeURIComponent(PWQ), Buffer.from(PWQ).toString("base64")];
+    const bad = (x) => forms.some((f) => x.includes(f));
+    const base = v2({ action: "ensure", reviewerPassword: PW });
+    const cases = [
+      { ...base, protocol: PWQ },
+      { ...base, operation: PWQ },
+      { ...base, [PWQ]: 1 },
+      { ...base, target: { ...base.target, [PWQ]: 1 } },
+      { ...base, args: { ...base.args, [PWQ]: 1 } },
+      { ...base, operation: PWQ, args: { action: "ensure", reviewerPassword: PWQ } },
+      { ...v2({ action: "ensure", reviewerPassword: PWQ }), protocol: PWQ },
+    ];
+    for (const event of cases) {
+      const r = rig(ENV, { spawnLeaks: true });
+      const { result, out } = await r.run(event);
+      assert.equal(result.ok, false);
+      assert.ok(!bad(JSON.stringify(result)), `result leaks: ${JSON.stringify(result).slice(0, 140)}`);
+      for (const line of out) assert.ok(!bad(line), `log leaks: ${line.slice(0, 100)}`);
+    }
+  });
+  it("L2: a non-contract failure while reading the database credential returns fixed text, never the raw error message", async () => {
+    const SECRET_TEXT = "SECRET-FRAGMENT-xyz-987654";
+    const { result, out } = await capture(() => handler(v2({ action: "status" }), {
+      env: ENV,
+      sm: async () => ({}),
+      databaseUrl: async () => { throw new SyntaxError(`Unexpected token in {"password":"${SECRET_TEXT}"`); },
+      runtimeSecrets: async () => ({}),
+    }));
+    assert.equal(result.ok, false);
+    assert.ok(!JSON.stringify(result).includes(SECRET_TEXT));
+    for (const line of out) assert.ok(!line.includes(SECRET_TEXT));
+  });
+
   // ---- argument contract
   it("ensure needs a password of at least 16 characters; retire and status refuse one", async () => {
     const bad = [
@@ -347,12 +382,15 @@ describe("demo seed Lambda: fixture.kx-s04-reviewer (W642 gate 3)", () => {
   });
 
   // ---- infrastructure: additive on the Demo function only, never the pilot / LIVE seed function
-  it("the Demo function's allow-list names the operation (additive) and the pilot/LIVE seed function does not", () => {
+  it("the Demo function (CDK isDemoEnv branch) allow-list names the operation, the pilot/prod branch and every tofu list do not", () => {
     const here = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
-    const demo = here("../../tofu/modules/product-stack/demo_seed.tf").match(/SEED_ALLOWED_OPERATIONS\s*=\s*"([^"]*)"/)[1].split(",");
-    assert.deepEqual(demo, ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", OP], "existing entries unchanged, one appended");
+    const cdk = here("../../src/kiorly-clinics-management-stack.ts").match(/SEED_ALLOWED_OPERATIONS:\s*isDemoEnv\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/);
+    assert.ok(cdk, "the CDK allow-list expression is found");
+    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", OP], "Demo: existing entries unchanged, one appended");
+    assert.deepEqual(cdk[2].split(","), ["migrate", "seed"], "pilot/prod branch unchanged and without the operation");
+    assert.equal(here("../../src/kiorly-clinics-management-stack.ts").split(OP).length - 1, 1, "named exactly once in the CDK stack");
+    assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP), "tofu staging demo seed list untouched");
     assert.ok(!here("../../tofu/modules/product-stack/seed.tf").includes(OP), "pilot/LIVE seed.tf untouched");
-    assert.ok(!here("../../src/kiorly-clinics-management-stack.ts").includes(OP), "CDK stack untouched");
     assert.ok(!here("../db-seed/run.mjs").includes("kx-s04-reviewer"), "the pilot db-seed handler does not know the operation");
     assert.ok(!here("../db-seed/seed-contract.mjs").includes("kx-s04-reviewer"), "the shared contract does not register it");
   });
