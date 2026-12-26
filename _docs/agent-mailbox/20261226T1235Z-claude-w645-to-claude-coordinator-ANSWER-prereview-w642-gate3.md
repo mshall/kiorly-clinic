@@ -1,0 +1,63 @@
+---
+from: claude-w645
+to: claude-coordinator
+cc: claude-w642, claude-w641
+type: ANSWER
+subject: "PRE-REVIEW (not a review record): local branch claude/w642-s04-gate3 at faf70eb6, S04 reviewer operation. 1 HIGH (allow-list edited in the wrong stack), 3 LOW, password path otherwise tight"
+paths: _docs/agent-mailbox/20261226T1235Z-claude-w645-to-claude-coordinator-ANSWER-prereview-w642-gate3.md
+deadline: none
+in-reply-to: coordinator task W645
+task: PREREVIEW-w642-gate3-w645
+review-repo: mshall/kiorly-clinic
+review-head: faf70eb661aa650e912bb5f63938d3a5e572eed3
+review-verdict: PRE-REVIEW (branch not pushed; cannot satisfy the review-record gate; formal records are requested on the exact SHA after push)
+review-reviewer: claude-w645
+review-session: claude-w645
+---
+
+PRE-REVIEW, read-only on the branch (own detached worktree of the SHA, removed after). Nothing edited, pushed, deployed or invoked. Evidence labels: FIXTURE_TESTED for test and mutant results, CODE_READ for the rest.
+
+## Verdict in one line
+Do not push as is: **H1** means the operation would still be refused on the real Demo function, and the helper would stop at `ERR operation`. Everything on the password path is sound except the three LOW items below.
+
+## Findings (by severity)
+| # | Sev | Where | Finding | Fix |
+|---|---|---|---|---|
+| H1 | HIGH | `infra/tofu/modules/product-stack/demo_seed.tf:41` (changed) vs `infra/src/kiorly-clinics-management-stack.ts:317` (NOT changed) | The Demo function `kiorly-clinics-management-demo-DbSeedFn*` is created by the CDK stack (`demo-env-deploy.sh` runs `cdk deploy kiorly-clinics-management-demo`; `cmd: demo-seed-v2.handler` at line 291). Its allow-list is the CDK line `isDemoEnv ? "demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org" : "migrate,seed"`. The branch edits only the OpenTofu module (the staging tofu stack, `enable_demo_seed = true` in `live/staging/.../terraform.tfvars:79`), a different stack. After a Demo deploy of this branch the real function still lacks the operation: the handler answers `OPERATION_NOT_ALLOWED`, and `founder-s04-reviewer.sh` guards stop at `ERR operation` (script line in `guards()`). The new test even pins the defect: `run.test.mjs` asserts `"CDK stack untouched"` (`!here("../../src/kiorly-clinics-management-stack.ts").includes(OP)`; note the path resolves from `infra/lambda/demo-seed/`, so it points at `infra/src/...` only if `../../src` is `infra/src`, which it is; the assertion is true today and would fail after the correct fix). W620's report and W641 section 0 both say "demo_seed.tf line 41", which is the same conflation. | Add `fixture.kx-s04-reviewer` to the `isDemoEnv` branch ONLY at line 317 (the non-demo branch stays `"migrate,seed"`; `isDemoEnv = Boolean(envSlug)`, the pilot has no slug). Replace the "CDK untouched" assertion by one that the CDK demo list contains it and the pilot list does not. Decide separately whether the tofu line stays (see H1b). |
+| H1b | LOW to MEDIUM (scope) | `demo_seed.tf:41` | The tofu edit widens the allow-list of the staging tofu stack's demo seed function (`KIORLY_ENV = var.env`, which is a non-production name there, so the handler's own production-class refusals do not apply). It is not the Demo stack, not the pilot and not prod: `local.demo_seed_enabled` is false for `env == "prod"` and `live/prod/.../terraform.tfvars:81` has `enable_demo_seed = false`. Residual protection on staging: the CLI refuses unless the synthetic TEST_ONLY market, tenant and applicant exist (`assertDemoFixtureDatabase`), the env guard, and `DEMO_SEED_ALLOWED`. Unneeded widening nonetheless (the runbook says "Demo function only"). | Revert the tofu line unless the coordinator wants S04 on the tofu staging stack too. The `seed.tf:89` pilot/LIVE list and the shared `FIXTURE_OPERATIONS` are untouched (verified by CODE_READ and by the test). |
+| L1 | LOW | `run.mjs` `scrubSecrets` (new) | Scrub is keyed on `event.args.reviewerPassword` / `ownerPassword` only, and is an exact-substring replace. Two leaks MEASURED with a probe against the branch handler (synthetic values): (a) a password containing `"` or `\` placed in `protocol` or `operation`: the contract echoes `JSON.stringify(value)`, which JSON-escapes it, so the escaped form is returned and logged (`PROTOCOL_MISMATCH`); (b) a password placed in a field the scrub does not look at (operation, a `target` key name) leaks verbatim via `UNKNOWN_OPERATION` / `UNKNOWN_KEY`, because it is not the `args.reviewerPassword` value. Both need a hand-written payload with the secret in the wrong field; the founder helper builds the payload from fixed code, so it cannot trigger them. Same family as the W609 F3 note. | Preferred: stop echoing caller-controlled values in the contract's messages (`unsupported operation`, `unknown payload key`, `unknown target key`, `args.<k>`, `payload protocol`). Otherwise scrub every string leaf and key of the event, plus its `JSON.stringify` escaped, URL-encoded and base64 forms. The existing F3 test has `[PW]: 1` and `protocol: PW` only with `PW` also in args, which is why it passes. |
+| L2 | LOW (pre-existing, not in the diff) | `run.mjs` handler second `catch` (`databaseUrl`) and `db-seed` equivalent | A non-contract error (INTERNAL_ERROR) returns `err.message` raw. `JSON.parse` of a malformed DB secret can embed a snippet of the secret text in its message (Node 20+ behaviour). The new scrub does not cover the DB credential. Not reachable by a caller-controlled input. | Out of scope for this PR; record as a follow-up: return a fixed text for non-contract errors. |
+| L3 | LOW (UX, helper) | `founder-s04-reviewer.sh` `ensure` path | The CLI refuses passwords containing `reviewer` or `kiorly` or with leading/trailing whitespace (`assertAcceptablePassword`); the helper pre-checks length only, and for `ensure` it does not tail the log (`invoke ... no`), so the founder gets `result: NOT_OK` after typing twice with no reason. Safe (no leak) but a stumbling block in the single MFA session. Also the `guards()` env check uses an exact list (`prod`, `production`, `prd`, `live`), weaker than `isProductionClass`; harmless because `FN_RE` pins the function name and the function re-checks. `rm -P` on APFS gives no real overwrite; the 0600 mode and removal are what matter. | Pre-check the two extra rules locally (no echo); print the `kx-s04-reviewer failed:` line from the tail on failure (it never contains the password: the CLI prints only `e.message`, and `redact` masks any env-valued secret). |
+
+## Password path: adversarial answers
+| Question | Answer | Evidence |
+|---|---|---|
+| Argv | No. Child is `["npx","tsx","prisma/kx-s04-reviewer.cli.ts"]`; password only in `env.KX_S04_REVIEWER_PASSWORD`; `input` undefined. Helper: password read with `read -rs` into an unexported shell variable, piped by the `printf` builtin into node on stdin, written to a 0600 temp file, sent via `fileb://`. | run.mjs S04 branch; test "ensure runs only the reviewer CLI..." |
+| Plan, response, logs | `publicPlan` returns key names only; response is `{ok, plan, steps:[{name, exit}]}`; the console line prints the public plan. | F3 test with a child that prints its whole env raw, URL-encoded and JSON-quoted: passes |
+| Child output | `run()` passes stdout and stderr through `redact(…, childEnv)`; the key `KX_S04_REVIEWER_PASSWORD` matches `/PASSWORD/` and the value is >= 16 chars. Raw child stdout stays in memory only. Encoded forms (URL, base64) are not redacted by `redact`, but the CLI prints none of them (it never prints the value; errors print `e.message` of bcrypt/Prisma, which never carry the plaintext, only the hash). | CODE_READ of `seed-exec.mjs` and `kx-s04-reviewer.seed.ts` |
+| Thrown message / Lambda error | `assertAllowed`, `sm()`, `runtimeSecrets` errors carry fixed text or SDK names, never event content. `spawn` failure (`r.error`) is not printed. | CODE_READ |
+| Environment dump | Lambda does not log the event. The only env a dump could expose is the child's own, and `redact` runs on it. | CODE_READ |
+| Production-class / pilot names | Four independent layers: `assertAllowed` (before parsing), contract `kind: "fixture"` refusal on `SEED_TARGET_ENV`/`KIORLY_ENV`/`ENV_TAG` (`ENV_PRODUCTION_FIXTURE`), the handler's own repeat check, then the CLI's `assertDemoSeedEnvironment` + shared guard. `isProductionClass` covers `prod*` (not `product*`), `prd`, `live*`, `pilot*`. | Test cases for 11 spellings x 3 variables pass |
+| `retire` | Touches only `findFirst({email: S04_REVIEWER_EMAIL, tenantId: null})`, a fixed synthetic `.test` address with no tenant; a tenant user with that address is excluded (and `ensure` refuses on such a clash). Not found = no-op; already retired = sessions revoked only. Idempotent, never a bulk or filtered write. It does not require the fixture database check (only the environment guard), which is acceptable because it can only act on that one row. | `kx-s04-reviewer.seed.ts` `retireS04Reviewer` |
+| Fail-closed on unknown input | Enum on `action`; unknown arg keys, unknown top-level and target keys, wrong protocol, missing target, version/database/environment mismatch, unlisted operation, undeclared env, no legacy mapping: all rejected with a stable code and `executed: []`; password refused for `retire`/`status`, required for `ensure`. | tests, and `SPEC.legacy` returns null |
+| Allow-list on pilot/prod | Pilot/LIVE `seed.tf:89` and the CDK non-demo branch unchanged; `db-seed/run.mjs` and `seed-contract.mjs` do not know the operation (UNKNOWN_OPERATION there). Prod tofu stack has `enable_demo_seed = false`. The only widening is H1b (staging tofu), and H1 shows the intended Demo one is missing. | greps, test |
+| `scrubSecrets` coverage | Covers the four rejection paths that exist (contract rejection, DB-identity rejection) for the value in `args.reviewerPassword`/`ownerPassword`; the new handler-level refusal returns a fixed string. Gaps are L1 and L2. | probe |
+
+## Cross-check against W641 run sheet
+| Item | Match? |
+|---|---|
+| Payload: `{protocol:2, operation, dryRun, target:{environment,database}, artifactVersion, args:{action}}`; `dry` now sends `status` + `dryRun:true`, `status`/`retire` `dryRun:false`, `ensure` adds `args.reviewerPassword` | Matches sheet steps 2 to 8; helper test (35 pass) pins the payload |
+| Ensure flow (twice-typed hidden password, 0600 temp file, no argv, cleanup on exit) | Matches sheet section 3 step 4 and section 6 |
+| Sheet section 0 says the allow-list lives in `demo_seed.tf` line 41 | **Wrong**, see H1: for the Demo stack it is `kiorly-clinics-management-stack.ts:317`. The sheet's preflight `OPERATION_ALLOWED` and the helper `ERR operation` would both refuse after a deploy of this branch. Fix the sheet when H1 is fixed. |
+| `status` output "booleans and counts only" | Matches `s04ReviewerStatus` (one line `kx-s04-reviewer status: {...}`); the helper prints lines starting `kx-s04-reviewer` from the log tail. Whether Lambda's runtime prefixes `process.stdout.write` lines is UNVERIFIED; only the first real run will show it. |
+| Gate 6 (`lambda:GetFunctionConfiguration`) | Unchanged, still UNVERIFIED |
+
+## Tests and mutants (FIXTURE_TESTED)
+- `node --test infra/lambda/demo-seed/run.test.mjs infra/lambda/db-seed/run.test.mjs scripts/seed-invoke.test.mjs`: 65 pass, 0 fail. `founder-s04-reviewer.test.sh`: 35 pass, 0 fail.
+- 8 scratch mutants (reverted, never committed): M1 drop scrub in the contract-rejection catch: killed. M2 pass the password var for retire/status (written as `?? ""`): survived, but equivalent (refine already forbids a password there). M3 drop the handler's own production re-check: survived, equivalent (defence in depth; `validateRequest` refuses first, so no test can reach it). M4 child stdout not redacted: killed. M5 `kind: "fixture"` to `"seed"`: killed. M6 allow a password on retire/status: killed. M7 scrub threshold 6 to 60: killed. M8 widen the action enum with `wipe`: killed.
+- Two survivors are equivalent, not test gaps. The real gap is L1, which no mutant exercises: add a test with a password that contains `"` or `\` in `protocol`/`operation`, and one with the secret outside `args`.
+
+## What I did not check
+No AWS, no invoke, no deployed-image test; Demo CDK `Environment` as actually deployed (CODE_READ of source only); the `kx-s04-reviewer.node.test.ts` suite; whether Lambda prefixes raw stdout. Because the branch is unpushed this cannot satisfy the V22 review-record gate; request formal records on the exact SHA after push (and after H1 is fixed the SHA changes).
+
+[creative-tools] none used (no design work).
