@@ -1,17 +1,24 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import fs from "node:fs";
+import { describe, it, test } from "node:test";
+import fs, { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import {
+// ci-required's aggregate logic self-test checks out only scripts/ci (sparse); the K6 core and config live in scripts/.
+// Full-checkout jobs (CI test / static) run all 7 tests; the sparse aggregate job skips them cleanly via the repo's sparse-skip idiom.
+const CONFIG_URL = new URL("../business-journey-translation-pack.config.mjs", import.meta.url);
+const CORE_URL = new URL("../pay-recovery-translation-pack.mjs", import.meta.url);
+const SPARSE_OK = existsSync(fileURLToPath(CONFIG_URL)) && existsSync(fileURLToPath(CORE_URL));
+const cfg = SPARSE_OK ? await import(CONFIG_URL.href) : null;
+const coreMod = SPARSE_OK ? await import(CORE_URL.href) : null;
+const {
   BUSINESS_JOURNEY_TERMS, EXPECTED_TERM_NAMES, BUSINESS_JOURNEY_SURFACES, RECORDED_CLINIC_SHA,
   extractLiteralTKeys, isExcludedClassFKey, flattenEn, flattenTargetPresent, getBySegments,
   jqRawLeafCount, assertCountsMatch, deriveSourceReviewStatus, collectBusinessJourneyInput,
   buildBusinessJourneyModel, renderBusinessJourneyPack, assertPackInvariants, buildBusinessJourneyMarkdown, sha256Hex, journeyTermsForText,
-} from "../business-journey-translation-pack.config.mjs";
-import { MISSING_KEY_MARKER } from "../pay-recovery-translation-pack.mjs";
+} = cfg ?? {};
+const { MISSING_KEY_MARKER } = coreMod ?? {};
 
 const CONFIG_PATH = fileURLToPath(new URL("../business-journey-translation-pack.config.mjs", import.meta.url));
 
@@ -74,7 +81,12 @@ function makeFixtureRepo() {
   return { dir, sha, cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
-describe("business journey translation pack config (W592-K4)", () => {
+test("sparse checkout guard is computed relative to test file URL", () => {
+  assert.equal(typeof SPARSE_OK, "boolean");
+  if (SPARSE_OK) assert.ok(existsSync(fileURLToPath(CONFIG_URL)));
+});
+
+describe("business journey translation pack config (W592-K4)", { skip: !SPARSE_OK && "K6 core and K4 config outside sparse scripts/ci checkout" }, () => {
   it("declares the exact six required terms and matches word families", () => {
     assert.deepEqual(BUSINESS_JOURNEY_TERMS.map((t) => t.term), EXPECTED_TERM_NAMES);
     assert.equal(BUSINESS_JOURNEY_TERMS.length, 6);
