@@ -42,7 +42,7 @@ Window used for the classifier results: from the W401 merge (24 Dec 23:30Z) to 2
 
 Share: the 15 full-suite docs-only runs are 507.8 of 5281.7 execution minutes of all 173 runs in the window, 9.6 percent (MEASURED arithmetic).
 
-Where the 15 full runs came from (files outside the allowlist): `_docs/separation/` 11 runs (370.9 min), `_docs/i18n-fr-es/` 3 runs, `_docs/service-separation/` 1 run, `scripts/release-rollback/README.md` 1 run (a `.md` outside `_docs`, which is a different class and stays full).
+Where the 15 full runs came from (files outside the allowlist): `_docs/separation/` 11 runs (370.9 min), `_docs/i18n-fr-es/` 2 runs, `_docs/service-separation/` 1 run, `scripts/release-rollback/README.md` 1 run (a `.md` outside `_docs`, which is a different class and stays full).
 
 Before W401 (from `_docs/ci-speed/W401_DOCS_ONLY_CHANGE_DETECTION_2026-12-26.md`, run 51662437669): 34.0 job-minutes for a docs-only PR; after: 0.6 (MEASURED there). Consistent with the 0.67 above.
 
@@ -96,7 +96,7 @@ Method: `git grep` of `_docs`, `Docs/` and `.md` in every non-doc tracked file (
 |---|---|---|---|
 | C1 | `^_docs/separation/[^/]+\.md$` | no `readFileSync`, `existsSync`, glob or `git ls-files` consumer of any separation `.md`; two S04 mentions are comments; only exceptions are the S04 files (denied below) | 11 runs |
 | C2 | `^_docs/service-separation/[^/]+\.md$` | zero references outside `_docs` | 1 run |
-| C3 | `^_docs/i18n-fr-es/[^/]+\.md$` | `NEEDS_NATIVE_REVIEW_QUEUE.md` and `MACHINE_REVIEW_KIMI_*.md` appear only as string labels (`REVIEW_REFERENCE`, parity report `source:`); the test compares the constant, never the file | 3 runs |
+| C3 | `^_docs/i18n-fr-es/[^/]+\.md$` | `NEEDS_NATIVE_REVIEW_QUEUE.md` and `MACHINE_REVIEW_KIMI_*.md` appear only as string labels (`REVIEW_REFERENCE`, parity report `source:`); the test compares the constant, never the file | 2 runs |
 | D1 | deny `^_docs/separation/(S04_|FOUNDER_MFA_SESSION)` | reader above | n/a |
 | D2 | deny `^_docs/i18n-fr-es/(BUSINESS_JOURNEY_UI_TRANSLATION|PAY_RECOVERY_UI)` | generated packs | n/a |
 
