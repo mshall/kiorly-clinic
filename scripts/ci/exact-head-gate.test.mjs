@@ -1,7 +1,7 @@
 // G01 lane L18 (S26 "never use skip-ci as acceptance"): the pre-merge evaluator accepts only a COMPLETED, successful `ci-required` check run on the EXACT head sha.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateExactHeadGate, commitsWithSkipToken } from './exact-head-gate.mjs';
+import { evaluateExactHeadGate, commitsWithSkipToken, evaluateCandidateBinding } from './exact-head-gate.mjs';
 
 const HEAD = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
@@ -82,4 +82,42 @@ test('W658: without any token the generic no-run message is unchanged', () => {
   assert.equal(r.ok, false);
   assert.equal(r.problems.length, 1);
   assert.match(r.problems[0], /^no ci-required check run on exact head aaaaaaaa/);
+});
+
+// V22.3 WS-A+3: candidate binding (opt-in, fail-closed). Hashes are fake 40-hex values.
+const H = (c) => c.repeat(40);
+const cand = (over = {}) => ({ headSha: H('a'), baseSha: H('b'), mergeTreeHash: H('c'), ...over });
+const bind = (record, current) => evaluateCandidateBinding({ record, current });
+test('binding: identical head, base and merge tree passes', () => assert.deepEqual(bind(cand(), cand()), { ok: true, problems: [] }));
+test('binding: base moved but merge tree byte-identical passes (same content would be merged)', () => assert.equal(bind(cand(), cand({ baseSha: H('d') })).ok, true));
+test('binding: base moved and merge tree changed is stale and names both', () => {
+  const r = bind(cand(), cand({ baseSha: H('d'), mergeTreeHash: H('e') }));
+  assert.equal(r.ok, false);
+  assert.match(r.problems.join(' '), /stale.*re-qualify/);
+  assert.match(r.problems.join(' '), /base moved/);
+});
+test('binding: merge tree changed with the same base is stale (e.g. forged or rewritten head content)', () => assert.equal(bind(cand(), cand({ mergeTreeHash: H('e') })).ok, false));
+test('binding: a record for another head is stale evidence even when tree and base match', () => {
+  const r = bind(cand({ headSha: H('f') }), cand());
+  assert.equal(r.ok, false);
+  assert.match(r.problems.join(' '), /stale evidence/);
+});
+test('binding: missing, null or non-object record fails closed', () => {
+  for (const record of [undefined, null, 'x', 5]) assert.equal(bind(record, cand()).ok, false, String(record));
+});
+test('binding: partial or malformed record fields fail closed (never treated as a wildcard)', () => {
+  for (const f of ['headSha', 'baseSha', 'mergeTreeHash']) {
+    for (const v of [undefined, '', 'abc', 'G'.repeat(40), 'A'.repeat(40), 7]) {
+      assert.equal(bind(cand({ [f]: v }), cand()).ok, false, `record ${f}=${String(v)}`);
+      assert.equal(bind(cand(), cand({ [f]: v })).ok, false, `current ${f}=${String(v)}`);
+    }
+  }
+});
+test('binding: two undefined/empty sides never match each other', () => {
+  assert.equal(bind({}, {}).ok, false);
+  assert.equal(bind(cand({ mergeTreeHash: undefined }), cand({ mergeTreeHash: undefined })).ok, false);
+});
+test('binding: current values missing fails closed', () => assert.equal(bind(cand(), undefined).ok, false));
+test('binding does not change the base verdict: a red head stays red regardless of the binding module', () => {
+  assert.equal(gate([run({ conclusion: 'failure' })]).ok, false);
 });

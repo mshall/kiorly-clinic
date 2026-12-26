@@ -5,6 +5,7 @@
 // so this runs locally before `gh pr merge`:  node scripts/ci/exact-head-gate.mjs <pr-number> [--repo owner/name] [--check ci-required]
 // It reads GitHub through `gh` (one PR call, one check-runs call, one commits call) and never merges, comments or changes anything.
 import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const SHA = /^[0-9a-f]{40}$/;
@@ -42,6 +43,39 @@ export function evaluateExactHeadGate({ headSha, checkRuns, requiredName = 'ci-r
   return { ok: problems.length === 0, problems };
 }
 
+/**
+ * V22.3 WS-A+3 candidate binding (OPT-IN, additive: the verdict above is unchanged and runs first). A record written when a green head was observed
+ * ({ headSha, baseSha, mergeTreeHash }) is compared with the same three values recomputed now. Fail-closed: a missing, malformed or partial record or
+ * current value fails; a different head fails; a moved base is accepted ONLY when the merge-tree hash is byte-identical (same content to be merged,
+ * the squash result would be the same tree); any other change is STALE and needs a fresh qualification. It binds what THIS tool observed, not what CI
+ * tested (CI does not yet emit its merge sha: see _docs/ci-cd/V223_EXPECTED_CHECK_MANIFEST_DESIGN_2026-12-27.md section 7).
+ */
+export function evaluateCandidateBinding({ record, current }) {
+  const problems = [];
+  const fields = ['headSha', 'baseSha', 'mergeTreeHash'];
+  const bad = (o) => fields.filter((f) => typeof o?.[f] !== 'string' || !SHA.test(o[f]));
+  if (!record || typeof record !== 'object') return { ok: false, problems: ['no qualification record: the candidate was never bound (run once with --write-evidence after a green gate)'] };
+  if (!current || typeof current !== 'object') return { ok: false, problems: ['current candidate values missing'] };
+  const badRec = bad(record), badCur = bad(current);
+  if (badRec.length) problems.push(`record is incomplete or malformed (${badRec.join(', ')}): treated as no evidence`);
+  if (badCur.length) problems.push(`current candidate is incomplete or malformed (${badCur.join(', ')}): cannot bind`);
+  if (problems.length) return { ok: false, problems };
+  if (record.headSha !== current.headSha) problems.push(`record is for head ${record.headSha.slice(0, 8)}, candidate head is ${current.headSha.slice(0, 8)}: stale evidence`);
+  else if (record.mergeTreeHash !== current.mergeTreeHash) problems.push(`merge tree changed (${record.mergeTreeHash.slice(0, 8)} -> ${current.mergeTreeHash.slice(0, 8)}${record.baseSha !== current.baseSha ? `, base moved ${record.baseSha.slice(0, 8)} -> ${current.baseSha.slice(0, 8)}` : ''}): stale, re-qualify on the current base`);
+  return { ok: problems.length === 0, problems };
+}
+
+function git(args) {
+  return execFileSync('git', args, { encoding: 'utf8' }).trim();
+}
+
+/** Current candidate values: merge-tree of base ref and head (git >= 2.38). Throws on conflict or old git, which the caller reports as a failure. */
+function currentCandidate(headSha, baseRef) {
+  const baseSha = git(['rev-parse', '--verify', `${baseRef}^{commit}`]);
+  const mergeTreeHash = git(['merge-tree', '--write-tree', baseSha, headSha]).split('\n')[0];
+  return { headSha, baseSha, mergeTreeHash };
+}
+
 function gh(args) {
   return JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
 }
@@ -61,5 +95,25 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const headCommitMessage = commitObjs.find((c) => c.sha === headSha)?.commit.message;
   const { ok, problems } = evaluateExactHeadGate({ headSha, checkRuns: runs, requiredName, commitMessages: commits, headCommitMessage });
   if (!ok) { console.error(`exact-head-gate FAILED for ${repo}#${pr} @ ${headSha}: ${problems.join('; ')}`); process.exit(1); }
+  // Opt-in candidate binding. --base-ref <ref> (default origin/main) with --evidence-file <path>: compare; --write-evidence: record after the green verdict.
+  const evidencePath = opt('--evidence-file', undefined);
+  if (evidencePath) {
+    let verdict;
+    try {
+      const current = currentCandidate(headSha, opt('--base-ref', 'origin/main'));
+      if (argv.includes('--write-evidence')) {
+        writeFileSync(evidencePath, `${JSON.stringify({ ...current, repo, pr: Number(pr), requiredName }, null, 2)}\n`);
+        console.log(`exact-head-gate: candidate recorded in ${evidencePath} (base ${current.baseSha.slice(0, 8)}, merge tree ${current.mergeTreeHash.slice(0, 8)})`);
+        verdict = { ok: true, problems: [] };
+      } else {
+        let record;
+        try { record = existsSync(evidencePath) ? JSON.parse(readFileSync(evidencePath, 'utf8')) : undefined; } catch { record = undefined; }
+        verdict = evaluateCandidateBinding({ record, current });
+      }
+    } catch (e) {
+      verdict = { ok: false, problems: [`could not compute the candidate merge tree: ${String(e.message).split('\n')[0]}`] };
+    }
+    if (!verdict.ok) { console.error(`exact-head-gate FAILED (candidate binding) for ${repo}#${pr} @ ${headSha}: ${verdict.problems.join('; ')}`); process.exit(1); }
+  }
   console.log(`exact-head-gate OK: ${requiredName} COMPLETED success on ${headSha} (${repo}#${pr}); merge with --match-head-commit ${headSha}`);
 }
