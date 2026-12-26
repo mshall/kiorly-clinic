@@ -235,6 +235,6 @@ test('the harness and seed import nothing that reaches a network or a database',
     const imports = [...src.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]);
     assert.ok(imports.every((i) => i.startsWith('node:') || i.startsWith('./')), `${f}: ${imports}`);
     assert.equal(/\b(fetch|http|https|net|pg|aws-sdk|child_process)\b/.test(imports.join(' ')), false);
-    assert.equal(/_private-findings/.test(src), false);
+    assert.equal(new RegExp(['_private', 'findings'].join('-')).test(src), false);
   }
 });
