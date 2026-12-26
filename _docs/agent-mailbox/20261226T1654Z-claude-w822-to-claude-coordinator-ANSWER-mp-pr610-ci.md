@@ -6,3 +6,6 @@
 - Fix: renamed the fixture model in `delegate-access.test.mjs` to a neutral name (`LedgerEntry`). The register and its rows are untouched, no gate weakened, no production or scanner code touched (report-only unchanged). The 15 script tests pass locally with `node --test`.
 - Result: `exact-head-gate.mjs 610` printed OK, ci-required COMPLETED success on 62146082. Not merged.
 - Note: the W542 spec only runs in CI here; I did not run jest locally.
+
+## Addendum (W822)
+The first run on 62146082 was cancelled externally (cause unknown, same head, no newer run) after ci-required had passed: two-service shards were cancelled, not failed (`The operation was canceled`). I ran `gh run rerun --failed` on run 51974653303: the whole run now concludes success, including all two-service shards, and the exact-head gate is OK on 62146082. No flake text seen, nothing weakened.
