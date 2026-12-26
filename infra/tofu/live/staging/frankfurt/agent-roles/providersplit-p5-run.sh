@@ -21,6 +21,9 @@ fresh() { "$DK" exec "$PROVIDER" node -e "fetch('http://127.0.0.1:4020/api/v1/he
 dbname() { case "$1" in provider) echo kiorly_provider;; platform) echo platform;; *) echo "";; esac; }
 psql_super() { "$DK" exec -i "$PGC" psql -U postgres -d postgres -X -A -t -v ON_ERROR_STOP=1 -c "$1" >/dev/null 2>&1; }
 unblock_all() { for d in kiorly_provider platform; do psql_super "alter database $d allow_connections true"; done; }
+# W602: the Marketplace copy of the table can be QUARANTINED (renamed by P5a). The run must never be the reader that makes the database log "relation does not exist" (W588 attributed three such lines
+# to exactly these host-side counts). Ask the catalog first (`to_regclass` never raises); only a present relation is queried, otherwise (renamed, or the database not readable) the word NOT_QUERIED is printed in its place.
+plat_q() { [ "$(pgq platform "select to_regclass('public.\"VerticalBooking\"') is not null" 2>/dev/null)" = t ] && pgq platform "$1" || echo NOT_QUERIED; }
 mkt_start_if_down() { s="$("$DK" inspect -f "$GT.State.Status$GE" "$MKT" 2>/dev/null)"; [ "$s" = running ] || "$DK" start "$MKT" >/dev/null 2>&1; }
 CNAME=kx-test-p5ivg-$RUNID
 cleanup_run() {
@@ -59,7 +62,7 @@ if [ "$SC" = full ]; then V1C=64; V1O=20000; V2R=2000; V11N=100; RATE=60; MAXRUN
   echo "P5_APP_DIR=/app/apps/api"; echo "P5_CTL_DIR=/ctl"; echo "P5_REAL_PROVIDER_URL=http://kx-test-platform-provider-1:4020"; echo "P5_REAL_MARKETPLACE_URL=http://$MKT:4000"; [ "$M" = dry ] && echo "P5_DRY=1"; } >> "$ENVF"
 MAXRUN="${KX_P5_MAXRUN_S:-$MAXRUN}"; BLOCK_MAX="${KX_P5_BLOCK_MAX_S:-75}"; MP_MAX="${KX_P5_MP_MAX_S:-300}"   # the three names are test hooks only
 echo "scale=$SC v1_clients=$V1C v1_ops=$V1O v2_races=$V2R v11_per_tenant=$V11N rate_cap=$RATE/s max_run_s=$MAXRUN"
-B0="$(pgq kiorly_provider "select count(*) from \"VerticalBooking\"")"; BP0="$(pgq platform "select count(*) from \"VerticalBooking\"")"
+B0="$(pgq kiorly_provider "select count(*) from \"VerticalBooking\"")"; BP0="$(plat_q "select count(*) from \"VerticalBooking\"")"
 OB0="$(pgq kiorly_provider "select status||'='||count(*) from \"OutboxEvent\" group by status order by 1" | tr '\n' ' ')"
 echo "before: kiorly_provider VerticalBooking rows=$B0 platform VerticalBooking rows=$BP0 outbox: ${OB0:-none}"
 T0="$(now)"
@@ -99,10 +102,10 @@ unblock_all; mkt_start_if_down
 # end state: both real services ready, flags fresh, rows and outbox after
 P1="$(rdy)"; M1="$(mrdy)"; FR1="$(fresh)"
 for i in $(seq 1 60); do [ "$P1" = 200 ] && [ "$M1" = 200 ] && [ "$FR1" = cacheState=FRESH ] && break; sleep 2; P1="$(rdy)"; M1="$(mrdy)"; FR1="$(fresh)"; done
-B1="$(pgq kiorly_provider "select count(*) from \"VerticalBooking\"")"; BP1="$(pgq platform "select count(*) from \"VerticalBooking\"")"
+B1="$(pgq kiorly_provider "select count(*) from \"VerticalBooking\"")"; BP1="$(plat_q "select count(*) from \"VerticalBooking\"")"
 OB1="$(pgq kiorly_provider "select status||'='||count(*) from \"OutboxEvent\" group by status order by 1" | tr '\n' ' ')"
 BS="$(pgq kiorly_provider "select status||'='||count(*) from \"VerticalBooking\" where sub like 'p5ivg_${RUNID}_%' group by status order by 1" | tr '\n' ' ')"
-BPS="$(pgq platform "select status||'='||count(*) from \"VerticalBooking\" where sub like 'p5ivg_${RUNID}_%' group by status order by 1" | tr '\n' ' ')"
+BPS="$(plat_q "select status||'='||count(*) from \"VerticalBooking\" where sub like 'p5ivg_${RUNID}_%' group by status order by 1" | tr '\n' ' ')"
 echo "after: kiorly_provider VerticalBooking rows=$B1 (this run: ${BS:-none}) platform VerticalBooking rows=$BP1 (this run: ${BPS:-none})"
 echo "outbox kiorly_provider before: ${OB0:-none} after: ${OB1:-none}"
 echo "end_state provider_ready=$P1 marketplace_ready=$M1 flag_snapshot=${FR1#cacheState=} driver_exit=$XC total_s=$(awk -v a="$T0" -v b="$T1" 'BEGIN{printf "%.0f", b-a}') load1=$(cut -d' ' -f1 /proc/loadavg)"
