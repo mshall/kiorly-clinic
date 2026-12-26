@@ -1,0 +1,6771 @@
+{
+  "schema": "ah-c2-t-a8-boot-owned-only/1",
+  "test": "T-A8",
+  "generatedBy": "scripts/ah-c2/boot-on-owned-only-db.mjs",
+  "repoHead": "7061c5a3a76a8f5802a6a55adf7ab6c6dab4563a",
+  "safety": "scratch local PostgreSQL container on 127.0.0.1 only, allow-list child environment, no TEST/LIVE/AWS host, no secret, no real data",
+  "labels": [
+    "MEASURED-SCRATCH",
+    "CODE-READ"
+  ],
+  "manifest": {
+    "source": "apps/api/boundaries/table-database-map.json",
+    "ownedCount": 304,
+    "nonOwnedCount": 298,
+    "owned": [
+      "ActivationRedemption",
+      "AnalyticsEvent",
+      "AvailabilityPolicyVersion",
+      "BookingSponsoredDiscount",
+      "ChannelConversation",
+      "Complaint",
+      "ContinuityException",
+      "CorporateAccount",
+      "CorporateBenefitEntry",
+      "CorporateCode",
+      "CorporateHrBatch",
+      "CorporateHrEntry",
+      "CorporateInvoiceNote",
+      "CorporateLead",
+      "CorporateLeadHistory",
+      "CorporateMember",
+      "CrossProductContinuity",
+      "CrossProductEntryPoint",
+      "CustomerSuccessAccount",
+      "EarlyAccessInvite",
+      "FollowUpReminder",
+      "FraudCalibration",
+      "FraudCase",
+      "FraudCaseSignal",
+      "FraudDecisionLog",
+      "GoodwillGrant",
+      "GrowthAcquisitionSource",
+      "GrowthActivityPolicyVersion",
+      "GrowthAttributionDecision",
+      "GrowthAttributionModelResult",
+      "GrowthCampaign",
+      "GrowthCampaignApproval",
+      "GrowthCampaignBudgetDaily",
+      "GrowthCampaignCreative",
+      "GrowthCampaignStatusHistory",
+      "GrowthCohortMonthly",
+      "GrowthConfigReader",
+      "GrowthConfigVersion",
+      "GrowthContinuityHint",
+      "GrowthEvent",
+      "GrowthExperiment",
+      "GrowthExperimentDaily",
+      "GrowthExperimentEvent",
+      "GrowthExperimentExposure",
+      "GrowthExperimentResult",
+      "GrowthExternalMetricDaily",
+      "GrowthFraudSignal",
+      "GrowthIntegrationHealth",
+      "GrowthIntegrationRun",
+      "GrowthJobRun",
+      "GrowthLandingEdit",
+      "GrowthLandingPage",
+      "GrowthLtvEstimate",
+      "GrowthMetricDaily",
+      "GrowthMetricEvent",
+      "GrowthPathSnapshot",
+      "GrowthProductDecision",
+      "GrowthProviderFollowUpRule",
+      "GrowthProviderFollowUpRun",
+      "GrowthProviderFollowUpSchedulerLease",
+      "GrowthProviderProspect",
+      "GrowthProviderProspectHistory",
+      "GrowthRecommendation",
+      "GrowthRevenueFact",
+      "GrowthSlug",
+      "GrowthSlugHistory",
+      "GrowthSpendEntry",
+      "GrowthTouchpoint",
+      "GrowthVisitorConsent",
+      "HandoffEventLog",
+      "InboxEvent",
+      "KvState",
+      "LabPatientMerge",
+      "LabResultHold",
+      "LaunchInterest",
+      "Lead",
+      "LeadAlertConfig",
+      "LeadAlertDelivery",
+      "LeadEnrolmentReveal",
+      "LeadEvent",
+      "LeadOnboardingRequest",
+      "LeadRoutingState",
+      "LeadSetting",
+      "LifecycleEnrollment",
+      "LifecycleJourneyDefinition",
+      "LifecycleJourneyRunLog",
+      "LifecycleMessageDecision",
+      "LifecycleSegmentSnapshot",
+      "LoyaltyAccount",
+      "LoyaltyAccrualEntry",
+      "MarketGeography",
+      "MarketOnboardingPlan",
+      "MedicationReminder",
+      "ModerationCase",
+      "OpsStaffContact",
+      "OutboxEvent",
+      "OwnerAccessIntent",
+      "PartnerFunnelMark",
+      "PartnerIntakeNonce",
+      "PartnerLead",
+      "PartnershipCode",
+      "PartnershipCodeRedemption",
+      "PartnershipProgram",
+      "PassportCapacitySlot",
+      "PassportCoverage",
+      "PassportExternalCalendar",
+      "PassportGrowthCost",
+      "PassportGrowthEvent",
+      "PassportGrowthOptOut",
+      "PassportGrowthScenario",
+      "PassportLaunchScope",
+      "PassportLaunchTransition",
+      "PassportListingEvent",
+      "PassportListingVersion",
+      "PassportMarketWaitlist",
+      "PassportMarketplaceActivation",
+      "PassportPaymentPlan",
+      "PassportPlanInstallment",
+      "PassportProviderInvite",
+      "PassportReadinessEvidence",
+      "PassportReadinessRun",
+      "PassportRelationshipEvent",
+      "PassportReservation",
+      "PassportReservationEvent",
+      "PassportReservationOverride",
+      "PassportReservationSlot",
+      "PassportReview",
+      "PassportSafetyHold",
+      "PassportServiceRequest",
+      "PassportServiceRequestEvent",
+      "PassportSupplySnapshot",
+      "PassportTrustObservation",
+      "PassportV2AcquisitionCost",
+      "PassportV2AcquisitionEvent",
+      "PassportV2ExceptionalAccess",
+      "PassportV2HoldGroup",
+      "PassportV2JoinCode",
+      "PassportV2Journey",
+      "PassportV2OpsCase",
+      "PassportV2OpsCaseEvent",
+      "PassportV2QueuedAction",
+      "PassportV2Referral",
+      "PassportV2ReferralEvent",
+      "PassportV2ResourceProfile",
+      "PassportV2ScopeExt",
+      "PassportV2ShadowRun",
+      "PassportV2SyncTarget",
+      "PassportV2ToolkitCounter",
+      "PassportV2ToolkitProfile",
+      "PassportV2ToolkitSample",
+      "PassportV3AppGrowthEvent",
+      "PassportV3Audit",
+      "PassportV3ConfigVersion",
+      "PassportV3LinkIntent",
+      "PassportV3NotifyDedupe",
+      "PassportV3Participation",
+      "PassportV3PushBinding",
+      "PassportV3ReservationSource",
+      "PassportWaitlistCampaign",
+      "PassportWaitlistDelivery",
+      "PassportWaitlistEntry",
+      "PassportWaitlistSuppression",
+      "PatientCareLoop",
+      "PatientContact",
+      "PatientContactEvent",
+      "PatientExpense",
+      "PatientInsuranceMembership",
+      "PatientLifecycle",
+      "PatientNoticePreference",
+      "PatientNoticePreferenceEvent",
+      "PatientOrganizerItem",
+      "PatientOrganizerUpload",
+      "PatientPersonalAppointment",
+      "ProviderRating",
+      "Pv2ActingSession",
+      "Pv2AffiliationDispute",
+      "Pv2CustodyPlan",
+      "Pv2DuplicateCase",
+      "Pv2G4Audit",
+      "Pv2G6BookingPin",
+      "Pv2G6CoverageZone",
+      "Pv2G6CoverageZoneVersion",
+      "Pv2G6GeoUnit",
+      "Pv2G6GeoUnitVersion",
+      "Pv2G6SearchEvalRun",
+      "Pv2G6SearchEvent",
+      "Pv2G6SearchProjection",
+      "Pv2ProviderTransition",
+      "Pv2PublicationConsent",
+      "Pv2ServiceConcept",
+      "Pv2ServiceConceptVersion",
+      "Pv2ServiceEquivalence",
+      "Pv2ServiceMapping",
+      "Pv2ServiceRestructure",
+      "Pv2TransitionTask",
+      "Pv3G2AreaSetting",
+      "Pv3G2CardState",
+      "Pv3G2Subscription",
+      "Pv3G2Suppression",
+      "Pv3G2TestSinkMessage",
+      "RaAction",
+      "RaAgreement",
+      "RaAlert",
+      "RaAttribution",
+      "RaAttributionCorrection",
+      "RaAttributionPolicy",
+      "RaCase",
+      "RaCaseCost",
+      "RaContractSnapshot",
+      "RaDirectPayment",
+      "RaDispute",
+      "RaEvidence",
+      "RaExistingPatientClaim",
+      "RaFee",
+      "RaFeeEvent",
+      "RaInvestigation",
+      "RaRemedy",
+      "RaStatement",
+      "RaStatementLine",
+      "RaTimeline",
+      "RecallItem",
+      "RecallOptOut",
+      "RecordAccessEvent",
+      "RecordShareConsent",
+      "RecordShareGrant",
+      "ReferralCode",
+      "ReferralIdentitySignal",
+      "ReferralQualificationCheck",
+      "ReferralRelationship",
+      "ReferralShare",
+      "ReplicaRecord",
+      "ResolutionCase",
+      "ResolutionCaseEvent",
+      "ResolutionEvidence",
+      "Review",
+      "ReviewLexiconTerm",
+      "ReviewReport",
+      "ReviewSetting",
+      "ReviewTypeConfig",
+      "RewardApprovalRequest",
+      "RewardCheckoutLine",
+      "RewardHousehold",
+      "RewardHouseholdMember",
+      "RewardIssuanceBudget",
+      "RewardLedgerEntry",
+      "RewardLot",
+      "RewardReconcileRun",
+      "RewardRecoverableLoss",
+      "RxPharmacyBinding",
+      "RxRelayDelivery",
+      "SeoIndexationSnapshot",
+      "SeoInternalLink",
+      "SeoQualityReport",
+      "SeoSettingVersion",
+      "SeoVitalSnapshot",
+      "SharedRecord",
+      "SponsoredPromotionProjection",
+      "SponsoredPromotionReview",
+      "SurgicalActorScope",
+      "SurgicalBookingRequest",
+      "SurgicalCase",
+      "SurgicalCaseRepresentative",
+      "SurgicalDirectOffer",
+      "SurgicalEvidenceEvent",
+      "SurgicalEvidenceVersion",
+      "SurgicalFacilityHold",
+      "SurgicalFacilityResource",
+      "SurgicalPackageTemplate",
+      "SurgicalPaymentEntry",
+      "SurgicalPaymentReceipt",
+      "SurgicalPaymentState",
+      "SurgicalProcedure",
+      "SurgicalQuotation",
+      "SurgicalTravelReservation",
+      "TravelAccommodation",
+      "TravelAgency",
+      "TravelAgencyMember",
+      "TravelAgreement",
+      "TravelAgreementParty",
+      "TravelApiKey",
+      "TravelCoordination",
+      "TravelDispatch",
+      "TravelDocumentShare",
+      "TravelDriver",
+      "TravelInquiry",
+      "TravelItineraryItem",
+      "TravelLead",
+      "TravelLeadActivity",
+      "TravelPackage",
+      "TravelPortal",
+      "TravelQuotation",
+      "TravelShift",
+      "TravelSupplier",
+      "TravelSupplierBlock",
+      "TravelSupplierContract",
+      "TravelTrip",
+      "TravelVehicle",
+      "VerticalBooking",
+      "WalletCaregiver",
+      "WalletShare",
+      "WorkflowAuditEvent",
+      "WorkflowExecution",
+      "WorkflowOpsTask",
+      "WorkflowTemplateRecord"
+    ],
+    "nonOwnedByDatabase": {
+      "PLATFORM": 181,
+      "PROVIDER": 117
+    }
+  },
+  "steps": [
+    {
+      "name": "static reach",
+      "ok": true,
+      "detail": "164 non-owned models named by loaded code"
+    },
+    {
+      "name": "scratch database",
+      "ok": true,
+      "detail": "scratch container on 127.0.0.1 (name and port omitted)"
+    },
+    {
+      "name": "owned-only schema",
+      "ok": true,
+      "detail": "304 tables present, 0 owned missing, 0 extra"
+    },
+    {
+      "name": "boot",
+      "ok": true,
+      "detail": "health/live 200 after 4578 ms"
+    },
+    {
+      "name": "collect",
+      "ok": true,
+      "detail": "8 missing relation(s), 0 missing column(s), 5 module context(s)"
+    }
+  ],
+  "staticReach": {
+    "label": "CODE-READ",
+    "scope": "non-owned models named by MARKETPLACE and SHARED zone modules (static, a lower bound: dynamic delegates and raw SQL naming a table in a variable are not seen)",
+    "modelCount": 164,
+    "models": [
+      {
+        "model": "AccountSanction",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "enterprise-ops",
+          "ops",
+          "reliability"
+        ],
+        "reads": 9,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "reliability/reliability.service.ts",
+            "module": "reliability",
+            "zone": "SHARED",
+            "read": 6,
+            "write": 5
+          },
+          {
+            "file": "enterprise-ops/enterprise-appliers.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "enterprise-ops/patient-account-lookup.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-patient-admin.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "AiUsage",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ai-gateway"
+        ],
+        "reads": 2,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "ai-gateway/ai-gateway.service.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 3
+          },
+          {
+            "file": "ai-gateway/assistant/assistant.orchestrator.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ApprovalAudit",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "control-plane"
+        ],
+        "reads": 1,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "control-plane/approvals.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ApprovalRecord",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "control-plane"
+        ],
+        "reads": 4,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "control-plane/approvals.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 2
+          },
+          {
+            "file": "control-plane/approval-gate.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "AssistantConfirmation",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ai-gateway"
+        ],
+        "reads": 1,
+        "writes": 7,
+        "fileHints": [
+          {
+            "file": "ai-gateway/assistant/assistant.confirm.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 5
+          },
+          {
+            "file": "ai-gateway/assistant/assistant.retention.job.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 2
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "AssistantCostDimDaily",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ai-gateway"
+        ],
+        "reads": 1,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "ai-gateway/assistant/assistant.cost.service.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 4
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "AssistantEscalation",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ai-gateway"
+        ],
+        "reads": 7,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "ai-gateway/assistant/assistant.escalation.service.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 3
+          },
+          {
+            "file": "ai-gateway/assistant/assistant-admin.controller.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "AssistantLink",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ai-gateway"
+        ],
+        "reads": 1,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "ai-gateway/assistant/assistant.link.service.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          },
+          {
+            "file": "ai-gateway/assistant/assistant.retention.job.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "AssistantSession",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ai-gateway"
+        ],
+        "reads": 9,
+        "writes": 6,
+        "fileHints": [
+          {
+            "file": "ai-gateway/assistant/assistant-admin.controller.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 6,
+            "write": 0
+          },
+          {
+            "file": "ai-gateway/assistant/assistant.session.service.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 4
+          },
+          {
+            "file": "ai-gateway/assistant/assistant.retention.job.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          },
+          {
+            "file": "ai-gateway/assistant/assistant.cost.service.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          },
+          {
+            "file": "ai-gateway/assistant/assistant.router.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 5
+      },
+      {
+        "model": "AssistantToolCall",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ai-gateway"
+        ],
+        "reads": 1,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "ai-gateway/assistant/assistant-admin.controller.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ai-gateway/assistant/assistant.session.service.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "AssistantTurn",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ai-gateway"
+        ],
+        "reads": 2,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "ai-gateway/assistant/assistant.session.service.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          },
+          {
+            "file": "ai-gateway/assistant/assistant.cost.service.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "AssistantUsageDaily",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ai-gateway"
+        ],
+        "reads": 4,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "ai-gateway/assistant/assistant.cost.service.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 3
+          },
+          {
+            "file": "ai-gateway/assistant/assistant-admin.controller.ts",
+            "module": "ai-gateway",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "AuditChainCheckpoint",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "comms",
+          "ops"
+        ],
+        "reads": 5,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "comms/comms-audit.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          },
+          {
+            "file": "ops/audit-integrity.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "AuditLog",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "address",
+          "ai-gateway",
+          "auth",
+          "availability",
+          "care-hub",
+          "commissions",
+          "comms",
+          "content-i18n",
+          "continuity",
+          "diagnostics",
+          "enterprise-ops",
+          "feedback",
+          "finance-documents",
+          "growth",
+          "growth-ops",
+          "help",
+          "kiorly-markets",
+          "leads",
+          "medical-travel",
+          "messaging",
+          "ops",
+          "organization-registry",
+          "partner-leads",
+          "passport",
+          "passport-scale",
+          "passport-v2-g5",
+          "passport-v2-g6",
+          "passport-v2-g7",
+          "passport-v3-g2",
+          "passport-v3-g4",
+          "passport-v3-g5",
+          "patient",
+          "patient-expenses",
+          "patient-organizer",
+          "pay",
+          "policy",
+          "providers",
+          "public-site",
+          "records",
+          "reference-catalogue",
+          "relationships",
+          "reliability",
+          "revenue-assurance",
+          "rx-relay",
+          "rx-verify",
+          "seo-settings",
+          "status",
+          "surgical-care",
+          "webhooks"
+        ],
+        "reads": 27,
+        "writes": 282,
+        "fileHints": [
+          {
+            "file": "pay/pay.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 22
+          },
+          {
+            "file": "leads/leads.service.ts",
+            "module": "leads",
+            "zone": "MARKETPLACE",
+            "read": 0,
+            "write": 11
+          },
+          {
+            "file": "pay/pay-payouts.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 8
+          },
+          {
+            "file": "surgical-care/surgical-care.service.ts",
+            "module": "surgical-care",
+            "zone": "MARKETPLACE",
+            "read": 0,
+            "write": 8
+          },
+          {
+            "file": "growth/fraud/case.service.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 2,
+            "write": 5
+          },
+          {
+            "file": "pay/pay-unified.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 7
+          },
+          {
+            "file": "growth/lifecycle/lifecycle-admin.controller.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 5
+          },
+          {
+            "file": "growth/rewards/goodwill.service.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 0,
+            "write": 6
+          }
+        ],
+        "fileCount": 150
+      },
+      {
+        "model": "AuthSession",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "auth",
+          "enterprise-ops",
+          "ops",
+          "passport"
+        ],
+        "reads": 7,
+        "writes": 6,
+        "fileHints": [
+          {
+            "file": "auth/auth-session.service.ts",
+            "module": "auth",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 6
+          },
+          {
+            "file": "enterprise-ops/patient-account-lookup.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-patient-admin.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "passport/passport-redeem.service.ts",
+            "module": "passport",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "CareFamilyGrant",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "continuity",
+          "family-hub",
+          "patient-trust"
+        ],
+        "reads": 9,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "continuity/continuity.service.ts",
+            "module": "continuity",
+            "zone": "MARKETPLACE",
+            "read": 5,
+            "write": 2
+          },
+          {
+            "file": "family-hub/family-hub.service.ts",
+            "module": "family-hub",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "patient-trust/patient-notice.service.ts",
+            "module": "patient-trust",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "ChannelDeadLetter",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "channel-config"
+        ],
+        "reads": 5,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "channel-config/dead-letter.service.ts",
+            "module": "channel-config",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 5
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "CmsContentDocument",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "content-i18n",
+          "ops"
+        ],
+        "reads": 7,
+        "writes": 7,
+        "fileHints": [
+          {
+            "file": "ops/control-center-cms-publish.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 7
+          },
+          {
+            "file": "content-i18n/content-i18n.service.ts",
+            "module": "content-i18n",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-business-calendar.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "CmsContentVersion",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "content-i18n",
+          "ops"
+        ],
+        "reads": 11,
+        "writes": 8,
+        "fileHints": [
+          {
+            "file": "ops/control-center-cms-publish.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 9,
+            "write": 8
+          },
+          {
+            "file": "content-i18n/content-i18n.service.ts",
+            "module": "content-i18n",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-cms-dam.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "CmsDamAsset",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "ops",
+          "public-site"
+        ],
+        "reads": 11,
+        "writes": 10,
+        "fileHints": [
+          {
+            "file": "ops/control-center-cms-dam.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 10,
+            "write": 10
+          },
+          {
+            "file": "public-site/cms-public.service.ts",
+            "module": "public-site",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "CmsDamAssetVersion",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 2,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "ops/control-center-cms-dam.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 3
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "CmsPublishRun",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 0,
+        "writes": 6,
+        "fileHints": [
+          {
+            "file": "ops/control-center-cms-publish.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 6
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "CmsPublishStaging",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "ops",
+          "public-site"
+        ],
+        "reads": 7,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "ops/control-center-cms-publish.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 2
+          },
+          {
+            "file": "ops/control-center-cms-dam.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "public-site/cms-public.service.ts",
+            "module": "public-site",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "CommissionAttempt",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions",
+          "finance-documents"
+        ],
+        "reads": 17,
+        "writes": 12,
+        "fileHints": [
+          {
+            "file": "commissions/commission-collection.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 10,
+            "write": 12
+          },
+          {
+            "file": "commissions/commission-query.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 0
+          },
+          {
+            "file": "finance-documents/finance-documents.service.ts",
+            "module": "finance-documents",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "CommissionClaim",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions",
+          "finance-documents",
+          "ops"
+        ],
+        "reads": 33,
+        "writes": 6,
+        "fileHints": [
+          {
+            "file": "commissions/commission-query.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 17,
+            "write": 0
+          },
+          {
+            "file": "commissions/commission-collection.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 8,
+            "write": 4
+          },
+          {
+            "file": "commissions/commission-claims.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 2
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "commissions/commission-policy.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "commissions/commission-settlement.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "finance-documents/finance-documents.service.ts",
+            "module": "finance-documents",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/executive-dashboard.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 8
+      },
+      {
+        "model": "CommissionExportAudit",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions"
+        ],
+        "reads": 1,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "commissions/commission-query.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "CommissionOrgProvider",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions"
+        ],
+        "reads": 4,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "commissions/commission-config.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          },
+          {
+            "file": "commissions/commission-policy.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "commissions/commission-query.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "CommissionOrgRateLink",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions"
+        ],
+        "reads": 8,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "commissions/commission-rate.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 7,
+            "write": 2
+          },
+          {
+            "file": "commissions/commission-config.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "CommissionPolicy",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions"
+        ],
+        "reads": 8,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "commissions/commission-config.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 7,
+            "write": 3
+          },
+          {
+            "file": "commissions/commission-defaults.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "CommissionRatePolicy",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions"
+        ],
+        "reads": 15,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "commissions/commission-rate.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 14,
+            "write": 2
+          },
+          {
+            "file": "commissions/commission-defaults.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "CommissionRun",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions",
+          "finance-documents"
+        ],
+        "reads": 30,
+        "writes": 11,
+        "fileHints": [
+          {
+            "file": "commissions/commission-collection.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 17,
+            "write": 10
+          },
+          {
+            "file": "commissions/commission-query.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 10,
+            "write": 0
+          },
+          {
+            "file": "commissions/commission-claims.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          },
+          {
+            "file": "finance-documents/finance-documents.service.ts",
+            "module": "finance-documents",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "CommissionSavedMethod",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions"
+        ],
+        "reads": 3,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "commissions/commission-collection.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 2
+          },
+          {
+            "file": "commissions/commission-query.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "CommissionTimeline",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions"
+        ],
+        "reads": 6,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "commissions/commission-collection.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 1
+          },
+          {
+            "file": "commissions/commission-query.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "commissions/commission-claims.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          },
+          {
+            "file": "commissions/commission-config.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "CommsNonce",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "comms"
+        ],
+        "reads": 0,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "comms/comms.guard.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          },
+          {
+            "file": "comms/comms.service.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "CommsProductConfig",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "comms"
+        ],
+        "reads": 7,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "comms/comms.service.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 0
+          },
+          {
+            "file": "comms/comms-admin.service.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          },
+          {
+            "file": "comms/comms.guard.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "CommsSenderProfile",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "comms"
+        ],
+        "reads": 3,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "comms/comms-admin.service.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 4
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "CommsTemplate",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "comms",
+          "content-i18n"
+        ],
+        "reads": 5,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "comms/comms-admin.service.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 4
+          },
+          {
+            "file": "content-i18n/content-i18n.service.ts",
+            "module": "content-i18n",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "Communication",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "comms",
+          "ops"
+        ],
+        "reads": 14,
+        "writes": 15,
+        "fileHints": [
+          {
+            "file": "comms/comms.service.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 10,
+            "write": 15
+          },
+          {
+            "file": "comms/comms-admin.service.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "CommunicationAttempt",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "comms",
+          "ops"
+        ],
+        "reads": 3,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "comms/comms.service.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 4
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "CommunicationDedupe",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "comms"
+        ],
+        "reads": 1,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "comms/comms.service.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "CommunicationSuppression",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "comms",
+          "growth",
+          "messaging",
+          "patient"
+        ],
+        "reads": 6,
+        "writes": 6,
+        "fileHints": [
+          {
+            "file": "patient/consent/suppression.service.ts",
+            "module": "patient",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 3
+          },
+          {
+            "file": "growth/lifecycle/lifecycle-admin.controller.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 2,
+            "write": 1
+          },
+          {
+            "file": "comms/comms.service.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          },
+          {
+            "file": "messaging/messaging.hub.ts",
+            "module": "messaging",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "ConductReport",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "enterprise-ops",
+          "reliability"
+        ],
+        "reads": 3,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "reliability/reliability.service.ts",
+            "module": "reliability",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 3
+          },
+          {
+            "file": "enterprise-ops/enterprise-appliers.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ConsentRecord",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "diagnostics",
+          "growth",
+          "ops",
+          "passport-v2-g1",
+          "patient"
+        ],
+        "reads": 11,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "patient/consent/consent.service.ts",
+            "module": "patient",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 1
+          },
+          {
+            "file": "patient/patient.service.ts",
+            "module": "patient",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "diagnostics/lab-orders.service.ts",
+            "module": "diagnostics",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "growth/attribution-models/model-data.service.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "growth/attribution/attribution.service.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "growth/automation/automation-triggers.service.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "passport-v2-g1/hub/hub.service.ts",
+            "module": "passport-v2-g1",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 8
+      },
+      {
+        "model": "ContentTranslation",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "content-i18n"
+        ],
+        "reads": 13,
+        "writes": 13,
+        "fileHints": [
+          {
+            "file": "content-i18n/content-i18n.service.ts",
+            "module": "content-i18n",
+            "zone": "SHARED",
+            "read": 13,
+            "write": 13
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ControlCenterAccessReviewCampaign",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 1,
+        "writes": 0,
+        "fileHints": [
+          {
+            "file": "ops/control-center-business-calendar.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ControlCenterComplianceItem",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "enterprise-ops"
+        ],
+        "reads": 3,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "enterprise-ops/enterprise-ops.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ControlCenterCostEvent",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 0,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "ops/control-center-cost-lines.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ControlCenterCostLine",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 5,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "ops/control-center-cost-lines.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 3
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ControlCenterCustomRole",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "enterprise-ops",
+          "help"
+        ],
+        "reads": 3,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "enterprise-ops/enterprise-ops.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 2
+          },
+          {
+            "file": "enterprise-ops/enterprise-appliers.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 2
+          },
+          {
+            "file": "enterprise-ops/governed-action.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          },
+          {
+            "file": "help/help.service.ts",
+            "module": "help",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "ControlCenterExceptionEvent",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 1,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "ops/control-center-exception-lifecycle.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ControlCenterExceptionRecord",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 8,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "ops/control-center-exception-lifecycle.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 7,
+            "write": 2
+          },
+          {
+            "file": "ops/control-center-exception-feed.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ControlCenterExportRequest",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 9,
+        "writes": 10,
+        "fileHints": [
+          {
+            "file": "ops/control-center-reporting.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 7,
+            "write": 8
+          },
+          {
+            "file": "ops/control-center-provider-360.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 2
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ControlCenterGovernedAction",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "enterprise-ops"
+        ],
+        "reads": 3,
+        "writes": 8,
+        "fileHints": [
+          {
+            "file": "enterprise-ops/governed-action.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 8
+          },
+          {
+            "file": "enterprise-ops/enterprise-ops.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ControlCenterIncident",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "enterprise-ops",
+          "ops"
+        ],
+        "reads": 8,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "enterprise-ops/enterprise-ops.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 2
+          },
+          {
+            "file": "ops/control-center-customer-success.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ControlCenterJitGrant",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "auth",
+          "ops"
+        ],
+        "reads": 12,
+        "writes": 8,
+        "fileHints": [
+          {
+            "file": "ops/control-center-jit.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 6,
+            "write": 8
+          },
+          {
+            "file": "auth/jwt-auth.guard.ts",
+            "module": "auth",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-business-calendar.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-customer-success.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 5
+      },
+      {
+        "model": "ControlCenterProductDefect",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 0,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "ops/control-center-p12.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ControlCenterProviderRegistryIndex",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 7,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "ops/control-center-customer-success.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 7,
+            "write": 4
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ControlCenterProviderRegistryIndexState",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 2,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "ops/control-center-customer-success.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ControlCenterReportShare",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 0,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "ops/control-center-reporting.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 3
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ControlCenterRevenueSnapshot",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 2,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "ops/control-center-revenue-feed.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          },
+          {
+            "file": "ops/control-center-provider-360.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ControlCenterRoleDelegation",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "enterprise-ops",
+          "ops"
+        ],
+        "reads": 2,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "enterprise-ops/enterprise-appliers.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 2
+          },
+          {
+            "file": "enterprise-ops/governed-action.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          },
+          {
+            "file": "enterprise-ops/enterprise-ops.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          },
+          {
+            "file": "ops/control-center-customer-success.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "ControlCenterSavedReport",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 6,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "ops/control-center-provider-360.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 2
+          },
+          {
+            "file": "ops/control-center-reporting.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ControlCenterScheduledReport",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 5,
+        "writes": 6,
+        "fileHints": [
+          {
+            "file": "ops/control-center-reporting.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 6
+          },
+          {
+            "file": "ops/control-center-business-calendar.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ControlCenterSeatAssignment",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 5,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "ops/control-center-seat-assignment-apply.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 2
+          },
+          {
+            "file": "ops/control-center-business-calendar.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ControlCenterSeatAssignmentApplyRun",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 3,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "ops/control-center-seat-assignment-apply.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ControlCenterSupportDefectLink",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 0,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "ops/control-center-p12.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ControlCenterSupportTicket",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "enterprise-ops",
+          "help",
+          "ops"
+        ],
+        "reads": 26,
+        "writes": 6,
+        "fileHints": [
+          {
+            "file": "enterprise-ops/enterprise-ops.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 7,
+            "write": 3
+          },
+          {
+            "file": "ops/control-center-p12.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 6,
+            "write": 2
+          },
+          {
+            "file": "ops/control-center-customer-success.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 0
+          },
+          {
+            "file": "help/help.service.ts",
+            "module": "help",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          },
+          {
+            "file": "ops/executive-dashboard.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "enterprise-ops/patient-account-lookup.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-business-calendar.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 9
+      },
+      {
+        "model": "ControlCenterTrustSafetyCase",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "enterprise-ops",
+          "ops"
+        ],
+        "reads": 6,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "ops/control-center-customer-success.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 0
+          },
+          {
+            "file": "enterprise-ops/enterprise-ops.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          },
+          {
+            "file": "enterprise-ops/enterprise-appliers.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 2
+          },
+          {
+            "file": "enterprise-ops/governed-action.service.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "ControlState",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "control-plane"
+        ],
+        "reads": 3,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "control-plane/flags.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "CustomerSuccessLifecycleNote",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 7,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "ops/control-center-renewal-retention.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 7,
+            "write": 3
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "CustomerSuccessTask",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 11,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "ops/control-center-customer-success.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 9,
+            "write": 3
+          },
+          {
+            "file": "ops/control-center-business-calendar.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-provider-360.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-renewal-retention.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "DashboardLayout",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops",
+          "patient"
+        ],
+        "reads": 1,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "ops/dashboard-layout.controller.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          },
+          {
+            "file": "patient/patient.service.ts",
+            "module": "patient",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "DataRequest",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops",
+          "patient"
+        ],
+        "reads": 3,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "patient/patient.service.ts",
+            "module": "patient",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 3
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "Dependant",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "continuity",
+          "diagnostics",
+          "empi",
+          "family-hub",
+          "growth",
+          "passport",
+          "passport-finance",
+          "patient",
+          "patient-acquisition",
+          "patient-expenses",
+          "patient-organizer"
+        ],
+        "reads": 26,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "patient/patient.service.ts",
+            "module": "patient",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 4
+          },
+          {
+            "file": "patient-expenses/patient-expenses.service.ts",
+            "module": "patient-expenses",
+            "zone": "MARKETPLACE",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "growth/rewards/reward-household.service.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "passport/passport-redeem.service.ts",
+            "module": "passport",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "patient-organizer/patient-organizer.service.ts",
+            "module": "patient-organizer",
+            "zone": "MARKETPLACE",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "continuity/continuity.service.ts",
+            "module": "continuity",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "diagnostics/wallet.service.ts",
+            "module": "diagnostics",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "empi/empi-link.service.ts",
+            "module": "empi",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 17
+      },
+      {
+        "model": "DeviceModel",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "qualification"
+        ],
+        "reads": 2,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "qualification/qualification.service.ts",
+            "module": "qualification",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "DeviceToken",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "engagement",
+          "growth",
+          "messaging",
+          "partner-leads",
+          "passport-v3-g4"
+        ],
+        "reads": 7,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "engagement/engagement.service.ts",
+            "module": "engagement",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 3
+          },
+          {
+            "file": "messaging/messaging.hub.ts",
+            "module": "messaging",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 2
+          },
+          {
+            "file": "growth/lifecycle/lifecycle-state.service.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "messaging/messaging-ops.service.ts",
+            "module": "messaging",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "partner-leads/lead-alerts.service.ts",
+            "module": "partner-leads",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "passport-v3-g4/link-intent.service.ts",
+            "module": "passport-v3-g4",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "passport-v3-g4/link-notification.service.ts",
+            "module": "passport-v3-g4",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 7
+      },
+      {
+        "model": "FamilyAuthority",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "family-hub"
+        ],
+        "reads": 11,
+        "writes": 7,
+        "fileHints": [
+          {
+            "file": "family-hub/family-hub.service.ts",
+            "module": "family-hub",
+            "zone": "SHARED",
+            "read": 11,
+            "write": 7
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "FlagAudit",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "control-plane"
+        ],
+        "reads": 2,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "control-plane/flags.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "FlagChangeRequest",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "control-plane",
+          "ops"
+        ],
+        "reads": 9,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "control-plane/flags.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 6,
+            "write": 5
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "ops/executive-dashboard.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "FlagDefinition",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "control-plane",
+          "market"
+        ],
+        "reads": 10,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "control-plane/flags.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 6,
+            "write": 2
+          },
+          {
+            "file": "control-plane/flag-definition-sync.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 2
+          },
+          {
+            "file": "control-plane/approvals.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "market/market.service.ts",
+            "module": "market",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "FlagGateEvidence",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "control-plane"
+        ],
+        "reads": 3,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "control-plane/flags.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "FlagValue",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "control-plane"
+        ],
+        "reads": 5,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "control-plane/flags.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "GuestSupportTicket",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "status"
+        ],
+        "reads": 7,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "status/support.service.ts",
+            "module": "status",
+            "zone": "SHARED",
+            "read": 7,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "HelpArticleControl",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "help"
+        ],
+        "reads": 2,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "help/help.service.ts",
+            "module": "help",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "IdentityAccountClaim",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "organization-registry",
+          "relationships"
+        ],
+        "reads": 9,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "relationships/claims.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 5
+          },
+          {
+            "file": "relationships/lifecycle.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "organization-registry/identity-queues.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "IdentityAccountDispute",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "relationships"
+        ],
+        "reads": 3,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "relationships/lifecycle.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "IdentityChangeEvent",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "relationships"
+        ],
+        "reads": 1,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "relationships/identity-support.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          },
+          {
+            "file": "relationships/relationships.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "IdentityCredential",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "ops",
+          "organization-registry",
+          "passport-v2-g4",
+          "relationships"
+        ],
+        "reads": 11,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "relationships/credentials.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 2
+          },
+          {
+            "file": "organization-registry/identity-queues.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "relationships/lifecycle.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-business-calendar.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "passport-v2-g4/provider-identity.service.ts",
+            "module": "passport-v2-g4",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 5
+      },
+      {
+        "model": "IdentityDispute",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "organization-registry"
+        ],
+        "reads": 6,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "organization-registry/identity-governance.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 2
+          },
+          {
+            "file": "organization-registry/identity-queues.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "organization-registry/organization-registry.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "IdentityDuplicateCandidate",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "organization-registry"
+        ],
+        "reads": 4,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "organization-registry/identity-governance.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 4
+          },
+          {
+            "file": "organization-registry/identity-queues.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "IdentityMapping",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "control-plane",
+          "growth",
+          "ops",
+          "organization-registry"
+        ],
+        "reads": 20,
+        "writes": 6,
+        "fileHints": [
+          {
+            "file": "ops/control-center-customer-success.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 6,
+            "write": 0
+          },
+          {
+            "file": "organization-registry/organization-registry.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 2
+          },
+          {
+            "file": "organization-registry/identity-governance.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 2
+          },
+          {
+            "file": "organization-registry/identity-migration.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          },
+          {
+            "file": "ops/control-center-ticket-ownership.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "control-plane/admin-options.controller.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "growth/provider-acquisition/provider-acquisition.service.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-business-calendar.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 10
+      },
+      {
+        "model": "IdentityMergeRecord",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "organization-registry"
+        ],
+        "reads": 3,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "organization-registry/identity-governance.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 2
+          },
+          {
+            "file": "organization-registry/organization-registry.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "IdentityMigrationItem",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "organization-registry"
+        ],
+        "reads": 7,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "organization-registry/identity-migration.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 6,
+            "write": 1
+          },
+          {
+            "file": "organization-registry/identity-queues.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "IdentityMigrationRun",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "organization-registry"
+        ],
+        "reads": 3,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "organization-registry/identity-migration.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 3
+          },
+          {
+            "file": "organization-registry/identity-queues.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "IdentityNotice",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "relationships"
+        ],
+        "reads": 1,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "relationships/lifecycle.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          },
+          {
+            "file": "relationships/identity-support.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "IdentityOrgUnit",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "organization-registry"
+        ],
+        "reads": 4,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "organization-registry/organization-registry.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "IdentityProposal",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "organization-registry"
+        ],
+        "reads": 4,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "organization-registry/identity-governance.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 5
+          },
+          {
+            "file": "organization-registry/identity-queues.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "IdentityRelationship",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "organization-registry",
+          "passport-v2-g4",
+          "relationships"
+        ],
+        "reads": 23,
+        "writes": 6,
+        "fileHints": [
+          {
+            "file": "relationships/lifecycle.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 10,
+            "write": 3
+          },
+          {
+            "file": "relationships/relationships.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 2
+          },
+          {
+            "file": "relationships/identity-support.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 0
+          },
+          {
+            "file": "passport-v2-g4/persona.service.ts",
+            "module": "passport-v2-g4",
+            "zone": "MARKETPLACE",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "organization-registry/identity-queues.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "organization-registry/organization-registry.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "passport-v2-g4/provider-identity.service.ts",
+            "module": "passport-v2-g4",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "passport-v2-g4/provider-transition.service.ts",
+            "module": "passport-v2-g4",
+            "zone": "MARKETPLACE",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 8
+      },
+      {
+        "model": "IdentityReviewItem",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "relationships"
+        ],
+        "reads": 2,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "relationships/lifecycle.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          },
+          {
+            "file": "relationships/credentials.service.ts",
+            "module": "relationships",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 2
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "InboundEventInbox",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops",
+          "webhooks"
+        ],
+        "reads": 10,
+        "writes": 6,
+        "fileHints": [
+          {
+            "file": "ops/control-center-customer-success.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 7,
+            "write": 0
+          },
+          {
+            "file": "webhooks/webhook-inbox.store.ts",
+            "module": "webhooks",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 6
+          },
+          {
+            "file": "ops/executive-dashboard.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "webhooks/webhooks.service.ts",
+            "module": "webhooks",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "IntegrationProfile",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "qualification"
+        ],
+        "reads": 1,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "qualification/qualification.service.ts",
+            "module": "qualification",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "InternalAccessReview",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 3,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "InternalStaffMember",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "control-plane",
+          "ops"
+        ],
+        "reads": 17,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 8,
+            "write": 3
+          },
+          {
+            "file": "ops/control-center-provider-360.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-reporting.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "control-plane/actor-directory.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-customer-success.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-exception-lifecycle.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-jit.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/control-center-p12.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 8
+      },
+      {
+        "model": "LedgerEntry",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops",
+          "pay"
+        ],
+        "reads": 7,
+        "writes": 0,
+        "fileHints": [
+          {
+            "file": "ops/executive-dashboard.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-control-center.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/pay-metrics.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/pay.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/recovery/recovery-ledger.prisma.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 5
+      },
+      {
+        "model": "LedgerTx",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions",
+          "ops",
+          "pay"
+        ],
+        "reads": 8,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "pay/pay-ledger.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 2
+          },
+          {
+            "file": "commissions/commission-collection.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "pay/recovery/recovery-ledger.prisma.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-control-center.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 5
+      },
+      {
+        "model": "MarketplaceCommissionAccrual",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions",
+          "ops"
+        ],
+        "reads": 5,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "commissions/marketplace-commission.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 1
+          },
+          {
+            "file": "ops/control-center-revenue-feed.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "MarketplaceCommissionRule",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions"
+        ],
+        "reads": 11,
+        "writes": 7,
+        "fileHints": [
+          {
+            "file": "commissions/marketplace-commission.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 10,
+            "write": 6
+          },
+          {
+            "file": "commissions/marketplace-commission-seed.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "MasterOrganizationName",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "organization-registry"
+        ],
+        "reads": 1,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "organization-registry/identity-governance.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          },
+          {
+            "file": "organization-registry/organization-registry.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "Message",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "channel-config",
+          "continuity",
+          "engagement",
+          "growth",
+          "messaging",
+          "patient-trust"
+        ],
+        "reads": 15,
+        "writes": 11,
+        "fileHints": [
+          {
+            "file": "engagement/engagement.service.ts",
+            "module": "engagement",
+            "zone": "SHARED",
+            "read": 6,
+            "write": 6
+          },
+          {
+            "file": "patient-trust/patient-notice.service.ts",
+            "module": "patient-trust",
+            "zone": "MARKETPLACE",
+            "read": 5,
+            "write": 1
+          },
+          {
+            "file": "continuity/handoff.service.ts",
+            "module": "continuity",
+            "zone": "MARKETPLACE",
+            "read": 2,
+            "write": 1
+          },
+          {
+            "file": "channel-config/dead-letter.service.ts",
+            "module": "channel-config",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 2
+          },
+          {
+            "file": "growth/lifecycle/send-gate.service.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "messaging/messaging.hub.ts",
+            "module": "messaging",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 6
+      },
+      {
+        "model": "MessageLog",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "comms",
+          "messaging"
+        ],
+        "reads": 10,
+        "writes": 13,
+        "fileHints": [
+          {
+            "file": "messaging/messaging.hub.ts",
+            "module": "messaging",
+            "zone": "SHARED",
+            "read": 6,
+            "write": 11
+          },
+          {
+            "file": "comms/comms.service.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "comms/web-push.sender.ts",
+            "module": "comms",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 2
+          },
+          {
+            "file": "messaging/dev-messaging.controller.ts",
+            "module": "messaging",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "MessagingChannelState",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "messaging"
+        ],
+        "reads": 2,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "messaging/messaging.hub.ts",
+            "module": "messaging",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "NotificationPreference",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "channels",
+          "engagement",
+          "growth",
+          "passport-v2-g1",
+          "passport-v3-g4",
+          "patient"
+        ],
+        "reads": 6,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "patient/consent/preference-centre.service.ts",
+            "module": "patient",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 3
+          },
+          {
+            "file": "engagement/engagement.service.ts",
+            "module": "engagement",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          },
+          {
+            "file": "channels/whatsapp-booking.service.ts",
+            "module": "channels",
+            "zone": "MARKETPLACE",
+            "read": 0,
+            "write": 1
+          },
+          {
+            "file": "growth/lifecycle/send-gate.service.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "passport-v2-g1/hub/hub.service.ts",
+            "module": "passport-v2-g1",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "passport-v3-g4/link-notification.service.ts",
+            "module": "passport-v3-g4",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 6
+      },
+      {
+        "model": "OrganisationAttribute",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "control-plane"
+        ],
+        "reads": 2,
+        "writes": 0,
+        "fileHints": [
+          {
+            "file": "control-plane/flags.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "PassportApproval",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "passport"
+        ],
+        "reads": 4,
+        "writes": 7,
+        "fileHints": [
+          {
+            "file": "passport/passport.service.ts",
+            "module": "passport",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 4
+          },
+          {
+            "file": "passport/passport-redeem.service.ts",
+            "module": "passport",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 3
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "PassportShareEvent",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "passport"
+        ],
+        "reads": 1,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "passport/passport.service.ts",
+            "module": "passport",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "PassportShareGrant",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "passport",
+          "pay"
+        ],
+        "reads": 5,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "passport/passport.service.ts",
+            "module": "passport",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 3
+          },
+          {
+            "file": "passport/passport-redeem.service.ts",
+            "module": "passport",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-orchestrator.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "PassportTokenIssue",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "empi",
+          "passport"
+        ],
+        "reads": 5,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "passport/passport-redeem.service.ts",
+            "module": "passport",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 1
+          },
+          {
+            "file": "passport/passport.service.ts",
+            "module": "passport",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 3
+          },
+          {
+            "file": "empi/empi-link.service.ts",
+            "module": "empi",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "PassportV2HubDelivery",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "passport-v2-g1"
+        ],
+        "reads": 3,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "passport-v2-g1/hub/hub-prisma.store.ts",
+            "module": "passport-v2-g1",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          },
+          {
+            "file": "passport-v2-g1/hub/hub.service.ts",
+            "module": "passport-v2-g1",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "PassportV2HubEvent",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "passport-v2-g1"
+        ],
+        "reads": 6,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "passport-v2-g1/hub/hub-prisma.store.ts",
+            "module": "passport-v2-g1",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 3
+          },
+          {
+            "file": "passport-v2-g1/hub/hub.service.ts",
+            "module": "passport-v2-g1",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "PatientProfile",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "channels",
+          "common",
+          "continuity",
+          "diagnostics",
+          "enterprise-ops",
+          "family-hub",
+          "feedback",
+          "growth",
+          "medical-travel",
+          "ops",
+          "passport",
+          "passport-v3-g3",
+          "patient",
+          "records",
+          "surgical-care"
+        ],
+        "reads": 45,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "patient/patient.service.ts",
+            "module": "patient",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 4
+          },
+          {
+            "file": "diagnostics/wallet.service.ts",
+            "module": "diagnostics",
+            "zone": "MARKETPLACE",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "patient/consent/preference-centre.service.ts",
+            "module": "patient",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "diagnostics/lab-orders.service.ts",
+            "module": "diagnostics",
+            "zone": "MARKETPLACE",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "enterprise-ops/patient-account-lookup.ts",
+            "module": "enterprise-ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "family-hub/family-hub.service.ts",
+            "module": "family-hub",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "growth/cohorts/cohort-data.service.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "growth/lifecycle/lifecycle-state.service.ts",
+            "module": "growth",
+            "zone": "MARKETPLACE",
+            "read": 2,
+            "write": 0
+          }
+        ],
+        "fileCount": 28
+      },
+      {
+        "model": "PatientReliabilityPrefs",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "reliability"
+        ],
+        "reads": 1,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "reliability/reliability.service.ts",
+            "module": "reliability",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "PayFraudAssessment",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "pay"
+        ],
+        "reads": 1,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "pay/pay-unified.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "PayKillSwitch",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "pay"
+        ],
+        "reads": 7,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "pay/orchestration/pay-control-plane.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 3
+          },
+          {
+            "file": "pay/orchestration/pay-control-plane.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/pay-metrics.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "PayLink",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "pay"
+        ],
+        "reads": 3,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "pay/pay.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 3
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "PayLinkIssue",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "pay"
+        ],
+        "reads": 9,
+        "writes": 9,
+        "fileHints": [
+          {
+            "file": "pay/pay-unified.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 6
+          },
+          {
+            "file": "pay/orchestration/pay-orchestrator.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 2
+          },
+          {
+            "file": "pay/orchestration/pay-link-reconcile.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          },
+          {
+            "file": "pay/pay-reads.handle.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "PayMatchSignal",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "pay"
+        ],
+        "reads": 3,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "pay/pay-unified.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 4
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "PaymentAttempt",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "pay"
+        ],
+        "reads": 14,
+        "writes": 11,
+        "fileHints": [
+          {
+            "file": "pay/orchestration/pay-orchestrator.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 9
+          },
+          {
+            "file": "pay/orchestration/pay-control-plane.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "pay/pay-metrics.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-started-sweeper.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          },
+          {
+            "file": "pay/orchestration/pay-control-center.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-control-plane.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/pay.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 7
+      },
+      {
+        "model": "PaymentDispute",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops",
+          "pay"
+        ],
+        "reads": 13,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "pay/pay-payouts.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 2
+          },
+          {
+            "file": "pay/pay.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 1
+          },
+          {
+            "file": "ops/executive-dashboard.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "pay/pay-reconcile.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-control-center.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-control-plane.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/pay-metrics.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 7
+      },
+      {
+        "model": "PaymentIntent",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "commissions",
+          "enterprise-ops",
+          "family-hub",
+          "finance-documents",
+          "ops",
+          "patient-pay",
+          "pay",
+          "revenue-assurance"
+        ],
+        "reads": 88,
+        "writes": 57,
+        "fileHints": [
+          {
+            "file": "pay/pay.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 27,
+            "write": 35
+          },
+          {
+            "file": "pay/orchestration/pay-orchestrator.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 18,
+            "write": 19
+          },
+          {
+            "file": "pay/orchestration/pay-control-center.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 7,
+            "write": 0
+          },
+          {
+            "file": "pay/pay-reads.handle.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 1
+          },
+          {
+            "file": "pay/pay-reconcile.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 0
+          },
+          {
+            "file": "pay/pay-unified.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 0
+          },
+          {
+            "file": "pay/dev-pay.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-link-reconcile.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 0
+          }
+        ],
+        "fileCount": 23
+      },
+      {
+        "model": "PaymentMethodToken",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "patient-pay",
+          "pay"
+        ],
+        "reads": 5,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "pay/orchestration/pay-orchestrator.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 3
+          },
+          {
+            "file": "patient-pay/patient-pay.service.ts",
+            "module": "patient-pay",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "PayOrgProviderPref",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "pay"
+        ],
+        "reads": 1,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "pay/pay-unified.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "Payout",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions",
+          "ops",
+          "pay"
+        ],
+        "reads": 16,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "pay/pay-payouts.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 2
+          },
+          {
+            "file": "pay/pay.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 3
+          },
+          {
+            "file": "commissions/commission-query.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-control-center.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "commissions/commission-settlement.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-control-plane.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/pay-metrics.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 8
+      },
+      {
+        "model": "PayRoutingDecision",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "pay"
+        ],
+        "reads": 4,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "pay/pay-metrics.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-control-center.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-control-plane.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-orchestrator.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 4
+      },
+      {
+        "model": "PayWebhookInbox",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "pay"
+        ],
+        "reads": 5,
+        "writes": 6,
+        "fileHints": [
+          {
+            "file": "pay/pay-webhook-inbox.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 6
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "PolicySetting",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "policy"
+        ],
+        "reads": 1,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "policy/policy.service.ts",
+            "module": "policy",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ProductRegistration",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "control-plane"
+        ],
+        "reads": 6,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "control-plane/flags.service.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 5,
+            "write": 4
+          },
+          {
+            "file": "control-plane/product-registration.ts",
+            "module": "control-plane",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ProviderAudit",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "providers"
+        ],
+        "reads": 1,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "providers/providers.service.ts",
+            "module": "providers",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "providers/providers.stores.ts",
+            "module": "providers",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ProviderHealth",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "providers"
+        ],
+        "reads": 1,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "providers/providers.service.ts",
+            "module": "providers",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ProviderIdempotency",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "providers"
+        ],
+        "reads": 2,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "providers/providers.stores.ts",
+            "module": "providers",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 3
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ProviderModeOverride",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "providers"
+        ],
+        "reads": 1,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "providers/providers.service.ts",
+            "module": "providers",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ProviderOtp",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "providers"
+        ],
+        "reads": 1,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "providers/providers.stores.ts",
+            "module": "providers",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ProviderWebhookReceipt",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "providers"
+        ],
+        "reads": 0,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "providers/providers.stores.ts",
+            "module": "providers",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "PspSetting",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "pay"
+        ],
+        "reads": 3,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "pay/psp-config.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "PspSettlementFile",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops",
+          "pay"
+        ],
+        "reads": 4,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "pay/pay-reconcile.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 1
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "PspSettlementLine",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "commissions",
+          "ops",
+          "pay"
+        ],
+        "reads": 4,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "pay/pay-reconcile.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 4
+          },
+          {
+            "file": "commissions/commission-settlement.service.ts",
+            "module": "commissions",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/executive-dashboard.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "PublicSandboxTenant",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "sandbox"
+        ],
+        "reads": 1,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "sandbox/sandbox.service.ts",
+            "module": "sandbox",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 5
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "QualificationEvidence",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "qualification"
+        ],
+        "reads": 2,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "qualification/qualification.service.ts",
+            "module": "qualification",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 3
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ReferenceCatalogue",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "reference-catalogue"
+        ],
+        "reads": 6,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "reference-catalogue/reference-catalogue.service.ts",
+            "module": "reference-catalogue",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 2
+          },
+          {
+            "file": "reference-catalogue/reference-import.service.ts",
+            "module": "reference-catalogue",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ReferenceImport",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "reference-catalogue"
+        ],
+        "reads": 4,
+        "writes": 10,
+        "fileHints": [
+          {
+            "file": "reference-catalogue/reference-import.service.ts",
+            "module": "reference-catalogue",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 10
+          },
+          {
+            "file": "reference-catalogue/reference-catalogue.service.ts",
+            "module": "reference-catalogue",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 2
+      },
+      {
+        "model": "ReferenceImportIssue",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "reference-catalogue"
+        ],
+        "reads": 2,
+        "writes": 3,
+        "fileHints": [
+          {
+            "file": "reference-catalogue/reference-import.service.ts",
+            "module": "reference-catalogue",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 3
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ReferenceImportRow",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "reference-catalogue"
+        ],
+        "reads": 2,
+        "writes": 5,
+        "fileHints": [
+          {
+            "file": "reference-catalogue/reference-import.service.ts",
+            "module": "reference-catalogue",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 5
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "Refund",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops",
+          "patient-pay",
+          "pay"
+        ],
+        "reads": 21,
+        "writes": 8,
+        "fileHints": [
+          {
+            "file": "pay/pay.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 9,
+            "write": 8
+          },
+          {
+            "file": "pay/pay-reconcile.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 0
+          },
+          {
+            "file": "pay/dev-pay.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-control-center.controller.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "ops/executive-dashboard.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "patient-pay/patient-pay.service.ts",
+            "module": "patient-pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "pay/orchestration/pay-control-plane.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 9
+      },
+      {
+        "model": "ReliabilityBadgeGrant",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "reliability"
+        ],
+        "reads": 1,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "reliability/reliability.service.ts",
+            "module": "reliability",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ReliabilityConfig",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "reliability"
+        ],
+        "reads": 1,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "reliability/reliability.service.ts",
+            "module": "reliability",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ReliabilityDispute",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "reliability"
+        ],
+        "reads": 4,
+        "writes": 4,
+        "fileHints": [
+          {
+            "file": "reliability/reliability.service.ts",
+            "module": "reliability",
+            "zone": "SHARED",
+            "read": 4,
+            "write": 4
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "ReliabilityFact",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "reliability"
+        ],
+        "reads": 6,
+        "writes": 9,
+        "fileHints": [
+          {
+            "file": "reliability/reliability.service.ts",
+            "module": "reliability",
+            "zone": "SHARED",
+            "read": 6,
+            "write": 9
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "SafetyAlert",
+        "owner": "PROVIDER",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "ops"
+        ],
+        "reads": 4,
+        "writes": 0,
+        "fileHints": [
+          {
+            "file": "ops/ops-queue-board.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 0
+          },
+          {
+            "file": "ops/executive-dashboard.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          },
+          {
+            "file": "ops/internal-dashboards.service.ts",
+            "module": "ops",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "StatusEvent",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "status"
+        ],
+        "reads": 3,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "status/status.service.ts",
+            "module": "status",
+            "zone": "SHARED",
+            "read": 3,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "StatusProbe",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "status"
+        ],
+        "reads": 2,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "status/status.service.ts",
+            "module": "status",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "SupportPolicy",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "status"
+        ],
+        "reads": 2,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "status/support.service.ts",
+            "module": "status",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "WebhookReceipt",
+        "owner": "PLATFORM",
+        "zones": [
+          "MARKETPLACE",
+          "SHARED"
+        ],
+        "modules": [
+          "diagnostics",
+          "pay",
+          "webhooks"
+        ],
+        "reads": 2,
+        "writes": 9,
+        "fileHints": [
+          {
+            "file": "pay/pay.service.ts",
+            "module": "pay",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 4
+          },
+          {
+            "file": "webhooks/webhooks.service.ts",
+            "module": "webhooks",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 5
+          },
+          {
+            "file": "diagnostics/wallet.service.ts",
+            "module": "diagnostics",
+            "zone": "MARKETPLACE",
+            "read": 1,
+            "write": 0
+          }
+        ],
+        "fileCount": 3
+      },
+      {
+        "model": "WhatsappContactWindow",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "messaging"
+        ],
+        "reads": 1,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "messaging/whatsapp/wa-store.ts",
+            "module": "messaging",
+            "zone": "SHARED",
+            "read": 1,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "WhatsappTemplate",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "messaging"
+        ],
+        "reads": 2,
+        "writes": 2,
+        "fileHints": [
+          {
+            "file": "messaging/whatsapp/wa-store.ts",
+            "module": "messaging",
+            "zone": "SHARED",
+            "read": 2,
+            "write": 2
+          }
+        ],
+        "fileCount": 1
+      },
+      {
+        "model": "WorkforceIdentity",
+        "owner": "PLATFORM",
+        "zones": [
+          "SHARED"
+        ],
+        "modules": [
+          "organization-registry"
+        ],
+        "reads": 0,
+        "writes": 1,
+        "fileHints": [
+          {
+            "file": "organization-registry/organization-registry.service.ts",
+            "module": "organization-registry",
+            "zone": "SHARED",
+            "read": 0,
+            "write": 1
+          }
+        ],
+        "fileCount": 1
+      }
+    ],
+    "modulesReachingNonOwned": {
+      "address": [
+        "AuditLog"
+      ],
+      "ai-gateway": [
+        "AiUsage",
+        "AssistantConfirmation",
+        "AssistantCostDimDaily",
+        "AssistantEscalation",
+        "AssistantLink",
+        "AssistantSession",
+        "AssistantToolCall",
+        "AssistantTurn",
+        "AssistantUsageDaily",
+        "AuditLog"
+      ],
+      "auth": [
+        "AuditLog",
+        "AuthSession",
+        "ControlCenterJitGrant"
+      ],
+      "availability": [
+        "AuditLog"
+      ],
+      "care-hub": [
+        "AuditLog"
+      ],
+      "channel-config": [
+        "ChannelDeadLetter",
+        "Message"
+      ],
+      "channels": [
+        "NotificationPreference",
+        "PatientProfile"
+      ],
+      "commissions": [
+        "AuditLog",
+        "CommissionAttempt",
+        "CommissionClaim",
+        "CommissionExportAudit",
+        "CommissionOrgProvider",
+        "CommissionOrgRateLink",
+        "CommissionPolicy",
+        "CommissionRatePolicy",
+        "CommissionRun",
+        "CommissionSavedMethod",
+        "CommissionTimeline",
+        "LedgerTx",
+        "MarketplaceCommissionAccrual",
+        "MarketplaceCommissionRule",
+        "PaymentIntent",
+        "Payout",
+        "PspSettlementLine"
+      ],
+      "common": [
+        "PatientProfile"
+      ],
+      "comms": [
+        "AuditChainCheckpoint",
+        "AuditLog",
+        "CommsNonce",
+        "CommsProductConfig",
+        "CommsSenderProfile",
+        "CommsTemplate",
+        "Communication",
+        "CommunicationAttempt",
+        "CommunicationDedupe",
+        "CommunicationSuppression",
+        "MessageLog"
+      ],
+      "content-i18n": [
+        "AuditLog",
+        "CmsContentDocument",
+        "CmsContentVersion",
+        "CommsTemplate",
+        "ContentTranslation"
+      ],
+      "continuity": [
+        "AuditLog",
+        "CareFamilyGrant",
+        "Dependant",
+        "Message",
+        "PatientProfile"
+      ],
+      "control-plane": [
+        "ApprovalAudit",
+        "ApprovalRecord",
+        "ControlState",
+        "FlagAudit",
+        "FlagChangeRequest",
+        "FlagDefinition",
+        "FlagGateEvidence",
+        "FlagValue",
+        "IdentityMapping",
+        "InternalStaffMember",
+        "OrganisationAttribute",
+        "ProductRegistration"
+      ],
+      "diagnostics": [
+        "AuditLog",
+        "ConsentRecord",
+        "Dependant",
+        "PatientProfile",
+        "WebhookReceipt"
+      ],
+      "empi": [
+        "Dependant",
+        "PassportTokenIssue"
+      ],
+      "engagement": [
+        "DeviceToken",
+        "Message",
+        "NotificationPreference"
+      ],
+      "enterprise-ops": [
+        "AccountSanction",
+        "AuditLog",
+        "AuthSession",
+        "ConductReport",
+        "ControlCenterComplianceItem",
+        "ControlCenterCustomRole",
+        "ControlCenterGovernedAction",
+        "ControlCenterIncident",
+        "ControlCenterRoleDelegation",
+        "ControlCenterSupportTicket",
+        "ControlCenterTrustSafetyCase",
+        "PatientProfile",
+        "PaymentIntent"
+      ],
+      "family-hub": [
+        "CareFamilyGrant",
+        "Dependant",
+        "FamilyAuthority",
+        "PatientProfile",
+        "PaymentIntent"
+      ],
+      "feedback": [
+        "AuditLog",
+        "PatientProfile"
+      ],
+      "finance-documents": [
+        "AuditLog",
+        "CommissionAttempt",
+        "CommissionClaim",
+        "CommissionRun",
+        "PaymentIntent"
+      ],
+      "growth": [
+        "AuditLog",
+        "CommunicationSuppression",
+        "ConsentRecord",
+        "Dependant",
+        "DeviceToken",
+        "IdentityMapping",
+        "Message",
+        "NotificationPreference",
+        "PatientProfile"
+      ],
+      "growth-ops": [
+        "AuditLog"
+      ],
+      "help": [
+        "AuditLog",
+        "ControlCenterCustomRole",
+        "ControlCenterSupportTicket",
+        "HelpArticleControl"
+      ],
+      "kiorly-markets": [
+        "AuditLog"
+      ],
+      "leads": [
+        "AuditLog"
+      ],
+      "market": [
+        "FlagDefinition"
+      ],
+      "medical-travel": [
+        "AuditLog",
+        "PatientProfile"
+      ],
+      "messaging": [
+        "AuditLog",
+        "CommunicationSuppression",
+        "DeviceToken",
+        "Message",
+        "MessageLog",
+        "MessagingChannelState",
+        "WhatsappContactWindow",
+        "WhatsappTemplate"
+      ],
+      "ops": [
+        "AccountSanction",
+        "AuditChainCheckpoint",
+        "AuditLog",
+        "AuthSession",
+        "CmsContentDocument",
+        "CmsContentVersion",
+        "CmsDamAsset",
+        "CmsDamAssetVersion",
+        "CmsPublishRun",
+        "CmsPublishStaging",
+        "CommissionClaim",
+        "Communication",
+        "CommunicationAttempt",
+        "ConsentRecord",
+        "ControlCenterAccessReviewCampaign",
+        "ControlCenterCostEvent",
+        "ControlCenterCostLine",
+        "ControlCenterExceptionEvent",
+        "ControlCenterExceptionRecord",
+        "ControlCenterExportRequest",
+        "ControlCenterIncident",
+        "ControlCenterJitGrant",
+        "ControlCenterProductDefect",
+        "ControlCenterProviderRegistryIndex",
+        "ControlCenterProviderRegistryIndexState",
+        "ControlCenterReportShare",
+        "ControlCenterRevenueSnapshot",
+        "ControlCenterRoleDelegation",
+        "ControlCenterSavedReport",
+        "ControlCenterScheduledReport",
+        "ControlCenterSeatAssignment",
+        "ControlCenterSeatAssignmentApplyRun",
+        "ControlCenterSupportDefectLink",
+        "ControlCenterSupportTicket",
+        "ControlCenterTrustSafetyCase",
+        "CustomerSuccessLifecycleNote",
+        "CustomerSuccessTask",
+        "DashboardLayout",
+        "DataRequest",
+        "FlagChangeRequest",
+        "IdentityCredential",
+        "IdentityMapping",
+        "InboundEventInbox",
+        "InternalAccessReview",
+        "InternalStaffMember",
+        "LedgerEntry",
+        "LedgerTx",
+        "MarketplaceCommissionAccrual",
+        "PatientProfile",
+        "PaymentDispute",
+        "PaymentIntent",
+        "Payout",
+        "PspSettlementFile",
+        "PspSettlementLine",
+        "Refund",
+        "SafetyAlert"
+      ],
+      "organization-registry": [
+        "AuditLog",
+        "IdentityAccountClaim",
+        "IdentityCredential",
+        "IdentityDispute",
+        "IdentityDuplicateCandidate",
+        "IdentityMapping",
+        "IdentityMergeRecord",
+        "IdentityMigrationItem",
+        "IdentityMigrationRun",
+        "IdentityOrgUnit",
+        "IdentityProposal",
+        "IdentityRelationship",
+        "MasterOrganizationName",
+        "WorkforceIdentity"
+      ],
+      "partner-leads": [
+        "AuditLog",
+        "DeviceToken"
+      ],
+      "passport": [
+        "AuditLog",
+        "AuthSession",
+        "Dependant",
+        "PassportApproval",
+        "PassportShareEvent",
+        "PassportShareGrant",
+        "PassportTokenIssue",
+        "PatientProfile"
+      ],
+      "passport-finance": [
+        "Dependant"
+      ],
+      "passport-scale": [
+        "AuditLog"
+      ],
+      "passport-v2-g1": [
+        "ConsentRecord",
+        "NotificationPreference",
+        "PassportV2HubDelivery",
+        "PassportV2HubEvent"
+      ],
+      "passport-v2-g4": [
+        "IdentityCredential",
+        "IdentityRelationship"
+      ],
+      "passport-v2-g5": [
+        "AuditLog"
+      ],
+      "passport-v2-g6": [
+        "AuditLog"
+      ],
+      "passport-v2-g7": [
+        "AuditLog"
+      ],
+      "passport-v3-g2": [
+        "AuditLog"
+      ],
+      "passport-v3-g3": [
+        "PatientProfile"
+      ],
+      "passport-v3-g4": [
+        "AuditLog",
+        "DeviceToken",
+        "NotificationPreference"
+      ],
+      "passport-v3-g5": [
+        "AuditLog"
+      ],
+      "patient": [
+        "AuditLog",
+        "CommunicationSuppression",
+        "ConsentRecord",
+        "DashboardLayout",
+        "DataRequest",
+        "Dependant",
+        "NotificationPreference",
+        "PatientProfile"
+      ],
+      "patient-acquisition": [
+        "Dependant"
+      ],
+      "patient-expenses": [
+        "AuditLog",
+        "Dependant"
+      ],
+      "patient-organizer": [
+        "AuditLog",
+        "Dependant"
+      ],
+      "patient-pay": [
+        "PaymentIntent",
+        "PaymentMethodToken",
+        "Refund"
+      ],
+      "patient-trust": [
+        "CareFamilyGrant",
+        "Message"
+      ],
+      "pay": [
+        "AuditLog",
+        "LedgerEntry",
+        "LedgerTx",
+        "PassportShareGrant",
+        "PayFraudAssessment",
+        "PayKillSwitch",
+        "PayLink",
+        "PayLinkIssue",
+        "PayMatchSignal",
+        "PaymentAttempt",
+        "PaymentDispute",
+        "PaymentIntent",
+        "PaymentMethodToken",
+        "PayOrgProviderPref",
+        "Payout",
+        "PayRoutingDecision",
+        "PayWebhookInbox",
+        "PspSetting",
+        "PspSettlementFile",
+        "PspSettlementLine",
+        "Refund",
+        "WebhookReceipt"
+      ],
+      "policy": [
+        "AuditLog",
+        "PolicySetting"
+      ],
+      "providers": [
+        "AuditLog",
+        "ProviderAudit",
+        "ProviderHealth",
+        "ProviderIdempotency",
+        "ProviderModeOverride",
+        "ProviderOtp",
+        "ProviderWebhookReceipt"
+      ],
+      "public-site": [
+        "AuditLog",
+        "CmsDamAsset",
+        "CmsPublishStaging"
+      ],
+      "qualification": [
+        "DeviceModel",
+        "IntegrationProfile",
+        "QualificationEvidence"
+      ],
+      "records": [
+        "AuditLog",
+        "PatientProfile"
+      ],
+      "reference-catalogue": [
+        "AuditLog",
+        "ReferenceCatalogue",
+        "ReferenceImport",
+        "ReferenceImportIssue",
+        "ReferenceImportRow"
+      ],
+      "relationships": [
+        "AuditLog",
+        "IdentityAccountClaim",
+        "IdentityAccountDispute",
+        "IdentityChangeEvent",
+        "IdentityCredential",
+        "IdentityNotice",
+        "IdentityRelationship",
+        "IdentityReviewItem"
+      ],
+      "reliability": [
+        "AccountSanction",
+        "AuditLog",
+        "ConductReport",
+        "PatientReliabilityPrefs",
+        "ReliabilityBadgeGrant",
+        "ReliabilityConfig",
+        "ReliabilityDispute",
+        "ReliabilityFact"
+      ],
+      "revenue-assurance": [
+        "AuditLog",
+        "PaymentIntent"
+      ],
+      "rx-relay": [
+        "AuditLog"
+      ],
+      "rx-verify": [
+        "AuditLog"
+      ],
+      "sandbox": [
+        "PublicSandboxTenant"
+      ],
+      "seo-settings": [
+        "AuditLog"
+      ],
+      "status": [
+        "AuditLog",
+        "GuestSupportTicket",
+        "StatusEvent",
+        "StatusProbe",
+        "SupportPolicy"
+      ],
+      "surgical-care": [
+        "AuditLog",
+        "PatientProfile"
+      ],
+      "webhooks": [
+        "AuditLog",
+        "InboundEventInbox",
+        "WebhookReceipt"
+      ]
+    }
+  },
+  "database": {
+    "image": "postgres:18",
+    "schemaSource": "prisma7 migrate diff --from-empty of prisma/split/marketplace/schema.prisma (tables, indexes, foreign keys; triggers and CHECK supplement NOT applied)",
+    "tablesPresent": 304,
+    "ownedMissing": [],
+    "nonOwnedPresent": [],
+    "otherPresent": []
+  },
+  "boot": {
+    "ran": true,
+    "started": true,
+    "msToHealthLive200": 4578,
+    "exitedEarly": false,
+    "exitCode": null,
+    "fatal": null,
+    "listenLine": true
+  },
+  "routes": [
+    {
+      "path": "/api/v1/health/live",
+      "status": 200,
+      "ms": 39,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/health/ready",
+      "status": 200,
+      "ms": 10,
+      "missingObjectInBody": true
+    },
+    {
+      "path": "/api/v1/health/service",
+      "status": 200,
+      "ms": 4,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/health/providers",
+      "status": 200,
+      "ms": 4,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/markets",
+      "status": 500,
+      "ms": 18,
+      "missingObjectInBody": false,
+      "bodyHead": "{\"code\":\"INTERNAL_ERROR\",\"message\":\"Unexpected error\"}"
+    },
+    {
+      "path": "/api/v1/bootstrap",
+      "status": 500,
+      "ms": 12,
+      "missingObjectInBody": false,
+      "bodyHead": "{\"code\":\"INTERNAL_ERROR\",\"message\":\"Unexpected error\"}"
+    },
+    {
+      "path": "/api/v1/flags/effective",
+      "status": 500,
+      "ms": 49,
+      "missingObjectInBody": false,
+      "bodyHead": "{\"code\":\"INTERNAL_ERROR\",\"message\":\"Unexpected error\"}"
+    },
+    {
+      "path": "/api/v1/control/v1/flags/snapshot",
+      "status": 401,
+      "ms": 4,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/reference/v1/catalogues",
+      "status": 401,
+      "ms": 3,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/discovery/providers",
+      "status": 200,
+      "ms": 274,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/public/leads/config",
+      "status": 200,
+      "ms": 24,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/public/early-access/area-status",
+      "status": 403,
+      "ms": 6,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/public/passport/waitlist/options",
+      "status": 403,
+      "ms": 2,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/public/passport/launch/gate",
+      "status": 400,
+      "ms": 5,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/public/passport-v2/service-concepts",
+      "status": 200,
+      "ms": 10,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/public/passport-v2/geography/units",
+      "status": 403,
+      "ms": 2,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/surgical-care/discovery/hospitals",
+      "status": 401,
+      "ms": 1,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/surgical-care/discovery/surgeons",
+      "status": 401,
+      "ms": 2,
+      "missingObjectInBody": false
+    },
+    {
+      "path": "/api/v1/surgical-care/procedures",
+      "status": 401,
+      "ms": 2,
+      "missingObjectInBody": false
+    }
+  ],
+  "routesSummary": {
+    "total": 19,
+    "answered200": 7,
+    "status4xx": 9,
+    "status5xx": 3,
+    "noAnswer": 0
+  },
+  "postgresLog": {
+    "lines": 101,
+    "errorLines": 21
+  },
+  "missingRelations": {
+    "label": "MEASURED-SCRATCH",
+    "count": 8,
+    "relations": [
+      {
+        "relation": "Communication",
+        "classification": "non-owned (PLATFORM)",
+        "owner": "PLATFORM",
+        "occurrences": 2,
+        "sources": [
+          "app-log",
+          "postgres-log"
+        ],
+        "modules": [
+          "comms"
+        ],
+        "runtimeFileHints": [
+          "vendor/kiorly-platform/dist/comms/comms.service.js:120"
+        ],
+        "sample": "The table `public.Communication` does not exist in the current database.",
+        "staticFileHints": [
+          "comms/comms.service.ts",
+          "comms/comms-admin.service.ts",
+          "ops/internal-dashboards.service.ts"
+        ]
+      },
+      {
+        "relation": "ControlState",
+        "classification": "non-owned (PLATFORM)",
+        "owner": "PLATFORM",
+        "occurrences": 2,
+        "sources": [
+          "app-log",
+          "postgres-log"
+        ],
+        "modules": [
+          "http"
+        ],
+        "runtimeFileHints": [
+          "vendor/kiorly-platform/dist/control-plane/flags.service.js:78",
+          "vendor/kiorly-platform/dist/market/bootstrap.service.js:58",
+          "vendor/kiorly-platform/dist/market/market.service.js:42"
+        ],
+        "sample": "The table `public.ControlState` does not exist in the current database.",
+        "staticFileHints": [
+          "control-plane/flags.service.ts"
+        ]
+      },
+      {
+        "relation": "FlagDefinition",
+        "classification": "non-owned (PLATFORM)",
+        "owner": "PLATFORM",
+        "occurrences": 9,
+        "sources": [
+          "app-log",
+          "postgres-log"
+        ],
+        "modules": [
+          "flag-definition-sync",
+          "http"
+        ],
+        "runtimeFileHints": [
+          "vendor/kiorly-platform/dist/market/market.controller.js:32",
+          "vendor/kiorly-platform/dist/market/market.service.js:42",
+          "vendor/kiorly-platform/dist/market/market.service.js:77",
+          "vendor/kiorly-platform/dist/policy/policy.service.js:35"
+        ],
+        "sample": "The table `public.FlagDefinition` does not exist in the current database.",
+        "staticFileHints": [
+          "control-plane/flags.service.ts",
+          "control-plane/flag-definition-sync.service.ts",
+          "control-plane/approvals.service.ts",
+          "market/market.service.ts"
+        ]
+      },
+      {
+        "relation": "FlagGateEvidence",
+        "classification": "non-owned (PLATFORM)",
+        "owner": "PLATFORM",
+        "occurrences": 1,
+        "sources": [
+          "postgres-log"
+        ],
+        "modules": [],
+        "runtimeFileHints": [],
+        "sample": "2026-12-26 12:55:36.349 UTC [132] ERROR:  relation \"public.FlagGateEvidence\" does not exist at character 345",
+        "staticFileHints": [
+          "control-plane/flags.service.ts"
+        ]
+      },
+      {
+        "relation": "FlagValue",
+        "classification": "non-owned (PLATFORM)",
+        "owner": "PLATFORM",
+        "occurrences": 4,
+        "sources": [
+          "app-log",
+          "postgres-log"
+        ],
+        "modules": [
+          "flags"
+        ],
+        "runtimeFileHints": [
+          "vendor/kiorly-platform/dist/control-plane/flags.service.js:368"
+        ],
+        "sample": "The table `public.FlagValue` does not exist in the current database.",
+        "staticFileHints": [
+          "control-plane/flags.service.ts"
+        ]
+      },
+      {
+        "relation": "MessageLog",
+        "classification": "non-owned (PLATFORM)",
+        "owner": "PLATFORM",
+        "occurrences": 8,
+        "sources": [
+          "postgres-log"
+        ],
+        "modules": [],
+        "runtimeFileHints": [],
+        "sample": "2026-12-26 12:55:40.942 UTC [136] ERROR:  relation \"public.MessageLog\" does not exist at character 8",
+        "staticFileHints": [
+          "messaging/messaging.hub.ts",
+          "comms/comms.service.ts",
+          "comms/web-push.sender.ts",
+          "messaging/dev-messaging.controller.ts"
+        ]
+      },
+      {
+        "relation": "OrganisationAttribute",
+        "classification": "non-owned (PLATFORM)",
+        "owner": "PLATFORM",
+        "occurrences": 1,
+        "sources": [
+          "postgres-log"
+        ],
+        "modules": [],
+        "runtimeFileHints": [],
+        "sample": "2026-12-26 12:55:36.349 UTC [133] ERROR:  relation \"public.OrganisationAttribute\" does not exist at character 197",
+        "staticFileHints": [
+          "control-plane/flags.service.ts"
+        ]
+      },
+      {
+        "relation": "PolicySetting",
+        "classification": "non-owned (PLATFORM)",
+        "owner": "PLATFORM",
+        "occurrences": 3,
+        "sources": [
+          "app-log",
+          "postgres-log"
+        ],
+        "modules": [
+          "policy"
+        ],
+        "runtimeFileHints": [
+          "vendor/kiorly-platform/dist/policy/policy.service.js:35"
+        ],
+        "sample": "The table `public.PolicySetting` does not exist in the current database.",
+        "staticFileHints": [
+          "policy/policy.service.ts"
+        ]
+      }
+    ]
+  },
+  "missingColumns": {
+    "count": 0,
+    "columns": []
+  },
+  "modulesFailing": [
+    "comms",
+    "flag-definition-sync",
+    "flags",
+    "http",
+    "policy"
+  ],
+  "criterion": {
+    "id": "T-A8",
+    "met": false,
+    "checks": {
+      "missingRelationCount": {
+        "value": 8,
+        "threshold": 0,
+        "ok": false
+      },
+      "booted": {
+        "value": true,
+        "threshold": true,
+        "ok": true
+      },
+      "healthLive200": {
+        "value": true,
+        "threshold": true,
+        "ok": true
+      },
+      "ownedTablesMissing": {
+        "value": 0,
+        "threshold": 0,
+        "ok": true
+      },
+      "nonOwnedTablesPresent": {
+        "value": 0,
+        "threshold": 0,
+        "ok": true
+      }
+    },
+    "statement": "the Marketplace boots on a database with only its owned tables and 0 queries reach a missing relation"
+  },
+  "cleanup": {
+    "appStopped": true,
+    "containerRemoved": true
+  },
+  "evidenceLabels": {
+    "run": "MEASURED-SCRATCH",
+    "staticReach": "CODE-READ",
+    "harness": "FIXTURE_TESTED (13 offline cases, marketplace PR 596)",
+    "criterion": "T-A8 NOT MET (UNVERIFIED as a pass anywhere)"
+  },
+  "marketplaceRef": {
+    "main": "d51d193c",
+    "harnessBranch": "claude/w655-boot-owned-only",
+    "platformLibrary": "c90df74d (0.33.0, built locally from the pinned ref)"
+  }
+}
