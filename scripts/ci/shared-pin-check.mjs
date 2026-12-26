@@ -164,8 +164,27 @@ const NAME = String.raw`(@kiorly\/[a-z0-9][a-z0-9._-]*)(?:\/[^'"]*)?`;
 const IMPORT_RES = [
   new RegExp(String.raw`^[ \t]*(?:import|export|\})[^'"\n]*?\bfrom[ \t]*(['"])${NAME}\1`, 'gm'),
   new RegExp(String.raw`^[ \t]*import[ \t]*(['"])${NAME}\1`, 'gm'),
-  new RegExp(String.raw`\b(?:import|require)[ \t]*\([ \t]*(['"])${NAME}\1`, 'g'),
+  new RegExp(String.raw`\b(?:import|require)\s*\(\s*(['"])${NAME}\1`, 'g'),
 ];
+// Blanks `//` and `/* */` comments (newlines kept) so commented-out imports are not hits. String and template literals are respected; ' and " reset at a newline
+// so a regex literal holding a quote cannot desynchronise more than one line. Strings that merely CONTAIN import text remain a known false positive.
+export function stripComments(text) {
+  let out = '', i = 0, q = null;
+  while (i < text.length) {
+    const c = text[i], n = text[i + 1];
+    if (q) {
+      out += c;
+      if (c === '\\') { out += n ?? ''; i += 2; continue; }
+      if (c === q || (c === '\n' && q !== '`')) q = null;
+      i++; continue;
+    }
+    if (c === '/' && n === '/') { while (i < text.length && text[i] !== '\n') i++; continue; }
+    if (c === '/' && n === '*') { const e = text.indexOf('*/', i + 2); const end = e < 0 ? text.length : e + 2; out += text.slice(i, end).replace(/[^\n]/g, ' '); i = end; continue; }
+    if (c === '"' || c === "'" || c === '`') q = c;
+    out += c; i++;
+  }
+  return out;
+}
 export function collectImports(root, manifests) {
   const found = []; // { name, dir, file }
   const walk = (abs, wsDir, skipNested) => {
@@ -176,7 +195,7 @@ export function collectImports(root, manifests) {
         if (skipNested && skipNested.has(posix(relative(root, next)))) continue;
         walk(next, wsDir, skipNested);
       } else if (SRC_EXT.test(e.name)) {
-        const text = readFileSync(join(abs, e.name), 'utf8');
+        const text = stripComments(readFileSync(join(abs, e.name), 'utf8'));
         for (const re of IMPORT_RES) for (const m of text.matchAll(re)) found.push({ name: m[2], dir: wsDir, file: posix(relative(root, join(abs, e.name))) });
       }
     }
@@ -439,16 +458,23 @@ function parseArgs(argv) {
     else throw new Error(`unknown option ${a}`);
   }
   if (o.baseRef && o.baseRecordFile) throw new Error('--base-ref and --base-record are exclusive');
-  if (o.baseRef && !/^[0-9A-Za-z._\/-]+$/.test(o.baseRef)) throw new Error('--base-ref has unexpected characters');
+  if (o.baseRef && (o.baseRef.startsWith('-') || !/^[0-9A-Za-z._\/-]+$/.test(o.baseRef))) throw new Error('--base-ref must not start with "-" and may only contain letters, digits, . _ / -');
   return o;
 }
 
+// Returns { record, source }. An unresolvable ref THROWS (exit 2): a typo or a shallow checkout must never silently skip the base comparisons.
+// A resolvable ref with no record file at that path is a genuine first adoption (record null), logged by the caller.
 function loadBase(o) {
-  if (o.baseRecordFile) return existsSync(o.baseRecordFile) ? readJson(o.baseRecordFile) : null;
-  if (!o.baseRef) return null;
-  const r = spawnSync('git', ['-C', o.root, 'show', `${o.baseRef}:${o.recordPath}`], { encoding: 'utf8' });
-  if (r.status !== 0) { if (/exists on disk, but not in|does not exist|path .* does not exist|invalid object|not in/.test(r.stderr)) return null; throw new Error(`git show failed: ${r.stderr.trim()}`); }
-  return JSON.parse(r.stdout);
+  if (o.baseRecordFile) return existsSync(o.baseRecordFile) ? { record: readJson(o.baseRecordFile), source: o.baseRecordFile } : { record: null, source: 'none (first adoption)' };
+  if (!o.baseRef) return { record: null, source: null };
+  const v = spawnSync('git', ['-C', o.root, 'rev-parse', '--verify', '--quiet', '--end-of-options', `${o.baseRef}^{commit}`], { encoding: 'utf8' });
+  const sha = v.status === 0 ? v.stdout.trim() : '';
+  if (!sha) throw new Error(`--base-ref ${o.baseRef} does not resolve to a commit (typo, or a shallow checkout without that ref: fetch it first); refusing to skip the base comparisons`);
+  const r = spawnSync('git', ['-C', o.root, 'cat-file', '-e', `${sha}:${o.recordPath}`]);
+  if (r.status !== 0) return { record: null, source: `none (first adoption; ${o.recordPath} is absent at ${sha.slice(0, 12)})` };
+  const s = spawnSync('git', ['-C', o.root, 'show', `${sha}:${o.recordPath}`], { encoding: 'utf8' });
+  if (s.status !== 0) throw new Error(`git show failed: ${s.stderr.trim()}`);
+  return { record: JSON.parse(s.stdout), source: sha };
 }
 
 export function main(argv) {
@@ -472,9 +498,11 @@ export function main(argv) {
       process.stdout.write(`wrote ${o.recordPath}\n`);
       return 0;
     }
-    const res = runChecks(o.root, { recordPath: o.recordPath, baseRecord: loadBase(o) });
+    const base = loadBase(o);
+    const res = runChecks(o.root, { recordPath: o.recordPath, baseRecord: base.record });
     if (o.json) process.stdout.write(JSON.stringify({ pins: res.pins, findings: res.findings, errors: res.errors, warnings: res.warnings }, null, 2) + '\n');
     else {
+      if (base.source) process.stdout.write(`base record: ${base.source}\n`);
       for (const f of res.findings) process.stdout.write(`${f.severity.toUpperCase().padEnd(5)} ${f.code}: ${f.message}\n`);
       process.stdout.write(`shared-pin-check: ${Object.keys(res.pins).length} pins, ${res.errors} errors, ${res.warnings} warnings\n`);
     }

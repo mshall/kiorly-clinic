@@ -311,5 +311,45 @@ test('the module has no network or process-spawn surface beyond git show for --b
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(SCRIPT, 'utf8');
   assert.doesNotMatch(src, /\bfetch\(|node:https?|node:net|node:dns|\bgh\b['"]/);
-  assert.deepEqual([...src.matchAll(/spawnSync\(\s*'([a-z]+)'/g)].map((m) => m[1]), ['git']);
+  assert.deepEqual([...new Set([...src.matchAll(/spawnSync\(\s*'([a-z]+)'/g)].map((m) => m[1]))], ['git']);
+});
+
+function gitRepo(c) {
+  const git = (...a) => spawnSync('git', ['-C', c.dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' });
+  git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-q', '-m', 'base');
+  return git;
+}
+test('NEGATIVE --base-ref: a typo or a ref missing from a shallow checkout exits 2 and never skips the base comparisons', () => {
+  const c = fixture(); try {
+    gitRepo(c);
+    for (const ref of ['mian', 'origin/main']) { // origin/main does not exist here: the shape of a shallow CI checkout
+      const r = cli(c, ['--base-ref', ref]);
+      assert.equal(r.status, 2, ref); assert.match(r.stderr, /does not resolve to a commit/);
+    }
+  } finally { clean(c); }
+});
+test('--base-ref: a resolvable ref with no record at that path is logged first adoption; a present record logs its sha', () => {
+  const c = fixture({ noRecord: true }); try {
+    const git = gitRepo(c); cli(c, ['--write-record']);
+    const r = cli(c, ['--base-ref', 'main']);
+    assert.equal(r.status, 0); assert.match(r.stdout, /base record: none \(first adoption; .* is absent at [0-9a-f]{12}\)/);
+    git('add', '-A'); git('commit', '-q', '-m', 'rec');
+    assert.match(cli(c, ['--base-ref', 'main']).stdout, /base record: [0-9a-f]{40}/);
+  } finally { clean(c); }
+});
+test('NEGATIVE --base-ref starting with a dash is rejected as a usage error', () => {
+  const c = fixture(); try {
+    gitRepo(c);
+    for (const ref of ['-x', '--output=/tmp/x']) { const r = cli(c, ['--base-ref', ref]); assert.equal(r.status, 2, ref); assert.match(r.stderr, /must not start with "-"/); }
+  } finally { clean(c); }
+});
+test('import scan: commented dynamic imports are not hits; a multi-line dynamic import() is a hit; a string holding import() text stays a known false positive', () => {
+  const c = fixture(); try {
+    const D = 'imp' + 'ort(', R = 'requ' + 'ire(';
+    c.w('apps/web/src/d.ts', `// const a = await ${D}'@kiorly/line-comment');\n/* ${R}'@kiorly/block-comment') */\nconst ok = await ${D}\n  '@kiorly/multi-line',\n);\nconst s = "${D}'@kiorly/in-string')";\nconst t = 'it\\'s'; // ${D}'@kiorly/after-escape')\n`);
+    const msgs = run(c).findings.filter((f) => f.code === 'missing-pin').map((f) => f.message).join('\n');
+    assert.match(msgs, /@kiorly\/multi-line/);
+    assert.match(msgs, /@kiorly\/in-string/); // documented limit: strings are not parsed out
+    assert.doesNotMatch(msgs, /line-comment|block-comment|after-escape/);
+  } finally { clean(c); }
 });

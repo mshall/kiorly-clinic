@@ -82,7 +82,7 @@
     {
       "package": "@kiorly/health-twin",
       "file": "apps/web/src/features/health-twin/clinic-snapshot.ts",
-      "reason": "Optional private package delivered as a tarball at deploy time, absent from the lockfile; its version identity is NOT pinned (open question in the design)."
+      "reason": "Optional deploy-time package, not in the lockfile; see design section 8."
     }
   ]
 }
