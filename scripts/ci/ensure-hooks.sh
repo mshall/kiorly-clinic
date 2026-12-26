@@ -30,6 +30,9 @@ _say() { [[ "$_quiet" == 1 ]] || echo "ensure-hooks: $*"; }
 _warn() { echo "ensure-hooks: $*" >&2; }
 # Shell-safe quoting for the restore commands (printf %q output is eval-safe for any value: quotes, spaces, $(...), backticks).
 _q() { printf '%q' "$1"; }
+# W678: a hooksPath that is a Cursor dispatcher (~/.cursor/agent-hooks/<id>, or any dir holding .cursor-original-hooks-path) is being replaced: say so explicitly.
+_is_cursor() { [[ "$1" == *"/.cursor/"* || "$1" == *"agent-hooks"* || -f "$1/.cursor-original-hooks-path" ]]; }
+_cursor_note() { _say "NOTE: '$1' is a Cursor dispatcher hook path and it is being replaced by '$_want' so the committed guard runs; to put the dispatcher back run the restore command above (Cursor may re-point core.hooksPath itself later: re-run this script or --check)."; }
 
 if [[ "${CI:-}" == "true" || "${ENSURE_HOOKS_SKIP:-}" == "1" ]]; then exit 0; fi
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
@@ -43,6 +46,7 @@ if [[ "$_mode" == fix ]]; then
     git config --local core.hooksPath "$_want"
     if [[ "$_was_set" == 1 ]]; then _restore="git config --local core.hooksPath $(_q "$_old")"; else _restore="git config --local --unset core.hooksPath"; fi
     _say "shared core.hooksPath: $([[ "$_was_set" == 1 ]] && echo "'$_old'" || echo '<unset>') -> '$_want' (restore: $_restore)"
+    if [[ "$_was_set" == 1 ]] && _is_cursor "$_old"; then _cursor_note "$_old"; fi
   fi
 fi
 
@@ -62,6 +66,7 @@ for _wt in "${_wts[@]}"; do
     if [[ "$_mode" == fix && -n "$_wold" ]]; then
       git -C "$_wt" config --worktree core.hooksPath "$_want"
       _say "worktree override repaired: $_wt: '$_wold' -> '$_want' (restore: git -C $(_q "$_wt") config --worktree core.hooksPath $(_q "$_wold"))"
+      if _is_cursor "$_wold"; then _cursor_note "$_wold"; fi
       _eff="$_want"
     fi
   fi
@@ -73,6 +78,10 @@ for _wt in "${_wts[@]}"; do
   if [[ ! -f "$_wt/.githooks/pre-push" ]]; then
     _warn "NOTE $_wt: no .githooks/pre-push in this commit (older than the guard): pushes from it fail closed or run no hook until it is rebased on origin/main"
     continue
+  fi
+  if ! grep -q 'main-push-guard' "$_wt/.githooks/pre-push"; then
+    # W678: the hook exists but is the OLD one (the shared main checkout is never edited and lags origin/main): it would run, but without the guard.
+    _warn "STALE $_wt: .githooks/pre-push does not call main-push-guard (older than the guard): code pushes to main are NOT guarded from it until it is fast-forwarded or rebased on origin/main (never edit the shared main checkout: use a worktree)"
   fi
   if [[ ! -x "$_wt/.githooks/pre-push" ]]; then
     if [[ "$_mode" == fix ]]; then chmod +x "$_wt/.githooks/pre-push"; else _warn "PROBLEM $_wt: .githooks/pre-push is not executable"; _problems=$((_problems + 1)); continue; fi
