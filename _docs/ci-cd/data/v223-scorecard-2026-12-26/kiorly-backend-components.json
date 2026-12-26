@@ -1,54 +1,79 @@
 {
   "repo": "mshall/kiorly-backend-components",
   "windowDays": 7,
-  "generatedAt": "2026-12-26T18:19:23.146Z",
+  "generatedAt": "2026-12-26T18:27:25.244Z",
   "coverage": {
     "oldestCreatedAt": "2026-12-20T18:55:53Z",
-    "newestCreatedAt": "2026-12-26T18:17:13Z"
+    "newestCreatedAt": "2026-12-26T18:17:40Z"
   },
   "caps": {
-    "fetchedRuns": 521,
-    "apiTotalCount": 521,
+    "fetchedRuns": 523,
+    "apiTotalCount": 523,
     "truncatedByApiCap": false,
     "apiCap": 1000
   },
   "n": {
-    "completedRuns": 521,
-    "prRuns": 295,
-    "pushRunsDefaultBranch": 206,
+    "completedRuns": 523,
+    "prRuns": 296,
+    "pushRunsDefaultBranch": 207,
     "sampledRunsWithJobs": 18,
     "jobs": 84
   },
   "prCiWallMin": {
-    "n": 258,
-    "p50": 7,
+    "n": 259,
+    "p50": 6.9,
     "p95": 32.1
   },
   "prCiWallMinFirstAttempt": {
-    "n": 256,
+    "n": 257,
     "p50": 7,
-    "p95": 32.2
+    "p95": 32.1
   },
   "queueMinJobLevel": {
     "n": 81,
-    "p50": 1.1,
+    "p50": 0.4,
     "p95": 3.3,
     "label": "job.started_at - job.created_at over sampled runs"
   },
   "runnerMinutes": {
-    "sampledTotal": 52.8,
-    "perSampledRun": 2.9,
-    "estimatedWindowTotal": 1528.7,
-    "mergedChanges": 183,
-    "estimatedPerMergedChange": 8.4,
-    "label": "ESTIMATE from sampled job durations, NOT billed minutes (no rounding, no multipliers)"
+    "method": "v2 stratified: sum over sampled workflows of (mean runner min of its sampled runs x executed runs of that workflow); divided by merged PRs in the covered window (search API merged:start..end). Push-run head SHAs are NOT used as the denominator (skip-token pushes are not runs).",
+    "sampledTotal": 56.2,
+    "perSampledRun": 3.1,
+    "strata": [
+      {
+        "workflow": "ci",
+        "sampledRuns": 6,
+        "meanRunnerMin": 8,
+        "executedRuns": 431,
+        "estimatedMin": 3426.5
+      },
+      {
+        "workflow": "release-platform-artifact",
+        "sampledRuns": 6,
+        "meanRunnerMin": 1.3,
+        "executedRuns": 12,
+        "estimatedMin": 15.6
+      },
+      {
+        "workflow": "ip-exposure",
+        "sampledRuns": 6,
+        "meanRunnerMin": 0.1,
+        "executedRuns": 24,
+        "estimatedMin": 2.7
+      }
+    ],
+    "estimatedWindowTotalSampledWorkflows": 3466,
+    "mergedPrsInWindow": 184,
+    "pushRunHeadShasDefaultBranch": 183,
+    "estimatedPerMergedChange": 18.8,
+    "label": "ESTIMATE from sampled job durations, NOT billed minutes (no rounding, no multipliers); covers only the sampled workflows"
   },
   "cancellationRatePct": 8.6,
   "perWorkflow": [
     {
       "workflow": "ci",
-      "completed": 474,
-      "success": 413,
+      "completed": 476,
+      "success": 415,
       "failure": 16,
       "cancelled": 45,
       "skipped": 0,
@@ -159,9 +184,9 @@
   "perWorkflowWallMin": [
     {
       "workflow": "ci",
-      "n": 429,
-      "p50": 6.3,
-      "p95": 30.8
+      "n": 431,
+      "p50": 6.2,
+      "p95": 30.6
     },
     {
       "workflow": "ip-exposure",
@@ -224,13 +249,13 @@
     "p95": 11
   },
   "setupSteps": {
-    "setupMin": 6,
-    "stepMin": 48.9,
-    "sharePct": 12.3,
+    "setupMin": 6.2,
+    "stepMin": 52.3,
+    "sharePct": 11.8,
     "label": "steps matching setup/checkout/install/cache/artifact names over sampled jobs; name-regex proxy"
   },
   "rerunToGreen": {
-    "groups": 517,
+    "groups": 519,
     "groupsWithFailure": 24,
     "rerunToGreen": 4,
     "rate": 16.7,

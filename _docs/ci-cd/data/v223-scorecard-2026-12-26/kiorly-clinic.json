@@ -1,49 +1,74 @@
 {
   "repo": "mshall/kiorly-clinic",
   "windowDays": 7,
-  "generatedAt": "2026-12-26T18:18:36.713Z",
+  "generatedAt": "2026-12-26T18:26:37.153Z",
   "coverage": {
-    "oldestCreatedAt": "2026-12-24T14:24:32Z",
-    "newestCreatedAt": "2026-12-26T18:15:09Z"
+    "oldestCreatedAt": "2026-12-24T14:39:07Z",
+    "newestCreatedAt": "2026-12-26T18:22:39Z"
   },
   "caps": {
     "fetchedRuns": 1000,
-    "apiTotalCount": 1612,
+    "apiTotalCount": 1614,
     "truncatedByApiCap": true,
     "apiCap": 1000
   },
   "n": {
     "completedRuns": 1000,
-    "prRuns": 769,
+    "prRuns": 771,
     "pushRunsDefaultBranch": 49,
     "sampledRunsWithJobs": 18,
     "jobs": 63
   },
   "prCiWallMin": {
-    "n": 679,
+    "n": 680,
     "p50": 3,
     "p95": 27.8
   },
   "prCiWallMinFirstAttempt": {
-    "n": 673,
+    "n": 674,
     "p50": 2.9,
     "p95": 28
   },
   "queueMinJobLevel": {
     "n": 51,
-    "p50": 0.1,
+    "p50": 0,
     "p95": 0.7,
     "label": "job.started_at - job.created_at over sampled runs"
   },
   "runnerMinutes": {
-    "sampledTotal": 118.6,
+    "method": "v2 stratified: sum over sampled workflows of (mean runner min of its sampled runs x executed runs of that workflow); divided by merged PRs in the covered window (search API merged:start..end). Push-run head SHAs are NOT used as the denominator (skip-token pushes are not runs).",
+    "sampledTotal": 118.4,
     "perSampledRun": 6.6,
-    "estimatedWindowTotal": 6588.9,
-    "mergedChanges": 49,
-    "estimatedPerMergedChange": 134.5,
-    "label": "ESTIMATE from sampled job durations, NOT billed minutes (no rounding, no multipliers)"
+    "strata": [
+      {
+        "workflow": "CI test",
+        "sampledRuns": 6,
+        "meanRunnerMin": 18.7,
+        "executedRuns": 222,
+        "estimatedMin": 4156.3
+      },
+      {
+        "workflow": "PR synth and build",
+        "sampledRuns": 6,
+        "meanRunnerMin": 0.9,
+        "executedRuns": 149,
+        "estimatedMin": 133.3
+      },
+      {
+        "workflow": "pr-scope-guard",
+        "sampledRuns": 6,
+        "meanRunnerMin": 0.1,
+        "executedRuns": 239,
+        "estimatedMin": 27.9
+      }
+    ],
+    "estimatedWindowTotalSampledWorkflows": 4309.4,
+    "mergedPrsInWindow": 262,
+    "pushRunHeadShasDefaultBranch": 49,
+    "estimatedPerMergedChange": 16.4,
+    "label": "ESTIMATE from sampled job durations, NOT billed minutes (no rounding, no multipliers); covers only the sampled workflows"
   },
-  "cancellationRatePct": 9.3,
+  "cancellationRatePct": 9.4,
   "perWorkflow": [
     {
       "workflow": "CI test",
@@ -58,14 +83,14 @@
     },
     {
       "workflow": "pr-scope-guard",
-      "completed": 255,
-      "success": 238,
+      "completed": 257,
+      "success": 239,
       "failure": 0,
-      "cancelled": 17,
+      "cancelled": 18,
       "skipped": 0,
       "other": 0,
       "failureRate": 0,
-      "cancellationRate": 6.7
+      "cancellationRate": 7
     },
     {
       "workflow": "PR synth and build",
@@ -80,13 +105,13 @@
     },
     {
       "workflow": "Mailbox event",
-      "completed": 131,
-      "success": 122,
-      "failure": 8,
+      "completed": 129,
+      "success": 121,
+      "failure": 7,
       "cancelled": 1,
       "skipped": 0,
       "other": 0,
-      "failureRate": 6.2,
+      "failureRate": 5.5,
       "cancellationRate": 0.8
     },
     {
@@ -170,9 +195,9 @@
   "perWorkflowWallMin": [
     {
       "workflow": "pr-scope-guard",
-      "n": 238,
+      "n": 239,
       "p50": 0.6,
-      "p95": 4.5
+      "p95": 4.4
     },
     {
       "workflow": "CI test",
@@ -188,9 +213,9 @@
     },
     {
       "workflow": "Mailbox event",
-      "n": 130,
-      "p50": 0.5,
-      "p95": 5.6
+      "n": 128,
+      "p50": 0.4,
+      "p95": 5.3
     },
     {
       "workflow": "ip-exposure",
@@ -241,16 +266,16 @@
     "p95": 10
   },
   "setupSteps": {
-    "setupMin": 10.4,
-    "stepMin": 116,
-    "sharePct": 9,
+    "setupMin": 10.3,
+    "stepMin": 115.8,
+    "sharePct": 8.9,
     "label": "steps matching setup/checkout/install/cache/artifact names over sampled jobs; name-regex proxy"
   },
   "rerunToGreen": {
-    "groups": 988,
-    "groupsWithFailure": 55,
+    "groups": 987,
+    "groupsWithFailure": 54,
     "rerunToGreen": 5,
-    "rate": 9.1,
+    "rate": 9.3,
     "label": "flake PROXY: a failed sha later green on the same workflow; real code fixes pushed to the same sha are not possible, but amended heads get a new sha and are not counted"
   },
   "shardTails": {

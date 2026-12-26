@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const MIN = 60000;
 const ms = (a, b) => (a && b ? new Date(b) - new Date(a) : NaN);
 
-export function percentile(values, p) {
+export function percentile(values, p) { // linear interpolation between closest ranks (type 7)
   const v = values.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
   if (!v.length) return null;
   const idx = (p / 100) * (v.length - 1);
@@ -131,7 +131,7 @@ export function shardTails(jobsByRun, top = 10) {
   return { runsWithShards: perRun.length, tailRatioP50: r1(percentile(perRun.map((x) => x.tailRatio), 50)), tailRatioP95: r1(percentile(perRun.map((x) => x.tailRatio), 95)), topShards: names, worstRuns: perRun.sort((a, b) => b.maxMin - a.maxMin).slice(0, 5) };
 }
 
-export function scorecard({ repo, days, runs, totalCount, jobsByRun = {}, defaultBranch = 'main', sampledRunIds = null, now = new Date() }) {
+export function scorecard({ repo, days, runs, totalCount, jobsByRun = {}, sampleMeta = {}, mergedPrs = null, defaultBranch = 'main', now = new Date() }) {
   const completed = runs.filter((r) => !r.status || r.status === 'completed');
   const pr = completed.filter((r) => r.event === 'pull_request');
   const push = completed.filter((r) => r.event === 'push' && (!r.head_branch || r.head_branch === defaultBranch));
@@ -140,9 +140,26 @@ export function scorecard({ repo, days, runs, totalCount, jobsByRun = {}, defaul
   const runnerJobs = allJobs.filter((j) => j.conclusion !== 'skipped' && Number.isFinite(jobWallMin(j)));
   const runnerMinSampled = runnerJobs.reduce((s, j) => s + jobWallMin(j), 0);
   const sampledRuns = Object.keys(jobsByRun).length;
-  const mergedChanges = new Set(push.map((r) => r.head_sha)).size;
+  // Stratified estimate (method v2): per sampled workflow, mean runner minutes of its sampled runs
+  // times the number of runs of that workflow that executed (success or failure; cancelled/skipped excluded).
+  // Workflows outside the sample contribute nothing (so the total leans LOW for those, HIGH nowhere by construction
+  // except that the mean of a few runs is noisy).
+  const perWf = {};
+  for (const [id, jobs] of Object.entries(jobsByRun)) {
+    const wf = sampleMeta[id];
+    if (!wf) continue;
+    const m = jobs.filter((j) => j.conclusion !== 'skipped' && Number.isFinite(jobWallMin(j))).reduce((s, j) => s + jobWallMin(j), 0);
+    (perWf[wf] = perWf[wf] || []).push(m);
+  }
+  const strata = Object.entries(perWf).map(([workflow, v]) => {
+    const executed = completed.filter((r) => r.name === workflow && (r.conclusion === 'success' || r.conclusion === 'failure')).length;
+    const mean = v.reduce((a, c) => a + c, 0) / v.length;
+    return { workflow, sampledRuns: v.length, meanRunnerMin: r1(mean), executedRuns: executed, estimatedMin: r1(mean * executed) };
+  });
+  const estRunnerTotal = strata.length ? strata.reduce((s, x) => s + x.meanRunnerMin * x.executedRuns, 0) : null;
+  const pushHeads = new Set(push.map((r) => r.head_sha)).size;
+  const merged = Number.isFinite(mergedPrs) && mergedPrs > 0 ? mergedPrs : null;
   const perRunRunner = sampledRuns ? runnerMinSampled / sampledRuns : null;
-  const estRunnerTotal = perRunRunner === null ? null : perRunRunner * completed.length;
   return {
     repo,
     windowDays: days,
@@ -154,12 +171,15 @@ export function scorecard({ repo, days, runs, totalCount, jobsByRun = {}, defaul
     prCiWallMinFirstAttempt: dist(timed(pr.filter((r) => (r.run_attempt || 1) === 1))),
     queueMinJobLevel: { ...dist(allJobs.filter((j) => j.conclusion !== 'skipped').map(jobQueueMin)), label: 'job.started_at - job.created_at over sampled runs' },
     runnerMinutes: {
+      method: 'v2 stratified: sum over sampled workflows of (mean runner min of its sampled runs x executed runs of that workflow); divided by merged PRs in the covered window (search API merged:start..end). Push-run head SHAs are NOT used as the denominator (skip-token pushes are not runs).',
       sampledTotal: r1(runnerMinSampled),
       perSampledRun: r1(perRunRunner),
-      estimatedWindowTotal: r1(estRunnerTotal),
-      mergedChanges: mergedChanges,
-      estimatedPerMergedChange: mergedChanges && estRunnerTotal !== null ? r1(estRunnerTotal / mergedChanges) : null,
-      label: 'ESTIMATE from sampled job durations, NOT billed minutes (no rounding, no multipliers)',
+      strata,
+      estimatedWindowTotalSampledWorkflows: r1(estRunnerTotal),
+      mergedPrsInWindow: merged,
+      pushRunHeadShasDefaultBranch: pushHeads,
+      estimatedPerMergedChange: merged && estRunnerTotal !== null ? r1(estRunnerTotal / merged) : null,
+      label: 'ESTIMATE from sampled job durations, NOT billed minutes (no rounding, no multipliers); covers only the sampled workflows',
     },
     cancellationRatePct: completed.length ? r1((100 * completed.filter((r) => r.conclusion === 'cancelled').length) / completed.length) : null,
     perWorkflow: perWorkflowRates(completed),
@@ -174,6 +194,10 @@ export function scorecard({ repo, days, runs, totalCount, jobsByRun = {}, defaul
 // ---------- GitHub read-only fetch ----------
 function gh(args) {
   return JSON.parse(execFileSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }));
+}
+export function fetchMergedPrs(repo, startIso, endIso) {
+  const q = encodeURIComponent(`repo:${repo} is:pr is:merged merged:${startIso.slice(0, 10)}..${endIso.slice(0, 10)}`);
+  return gh([`search/issues?q=${q}&per_page=1`]).total_count;
 }
 export function rateRemaining() {
   return gh(['rate_limit']).resources.core.remaining;
@@ -220,30 +244,38 @@ function parseArgs(argv) {
   return o;
 }
 
-export function main(argv = process.argv.slice(2)) {
+export function main(argv = process.argv.slice(2), deps = {}) {
+  const d = { rateRemaining, fetchRuns, fetchJobs, fetchMergedPrs, now: () => Date.now(), warn: (m) => console.error(m), log: (m) => console.log(m), ...deps };
   const o = parseArgs(argv);
   if (o.help || (!o.repo && !o.fixture)) {
-    console.log('usage: ci-scorecard.mjs --repo owner/name [--days 7] [--job-sample 20] [--out file.json] | --fixture file.json');
+    d.log('usage: ci-scorecard.mjs --repo owner/name [--days 7] [--job-sample 20] [--out file.json] | --fixture file.json');
     return 0;
   }
   let input;
   if (o.fixture) input = JSON.parse(readFileSync(o.fixture, 'utf8'));
   else {
-    const rem = rateRemaining();
+    const rem = d.rateRemaining();
     if (rem < o.minRate) {
-      console.error(`refusing: only ${rem} GitHub API calls remain (min ${o.minRate}). Retry after reset.`);
+      d.warn(`refusing: only ${rem} GitHub API calls remain (min ${o.minRate}). Retry after reset.`);
       return 2;
     }
-    const since = new Date(Date.now() - o.days * 86400000).toISOString().slice(0, 10);
-    const { runs, total } = fetchRuns(o.repo, since);
+    const since = new Date(d.now() - o.days * 86400000).toISOString().slice(0, 10);
+    const { runs, total } = d.fetchRuns(o.repo, since);
+    if (total > runs.length) d.warn(`WARNING: API cap hit for ${o.repo}: fetched ${runs.length} of ${total} runs; the covered window is shorter than --days ${o.days}.`);
     const ids = pickSample(runs, o.jobSample);
     const jobsByRun = {};
-    for (const id of ids) jobsByRun[id] = fetchJobs(o.repo, id);
-    input = { repo: o.repo, days: o.days, runs, totalCount: total, jobsByRun };
+    const sampleMeta = {};
+    for (const id of ids) {
+      jobsByRun[id] = d.fetchJobs(o.repo, id);
+      sampleMeta[id] = runs.find((r) => r.id === id).name;
+    }
+    const created = runs.map((r) => r.created_at).sort();
+    const mergedPrs = created.length ? d.fetchMergedPrs(o.repo, created[0], created[created.length - 1]) : null;
+    input = { repo: o.repo, days: o.days, runs, totalCount: total, jobsByRun, sampleMeta, mergedPrs };
   }
   const out = JSON.stringify(scorecard(input), null, 2);
   if (o.out) writeFileSync(o.out, out + '\n');
-  else console.log(out);
+  else d.log(out);
   return 0;
 }
 

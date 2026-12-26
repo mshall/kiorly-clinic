@@ -1,7 +1,7 @@
 {
   "repo": "mshall/kiorly-marketplace",
   "windowDays": 7,
-  "generatedAt": "2026-12-26T18:18:09.383Z",
+  "generatedAt": "2026-12-26T18:26:08.051Z",
   "coverage": {
     "oldestCreatedAt": "2026-12-21T14:40:37Z",
     "newestCreatedAt": "2026-12-26T18:03:25Z"
@@ -36,12 +36,37 @@
     "label": "job.started_at - job.created_at over sampled runs"
   },
   "runnerMinutes": {
+    "method": "v2 stratified: sum over sampled workflows of (mean runner min of its sampled runs x executed runs of that workflow); divided by merged PRs in the covered window (search API merged:start..end). Push-run head SHAs are NOT used as the denominator (skip-token pushes are not runs).",
     "sampledTotal": 1228.8,
     "perSampledRun": 31.5,
-    "estimatedWindowTotal": 31507.3,
-    "mergedChanges": 134,
-    "estimatedPerMergedChange": 235.1,
-    "label": "ESTIMATE from sampled job durations, NOT billed minutes (no rounding, no multipliers)"
+    "strata": [
+      {
+        "workflow": "ci",
+        "sampledRuns": 13,
+        "meanRunnerMin": 54.8,
+        "executedRuns": 324,
+        "estimatedMin": 17758.5
+      },
+      {
+        "workflow": "cross-browser",
+        "sampledRuns": 13,
+        "meanRunnerMin": 28.9,
+        "executedRuns": 79,
+        "estimatedMin": 2279.3
+      },
+      {
+        "workflow": "Deploy to kx-test",
+        "sampledRuns": 13,
+        "meanRunnerMin": 10.9,
+        "executedRuns": 92,
+        "estimatedMin": 999.1
+      }
+    ],
+    "estimatedWindowTotalSampledWorkflows": 21041.1,
+    "mergedPrsInWindow": 146,
+    "pushRunHeadShasDefaultBranch": 134,
+    "estimatedPerMergedChange": 144.1,
+    "label": "ESTIMATE from sampled job durations, NOT billed minutes (no rounding, no multipliers); covers only the sampled workflows"
   },
   "cancellationRatePct": 18.4,
   "perWorkflow": [
