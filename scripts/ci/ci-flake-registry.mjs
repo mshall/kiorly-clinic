@@ -7,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 
 export const MAX_QUARANTINE_DAYS = 14;
 const DAY = 86400000;
+const KEYS = new Set(['id', 'repo', 'job', 'test', 'owner', 'signature', 'evidenceRun', 'createdAt', 'expires', 'mechanism',
+  'removesFromRequired', 'skip', 'countsAsPass']); // the last three exist only so they get a specific refusal
 
 /** Returns a list of problems (empty list = valid). `now` is injected so tests are deterministic. */
 export function validateRegistry(reg, now) {
@@ -17,6 +19,7 @@ export function validateRegistry(reg, now) {
   for (const [i, e] of entries.entries()) {
     const at = `entries[${i}]${e?.id ? ` (${e.id})` : ''}`;
     if (!e || typeof e !== 'object') { problems.push(`${at}: not an object`); continue; }
+    for (const k of Object.keys(e)) if (!KEYS.has(k)) problems.push(`${at}: unknown key "${k}"`);
     if (!/^[a-z0-9][a-z0-9-]{2,60}$/.test(e.id ?? '')) problems.push(`${at}: id must be a kebab-case slug`);
     if (ids.has(e.id)) problems.push(`${at}: duplicate id`);
     ids.add(e.id);
@@ -34,6 +37,8 @@ export function validateRegistry(reg, now) {
     else {
       if (expires <= created) problems.push(`${at}: expires must be after createdAt`);
       if (expires - created > MAX_QUARANTINE_DAYS * DAY) problems.push(`${at}: expiry longer than ${MAX_QUARANTINE_DAYS} days`);
+      if (created > now) problems.push(`${at}: createdAt is in the future`);
+      if (expires - now > MAX_QUARANTINE_DAYS * DAY) problems.push(`${at}: expires more than ${MAX_QUARANTINE_DAYS} days from now`);
       if (expires <= now) problems.push(`${at}: expired (fix the test or renew with new evidence)`);
     }
     if (e.removesFromRequired === true || e.skip === true) problems.push(`${at}: a quarantine may never skip the test or remove the check from ci-required`);

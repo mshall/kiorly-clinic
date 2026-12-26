@@ -15,12 +15,14 @@ Date: 2026-12-27. Author: W904. Scope: read-only analysis; nothing pushed, no wo
 | Class | All 30 | MEASURED (log or recorded signature) | UNVERIFIED |
 |---|---|---|---|
 | flake | 6 | 5 | 1 |
-| real regression | 9 | 2 | 7 |
+| real regression (2 MEASURED, 7 suspected) | 9 | 2 | 7 |
 | policy gate | 5 | 2 | 3 |
 | infra | 2 | 1 | 1 |
 | unclassified | 8 | 0 | 8 |
 
 Per repo: Marketplace 12 (flake 5, policy 3, real 2, infra 2), Clinic 12 (real 5, unclassified 7), backend-components 6 (flake 1, real 2, policy 2, unclassified 1).
+
+Note on the 7 UNVERIFIED "real" rows: they rest on "the next sha on the branch passed", which a flake also satisfies. Treat them as suspected real, not as measured; the same-sha rerun check that would separate the two was not possible here.
 
 Reading: flakes and infra together are 8 of 30 runs (27%), and 5 of the 6 flakes are on Marketplace main or PR runs, so they directly cost reruns and the missed-regression class W864 documented. Clinic is dominated by two things: the `ci-required` self-test step (5 runs) and API integration shards with no recorded signature (7 runs).
 
@@ -71,7 +73,7 @@ Signature ids (column Sig) are defined in section 4. Run numbers are in the repo
 | 4 | S5 | Policy gates tripped by stale generated or shrink-only files: `ownership-registry --check` GENERATED_MISMATCH, vertical-booking register, split historical artifacts guard | 3 | policy | PR authors; platform CI owner for a pre-push regenerate command | MEASURED for 2, UNVERIFIED for 1 |
 | 5 | S1 | Marketplace two-service shard 10/10 Jest teardown race: `Cannot read properties of undefined (reading 'Socket')` in `lab-correction-wallet.int.spec.ts` after a late `PortServerController.handle` from `growth-market-zy-ssr.int.spec.ts` | 2 (+51951394982 from W864) | flake | Marketplace test infra; provider port / `KvPortStateStore` owner for the root fix | MEASURED (W864 logs); mechanism UNVERIFIED |
 
-Next in line (2 runs each): S6 Marketplace PR-fixed lint/unit failures with unread cause, S7 Lighthouse run with zero metrics (perf 0, LCP 0 ms, FCP 0 ms for `mobile ar clinic`; two main runs in 11 minutes; a measurement that did not happen is not a performance finding), S8 backend-components `correlation.unit.spec.ts` (random request id is asserted not to contain the text `bad`; a v4 UUID is hex and contains `bad` by chance, roughly 1 in 130 runs per assertion at 34 start positions; a MEASURED deterministic-by-construction flake), S9 backend-components `comms-entry-closure` import-closure assertion (a real regression the gate caught, fixed by the next sha), S10 backend-components gitleaks.
+Next in line (2 runs each): S6 Marketplace PR-fixed lint/unit failures with unread cause, S7 Lighthouse run with zero metrics (perf 0, LCP 0 ms, FCP 0 ms for `mobile ar clinic`; two main runs in 11 minutes; a measurement that did not happen is not a performance finding), S8 backend-components `correlation.unit.spec.ts` (random request id is asserted not to contain the text `bad`; a v4 UUID is hex and contains `bad` by chance, about 1 in 137 for 32 hex digits, about 1 in 187 for a real 36-character v4 UUID, per assertion; a MEASURED deterministic-by-construction flake), S9 backend-components `comms-entry-closure` import-closure assertion (a real regression the gate caught, fixed by the next sha), S10 backend-components gitleaks.
 
 Two single-run observations worth acting on: (a) a failed attempt 2 on the same sha (clinic 51788780951, 51531359119, 51530970875) is evidence AGAINST a flake, so these three should not be quarantined; two unrelated PRs failing integration 2/4 within 3 minutes points to a shared cause on the base (UNVERIFIED). (b) S8 has a one-line fix (derive the id from a fixed seed or assert on shape), so it needs no quarantine at all.
 
@@ -85,7 +87,7 @@ Two single-run observations worth acting on: (a) a failed attempt 2 on the same 
 
 Goal: a known flake never hides a regression, never silently disables a check, and never lives forever.
 
-Rules (each is enforced by the validator in `scripts/ci/ci-flake-registry.mjs`, tested by `scripts/ci/ci-flake-registry.test.mjs`, 7 tests):
+Rules. Enforced today by the validator `scripts/ci/ci-flake-registry.mjs` (tests in `scripts/ci/ci-flake-registry.test.mjs`, 9 tests): rules 1, 2 and the first sentence of 3 (required fields, signature at least 12 characters and not a catch-all, key allowlist so unknown keys such as `required: false` are refused, `createdAt` not in the future, expiry after creation, at most 14 days from creation and at most 14 days from now, not expired, no `removesFromRequired`/`skip`/`countsAsPass`), plus the matching helper that ignores expired entries. **Doc-only today (no code enforces them):** the retry-once and KNOWN-FLAKE labelling in rule 3, `flake-observed` recording and escalation (rule 4), never matching failures on changed test files (rule 5), the CODEOWNERS and CI-check wiring (rule 6), and the MEASURED/UNVERIFIED label (rule 7). The rule 1 requirement that `evidenceRun` really shows a later pass is also not checked, only that it is present.
 
 1. An entry needs `id`, `repo`, `job`, `test`, `owner`, a concrete `signature` (text of at least 12 characters, never a catch-all), `evidenceRun` (a run id showing the failure on a sha that later passes, or the same signature on two unrelated PRs), `createdAt` and `expires`.
 2. Expiry is at most 14 days after creation (a pre-launch evidence gate, not a calendar wait: renewal needs new evidence, and a fixed test deletes the entry). An expired entry is invalid and stops matching, so the failure is red again.
@@ -101,5 +103,5 @@ Not done here: no workflow edit, no wiring of the validator into CI, no seeded r
 
 ## 7. Verification of this deliverable
 
-- `node --test scripts/ci/ci-flake-registry.test.mjs`: 7 tests, 7 pass, 0 fail.
+- `node --test scripts/ci/ci-flake-registry.test.mjs`: 9 tests, 9 pass, 0 fail (unit only; the C1 and allowlist tests each fail when their check is removed).
 - Table and counts are generated from the evidence JSON; per-repo counts were recomputed from the same file.

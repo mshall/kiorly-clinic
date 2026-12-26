@@ -41,3 +41,17 @@ test('matching labels a failure by signature and ignores expired entries', () =>
   assert.deepEqual(matchSignature(log, reg(ok()), Date.parse('2027-02-01T00:00:00Z')), []);
   assert.deepEqual(matchSignature('different failure', reg(ok()), NOW), []);
 });
+
+test('createdAt in the future and expiry beyond 14 days from now are refused (C1)', () => {
+  const far = { ...ok(), createdAt: '2030-01-01T00:00:00Z', expires: '2030-01-10T00:00:00Z' };
+  const p = validateRegistry(reg(far), NOW).join();
+  assert.match(p, /createdAt is in the future/);
+  assert.match(p, /expires more than 14 days from now/);
+  assert.match(validateRegistry(reg({ ...ok(), expires: '2027-01-12T00:00:00Z' }), NOW).join(), /from now/);
+  assert.deepEqual(validateRegistry(reg({ ...ok(), expires: '2027-01-09T00:00:00Z' }), NOW), []);
+});
+test('unknown keys are refused, including required:false (N3)', () => {
+  for (const k of ['required', 'ignore', 'retries']) {
+    assert.match(validateRegistry(reg({ ...ok(), [k]: false }), NOW).join(), new RegExp(`unknown key "${k}"`));
+  }
+});
