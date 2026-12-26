@@ -37,12 +37,15 @@ COPY apps/api/src/subscriptions ${LAMBDA_TASK_ROOT}/src/subscriptions
 COPY apps/api/src/staging ${LAMBDA_TASK_ROOT}/src/staging
 COPY apps/api/src/nurse/nurse-services.ts ${LAMBDA_TASK_ROOT}/src/nurse/nurse-services.ts
 COPY apps/api/prisma/pilot-tenants.seed.ts ${LAMBDA_TASK_ROOT}/prisma/pilot-tenants.seed.ts
-COPY infra/lambda/db-seed/run.mjs ${LAMBDA_TASK_ROOT}/index.mjs
+# W597: handlers mirror the repo layout so the shared strict contract resolves identically here and in tests; the root files are one-line shims
+COPY infra/lambda/db-seed ${LAMBDA_TASK_ROOT}/infra/lambda/db-seed
+COPY infra/lambda/demo-seed ${LAMBDA_TASK_ROOT}/infra/lambda/demo-seed
+COPY infra/lambda/seed-entry/index.mjs ${LAMBDA_TASK_ROOT}/index.mjs
 # Q10: demo-data seed Lambda (handler demo-seed.handler, only deployed when enable_demo_seed = true; non-production)
 COPY --from=build /repo/apps/api/dist-seed ${LAMBDA_TASK_ROOT}/dist-seed
 # workspace packages: node_modules/@kiorly/field-visit is a symlink to ../../packages/field-visit
 COPY --from=build /repo/packages ${LAMBDA_TASK_ROOT}/packages
-COPY infra/lambda/demo-seed/run.mjs ${LAMBDA_TASK_ROOT}/demo-seed.mjs
+COPY infra/lambda/seed-entry/demo-seed.mjs ${LAMBDA_TASK_ROOT}/demo-seed.mjs
 ENV SEED_PRODUCT=kiorly-clinic SEED_BASE_ENTRY=dist-seed/prisma/seed.js SEED_DEMO_ENTRY=dist-seed/prisma/demo/seed-demo.js
 ENV PATH="${LAMBDA_TASK_ROOT}/node_modules/.bin:/usr/local/bin:${PATH}"
 CMD ["index.handler"]
