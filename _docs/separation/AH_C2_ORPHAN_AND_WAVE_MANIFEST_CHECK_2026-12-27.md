@@ -178,3 +178,5 @@ The checker validates only that `shape` is S1 to S6, `class` is A to G and `stat
 | M7 | honoured | unreached models stay out of the manifest |
 
 Follow-up (not done here, outside "shape and notes only"): the manifest `gates.perWave.W0.relations` list names 5 relations while the plan threshold now names 6 (`ProductRegistration` added); changing a gate list is the coordinator's call.
+
+Coordinator follow-up decisions (class A, W781): (1) `ProductRegistration` added to the manifest W0 gate relation list (6, like the plan), pending the productSecret owner-route follow-up (Marketplace PR 604 documents it as not covered by W0); (2) `RefundDestinationChoice` added to W4 as the 20th money table, owner conflict PLATFORM vs MARKETPLACE left open for W783. Manifest total 165, W4 32; edit in marketplace PR 606 head `eab28b3c`.
