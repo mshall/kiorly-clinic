@@ -67,7 +67,7 @@ All three belong to the single consolidated session FOUNDER-MFA-SESSION-1 (`FOUN
 
 | Item | Value |
 |---|---|
-| Action | `tofu plan` then `tofu apply` of the `kiorly.sites` additions only (provider-site DNS and edge on TEST) with the `kx-test-tofu-apply` role through the founder MFA session helper (`kx-session-helper.sh`, ROLE=apply); targeted saved plan, stop on any destroy |
+| Action | `tofu plan` then `tofu apply` of the `kiorly.sites` additions only (provider-site DNS and edge on TEST) with the `kx-test-tofu-apply` role through the founder MFA session helper (local operator helper, ROLE=apply); targeted saved plan, stop on any destroy |
 | Environment | TEST only; LIVE untouched |
 | Expected outcome | saved plan shows only additions for the sites records (0 destroy, 0 change of existing records); after apply a re-plan says `No changes`; the synthetic site host (`bo-synth-*`) answers through the edge. The agent then runs `BO_STEPS=S10` and the closure run records S10 PASS (or a named FAIL, never green by assumption) |
 | Preconditions the agent verifies first | one TEST apply at a time (no other window open); targeted plan only (an untargeted plan of `envs/test` is known to fail on the `user_data` size, W553/W555) |
@@ -273,13 +273,13 @@ Order: S10, then S11, then S04. Nothing here contains a secret; the MFA code is 
 | Check | Command | State now |
 |---|---|---|
 | No other TEST window open | `grep -n "TEST WINDOW HELD" _docs/LLM_HANDOFF.md` and `gh run list --status in_progress` on Clinic, workspace, provider-sites, marketplace, provider-services | W588 row is IN PROGRESS and has not released the window (MEASURED 26 Dec). Do not start until its row says DONE or the coordinator grants a slot |
-| Helper exists | `ls /Users/shall/Documents/Peraonal/Work/_private-findings/d-t-apply-role/kx-session-helper.sh` | present (MEASURED). The helper is local and private; it is NOT in a repo |
+| Helper exists | `ls <local operator helper script>` | present (MEASURED). The helper is local and private; it is NOT in a repo |
 | Role exists | `aws iam get-role --role-name kx-test-tofu-apply` (founder admin session) | UNVERIFIED here (no AWS call made) |
 
 **1. S10: `tofu plan` then `apply` of the `kiorly.sites` additions (TEST only)**
 ```bash
 # own terminal; MFA code typed at the prompt only
-ROLE=apply MFA_SERIAL=<your MFA device ARN> /Users/shall/Documents/Peraonal/Work/_private-findings/d-t-apply-role/kx-session-helper.sh
+ROLE=apply MFA_SERIAL=<your MFA device ARN> <local operator helper script>
 source ~/.kx-sessions/apply.env
 aws sts get-caller-identity --query Arn --output text    # must show assumed-role/kx-test-tofu-apply/kx-test-apply-...; abort otherwise
 cd <workspace checkout>/infra/tofu/envs/test              # repo mshall/kiorly-workspace, branch main; on this workstation a checkout is /Users/shall/Documents/Peraonal/Work/kiorex-v2 (UNVERIFIED that its working tree is clean and on main; use a fresh worktree)
