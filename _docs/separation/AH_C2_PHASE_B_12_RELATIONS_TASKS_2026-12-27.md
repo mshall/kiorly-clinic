@@ -74,8 +74,9 @@ Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or na
 | Id | Relation | Task (repo) | Port shape | Risk | Size | Reviewers | Deps | Test and evidence |
 |---|---|---|---|---|---|---|---|---|
 | P12-15 | `PaymentIntent` | Coordinator adopts W643 route R2 (class C). Not code: a recorded decision plus the T3 routing read it conditions (Clinic docs) | decision | 2 | S | coordinator plus 1 | none | Recorded in the register with evidence; R1 (a platform credential in the Marketplace) stays rejected (class G). **Status: decided (coordinator), 27 Dec 2026: route R2-b adopted (class C), recorded in `FOUNDER_PENDING_DECISIONS.md` section "2026-12-27: coordinator class C decision"; R2-c not adopted; `RefundDestinationChoice` is MARKETPLACE-owned (coordinator, class B, 27 Dec 2026): W643 T-B1 to T-B3 count 19 money tables, PR-3 drops `recordRefundDestination`, N-7 is `refundFactsByIds`; T3 routing read still pending.** Step 1 of P12-16 (static inventory and PR split): `AH_C2_P12_16_PAY_OWNER_INVENTORY_2026-12-27.md` |
-| P12-16 | `PaymentIntent` | Marketplace: `pay-owner` remote mode for the 8 modules (pay, commissions, patient-pay, family-hub, finance-documents, revenue-assurance, ops, enterprise-ops), reads and writes through the existing port; money stays MOCK (marketplace) | S1 `pay-owner` | 4 | L | 2 plus financial checklist | P12-15, P12-17 for the commissions module | W643 tests T-B1 to T-B7 (0 of 19 money tables on `kiorly_marketplace`, rows added through the Marketplace connection 0, owner e2e `pass=10 fail=0`, double entry difference 0); same intent key twice = 1 intent; `/pay/intents/:id`, `/me/payments/:id`, `/admin/payments/settings` 0 of 3 5xx; no legal value (refund window, reserve, hold) touched (those stay F, INACTIVE) |
-| P12-17 | `PaymentIntent` (via `commissions`) | `commission-owner` port on the `pay-owner` pattern: tenant scoped, idempotent, no card data (backend-components, additive minor). Needed only if the call-site check shows `commissions` reads `PaymentIntent` in process (UNVERIFIED) | S1 | 4 | M | 2 plus financial checklist | P12-15 | Port tests: tenant isolation, idempotent replay, typed 503; 0 card data fields in the contract (contract test) |
+| P12-16 | `PaymentIntent` | Marketplace: `pay-owner` remote mode for the 8 modules (pay, commissions, patient-pay, family-hub, finance-documents, revenue-assurance, ops, enterprise-ops), reads and writes through the existing port; money stays MOCK (marketplace) | S1 `pay-owner` | 4 | L | 2 plus financial checklist | P12-15; the commissions module is covered by N-1 and N-2 (P12-17 closed) | W643 tests T-B1 to T-B7 (0 of 19 money tables on `kiorly_marketplace`, rows added through the Marketplace connection 0, owner e2e `pass=10 fail=0`, double entry difference 0); same intent key twice = 1 intent; `/pay/intents/:id`, `/me/payments/:id`, `/admin/payments/settings` 0 of 3 5xx; no legal value (refund window, reserve, hold) touched (those stay F, INACTIVE) |
+| P12-17 | `PaymentIntent` (via `commissions`) | **Closed: not needed, folded into P12-16 (N-1, N-2) plus one read-only counsel-gate read op (P12-21).** Coordinator decision, class A, 27 Dec 2026, on W803 evidence (`AH_C2_P12_17_COMMISSION_OWNER_NEED_2026-12-27.md`, STATIC): `commissions` has 2 `PaymentIntent` sites, both reads, both covered by the Pay-owned `payReads` ops; the Marketplace has 0 call sites into the commission services. Old text, kept as history: `commission-owner` port on the `pay-owner` pattern | n/a | n/a | n/a | n/a | n/a | none (closed; N-1 and N-2 are tested under P12-16) |
+| P12-21 | `CommissionPolicy` (W4, via `commissions`) | Residual read from W803 section 4 (A-1): `integrations-center.service.ts:38` calls `COUNSEL_GATE_PORT.state(market)`, which reads `CommissionPolicy`. Either one read-only owner operation (no write, no card data, tenant scoped, typed 503) or move that page block to the owner (Marketplace) | S1 (read op) | 2 | S | 2 | P12-16 | Class A. The page shows the counsel block or a typed absent state with 0 of 3 5xx; 0 `CommissionPolicy` reads through the Marketplace database connection after the switch; no legal value changed |
 
 ### Wave W5 (row 20)
 
@@ -99,7 +100,7 @@ Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or na
 | 16 | `PatientProfile` | P12-09, P12-10, P12-11, P12-14 |
 | 17 | `Dependant` | P12-09, P12-10, P12-12, P12-14 |
 | 18 | `IdentityRelationship` | P12-09, P12-10, P12-13, P12-14 |
-| 19 | `PaymentIntent` | P12-15, P12-16, P12-17 |
+| 19 | `PaymentIntent` | P12-15, P12-16, P12-17 (closed, folded into P12-16), P12-21 |
 | 20 | `AuditLog` | P12-18, P12-19, P12-20 |
 
 ## 4. Order and dependencies
@@ -108,7 +109,7 @@ Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or na
 |---|---|---|
 | 1 (no deps, start now) | P12-03, P12-05, P12-09, P12-18 | disjoint files, no prerequisite; P12-18 first because risk 4 has the longest review |
 | 2 | P12-10, P12-15 (decision), P12-01 | P12-15 gates every route change and W4 |
-| 3 | P12-04, P12-06, P12-07, P12-08, P12-11 to P12-13, P12-17 | wiring after the owner side exists and after BC PR 186 |
+| 3 | P12-04, P12-06, P12-07, P12-08, P12-11 to P12-13, P12-21 | wiring after the owner side exists and after BC PR 186 |
 | 4 | P12-02, P12-14, P12-16, P12-19 | need G2, the clusters, `pay-owner` adoption, the spike |
 | 5 | P12-20 | needs P12-19 |
 
