@@ -50,7 +50,7 @@ const BODY = (n) => Array.from({ length: 30 }, (_, i) => `line ${n} ${i} with en
 /**
  * @param {string[]} baseFiles tracked on the base commit (all with distinct BODY content unless a [path, content] pair)
  * @param {(dir: string) => void} change mutation applied for the head commit (git mv / add / rm ...)
- * @param {{ detected?: 'auto' | 'true' | 'false', base?: string }} [o]
+ * @param {{ detected?: 'auto' | 'true' | 'false', base?: string, env?: Record<string,string>, mutate?: (script: string) => string }} [o]
  */
 function runChain(baseFiles, change, o = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'docsci-'));
@@ -67,7 +67,9 @@ function runChain(baseFiles, change, o = {}) {
     const re = new RegExp(DOCS_ONLY_REGEX);
     const auto = files.length > 0 && files.every((f) => re.test(f)) ? 'false' : 'true';
     const detected = !o.detected || o.detected === 'auto' ? auto : o.detected;
-    const { script, env } = finalStep();
+    const step = finalStep();
+    const script = o.mutate ? o.mutate(step.script) : step.script;
+    const env = { ...step.env, ...(o.env ?? {}) };
     const out = join(dir, '.gh-output');
     writeFileSync(out, '');
     // The script file lives outside the repo so it cannot show up in the diff.
@@ -151,4 +153,56 @@ test('N11c a rename of a code file into the allowlisted mailbox folder is NOT do
 // ---- the final step carries the same regex as the script and the action input (no drift) ----
 test('the `final` step regex copy equals DOCS_ONLY_REGEX', () => {
   assert.equal(finalStep().env.DOCS_REGEX, DOCS_ONLY_REGEX);
+});
+
+// ---- review W872 F1: a changed-file list above the 64 KB pipe buffer must not defeat the guard (SIGPIPE under `set -o pipefail`) ----
+test('F1 large list: a rename disguise hidden among ~4000 docs files is still code (no SIGPIPE fail-open)', () => {
+  const longName = (i) => `_docs/agent-mailbox/${'x'.repeat(60)}-${String(i).padStart(5, '0')}.md`;
+  // `Docs/` sorts BEFORE `_docs/`, so the offending old path is the FIRST line and a `grep -q` pipe would exit early while the writer still has data.
+  const r = runChain([['Docs/old-test.ts', BODY(5)]], (d) => {
+    for (let i = 0; i < 4000; i++) put(d, longName(i), 'a\n');
+    mkdirSync(join(d, '_docs/agent-knowledge'), { recursive: true });
+    git(d, 'mv', 'Docs/old-test.ts', '_docs/agent-knowledge/x.md');
+  });
+  assert.ok(r.files.join('\n').length > 256 * 1024, 'precondition: list is far above the 64 KB pipe buffer');
+  assert.equal(r.detected, 'false', 'precondition: emulated detector is fooled');
+  assert.equal(r.code, 'true', r.stdout);
+  // same size, with a .github/ path first (exercises the ci-paths guard under the same condition)
+  const g = runChain([['.github/CODEOWNERS', BODY(6)]], (d) => {
+    for (let i = 0; i < 4000; i++) put(d, longName(i), 'a\n');
+    mkdirSync(join(d, '_docs/runbooks'), { recursive: true });
+    git(d, 'mv', '.github/CODEOWNERS', '_docs/runbooks/x.md');
+  });
+  assert.equal(g.code, 'true', g.stdout);
+});
+
+// ---- review W872 F2: an empty allowlist regex makes `grep -v ''` match nothing, which would read as docs-only: it must force code ----
+test('F2 an empty or unset DOCS_REGEX forces code=true', () => {
+  const rename = (d) => { mkdirSync(join(d, '_docs/agent-knowledge'), { recursive: true }); git(d, 'mv', 'apps/x.ts', '_docs/agent-knowledge/x.md'); };
+  assert.equal(runChain([['apps/x.ts', BODY(1)]], rename, { env: { DOCS_REGEX: '' } }).code, 'true', 'empty');
+  assert.equal(runChain([['apps/x.ts', BODY(1)]], (d) => { put(d, 'apps/y.ts', 'y\n'); }, { detected: 'false', env: { DOCS_REGEX: '' } }).code, 'true', 'empty, plain code file');
+});
+
+// ---- review W872 F3: every guard must be individually live (a case that goes red when ONLY that guard is removed) ----
+const guard = (name) => (script) => {
+  const re = new RegExp(`^[ \\t]*# guard:${name} begin\\n[\\s\\S]*?^[ \\t]*# guard:${name} end\\n`, 'm');
+  assert.ok(re.test(script), `guard marker ${name} not found in step final`);
+  return script.replace(re, '');
+};
+const WIDE = '\\.md$|^\\.github/|^scripts/ci/'; // a (wrongly) widened allowlist: only the hard ci-paths guard can still protect
+const widenedCase = (o) => runChain([], add('.github/workflows/ci-test.yml', '_docs/agent-knowledge/a.md'), { detected: 'false', env: { DOCS_REGEX: WIDE }, ...o });
+const emptyCase = (o) => runChain([], () => {}, { detected: 'false', ...o });
+const renameCase = (o) => runChain([['apps/x.ts', BODY(1)]], (d) => { mkdirSync(join(d, '_docs/agent-knowledge'), { recursive: true }); git(d, 'mv', 'apps/x.ts', '_docs/agent-knowledge/x.md'); }, o);
+const emptyRegexCase = (o) => runChain([], add('_docs/agent-knowledge/a.md'), { detected: 'false', env: { DOCS_REGEX: '' }, ...o });
+
+test('F3 each guard in `final` is individually live: removing ONLY that guard turns exactly its case into code=false', () => {
+  assert.equal(widenedCase().code, 'true'); assert.equal(widenedCase({ mutate: guard('ci-paths') }).code, 'false', 'ci-paths guard is not live');
+  assert.equal(emptyCase().code, 'true'); assert.equal(emptyCase({ mutate: guard('empty-list') }).code, 'false', 'empty-list guard is not live');
+  assert.equal(renameCase().code, 'true'); assert.equal(renameCase({ mutate: guard('allowlist') }).code, 'false', 'allowlist guard is not live');
+  assert.equal(emptyRegexCase().code, 'true'); assert.equal(emptyRegexCase({ mutate: guard('empty-regex') }).code, 'false', 'empty-regex guard is not live');
+});
+test('F3b removing one guard never disturbs the other guards` cases (guards are independent)', () => {
+  assert.equal(widenedCase({ mutate: guard('empty-list') }).code, 'true');
+  assert.equal(emptyCase({ mutate: guard('ci-paths') }).code, 'true');
+  assert.equal(renameCase({ mutate: guard('ci-paths') }).code, 'true');
 });
