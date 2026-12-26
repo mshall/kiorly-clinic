@@ -9,7 +9,7 @@
 locals {
   # sha256 of the files embedded below: scripts/separation/vertical-booking-p5-parity.mjs (W531, main 6a8d4d19), the psql stand-in and the route checker of this change
   ops_p5_sha     = "0c81897011df2f31664829d2201afb73b49248a47ce786bef8ff964497eed2ed"
-  ops_shim_sha   = "c61b0a45359b173d7dae4b1bd9cc768b45c0fc0158fb3deb9da4497a449dd5f1"
+  ops_shim_sha   = "b6d69d084e82f496dfbf64dd93e31b239ae5a8e5033791f4a68a17de62342460"
   ops_routes_sha = "fc3b1848348edfb0a9c35fa9c82970a9b0772ac5e93cb77b1959f1908ef70de1"
 
   ops_p5_file     = file("${path.module}/../../../../../../scripts/separation/vertical-booking-p5-parity.mjs")
