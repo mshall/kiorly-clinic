@@ -831,12 +831,13 @@ export function AdminOrgUsersPanel() {
           ) : editUserTab === "account" || isCreate ? (
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-2">
-                <Label required>{t("auth.email")}</Label>
-                <Input type="email" value={uEmail} onChange={(e) => setUEmail(e.target.value)} autoComplete="off" />
+                <Label htmlFor="org-user-email" required>{t("auth.email")}</Label>
+                <Input id="org-user-email" type="email" value={uEmail} onChange={(e) => setUEmail(e.target.value)} autoComplete="off" />
               </div>
               <div className="space-y-2">
-                <Label required={isCreate}>{isEdit ? t("platform.newPasswordOptional", "New password (optional)") : t("admin.tempPassword", "Temporary password")}</Label>
+                <Label htmlFor="org-user-password" required={isCreate}>{isEdit ? t("platform.newPasswordOptional", "New password (optional)") : t("admin.tempPassword", "Temporary password")}</Label>
                 <PasswordInput
+                  id="org-user-password"
                   value={uPassword}
                   onChange={setUPassword}
                   placeholder={isEdit ? t("platform.leaveBlankPassword", "Leave blank to keep current") : undefined}
@@ -849,12 +850,13 @@ export function AdminOrgUsersPanel() {
                 ) : null}
               </div>
               <div className="space-y-2">
-                <Label required>{t("admin.displayName")}</Label>
-                <Input value={uName} onChange={(e) => setUName(e.target.value)} />
+                <Label htmlFor="org-user-name" required>{t("admin.displayName")}</Label>
+                <Input id="org-user-name" value={uName} onChange={(e) => setUName(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>{t("admin.role", "Role")}</Label>
+                <Label htmlFor="org-user-role">{t("admin.role", "Role")}</Label>
                 <select
+                  id="org-user-role"
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   value={uRole}
                   onChange={(e) => setURole(e.target.value as (typeof ORG_USER_ROLES)[number])}
