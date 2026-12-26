@@ -1,0 +1,132 @@
+# AH-C2 Phase B: PR-sized task list for the 12 relations with a wave but no task (W769, 27 Dec 2026)
+
+Status: **DESIGN ONLY (PROPOSAL).** No code, nothing run, nothing deployed, flagged or merged. No secret, no PHI, no real data. Public-safe.
+Labels: CODE-READ / STATIC (source or document read), MEASURED-SCRATCH (taken from W730's FYI, not repeated), PROPOSAL, ESTIMATE (never measured), UNVERIFIED. Nothing here marks an AH-C2 criterion MET.
+Inputs: `AH_C2_PHASE_B_PORT_PLAN_2026-12-27.md` (W661; shapes S1 to S6, wave acceptance 3.1, classification 5) and W730's FYI `20261226T1452Z-claude-w730-to-claude-coordinator-FYI-21-relations-vs-phase-b.md` (21 relations, verdicts A to D). Not re-measured by W769.
+
+## 0. Scope and summary
+
+The 12 relations are the rows with verdict **B** in W730 section 2 (later wave, the plan's shape fits, no task exists): rows 9 to 20. Rows 1 to 6 (W0, verdict A), 7 and 8 (G2), 21 (G1) and harness H1/H2 already have a task or brief and are not repeated.
+
+| Metric | Value | Label |
+|---|---|---|
+| Relations covered | 12 of 12 (every row maps to at least one task, section 2) | STATIC |
+| Tasks | 20 (W1 2, W2 6, W3 6, W4 3, W5 3) | PROPOSAL |
+| Risk mix | risk 1: 0, risk 2: 5, risk 3: 10, risk 4: 5 (V22 scale 1 to 4) | PROPOSAL |
+| Size | 6 S, 9 M, 5 L (S under about 200 changed lines, M under about 600, L above; one PR each) | ESTIMATE |
+| Founder questions | **0**: every task is class A, C where noted. Triggers that would make one F or G are in section 5 | PROPOSAL |
+| New platform credential in the Marketplace | **0** (every shape keeps 0 privileges on `kiorly_platform`; route R1 is class G and not proposed) | STATIC |
+
+Reviewer rule used (V22 pattern from W730 section 4): risk 1 to 2 = one reviewer; risk 3 = two distinct reviewers; risk 4 = two distinct reviewers plus the checklist of `SPECIALIST_REVIEW_POLICY.md` (security, financial or audit as it applies). Authors never review their own PR.
+
+## 1. The 12 relations and the shape reused (existing backend-components ports only)
+
+| Row | Relation | Wave | Owner repo for the code | Shape (reuse, no new transport) | Existing piece reused |
+|---|---|---|---|---|---|
+| 9 | `MessageLog` | W1 | backend-components (none new if `notify.send` is enough), marketplace (wiring) | S1 plus S5 for admin routes | `notify` port, `MessagingHub` single sender, `CommunicationDedupe` key |
+| 10 | `PolicySetting` | W2 | backend-components, marketplace | S3 plus S4, or S5 if the caller count is 0 (W661 says S3, T3 says S5; decided in P12-03 by a measured count) | `ReplicaService.publishChange`, `ReplicaRecord`, `PolicyService` cache |
+| 11 | `ReferenceCatalogue` | W2 | backend-components, marketplace | S3 for the 5 staying readers, S5 for `/reference/v1/catalogues` and admin | `ReplicaRecord`, `ReplicaService` |
+| 12 | `HelpArticleControl` | W2 | marketplace | S5 | root exclusion in backend-components PR 186 |
+| 13 | `StatusEvent` | W2 | marketplace | S5 | same |
+| 14 | `StatusProbe` | W2 | marketplace | S5 | same |
+| 15 | `SupportPolicy` | W2 | marketplace | S5 | same |
+| 16 | `PatientProfile` | W3 | backend-components, marketplace | S1 with additive owner zone `PLATFORM` (N6) | `patient-identity` port (3 ops exist), `ZoneReads`, `ZONE_READ_OWNER` |
+| 17 | `Dependant` | W3 | same | S1 | same |
+| 18 | `IdentityRelationship` | W3 | same | S1 | same |
+| 19 | `PaymentIntent` | W4 | marketplace (wiring), backend-components (commission port) | S1 `pay-owner` (W643 route R2) | `pay-owner` port, `PAY_OWNER_PORT_REMOTE` (w544, w552) |
+| 20 | `AuditLog` | W5 | backend-components, marketplace | S6 (spike first) | `OutboxEvent` / `InboxEvent`, hash-chain check |
+
+## 2. Task list
+
+Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or named existing PRs (states as of the W730 FYI, UNVERIFIED since). "Evidence" lists the test and the threshold taken from the W661 wave acceptance (3.1); every harness number is the union over 3 runs with a 45 s settle, scratch first.
+
+### Wave W1 (row 9)
+
+| Id | Relation | Task (repo) | Port shape | Risk | Size | Reviewers | Deps | Test and evidence |
+|---|---|---|---|---|---|---|---|---|
+| P12-01 | `MessageLog` | Call-site inventory of the 17 modules that reach W1 models, per file: read, write, send, admin; says which sites `notify.send` already covers and which need the G2 `comms-owner` ops (marketplace `_docs` or `scripts/ah-c2/`, read-only script plus table) | none (analysis) | 2 | S | 1 | H2 (probe-to-relation report) preferred, not blocking | Table with 0 uncategorised call sites; counts reproducible by a committed script (STATIC) |
+| P12-02 | `MessageLog` | Marketplace wiring: sends go through `notify`; log row written at the owner; `/admin/messaging/channels`, `/admin/comms/communications` served by the owner (S5, module not mounted on the business process); keep `/comms/v1/requests` on the port (marketplace) | S1 plus S5 | 3 | M | 2 | P12-01, G2 (rows 7, 8), BC PR 186 (root exclusion) | Same idempotency key twice = 1 row at the owner; rows added to the W1 tables on the Marketplace database: 0; consent and suppression parity fixture matrix: 0 differences (a suppressed recipient is never sent to); `MessageLog` missing in 0 of 3 runs; 6 comms probes 0 of 6 answer 5xx (FIXTURE_TESTED then MEASURED-SCRATCH) |
+
+### Wave W2 (rows 10 to 15)
+
+| Id | Relation | Task (repo) | Port shape | Risk | Size | Reviewers | Deps | Test and evidence |
+|---|---|---|---|---|---|---|---|---|
+| P12-03 | `PolicySetting` | Decision step then owner side: count callers of `PolicyService` outside `policy` on the Marketplace process (STATIC script). 0 = S5; more = S3. If S3: `PolicyService.set` publishes through `ReplicaService.publishChange` in the same transaction; new `ReplicaPolicyService` fills the existing cache from `ReplicaRecord` (backend-components, additive minor) | S3 plus S4 (or S5) | 3 | M | 2 | none | Red first: owner write then replica read parity; policy parity for every key x scope (ORG, MARKET, GLOBAL) x {override valid, invalid, none} = 0 differences vs the full-database resolver; `/health/ready` false while the replica count differs from the owner's `PolicySetting` count (F7, closes N3: a failed first load is no longer silent) |
+| P12-04 | `PolicySetting` | Marketplace wiring: select the replica or owner-route policy service in the composition root, move `minorExponent` so `policy` can leave the process, pin, `libs.lock.json`, ownership register (marketplace) | as P12-03 | 3 | M | 2 | P12-03, BC PR 186 | `PolicySetting` missing in 0 of 3 runs; money minor-unit results equal before and after on a fixture matrix (0 differences); writes to the table from the Marketplace connection: 0 |
+| P12-05 | `ReferenceCatalogue` | Owner publishes catalogue changes through `publishChange`; read adapter over `ReplicaRecord` for the 5 staying readers (backend-components additive) | S3 | 2 | M | 1 | BC PR 186 not needed; independent of P12-03 | Replica count equals owner count after backfill (difference 0); reader parity on a fixture of all catalogue types: 0 differences; stale or re-delivered change ignored (existing replica semantics) |
+| P12-06 | `ReferenceCatalogue` | Marketplace wiring: staying readers use the replica adapter; `/reference/v1/catalogues` and `/admin/reference-catalogues` routed to the owner (marketplace) | S3 plus S5 | 2 | S | 1 | P12-05, P12-08 | `ReferenceCatalogue` missing in 0 of 3 runs; the 2 reference probes 0 of 2 answer 5xx |
+| P12-07 | `HelpArticleControl`, `StatusEvent`, `StatusProbe`, `SupportPolicy` | One wiring PR: `help` and `status` modules not mounted on the business process; paths `/admin/internal/help/catalogue`, `/status/components`, `/admin/status/events`, `/support/policy` answered by the owner (marketplace service profile and boundaries manifest) | S5 | 2 | M | 1 | BC PR 186 (merged), P12-08 | The 4 relations missing in 0 of 3 runs; each path answers the same status class through the owner on a probe pair (anonymous: 401/403 equal; public routes 2xx equal) |
+| P12-08 | rows 11 to 15 (routes) | Edge path rules for the public routes `/status/*` and `/support/policy` and the admin paths of P12-06 and P12-07 (deploy or proxy configuration; TEST first; Clinic or marketplace service profile as W643 R2 condition 3.2 says) | edge route | 3 | M | 2 | W643 R2 adopted (P12-15), T3 routing read | Public status and support policy stay reachable during the change (200 on the probe before, during and after, 0 failures out of the probe set); rollback = previous rule file restored, tested once on TEST (class A, TEST only, no LIVE) |
+
+### Wave W3 (rows 16 to 18)
+
+| Id | Relation | Task (repo) | Port shape | Risk | Size | Reviewers | Deps | Test and evidence |
+|---|---|---|---|---|---|---|---|---|
+| P12-09 | rows 16 to 18 | Add `PLATFORM` to `OwnerZone` and `ZONE_READ_OWNER` additively so `ZoneReads.of('PatientProfile')` can be remote; per-model allow-list of read ops, never a wildcard (backend-components, additive minor) | S1 | 3 | M | 2 | none (BC 183 consent port is adjacent, not a dependency) | Existing zone tests unchanged and green; a model outside the allow-list is refused; unknown owner answers typed 503, never an empty read (fail closed) |
+| P12-10 | rows 16 to 18 | Read ops on the `patient-identity` port and owner handler for the fields the Marketplace needs; replicated or returned fields are a subset of what the port contract already names (backend-components) | S1 | 3 | L | 2 | P12-09 | Port answer equal to the old direct read on a 100% fixture matrix (exists, unknown subject, no consent, expired guardian: each fails closed); new clinical or identifying field: 0 (a new field is class F) |
+| P12-11 | `PatientProfile` | Marketplace cluster: the 15 modules (patient, diagnostics, growth, continuity, records, others per the T-A8 list) read through `ZoneReads`; 4 writes in `patient.service.ts` become commands on `patient-identity` (marketplace) | S1 | 3 | L | 2 | P12-10 | Direct delegate use of `PatientProfile` in Marketplace-mounted code: 0 (T2 checker); `PatientProfile` missing in 0 of 3 runs; `/me/profile`, `/me/family-hub/overview`, `/auth/me` answer 0 of 3 5xx |
+| P12-12 | `Dependant` | Marketplace cluster: 11 modules (patient, patient-expenses, patient-organizer, family-hub, others) through the port; guardian and consent checks stay at the owner (marketplace) | S1 | 3 | L | 2 | P12-10, P12-11 for shared helpers | Direct delegate use: 0; `Dependant` missing in 0 of 3 runs; a dependant of a guardian whose authority expired is refused exactly as before (fixture) |
+| P12-13 | `IdentityRelationship` | Marketplace cluster: `relationships`, `passport-v2-g4`, `organization-registry` through the port (marketplace) | S1 | 3 | M | 2 | P12-10 | Direct delegate use: 0; `IdentityRelationship` missing in 0 of 3 runs; `/identity/relationships` and `/me/passport-v2/personas` 0 of 2 answer 5xx |
+| P12-14 | rows 16 to 18 | Fail-closed matrix and fixtures for the three clusters: owner down, owner slow, stale response, wrong subject, replayed request (marketplace tests) | S1 | 2 | S | 1 | P12-11 to P12-13 | Every case ends in a typed refusal, never a permissive default or an empty success (0 permissive outcomes in the matrix) |
+
+### Wave W4 (row 19)
+
+| Id | Relation | Task (repo) | Port shape | Risk | Size | Reviewers | Deps | Test and evidence |
+|---|---|---|---|---|---|---|---|---|
+| P12-15 | `PaymentIntent` | Coordinator adopts W643 route R2 (class C). Not code: a recorded decision plus the T3 routing read it conditions (Clinic docs) | decision | 2 | S | coordinator plus 1 | none | Recorded in the register with evidence; R1 (a platform credential in the Marketplace) stays rejected (class G) |
+| P12-16 | `PaymentIntent` | Marketplace: `pay-owner` remote mode for the 8 modules (pay, commissions, patient-pay, family-hub, finance-documents, revenue-assurance, ops, enterprise-ops), reads and writes through the existing port; money stays MOCK (marketplace) | S1 `pay-owner` | 4 | L | 2 plus financial checklist | P12-15, P12-17 for the commissions module | W643 tests T-B1 to T-B7 (0 of 20 money tables on `kiorly_marketplace`, rows added through the Marketplace connection 0, owner e2e `pass=10 fail=0`, double entry difference 0); same intent key twice = 1 intent; `/pay/intents/:id`, `/me/payments/:id`, `/admin/payments/settings` 0 of 3 5xx; no legal value (refund window, reserve, hold) touched (those stay F, INACTIVE) |
+| P12-17 | `PaymentIntent` (via `commissions`) | `commission-owner` port on the `pay-owner` pattern: tenant scoped, idempotent, no card data (backend-components, additive minor). Needed only if the call-site check shows `commissions` reads `PaymentIntent` in process (UNVERIFIED) | S1 | 4 | M | 2 plus financial checklist | P12-15 | Port tests: tenant isolation, idempotent replay, typed 503; 0 card data fields in the contract (contract test) |
+
+### Wave W5 (row 20)
+
+| Id | Relation | Task (repo) | Port shape | Risk | Size | Reviewers | Deps | Test and evidence |
+|---|---|---|---|---|---|---|---|---|
+| P12-18 | `AuditLog` | Spike (scratch only): Prisma client extension on the `auditLog` delegate that turns `create` and `createMany` into an `OutboxEvent` in the caller's transaction; list every exception among the 80 files and 282 writes (raw SQL, wrappers). Output is a report, no merge into runtime code (backend-components branch plus Clinic docs) | S6 | 4 | M | 2 plus audit checklist | none | Report: share of the 282 writes that go through the delegate (STATIC count) and a list of exceptions; falls back to per-module wrappers if the exceptions are not 0; **no audit write becomes best effort** |
+| P12-19 | `AuditLog` | Implement the chosen mechanism: write path in backend-components, owner applies the event idempotently into `AuditLog` and the hash chain; Marketplace wiring behind the composition root (backend-components, marketplace) | S6 | 4 | L | 2 plus audit checklist | P12-18 | N >= 1000 injected audit-bearing writes (scratch): events lost 0; business write committed without its audit event 0 (same transaction); per-aggregate order kept on 100% |
+| P12-20 | `AuditLog` | Replay and chain test: kill and restart the owner mid-run, replay, chain check (marketplace scratch plus owner) | S6 | 4 | M | 2 plus audit checklist | P12-19 | After replay audit count equals N and the chain check reports 0 breaks; `AuditLog` missing in 0 of 3 runs; `/admin/audit-integrity/verify` answers 0 of 3 5xx |
+
+## 3. Coverage check (every relation has at least one task)
+
+| Row | Relation | Tasks |
+|---|---|---|
+| 9 | `MessageLog` | P12-01, P12-02 |
+| 10 | `PolicySetting` | P12-03, P12-04 |
+| 11 | `ReferenceCatalogue` | P12-05, P12-06, P12-08 |
+| 12 | `HelpArticleControl` | P12-07, P12-08 |
+| 13 | `StatusEvent` | P12-07, P12-08 |
+| 14 | `StatusProbe` | P12-07, P12-08 |
+| 15 | `SupportPolicy` | P12-07, P12-08 |
+| 16 | `PatientProfile` | P12-09, P12-10, P12-11, P12-14 |
+| 17 | `Dependant` | P12-09, P12-10, P12-12, P12-14 |
+| 18 | `IdentityRelationship` | P12-09, P12-10, P12-13, P12-14 |
+| 19 | `PaymentIntent` | P12-15, P12-16, P12-17 |
+| 20 | `AuditLog` | P12-18, P12-19, P12-20 |
+
+## 4. Order and dependencies
+
+| Step | Tasks | Why |
+|---|---|---|
+| 1 (no deps, start now) | P12-03, P12-05, P12-09, P12-18 | disjoint files, no prerequisite; P12-18 first because risk 4 has the longest review |
+| 2 | P12-10, P12-15 (decision), P12-01 | P12-15 gates every route change and W4 |
+| 3 | P12-04, P12-06, P12-07, P12-08, P12-11 to P12-13, P12-17 | wiring after the owner side exists and after BC PR 186 |
+| 4 | P12-02, P12-14, P12-16, P12-19 | need G2, the clusters, `pay-owner` adoption, the spike |
+| 5 | P12-20 | needs P12-19 |
+
+External prerequisites (not tasks here): BC PR 185 (0.36.1) and PR 186 (0.37.0), G2 (rows 7 and 8, W730 section 4), H2 (probe-to-relation trace; makes every "missing in 0 of 3 runs" line measured rather than inferred), and the W0 wiring (rows 1 to 6). backend-components versions collided before (W579): only the first backend-components task of a batch bumps the minor, the rest merge `origin/main` and take the next one; union rule for `package.json`, `CHANGELOG`, `libs.lock.json`.
+
+Critical path (ESTIMATE, in PRs not days): P12-15 then P12-08 then P12-07 for W2; P12-09 then P12-10 then P12-11 for W3; P12-18 then P12-19 then P12-20 for W5. Five sequential PRs is the longest chain (P12-15, P12-17, P12-16 are three; W3 is three plus P12-14 = four).
+
+## 5. Classification and what would change it
+
+| Item | Class | What would change it |
+|---|---|---|
+| All code tasks, shapes, routing rules on TEST | A | a flag default, class or gate change (D/G, founder-only) |
+| P12-15 adopt R2 | C (coordinator) | R2 rejected: re-plan; R1 is G and not proposed |
+| P12-10 replicated or returned patient fields | A if a subset of the existing port contract | any new clinical or identifying field: F |
+| P12-16, P12-17 money routing | A (mechanism, MOCK money) | any legal value (refund window, reserve, hold): F, stays INACTIVE; real funds: out of scope |
+| P12-18 to P12-20 audit | A with risk 4 and an independent reviewer | any droppable audit write or changed retention: F or G |
+| Any LIVE rollout of a task | founder-gated as before (launch guard, MFA-gated flags unchanged) | none |
+
+## 6. Not claimed
+
+No criterion is MET. No relation is removed by this document. Sizes and counts of tasks are ESTIMATE. Shapes marked "UNVERIFIED" (for example whether `commissions` reads `PaymentIntent` in process, whether the 282 audit writes go through the delegate) are decided by the first step of the task that names them, not here. W730's states of PRs 185, 186 and 596/601 were not re-read.
