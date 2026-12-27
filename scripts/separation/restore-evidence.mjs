@@ -10,8 +10,21 @@
 //  - the RTO limit is the constant `DEFAULT_RTO_MAX_SECONDS` of `restore-gate.mjs` (imported, not copied); the gate applies it per database.
 //  - the repository list, the 72 h window and the threshold metrics come from the real manifest row 13 and policy (read, not copied).
 //
-// Input: { databases: [...], rollback: {...}, meta: { environment: "TEST", executedAtUtc, shaSet: {<repo>: 40 hex}, command? } }
-// Usage: node scripts/separation/restore-evidence.mjs --results results.json --out evidence/c13.json [--manifest m.json] [--heads heads.json] [--now ISO]
+// OPERATOR ASSERTIONS (not proofs): `environment: TEST`, `mockOnly: false` and every `dumpKind: daily-uploaded` are asserted by the operator who
+// fills the results file. Nothing in this script can prove the dumps are the real uploaded ones. The two independent verifiers must re-derive
+// them: `detail.databases[]` carries `dumpSha256` and `objectRef` so a verifier can fetch the object, re-hash it and repeat the restore.
+//
+// TIME: the evidence time is NOT typed. Each database carries `measuredAtUtc`, the end time of its restore run; `executedAtUtc` is the EARLIEST of
+// the three (the file is only as fresh as its oldest measurement). `meta.executedAtUtc` is refused if present. The clock is the real clock;
+// `--now` is honoured only when the environment variable KIORLY_RESTORE_EVIDENCE_TEST=1 is set (tests), otherwise it is ignored with a warning.
+// HEADS: `--heads` (the candidate heads file from the coordinator) is REQUIRED; the evidence shaSet must equal it for every row 13 repo; a
+// degenerate placeholder such as forty identical characters is never accepted. Unknown database names and extra shaSet repos are refused.
+//
+// DATABASE NAMES (coordinator ruling C5): the canonical results key stays `platform` (the key of `restore-gate.mjs` and of the evaluator).
+// `kiorly_platform` is only the PHYSICAL database name; there is NO alias map here and an entry named `kiorly_platform` is refused.
+//
+// Input: { databases: [{ name, objectRef, measuredAtUtc, ...gate fields }], rollback: {...}, meta: { environment: "TEST", shaSet: {<repo>: 40 hex}, command? } }
+// Usage: node scripts/separation/restore-evidence.mjs --results results.json --heads heads.json --out evidence/c13.json [--manifest m.json]
 // Exit: 0 evidence written (prints its sha256 for the manifest reference), 1 refused (nothing written), 2 usage or unreadable input.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -60,6 +73,8 @@ export function buildEvidence(input, opts) {
   const equal = REQUIRED_DATABASES.filter((n) => required.some((d) => d.name === n && d.state === 'PASS' && d.counted)).length;
   if (equal !== REQUIRED_DATABASES.length) refuse('DATABASES_NOT_EQUAL', `${equal} of ${REQUIRED_DATABASES.length} required databases are equal daily-uploaded restores`);
 
+  const listed = Array.isArray(input.databases) ? input.databases : [];
+  for (const d of listed) if (!REQUIRED_DATABASES.includes(d?.name)) refuse('UNKNOWN_DATABASE', `database "${d?.name}" is not one of ${REQUIRED_DATABASES.join(', ')} (no aliases; platform is the canonical key)`);
   const rawDbs = Array.isArray(input.databases) ? input.databases.filter((d) => REQUIRED_DATABASES.includes(d?.name)) : [];
   const rtos = rawDbs.map((d) => d.rtoSeconds);
   if (rawDbs.length !== REQUIRED_DATABASES.length || !rtos.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0)) refuse('RTO_MISSING', 'every required database needs a finite rtoSeconds');
@@ -72,20 +87,29 @@ export function buildEvidence(input, opts) {
   const meta = isObj(input.meta) ? input.meta : null;
   if (!meta) refuse('META_MISSING', 'input.meta is required');
   if (meta && meta.environment !== 'TEST') refuse('ENV_NOT_TEST', 'meta.environment must be exactly TEST');
-  const executed = meta ? Date.parse(meta.executedAtUtc) : Number.NaN;
-  if (Number.isNaN(executed) || !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(meta?.executedAtUtc))) refuse('BAD_TIMESTAMP', 'meta.executedAtUtc must be an ISO UTC time ending in Z');
-  else if (executed > now.getTime()) refuse('FUTURE_TIMESTAMP', 'executedAtUtc is in the future');
-  else if ((now.getTime() - executed) / 3_600_000 > ctx.maxHours) refuse('STALE_TIMESTAMP', `executedAtUtc is older than ${ctx.maxHours} h`);
+  if (meta && 'executedAtUtc' in meta) refuse('TYPED_TIME', 'meta.executedAtUtc is refused: the time is derived from the per-database measuredAtUtc of the restore runs');
+  let executed = Number.POSITIVE_INFINITY;
+  for (const d of rawDbs) {
+    const ts = Date.parse(d.measuredAtUtc);
+    if (Number.isNaN(ts) || !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(d.measuredAtUtc))) refuse('BAD_TIMESTAMP', `${d.name}.measuredAtUtc must be an ISO UTC time ending in Z`);
+    else if (ts > now.getTime()) refuse('FUTURE_TIMESTAMP', `${d.name}.measuredAtUtc is in the future`);
+    else if ((now.getTime() - ts) / 3_600_000 > ctx.maxHours) refuse('STALE_TIMESTAMP', `${d.name}.measuredAtUtc is older than ${ctx.maxHours} h`);
+    else executed = Math.min(executed, ts);
+    if (!isStr(d.objectRef)) refuse('OBJECT_REF_MISSING', `${d.name}.objectRef (the uploaded dump object reference) is required`);
+  }
+  if (!Number.isFinite(executed)) executed = Number.NaN;
+  if (!opts.heads) refuse('HEADS_REQUIRED', 'candidate heads are required (--heads); a self-declared shaSet is never accepted alone');
+  if (meta && isObj(meta.shaSet)) for (const k of Object.keys(meta.shaSet)) if (!ctx.repos.includes(k)) refuse('SHASET_EXTRA', `meta.shaSet.${k} is not a row 13 repo`);
   const shaSet = {};
   for (const repo of ctx.repos) {
     const v = meta?.shaSet?.[repo];
-    if (!HEX40.test(v ?? '')) refuse('SHASET_INVALID', `meta.shaSet.${repo} must be 40 lowercase hex`);
+    if (!HEX40.test(v ?? '') || /^(.)\1{39}$/.test(v)) refuse('SHASET_INVALID', `meta.shaSet.${repo} must be 40 lowercase hex and not a placeholder`);
     else {
       shaSet[repo] = v;
       if (opts.heads && opts.heads[repo] !== v) refuse('SHASET_MISMATCH', `meta.shaSet.${repo} differs from the supplied head`);
     }
   }
-  if (opts.heads) for (const repo of ctx.repos) if (!HEX40.test(opts.heads[repo] ?? '')) refuse('HEADS_INVALID', `supplied heads file has no valid head for ${repo}`);
+  if (opts.heads) for (const repo of ctx.repos) if (!HEX40.test(opts.heads[repo] ?? '') || /^(.)\1{39}$/.test(opts.heads[repo])) refuse('HEADS_INVALID', `supplied heads file has no valid head for ${repo}`);
   if (meta?.command !== undefined && !isStr(meta.command)) refuse('NO_COMMAND', 'meta.command, when given, must be a non-empty string');
 
   if (refusals.length) return { ok: false, refusals };
@@ -106,9 +130,11 @@ export function buildEvidence(input, opts) {
         tool: 'restore-evidence/1.0.0', gateTool: gate.tool, rtoLimitSecondsFromGate: DEFAULT_RTO_MAX_SECONDS,
         databases: required.map((d) => {
           const src = rawDbs.find((r) => r.name === d.name);
-          return { name: d.name, dumpKind: d.dumpKind, dumpSha256: src.dumpSha256, tables: src.tables.dump, rows: src.rows.dump, md5Equal: src.md5.equal, rtoSeconds: src.rtoSeconds };
+          return { name: d.name, dumpKind: d.dumpKind, dumpSha256: src.dumpSha256, objectRef: src.objectRef, measuredAtUtc: src.measuredAtUtc, tables: src.tables.dump, rows: src.rows.dump, md5Equal: src.md5.equal, rtoSeconds: src.rtoSeconds };
         }),
         rollback: { method: gate.rollback.method, lost: gate.rollback.lost, duplicated: gate.rollback.duplicated },
+        operatorAssertions: ['environment TEST', 'mockOnly false', 'dumpKind daily-uploaded per database', 'objectRef names the uploaded dump'],
+        assertionsNote: 'These are operator assertions, not proofs; the independent verifiers re-derive them from dumpSha256 and objectRef.',
         note: 'Emitted from recorded results; not a verdict. Criterion 13 is MET only when ah-c2-verify computes it with two independent verifiers.',
       },
     },
@@ -121,14 +147,17 @@ function readJson(path) { return JSON.parse(readFileSync(resolve(path), 'utf8'))
 export function main(argv = process.argv.slice(2), io = { out: (s) => process.stdout.write(s), err: (s) => process.stderr.write(s) }) {
   const resultsPath = arg('--results', argv);
   const outPath = arg('--out', argv);
-  if (!resultsPath || !outPath) { io.err('usage: restore-evidence.mjs --results results.json --out evidence.json [--manifest m.json] [--heads heads.json] [--now ISO]\n'); return 2; }
+  if (!resultsPath || !outPath || !arg('--heads', argv)) { io.err('usage: restore-evidence.mjs --results results.json --heads heads.json --out evidence.json [--manifest m.json]\n'); return 2; }
   let input; let ctx; let heads = null;
   try {
     input = readJson(resultsPath);
     ctx = rowContext(readJson(arg('--manifest', argv) ?? DEFAULT_MANIFEST));
-    if (arg('--heads', argv)) heads = readJson(arg('--heads', argv));
+    heads = readJson(arg('--heads', argv));
   } catch (e) { io.err(`usage error: ${e.message}\n`); return 2; }
-  const now = new Date(arg('--now', argv) ?? Date.now());
+  const nowArg = arg('--now', argv);
+  const testClock = process.env.KIORLY_RESTORE_EVIDENCE_TEST === '1';
+  if (nowArg !== undefined && !testClock) io.err('warning: --now ignored outside tests\n');
+  const now = new Date(testClock && nowArg !== undefined ? nowArg : Date.now());
   if (Number.isNaN(now.getTime())) { io.err('usage error: --now is not a valid timestamp\n'); return 2; }
   if (existsSync(resolve(outPath))) { io.err('refused: output file already exists, never overwritten\n'); return 1; }
   const r = buildEvidence(input, { now, ctx, heads });

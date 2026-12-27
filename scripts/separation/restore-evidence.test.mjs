@@ -14,15 +14,15 @@ const ctx = rowContext(MANIFEST);
 const NOW = new Date('2026-12-28T12:00:00Z');
 const SHA = (s) => 'abcdef0123456789abcdef0123456789abcdef01'.slice(0, 39) + s;
 const goodDb = (name, i) => ({
-  name, dumpKind: 'daily-uploaded', dumpSha256: String(i).repeat(64), skipped: 0, rtoSeconds: 9.1 + i,
+  name, dumpKind: 'daily-uploaded', dumpSha256: String(i).repeat(64), objectRef: `dumps/test/${name}/2026-12-28.sql.gz`, measuredAtUtc: `2026-12-28T0${i + 6}:00:00Z`, skipped: 0, rtoSeconds: 9.1 + i,
   checks: Array.from({ length: 6 }, (_, k) => ({ name: `c${k}`, ok: true })), tables: { dump: 293, restored: 293 }, rows: { dump: 26460, restored: 26460 }, md5: { checked: 293, equal: 293 },
 });
 const good = () => ({
   databases: REQUIRED_DATABASES.map((n, i) => goodDb(n, i + 1)),
   rollback: { method: 'freeze-and-replay', injectedWrites: 10, lost: 0, duplicated: 0 },
-  meta: { environment: 'TEST', executedAtUtc: '2026-12-28T10:00:00Z', shaSet: Object.fromEntries(ctx.repos.map((r, i) => [r, SHA(String(i))])), command: 'node scripts/separation/restore-gate.mjs eval results.json' },
+  meta: { environment: 'TEST', shaSet: Object.fromEntries(ctx.repos.map((r, i) => [r, SHA(String(i))])), command: 'node scripts/separation/restore-gate.mjs eval results.json' },
 });
-const build = (input, extra = {}) => buildEvidence(input, { now: NOW, ctx, ...extra });
+const build = (input, extra = {}) => buildEvidence(input, { now: NOW, ctx, heads: input?.meta?.shaSet ? { ...input.meta.shaSet } : undefined, ...extra });
 const codes = (r) => r.refusals.map((x) => x.code);
 
 test('positive: counts 3 databases, takes the worst RTO, reads repos and window from the manifest', () => {
@@ -31,7 +31,10 @@ test('positive: counts 3 databases, takes the worst RTO, reads repos and window 
   assert.equal(r.evidence.measured.databases_equal, 3);
   assert.equal(r.evidence.measured.restore_rto_seconds, 9.1 + 3);
   assert.deepEqual(Object.keys(r.evidence.shaSet).sort(), [...ctx.repos].sort());
-  assert.equal(r.evidence.validUntilUtc, '2026-12-31T10:00:00.000Z'); // 72 h from the manifest policy
+  assert.equal(r.evidence.executedAtUtc, '2026-12-28T07:00:00.000Z'); // earliest per-database measuredAtUtc, not typed
+  assert.equal(r.evidence.validUntilUtc, '2026-12-31T07:00:00.000Z'); // 72 h from the manifest policy
+  assert.ok(r.evidence.detail.databases.every((d) => d.dumpSha256 && d.objectRef && d.measuredAtUtc));
+  assert.ok(r.evidence.detail.operatorAssertions.length >= 3);
   assert.equal(r.evidence.kind, 'MEASURED');
   assert.equal(r.evidence.skipped, 0);
   assert.equal(r.evidence.mockOnly, false);
@@ -48,13 +51,24 @@ test('databases_equal is computed from data, not typed: a typed value in meta is
 });
 
 const REDS = [
+  // C1: the operator may not type the time; a database without a measured time is refused
+  ['C1 typed meta.executedAtUtc', (x) => { x.meta.executedAtUtc = '2026-12-28T10:00:00Z'; }, ['TYPED_TIME']],
+  ['C1 database without measuredAtUtc', (x) => { delete x.databases[0].measuredAtUtc; }, ['BAD_TIMESTAMP']],
+  // C3: unknown names and extra shaSet repos
+  ['C3 extra unknown database', (x) => { x.databases.push(goodDb('other', 7)); }, ['UNKNOWN_DATABASE']],
+  ['C3 extra shaSet repo', (x) => { x.meta.shaSet['backend-components'] = SHA('9'); }, ['SHASET_EXTRA']],
+  // C4: the uploaded object reference is required
+  ['C4 objectRef missing', (x) => { delete x.databases[1].objectRef; }, ['OBJECT_REF_MISSING']],
+  // C5: platform is the canonical key; kiorly_platform is a physical name only, no alias map
+  ['C5 kiorly_platform is refused (no alias)', (x) => { x.databases[0].name = 'kiorly_platform'; }, ['UNKNOWN_DATABASE', 'DATABASES_NOT_EQUAL']],
+  ['C2 placeholder shaSet of forty identical characters', (x) => { x.meta.shaSet[ctx.repos[0]] = 'a'.repeat(40); }, ['SHASET_INVALID']],
   ['missing database (only 2 of 3, kiorly_marketplace absent)', (x) => { x.databases = x.databases.filter((d) => d.name !== 'kiorly_marketplace'); }, ['GATE_NOT_PASS_SCOPE', 'DATABASES_NOT_EQUAL', 'RTO_MISSING']],
   ['fewer than 3 databases (1 of 3)', (x) => { x.databases = x.databases.slice(0, 1); }, ['DATABASES_NOT_EQUAL']],
   ['RTO 301 s over the gate limit', (x) => { x.databases[1].rtoSeconds = 301; }, ['GATE_NOT_PASS_SCOPE', 'RTO_OVER_LIMIT']],
   ['rows 0 with tables present', (x) => { x.databases[2].rows = { dump: 0, restored: 0 }; }, ['GATE_NOT_PASS_SCOPE', 'DATABASES_NOT_EQUAL']],
   ['dump is on-demand, not daily-uploaded', (x) => { x.databases[0].dumpKind = 'on-demand'; }, ['GATE_NOT_PASS_SCOPE', 'DATABASES_NOT_EQUAL']],
-  ['stale timestamp (80 h old)', (x) => { x.meta.executedAtUtc = '2026-12-25T04:00:00Z'; }, ['STALE_TIMESTAMP']],
-  ['future timestamp', (x) => { x.meta.executedAtUtc = '2026-12-28T13:00:00Z'; }, ['FUTURE_TIMESTAMP']],
+  ['stale timestamp (one database measured 80 h ago)', (x) => { x.databases[1].measuredAtUtc = '2026-12-25T04:00:00Z'; }, ['STALE_TIMESTAMP']],
+  ['future timestamp', (x) => { x.databases[2].measuredAtUtc = '2026-12-28T13:00:00Z'; }, ['FUTURE_TIMESTAMP']],
   ['wrong shaSet: one repo missing', (x) => { delete x.meta.shaSet[ctx.repos[0]]; }, ['SHASET_INVALID']],
   ['wrong shaSet: not 40 hex', (x) => { x.meta.shaSet[ctx.repos[1]] = 'main'; }, ['SHASET_INVALID']],
   ['skipped step on a database', (x) => { x.databases[0].skipped = 1; }, ['GATE_NOT_PASS_SCOPE', 'SKIPPED']],
@@ -74,6 +88,18 @@ for (const [name, mutate, expected] of REDS) {
     for (const c of expected) assert.ok(codes(r).includes(c), `expected ${c} in ${codes(r)}`);
   });
 }
+
+test('C2: heads are required, a placeholder heads file is refused, and a self-declared shaSet alone is never accepted', () => {
+  const input = good();
+  const r = buildEvidence(input, { now: NOW, ctx }); // no heads
+  assert.equal(r.ok, false);
+  assert.ok(codes(r).includes('HEADS_REQUIRED'));
+  const ph = Object.fromEntries(ctx.repos.map((x) => [x, 'a'.repeat(40)]));
+  input.meta.shaSet = { ...ph };
+  const r2 = buildEvidence(input, { now: NOW, ctx, heads: ph });
+  assert.equal(r2.ok, false);
+  assert.ok(codes(r2).includes('SHASET_INVALID'));
+});
 
 test('red: supplied candidate heads that differ from the evidence shaSet', () => {
   const heads = { ...good().meta.shaSet, [ctx.repos[2]]: SHA('f') };
@@ -135,13 +161,17 @@ test('CLI: success writes the file once, prints the sha256 of the bytes, refuses
   const dir = mkdtempSync(join(tmpdir(), 'c13-'));
   try {
     writeFileSync(join(dir, 'r.json'), JSON.stringify(good()));
+    writeFileSync(join(dir, 'h.json'), JSON.stringify(good().meta.shaSet));
     const o = join(dir, 'e.json');
-    const a = cli(['--results', join(dir, 'r.json'), '--out', o, '--now', NOW.toISOString()]);
+    const base = ['--results', join(dir, 'r.json'), '--heads', join(dir, 'h.json'), '--out', o];
+    process.env.KIORLY_RESTORE_EVIDENCE_TEST = '1';
+    const a = cli([...base, '--now', NOW.toISOString()]);
     assert.equal(a.code, 0, a.err);
     assert.ok(a.out.includes(sha256Hex(readFileSync(o))));
-    const b = cli(['--results', join(dir, 'r.json'), '--out', o, '--now', NOW.toISOString()]);
+    const b = cli([...base, '--now', NOW.toISOString()]);
     assert.equal(b.code, 1);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    delete process.env.KIORLY_RESTORE_EVIDENCE_TEST; rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('CLI: a refusal exits 1 and writes NO file; usage errors exit 2', () => {
@@ -150,12 +180,32 @@ test('CLI: a refusal exits 1 and writes NO file; usage errors exit 2', () => {
     const bad = good();
     bad.databases[0].rtoSeconds = 301;
     writeFileSync(join(dir, 'r.json'), JSON.stringify(bad));
+    writeFileSync(join(dir, 'h.json'), JSON.stringify(good().meta.shaSet));
     const o = join(dir, 'e.json');
-    const a = cli(['--results', join(dir, 'r.json'), '--out', o, '--now', NOW.toISOString()]);
+    const base = ['--results', join(dir, 'r.json'), '--heads', join(dir, 'h.json'), '--out', o];
+    process.env.KIORLY_RESTORE_EVIDENCE_TEST = '1';
+    const a = cli([...base, '--now', NOW.toISOString()]);
     assert.equal(a.code, 1);
     assert.equal(existsSync(o), false);
     assert.equal(cli([]).code, 2);
-    assert.equal(cli(['--results', join(dir, 'nope.json'), '--out', o]).code, 2);
-    assert.equal(cli(['--results', join(dir, 'r.json'), '--out', o, '--now', 'garbage']).code, 2);
+    assert.equal(cli(['--results', join(dir, 'r.json'), '--out', o]).code, 2, '--heads is required');
+    assert.equal(cli(['--results', join(dir, 'nope.json'), '--heads', join(dir, 'h.json'), '--out', o]).code, 2);
+    assert.equal(cli([...base, '--now', 'garbage']).code, 2);
+  } finally {
+    delete process.env.KIORLY_RESTORE_EVIDENCE_TEST; rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('C1: --now is ignored outside tests (real clock decides): data measured "in the future" of the real clock is refused', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'c13-'));
+  try {
+    writeFileSync(join(dir, 'r.json'), JSON.stringify(good()));
+    writeFileSync(join(dir, 'h.json'), JSON.stringify(good().meta.shaSet));
+    const o = join(dir, 'e.json');
+    delete process.env.KIORLY_RESTORE_EVIDENCE_TEST;
+    // measuredAtUtc is 2026-12-28; faking the clock to that day must not help
+    const a = cli(['--results', join(dir, 'r.json'), '--heads', join(dir, 'h.json'), '--out', o, '--now', NOW.toISOString()]);
+    assert.equal(a.code, 1);
+    assert.ok(a.err.includes('--now ignored'));
+    assert.equal(existsSync(o), false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
