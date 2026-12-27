@@ -11,10 +11,13 @@
 // Output: names, SQLSTATE codes and counts. No password, no row value, no host is printed.
 //
 //   node scripts/separation/rolecheck-matrix.mjs --list
+//   node scripts/separation/rolecheck-matrix.mjs --grant-diff --baseline-dir <dir> --grant-doc <sql> [--db platform]   (offline dry run, no database)
 //   node scripts/separation/rolecheck-matrix.mjs --scratch [--mutate] [--min-denials 123] [--others 9]
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 export const SCRATCH_PREFIX = 'scratch-rolecheck-';
 export const DEFAULT_MIN_DENIALS = 123; // Provider TEST measure (closure plan, criterion 3); enforced by verdict() callers that pass it
@@ -148,6 +151,71 @@ export function verdict(s, minDenials = DEFAULT_MIN_DENIALS) {
   return s.failures === 0 && s.denials >= minDenials;
 }
 
+
+// ---------------------------------------------------------------- grant dry run against a generated baseline (V22.5 kernel B1)
+// Offline and pure: no database, no container, no connection option. Reads the K3/A3 generated baseline migrations
+// (CREATE TABLE statements) and one grant document, and reports what the document would grant, per role, on a fresh
+// install of that baseline. It never executes SQL. Findings are failures; a clean run is evidence of shape only.
+const stripSqlComments = (t) => String(t).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*--.*$/gm, '').replace(/\s--[^\n']*$/gm, '');
+
+/** Table names created by CREATE TABLE statements (quoted or plain, schema prefix `public.` allowed). Sorted, unique. */
+export function parseCreateTables(sql) {
+  const names = new Set();
+  for (const m of stripSqlComments(sql).matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"?public"?\.)?"?([A-Za-z_][A-Za-z0-9_]*)"?\s*\(/gi)) names.add(m[1]);
+  return [...names].sort();
+}
+
+/** Facts read from a grant document (comments removed). */
+export function parseGrantDoc(sql) {
+  const t = stripSqlComments(sql);
+  const roleNames = [...new Set([...t.matchAll(/\bkiorly_[a-z]+(?:_(?:owner|migrator|runtime|jobs))?\b/g)].map((m) => m[0]))].sort();
+  const dbNames = [...new Set([...t.matchAll(/(?:ALTER\s+DATABASE|ON\s+DATABASE)\s+([A-Za-z_][A-Za-z0-9_]*)/gi)].map((m) => m[1]))].sort();
+  const jobsTables = [...t.matchAll(/FOREACH\s+\w+\s+IN\s+ARRAY\s+ARRAY\[([^\]]*)\]/gi)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1])).sort();
+  const publicGrants = [...t.matchAll(/\bGRANT\b[^;]*\bTO\s+PUBLIC\b/gi)].length;
+  const ledgerRevoke = /REVOKE\s+ALL\s+ON\s+TABLE\s+public\._prisma_migrations\s+FROM\s+(\w+)/i.exec(t)?.[1] ?? null;
+  const runtimeDmlAll = /GRANT\s+SELECT,\s*INSERT,\s*UPDATE,\s*DELETE\s+ON\s+ALL\s+TABLES\s+IN\s+SCHEMA\s+public\s+TO\s+(\w+)/i.exec(t)?.[1] ?? null;
+  const moneyRevoke = /REVOKE\s+[^;]*\bON\s+TABLE\s+public\."?(?:PaymentIntent|LedgerTx)/i.test(t);
+  return { roleNames, dbNames, jobsTables, publicGrants, ledgerRevoke, runtimeDmlAll, moneyRevoke };
+}
+
+/** baselineSqlTexts: array of migration.sql texts. Returns { tables, findings, plan, ok }. */
+export function grantDryRun(cfg, baselineSqlTexts, grantDocSql) {
+  const tables = [...new Set(baselineSqlTexts.flatMap(parseCreateTables))].sort();
+  const doc = parseGrantDoc(grantDocSql); const r = rolesOf(cfg);
+  const ledger = '_prisma_migrations';
+  const baseTables = [...tables.filter((x) => x !== ledger), ledger].sort(); // the ledger is created by migrate, never by a CREATE TABLE of the pair
+  const f = [];
+  const need = (cond, id, msg) => { if (!cond) f.push({ id, msg }); };
+  const own = new Set(Object.values(r));
+  const foreignRoles = doc.roleNames.filter((n) => n !== cfg.prefix && !own.has(n));
+  need(foreignRoles.length === 0, 'g01', `role or database name outside the ${cfg.prefix} prefix: ${foreignRoles.join(',')}`);
+  need(doc.dbNames.length > 0 && doc.dbNames.every((d) => d === cfg.db), 'g02', `database names in the document: ${doc.dbNames.join(',') || 'none'} (expected only ${cfg.db})`);
+  need(doc.publicGrants === 0, 'g03', `${doc.publicGrants} GRANT ... TO PUBLIC statement(s)`);
+  need(JSON.stringify(doc.jobsTables) === JSON.stringify([...cfg.jobs].sort()), 'g04', `jobs table list ${JSON.stringify(doc.jobsTables)} differs from the config ${JSON.stringify(cfg.jobs)}`);
+  const missingJobs = doc.jobsTables.filter((x) => !tables.includes(x));
+  need(missingJobs.length === 0, 'g05', `jobs tables absent from the baseline: ${missingJobs.join(',')}`);
+  const missingSample = cfg.sample.filter((x) => !tables.includes(x));
+  need(missingSample.length === 0, 'g06', `matrix sample tables absent from the baseline: ${missingSample.join(',')}`);
+  need(doc.ledgerRevoke === r.runtime, 'g07', `ledger revoke targets ${doc.ledgerRevoke} (expected ${r.runtime})`);
+  need(doc.runtimeDmlAll === r.runtime, 'g08', `table-wide DML grant targets ${doc.runtimeDmlAll} (expected ${r.runtime})`);
+  need(tables.length > 0, 'g09', 'baseline holds no CREATE TABLE');
+  const money = (CONFIGS.find((c) => c.key === 'provider')?.money ?? []).filter((x) => tables.includes(x));
+  const plan = {
+    db: cfg.db, roles: r, baselineTables: tables.length, tablesWithLedger: baseTables.length,
+    runtime: { dmlTables: baseTables.length - 1, ledger: 'revoked', truncate: 'none' },
+    jobs: { dmlTables: doc.jobsTables.filter((x) => tables.includes(x)), allOtherTables: 'no privilege' },
+    migrator: { owns: baseTables.length, note: 'owner of every table, sequence, type and function after the ownership loop' },
+    moneyNamedTablesPresent: money.length, moneyRevokeInDocument: doc.moneyRevoke,
+  };
+  return { tables, findings: f, plan, ok: f.length === 0 };
+}
+
+function readSqlDir(dir) {
+  const out = [];
+  const walk = (d) => { for (const n of readdirSync(d).sort()) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n.endsWith('.sql')) out.push(readFileSync(p, 'utf8')); } };
+  walk(dir); return out;
+}
+
 // ---------------------------------------------------------------- scratch runner (docker, throwaway)
 const sh = (args, input) => spawnSync('docker', args, { input, encoding: 'utf8', timeout: 120000 });
 
@@ -239,6 +307,14 @@ export function main(argv) {
       console.log(`${cfg.key}: behavioural=${m.length} (allow ${m.filter((x) => x.kind === 'allow').length}, deny ${m.filter((x) => x.kind === 'deny').length}) catalog=${c.length} denials_total=${m.filter((x) => x.kind === 'deny').length + c.filter((x) => x.kind === 'deny').length}`);
     }
     return 0;
+  }
+  if (has('--grant-diff')) {
+    const cfg = CONFIGS.find((c) => c.key === val('--db', 'platform'));
+    const dir = val('--baseline-dir', null); const doc = val('--grant-doc', null);
+    if (!cfg || !dir || !doc) { console.error('usage: rolecheck-matrix.mjs --grant-diff --baseline-dir <baseline/<db>/migrations> --grant-doc <roles-apply.sql> [--db platform|marketplace|provider]'); return 2; }
+    const res = grantDryRun(cfg, readSqlDir(dir), readFileSync(doc, 'utf8'));
+    console.log(JSON.stringify({ mode: 'grant-dry-run', label: 'FIXTURE_TESTED shape only, nothing executed', plan: res.plan, findings: res.findings, ok: res.ok }, null, 2));
+    return res.ok ? 0 : 1;
   }
   if (!has('--scratch')) { console.error('usage: rolecheck-matrix.mjs --list | --scratch [--mutate <name>] [--min-denials N] [--others N]'); return 2; }
   const mutate = val('--mutate', null);

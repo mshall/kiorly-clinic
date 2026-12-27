@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { CONFIGS, MUTATIONS, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, summarise, verdict } from './rolecheck-matrix.mjs';
+import { readFileSync } from 'node:fs';
+import { CONFIGS, MUTATIONS, grantDryRun, parseCreateTables, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, summarise, verdict } from './rolecheck-matrix.mjs';
 
 const others = (n) => Array.from({ length: n }, (_, i) => `o${i}`);
 
@@ -112,4 +113,41 @@ test('scratch: the real roles pass and every mutation is killed', { skip: proces
     assert.equal(r.status, 0, `${m}: ${r.stdout.split('\n').slice(-3).join(' ')}`);
     assert.match(r.stdout, /KILLED/);
   }
+});
+
+// ---- grant dry run (V22.5 kernel B1): offline, against the committed grant document and a synthetic baseline
+const PLATFORM = CONFIGS.find((c) => c.key === 'platform');
+const DOC = readFileSync(new URL('../../infra/tofu/live/staging/frankfurt/agent-roles/platformsplit-roles-apply.sql', import.meta.url), 'utf8');
+const baseline = (names) => [names.map((n) => `-- CreateTable\nCREATE TABLE "${n}" (\n  "id" TEXT NOT NULL\n);`).join('\n\n')];
+
+test('parseCreateTables reads quoted, schema-qualified and commented statements', () => {
+  assert.deepEqual(parseCreateTables('-- CREATE TABLE "Ghost" (\nCREATE TABLE "B" (id int);\nCREATE TABLE IF NOT EXISTS public."A" (id int);'), ['A', 'B']);
+});
+
+test('dry run: the committed platform grant document is clean against a baseline that holds the sample and jobs tables', () => {
+  const res = grantDryRun(PLATFORM, baseline(['PatientProfile', 'FlagValue', 'OutboxEvent', 'InboxEvent', 'EmpiMaster']), DOC);
+  assert.deepEqual(res.findings, []);
+  assert.equal(res.plan.baselineTables, 5);
+  assert.equal(res.plan.tablesWithLedger, 6);
+  assert.equal(res.plan.runtime.dmlTables, 5, 'the ledger is excluded from runtime DML');
+  assert.deepEqual(res.plan.jobs.dmlTables, ['InboxEvent', 'OutboxEvent']);
+});
+
+test('dry run catches a jobs table missing from the baseline, a missing sample table and a foreign prefix', () => {
+  assert.ok(grantDryRun(PLATFORM, baseline(['PatientProfile', 'FlagValue', 'OutboxEvent']), DOC).findings.some((x) => x.id === 'g05'));
+  assert.ok(grantDryRun(PLATFORM, baseline(['FlagValue', 'OutboxEvent', 'InboxEvent']), DOC).findings.some((x) => x.id === 'g06'));
+  const bad = DOC.replace(/kiorly_platform_jobs/g, 'kiorly_provider_jobs');
+  assert.ok(grantDryRun(PLATFORM, baseline(['PatientProfile', 'FlagValue', 'OutboxEvent', 'InboxEvent']), bad).findings.some((x) => x.id === 'g01'));
+});
+
+test('dry run catches a widened jobs list, a PUBLIC grant and a wrong database name', () => {
+  const t = baseline(['PatientProfile', 'FlagValue', 'OutboxEvent', 'InboxEvent', 'InboundEventInbox']);
+  assert.ok(grantDryRun(PLATFORM, t, DOC.replace("ARRAY['OutboxEvent','InboxEvent']", "ARRAY['OutboxEvent','InboxEvent','InboundEventInbox']")).findings.some((x) => x.id === 'g04'));
+  assert.ok(grantDryRun(PLATFORM, t, `${DOC}\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO PUBLIC;`).findings.some((x) => x.id === 'g03'));
+  assert.ok(grantDryRun(PLATFORM, t, DOC.replace(/DATABASE kiorly_platform /g, 'DATABASE platform ')).findings.some((x) => x.id === 'g02'));
+});
+
+test('dry run is parameterised: the same document is refused for the marketplace config', () => {
+  const m = CONFIGS.find((c) => c.key === 'marketplace');
+  assert.ok(grantDryRun(m, baseline(['Order', 'Listing', 'OutboxEvent', 'InboxEvent']), DOC).findings.some((x) => x.id === 'g01'));
 });
