@@ -131,7 +131,7 @@ Docs: this note; an addendum pointer in `_docs/ci-speed/V223_WORKSTREAM_D_SEMANT
 |---|---|
 | `node scripts/ci/run-semantic-corpus.mjs` | 36 fixtures (8 observed real, 28 constructed controls), 753 file entries; **36/36 matched**, 0 mismatched; 7 inert, 29 forces-full; **19/19** oracle-marked fixtures matched the independent oracle |
 | `node --test scripts/ci/semantic-change-analyzer.test.mjs scripts/ci/semantic-change-oracle.test.mjs scripts/ci/semantic-change-trusted.test.mjs` | **32/32 pass**, 0 fail |
-| `node --test "scripts/ci/*.test.mjs"` (full Clinic scripts/ci suite incl. docs-only allowlist self-test) | **227/227 pass**, 0 fail |
+| `node --test "scripts/ci/*.test.mjs"` (full Clinic scripts/ci suite incl. docs-only allowlist self-test) | **338/338 pass** at the fix head on merged `origin/main` (`227/227` at the pre-merge branch), 0 fail; allowlist self-test `9/9` pass; `ci-required` sparse-checkout simulation (`scripts/ci`, `.githooks`, `scripts/install-git-hooks.sh` only): **329 pass / 2 pre-existing sparse skips / 0 fail**, exit 0 |
 | Included in the analyzer test file | committed `corpus-run.evidence.json` is exactly the fresh `runCorpus()` output; every `artifactDigests` entry equals SHA-256 on disk |
 
 Fallback distribution over the 36 fixtures: `SPEC_ENV_OR_GLOBAL_STATE` 4, `CONTENT_MISSING` 6, `HAZARD_PATH_POLICY` 3, `TOKEN_STREAM_CHANGED` 3, `DIRECTIVE_COMMENT_CHANGED` 1, `RENAME_FROM_CODE` 1, `TEST_DELETION` 1, `LEXER_UNPROVEN` 1, `EMPTY_CHANGE_SET` 1, `SPEC_MODULE_MOCK` 2, `SPEC_NEW_PRODUCTION_IMPORT` 2, `SPEC_FIXTURE_OR_SNAPSHOT_WRITE` 3, `SPEC_EXPORT_UNPROVEN` 1.
