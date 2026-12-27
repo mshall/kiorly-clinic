@@ -50,5 +50,5 @@
     "foreignFamilyRecord": "kimi (review of Clinic PR 791 at 183a1066b92b8ab64e294b0040f66a0bd017a9a5: 152/149+3/0/0, same digest)",
     "kimiReviewFile": "_docs/agent-mailbox/20261227T0350Z-kimi-to-claude-coordinator-ANSWER-review-clinic-pr791-183a1066-APPROVE.md"
   },
-  "notes": "Evidence for criterion 4 only. Count 152 = 149 transitional + 3 explicit contract representation. The manifest threshold still reads transitional_count == 153 (the stale W267 count); this file reports the measured 149 and does not edit the threshold, so the evaluator reports THRESHOLD_NOT_MET until the coordinator amends that threshold. No candidate head is fixed and no verifier is bound in the manifest, so the row cannot be MET. Labels: MEASURED re-run of a FIXTURE_TESTED tool on pinned inputs."
+  "notes": "Evidence for criterion 4 only. Count 152 = 149 transitional + 3 explicit contract representation. The manifest threshold was amended from the stale 153 to these measured values by coordinator ruling (class A, risk 2), see the criterion 4 ANSWER in acceptedRecord. No candidate head is fixed and no verifier is bound in the manifest, so the row cannot be MET. Labels: MEASURED re-run of a FIXTURE_TESTED tool on pinned inputs."
 }
