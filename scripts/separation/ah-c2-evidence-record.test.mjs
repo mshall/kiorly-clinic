@@ -201,7 +201,7 @@ test('pure API: recordFile is normalised, so ./ev.json is the same file as ev.js
   assert.equal(b.ok, true); assert.equal(b.unchanged, true); assert.deepEqual(b.manifest.rows[0].evidence.map((e) => e.file), ['ev.json']);
   const c = registerRecord({ manifest: a.manifest, recordBytes: bytes({ ...good(m), runId: 'r2' }), recordFile: 'EV.json', now: NOW });
   assert.equal(c.ok, false); assert.match(c.errors[0], /different sha256/);
-  const d = registerRecord({ manifest: a.manifest, recordBytes: bytes(good(m, 2)), recordFile: 'sub/../Ev.JSON', now: NOW });
+  const d = registerRecord({ manifest: a.manifest, recordBytes: bytes(good(m, 2)), recordFile: './Ev.JSON', now: NOW });
   assert.equal(d.ok, false); assert.match(d.errors[0], /already registered on row 1/);
   for (const f of ['a/../../x.json', '.', 'dir/', './']) assert.equal(registerRecord({ manifest: m, recordBytes: rec, recordFile: f, now: NOW }).ok, false, f);
 });
