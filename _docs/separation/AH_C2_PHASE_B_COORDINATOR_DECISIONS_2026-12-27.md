@@ -32,7 +32,7 @@ W643 section 2.5 and section 6 step 1: build `kiorly_marketplace` (and, if a new
 
 | Option | What it is | Measured (W643, MEASURED-SCRATCH, PostgreSQL 18) | Verdict |
 |---|---|---|---|
-| A1 full history | `migrate deploy` of the 234 directories on the new database | 603 tables (298 non-owned, empty), **20 money tables present**, an `INSERT INTO "LedgerTx"` succeeded; 12.5 s | rejected: puts the money tables on the wrong database with no error and leaves 298 non-owned tables for criterion 5 |
+| A1 full history | `migrate deploy` of the 234 directories on the new database | 603 tables (298 non-owned, empty), **20 money tables present**, an `INSERT INTO "LedgerTx"` succeeded; 12.5 s | rejected: puts the money tables on the wrong database with no error and leaves 298 non-owned tables for criterion 5 *[27 Dec 2026 class A ruling: 19 (see mailbox 20261227T1351Z-claude-analysis-to-claude-coordinator-FYI-money-tables-19-vs-20-reconciliation.md)]* |
 | A2 `bootstrap` | `data-split.mjs bootstrap`: derived schema, raw SQL copied from a live database named in `DATABASE_URL_SOURCE` | 305 tables, 0 money tables; **source-dependent** (a source with one CHECK removed exited 0 with 211 CHECK instead of 212); a failure leaves 0 triggers and 0 CHECK and a re-run exits 1; no CI step runs it | not the install path of record; rehearsal tool only |
 | **A3 generated pair** | the same derived schema as two committed generated files (baseline, frozen supplement), applied by plain `migrate deploy`; later changes incremental; Provider pattern | 305 tables, 0 money tables (`42P01` on a money INSERT), deterministic (2 of 2 pairs SHA-256 equal), 3.1 s, ledger 2 rows, 0 unfinished | **proposed** |
 | K1 / K2 / K3 (kernel) | K1 bootstrap plus `empi.sql` outside the ledger; K2 EMPI as an entry that bootstrap marks applied; K3 EMPI as an entry of the generated pair | K2 fails P3018 on a database that already has EMPI (`empi.sql` is a plain dump); K3 187 tables, ledger 3 rows, 1.9 s | K3 proposed for a NEW kernel database only |
@@ -62,14 +62,14 @@ The Phase B design (own-DB note, steps 1 to 5) creates ONE new database, `kiorly
 |---|---|
 | accepts A3 (and K3 scope as 1.4) | closure criteria 6 and 7 are measured on a database installed by `migrate deploy` of the pair; the T-A gate reads the manifest; the verify step is added to CI |
 | chooses A2 | the install depends on a live source database at install time; every run needs the source named and a CHECK-count gate; criterion 5 is unaffected |
-| chooses A1 | criterion 5 needs 298 documented non-owned tables; a guard on all 20 money tables is mandatory on the Marketplace database too; not recommended |
+| chooses A1 | criterion 5 needs 298 documented non-owned tables; a guard on all 19 money tables is mandatory on the Marketplace database too; not recommended *[27 Dec 2026 class A ruling: 19 (see mailbox 20261227T1351Z-claude-analysis-to-claude-coordinator-FYI-money-tables-19-vs-20-reconciliation.md)]* |
 | wants a contract step that drops non-owned copies | irreversible deletion: class G, founder-gated, unchanged by this record |
 
 ## 2. DR-2: the process that serves the Pay owner during Phase B
 
 ### 2.1 Question
 
-W643 section 3.2 and section 3.4: after the Marketplace business process moves to `kiorly_marketplace` it holds none of the 20 money tables; its 11 routed money methods must reach the Pay owner over the signed `pay-owner` port (`PAY_OWNER_PORT_REMOTE=true`, the mechanism the Provider already runs). Which process is the owner while that happens?
+W643 section 3.2 and section 3.4: after the Marketplace business process moves to `kiorly_marketplace` it holds none of the 19 money tables; its 11 routed money methods must reach the Pay owner over the signed `pay-owner` port (`PAY_OWNER_PORT_REMOTE=true`, the mechanism the Provider already runs). Which process is the owner while that happens? *[27 Dec 2026 class A ruling: 19 (see mailbox 20261227T1351Z-claude-analysis-to-claude-coordinator-FYI-money-tables-19-vs-20-reconciliation.md)]*
 
 ### 2.2 What runs today (CODE-READ, workspace `fc91d362`, `infra/tofu/deploy/compose`)
 
@@ -89,7 +89,7 @@ There is no kernel-owner container and no second Marketplace container. The libr
 | **P-A** (proposed) | `platform-api` stays the owner on the kernel database (money, identity, audit, webhooks, owner-only admin). A NEW container (same image, role `marketplace`, own `DATABASE_URL`) serves Marketplace business traffic on `kiorly_marketplace` with `PAY_OWNER_PORT_REMOTE=true` and `SEPARATION_PEER_SHARED_URL` pointing at the owner; `*_MARKETPLACE_SERVE` true on the new container, false on the owner | `SEPARATION_PEER_MARKETPLACE_URL` to the new container (1 variable); the Pay peer stays `platform-api:4000` (the `kx-provider-split-env.sh` default) | `@platform` default to the new container; `@webhooks` and the kernel-owner block stay on `platform-api` | F4 wiring (route options); a compose service in the workspace repo | repoint the default and the one Provider variable, stop the new container; no data deleted (the `platform` copy stays) |
 | P-B | `platform-api` becomes the business process (its `DATABASE_URL` switches, as design step 4 says) and a NEW container becomes the owner on the kernel database | `SEPARATION_PEER_SHARED_URL` (Pay) to the new owner (1 variable, `KX_PROVIDER_PAY_PEER_URL` already overrides the default); the marketplace peer stays | `@webhooks` and every kernel-owner path to the new owner; default unchanged | F4 wiring plus an owner composition for the new container (it must not run the business composition on the kernel database) | `DATABASE_URL` back and stop the owner; the owner container's data is the live kernel database |
 | P-C | a new library role `kernel` (service-profile, entry point, `Dockerfile.service`, boot check) hosting the owner | as P-B | as P-B | library and Marketplace changes in several repos | as P-B |
-| P-D | the Pay owner runs on the Provider process | n/a | n/a | n/a | n/a. Rejected: the 20 tables are PLATFORM-owned (rule D6, single writer); the Provider holds none by design and its guard denies them |
+| P-D | the Pay owner runs on the Provider process | n/a | n/a | n/a | n/a. Rejected: the 19 tables are PLATFORM-owned (rule D6, single writer); the Provider holds none by design and its guard denies them *[27 Dec 2026 class A ruling: 19 (see mailbox 20261227T1351Z-claude-analysis-to-claude-coordinator-FYI-money-tables-19-vs-20-reconciliation.md)]* |
 
 ### 2.4 Evidence for P-A over P-B (all CODE-READ unless stated)
 
@@ -107,7 +107,7 @@ There is no kernel-owner container and no second Marketplace container. The libr
 
 1. **P-A for Phase B.** Same image, role `marketplace`, environment and edge only, plus the F4 wiring change in Marketplace `service-bootstrap.ts`.
 2. **P-C later.** After the Marketplace switch is proven (closure windows B1 to B5), split the kernel into its own role; this is the "kernel service split after the Marketplace switch" of W643 3.4.
-3. Order of work, all agent-doable and none a window: (a) F4 wiring with a red-first unit test (REMOTE boots, LOCAL unchanged, missing route options still refused); (b) workspace compose service for the business container, dormant under a profile; (c) the Provider guard extension 14 to 20 (W643 3.4 step 2) with the writer proof; (d) T-B3 two-service CI case and T-A8 boot test; only then the TEST windows.
+3. Order of work, all agent-doable and none a window: (a) F4 wiring with a red-first unit test (REMOTE boots, LOCAL unchanged, missing route options still refused); (b) workspace compose service for the business container, dormant under a profile; (c) the Provider guard extension 14 to 15 (Option B) (W643 3.4 step 2) with the writer proof; (d) T-B3 two-service CI case and T-A8 boot test; only then the TEST windows. *[27 Dec 2026 class A ruling: 19 (see mailbox 20261227T1351Z-claude-analysis-to-claude-coordinator-FYI-money-tables-19-vs-20-reconciliation.md)]*
 4. Add `admin/qualification` to the workspace Caddy kernel-owner block: the generated map and snippet have 10 prefixes, the workspace Caddyfile has 9 (CODE-READ). Harmless while the default and the owner are the same upstream; it strands the qualification routes the moment the default moves under P-A.
 
 ### 2.6 Classification and conditions
@@ -127,7 +127,7 @@ There is no kernel-owner container and no second Marketplace container. The libr
 | O-2 | Library role or Marketplace-side entry for the owner composition that mounts `ControlPlaneModule` (flag writes, `control/v1/flags/snapshot`) | UNVERIFIED | coordinator, after the routing read |
 | O-3 | Which database and process the single scheduler (`platform-jobs`, role `marketplace`) uses once business and owner differ; jobs of Marketplace-owned tables must run on `kiorly_marketplace`, owner jobs on the kernel | UNVERIFIED | coordinator, Phase B design |
 | O-4 | Is the image deployed on TEST older than the W688 swap (so flags still come from the local control plane today) | UNVERIFIED | release check |
-| O-5 | Will the Provider guard extension (14 to 20 tables) be blocked by a legitimate Provider writer (`PayControlPlaneService`, `PspConfigService` may be mounted) | UNVERIFIED, W643 3.4 step 2 | the guard PR |
+| O-5 | Will the Provider guard extension (14 to 15 tables, Option B) be blocked by a legitimate Provider writer (`PayControlPlaneService`, `PspConfigService` may be mounted) | UNVERIFIED, W643 3.4 step 2 | the guard PR *[27 Dec 2026 class A ruling: 19 (see mailbox 20261227T1351Z-claude-analysis-to-claude-coordinator-FYI-money-tables-19-vs-20-reconciliation.md)]* |
 
 ## 4. Acceptance (coordinator fills; empty means not accepted)
 
