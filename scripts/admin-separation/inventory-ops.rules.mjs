@@ -30,12 +30,13 @@ export const FILE_RULES = [
   R('OPS_PRESENCE_MODULE', 'TEMPORARY_COMPATIBILITY', 'supplies the OPS_SAFETY_CONSOLE port token so the in-process Ops module can start in services that lack the safety console', { match: { repo: PL, dir: 'ops', fileRe: '^ops-safety-console-presence\\.module\\.ts$' }, label: 'CODE-READ' }),
   R('OPS_PUBLIC_BARRELS', 'TEMPORARY_COMPATIBILITY', 'in-process export barrel that Marketplace and Provider code imports (@kiorly/platform/ops/ops-public, ops-growth-public); the seam A1 replaces with versioned contracts', { match: { repo: PL, dir: 'ops', fileRe: '^ops(-growth)?-public\\.ts$' }, label: 'CODE-READ' }),
   R('OPS_AUDIT_CHAIN', 'PLATFORM_OWNED', 'hash-chain seal and verify over the platform AuditLog table (AuditChainCheckpoint is also written by comms-audit.ts); Admin only exposes verification', { match: { repo: PL, dir: 'ops', fileRe: '^audit-integrity\\.' }, evidenceRe: 'auditChainCheckpoint', label: 'CODE-READ' }),
-  R('OPS_IDP_PROJECTION', 'TEMPORARY_COMPATIBILITY', 'local projection and mirrored types of Passport IdP governance ("Passport remains SoR ... until IDP-08 wires live probes"); shrink to a thin Admin UI plus the Passport client', { match: { repo: PL, dir: 'ops', fileRe: '^idp-(provider-(ops|lifecycle|contract|permissions)|payload-digest)' }, label: 'CODE-READ' }),
+  R('OPS_IDP_PROJECTION', 'TEMPORARY_COMPATIBILITY', 'IdpProviderOpsController (25 routes) and its local projection and mirrored types of Passport IdP governance ("Passport remains SoR ... until IDP-08 wires live probes"); shrink to a thin Admin UI plus the Passport client', { match: { repo: PL, dir: 'ops', fileRe: '^idp-(provider-(ops|lifecycle|contract|permissions)|payload-digest)' }, label: 'CODE-READ' }),
   R('OPS_ACTIVITY_POLICY', 'MARKETPLACE_OWNED', 'provider follow-up activity thresholds consumed by the Marketplace growth-ops module through ACTIVITY_POLICY_PORT (W433 note in ops-growth-public.ts); only hosted here so Provider 360 can read them', { match: { repo: PL, dir: 'ops', fileRe: '^activity-policy' }, label: 'CODE-READ' }),
   R('OPS_PASSPORT_CLIENTS', 'ADMIN_OWNED', 'Admin-side client or adapter for a Passport door (activity signal, IdP control plane, MAPR seat approvals); Passport stays the authority', { match: { repo: PL, dir: 'ops', fileRe: '^(passport-(activity|idp-control-plane)|unavailable-activity-signal|activity-signal|control-center-seat-assignment-passport)' }, label: 'CODE-READ' }),
   R('OPS_PRODUCT_READ_CLIENTS', 'ADMIN_OWNED', 'Admin-side signed read client or validators for product billing and adoption doors; products own the billing source of truth, an unreachable product is UNAVAILABLE not zero', { match: { repo: PL, dir: 'ops', fileRe: '^(product-billing-projection|partner-read-contracts|billing-read|executive-authoritative-billing|executive-billing-projection|product-adoption-partner-enrichment|renewal-retention-contracts|control-center-migration-hub)' }, label: 'CODE-READ' }),
   R('OPS_SEAT_PROJECTION', 'ADMIN_OWNED', 'derived, versioned seat inventory under a Passport MigrationApproval; explicitly "never a second permission kernel" (FINAL-GAP-04)', { match: { repo: PL, dir: 'ops', fileRe: '^control-center-seat-(assignment-apply|projection-authority)' }, label: 'CODE-READ' }),
   R('OPS_CMS', 'ADMIN_OWNED', 'content publishing and digital-asset tooling written only by the Control Center (read by public-site); data placement still PLATFORM, see the model decisions', { match: { repo: PL, dir: 'ops', fileRe: '^control-center-cms-' }, label: 'CODE-READ' }),
+  R('OPS_COMMERCIAL_FACADE', 'TEMPORARY_COMPATIBILITY', 'Commercial Management console (29 routes) owns no table: it writes plan price proposals, offers and site plans only through six in-process ServiceHandles (SVC.sitePlans, planPriceProposals, productPlans, offers, planInputs, commercial) owned by the commerce kernel; stays a facade until those handles become owner contracts (A1)', { match: { repo: PL, dir: 'ops', fileRe: '^control-center-commercial-management' }, label: 'CODE-READ' }),
   R('OPS_CONTROL_CENTER_LOGIC', 'ADMIN_OWNED', 'Control Center business logic (scope, approvals, audit centre, calendar, commercial, cost, customer success, exceptions, JIT, reporting, secure export, support) with no foreign-owner write in the source', { match: { repo: PL, dir: 'ops', fileRe: '^(control-center-|executive-|internal-dashboards|ops-queue-board|dashboard-layout|customer-health|support-|active-usage|admin-operation-inventory|secret-ref|ops-growth|idp-)' }, label: 'CODE-READ' }),
   R('OPS_DEFAULT_ADMIN', 'ADMIN_OWNED', 'file of the Ops module not covered by a specific rule; default is Admin because the module is the Control Center backend', { match: { repo: PL, dir: 'ops' }, label: 'UNVERIFIED' }),
 
@@ -78,6 +79,7 @@ export const INT_TEST_FILE_RE = 'control-center|admin-route|internal-roles|inter
 
 // ------------------------------------------------------------------ per-route rules (applied before the controller-file class)
 export const ROUTE_RULES = [
+  R('ROUTE_PATIENT_DASHBOARD_PREFS', 'PASSPORT_OWNED', 'patient preference route me/preferences/dashboards/:dashboardId (PatientDashboardLayoutController, no staff role, patient audience); it is not an admin API and belongs to the patient-preference owner (coordinator decision for DashboardLayout)', { controllerRe: '^PatientDashboardLayoutController$' }),
   R('ROUTE_OPS_PROVIDER_DIRECTORY', 'MARKETPLACE_OWNED', 'provider directory read and sync go through the OPS_CATALOG port, the Marketplace catalogue', { controllerRe: '^OpsController$', routeRe: '^admin/providers(/|$)' }),
   R('ROUTE_OPS_BOOKINGS', 'PROVIDER_OWNED', 'booking list, timeline, home-visit gate metric and booking reconciliation run on the booking core (BookingIntent, BookingEvent are PROVIDER in table-ownership.json)', { controllerRe: '^OpsController$', routeRe: '^admin/(bookings|home-visits|reconciliation)(/|$)' }),
   R('ROUTE_OPS_OUTBOX', 'PLATFORM_OWNED', 'outbox list, stats and replay operate on the platform outbox library', { controllerRe: '^OpsController$', routeRe: '^admin/outbox(/|$)' }),
@@ -90,6 +92,7 @@ export const ROUTE_RULES = [
 
 // ------------------------------------------------------------------ injected type -> owner (couplings)
 export const SERVICE_TOKEN_OWNER = {
+  'SVC.sitePlans': 'PLATFORM_OWNED', 'SVC.planPriceProposals': 'PLATFORM_OWNED', 'SVC.productPlans': 'PLATFORM_OWNED', 'SVC.offers': 'PLATFORM_OWNED', 'SVC.planInputs': 'PLATFORM_OWNED', 'SVC.commercial': 'PLATFORM_OWNED', 'SVC.partnerOnboarding': 'PROVIDER_OWNED',
   OPS_CATALOG: 'MARKETPLACE_OWNED', OPS_BOOKINGS: 'PROVIDER_OWNED', OPS_TRUST: 'MARKETPLACE_OWNED', OPS_CLINIC_CIRCUITS: 'PRODUCT_OWNED', OPS_SAFETY_CONSOLE: 'PROVIDER_OWNED',
 };
 export const TYPE_OWNER_HINTS = [
@@ -130,15 +133,15 @@ export const MODEL_OVERRIDES = {
   ControlCenterIncident: M(A, 'incident record; written only by enterprise-ops.service.ts'),
   ControlCenterGovernedAction: M(A, 'maker-checker governed action register; written only by governed-action.service.ts'),
   ControlCenterTrustSafetyCase: M(A, 'trust and safety case; written by the governed-action path. The effect on a partner (pause, resume) executes in the partner owner.'),
-  ControlCenterCustomRole: M(A, 'custom role definition record of access governance; written only by enterprise-ops services', 'Role assignment authority is Passport (kx_role_assignments). Confirm Admin keeps only the governance workflow record.', 'UNVERIFIED'),
+  ControlCenterCustomRole: M(A, 'custom role definition record of access governance; written only by enterprise-ops services', 'Role assignment authority is Passport (kx_role_assignments). help.service.ts:46-51 evaluates effective seats from these rows in process, so enforcement reads the table; consumers must fail closed on a missing definition.', 'UNVERIFIED'),
   ControlCenterRoleDelegation: M(A, 'role delegation workflow record; written only by enterprise-ops services', 'Confirm delegation enforcement lives in Passport, with this table only as the Admin workflow record.', 'UNVERIFIED'),
-  ControlCenterJitGrant: M(A, 'just-in-time elevation request and approval workflow; written only by control-center-jit.service.ts', 'Confirm who enforces an activated grant (Passport claims) so the grant table is a workflow record, not an authorisation source.', 'UNVERIFIED'),
-  ControlCenterSupportTicket: M(A, 'Control Center support ticket; written by control-center-p12.service.ts and enterprise-ops.service.ts, and also by the Help module (help.service.ts:218) when a user raises a request', 'Inbound writer outside Admin (Help). Split into an Admin-owned ticket write API called by Help, or keep Help inside Admin.'),
+  ControlCenterJitGrant: M(A, 'just-in-time elevation request and approval workflow; written only by control-center-jit.service.ts', 'The shared jwt-auth.guard.ts:93,99 reads this table on every authenticated request of every service that embeds the guard (SHARED_LIBRARY reader), so the table is an enforcement source today, not only a workflow record.', 'UNVERIFIED'),
+  ControlCenterSupportTicket: M(A, 'Control Center support ticket; written by control-center-p12.service.ts and enterprise-ops.service.ts, and by the Help module (help.service.ts:218, internal staff feedback; Help is an Admin module: admin/internal/help/* with internal roles only)', 'Both writers are Admin; no external writer exists.'),
   CustomerSuccessTask: M(A, 'customer success tasks; written only by the customer success and renewal-retention services'),
   CustomerSuccessLifecycleNote: M(A, 'customer lifecycle notes; written only by the renewal-retention service'),
-  InternalStaffMember: M(A, 'internal staff roster of the console (offboard, reassign, access review); written only by internal-dashboards.service.ts and also listed under control-plane in the registry', 'Staff identity and credentials are Passport. Decide whether the roster is an Admin record or a Passport read.', 'UNVERIFIED'),
+  InternalStaffMember: M(A, 'internal staff roster of the console (offboard, reassign, access review); written only by internal-dashboards.service.ts and also listed under control-plane in the registry', 'Staff identity and credentials are Passport. control-plane/actor-directory.service.ts reads the roster for approver resolution (outside reader); roles[] must stay display data, never an enforcement source.', 'UNVERIFIED'),
   InternalAccessReview: M(A, 'access review of internal staff; written only by internal-dashboards.service.ts'),
-  CmsContentDocument: M(A, 'CMS document; written only by control-center-cms-publish.service.ts and read by public-site (READ_REPLICA mode in table-ownership)', 'Public-site (Marketplace) reads published content. Decide the published-content contract (event or snapshot) before moving the table.'),
+  CmsContentDocument: M(A, 'CMS document; written only by control-center-cms-publish.service.ts and read by public-site (READ_REPLICA mode in table-ownership)', 'Public-site (Marketplace) and platform content-i18n (content-i18n.service.ts:98,100) read published content; a published-content contract is required before any move.'),
   CmsContentVersion: M(A, 'CMS document version; written only by the CMS publish service', 'Same decision as CmsContentDocument.'),
   CmsPublishRun: M(A, 'CMS publish run journal; written only by the CMS publish service'),
   CmsPublishStaging: M(A, 'CMS publish staging; written only by the CMS publish service, replicated to readers (READ_REPLICA)', 'Same decision as CmsContentDocument.'),
@@ -158,19 +161,19 @@ export const MODEL_OVERRIDES = {
   CommunicationAttempt: M(PF, 'delivery attempt record; written by the comms layer'),
   // passport
   AuthSession: M(PA, 'identity session; written only by auth-session.service.ts. Admin revokes through that service in-process today', 'Replace in-process AuthSessionService calls with a Passport session-revoke contract.'),
-  IdentityCredential: M(PA, 'identity credential; written by organization-registry (identity) code; table-ownership declares SHARED with READ_REPLICA cross access'),
+  IdentityCredential: M(PA, 'identity credential; written by relationships/credentials.service.ts:42,71; table-ownership declares SHARED with READ_REPLICA cross access'),
   IdentityMapping: M(PA, 'subject to identity mapping; written by identity, control-plane and auth code, replicated read elsewhere'),
-  IdentityDispute: M(PA, 'identity dispute workflow; written by relationships code'),
-  IdentityDuplicateCandidate: M(PA, 'EMPI duplicate candidates; written by empi code'),
+  IdentityDispute: M(PA, 'identity dispute workflow; written by organization-registry/identity-governance.service.ts:111,128'),
+  IdentityDuplicateCandidate: M(PA, 'EMPI duplicate candidates; written by organization-registry/identity-governance.service.ts:57,74,265,296'),
   IdentityProposal: M(PA, 'identity change proposal; written by organization-registry code'),
   PatientProfile: M(PA, 'patient profile; written by patient.service.ts:86; data-split-access cross access mode OWNER_API', 'Admin must keep masked reads through the owner API (Control Plane is not Data Plane); direct reads via ZoneReads are a coupling to remove.'),
   ConsentRecord: M(PA, 'consent record; written by patient/consent/consent.service.ts; cross access mode READ_REPLICA'),
   DataRequest: M(PA, 'patient data request (privacy); written by patient.service.ts', 'Admin DSAR queue reads through the owner API.'),
   // pay
-  CommissionClaim: M(PY, 'commission claim; written by commissions claims and collection services', 'Commission policy and rates may be Marketplace configuration; claims and payouts are money movement.', 'UNVERIFIED'),
-  MarketplaceCommissionAccrual: M('MARKETPLACE_OWNED', 'Marketplace commission accrual rows; written by commissions code on the Marketplace side', 'Confirm Marketplace (not Pay) owns accrual rows.', 'UNVERIFIED'),
+  CommissionClaim: M(PY, 'commission claim; written by commissions claims and collection services', 'Money-movement record of the commissions module; flagged for the Pay owner (with MarketplaceCommissionAccrual and the rest of the commission family, which table-database-map leaves SHARED and outside payLedger).', 'UNVERIFIED'),
+  MarketplaceCommissionAccrual: M(PY, 'append-only commission accrual rows written only by commissions/marketplace-commission.service.ts:351, whose 6 routes are classed PAY_OWNED; no caller in Marketplace source (static read), so not Marketplace-owned', 'Same family as CommissionClaim: flagged for the Pay owner.', 'UNVERIFIED'),
   // provider
-  SafetyAlert: M('PROVIDER_OWNED', 'safety alert; placed in the PROVIDER database by an override in table-database-map and read through a READ_REPLICA'),
+  SafetyAlert: M('PROVIDER_OWNED', 'safety alert; placed in the PROVIDER database by an override in table-database-map and read through a READ_REPLICA; no writer found in either scanned repo (UNVERIFIED who writes it)', null, 'UNVERIFIED'),
 };
 // Who decides, for models that carry a decision: OWNER_DECISION = the owner of the record is not settled; CONTRACT_REQUIRED = the owner is clear but Admin needs a contract (API or event) instead of direct table access.
 const COORD = 'coordinator (claude-coordinator)';
@@ -180,6 +183,23 @@ export const MODEL_DECISION_META = {
   ControlCenterSupportTicket: { type: 'OWNER_DECISION', decider: COORD }, DashboardLayout: { type: 'OWNER_DECISION', decider: COORD }, InternalStaffMember: { type: 'OWNER_DECISION', decider: FOUNDER_IF },
   ControlCenterCustomRole: { type: 'OWNER_DECISION', decider: FOUNDER_IF }, ControlCenterRoleDelegation: { type: 'OWNER_DECISION', decider: FOUNDER_IF }, ControlCenterJitGrant: { type: 'OWNER_DECISION', decider: FOUNDER_IF }, ControlCenterSeatAssignment: { type: 'OWNER_DECISION', decider: FOUNDER_IF },
   CommissionClaim: { type: 'OWNER_DECISION', decider: FOUNDER_IF }, MarketplaceCommissionAccrual: { type: 'OWNER_DECISION', decider: FOUNDER_IF },
+};
+// Coordinator decisions of 27 Dec 2026 (class A/B per FOUNDER_DECISION_GOVERNANCE section 10), accepted from the independent review of PR 788. status DECIDED means no founder item; move is to the future kiorly_admin logical database (expand-contract) and only after the named contract exists.
+const D = (cls, owner, text, move) => ({ status: 'DECIDED_COORDINATOR_2026-12-27', decisionClass: cls, owner, text, move });
+export const MODEL_COORDINATOR_DECISIONS = {
+  CmsContentDocument: D('A', 'ADMIN_OWNED', 'Admin is the sole writer; publish emits one signed, versioned cms.content.published event into a Marketplace-owned read table (consumer copy); content-i18n also reads published content through that contract', 'after the cms.content.published contract and consumer table exist'),
+  CmsContentVersion: D('A', 'ADMIN_OWNED', 'same as CmsContentDocument (append-only history of the document)', 'with CmsContentDocument'),
+  CmsPublishStaging: D('A', 'ADMIN_OWNED', 'Admin writes at publish; public-site serves from its own read table filled by the signed event, never by a synchronous call to Admin', 'after the event and consumer table exist'),
+  CmsDamAsset: D('A', 'ADMIN_OWNED', 'Admin owns metadata and lifecycle; only CLEAN and published assets are projected through the publish event; a revoke event removes infected or withdrawn assets (fail closed); binary delivery stays on the CDN path', 'after the event and consumer list exist'),
+  ControlCenterSupportTicket: D('A', 'ADMIN_OWNED', 'Admin owns the table; Help is an Admin module, so both writers are Admin; any future non-staff intake calls an Admin ticket-create API', 'first A4 batch'),
+  DashboardLayout: D('A', 'ADMIN_OWNED', 'split by audience: console layouts go to Admin; patient rows (me/preferences/dashboards) stay with the patient owner; patient.service.ts:259 erase-by-sub must filter by audience prefix', 'console rows only, after the split'),
+  InternalStaffMember: D('A', 'ADMIN_OWNED', 'Admin owns the roster workflow; Passport stays the authority for identity and role claims (passportSub is the join key); offboarding must call a Passport contract', 'after actor-directory reads an Admin directory contract'),
+  ControlCenterCustomRole: D('A', 'ADMIN_OWNED', 'Admin owns the definition workflow; Passport stays the authority for role claims; consumers fail closed on a missing definition', 'after a versioned read-only role-definition snapshot exists'),
+  ControlCenterRoleDelegation: D('A', 'ADMIN_OWNED', 'Admin owns the workflow record; Passport stays the authority for issued claims and expiry', 'with ControlCenterCustomRole'),
+  ControlCenterJitGrant: D('A', 'ADMIN_OWNED', 'Admin owns request, approval and revoke workflow only; the enforceable grant ends in Passport; not in the first A4 batch; relocating enforcement is a privileged-access change (class G, founder only, not asked)', 'not in batch 1; after a Passport grant contract exists'),
+  ControlCenterSeatAssignment: D('A', 'ADMIN_OWNED', 'Admin apply worker owns the projection and apply-run journal; Passport MAPR stays the source of truth; the table is rebuildable (add a reconcile job)', 'after the role snapshot contract (not batch 1)'),
+  CommissionClaim: D('B', 'PAY_OWNED', 'Pay owns it (ledger-like; BR55 first attended visit; collected against payouts); never moved or duplicated into Admin; Admin consumes a Pay admin API or read model; flagged for the Pay owner', 'never in kiorly_admin'),
+  MarketplaceCommissionAccrual: D('B', 'PAY_OWNED', 'Pay owns it (append-only, idempotent by eventKey and eventType, refunds as negative rows); Admin revenue feed reads it only to build its derived ControlCenterRevenueSnapshot; flagged for the Pay owner', 'never in kiorly_admin'),
 };
 // payLedger models (table-database-map.json payLedger.models) are PAY_OWNED automatically.
 export const MODEL_RULES = [

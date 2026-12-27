@@ -22,7 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { CLASSES, FILE_RULES, ROUTE_RULES, MODEL_RULES, MODEL_OVERRIDES, MODEL_DECISION_META, FRONTEND_RULES, DEPLOY_PATTERNS, SERVICE_TOKEN_OWNER, TYPE_OWNER_HINTS, EXTRA_ADMIN_FILE_RES, INT_TEST_RULES, INT_TEST_FILE_RE } from './inventory-ops.rules.mjs';
+import { CLASSES, FILE_RULES, ROUTE_RULES, MODEL_RULES, MODEL_OVERRIDES, MODEL_DECISION_META, FRONTEND_RULES, DEPLOY_PATTERNS, SERVICE_TOKEN_OWNER, TYPE_OWNER_HINTS, MODEL_COORDINATOR_DECISIONS, EXTRA_ADMIN_FILE_RES, INT_TEST_RULES, INT_TEST_FILE_RE } from './inventory-ops.rules.mjs';
 
 // ---------------------------------------------------------------- args
 const argv = process.argv.slice(2);
@@ -402,7 +402,8 @@ for (const { name, prefix, f } of sourceAdminControllers.filter((c) => !inventor
   const cls = f.classes.find((c) => c.name === name); const comp = compById.get(`be:${f.repo}:${f.path}`);
   for (const r of f.routes.filter((x) => x.cls === name)) {
     const route = [prefix, r.sub].filter(Boolean).join('/').replace(/\/+/g, '/');
-    routeComps.push({ id: `api:${r.method} /${route}`, kind: 'admin-api-route', method: r.method, route, openapiPath: null, operationId: null, controller: name, handler: r.handler, repo: f.repo, path: f.path, module: f.dir, class: comp.class, ruleId: `CONTROLLER_FILE:${comp.ruleId}`, justification: `follows its controller file ${f.file} (rule ${comp.ruleId}, see rules table)`, label: 'CODE-READ', evidence: `${f.repo}:${f.path}:${r.line}`, wsClass: null, domain: null, requiredPermission: null, mfa: r.stepUp ? 'step-up decorator present' : null, approval: null, audit: null, emergencyGate: null, roles: uniq([...r.roles, ...(cls?.roles ?? [])]), stepUp: r.stepUp, source: 'source-scan (not in the committed route inventory)', regex: tmplRe(route).source });
+    const rr = ROUTE_RULES.find((x) => (!x.routeRe || new RegExp(x.routeRe).test(route)) && (!x.controllerRe || new RegExp(x.controllerRe).test(name)) && (x.routeRe || x.controllerRe));
+    routeComps.push({ id: `api:${r.method} /${route}`, kind: 'admin-api-route', method: r.method, route, openapiPath: null, operationId: null, controller: name, handler: r.handler, repo: f.repo, path: f.path, module: f.dir, class: rr ? rr.class : comp.class, ruleId: rr ? rr.id : `CONTROLLER_FILE:${comp.ruleId}`, justification: rr ? rr.why : `follows its controller file ${f.file} (rule ${comp.ruleId}, see rules table)`, label: 'CODE-READ', evidence: `${f.repo}:${f.path}:${r.line}`, wsClass: null, domain: null, requiredPermission: null, mfa: r.stepUp ? 'step-up decorator present' : null, approval: null, audit: null, emergencyGate: null, roles: uniq([...r.roles, ...(cls?.roles ?? [])]), stepUp: r.stepUp, source: 'source-scan (not in the committed route inventory)', regex: tmplRe(route).source });
   }
 }
 routeComps.sort((a, b) => (a.route + a.method < b.route + b.method ? -1 : a.route + a.method > b.route + b.method ? 1 : 0));
@@ -601,6 +602,9 @@ for (const fp of walk(OPS, (p) => { const r = rel(OPS, p); return !r.startsWith(
 }
 const publicDir = path.join(OPS, 'public'); const publicCount = walk(publicDir).length;
 
+// B3: routes that are not an admin API (patient audience) are tagged so they are not counted as Admin operations
+for (const r of routeComps) r.surface = /^me\//.test(r.route) ? 'NOT_ADMIN_SURFACE' : 'ADMIN_SURFACE';
+
 // ---------------------------------------------------------------- models
 const adminComps = components.filter((c) => c.kind.startsWith('backend-') && c.kind !== 'backend-test');
 // model scope: the 57 registry models of the Ops module plus every model the Ops / Enterprise-Ops source reads or writes (other admin controllers belong to their own owners)
@@ -610,10 +614,14 @@ const modelComps = [];
 const adminWriteFiles = (m) => [...(modelWriters.get(m)?.values() ?? [])];
 for (const m of [...adminModelsTouched].sort()) {
   const w = adminWriteFiles(m); const rd_ = [...(modelReaders.get(m)?.values() ?? [])];
-  const inAdmin = (e) => adminSet.has(e.repo + ':' + e.path);
+  // B1/N2: shared-library files (auth guard, ports) are NOT Admin; Help is an Admin module (internal staff only)
+  const compClass = (e) => compById.get(`be:${e.repo}:${e.path}`)?.class ?? null;
+  const isSharedLib = (e) => compClass(e) === 'SHARED_LIBRARY';
+  const inAdmin = (e) => !isSharedLib(e) && (adminSet.has(e.repo + ':' + e.path) || (e.repo === 'platform' && e.dir === 'help'));
   const writersAdmin = w.filter(inAdmin); const writersOther = w.filter((e) => !inAdmin(e));
+  const sharedLibWriters = w.filter(isSharedLib); const sharedLibReaders = rd_.filter(isSharedLib);
   const tm = tableMap.models[m] ?? null; const decl = tableOwn.decisions[m] ?? null;
-  const inRegistry = opsRegistry.data.models.includes(m);
+  const inRegistry = opsRegistry.data.models.includes(m); const coord = MODEL_COORDINATOR_DECISIONS[m] ?? null;
   const writerDirs = uniq(writersOther.map((e) => `${e.repo}:${e.dir}`));
   const ov = MODEL_OVERRIDES[m] ?? null; const payLedger = tableMap.payLedger.models.includes(m); const rule = ov || payLedger ? null : MODEL_RULES.find((r) => new RegExp(r.re).test(m)) ?? null;
   const decision = ov ?? (payLedger ? { class: 'PAY_OWNED', why: 'listed in table-database-map.json payLedger.models (Pay ledger and PSP records; no second ledger in Admin)', decision: null, id: 'MODEL_PAY_LEDGER', label: 'CODE-READ' } : rule ? { class: rule.class, why: rule.why, decision: rule.decision ?? null, id: rule.id } : { class: 'UNCLASSIFIED', why: 'no model rule matched', decision: null, id: null });
@@ -621,8 +629,9 @@ for (const m of [...adminModelsTouched].sort()) {
     id: `model:${m}`, kind: 'prisma-model', name: m, class: decision.class, ruleId: ov ? 'MODEL_OVERRIDE' : decision.id, justification: decision.why, label: decision.label ?? (decision.decision ? 'UNVERIFIED' : 'CODE-READ'),
     evidence: `marketplace:apps/api/prisma/schema.prisma:${modelLine.get(m) ?? 1}`, inOpsRegistry: inRegistry, database: tm?.db ?? null, zone: tm?.zone ?? null, placementBasis: tm?.basis ?? null, declaredOwner: decl?.owner ?? null,
     writersAdminSurface: writersAdmin.map((e) => `${e.repo}:${e.path}:${e.lines[0]}`).sort(), writersOutsideAdmin: writersOther.map((e) => `${e.repo}:${e.path}:${e.lines[0]}`).sort(), writerModulesOutsideAdmin: writerDirs,
-    readersCount: rd_.length, readersOutsideAdmin: rd_.filter((e) => !inAdmin(e)).length, crossAccess: dataSplitAccess.cross?.[m] ? { owner: dataSplitAccess.cross[m].owner, mode: dataSplitAccess.cross[m].mode, port: dataSplitAccess.cross[m].port } : null,
-    needsDecision: decision.decision ?? null, decisionType: decision.decision ? (MODEL_DECISION_META[m]?.type ?? 'CONTRACT_REQUIRED') : null, decider: decision.decision ? (MODEL_DECISION_META[m]?.decider ?? 'coordinator (claude-coordinator)') : null,
+    readersCount: rd_.length, readersOutsideAdmin: rd_.filter((e) => !inAdmin(e)).length, readerModulesOutsideAdmin: uniq(rd_.filter((e) => !inAdmin(e)).map((e) => `${e.repo}:${e.dir}`)), sharedLibraryReaders: sharedLibReaders.map((e) => `${e.repo}:${e.path}:${e.lines[0]}`).sort(), sharedLibraryWriters: sharedLibWriters.map((e) => `${e.repo}:${e.path}:${e.lines[0]}`).sort(), crossAccess: dataSplitAccess.cross?.[m] ? { owner: dataSplitAccess.cross[m].owner, mode: dataSplitAccess.cross[m].mode, port: dataSplitAccess.cross[m].port } : null,
+    needsDecision: coord ? null : decision.decision ?? null, openQuestion: coord ? decision.decision ?? null : null, coordinatorDecision: coord ?? null,
+    decisionType: coord ? 'DECIDED' : decision.decision ? (MODEL_DECISION_META[m]?.type ?? 'CONTRACT_REQUIRED') : null, decider: coord ? 'coordinator (decided 2026-12-27)' : decision.decision ? (MODEL_DECISION_META[m]?.decider ?? 'coordinator (claude-coordinator)') : null,
   });
 }
 
@@ -639,7 +648,7 @@ for (const c of adminComps) {
   const rawForeign = c.rawSql.filter((r) => r.models.some((m) => modelClass.get(m) && modelClass.get(m) !== 'ADMIN_OWNED')).length;
   const foreignReads = c.modelsRead.filter((m) => modelClass.get(m) && modelClass.get(m) !== 'ADMIN_OWNED' && modelClass.get(m) !== c.class && !foreignWrites.includes(m));
   const score = foreignWrites.length * 5 + foreignInj.length * 3 + (txForeign ? 4 : 0) + rawForeign * 3 + Math.min(foreignReads.length, 10);
-  if (score > 0) couplings.push({ id: c.id, path: c.path, repo: c.repo, class: c.class, score, foreignModelWrites: foreignWrites.map((m) => `${m}(${modelClass.get(m)})`), foreignInjected: foreignInj.map((i) => `${i.type}(${i.owner})`), transactionWithForeignWrite: !!txForeign, rawSqlOnForeignModels: rawForeign, foreignModelReads: foreignReads.length, evidence: c.evidence });
+  if (score > 0) couplings.push({ id: c.id, path: c.path, repo: c.repo, class: c.class, score, foreignModelWrites: foreignWrites.map((m) => `${m}(${modelClass.get(m)})`), foreignInjected: foreignInj.map((i) => `${i.token && /^SVC\./.test(i.token) ? i.token : i.type}(${i.owner})`), transactionWithForeignWrite: !!txForeign, rawSqlOnForeignModels: rawForeign, foreignModelReads: foreignReads.length, evidence: c.evidence });
 }
 couplings.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
 
@@ -758,8 +767,8 @@ const result = {
   startingPoint: { source: 'apps/api/boundaries/ownership-registry.json dir "ops"', registryFiles: opsRegistry.files, registryLoc: opsRegistry.loc, registryModels: opsRegistry.data.models.length, registryZone: opsRegistry.zone, registryExtraction: opsRegistry.extraction.status, measuredNonSpecFilesInPlatformOps: adminFiles.filter((f) => f.dir === 'ops' && f.repo === 'platform').length, measuredNonSpecLocInPlatformOps: opsLoc, measuredSpecFilesInPlatformOps: allBackend.filter((f) => f.spec && f.repo === 'platform' && f.dir === 'ops').length, measuredMarketplaceOpsDir: { nonSpecFiles: nonSpec.filter((f) => f.repo === 'marketplace' && f.dir === 'ops').map((f) => f.path), specFiles: allBackend.filter((f) => f.spec && f.repo === 'marketplace' && f.dir === 'ops').length }, measuredAdminControllersInOpsModule: adminFiles.filter((f) => f.repo === 'platform' && f.dir === 'ops').flatMap((f) => f.classes.filter((c) => c.controller !== null)).length },
   counts: {
     components: allComps.length, byClass: sortObj(byClass), byKind: sortObj(Object.fromEntries(Object.entries(byKindClass).map(([k, v]) => [k, Object.values(v).reduce((a, b) => a + b, 0)]))), byKindAndClass: Object.fromEntries(Object.entries(byKindClass).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, sortObj(v)])),
-    adminOperations: routeComps.length, adminControllers: new Set(routeComps.map((r) => r.controller)).size, backendAdminFiles: adminFiles.length, frontendFiles: feComponents.length, frontendRoutes: frontendRoutes.length, frontendPages: pageFiles.size, publicAssetFiles: publicCount, guideArticles: articleComps.length,
-    models: { total: modelComps.length, byClass: sortObj(modelByClass), needingOwnerDecision: modelComps.filter((m) => m.decisionType === 'OWNER_DECISION').length, needingContract: modelComps.filter((m) => m.decisionType === 'CONTRACT_REQUIRED').length },
+    adminOperations: routeComps.length, adminSurfaceOperations: routeComps.filter((r) => r.surface === "ADMIN_SURFACE").length, notAdminSurfaceOperations: routeComps.filter((r) => r.surface === "NOT_ADMIN_SURFACE").length, adminOwnedAdminSurfaceRoutes: routeComps.filter((r) => r.surface === "ADMIN_SURFACE" && r.class === "ADMIN_OWNED").length, adminControllers: new Set(routeComps.map((r) => r.controller)).size, backendAdminFiles: adminFiles.length, frontendFiles: feComponents.length, frontendRoutes: frontendRoutes.length, frontendPages: pageFiles.size, publicAssetFiles: publicCount, guideArticles: articleComps.length,
+    models: { total: modelComps.length, byClass: sortObj(modelByClass), decidedByCoordinator: modelComps.filter((m) => m.decisionType === 'DECIDED').length, pendingOwnerDecision: modelComps.filter((m) => m.decisionType === 'OWNER_DECISION').length, needingContract: modelComps.filter((m) => m.decisionType === 'CONTRACT_REQUIRED').length, adminOwnedWithoutAnyDecisionFlag: modelComps.filter((m) => m.class === 'ADMIN_OWNED' && !m.coordinatorDecision && !m.needsDecision).length },
     unclassified: unclassified.length,
   },
   unclassified,

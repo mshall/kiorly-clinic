@@ -1,6 +1,6 @@
 # Admin Control Center ownership inventory (phase A0, task 2)
 
-Date: 27 Dec 2026. Owner: claude-coordinator (programme), Claude A0 (this inventory). Status: `BUILT` (script and JSON), counts `MEASURED`, classes `CODE-READ` unless a row says `UNVERIFIED`. No product code, flag, gate, deploy or data was touched. The private local-only product is out of scope and not named.
+Date: 27 Dec 2026. Owner: claude-coordinator (programme), Claude A0 (this inventory). Status: `BUILT` (script, JSON and a node test), counts `MEASURED`, classes `CODE-READ` unless a row says `UNVERIFIED`. Revised after the independent review of PR 788 at `9639a98e` (defects B1 to B5 and non-blocking items fixed; test `scripts/admin-separation/inventory-ops.test.mjs` asserts each). No product code, flag, gate, deploy or data was touched. The private local-only product is out of scope and not named.
 
 Machine-readable result: `_docs/admin-separation/ADMIN_OWNERSHIP_INVENTORY_2026-12-27.json` (2,535 components, one per line, plus a `rules` table with the one-line justification of every rule, the owner graph, the SPA to API mapping and the model decisions). Generator: `scripts/admin-separation/inventory-ops.mjs` with classification tables in `scripts/admin-separation/inventory-ops.rules.mjs` (offline, deterministic: two runs are byte-identical, `--strict` exits 1 on any unclassified component; currently 0).
 
@@ -12,8 +12,8 @@ Inputs (recorded in the JSON `inputs`): Marketplace `origin/main` `44fce9a2`; pl
 | --- | --- | --- |
 | Registry starting point (`ownership-registry.json`, dir `ops`) | 143 files, 39,123 LOC, 57 models, SHARED, `DUPLICATED_PENDING_REMOVAL` | Marketplace `src/ops` holds only 1 non-spec file (`inventory-zone.ts`) and 10 specs |
 | `src/ops` in the platform package | 142 non-spec files, 35,987 code lines (blank and comment lines excluded, so lower than the registry), 75 spec files, 21 controllers in `OpsModule` | plus `enterprise-ops` (16 files) and 33 files of auth policy and cross-zone ports |
-| Admin API operations | 1,103 in 110 controllers | 996 from the committed route inventory plus 107 routes under `ops/...` prefixes found only in source (12 controllers missing from `Docs/CONTROL_CENTER_ADMIN_ROUTE_INVENTORY.json`, drift) |
-| SPA `apps/ops` (`@kiorly/admin-web`) | 164 routes, 144 page files, 680 files under `src`, 71 e2e files, 98 unit tests | 935 API call sites resolve to 522 distinct endpoints |
+| Admin API operations | 1,103 in 110 controllers (1,101 are admin surface; 2 are patient routes `me/preferences/dashboards/:dashboardId`, tagged `NOT_ADMIN_SURFACE`) | 996 from the committed route inventory plus 107 routes under `ops/...` prefixes found only in source (12 controllers missing from `Docs/CONTROL_CENTER_ADMIN_ROUTE_INVENTORY.json`, drift) |
+| SPA `apps/ops` (`@kiorly/admin-web`) | 164 routes over 144 page files (224 page components in the JSON include shared sub-pages), 680 files under `src` as counted by the script (a plain file count on disk is 687), 71 e2e files, 98 unit tests | 935 API call sites resolve to 522 distinct endpoints |
 | Guide articles | 25 (ar, en, es, fr) | `Docs/help/articles` |
 | Admin workers | 2 timers (`control-center-reporting.job.ts`, `control-center-cms-publish.job.ts`) | seat-apply runs at module init |
 
@@ -21,79 +21,87 @@ Inputs (recorded in the JSON `inputs`): Marketplace `origin/main` `44fce9a2`; pl
 
 | Group | Total | ADMIN | MKT | PROV | PROD | PASSPORT | PAY | PLATFORM | SHARED_LIB | TEMP_COMPAT |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Admin API routes | 1,103 | 202 | 507 | 5 | 1 | 93 | 112 | 158 | 0 | 25 |
-| Backend files (controllers, services, modules, logic, ports, workers, clients) | 277 | 139 | 53 | 0 | 0 | 7 | 10 | 19 | 15 | 34 |
-| Backend tests | 119 | 108 | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 5 |
+| Admin API routes | 1,103 | 171 | 507 | 5 | 1 | 95 | 112 | 158 | 0 | 54 |
+| Backend files (controllers, services, modules, logic, ports, workers, clients) | 277 | 136 | 53 | 0 | 0 | 7 | 10 | 19 | 15 | 37 |
+| Backend tests | 119 | 107 | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 6 |
 | SPA routes | 164 | 164 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | SPA source files | 582 | 532 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 50 |
 | SPA tests, e2e, config, scripts | 179 | 177 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| Prisma models | 64 | 35 | 1 | 1 | 0 | 9 | 9 | 9 | 0 | 0 |
+| Prisma models | 64 | 35 | 0 | 1 | 0 | 9 | 10 | 9 | 0 | 0 |
 | Guide articles | 25 | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Deploy, infra, tooling | 19 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 11 |
 | Contract artifacts | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| Total | 2,535 | 1,385 | 565 | 6 | 1 | 109 | 131 | 189 | 20 | 129 |
+| Total | 2,535 | 1,350 | 564 | 6 | 1 | 111 | 132 | 189 | 20 | 162 |
 
-Headline: only 202 of 1,103 admin API routes (18 percent) are Admin-owned (ops 159, enterprise-ops 33, help 10). The rest are admin-facing routes of other owners that happen to be hosted in the Marketplace process: Marketplace growth, leads and Passport V2/V3 modules (507), Platform control plane, comms, reference data (158), Pay (112), Passport identity registry and EMPI (93), 25 `TEMPORARY_COMPATIBILITY` facade routes of `OpsController`. Of the 522 endpoints the SPA calls, 49 are Admin-owned, 229 Marketplace, 74 Provider (138 call sites matched by the frozen provider route rules in `service-route-map.json`), 80 Platform, 45 Pay, 4 Passport, 14 temporary, 16 unresolved (dynamic action segments), 11 public. Moving "the Ops module" is therefore not the same as moving the Admin: the extracted Admin owns the console, 202 routes and 35 tables; everything else stays with its owner and is reached through a contract.
+Headline: only 171 of 1,101 admin-surface API operations (about 16 percent) are Admin-owned (ops 128, enterprise-ops 33, help 10). The other 930 are admin-facing routes of other owners that happen to be hosted in the Marketplace process: Marketplace growth, leads and Passport V2/V3 modules (507), Platform control plane, comms, reference data (158), Pay (112), Passport identity registry and EMPI (95, including the 2 patient routes), 54 `TEMPORARY_COMPATIBILITY` facade routes (25 of `IdpProviderOpsController`, the Passport IdP projection, and 29 of Commercial Management, which owns no table and writes through six commerce-kernel handles), 5 Provider, 1 Product. `OpsController` itself has 21 routes over 4 owners (7 Marketplace, 5 Provider, 1 Product, 8 Platform). Of the 522 endpoints the SPA calls, 49 are Admin-owned, 229 Marketplace, 74 Provider (138 call sites matched by the frozen provider route rules in `service-route-map.json`), 80 Platform, 45 Pay, 4 Passport, 14 temporary, 16 unresolved (dynamic action segments), 11 public. Moving "the Ops module" is therefore not the same as moving the Admin: the extracted Admin owns the console, 171 routes and 35 tables; everything else stays with its owner and is reached through a contract.
 
 ## 3. Top 10 hard couplings (CODE-READ unless noted)
 
 | # | Coupling | Evidence |
 | --- | --- | --- |
 | 1 | Synchronous cycle Admin and Marketplace: `GrowthOpsModule` imports `OpsModule` and the customer-success service in process (34 import statements in 18 Marketplace files, 22 in `growth-ops`), while the Ops customer-success service injects Marketplace-owned ports (`MarketplaceOwnedAccess`, provider acquisition and activity policy ports) | `marketplace:apps/api/src/growth-ops/growth-ops.module.ts:22`, `platform:src/ops/control-center-customer-success.service.ts:156`; `ownerGraph.prohibitedSynchronousCycles` |
-| 2 | `OpsController` facade injects Catalog, Bookings, Trust, Clinic-circuit ports, `PayService`, `OutboxService`, `MessagingHub`, `EngagementService`, `FlagsService` in one constructor and serves 25 routes of 5 owners | `platform:src/ops/ops.controller.ts:41` |
+| 2 | `OpsController` facade injects Catalog, Bookings, Trust, Clinic-circuit ports, `PayService`, `OutboxService`, `MessagingHub`, `EngagementService`, `FlagsService` in one constructor (score 28, top of the ranked couplings) and serves 21 routes of 4 owners (7 Marketplace, 5 Provider, 1 Product, 8 Platform) | `platform:src/ops/ops.controller.ts:41` |
 | 3 | Admin has no runtime of its own: Marketplace mounts `OpsModule`, `OpsSafetyConsolePresenceModule` and `EnterpriseOpsModule` from `@kiorly/platform`; the registry says "embedded in both services" | `marketplace:apps/api/src/app.module.ts:25`, `:30`, `:87` |
-| 4 | Shared PLATFORM database: 35 Admin tables sit next to identity, Pay and comms tables; 24 Admin files write `AuditLog` directly (23 owner modules write it); CMS publish runs 7 `$transaction` blocks; JIT inserts `OutboxEvent` directly | `platform:src/ops/control-center-cms-publish.service.ts:1`, `platform:src/ops/control-center-jit.service.ts:63`; `table-database-map.json` |
+| 4 | Shared PLATFORM database: 35 Admin tables sit next to identity, Pay and comms tables; 24 files of the scanned admin surface write `AuditLog` directly (27 platform backend files write it in total; `data-split-access` lists 23 owner modules); CMS publish runs 7 `$transaction` blocks; JIT inserts `OutboxEvent` directly | `platform:src/ops/control-center-cms-publish.service.ts:1`, `platform:src/ops/control-center-jit.service.ts:63`; `table-database-map.json` |
 | 5 | Direct cross-owner table reads through `ZoneReads` (12 files): PatientProfile, PaymentIntent, SafetyAlert, AccountSanction (17 Passport, 13 Pay, 18 Platform, 3 Provider table reads in the owner graph) | `platform:src/enterprise-ops/patient-account-lookup.ts:26`, `:34` |
-| 6 | Governed actions apply in process: `OrganizationRegistryService`, `ReliabilityService` and `AuthSessionService` are called and sanction and role state is written next to it | `platform:src/enterprise-ops/enterprise-appliers.service.ts:3`, `:29` |
+| 6 | In-process calls into other owners that earlier counts missed: Commercial Management injects six `ServiceHandles` (`SVC.sitePlans`, `planPriceProposals`, `productPlans`, `offers`, `planInputs`, `commercial`; coupling score 18, 29 routes, now `TEMPORARY_COMPATIBILITY`); enterprise appliers also inject `SVC.partnerOnboarding` (Provider), `OrganizationRegistryService`, `ReliabilityService` and `AuthSessionService` (score 15). Bindings of three handles were not found in the scanned source (UNVERIFIED owner: commerce kernel assumed) | `platform:src/ops/control-center-commercial-management.service.ts:66-71`, `platform:src/enterprise-ops/enterprise-appliers.service.ts:37` |
 | 7 | Authorisation policy is duplicated by hand: route to workspace and role tables in the shared package, mirrored in the SPA (27 console roles, 3 workspaces, drift tests keep them in step) | `platform:src/auth/control-center-workspaces.ts:1`, `marketplace:apps/ops/src/lib/workspaces.ts:2` |
 | 8 | One Marketplace-wide OpenAPI file (1,723 paths) is the only contract; the SPA client is generated from it | `marketplace:apps/ops/scripts/gen-api.mjs:8`, `apps/api/openapi/kiorly-api.v1.openapi.json` |
-| 9 | Inbound writers into tables in the Admin set: Help creates `ControlCenterSupportTicket` rows, patient service deletes `DashboardLayout` rows (mixed table) | `platform:src/help/help.service.ts:218`, `platform:src/patient/patient.service.ts:259` |
+| 9 | Shared code reads an Admin table on the hot path: `jwt-auth.guard.ts` (SHARED_LIBRARY, embedded in every service) reads `ControlCenterJitGrant` on every authenticated request, so the grant table is an enforcement source today; the patient service also deletes `DashboardLayout` rows by `sub` (mixed table) | `platform:src/auth/jwt-auth.guard.ts:93`, `:99`, `platform:src/patient/patient.service.ts:259` |
 | 10 | Delivery coupling: the SPA is built and synced by the Marketplace deploy workflow, the host-edition logic still refuses by host family, and 71 SPA endpoints are routed to Provider Services by an edge path table | `marketplace:.github/workflows/deploy-kx-test.yml:114`, `scripts/build-frontends.sh:43`, `apps/ops/src/lib/edition.ts:1`, `infra/kx-test-services/Caddyfile.services.snippet:10` |
 
 Directory-level import graph of the two backend roots has 0 cycles; the cycle in row 1 only exists across the package boundary and at owner level.
 
 ## 4. Models: 64 touched, not 57 Admin models
 
-Of the 57 registry models: 32 ADMIN_OWNED, 9 PAY_OWNED (the `payLedger` set), 8 PLATFORM_OWNED, 6 PASSPORT_OWNED, 1 MARKETPLACE_OWNED, 1 PROVIDER_OWNED. Seven more are read or written by Ops code but are not in the registry list (for example `ControlCenterCustomRole`, `ControlCenterGovernedAction`, `ConductReport`, three `Identity*` tables). Every ADMIN_OWNED table is placed in the shared PLATFORM database today (basis `inferred`); one global placement decision (logical `kiorly_admin`, expand-contract, owner of the DDL) is recorded in `views.placementDecision` (`UNVERIFIED`).
+Of the 57 registry models: 32 ADMIN_OWNED, 10 PAY_OWNED (8 are in `table-database-map.json` `payLedger.models`, plus `CommissionClaim` and `MarketplaceCommissionAccrual`, which the map leaves `SHARED` and outside `payLedger`; both `UNVERIFIED`), 8 PLATFORM_OWNED, 6 PASSPORT_OWNED, 1 PROVIDER_OWNED. Seven more are read or written by Ops code but are not in the registry list (for example `ControlCenterCustomRole`, `ControlCenterGovernedAction`, `ConductReport`, three `Identity*` tables). Reader and writer tests no longer count shared-library files (auth guard, ports) as Admin, and Help counts as Admin (internal staff only); shared-library readers are listed per model in `sharedLibraryReaders`. Every ADMIN_OWNED table is placed in the shared PLATFORM database today (basis `inferred`); one global placement decision (logical `kiorly_admin`, expand-contract, owner of the DDL) is recorded in `views.placementDecision` (`UNVERIFIED`).
 
-Needing an owner decision (13, coordinator unless noted; `decisionType = OWNER_DECISION` in the JSON):
+### 4a. Coordinator decisions of 27 Dec 2026 (13 models, class A or B, no founder item)
 
-| Model | Question |
-| --- | --- |
-| `CmsContentDocument`, `CmsContentVersion`, `CmsPublishStaging`, `CmsDamAsset` | Admin writes, public-site reads: pick the published-content contract (event or snapshot) and who serves `public/cms-dam` before moving |
-| `ControlCenterSupportTicket` | Written by Admin and by Help: Admin ticket write API called by Help, or Help moves into Admin |
-| `DashboardLayout` | Mixed Admin and patient layouts in one table: split by audience |
-| `InternalStaffMember` | Staff roster: Admin record or Passport read |
-| `ControlCenterCustomRole`, `ControlCenterRoleDelegation`, `ControlCenterJitGrant`, `ControlCenterSeatAssignment` | Keep only as workflow or projection records; enforcement stays Passport. Founder only if it changes an authorisation control (classes D to G) |
-| `CommissionClaim`, `MarketplaceCommissionAccrual` | Pay or Marketplace owns claims and accrual; founder only if it moves a financial control |
+Accepted from the independent reviewer proposal. "Move" means to the future `kiorly_admin` logical database, expand-contract, only after the named contract exists. Recorded per model in the JSON (`coordinatorDecision`).
+
+| Model | Decision | Class | Move |
+| --- | --- | --- | --- |
+| `CmsContentDocument`, `CmsContentVersion` | Admin is the sole writer; publish emits one signed, versioned `cms.content.published` event into a Marketplace-owned read table; platform content-i18n also reads through that contract (it reads the tables today, `content-i18n.service.ts:98,100`) | A | after the event contract and consumer table exist |
+| `CmsPublishStaging` | Admin writes at publish; public-site serves from its own read table, never a synchronous call to Admin | A | same |
+| `CmsDamAsset` | Admin owns metadata and lifecycle; only CLEAN and published assets are projected; a revoke event removes withdrawn assets (fail closed); binary delivery stays on the CDN path | A | after event and consumer list exist |
+| `ControlCenterSupportTicket` | Admin; Help is an Admin module so both writers are Admin | A | first A4 batch |
+| `DashboardLayout` | split by audience: console layouts to Admin; patient rows stay with the patient owner; erase-by-`sub` must filter by prefix | A | console rows only, after the split |
+| `InternalStaffMember` | Admin owns the roster workflow; Passport stays authority for identity and role claims; offboarding calls a Passport contract | A | after `actor-directory` reads an Admin directory contract |
+| `ControlCenterCustomRole`, `ControlCenterRoleDelegation` | Admin owns the workflow; Passport stays authority for role claims; consumers fail closed on a missing definition | A | after a read-only role-definition snapshot exists |
+| `ControlCenterJitGrant` | Admin owns request, approval and revoke; the enforceable grant ends in Passport; not in the first A4 batch; moving enforcement is a privileged-access change (class G, founder only, not asked) | A | not in batch 1, after a Passport grant contract |
+| `ControlCenterSeatAssignment` | Admin apply worker owns the projection; Passport MAPR is the source of truth; add a reconcile job | A | after the role snapshot contract |
+| `CommissionClaim`, `MarketplaceCommissionAccrual` | Pay owns them; never moved or duplicated into Admin; Admin consumes a Pay admin API or read model; flagged for the Pay owner together with the rest of the commission family | B | never in `kiorly_admin` |
 
 Needing a contract, not a decision (7, `CONTRACT_REQUIRED`): `AuditLog` (platform audit writer API), `OutboxEvent` (own copy through the outbox library), `AuthSession` (session revoke contract), `PatientProfile` (masked owner reads), `DataRequest`, `AccountSanction`, `ConductReport` (reliability owner API).
+
+Open for the Pay owner (not decided here): add the commission family (`CommissionRun`, `CommissionAttempt`, `CommissionTimeline`, `CommissionPolicy`, rate tables and the two models above) to the Pay data-ownership map and publish the admin read API; no data move.
 
 ## 5. Proposed repository structure (`kiorly-admin-control-center`, DESIGN, not built)
 
 | Path | From | Size today |
 | --- | --- | --- |
 | `apps/web` | `apps/ops` | 144 pages, 164 routes, 25 articles, 71 e2e |
-| `apps/api` | ADMIN_OWNED files of `ops`, `enterprise-ops`, `help` and the 202 routes | 139 backend files, 25 services |
+| `apps/api` | ADMIN_OWNED files of `ops`, `enterprise-ops`, `help` and the 171 routes | 136 backend files |
 | `apps/worker` | the two timer jobs, seat apply, exception sweeps | 2 workers |
-| `prisma/` | the 35 ADMIN_OWNED models, own migration prefix | after the placement decision |
+| `prisma/` | the 35 ADMIN_OWNED models, own migration prefix | after the placement decision; 24 tables carry no flag, 11 follow section 4a |
 | `contracts/` | Admin OpenAPI, consumer contracts for owner admin APIs and product billing reads, route classification | replaces the Marketplace-wide file |
 | `infra/` | hosting for one origin per environment, three workspaces | 11 deploy and infra references today |
 
-Not in the repository: the 905 admin-facing routes of other owners (they stay in their repositories behind owner contracts), the identity, Pay, comms and audit tables.
+Not in the repository: the 930 admin-facing routes of other owners (they stay in their repositories behind owner contracts), the identity, Pay, comms and audit tables.
 
 ## 6. Phase order adjustments (A1 to A6)
 
-1. A1 first target is the in-process cycle: replace `ops-public` and `ops-growth-public` (34 inbound imports) and the 6 Marketplace-owned ports Admin injects with contracts, decide where provider follow-up and the customer-success read model live, then add the Admin OpenAPI and owner contracts (Pay, Passport session revoke and org registry, reliability, audit writer, outbox). Exit criterion: zero in-process edges in `ownerGraph` for the cycle pair.
+1. A1 first target is the in-process cycle: replace `ops-public` and `ops-growth-public` (34 inbound imports) and the 6 Marketplace-owned ports Admin injects with contracts, decide where provider follow-up and the customer-success read model live, then add the Admin OpenAPI and owner contracts (Pay, Passport session revoke and org registry, reliability, audit writer, outbox). Also bring the `ServiceHandles` edges (Commercial Management, partner onboarding) into the same graph and replace them with owner contracts. Exit criterion: zero in-process edges (injection, import, direct table access, handle) in `ownerGraph` between Admin and any other owner; the current graph has one prohibited synchronous cycle (Admin and Marketplace).
 2. A2 (frontend) can start in parallel with A1 against the current API because the SPA is already HTTP-only; it must also remove the host-edition logic, local UI primitives and brand copies, and regenerate its client from the Admin contract. It cannot cut over before A1.
-3. Split A3 into A3a (Admin runtime for the 202 routes and 2 workers) and A3b (owners expose admin APIs the console calls: Pay 112, Platform 158, Passport 93, Marketplace 507, Provider 5 plus the 71 endpoints already served by Provider Services). Do not move controllers that belong to other owners.
-4. A4 depends on the 13 owner decisions; start with the 22 ADMIN_OWNED tables that have no external writer and no decision flag (cost, exception, report, defect, customer success, compliance, incident), and leave CMS, support ticket, layout and role tables until decided.
+3. Split A3 into A3a (Admin runtime for the 171 Admin-owned routes and 2 workers) and A3b (owners expose admin APIs the console calls: Pay 112, Platform 158, Passport 93 plus 2 patient routes that move out of the admin surface, Marketplace 507, Provider 5, 54 facade routes that follow their owner contracts, plus the 71 endpoints already served by Provider Services). Do not move controllers that belong to other owners.
+4. A4 batch 1: the 24 ADMIN_OWNED tables that carry no decision flag (cost, exception, report, defect, customer success, compliance, incident) plus `ControlCenterSupportTicket`. Not in batch 1: CMS tables (after the `cms.content.published` contract), console `DashboardLayout` rows (after the audience split), `InternalStaffMember`, custom role, role delegation and seat assignment (shared code reads or enforces them), `ControlCenterJitGrant` (the shared auth guard reads it on every request). Commission tables never move.
 5. A5 routing: the edge needs one rule table per owner for the 522 endpoints (or an Admin BFF); today the Provider rules live in a Caddy snippet.
-6. A6 retires 129 `TEMPORARY_COMPATIBILITY` components (list in the JSON by `class`), the 11 Marketplace `ops` files and the registry entry; no deletion without the existing approvals.
+6. A6 retires 162 `TEMPORARY_COMPATIBILITY` components (list in the JSON by `class`), the 11 Marketplace `ops` files and the registry entry; no deletion without the existing approvals.
 
 ## 7. Limits
 
-- `UNVERIFIED`: dir-level owner classes for platform directories (identity, kernel, finance documents, commissions) rest on directory names and the registry zone; each is labelled in the `rules` table. The Provider Services repository was not read, so 138 SPA call sites are classed PROVIDER by the frozen route rules only.
+- `UNVERIFIED`: owner of the `SVC.sitePlans`, `planPriceProposals` and `offers` handles (bindings not found in the scanned source; commerce kernel assumed), owner of the writers of `SafetyAlert` (none found), `--strict` failing path (only the passing path was run), and dir-level owner classes for platform directories (identity, kernel, finance documents, commissions) rest on directory names and the registry zone; each is labelled in the `rules` table. The Provider Services repository was not read, so 138 SPA call sites are classed PROVIDER by the frozen route rules only.
 - Reads through ports or by string name (not by a Prisma delegate in source) are not counted; regex extraction is used for events, flags and schedulers, so `views.events` shows 2 producers and no consumers (handlers may register through the outbox library).
 - The route inventory join uses the committed `CONTROL_CENTER_ADMIN_ROUTE_INVENTORY.json`; 107 source-only routes are added from source and flagged `source: source-scan`.
 - Admin health, G06 502 root cause and the failure drills are other A0 tasks and are not covered here.
