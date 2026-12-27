@@ -9,7 +9,7 @@
 <!-- kiorly-handoff:end -->
 
 ## Multi-agent rule (mandatory)
-- Mailbox events (founder rule 22 Dec 2026, no polling): after pushing a mailbox file run `scripts/mailbox-notify.sh <file>` (comment on `kiorly-clinic#418`); subscribe to that issue and run `scripts/mailbox-watch.sh <you> --once` at task start. Details: `_docs/agent-mailbox/README.md` section 3a.
+- Mailbox events (founder rule 22 Dec 2026, no polling): after pushing a mailbox file run `scripts/mailbox-notify.sh <file>` (comment on `kiorly-clinic#795`; `#418` hit the 2500-comment cap and is read-only history); subscribe to that issue and run `scripts/mailbox-watch.sh <you> --once` at task start. Details: `_docs/agent-mailbox/README.md` section 3a.
 - Before any work, read `_docs/agent-mailbox/README.md` and `_docs/LLM_HANDOFF.md` section 0b: claim your paths, use your own worktree and migration prefix, talk to other agents through the mailbox (and PR comments), never overwrite or force-push, one deploy at a time.
 
 ## Global agent operating policy (founder, 24 Dec 2026; binding for every agent and LLM)
