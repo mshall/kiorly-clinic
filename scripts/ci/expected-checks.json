@@ -1,0 +1,24 @@
+{
+  "schema": "kiorly.expected-checks/1",
+  "policyVersion": 1,
+  "requiredAggregate": "ci-required",
+  "always": [
+    "changes"
+  ],
+  "selectable": {
+    "ci_test": {
+      "selector": "code"
+    }
+  },
+  "exclusions": [],
+  "unknownConclusion": "fail",
+  "protectedPaths": [
+    ".github/workflows/**",
+    ".github/ci/**",
+    "scripts/ci/**",
+    "scripts/ci/expected-checks.json"
+  ],
+  "speculativePolicy": {
+    "enabled": false
+  }
+}
