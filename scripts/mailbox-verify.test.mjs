@@ -20,7 +20,7 @@ function fixture(n, preCommented = 0) {
   for (const f of ['mailbox-verify.sh', 'mailbox-notify.sh']) { copyFileSync(join(HERE, f), join(work, 'scripts', f)); chmodSync(join(work, 'scripts', f), 0o755); }
   const names = [];
   for (let i = 0; i < n; i++) {
-    const name = `20261223T${String(i).padStart(4, '0')}Z-claude-t-to-all.md`; names.push(name);
+    const name = `20261228T${String(i).padStart(4, '0')}Z-claude-t-to-all.md`; names.push(name);
     writeFileSync(join(work, '_docs/agent-mailbox', name), `---\nfrom: t\nto: all\ntype: FYI\nsubject: s${i}\n---\nx\n`);
   }
   writeFileSync(join(work, '_docs/agent-mailbox/README.md'), 'r');
@@ -32,7 +32,7 @@ function fixture(n, preCommented = 0) {
   writeFileSync(join(bin, 'gh'), `#!/usr/bin/env bash
 echo "$*" >> "${log}"
 case "$*" in
-  "api repos/mshall/kiorly-clinic/issues/418 "*) echo "open 1";;
+  "api repos/mshall/kiorly-clinic/issues/795 "*|"api repos/mshall/kiorly-clinic/issues/418 "*) echo "open 1";;
   "api --paginate "*) cat "${comments}";;
   "issue comment "*) while [ $# -gt 0 ]; do [ "$1" = -b ] && echo "$2" >> "${comments}"; shift; done;;
   *) echo "unexpected gh $*" >&2; exit 9;;
@@ -67,4 +67,11 @@ test('--fix refuses to post more than 30 comments per run', () => {
   const r1 = f.run('--fix');
   assert.equal(f.posts(), 30); assert.equal(r1.status, 1); assert.equal((r1.stdout.match(/^SKIPPED/gm) || []).length, 5);
   f.run('--fix'); assert.equal(f.posts(), 35);
+});
+test('default audits issue 795; --issue 418 still reads the old events issue', () => {
+  const f = fixture(1, 0);
+  assert.equal(f.run().status, 1);
+  assert.equal(f.run('--issue', '418', '--since', '20261222T1600Z').status, 1);
+  const g = readFileSync(join(HERE, 'mailbox-verify.sh'), 'utf8');
+  assert.match(g, /ISSUE=795/);
 });

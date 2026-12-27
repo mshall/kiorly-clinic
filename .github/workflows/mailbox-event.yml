@@ -12,7 +12,7 @@ on:
       issue:
         description: "Events issue number"
         required: false
-        default: "418"
+        default: "795"
         type: string
 
 permissions:

@@ -34,7 +34,7 @@ esac
 test('default behaviour unchanged: one direct issue comment, no workflow dispatch', () => {
   const f = fixture(); const r = f.run(F);
   assert.equal(r.status, 0); const c = f.calls();
-  assert.equal(c.length, 1); assert.match(c[0], /^issue comment 418 -R mshall\/kiorly-clinic -b MAILBOX FYI \| from t \| to all .*subject: hello \| file: _docs\/agent-mailbox\//);
+  assert.equal(c.length, 1); assert.match(c[0], /^issue comment 795 -R mshall\/kiorly-clinic -b MAILBOX FYI \| from t \| to all .*subject: hello \| file: _docs\/agent-mailbox\//);
 });
 test('--via-bot dispatches the workflow and posts no direct comment', () => {
   const f = fixture(); const r = f.run('--via-bot', F, '419');
@@ -45,12 +45,12 @@ test('--via-bot dispatches the workflow and posts no direct comment', () => {
 test('--via-bot works after the path and with an absolute path (sent repo-relative)', () => {
   const f = fixture(); const abs = join(execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: f.work, encoding: 'utf8' }).trim(), F);
   const r = f.run(abs, '--via-bot'); assert.equal(r.status, 0, r.stderr);
-  assert.match(f.calls()[0], new RegExp(`-f file=${F} -f issue=418$`));
+  assert.match(f.calls()[0], new RegExp(`-f file=${F} -f issue=795$`));
 });
 test('--via-bot falls back to the direct comment when dispatch fails', () => {
   const f = fixture({ dispatchFails: true }); const r = f.run(F, '--via-bot');
   assert.equal(r.status, 0); assert.match(r.stderr, /falling back/);
-  const c = f.calls(); assert.equal(c.length, 2); assert.match(c[0], /^workflow run/); assert.match(c[1], /^issue comment 418/);
+  const c = f.calls(); assert.equal(c.length, 2); assert.match(c[0], /^workflow run/); assert.match(c[1], /^issue comment 795/);
 });
 test('missing path still fails as before', () => { assert.notEqual(fixture().run().status, 0); assert.equal(fixture().run('--via-bot', 'nope.md').status, 2); });
 test('workflow file: dispatch only, issues:write only, no secrets, no checkout', () => {
@@ -69,4 +69,9 @@ test('denylist guard (D-V): absent file changes nothing; a match blocks before a
   r = runWith({}, F); assert.equal(r.status, 3); assert.match(r.stderr, /line 4/); assert.doesNotMatch(r.stderr + r.stdout, /hello/i); assert.equal(f.calls().length, 1, 'no new gh call');
   r = runWith({ MAILBOX_NOTIFY_ALLOW_DENYLIST: '1' }, F); assert.equal(r.status, 0); assert.equal(f.calls().length, 2);
   writeFileSync(deny, 'nomatch-xyz\n'); r = runWith({}, F); assert.equal(r.status, 0);
+});
+test('default events issue is 795 and an explicit issue number still overrides it (418 is read-only history)', () => {
+  const f = fixture(); assert.equal(f.run(F).status, 0); assert.match(f.calls()[0], /^issue comment 795 /);
+  const g = fixture(); assert.equal(g.run(F, '418').status, 0); assert.match(g.calls()[0], /^issue comment 418 /);
+  assert.match(readFileSync(join(HERE, '../.github/workflows/mailbox-event.yml'), 'utf8'), /default: "795"/);
 });

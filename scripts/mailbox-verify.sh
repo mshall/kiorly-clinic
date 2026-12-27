@@ -3,13 +3,13 @@
 # Usage: scripts/mailbox-verify.sh [--since YYYYMMDDTHHMMZ] [--issue N] [--all] [--fix [--dry-run]]
 #   --fix      for each MISSING file call the existing scripts/mailbox-notify.sh (same comment as the author would post); idempotent;
 #              at most MAX_FIX (30) comments per run. --dry-run only prints what it would post.
-#   --since  only check files whose name timestamp is >= this (default 20261222T1600Z = first event comment on #418, 22 Dec 2026)
+#   --since  only check files whose name timestamp is >= this (default 20261227T0720Z = move to #795, 27 Dec 2026; #418 is read-only history at its comment cap: use --issue 418 --since 20261222T1600Z to audit it)
 #   --all    check every file (older ones predate notify and will all be missing)
 # Matching is by file base name inside the comment (notify posts "file: <path>"), so absolute or relative paths both match.
 # Exit: 0 all matched, 1 some missing (printed), 2 gh/git failure (cannot verify). Never writes to the repo, never posts.
 # See _docs/agent-mailbox/README.md section 3b for the failure modes this detects.
 set -euo pipefail
-FIX=0; DRY=0; MAX_FIX=30; NOTIFY="${MAILBOX_NOTIFY_SCRIPT:-scripts/mailbox-notify.sh}"; SINCE="20261222T1600Z"; ISSUE=418; REPO="mshall/kiorly-clinic"; DIR="_docs/agent-mailbox"
+FIX=0; DRY=0; MAX_FIX=30; NOTIFY="${MAILBOX_NOTIFY_SCRIPT:-scripts/mailbox-notify.sh}"; SINCE="20261227T0720Z"; ISSUE=795; REPO="mshall/kiorly-clinic"; DIR="_docs/agent-mailbox"
 while [ $# -gt 0 ]; do case "$1" in
   --since) SINCE="${2:?}"; shift;; --issue) ISSUE="${2:?}"; shift;; --all) SINCE="";;
   --fix) FIX=1;; --dry-run) DRY=1;;
