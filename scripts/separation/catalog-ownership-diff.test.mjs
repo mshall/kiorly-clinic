@@ -43,14 +43,15 @@ const baseOpts = (extra = {}) => ({ db: 'MARKETPLACE', tableMapPath: tmFile(), s
 const fakePsqlFactory = (tables, counts) => {
   const calls = [];
   const fn = (url, statements) => {
+    for (const st of statements) if (!st.trim().endsWith(';')) throw new Error('scratch-db-guard readOnlyScript joins statements verbatim: every statement must end with ;');
     calls.push({ url, statements });
     const joined = statements.join('\n');
-    if (joined.includes('information_schema.tables')) return tables.join('\n') + (tables.length ? '\n' : '');
+    if (joined.includes('information_schema.tables')) return 'BEGIN\n' + tables.map((t) => 'tbl:' + t).join('\n') + (tables.length ? '\n' : '') + 'COMMIT\n';
     const lines = [];
     for (const m of joined.matchAll(/SELECT '([^']+)' AS t, count\(\*\)::text AS n FROM public\."([^"]+)"/g)) {
       lines.push(`${m[1]}|${counts[m[1]] ?? 0}`);
     }
-    return lines.length ? lines.join('\n') + '\n' : '';
+    return lines.length ? 'BEGIN\n' + lines.join('\n') + '\nCOMMIT\n' : 'BEGIN\nCOMMIT\n';
   };
   return { fn, calls };
 };
@@ -65,7 +66,7 @@ describe('SQL and schema catalog parsing (independent of any derive script)', ()
       'CREATE TABLE PlainThree (id int);',
     ].join('\n');
     const tables = parseSqlCatalog(sql);
-    assert.deepEqual(tables, ['PlainThree', 'RealOne', 'RealTwo']);
+    assert.deepEqual(tables, ['RealOne', 'RealTwo', 'plainthree']); // Postgres folds unquoted identifiers to lowercase
     assert.equal(stripSqlComments('-- hi\nSELECT 1').trim(), 'SELECT 1');
   });
   test('parseSqlCatalog rejects DROP TABLE and duplicate CREATE TABLE fail-closed', () => {
