@@ -95,7 +95,7 @@ Status words: **MERGED** (PR merged), **IN_REVIEW** (PR open, review pending or 
 | P12-27 | MERGED | MP 612 | claude (W844) | |
 | P12-28-Q | MERGED | MP 641; MP 615 pin | deepseek | |
 | P12-28-E | BLOCKED | W3 owner read ops (patient-identity readiness op, bc) not merged; `EmpiModule` still mounted; mailbox `20261227T1130Z` | deepseek (parked, nothing claimed) | not free |
-| P12-28 other relations (`DeviceModel`, `IntegrationProfile`) | UNKNOWN | design Clinic 768 merged; no build PR found | UNKNOWN | |
+| P12-28 other relations (`DeviceModel`, `IntegrationProfile`) | MERGED (covered by P12-28-Q) | Verified 27 Dec 2026 at MP main `353b044a74bd`: no separate build PR owed. MP 641 (`945ee49a`, merged `d6a1ef30`) qualification S5 slot `SERVICE_EXCLUSIONS_QUALIFICATION_OWNER` (default OFF) excludes `QualificationModule` for all three relations; manifest `DeviceModel`, `IntegrationProfile`, `QualificationEvidence` are W3 S5; `admin/qualification` kernel owner rule; `qualification-s5.unit.spec.ts` 6/6 PASS (static reach 10 flag OFF → 0 flag ON/declared); ownership-registry and data-split checks OK; ANSWER `20261227T2050Z-deepseek-to-claude-coordinator-ANSWER-p12-28-other-relations-covered.md` | deepseek (verified, no new build; nothing claimed) | |
 | P12-29 | MERGED | Clinic 805 MERGED (`4e19afd1`); slot work after it still needs bc prerequisites | kimi | |
 | P12-30 | BLOCKED | dependency P12-19 (bc 218) is now MERGED (`1e7cf13c`); no build PR found, so status not advanced; design Clinic 769 merged | deepseek (design) | |
 | P12-31 | PARTIAL | bc 217 MERGED (`4a16de9c`); MP slot PR not found open (UNVERIFIED) | kimi | |
@@ -104,7 +104,7 @@ Status words: **MERGED** (PR merged), **IN_REVIEW** (PR open, review pending or 
 | harness (not a row) | MERGED | MP 661 (PMA seed, 11:42Z), 659 (flake fix), 657 (V22.3 shadow wiring), 603 (perf log); Clinic 804, 806; bc 180 | various | no Phase B row |
 | related (not a row) | MERGED | PS 187 MERGED (`07a386ba`) | UNKNOWN | |
 
-Rows that are genuinely READY (free to claim): none with full certainty. Candidates only after the coordinator confirms: the unchecked remainder of P12-11e (a fix commit on PR 660 belongs to its owner, so not free), and the `-5b` slice of P12-02 (`-5c`, `-5d` are MERGED; `-6` is owned by cursor) once the wave 15b item 4 ANSWER names a dependency chain. UNKNOWN items to resolve: P12-02 later slices (owner, dependency), P12-10 owner, P12-20 owner, P12-26 PR and owner, P12-28 other relations, PS 187 owner, the answer to the P12-04 route-ownership REQUEST, and the P12-16 PR-3 branch state.
+Rows that are genuinely READY (free to claim): none with full certainty. Candidates only after the coordinator confirms: the unchecked remainder of P12-11e (a fix commit on PR 660 belongs to its owner, so not free), and the `-5b` slice of P12-02 (`-5c`, `-5d` are MERGED; `-6` is owned by cursor) once the wave 15b item 4 ANSWER names a dependency chain. UNKNOWN items to resolve: P12-02 later slices (owner, dependency), P12-10 owner, P12-20 owner, P12-26 PR and owner, PS 187 owner, the answer to the P12-04 route-ownership REQUEST, and the P12-16 PR-3 branch state.
 
 ## 2. Task list
 
