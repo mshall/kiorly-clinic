@@ -60,7 +60,7 @@ Owner map authority: `platform:src/common/ports/owner-port-catalogue.ts` (49 mod
 | `platform:src/ops/ops-queue-board.service.ts` | 6 | 1 |
 | `platform:src/ops/ops.controller.ts` | 1 | 1 |
 
-Not counted (not Admin-owned): 4 calls in 3 files: `platform:src/common/ports/owner-reads.port.ts (TEMPORARY_COMPATIBILITY, 1)`, `platform:src/control-plane/admin-options.controller.ts (PLATFORM_OWNED, 1)`, `platform:src/pay/orchestration/pay-control-center.controller.ts (PAY_OWNED, 2)`.
+Not counted (not Admin-owned): 45 calls in 18 files: `platform:src/commissions/commission-policy.service.ts (null, 3)`, `platform:src/commissions/commission-settlement.service.ts (null, 1)`, `platform:src/content-i18n/content-i18n.service.ts (null, 1)`, `platform:src/control-plane/actor-directory.service.ts (null, 1)`, `platform:src/control-plane/admin-options.controller.ts (PLATFORM_OWNED, 1)`, `platform:src/family-hub/family-hub.service.ts (null, 4)`, `platform:src/market/market-profile.service.ts (null, 1)`, `platform:src/market/market.service.ts (null, 1)`, `platform:src/organization-registry/identity-migration.service.ts (null, 5)`, `platform:src/patient/identity-link-events.service.ts (null, 1)`, `platform:src/pay/orchestration/pay-control-center.controller.ts (PAY_OWNED, 2)`, `platform:src/pay/orchestration/pay-control-plane.service.ts (null, 1)`, `platform:src/pay/pay.service.ts (null, 5)`, `platform:src/pay/refund-destination.service.ts (null, 1)`, `platform:src/relationships/claims.service.ts (null, 3)`, `platform:src/relationships/lifecycle.service.ts (null, 3)`, `platform:src/relationships/relationships.service.ts (null, 4)`, `platform:src/reliability/reliability.service.ts (null, 7)`.
 
 ## 2. Marketplace-to-Admin in-process edges (Help mount)
 

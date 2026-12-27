@@ -114,6 +114,11 @@ test('Z1: zone-read edge kind counts ZoneReads.of calls; the owner map is read f
   const edges = inv.ownerGraph.edges.filter((e) => e.kind === 'zone-read');
   assert.ok(edges.length > 0 && edges.every((e) => e.from === 'ADMIN_OWNED'));
   assert.equal(edges.reduce((a, e) => a + e.count, 0), z.calls);
+  // denominator: Admin + every other non-spec caller equals the directly recomputed clean total over all non-spec Platform files (a pre-filter can no longer drop non-admin callers)
+  assert.equal(z.cleanTotalPlatform, z.calls + z.outsideAdminOwned.calls);
+  assert.equal(sum(Object.fromEntries(z.outsideAdminOwned.files.map((f) => [f.path, f.calls]))), z.outsideAdminOwned.calls);
+  assert.ok(z.outsideAdminOwned.files.every((f) => f.calls > 0 && f.path.startsWith('platform:')), 'only Platform callers');
+  assert.ok(!z.outsideAdminOwned.files.some((f) => f.path.endsWith('common/ports/owner-reads.port.ts')), 'the commented-out call is not counted');
   // the script must not carry its own copy of the map or of the seam count
   assert.ok(/owner-port-catalogue\.ts/.test(scriptText) && !/ZONE_READ_OWNER\s*=\s*\{\s*[A-Za-z]/.test(scriptText) && !/\b138\b/.test(scriptText));
 });

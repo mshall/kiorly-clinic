@@ -49,6 +49,18 @@ const sha = (dir) => { try { return execFileSync('git', ['-C', dir, 'rev-parse',
 const lcFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const uniq = (a) => [...new Set(a)].sort();
 function lineStarts(t) { const s = [0]; for (let i = 0; i < t.length; i++) if (t.charCodeAt(i) === 10) s.push(i + 1); return s; }
+// Comment stripper that keeps every offset and newline (comment characters become spaces), so line numbers stay exact; string and template literals are skipped so `//` inside them is not a comment
+function stripComments(t) {
+  let o = ''; let i = 0; const n = t.length;
+  while (i < n) {
+    const c = t[i]; const d = t[i + 1];
+    if (c === '/' && d === '/') { while (i < n && t[i] !== '\n') { o += ' '; i++; } }
+    else if (c === '/' && d === '*') { o += '  '; i += 2; while (i < n && !(t[i] === '*' && t[i + 1] === '/')) { o += t[i] === '\n' ? '\n' : ' '; i++; } if (i < n) { o += '  '; i += 2; } }
+    else if (c === "'" || c === '"' || c === '`') { const q = c; o += c; i++; while (i < n && t[i] !== q) { if (t[i] === '\\' && i + 1 < n) { o += t[i] + t[i + 1]; i += 2; continue; } if (q !== '`' && t[i] === '\n') break; o += t[i]; i++; } if (i < n && t[i] === q) { o += q; i++; } }
+    else { o += c; i++; }
+  }
+  return o;
+}
 function lineAt(starts, idx) { let lo = 0, hi = starts.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (starts[m] <= idx) lo = m; else hi = m - 1; } return lo + 1; }
 function readJson(p) { return JSON.parse(rd(p)); }
 
@@ -223,8 +235,8 @@ function scanBackend(repo, root, abs) {
     f.rawSql.push({ kind: m[1] ?? 'sql', line: lineAt(sl, m.index), models: uniq(tables) });
   }
   for (const m of text.matchAll(/\$transaction\s*\(/g)) f.transactions.push(lineAt(sl, m.index));
-  // ZoneReads.of('<Model>') foreign reads (filtered against the Platform owner map after the scan, so an unrelated `.of('X')` never counts)
-  for (const m of text.matchAll(/\.of\(\s*(['"`])([A-Z]\w*)\1\s*\)/g)) f.zoneReadCalls.push({ model: m[2], line: lineAt(sl, m.index) });
+  // ZoneReads.of('<Model>') foreign reads (comments stripped first; filtered against the Platform owner map after the scan, so an unrelated `.of('X')` never counts)
+  for (const m of stripComments(text).matchAll(/\.of\(\s*(['"`])([A-Z]\w*)\1\s*\)/g)) f.zoneReadCalls.push({ model: m[2], line: lineAt(sl, m.index) });
   for (const m of text.matchAll(/@Cron\(|@Interval\(|setInterval\s*\(|\bcron\.schedule|\.every\(\s*\d/g)) f.schedulers.push({ kind: m[0].replace(/[\s(].*$/, '').replace('@', ''), line: lineAt(sl, m.index) });
   // events
   for (const m of text.matchAll(/\b(?:outbox|events|bus|emitter|eventBus)\w*\.(?:enqueue|emit|publish)\(|\.outboxEvent\.(?:create|createMany)\(/g)) {
@@ -730,8 +742,8 @@ for (const c of adminComps.filter((x) => opsDirs.has(x.module) && x.repo === 'pl
 }
 // zone-read edges: ZoneReads.of('<Model>') from the admin surface (Ops, Enterprise-Ops, Help and the other admin controllers) to the zone that owns the model (Platform source map)
 const ZONE_CLASS = { PROVIDER: 'PROVIDER_OWNED', MARKETPLACE: 'MARKETPLACE_OWNED', PLATFORM: 'PLATFORM_OWNED' };
-// Admin-owned = the Ops, Enterprise-Ops and Help module files whose component class is Admin-ish (same scope as the other Admin-to-owner edges; shared-library ports and admin controllers owned by another owner are listed apart, not counted as Admin)
-const zoneCandidates = nonSpec.filter((f) => adminSet.has(f.repo + ':' + f.path) || (f.repo === 'platform' && f.dir === 'help')).map((f) => ({ f, calls: f.zoneReadCalls.filter((c) => ZONE_READ_OWNER[c.model]), cls: compById.get(`be:${f.repo}:${f.path}`)?.class ?? null })).filter((x) => x.calls.length);
+// Candidates are every non-spec Platform file (the zone-read port and owner map are Platform's) with a clean ZoneReads call (never pre-filtered to the admin set). Admin-owned = the Ops, Enterprise-Ops and Help module files whose component class is Admin-ish; every other caller is listed apart as zoneOutsideAdmin (class null = the file is not a classified component)
+const zoneCandidates = nonSpec.filter((f) => f.repo === 'platform').map((f) => ({ f, calls: f.zoneReadCalls.filter((c) => ZONE_READ_OWNER[c.model]), cls: compById.get(`be:${f.repo}:${f.path}`)?.class ?? null })).filter((x) => x.calls.length);
 const isAdminZoneFile = ({ f, cls }) => f.repo === 'platform' && (opsDirs.has(f.dir) || f.dir === 'help') && (cls === null || ADMINISH.has(cls));
 const zoneFiles = zoneCandidates.filter(isAdminZoneFile);
 const zoneOutsideAdmin = zoneCandidates.filter((x) => !isAdminZoneFile(x)).map(({ f, calls, cls }) => ({ path: `${f.repo}:${f.path}`, class: cls, calls: calls.length, models: uniq(calls.map((c) => c.model)) })).sort((a, b) => (a.path < b.path ? -1 : 1));
@@ -740,13 +752,18 @@ for (const { f, calls } of zoneFiles) {
   zrByFile.push({ path: `${f.repo}:${f.path}`, calls: calls.length, models: uniq(calls.map((c) => c.model)) });
   for (const c of calls) { zrByModel[c.model] = (zrByModel[c.model] ?? 0) + 1; zrByZone[ZONE_READ_OWNER[c.model]] = (zrByZone[ZONE_READ_OWNER[c.model]] ?? 0) + 1; addOE('ADMIN_OWNED', ZONE_CLASS[ZONE_READ_OWNER[c.model]], 'zone-read', `${f.path}:${c.line} ${c.model}`); }
 }
+// independent cross-check: a separate walk over every non-spec Platform .ts file, comment-stripped, counted with its own regex; must equal Admin + outside
+const zoneCleanTotalPlatform = walk(path.join(PKR, 'src'), (p) => p.endsWith('.ts') && !p.endsWith('.d.ts') && !/\.(spec|test)\.ts$/.test(p)).reduce((a, fp) => a + [...stripComments(rd(fp)).matchAll(/\.of\(\s*(['"`])([A-Z]\w*)\1\s*\)/g)].filter((m) => ZONE_READ_OWNER[m[2]]).length, 0);
+const zoneCandidateTotalPlatform = zoneCandidates.reduce((a, x) => a + x.calls.length, 0);
+if (zoneCleanTotalPlatform !== zoneCandidateTotalPlatform) throw new Error(`zone-read denominator drift: direct clean total ${zoneCleanTotalPlatform} != candidates ${zoneCandidateTotalPlatform}`);
 zrByFile.sort((a, b) => (a.path < b.path ? -1 : 1));
 const zoneReads = {
   note: 'ZoneReads.of(model) foreign reads from the admin surface; MEASURED. The model-to-zone owner map is read from the Platform source at the pinned ref (ownerMapSource), never copied. In-process today, so counted as a synchronous coupling.',
   ownerMapSource: `platform:${ZONE_MAP_SRC}`, ownerMapModels: Object.keys(ZONE_READ_OWNER).length,
   calls: Object.values(zrByModel).reduce((a, b) => a + b, 0), models: Object.keys(zrByModel).length, files: zrByFile.length,
   byOwnerZone: sortObj(zrByZone), byModel: sortObj(zrByModel), ownerOf: sortObj(Object.fromEntries(Object.keys(zrByModel).map((m) => [m, ZONE_READ_OWNER[m]]))), byFile: zrByFile,
-  outsideAdminOwned: { note: 'files that call ZoneReads.of but are not Admin-owned (shared-library port, admin controllers of another owner); not counted above', calls: zoneOutsideAdmin.reduce((a, x) => a + x.calls, 0), files: zoneOutsideAdmin },
+  cleanTotalPlatform: zoneCleanTotalPlatform,
+  outsideAdminOwned: { note: 'all other non-spec Platform files that call ZoneReads.of with a model in the owner map (comments excluded): domain services of other owners, shared-library files; not counted in the Admin total above. class is the component class, null where the file is not a classified component', calls: zoneOutsideAdmin.reduce((a, x) => a + x.calls, 0), files: zoneOutsideAdmin },
   modelsPerZone: sortObj(Object.keys(zrByModel).reduce((a, m) => { a[ZONE_READ_OWNER[m]] = (a[ZONE_READ_OWNER[m]] ?? 0) + 1; return a; }, {})),
 };
 for (const it of inboundToAdmin) { if (it.fromModule === '(root)') continue; const o = dirOwnerClass(it.fromModule); if (o && o !== 'ADMIN_OWNED') addOE(o, 'ADMIN_OWNED', 'in-process-import', `${it.from} -> ${it.target}`); }
@@ -828,7 +845,7 @@ const result = {
   driftChecks: { adminControllersInSourceMissingFromCommittedInventory: controllersMissingFromInventory, routeCountCommittedInventory: invOps.length, workspaceClassCounts: adminRouteInv.counts },
   frontend: { workspaces: ['global', 'marketplace', 'business'], roleProductScope: sortObj(ROLE_PRODUCT_SCOPE), pathWorkspaceEntries: OPS_PATH_WORKSPACE.length, consoleRolesInRoutes: [...roleSet].filter((r) => !r.startsWith('...')).sort(), featureMapFeatures: (featureMap.features ?? []).length },
   couplings: couplings.slice(0, 40), couplingsTotal: couplings.length,
-  ownerGraph: { note: 'class-level edges from the Admin side: in-process injection/import and direct table access are synchronous couplings; signed-http-client and http-api-call-from-spa are network calls. CODE-READ.', edges: ownerEdgeList, prohibitedSynchronousCycles: prohibitedCycles },
+  ownerGraph: { note: 'class-level edges from the Admin side: in-process injection/import, direct table access and zone-read (ZoneReads.of) are synchronous couplings; signed-http-client and http-api-call-from-spa are network calls. CODE-READ.', edges: ownerEdgeList, prohibitedSynchronousCycles: prohibitedCycles },
   views: { flags: flagsSummary, events, workers, integrations, securityRequirementsByClass: sortObj(secByClass), roleUsageInAdminRoutes: sortObj(roleCounts), consoleRolesInSpa: consoleRolesFe, providerServedCallsFromSpa: providerServedFromSpa, spaUniqueEndpointsByOwner: sortObj(spaUniqueEndpointsByOwner), spaUniqueEndpoints: spaCallUnion.size, placementDecision: { id: 'ADMIN-DATA-PLACEMENT', text: 'All ADMIN_OWNED tables sit in the shared PLATFORM database today (table-database-map.json, basis inferred). Moving them to a logical kiorly_admin database is an additive expand-contract migration; the coordinator decides timing and who owns the DDL. Models flagged needsDecision need an owner decision first.', label: 'UNVERIFIED' } },
   inboundToAdmin: { note: 'Marketplace source importing the Ops / Enterprise-Ops / Help package surface in-process (reverse coupling the Admin extraction must cut; Help was added by the A0 recount). CODE-READ.', count: inboundToAdmin.length, byAdminModule: sortObj(inboundByAdminModule), items: inboundToAdmin },
   zoneReads,

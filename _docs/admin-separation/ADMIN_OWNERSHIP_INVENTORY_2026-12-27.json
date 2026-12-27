@@ -741,7 +741,7 @@
  ],
  "couplingsTotal": 27,
  "ownerGraph": {
-  "note": "class-level edges from the Admin side: in-process injection/import and direct table access are synchronous couplings; signed-http-client and http-api-call-from-spa are network calls. CODE-READ.",
+  "note": "class-level edges from the Admin side: in-process injection/import, direct table access and zone-read (ZoneReads.of) are synchronous couplings; signed-http-client and http-api-call-from-spa are network calls. CODE-READ.",
   "edges": [
    {
     "from": "ADMIN_OWNED",
@@ -2502,16 +2502,41 @@
     ]
    }
   ],
+  "cleanTotalPlatform": 183,
   "outsideAdminOwned": {
-   "note": "files that call ZoneReads.of but are not Admin-owned (shared-library port, admin controllers of another owner); not counted above",
-   "calls": 4,
+   "note": "all other non-spec Platform files that call ZoneReads.of with a model in the owner map (comments excluded): domain services of other owners, shared-library files; not counted in the Admin total above. class is the component class, null where the file is not a classified component",
+   "calls": 45,
    "files": [
     {
-     "path": "platform:src/common/ports/owner-reads.port.ts",
-     "class": "TEMPORARY_COMPATIBILITY",
+     "path": "platform:src/commissions/commission-policy.service.ts",
+     "class": null,
+     "calls": 3,
+     "models": [
+      "GrowthConfigVersion"
+     ]
+    },
+    {
+     "path": "platform:src/commissions/commission-settlement.service.ts",
+     "class": null,
      "calls": 1,
      "models": [
-      "VerticalBooking"
+      "LabBooking"
+     ]
+    },
+    {
+     "path": "platform:src/content-i18n/content-i18n.service.ts",
+     "class": null,
+     "calls": 1,
+     "models": [
+      "SeoSettingVersion"
+     ]
+    },
+    {
+     "path": "platform:src/control-plane/actor-directory.service.ts",
+     "class": null,
+     "calls": 1,
+     "models": [
+      "OpsStaffContact"
      ]
     },
     {
@@ -2523,11 +2548,125 @@
      ]
     },
     {
+     "path": "platform:src/family-hub/family-hub.service.ts",
+     "class": null,
+     "calls": 4,
+     "models": [
+      "BookingIntent",
+      "FollowUpReminder",
+      "PatientInsuranceMembership",
+      "SharedRecord"
+     ]
+    },
+    {
+     "path": "platform:src/market/market-profile.service.ts",
+     "class": null,
+     "calls": 1,
+     "models": [
+      "GrowthConfigVersion"
+     ]
+    },
+    {
+     "path": "platform:src/market/market.service.ts",
+     "class": null,
+     "calls": 1,
+     "models": [
+      "MarketOnboardingPlan"
+     ]
+    },
+    {
+     "path": "platform:src/organization-registry/identity-migration.service.ts",
+     "class": null,
+     "calls": 5,
+     "models": [
+      "IdentityRegistration",
+      "ImagingFacilityRecord",
+      "LabFacilityRecord",
+      "Provider",
+      "TravelAgency"
+     ]
+    },
+    {
+     "path": "platform:src/patient/identity-link-events.service.ts",
+     "class": null,
+     "calls": 1,
+     "models": [
+      "Provider"
+     ]
+    },
+    {
      "path": "platform:src/pay/orchestration/pay-control-center.controller.ts",
      "class": "PAY_OWNED",
      "calls": 2,
      "models": [
       "ReconciliationRun"
+     ]
+    },
+    {
+     "path": "platform:src/pay/orchestration/pay-control-plane.service.ts",
+     "class": null,
+     "calls": 1,
+     "models": [
+      "GrowthConfigVersion"
+     ]
+    },
+    {
+     "path": "platform:src/pay/pay.service.ts",
+     "class": null,
+     "calls": 5,
+     "models": [
+      "BookingIntent",
+      "ReconciliationRun",
+      "RefundDestinationChoice",
+      "RewardLedgerEntry"
+     ]
+    },
+    {
+     "path": "platform:src/pay/refund-destination.service.ts",
+     "class": null,
+     "calls": 1,
+     "models": [
+      "BookingIntent"
+     ]
+    },
+    {
+     "path": "platform:src/relationships/claims.service.ts",
+     "class": null,
+     "calls": 3,
+     "models": [
+      "RegistryAffiliation",
+      "RegistryPractitioner"
+     ]
+    },
+    {
+     "path": "platform:src/relationships/lifecycle.service.ts",
+     "class": null,
+     "calls": 3,
+     "models": [
+      "RegistryBranch",
+      "SurgicalActorScope",
+      "TravelAgencyMember"
+     ]
+    },
+    {
+     "path": "platform:src/relationships/relationships.service.ts",
+     "class": null,
+     "calls": 4,
+     "models": [
+      "MasterOrganization",
+      "RegistryBranch",
+      "RegistryFacility",
+      "RegistryPractitioner"
+     ]
+    },
+    {
+     "path": "platform:src/reliability/reliability.service.ts",
+     "class": null,
+     "calls": 7,
+     "models": [
+      "BookingIntent",
+      "Provider",
+      "VerticalBooking"
      ]
     }
    ]
