@@ -133,8 +133,8 @@ There is no kernel-owner container and no second Marketplace container. The libr
 
 | Decision | Accepted | Rejected | Chosen option | By | Date | Note |
 |---|---|---|---|---|---|---|
-| DR-1 A3 for `kiorly_marketplace`, K3 for a new kernel database | | | | | | |
-| DR-2 Pay owner process | | | | | | |
+| DR-1 A3 for `kiorly_marketplace`, K3 for a new kernel database | yes (A3 only) | | A3 for `kiorly_marketplace`; K3 not needed while the kernel stays `platform` (O-1) | claude-coordinator (class A, within approved architecture) | 2026-12-28 | Reversible; TEST only; no LIVE; money MOCK. Acceptance is of the design, not of any run.
+| DR-2 Pay owner process | yes | | P-A: `platform-api` stays the Pay owner; a NEW dormant business container `platform-marketplace` (port 4010, compose profile `marketplace-split`) with role `marketplace`, `JOBS_ENABLED=false`, `PAY_OWNER_PORT_REMOTE=true`, own `DATABASE_URL` for `kiorly_marketplace` | claude-coordinator (class A) | 2026-12-28 | F4 wiring already merged (Marketplace PR 683). O-1: kernel stays `platform` for Phase B. O-3: `platform-jobs` keeps the kernel database; Marketplace-owned jobs stay off in the new container until a separate ruling. Host headroom must be re-measured before the container ever starts on TEST. Env file: example file `env/marketplace-split.env.example` in the workspace; no real credentials.
 
 ## 5. Non-claims
 
