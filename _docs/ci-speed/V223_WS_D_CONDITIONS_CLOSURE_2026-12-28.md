@@ -5,7 +5,7 @@
 | Lane | V22.3 D+7 "Semantic change analyzer: start with a fixture corpus from real regressions (PR 594 class), fail-safe on unknown" — W882 conditions C1–C3 before the Phase 1 code PR (REQUEST `_docs/agent-mailbox/20261227T2215Z-claude-coordinator-to-deepseek-REQUEST-ws-d-conditions.md`) |
 | Owner / reviewers | DeepSeek / two reviewers bound to the exact head SHA (risk 3 code PR; no merge by the author) |
 | Repository | `mshall/kiorly-clinic`, branch `deepseek/v22-3-d-conditions`, worktree `_worktrees/kiorly-clinics-management/deepseek-v22-3-d-conditions`; base `origin/main` `55971cadc` (PR 778) at branch start |
-| What this PR is | Phase 1 code: the reviewed prototype is **landed** as `scripts/ci/semantic-change-*.mjs` together with its corpus snapshot in `_docs/ci-speed/v223-semantic/`; W882 C1, C2 and C3 are closed in code, tests and corpus expectations |
+| What this PR is | Phase 1 code: the reviewed prototype is **landed** as `scripts/ci/semantic-change-*.mjs` together with its corpus snapshot in `scripts/ci/semantic-corpus/` (moved there from `_docs/ci-speed/v223-semantic/` after the first CI run, see §5b); W882 C1, C2 and C3 are closed in code, tests and corpus expectations |
 | What this PR is NOT | No workflow edit, no selector edit, no gate/flag/setting change, no Marketplace change, no deploy. The analyzer is **not wired** into any job; nothing is skipped or narrowed by it. Wiring is Phase 2 (shadow) and needs its own risk-3 two-reviewer record bound to its SHA |
 | Evidence labels | **BUILT**, **FIXTURE_TESTED** (offline, Node v24.15.0, corpus 36/36 and 32/32 tests); **CODE-READ** for the base/loader mechanics; NOT wired, no CI savings claimed or measured |
 
@@ -16,7 +16,7 @@
 | C1 — a leaf spec must not be inert by path alone | High | `TEST_ONLY_LEAF_SPEC` now requires a **spec-content proof** (`SPEC_CONTENT_PROOF_VERSION = spec-content-v1`): post-change content with no module mocks / disallowed jest usage, no `process` / `global` / `globalThis` reference, no dynamic code, no export, no fixture/snapshot/child-process effect, no forbidden fs/process/child-process/vm/module load, and no new import outside the spec's own test tree / proven test helpers. PR 594's expectation is derived by an **independent oracle** (`scripts/ci/semantic-change-oracle.mjs`, does not import the analyzer); 16 new constructed controls (14 rejected patterns + 2 allowlisted positives) cover every rejected pattern | §1, §4; `scripts/ci/semantic-change-analyzer.mjs` `proveLeafSpec`; `scripts/ci/semantic-change-oracle.mjs`; `semantic-change-analyzer.test.mjs`, `semantic-change-oracle.test.mjs` |
 | C2 — trusted policy boundary | High | Policy is frozen **inside** the analyzer (`POLICY`, regexps, `SPEC_PROJECTS` and its entries frozen); `analyzeFile(file, policy)` and `analyzeChangeSet({ policy })` **refuse** caller overrides with `POLICY_OVERRIDE_REFUSED` → `forces-full`; the negative control `jsonProofRe=/.*/` cannot make a JSON value change inert. `scripts/ci/semantic-change-trusted.mjs` loads the analyzer + policy from the approved base commit's **git object** (`git show <baseSha>:scripts/ci/semantic-change-analyzer.mjs`), never the working tree/PR checkout, and records the base SHA + analyzer SHA-256 + policy digest | §2; `semantic-change-trusted.mjs`; `semantic-change-trusted.test.mjs`; analyzer C2 tests |
 | C3 — no readable content is never inert | Medium | The spec branch runs the readable-content check before any proof: modified spec needs non-empty string `before` **and** `after`, added spec needs non-empty `after`; missing, non-string, empty or whitespace-only content → `CONTENT_MISSING` → `forces-full`. The W882 probe `{path: apps/api/test/x.int.spec.ts, status: modified}` is `forces-full` | §3; `proveLeafSpec`; analyzer C3 test; corpus `ctl-spec-missing-content`, `ctl-spec-added-no-content`, `ctl-spec-empty-content` |
-| M3 — prototype with corpus in one PR so digests are checkable | Medium | Analyzer, oracle, trusted loader, runner and tests are in `scripts/ci/`; the corpus/evidence snapshot is in `_docs/ci-speed/v223-semantic/`; `corpus-run.evidence.json` records SHA-256 of every shipped file and a test compares each digest with disk and the committed evidence with a fresh run | §4, §5 |
+| M3 — prototype with corpus in one PR so digests are checkable | Medium | Analyzer, oracle, trusted loader, runner, tests and the machine-read corpus/evidence snapshot are all in `scripts/ci/` (`scripts/ci/semantic-corpus/`); `corpus-run.evidence.json` records SHA-256 of every shipped file and a test compares each digest with disk and the committed evidence with a fresh run | §4, §5 |
 
 ## 1. C1 — spec-content proof (`TEST_ONLY_LEAF_SPEC`)
 
@@ -109,19 +109,19 @@ Code — `scripts/ci/` (picked up by the existing CI `node --test "scripts/ci/*.
 | `semantic-change-analyzer.mjs` | `8e88e2223e6bbfbfe5a3d717cb0f5a472b8f02f1a6b2c03bd8b6432da94b984e` | pure zero-dependency certifier: lexer, proofs, frozen policy, spec content proof, refusal of overrides |
 | `semantic-change-oracle.mjs` | `daced52ec23ddd73338e972dd3567ef4ab71a9bde0722baacbcf14d718bbcddc` | independent spec-fixture oracle (no analyzer import) |
 | `semantic-change-trusted.mjs` | `5a34e1a09ca8598dbdc43f17f092c1fde043c00dc9828eece7dd5aa9b25aa6f4` | trusted base-commit loader + digest/trust record |
-| `run-semantic-corpus.mjs` | `2f6bea23705f1b57dd9b65955da98b43eeb30ca78f83ad91eaf2f399135dc232` | deterministic corpus runner → evidence; oracle cross-check |
+| `run-semantic-corpus.mjs` | `954ffdb13be8850edffd1c5d4b6a4041f21ab3ce6ca57c32ff870cfd08789f7d` | deterministic corpus runner → evidence; oracle cross-check |
 | `semantic-change-analyzer.test.mjs` | `c9d67786b6be16f3fc8c8d9210f507c03fa5e86bb187356d51b5860d7bfe0e1a` | 24 analyzer/corpus/C1/C2/C3 tests |
 | `semantic-change-oracle.test.mjs` | `e13bee46650f2fe9d3463e5640a7879e8f55c2701f9dc6fb8d6d97a5237942b8` | 5 oracle tests |
 | `semantic-change-trusted.test.mjs` | `ad6c7827bf1db7a5ba197ccefe88a2184b1373c4861c735c0f8897eb4db889b7` | 3 trusted-loader tests |
 
-Corpus/evidence — `_docs/ci-speed/v223-semantic/` (data only; the prototype `.mjs` files are no longer expected here):
+Corpus/evidence — `scripts/ci/semantic-corpus/` (data only; read by the runner and tests, so it sits inside the `scripts/ci` sparse-checkout scope of `ci-required`; the human README stays at `_docs/ci-speed/v223-semantic/README.md`):
 
 | File | SHA-256 | Role |
 |---|---|---|
 | `fixtures.json` | `acd0df1041ca387d9281a035cae018fad65480db6c8b636534b0a04a030f5aba` | 36 fixtures (8 observed real PRs/runs + 28 constructed controls), 753 file entries; PR 609 before/after content embedded; oracle-marked spec fixtures |
 | `pr465-run-51198380967.files.json` | `87cc6f21fef76239c7ebcb8afbca38f8e5fce7e0871d7479bc54cd3207cac92f` | unchanged real 707-entry PR 465 file list |
 | `corpus-run.evidence.json` | regenerated | analyzer/oracle/loader/runner/tests/fixtures digests, `policyDigest` `323c521043d7d8ed1f3d49dafd2ae5078d1f9333ac7aae6cf74e02e8007e4add`, corpus digest `acd0df1041ca…`, totals, per-fixture results, oracle status |
-| `README.md` | — | updated file map, C1–C3 meaning, oracle note, reproduction commands |
+| `_docs/ci-speed/v223-semantic/README.md` | — | human README only (never read by a test): new file map/location, C1–C3 meaning, oracle note, reproduction commands |
 
 Docs: this note; an addendum pointer in `_docs/ci-speed/V223_WORKSTREAM_D_SEMANTIC_CHANGE_ANALYZER_2026-12-27.md`; claim row + section 12 line in `_docs/LLM_HANDOFF.md`; mailbox ACK.
 
@@ -135,6 +135,19 @@ Docs: this note; an addendum pointer in `_docs/ci-speed/V223_WORKSTREAM_D_SEMANT
 | Included in the analyzer test file | committed `corpus-run.evidence.json` is exactly the fresh `runCorpus()` output; every `artifactDigests` entry equals SHA-256 on disk |
 
 Fallback distribution over the 36 fixtures: `SPEC_ENV_OR_GLOBAL_STATE` 4, `CONTENT_MISSING` 6, `HAZARD_PATH_POLICY` 3, `TOKEN_STREAM_CHANGED` 3, `DIRECTIVE_COMMENT_CHANGED` 1, `RENAME_FROM_CODE` 1, `TEST_DELETION` 1, `LEXER_UNPROVEN` 1, `EMPTY_CHANGE_SET` 1, `SPEC_MODULE_MOCK` 2, `SPEC_NEW_PRODUCTION_IMPORT` 2, `SPEC_FIXTURE_OR_SNAPSHOT_WRITE` 3, `SPEC_EXPORT_UNPROVEN` 1.
+
+## 5b. First CI run at `8bdcec45` — what failed and the fix (no check weakened)
+
+`CI test` run `51991794184` at head `8bdcec45` failed two required jobs; the heavy `CI test` suite was skipped because `changes` failed.
+
+| Failed job | Failing step | Root cause (from the job logs) | Fix |
+|---|---|---|---|
+| `changes` | Docs-only classification self-test (`node --test scripts/ci/docs-only/allowlist.test.mjs`) | The dynamic guard (`no code file references a path that the docs-only allowlist classifies as docs`) flagged two references: the directory `_docs/ci-speed/v223-semantic` in `scripts/ci/run-semantic-corpus.mjs` (`CORPUS_DIR`/`ARTIFACTS`), and the literal `_docs/agent-knowledge/x.md` used as an in-memory analyzer input in `semantic-change-analyzer.test.mjs` | Machine-read corpus moved out of `_docs` to `scripts/ci/semantic-corpus/` (`CORPUS_DIR = join(HERE, 'semantic-corpus')`, `ARTIFACTS` updated); the test-only literal is registered in the allowlist's existing `REVIEWED_TEXT_ONLY` map with its reason (one-line data addition, no logic or threshold changed). The allowlist self-test runs unchanged and passes |
+| `ci-required` | `aggregate logic self-test` (`node --test "scripts/ci/*.test.mjs"` in a sparse checkout of only `scripts/ci`, `.githooks`, `scripts/install-git-hooks.sh`) | ENOENT `_docs/ci-speed/v223-semantic/fixtures.json`: the tests read the corpus, but the `ci-required` job never checks out `_docs`. The tests themselves were green in a full checkout | Corpus (`fixtures.json`, `pr465-run-51198380967.files.json`), the generated `corpus-run.evidence.json` and the runner now live inside the `scripts/ci` sparse-checkout scope, so the **required** `ci-required` job itself runs the 32 semantic tests, the digest/oracle checks and the corpus comparison. Digests in `corpus-run.evidence.json` regenerated with `node scripts/ci/run-semantic-corpus.mjs` (only `run-semantic-corpus.mjs`'s digest changed; fixtures digest `acd0df10…f5aba` and `policyDigest` `323c5210…e7add` unchanged) |
+
+Merge: a normal merge commit of `origin/main` (`cffeaf37e`) into the PR branch at `8bdcec459`, merge commit `d4b607376ceef5f357a5efe9eefca749f1163e18`. One conflict (`_docs/LLM_HANDOFF.md`), resolved by union (both claim rows and both session-log additions kept, no entry dropped). The fix commit sits on top of `d4b607376` and touches only the files listed in §4 plus the moved corpus, the allowlist reviewed-text-only entry and the docs in this section/README/addendum. No workflow, gate, selector, flag or check was edited; the analyzer logic is unchanged (digest `8e88e222…984e` before and after).
+
+Local verification after the fix (Node v24.15.0): `node --test scripts/ci/docs-only/allowlist.test.mjs` passes; the three semantic test files pass 32/32 in the full checkout **and** in a checkout restricted to the `ci-required` sparse paths; `node --test "scripts/ci/*.test.mjs"` passes; `node scripts/ci/run-semantic-corpus.mjs` reports 36/36 matched, 19/19 oracle.
 
 ## 6. Limits and open items (honest)
 

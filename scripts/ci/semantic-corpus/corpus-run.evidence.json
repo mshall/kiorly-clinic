@@ -14,7 +14,7 @@
     "semantic-change-analyzer.mjs": "8e88e2223e6bbfbfe5a3d717cb0f5a472b8f02f1a6b2c03bd8b6432da94b984e",
     "semantic-change-oracle.mjs": "daced52ec23ddd73338e972dd3567ef4ab71a9bde0722baacbcf14d718bbcddc",
     "semantic-change-trusted.mjs": "5a34e1a09ca8598dbdc43f17f092c1fde043c00dc9828eece7dd5aa9b25aa6f4",
-    "run-semantic-corpus.mjs": "2f6bea23705f1b57dd9b65955da98b43eeb30ca78f83ad91eaf2f399135dc232",
+    "run-semantic-corpus.mjs": "954ffdb13be8850edffd1c5d4b6a4041f21ab3ce6ca57c32ff870cfd08789f7d",
     "semantic-change-analyzer.test.mjs": "c9d67786b6be16f3fc8c8d9210f507c03fa5e86bb187356d51b5860d7bfe0e1a",
     "semantic-change-oracle.test.mjs": "e13bee46650f2fe9d3463e5640a7879e8f55c2701f9dc6fb8d6d97a5237942b8",
     "semantic-change-trusted.test.mjs": "ad6c7827bf1db7a5ba197ccefe88a2184b1373c4861c735c0f8897eb4db889b7",

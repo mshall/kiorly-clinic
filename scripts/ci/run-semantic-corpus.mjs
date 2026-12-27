@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Runs the V22.3 D+7 semantic-change analyzer over the fixture corpus and writes a deterministic evidence file.
-// Phase 1 code: the analyzer lives in scripts/ci/, the reviewed corpus/evidence snapshot in _docs/ci-speed/v223-semantic/.
-// Usage: node scripts/ci/run-semantic-corpus.mjs [--corpus _docs/ci-speed/v223-semantic/fixtures.json] [--out _docs/ci-speed/v223-semantic/corpus-run.evidence.json]
+// Phase 1 code: the analyzer and the machine-read corpus/evidence snapshot both live under scripts/ci/ (semantic-corpus/),
+// so the ci-required job's sparse checkout (scripts/ci only) can run the digest and oracle checks and no code reads _docs.
+// Docs: _docs/ci-speed/V223_WS_D_CONDITIONS_CLOSURE_2026-12-28.md and _docs/ci-speed/v223-semantic/README.md.
+// Usage: node scripts/ci/run-semantic-corpus.mjs [--corpus scripts/ci/semantic-corpus/fixtures.json] [--out scripts/ci/semantic-corpus/corpus-run.evidence.json]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -11,7 +13,7 @@ import { oracleSpecDecision, ORACLE_SCHEMA } from './semantic-change-oracle.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '..', '..');
-export const CORPUS_DIR = join(REPO_ROOT, '_docs', 'ci-speed', 'v223-semantic');
+export const CORPUS_DIR = join(HERE, 'semantic-corpus');
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
 // Every shipped code/corpus artifact is digested in corpus-run.evidence.json, so CI can check that the measured bytes are
@@ -24,8 +26,8 @@ export const ARTIFACTS = [
   ['semantic-change-analyzer.test.mjs', 'scripts/ci/semantic-change-analyzer.test.mjs'],
   ['semantic-change-oracle.test.mjs', 'scripts/ci/semantic-change-oracle.test.mjs'],
   ['semantic-change-trusted.test.mjs', 'scripts/ci/semantic-change-trusted.test.mjs'],
-  ['fixtures.json', '_docs/ci-speed/v223-semantic/fixtures.json'],
-  ['pr465-run-51198380967.files.json', '_docs/ci-speed/v223-semantic/pr465-run-51198380967.files.json'],
+  ['fixtures.json', 'scripts/ci/semantic-corpus/fixtures.json'],
+  ['pr465-run-51198380967.files.json', 'scripts/ci/semantic-corpus/pr465-run-51198380967.files.json'],
 ];
 
 export function loadCorpus(dir = CORPUS_DIR, corpusFile = 'fixtures.json') {

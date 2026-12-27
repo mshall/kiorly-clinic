@@ -76,6 +76,7 @@ const REVIEWED_TEXT_ONLY = {
   '_docs/agent-onboarding': 'sparse-checkout argument and prompt text in the kimi-mailbox runner, no test reads the files',
   '_docs/agent-onboarding/00-START-HERE.md': 'prompt text in scripts/kimi-mailbox/lib.mjs',
   '_docs/agent-onboarding/kimi-founder-visibility.md': 'text only in scripts/kimi-mailbox (see above)',
+  '_docs/agent-knowledge/x.md': 'literal analyzer input in scripts/ci/semantic-change-analyzer.test.mjs (marketplace docs policy does not trust a _docs path); never read from disk',
 };
 const isComment = (l) => /^\s*(\/\/|\/\*|\*|#|<!--)/.test(l);
 function codeReferences() {

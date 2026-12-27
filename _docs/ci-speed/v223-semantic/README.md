@@ -2,7 +2,11 @@
 
 Supporting data and evidence for `_docs/ci-speed/V223_WORKSTREAM_D_SEMANTIC_CHANGE_ANALYZER_2026-12-27.md`, with W882 conditions C1–C3 closed in the Phase 1 code PR (see `_docs/ci-speed/V223_WS_D_CONDITIONS_CLOSURE_2026-12-28.md`).
 
-## Files in this directory (data/evidence only — executable code lives in `scripts/ci/`)
+## Where the files live (machine-read data is under `scripts/ci/semantic-corpus/`)
+
+The fixture corpus and its generated evidence are read by tests and by `scripts/ci/run-semantic-corpus.mjs`, so the machine-read snapshot lives with that code in **`scripts/ci/semantic-corpus/`**: the `ci-required` job checks out only `scripts/ci` (plus `.githooks` and `scripts/install-git-hooks.sh`) and must be able to run the digest and oracle checks, and the docs-only allowlist self-test forbids code from reading a `_docs` path that it classifies as documentation. This `README.md` stays here as the human explanation; it is documentation and is never read by a test.
+
+## Files in `scripts/ci/semantic-corpus/` (data/evidence only — executable code is in `scripts/ci/`)
 
 | File | What it is |
 |---|---|
