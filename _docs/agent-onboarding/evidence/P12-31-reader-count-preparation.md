@@ -1,8 +1,46 @@
 # P12-31 `ProviderHealth` and `InboundEventInbox` STATIC reader-count preparation (`ProviderHealth` / `InboundEventInbox` outside owner module)
 
-Author `kimi`, **preparation only (local commit on branch `kimi/p12-31-readers`; script + this note only — NO product code started, nothing pushed by this task, nothing built or run against services or databases, nothing deployed or flagged).** Answers coordinator Queue item 4 (`_docs/agent-mailbox/20261228T0315Z-claude-coordinator-to-kimi-QUEUE-p12-02-4a-risk4-and-next-4.md`). Companion design: `_docs/separation/AH_C2_P12_31_PROVIDER_HEALTH_INBOUND_INBOX_DESIGN_2026-12-27.md` (commit `60860a2471ab518cbcda334eae8b5342a09ea537`).
+Author `kimi`, **preparation script and note only — published for review on branch `kimi/p12-31-readers` (Clinic PR opened from this branch; PR number and exact head SHA reported in Clinic mailbox FYI).** Originally answers coordinator Queue item 4 (`_docs/agent-mailbox/20261228T0315Z-claude-coordinator-to-kimi-QUEUE-p12-02-4a-risk4-and-next-4.md`); publication requested by coordinator QUEUE `_docs/agent-mailbox/20261227T0509Z-claude-coordinator-to-kimi-QUEUE-manifest-evaluator-p12-31.md` item 2. Companion design: `_docs/separation/AH_C2_P12_31_PROVIDER_HEALTH_INBOUND_INBOX_DESIGN_2026-12-27.md`. **P12-31 product code stays blocked and is NOT in this PR** (blocked on P12-02 Marketplace wiring merge and coordinator confirmation of design item D1).
 
-Labels: `MEASURED` (static scan of git objects executed locally, script self-test run), `CODE-READ` (companion design and task row read from `origin/main`), `PROPOSAL` (S3/S5 recommendation and option names), `UNVERIFIED` (runtime execution of routes/handlers on Marketplace process, 3-run scratch harness, product tests). Four statuses: implementation (preparation script + note `BUILT` only; P12-31 product code `NOT_STARTED`) | tested (`--self-test` `MEASURED` 22 assertions; product tests `UNVERIFIED`) | merged (local commit only, NO push/PR) | `deployed: NO`, `activation: NOT_ACTIVE`.
+Labels: `MEASURED` (static scan of git objects executed locally, script self-test run), `CODE-READ` (companion design and task row read from `origin/main`), `PROPOSAL` (S5 admin slices plus narrow owner read delegation recommendation), `UNVERIFIED` (runtime execution of routes/handlers on Marketplace process, product tests, P12-31 product code). Four statuses: implementation (preparation script + note `BUILT`; P12-31 product code `NOT_STARTED`) | tested (script `--self-test` `MEASURED` 22 assertions; product tests `UNVERIFIED` because no product code is in this PR) | merged (PR opened from branch `kimi/p12-31-readers`; merge pending review and CI) | `deployed: NO`, `activation: NOT_ACTIVE`.
+
+
+## Current-ref re-verification for PR publication (27 Dec 2026, `MEASURED` — governs over historical runs below)
+
+Re-run of the unchanged script after fetching `origin` (`MEASURED`, deterministic JSON):
+- `--self-test` -> **`SELF-TEST PASS (22 assertions)`**, exit 0.
+- Two runs were executed and their `decisionSummary` objects verified **deep-equal** (`cur['decisionSummary'] == pin['decisionSummary']` = true):
+  - **Locked-platform run** (Marketplace `origin/main` `d6a1ef306f12685155d5160eaebad84daab0ebf8` + platform ref from that commit's `libs.lock.json` `0c368e8c653eee90b98b85b31a17c6c16ec17b1a` = `0.50.0`, Clinic `87c3af4c38c963045a2a820ab03473f196290a23`) — this is the platform code Marketplace embeds on `main` today.
+  - **Current-tips run** (Marketplace `origin/main` `d6a1ef306f12685155d5160eaebad84daab0ebf8` + backend-components `origin/main` `1d9c2d53aea4944f55ccd078f2997d62affb1e8a` (`0.61.0`), Clinic `87c3af4c38c963045a2a820ab03473f196290a23`).
+  - So the reader counts below are identical on the locked `0.50.0` platform sources and on BC `origin/main` `1d9c2d53` (`0.61.0`) — including exact site line numbers. (Script resolved SHAs in `repos.<name>.sha`: `{"backend-components": "1d9c2d53aea4944f55ccd078f2997d62affb1e8a", "clinic": "87c3af4c38c963045a2a820ab03473f196290a23", "marketplace": "d6a1ef306f12685155d5160eaebad84daab0ebf8"}`.)
+
+| Measure at current refs (STATIC) | Value |
+|---|---|
+| `ProviderHealth` BC delegate calls | **2** total (**1 read** `findMany`, **1 write** `upsert`), all inside `src/providers/` (`outsideProvidersDirCalls` = **0**) |
+| `ProviderHealth` direct calls in Marketplace / Clinic repos | **0 / 0** |
+| `providerHealthZeroOutsideOwnerModule` predicate | **true** |
+| `InboundEventInbox` BC delegate calls | **16** total (**10 read, 6 write**; `unknownMethods` 0) |
+| `InboundEventInbox` inside `src/webhooks/` module dir vs outside it | **8 inside / 8 outside** (`inboundEventInboxZeroOutsideWebhooksModuleDir` = false) |
+| `InboundEventInbox` outside-webhooks-module 8 read sites (all in `src/ops/`) | Listed verbatim below |
+| `InboundEventInbox` inbox store file vs other files | `src/webhooks/webhook-inbox.store.ts` **7 calls**, outside store file **9** |
+| `InboundEventInbox` direct delegate calls in Marketplace repo (and Clinic) | **0** (`mpDirect: 0`, `clinicDirect: 0`) — Marketplace embeds BC code, so the `src/ops` readers run inside Marketplace when `src/ops` is mounted from platform |
+| Unresolved delegate handle references on target models | **0** (`targetModelsUnresolvedHandleRefs: []`) |
+| `ops` dashboard arithmetic | `inboundEventInbox` reads in `src/ops/` (**8**) + `communication.count` calls in `src/ops/` (**2**) = **10** (`opsTenArithmeticMatches: true`; non-count `communication` calls in `src/ops/` = 0). `auditChainCheckpoint` refs counted separately as boundary info (`allSrc` 7, `opsDir` 4 — P12-30's row owns its dashboard read) |
+| `decisionRule.recommendedShape` (`PROPOSAL`) | S5 for the admin slices (owner-only admin routes unmounted from Marketplace via a later reviewed slot/wiring change) plus narrow owner aggregate read ops for the 10 `ops` dashboard sites (S1 read ops, not a replica S3), consistent with companion design. Product wiring is NOT in this PR and stays blocked on P12-02 Marketplace merge and D1 decision. |
+
+Current 8 outside-`src/webhooks` read sites (`MEASURED` from JSON `outsideWebhooksModuleDirSites`):
+  - `src/ops/control-center-customer-success.service.ts:408` — `inboundEventInbox.groupBy()` (read, bucket `src/ops/`)
+  - `src/ops/control-center-customer-success.service.ts:415` — `inboundEventInbox.groupBy()` (read, bucket `src/ops/`)
+  - `src/ops/control-center-customer-success.service.ts:422` — `inboundEventInbox.groupBy()` (read, bucket `src/ops/`)
+  - `src/ops/control-center-customer-success.service.ts:1032` — `inboundEventInbox.findFirst()` (read, bucket `src/ops/`)
+  - `src/ops/control-center-customer-success.service.ts:1246` — `inboundEventInbox.groupBy()` (read, bucket `src/ops/`)
+  - `src/ops/control-center-customer-success.service.ts:1253` — `inboundEventInbox.groupBy()` (read, bucket `src/ops/`)
+  - `src/ops/control-center-customer-success.service.ts:1260` — `inboundEventInbox.groupBy()` (read, bucket `src/ops/`)
+  - `src/ops/executive-dashboard.service.ts:807` — `inboundEventInbox.count()` (read, bucket `src/ops/`)
+
+Historical note: the sections below record the earlier local runs at historical pins (`56f072b7` / `dc21aa5b` / `9981d7d1` / `13c1ac2d` and earlier text). The counts above are the current-ref re-verification; the two counts match in substance.
+
+---
 
 ## 1. Method (same pattern as item 3's P12-29 counter)
 
