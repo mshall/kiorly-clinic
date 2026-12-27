@@ -10,7 +10,7 @@
   "measured": {
     "databases_checked": 3,
     "migrate_diff_nonzero_exits": 0,
-    "drift_tables": 0,
+    "undocumented_drift_tables": 0,
     "provider_gate_runs": 3,
     "provider_gate_nonzero_exits": 0,
     "provider_documented_statements": 34,
@@ -34,7 +34,7 @@
   "interpretation": {
     "ruling": "_docs/agent-mailbox/20261227T1950Z-claude-coordinator-to-cursor-kimi-deepseek-ANSWER-v225-evidence-registration-rulings.md item 2 (class A)",
     "migrate_diff_nonzero_exits": "counted under the restated rule: Provider = exit of the gate scripts/migrate-diff-gate.mjs (0 of 3 runs nonzero); Marketplace and kernel = exit of the repo tool (0 each). The RAW prisma migrate diff --exit-code is exit 2 on Marketplace (1 statement) and kernel (24 statements) by design, and Provider raw diff has 34 documented statements; they are not counted as nonzero here.",
-    "drift_tables": "0 = tables with UNDOCUMENTED drift on any of the 3 databases. Documented drift is NOT zero: Provider carries 15 documented foreign-owned DROP TABLE statements (inside its 34), kernel carries 11 documented raw EMPI DROP TABLE statements (inside its 24). Whether the manifest wording drift tables 0 means undocumented or documented drift is a reviewer and coordinator call; read the lists below.",
+    "undocumented_drift_tables": "0 = tables with UNDOCUMENTED drift on any of the 3 databases (metric wording changed in this record only per coordinator ruling; the manifest metric name drift_tables is unchanged). Documented drift is NOT zero: Provider carries 15 documented foreign-owned DROP TABLE statements (inside its 34), kernel carries 11 documented raw EMPI DROP TABLE statements (inside its 24); see the lists below.",
     "marketplace_not_valid_constraints": "1 is the documented NOT VALID CHECK in the Marketplace baseline (tool golden notValid 1, expires/reason recorded in marketplace.check-constraints.json); not changed by this record"
   },
   "documentedStatements": {
@@ -103,5 +103,12 @@
       "sha256": "8db21f5b9b1107ab46c11eca4518d44733c0c665d2611ff43edb3ce74026e0ed"
     }
   },
-  "notes": "Evidence for criterion 7 only; scratch LOCAL (private containers on loopback, empty synthetic databases, no TEST or LIVE access, no fixture mutated), so it cannot by itself meet a TEST-required row. Not registered; manifest candidate SHAs not set; no verifier bound. Node v24.15.0 (Provider engines says >=26: UNVERIFIED on Node 26); prisma7 and the repo node_modules were symlinked read-only from other worktrees with identical lock files, not freshly installed. Provider gate also asserts CHECK constraints equal the golden fixture (message at runs 1 to 3). Kernel means the platform database of the Marketplace repo baseline pair. The migrate-diff threshold text says exit 0 on 3 of 3; this record meets it only under the restated rule. Labels: MEASURED re-run of FIXTURE_TESTED tools. shaSet has no clinic entry: no Clinic artefact was measured for this record."
+  "notes": "Evidence for criterion 7 only; scratch LOCAL (private containers on loopback, empty synthetic databases, no TEST or LIVE access, no fixture mutated), so it cannot by itself meet a TEST-required row. Not registered; manifest candidate SHAs not set; no verifier bound. Node v24.15.0 (Provider engines says >=26: UNVERIFIED on Node 26); prisma7 and the repo node_modules were symlinked read-only from other worktrees with identical lock files, not freshly installed. Provider gate also asserts CHECK constraints equal the golden fixture (message at runs 1 to 3). Kernel means the platform database of the Marketplace repo baseline pair. The migrate-diff threshold text says exit 0 on 3 of 3; this record meets it only under the restated rule. Labels: MEASURED re-run of FIXTURE_TESTED tools. shaSet has no clinic entry: no Clinic artefact was measured for this record. Node 26 re-run: not possible in this session (no nvm, fnm, volta, asdf or mise present; only Node v24.15.0 at /usr/local/bin/node; no installs allowed), so the Provider gate remains UNVERIFIED on Node 26. Review of 8a5a4f6f (CHANGES_REQUESTED) addressed: validUntilUtc added (executed + 72h), Clinic recorded NOT_MEASURED honestly, metric wording renamed in this record only.",
+  "validUntilUtc": "2026-12-30T18:44:38Z",
+  "overallResult": "NOT_PASS: Clinic is NOT_MEASURED; the record cannot support a MET claim for row 7 until a Clinic measurement is added",
+  "clinic": {
+    "status": "NOT_MEASURED",
+    "applicable": true,
+    "reason": "Searched the Clinic repo at 8a5a4f6f (scripts/, apps/api/scripts, apps/api/package.json, .github/workflows): there is no Clinic equivalent of scripts/migrate-diff-gate.mjs or data-split-baseline.mjs. The only Clinic mention of a fresh-database migrate diff is the Provider-targeted IND-17 step in scripts/release-rollback/window-plan.mjs (case G), which runs against PROVIDER_CHECKOUT, not Clinic. apps/api/prisma/migrations holds 316 migration directories with no recorded drift allowlist or gate. Nothing was run and no Clinic number is claimed. A Clinic gate (fresh migrate deploy plus migrate diff against schema.prisma with a documented-exceptions allowlist, 3 runs) must be written and run before Clinic can be MEASURED; the clinic sha is deliberately absent from shaSet"
+  }
 }
