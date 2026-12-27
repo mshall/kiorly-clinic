@@ -114,5 +114,5 @@ if [ "$V" = negative ] || [ "$V" = all ]; then
   TT _prisma_migrations g01 allow $R_MIG "$pwm" $DB ok 'select count(*) from public._prisma_migrations'
 fi
 echo "SUMMARY view=$V grants_checked=$GR denials_checked=$DN failures=$FAIL catalog_checks=$CAT skipped_table_absent=$SKIP"
-[ "$FAIL" = 0 ] && echo "RESULT PASS" || echo "RESULT FAIL"
-exit 0
+# a failed assertion must fail the SSM document (non-zero), not only print RESULT FAIL
+if [ "$FAIL" = 0 ]; then echo "RESULT PASS"; exit 0; else echo "RESULT FAIL"; exit 1; fi

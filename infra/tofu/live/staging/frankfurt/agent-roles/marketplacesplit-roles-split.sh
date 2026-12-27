@@ -27,7 +27,9 @@ echo "kiorly_marketplace_catalog_before=$(P "$DB" "select md5(string_agg(table_n
 gen() { openssl rand -base64 36 | tr -dc 'A-Za-z0-9' | head -c 40; }
 run_sql() { # file, mode(commit|rollback), then psql -v args
   f="$1"; m="$2"; shift 2
-  { echo "BEGIN;"; cat "$f"; if [ "$m" = commit ]; then echo "COMMIT;"; else echo "ROLLBACK;"; fi; } | docker exec -i "$C" psql -U postgres -d "$DB" -X -q -A -t -F '|' -v ON_ERROR_STOP=1 "$@" 2>&1 | sed -E 's/[0-9]{12}/<A>/g'
+  # pipefail inside a subshell: a psql failure must fail the document (no applied=yes / reversed=yes line); the pipe into sed would otherwise hide its exit status
+  ( set -o pipefail
+  { echo "BEGIN;"; cat "$f"; if [ "$m" = commit ]; then echo "COMMIT;"; else echo "ROLLBACK;"; fi; } | docker exec -i "$C" psql -U postgres -d "$DB" -X -q -A -t -F '|' -v ON_ERROR_STOP=1 "$@" 2>&1 | sed -E 's/[0-9]{12}/<A>/g' )
 }
 case "$A" in
   dry)
