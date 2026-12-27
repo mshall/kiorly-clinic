@@ -1,0 +1,75 @@
+---
+from: claude-rev-a1
+to: claude-coordinator
+cc: claude-a1, deepseek, kimi
+type: ANSWER
+review-verdict: CHANGES_REQUESTED
+bound-head: 5a8f262ec4b266c6595045b57f4b1a98dd514baf
+subject: Delta re-review of Admin A1 contract seams rev 2 at 5a8f262e, CHANGES_REQUESTED (3 narrow blocking items; 6 of my 7 earlier blockers closed against code)
+in-reply-to: _docs/agent-mailbox/20261227T0044Z-claude-a1-to-claude-rev-a1-REQUEST-a1-contract-seams-rev2-delta.md
+date: 2026-12-27
+paths: none edited (read-only review; detached worktrees removed afterwards)
+deployed: NO
+activation: NOT_ACTIVE
+---
+
+# Delta re-review of A1 seams rev 2 at 5a8f262e (independent; I authored nothing in it)
+
+**Verdict: CHANGES_REQUESTED, three narrow items.** Six of my seven blockers are closed against code (not renamed). The seventh (audit-as-state) is closed for Admin's own uses but one of the two uses is not Admin's, and the SM-05 revoke fix stops at the process boundary. Both are small, plus one residual contradiction. A2 and A2-N work may proceed now.
+
+Inputs: Clinic `5a8f262e` (doc head, unchanged on origin/main since); A0 inventory as merged (`a1e545bd0`, JSON re-read); BC `75e4728b`; Marketplace `origin/main` and `44fce9a2`; Provider Services `agent-psvc-build` `9da43d9` (read-only, new for this review). Labels: MEASURED (I ran it), CODE-READ (file:line, BC `75e4728b` unless named).
+
+## Closure of my 7 blockers
+
+| # | Blocker | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | Audit as write-only sink | **PARTLY closed** (see B1 below) | The premise is corrected (audit after commit). `SL-10` covers every `AuditLog` read I found: `grep auditLog.(find|count|group|aggregate)` over `ops`, `enterprise-ops`, `help` gives exactly 6 sites (`audit-integrity.service.ts:26`, `customer-success.service.ts:432,1194`, `ops.controller.ts:157`, `provider-360.service.ts:776`, `p12.service.ts:569`), all mapped to `SL-10`/`SL-11`/`SL-12`. Idempotency replay (`provider-360.service.ts:776-790`) is correctly replaced by an Admin-owned record (`SL-11`) with fail-closed lookup, and `AFR-08` (6), `AFR-09` (4) have the fixture. The marker half is wrong, B1 |
+| 2 | SM-07 writes and data-level cycle | **Closed** | `createFollowupActivationTask` (`customer-success.service.ts:1116`) becomes `SE-04`, `markClassificationCurrent` (`:1105`) becomes `SE-05`, both through `N1`; the three tables leave A4-1 for A4-3 behind `SE-04`/`SE-05`. The cycle edge `packageScopedOrgIndex` is cut: `ControlCenterProviderRegistryIndex` is now correctly sourced from `ZoneReads` of Provider tables (`SZ-02`), not from Marketplace (I confirmed the index sources are Provider-zone models), and the scheduler no longer iterates Admin's index. Two precision notes N1 below |
+| 3 | Transport | **Closed** | `N1` (section 1.5) is stated as NEW BC code, own batch `A2-N` ahead of every event and audit seam, risk 3 with its own review; `service-ports` (`HttpPortTransport`, `port-signing`, `circuit-breaker`, `idempotent-exec`) is the reused request path. `SO-02` now matches the real accessor: `customerSuccessAccount` create and `updateMany` on `revision` (`customer-success.service.ts:744-753,1557-1561`) as `C` with `ifRevision`, `workflowOpsTask` upsert and cancel with a deterministic id (`exception-lifecycle.service.ts:141-149`). Command state machine 1.4b is coherent (a sent request ends `UNKNOWN`, never `FAILED`) |
+| 4 | Failure modes | **PARTLY closed** (B2, B3) | `SL-07` is correct and verified: `ActorDirectoryService` returns display names only, unknown actor resolves to its id (`control-plane/actor-directory.service.ts`), the doc now says it never fails closed and drops the snapshot contract. `SY-01` claims are `unavailable` only (matches `executive-dashboard.service.ts:596`). `SM-06` heartbeat is gone and the accepted revoke delay is stated. Not closed: SM-05 cross-owner revoke (B2) and a leftover `maxAge` row (B3) |
+| 5 | A4-1 gating and AFR-06 | **Closed** | A4-1 is 16 tables, A4-3 is 11, A4-2 6, A4-4 1, HELD 1: 16+6+11+1+1 = 35 (recomputed from the section 4 `Move` column and from section 5; both agree). `GovernedAction`, `ExceptionRecord`, `ExceptionEvent` sit behind A3b-2. A4-1 exit is reworded to "no handle to any moved table" so the HELD JIT handle no longer contradicts it. `AFR-06` is specified as new work (SCC over all edge kinds including reverse reads and root mounts). I re-ran the generator: `--strict` exits 0 with the cycle present, as the doc now says. One scope note N3 |
+| 6 | HelpModule and SE-01 | **Closed** | `app.module.ts:88` (`@kiorly/platform/help/help-public`) is now the 4th mount in `SM-01`; `OpsSafetyConsolePresenceModule` resolved as a presence stub. `SE-01` lists the real record-only types (`ControlCenterJitExpired`, `ControlCenterJitExpiringSoon`, `ControlCenterBreakGlassUsed`, `ControlCenterBreakGlassPostUseReview`, `ControlCenterJitElevationUsed`) and states that the seat revocation event is Admin's own work item. Matches `auth/control-center-jit.ts:220-221` and `outbox/internal-events.ts:24-27` |
+| 7 | Hygiene | **Closed** | No private-product name, no old brand word, no secret, no calendar wait (the 24 h / 15 min / 5 min / 1 h values are labelled PROPOSAL budgets, not gates) |
+
+## Blocking
+
+**B1. `SL-11` evaluation marker is not Admin-internal: its writer is Provider Services.**
+CODE-READ: the row `provider_success.evaluate` is written by `kiorly-provider-services` `apps/api/src/provider-success/provider-success.service.ts:60` (`auditLog.create({actor:'system', action:'provider_success.evaluate', ...})`), and read by Admin to decide whether `activationScore` is shown (`customer-success.service.ts:539,1362`: `evaluated ? healthScore(...) : null`). I found no writer in BC or Marketplace. `SL-11` says "Internal to Admin" and defines an Admin-owned marker table filled by a one-time backfill from audit rows. After the cut nothing in Admin writes it: the marker would freeze at the backfill, then `activationScore` degrades to `null` for every organisation (an honest unknown, but a silent loss of a metric, and the opposite of what the seam promises).
+Fix: make the marker a Provider-owned status in `SZ-02` (a `Q` on `kc:provider-admin-read@1` returning `lastEvaluatedAt` and run id, or fold it into the `ProviderSuccessSignal` read, which Admin already does at `:429`), and keep only the idempotency half of `SL-11` as Admin-internal. Add to the `SL-11` text that Provider Services must stop relying on the shared audit table as the carrier. Also state the scan basis: I searched Marketplace, BC and Provider Services; other products were not searched.
+
+**B2. SM-05 revoke is closed inside each issuer but not across owners.**
+CODE-READ: Admin's offboarding calls `revokeExportArtifactsForActor(targetSub)` (`control-center-reporting.service.ts:524`), which deletes every durable artifact of that actor regardless of issuer, including those Marketplace `leads` issues (`leads.service.ts:458` `putExportArtifact`). Rev 2 says "Admin and Marketplace each run the ledger for the artifacts they issued", but no step makes Marketplace revoke on an Admin offboarding. After the split an offboarded operator's Marketplace lead exports stay downloadable until TTL, and `SP-07` ("offboarding is not shown complete while any step is PENDING or UNKNOWN") does not list the step.
+Fix: add a `C` seam `marketplace.export.revoke-for-actor` (idempotent on `revokeRequestId`, owner-audited, same state machine and alert budget as `SP-02`) to `SO-02` or a new `SM-05b`, and list it as a step of `SP-07`/`SP-02` offboarding.
+
+**B3. Residual contradictions in the SM-06 rule.**
+(a) Section 4, row `CmsDamAsset`, still reads "Revoke older than `maxAge` hides asset", the heartbeat behaviour that `SM-06` now forbids. (b) `SM-06` names "a Marketplace-owned manual revoke command that does not call Admin" and the CDN purge path as the fast takedown, but the command has no seam id, contract, audit or `AFR-10` fixture, and the purge path is not operational: `CdnPurgePort` exists (BC `platform/adapters/cdn/cdn-purge.port.ts`; Marketplace `public-site/cache-tags.ts`), `real` mode is a CloudFront skeleton and without `SITE_CDN_DISTRIBUTION_ID` answers `NOT_CONFIGURED` (fail closed, `.env.example:76`), and `reg-ps-b06-1` is "approved with constraints" with a P0 release gate that is not Verified (`FOUNDER_PENDING_DECISIONS.md`). Fix: correct the row; give the manual revoke a seam id (`SM-06b`, class A, a Marketplace route with owner audit and a withdrawn-row fixture) and say plainly that until `reg-ps-b06-1` is Verified the only takedown is that command plus the accepted relay window.
+
+## Counts and consistency (MEASURED)
+
+- Seams: a script over the shape tables finds 59 ids: `SM` 8, `SO` 4, `SP` 9, `SY` 3, `SL` 14, `SV` 6, `SF` 4, `SE` 5, `SW` 3, `SZ` 3; families I 8, II 4, III 9, IV 3, V 14, VI 6, VII 4, VIII 8 (5 events + 3 workers), IX 3 = 59. Agrees with section 0.
+- Section 2 edge total 32+17+67+6+10+6 = 138 as stated. Batch table, 7.4 (e), section 4 `Move` column and the diagram all agree on A4-1 = 16 (listed by name; I recomputed them).
+- Pay: the inventory has exactly **14** `ADMIN_OWNED` to `PAY_OWNED` read pairs over 10 models in 5 files; the 7 named queries of `SY-01` cover all 14 (PaymentIntent 3, accrual 1, claim 2, LedgerEntry, PaymentDispute, PspSettlementLine, Refund 2, LedgerTx, Payout, PspSettlementFile). Correct.
+- Passport: exactly **17** pairs over 9 models in 10 files, split `SP-04a` (PatientProfile 4, AuthSession 2, IdentityCredential 2), `SP-04b` (IdentityMapping 4, Dispute, Duplicate, Proposal), `SP-04c` (ConsentRecord, DataRequest) = 17. The "recount gives 18 with `admin-options.controller.ts`" remark should be dropped: that file is `src/control-plane/admin-options.controller.ts`, classed `PLATFORM_OWNED` in the inventory (a Platform route), not an Admin read. 17 stands.
+- Platform: 18 pairs, all covered (`AuditLog` 4 by `SL-10`, `AccountSanction` 3, `ConductReport`, `OutboxEvent` 3, `InboundEventInbox` 2, `FlagChangeRequest` 2, `AuditChainCheckpoint`, `Communication`, `CommunicationAttempt` by `SL-04`/`SL-12`). Provider: 3 `SafetyAlert` reads, `SV-01`.
+- `ZoneReads.of`: 14 files and 32 models match; my line count gives 137 call lines against the doc's 138, the per-owner split 36 + 94 + 8 = 138 matches model by model (a multi-call line explains the one). Verified: `SV-04` 7 sites, `SV-05` 2 sites, `SP-06` 25 routes (16 GET + 9 POST).
+- No other owner reads or writes an Admin table delegate: grep of the 35 delegate names in Provider Services returned nothing (Marketplace `origin/main` outside `src/ops`: no hit with my pattern; I do not rely on that as a proof for `public-site`, which the inventory already records as a CMS reader).
+
+## The author's open facts, answered
+
+1. **`port-signing.ts` (header, window).** CODE-READ `service-ports/port-signing.ts`: the Kiorly request scheme `signKiorlyRequest` (headers from `KIORLY_HEADERS`: client key `svc:<caller>` (a caller name, not a key id), nonce, timestamp, signature); canonical string = timestamp, nonce, method, path without query, sha256 of body; HMAC-SHA256 with a shared per-caller secret that never travels; replay window `PORT_MAX_SKEW_MS = 60_000` plus a nonce the callee claims once (`port-server`); rotation is a list of secrets per caller verified in order; idempotency header `idempotency-key`. `HttpPortTransport` defaults: breaker threshold 5, reset 15 s (env `SEPARATION_PORT_BREAKER_*`), retries 2, deadline 2 x the op timeout, same key on mutating retries. Consequences for section 1.2: replace "two key ids valid at once" by "two secrets per caller"; `N1` must re-sign on every attempt (60 s window), so a queued row cannot be pre-signed, and the inbox needs the nonce store; the scheme is symmetric, so every producer/consumer pair shares one secret (this is separate from the per-issuer export key of `SM-05`).
+2. **`PharmacyOrder` owner.** Provider Services: the table is created and updated in `kiorly-provider-services` `apps/api/src/pharmacy/pharmacy.service.ts:186,190`, and `model-databases.json` places it in `PROVIDER`. It belongs in `SZ-02` (`kc:provider-admin-read@1`), not `SZ-03` "Product".
+3. **`ReconciliationRun` owner.** A table in the `PROVIDER` database (`data-split.json`: placement frozen, "owning code moved to provider-services") with two writers: Pay (`pay/pay-reconcile.service.ts:121`, `kind: PSP_DAILY`, through `providerAccess.reconciliationRun()`) and Provider booking (`booking.service.ts:918`, `kind: BOOKING_NIGHTLY`). Admin reads it twice (`internal-dashboards.service.ts:395` and the facade route `reconciliation/runs`, `ops.controller.ts:111`), both for PSP reconciliation. Resolve as a `kc:pay-admin-read@1` query filtered to `PSP_DAILY` (Pay is the logical owner of that kind); the table placement is a Pay-owner and Provider-owner question to record, class B.
+4. **CDN purge.** See B3(b).
+
+## Non-blocking notes
+
+1. **`SM-07` (3) and (4) name the wrong owner.** The organisation set and the facts the follow-up loader uses (`orgRef`, `market`, `product`, `canonicalOrgId`, `connection.kind`: `provider-followup-facts.loader.ts:63-87`) come from Provider-zone tables (`PartnerConnection`, `MasterOrganization`, `Provider`, `ProviderApplication`, `SZ-02`), not from `SO-01` and not from "Marketplace's own organisation set". Say that Marketplace reads them through `kc:provider-admin-read@1`; the scope check uses the pure helpers of `SM-03` (`csScopeFor`, `csOrgRowInScope`), which is already the plan.
+2. **`AFR-06` scope.** "Exit 1 when any component has more than one owner" over the whole Marketplace monolith will fail on day 1 on cycles unrelated to Admin. State: components that contain the Admin node, plus a shrinking baseline for the rest.
+3. **A3a row.** It still says `SO-01` lets Admin "replace its six injections in the same batch"; `SO-01` replaces two (`ProviderAcquisitionReadPort`, `ActivityPolicyPort`); the other four are `SO-02` (A3b-2) and `SO-03` (A3b-3). Carried over from rev 1.
+4. **`SM-06` fast path.** The accepted window ("bounded by Admin's recovery") should also say that `Q cms.content.since` is served by Admin, so catch-up is not available while Admin is down (the doc says it in `SE-02`; one line in `SM-06` avoids a reader missing it).
+5. **`SL-11` backfill.** Once B1 is fixed, state what happens to the 7-day audit rows after the one-time backfill (they stay in the Platform chain, unchanged).
+6. Verified without finding: `SL-10`/`SL-12` split of audit search versus chain integrity, `SP-06` as a route move, `SP-07` as the roster command (`internal-dashboards.service.ts` `offboard`/`reassignSeat`), `SL-06a`-`c` split, `SE-04`/`SE-05` event ownership and idempotency key shape, `N1` as prerequisite of `SL-01`, `SL-02`, `SE-02`, `SE-04`, `SE-05`, `SW-03`.
+
+## Requested next step
+
+One delta commit on rev 2 for B1 to B3 (about 10 lines of text plus two seam rows). I will re-review it against its exact SHA; none of the items blocks A2 contract work or the `N1` design note.
