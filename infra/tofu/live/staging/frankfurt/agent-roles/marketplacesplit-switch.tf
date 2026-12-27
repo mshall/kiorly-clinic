@@ -1,0 +1,111 @@
+# AH-C2 Phase B window B3 (Marketplace), 28 Dec 2026: the database SWITCH documents, mirroring providersplit-switch2.tf. DRAFT, INERT: merging applies nothing; `tofu apply` and every run is a coordinator window action, TEST only.
+# Five fixed, parameter-checked SSM documents under the T-11 prefix (`kiorly-test-marketplace-split-*`; whether the private role policy covers this prefix is UNVERIFIED, checked in the founder SSO window, same open point as B1).
+# Public-safe: no secret, account id, host id, URL or row value; every document prints names, counts, words and UTC times only.
+#   switch-snapshot   mode=dry|apply|verify. Pre-switch restore point: custom-format dump of kiorly_marketplace plus sha256 of the dump, of the data-only dump and of the schema of the shared database; verify re-hashes it.
+#   switch-freeze     mode=dry|apply. Stops the dormant Marketplace container if up, proves the shared copy is quiet (watermark unchanged across two reads), records freeze time. Refuses without a snapshot younger than 4 h.
+#   switch-write-env  mode=dry|apply. Creates marketplace-database.env (runtime role of kiorly_marketplace, SERVICE_ROLE=marketplace, port 4010, JOBS_ENABLED=false, PAY_OWNER_PORT_REMOTE=true), atomically, 0600. Does not start anything.
+#   switch-remove-env mode=dry|apply. ROLLBACK step: deletes the file. Refuses while the container runs, without a matching pre-switch dump hash, and when it ran on the new database without a verified replay.
+#   switch-verify     READ ONLY. Database and role NAME each container really runs on, health, readiness, switch state.
+# Markers (state directory /var/lib/kx-marketplace-switch, 0700, written by the documents, never by hand): snapshot.ok, freeze.state, env.state, write-env.pass, replay-verify.pass, rollback.state.
+
+locals {
+  mp_sw_lib = file("${path.module}/marketplacesplit-switch-lib.sh")
+
+  mp_sw_script_snapshot   = file("${path.module}/marketplacesplit-switch-snapshot.sh")
+  mp_sw_script_freeze     = file("${path.module}/marketplacesplit-switch-freeze.sh")
+  mp_sw_script_write_env  = file("${path.module}/marketplacesplit-switch-write-env.sh")
+  mp_sw_script_remove_env = file("${path.module}/marketplacesplit-switch-remove-env.sh")
+  mp_sw_script_verify     = file("${path.module}/marketplacesplit-switch-verify.sh")
+}
+
+resource "aws_ssm_document" "marketplace_split_switch_snapshot" {
+  name            = "kiorly-test-marketplace-split-switch-snapshot"
+  document_type   = "Command"
+  document_format = "JSON"
+  tags            = { Purpose = "T-11" }
+  content = jsonencode({
+    schemaVersion = "2.2"
+    description   = "AH-C2 Phase B B3 TEST: pre-switch restore point and dump hash of kiorly_marketplace (apply writes the dump, verify re-hashes it, dry shows the plan). Nothing is dropped or changed."
+    parameters = {
+      mode = { type = "String", description = "dry | apply | verify", allowedPattern = "^(dry|apply|verify)$", default = "dry" }
+    }
+    mainSteps = [{
+      action = "aws:runShellScript"
+      name   = "switchSnapshot"
+      inputs = { timeoutSeconds = "1800", runCommand = split("\n", trimspace("${local.mp_sw_lib}\n${local.mp_sw_script_snapshot}")) }
+    }]
+  })
+}
+
+resource "aws_ssm_document" "marketplace_split_switch_freeze" {
+  name            = "kiorly-test-marketplace-split-switch-freeze"
+  document_type   = "Command"
+  document_format = "JSON"
+  tags            = { Purpose = "T-11" }
+  content = jsonencode({
+    schemaVersion = "2.2"
+    description   = "AH-C2 Phase B B3 TEST: write freeze of the Marketplace-owned tables in the shared database (stop the dormant container if up, prove the shared copy is quiet, record freeze time). Refuses without a snapshot of this window."
+    parameters = {
+      mode = { type = "String", description = "dry | apply", allowedPattern = "^(dry|apply)$", default = "dry" }
+    }
+    mainSteps = [{
+      action = "aws:runShellScript"
+      name   = "switchFreeze"
+      inputs = { timeoutSeconds = "600", runCommand = split("\n", trimspace("${local.mp_sw_lib}\n${local.mp_sw_script_freeze}")) }
+    }]
+  })
+}
+
+resource "aws_ssm_document" "marketplace_split_switch_write_env" {
+  name            = "kiorly-test-marketplace-split-switch-write-env"
+  document_type   = "Command"
+  document_format = "JSON"
+  tags            = { Purpose = "T-11" }
+  content = jsonencode({
+    schemaVersion = "2.2"
+    description   = "AH-C2 Phase B B3 TEST: create marketplace-database.env (runtime role of kiorly_marketplace, port 4010, jobs off, Pay owner remote) atomically, 0600. Refuses without a freeze and a snapshot of this window, without tables in the new database, or when the runtime role cannot log in."
+    parameters = {
+      mode = { type = "String", description = "dry | apply", allowedPattern = "^(dry|apply)$", default = "dry" }
+    }
+    mainSteps = [{
+      action = "aws:runShellScript"
+      name   = "switchWriteEnv"
+      inputs = { timeoutSeconds = "900", runCommand = split("\n", trimspace("${local.mp_sw_lib}\n${local.mp_sw_script_write_env}")) }
+    }]
+  })
+}
+
+resource "aws_ssm_document" "marketplace_split_switch_remove_env" {
+  name            = "kiorly-test-marketplace-split-switch-remove-env"
+  document_type   = "Command"
+  document_format = "JSON"
+  tags            = { Purpose = "T-11" }
+  content = jsonencode({
+    schemaVersion = "2.2"
+    description   = "AH-C2 Phase B B3 TEST rollback step: delete marketplace-database.env. Refuses while the container runs, when the pre-switch dump hash no longer matches, and when it ran on the new database without a verified replay."
+    parameters = {
+      mode = { type = "String", description = "dry | apply", allowedPattern = "^(dry|apply)$", default = "dry" }
+    }
+    mainSteps = [{
+      action = "aws:runShellScript"
+      name   = "switchRemoveEnv"
+      inputs = { timeoutSeconds = "300", runCommand = split("\n", trimspace("${local.mp_sw_lib}\n${local.mp_sw_script_remove_env}")) }
+    }]
+  })
+}
+
+resource "aws_ssm_document" "marketplace_split_switch_verify" {
+  name            = "kiorly-test-marketplace-split-switch-verify"
+  document_type   = "Command"
+  document_format = "JSON"
+  tags            = { Purpose = "T-11" }
+  content = jsonencode({
+    schemaVersion = "2.2"
+    description   = "AH-C2 Phase B B3 TEST (read only): the database and role NAME each service container really runs on, health, readiness, port and the switch state. Never a URL or a value."
+    mainSteps = [{
+      action = "aws:runShellScript"
+      name   = "switchVerify"
+      inputs = { timeoutSeconds = "300", runCommand = split("\n", trimspace("${local.mp_sw_lib}\n${local.mp_sw_script_verify}")) }
+    }]
+  })
+}
