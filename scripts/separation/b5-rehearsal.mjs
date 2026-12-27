@@ -11,9 +11,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createInterface } from 'node:readline';
 import { createGunzip, gzipSync } from 'node:zlib';
 import { Readable } from 'node:stream';
 import { parseDumpLines, compare } from './restore-verify.mjs';
@@ -52,13 +53,42 @@ export function compareFingerprints(source, restored) {
   return diffs;
 }
 
-export function rollbackDsn(preSwitchText, switchedText) {
-  const before = parseEnv(preSwitchText);
-  const rolled = parseEnv(preSwitchText);
+function serializeEnv(env) {
+  const keys = Object.keys(env).sort();
+  return keys.map((k) => `${k}=${env[k]}`).join('\n') + (keys.length ? '\n' : '');
+}
+
+/** Roll the switched env back from the saved pre-switch snapshot. Switched keys absent from the snapshot stay, so a partial snapshot fails the later diff. */
+export function applyRollback(switchedText, snapshotText) {
+  if (typeof snapshotText !== 'string' || snapshotText.length === 0) throw new Error('rollback snapshot missing');
+  if (typeof switchedText !== 'string' || switchedText.length === 0) throw new Error('switched DSN missing');
   const switched = parseEnv(switchedText);
+  const snapshot = parseEnv(snapshotText);
+  if (Object.keys(snapshot).length === 0) throw new Error('rollback snapshot empty');
+  const rolled = {};
+  for (const key of Object.keys(switched)) {
+    rolled[key] = Object.prototype.hasOwnProperty.call(snapshot, key) ? snapshot[key] : switched[key];
+  }
+  for (const key of Object.keys(snapshot)) {
+    if (!Object.prototype.hasOwnProperty.call(rolled, key)) rolled[key] = snapshot[key];
+  }
+  return serializeEnv(rolled);
+}
+
+export function rollbackDsn(preSwitchText, switchedText, rolledText) {
+  const before = parseEnv(preSwitchText);
+  const switched = parseEnv(switchedText);
+  const rolled = parseEnv(rolledText);
   const changed = diffEnv(before, switched);
-  const after = diffEnv(before, rolled);
-  return { changed, diffs: after, restoredText: preSwitchText, ok: changed.length > 0 && after.length === 0 };
+  const diffs = diffEnv(before, rolled);
+  return { changed, diffs, restoredText: rolledText, ok: changed.length > 0 && diffs.length === 0 };
+}
+
+/** 1-minute load. Unknown or non-finite load fails closed. */
+export function loadDecision(load = loadavg()[0]) {
+  if (!Number.isFinite(load)) return { start: false, load, reason: 'UNVERIFIED: host load unreadable' };
+  if (load >= 60) return { start: false, load, reason: `UNVERIFIED: host load ${load} is not below 60` };
+  return { start: true, load, reason: null };
 }
 
 function seedRows(dbName) {
@@ -111,16 +141,16 @@ function gateInput(databases) {
         diffs,
       };
     }),
-    rollback: { method: 'freeze-and-replay', injectedWrites: 1, lost: 0, duplicated: 0 },
   };
 }
 
-function refuseCriterionEvidence(input) {
+export function refuseCriterionEvidence(input) {
   let manifest;
   try { manifest = JSON.parse(readFileSync(new URL('../../_docs/separation/ah-c2-manifest.json', import.meta.url), 'utf8')); }
-  catch { return { refused: true, reason: 'manifest unreadable' }; }
+  catch { return { refused: false, reason: 'manifest unreadable' }; }
   const built = buildEvidence({ ...input, meta: { environment: 'scratch', shaSet: {} } }, { now: new Date(), ctx: rowContext(manifest) });
-  return { refused: built.ok !== true, reason: built.ok ? 'scratch result was accepted' : (built.refusals?.[0]?.code ?? 'refused') };
+  const reason = built.ok ? 'scratch result was accepted' : (built.refusals?.[0]?.code ?? 'refused');
+  return { refused: built.ok !== true && reason === 'GATE_NOT_PASS_SCOPE', reason };
 }
 
 export function judge(databases, dsn, evidence) {
@@ -129,7 +159,7 @@ export function judge(databases, dsn, evidence) {
   const checksOk = REQUIRED_DATABASES.every((name) => (databases[name].checks ?? []).length >= 6 && databases[name].checks.every((c) => c.ok === true));
   const gate = evaluateGate(gateInput(databases));
   const matrixErrs = checkMatrix(loadMatrix());
-  const ok = equal === REQUIRED_DATABASES.length && dsn.ok && rtoOk && checksOk && evidence.refused && matrixErrs.length === 0;
+  const ok = equal === REQUIRED_DATABASES.length && dsn.ok && rtoOk && checksOk && evidence.refused && evidence.reason === 'GATE_NOT_PASS_SCOPE' && matrixErrs.length === 0;
   return { ok, equal, of: REQUIRED_DATABASES.length, rtoOk, checksOk, gateVerdict: gate.verdict, matrixOk: matrixErrs.length === 0 };
 }
 
@@ -137,7 +167,7 @@ function printReport(databases, dsn, verdict, evidence) {
   for (const name of REQUIRED_DATABASES) {
     const d = databases[name];
     const diffs = compareFingerprints(d.source, d.restored);
-    console.log(`${name}: rows+md5 ${diffs.length === 0 ? 'equal' : 'DIFF'} rtoSeconds=${d.rtoSeconds.toFixed(2)} proposal=${RTO_PROPOSAL_SECONDS} providerBaseline=${PROVIDER_RESTORE_BASELINE_SECONDS}`);
+    console.log(`${name}: rows+md5 ${diffs.length === 0 ? 'equal' : 'DIFF'} rtoSeconds=${d.rtoSeconds.toFixed(2)} measure=restore-to-verify proposal=${RTO_PROPOSAL_SECONDS} providerBaseline=${PROVIDER_RESTORE_BASELINE_SECONDS}`);
     for (const line of diffs) console.log(`  ${line}`);
   }
   console.log(`equal ${verdict.equal} of ${verdict.of}`);
@@ -151,7 +181,7 @@ function runFixture(alterOne) {
   const databases = fixtureDatabases(alterOne);
   const pre = 'DATABASE_URL=postgresql://scratch/cursor_b5_platform\n';
   const switched = 'DATABASE_URL=postgresql://scratch/cursor_b5_platform_restored\n';
-  const dsn = rollbackDsn(pre, switched);
+  const dsn = rollbackDsn(pre, switched, applyRollback(switched, pre));
   const input = gateInput(databases);
   const evidence = refuseCriterionEvidence(input);
   const verdict = judge(databases, dsn, evidence);
@@ -171,9 +201,7 @@ function psql(container, db, sql) {
 
 async function dumpChecks(sqlText, restored) {
   const gz = gzipSync(Buffer.from(sqlText));
-  const lines = [];
-  const stream = Readable.from(gz).pipe(createGunzip());
-  for await (const chunk of stream) lines.push(...String(chunk).split('\n'));
+  const lines = createInterface({ input: Readable.from(gz).pipe(createGunzip()), crlfDelay: Infinity });
   const parsed = await parseDumpLines(lines);
   const checks = compare(parsed, restored);
   return { checks, dumpSha256: createHash('sha256').update(gz).digest('hex') };
@@ -192,10 +220,9 @@ function readRestored(container, db) {
 }
 
 async function runScratch(alterOne) {
-  const load = spawnSync('sysctl', ['-n', 'vm.loadavg'], { encoding: 'utf8' });
-  const one = Number(String(load.stdout || '').trim().split(/\s+/)[0]);
-  if (Number.isFinite(one) && one >= 60) {
-    console.error(`UNVERIFIED: host load ${one} is not below 60; scratch restore not started`);
+  const gate = loadDecision();
+  if (!gate.start) {
+    console.error(`${gate.reason}; scratch restore not started`);
     return 2;
   }
   const container = `cursor-b5-${process.pid}`;
@@ -223,7 +250,6 @@ async function runScratch(alterOne) {
       const started = Date.now();
       const restore = spawnSync('docker', ['exec', '-i', container, 'psql', '-U', 'postgres', '-d', dst, '-v', 'ON_ERROR_STOP=1'], { input: dump, encoding: 'utf8', maxBuffer: 1 << 28 });
       if (restore.status !== 0) throw new Error(`restore failed for ${name}: ${(restore.stderr || '').slice(0, 300)}`);
-      const rtoSeconds = (Date.now() - started) / 1000;
       if (alterOne && name === 'platform') psql(container, dst, "UPDATE rehearsal_row SET note = 'altered' WHERE id = 1");
       const read = (db) => {
         const rows = psql(container, db, "SELECT id || ':' || note FROM rehearsal_row ORDER BY id").split('\n').filter(Boolean).map((line) => {
@@ -234,6 +260,7 @@ async function runScratch(alterOne) {
       };
       const restoredPrint = read(dst);
       const checked = await dumpChecks(dump, readRestored(container, dst));
+      const rtoSeconds = (Date.now() - started) / 1000;
       if (checked.checks.some((c) => c.ok !== true)) {
         for (const c of checked.checks) console.error(`${name} restore-verify ${c.ok ? 'PASS' : 'FAIL'} ${c.name} (${c.detail})`);
       }
@@ -249,12 +276,12 @@ async function runScratch(alterOne) {
     }
     const pre = `DATABASE_URL=postgresql://scratch/${PHYSICAL.platform}\n`;
     const switched = `DATABASE_URL=postgresql://scratch/${PHYSICAL.platform}_restored\n`;
+    writeFileSync(join(dir, 'dsn.snapshot'), pre);
     writeFileSync(join(dir, 'dsn.env'), switched);
-    const dsn = rollbackDsn(pre, readFileSync(join(dir, 'dsn.env'), 'utf8'));
-    writeFileSync(join(dir, 'dsn.env'), dsn.restoredText);
-    const after = diffEnv(parseEnv(pre), parseEnv(readFileSync(join(dir, 'dsn.env'), 'utf8')));
-    dsn.diffs = after;
-    dsn.ok = dsn.changed.length > 0 && after.length === 0;
+    const switchedNow = readFileSync(join(dir, 'dsn.env'), 'utf8');
+    const rolledText = applyRollback(switchedNow, readFileSync(join(dir, 'dsn.snapshot'), 'utf8'));
+    writeFileSync(join(dir, 'dsn.env'), rolledText);
+    const dsn = rollbackDsn(pre, switchedNow, readFileSync(join(dir, 'dsn.env'), 'utf8'));
     const evidence = refuseCriterionEvidence(gateInput(databases));
     const verdict = judge(databases, dsn, evidence);
     printReport(databases, dsn, verdict, evidence);
