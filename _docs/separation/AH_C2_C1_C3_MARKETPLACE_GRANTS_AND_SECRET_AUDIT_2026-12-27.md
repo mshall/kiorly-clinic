@@ -12,15 +12,28 @@ New, additive, in `infra/tofu/live/staging/frankfurt/agent-roles/`:
 
 | File | sha256 (first 16) | Purpose |
 |---|---|---|
-| `marketplacesplit-roles-apply.sql` | `8cb8a148ebc6e903` | four roles `kiorly_marketplace_{owner,migrator,runtime,jobs}`, same CONNECT revokes, ownership, grants |
+| `marketplacesplit-roles-apply.sql` | `05b289f0ddc1b30e` | four roles `kiorly_marketplace_{owner,migrator,runtime,jobs}`, same CONNECT revokes, ownership, grants |
 | `marketplacesplit-roles-reverse.sql` | `f52653e6099622c9` | roles lose LOGIN, ownership returns to the superuser; nothing dropped |
+
+**Head-bound note (27 Dec 2026, fix of review F1/F2; supersedes the hash first recorded for 632e685c).** The hash above is the apply file after the F2 comment edits (full sha256 `05b289f0ddc1b30e119a16a640261d3c8fd31e89af30017c074a8a5f423dc34c`, MEASURED with `shasum -a 256`); the reverse pin `f52653e6099622c9` was re-checked and is unchanged (full `f52653e6099622c920457aa4968aef461b00fd687cdff98ca7bc0e957836c70a`). The head that carries this note is the one the re-review request names; any later change to the apply file needs a new pin.
+
+| Item | At this head (MEASURED, throwaway PostgreSQL containers, synthetic only) | Inherited, NOT re-run here |
+|---|---|---|
+| Matrix shape | 13 allow, 60 deny, 0 failures on 16.16 and 18.7; same after reverse and re-apply | the per-database split 27/14/12/7 and the 9-foreign-database set of section 2 (632e685c) |
+| Idempotence | ACL digest equal after repeated apply (16.16 and 18.7) | |
+| Reverse | reverse, double reverse, re-apply: digest equal to the first apply, 0 login roles after reverse | |
+| Mutations | 4 of 4 killed (`jobs_reads_sample`, `runtime_truncate`, `runtime_ledger_read`, `runtime_connects_foreign`) | |
+| O3 query | the query in the apply file, executed verbatim (comment prefix stripped, no placeholder): 0 on a database without Pay tables, 0 with `RefundDestinationChoice` present, 1 with a simulated copy of `PspSetting`, 2 with a second copy of `PaymentIntent`, 0 again after cleanup; 16.16 and 18.7 | |
+| Baseline used | the full Marketplace migration set (604 tables, 609 relations), taken from the independent reviewer's scratch input, not rebuilt by me; it still contains the 19 Pay tables because the migrations pre-date the split: the O3 query returned 19 on it, and the 19 were dropped on scratch before the clean 0 above | the 306-table and 3-sequence figures in section 2 and the 0-of-14 sweep are from the earlier run and were not reproduced on this baseline |
+
+Nothing was applied to any real database, IAM or AWS.
 
 Derived from `providersplit-roles-apply.sql` (W553 N6) and the merged `platformsplit-roles-apply.sql`. Neither of those two files is edited. Differences, each deliberate:
 
 | Point | Provider / platform document | Marketplace draft | Why |
 |---|---|---|---|
 | Old login role and bridge membership | yes (old login becomes a member of the migrator) | **none** | `kiorly_marketplace` is a NEW database created by the host superuser in Phase B step B1 (design note, Migration order 1); no earlier login owns anything |
-| Money tables (Provider section 6b revoke) | revoke on 14 tables | **not present, nothing granted** | all 20 Pay ledger tables are `PLATFORM`-owned (Marketplace `model-databases.json`; closure plan); the Marketplace baseline has 0 of the 14 money-named tables (MEASURED, sweep below) |
+| Money tables (Provider section 6b revoke) | revoke on 14 tables | **not present, nothing granted** | the 19 `PLATFORM`-owned Pay-owner ledger tables (14 guarded + 5 recorded exclusions) are not on this database; `RefundDestinationChoice` is Marketplace-owned (replicated kernel table, `ALL`), expected present and not counted (Marketplace `model-databases.json`; closure plan); the Marketplace baseline has 0 of the 14 money-named tables (MEASURED, sweep below) |
 | `jobs` tables | Provider: 4 tables; platform: `OutboxEvent`, `InboxEvent` | `OutboxEvent`, `InboxEvent` only, by name | F1 note least privilege; both tables exist in the Marketplace baseline (`model-databases.json`: `ALL`, replicated kernel) |
 | `jobs` sequences | `USAGE, SELECT` on ALL sequences | only sequences owned by the two tables (`pg_get_serial_sequence`) | least privilege; the baseline has 3 sequences, none owned by those two tables, so `jobs` holds 0 sequence privileges (MEASURED) |
 | `_prisma_migrations` revoke | unconditional | conditional on the table existing | **defect found by the scratch run**: on the empty database of step B1 the ledger does not exist yet and an unconditional `REVOKE ... ON TABLE` aborts the transaction. The platform document has the same unconditional line; it only works because that database is populated first (UNVERIFIED for any other order; not edited here, noted for the platform owner) |
