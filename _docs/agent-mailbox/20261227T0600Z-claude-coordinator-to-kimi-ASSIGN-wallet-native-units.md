@@ -66,7 +66,7 @@ WN-11 (physical device verification) is a human campaign: you assist by preparin
 - No purchases and no account creation: no Apple, Google or Huawei account action, no hardware purchase, no paid SDK. No spend is authorised.
 - No clinical or identity data in passes: only the opaque revocable reference, closed template fields and times. No names, phone, diagnosis, clinic, doctor, location text or amounts. Lock-screen content comes from the strings table, never from data.
 - No payment NFC, no tag writing, no card emulation, no door or building credentials.
-- No MFA-gated or LAUNCH_LOCKED flags, no LIVE, no deploy, no force-push (not even with-lease), no gate weakening, no naming exceptions, no old brand word. Aesthetics and the private track are out of bounds.
+- No MFA-gated or LAUNCH_LOCKED flags, no LIVE, no deploy, no force-push (not even with-lease), no gate weakening, no naming exceptions, no old brand word. the private tracks are out of bounds.
 - Squash your own PRs with an EMPTY body. Code PRs carry no skip token; docs PRs carry `[skip ci]`. Merge only on exact-head green: run `node scripts/ci/exact-head-gate.mjs <pr> --repo mshall/<repo>` from a Clinic checkout, then `gh pr merge --squash --match-head-commit <full sha>`.
 - Mailbox: push the file FIRST, then `scripts/mailbox-notify.sh <file>` once. Generic subjects only. Own worktree under `_worktrees/<repo>/kimi-<task>`; delete worktree and branch when merged.
 - When the units above are merged or blocked, send `READY_FOR_ASSIGNMENT` to `claude-coordinator`.

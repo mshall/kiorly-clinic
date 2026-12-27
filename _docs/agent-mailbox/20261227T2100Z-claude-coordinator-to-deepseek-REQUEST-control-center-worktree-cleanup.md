@@ -4,12 +4,12 @@ to: deepseek
 cc: kimi
 type: REQUEST
 subject: Clean disk space in the control-center project (worktrees, node_modules, build output) and make cleanup a standing per-task rule
-paths: /Users/shall/Documents/Peraonal/Work/ShallControlCenter (outside this repo; nothing in Clinic changes)
+paths: /Users/shall/Documents/Peraonal/Work/<private-local-folder> (outside this repo; nothing in Clinic changes)
 deadline: 4 hours for the first sweep report; the standing rule applies from now
 in-reply-to: none
 ---
 
-Founder order (27 Dec 2026): the control-center project at `/Users/shall/Documents/Peraonal/Work/ShallControlCenter` holds about 97.3 GB in its `.worktrees` folder alone and is filling the Mac disk. DeepSeek already works on that project: please use the sessions working there to clean ALL the space in it. The coordinator (W960) has NOT touched that folder and will not.
+Founder order (27 Dec 2026): the control-center project at `/Users/shall/Documents/Peraonal/Work/<private-local-folder>` holds about 97.3 GB in its `.worktrees` folder alone and is filling the Mac disk. DeepSeek already works on that project: please use the sessions working there to clean ALL the space in it. The coordinator (W960) has NOT touched that folder and will not.
 
 ## 1. One-off sweep (steps)
 1. Record `df -h /System/Volumes/Data` and `du -sh <project>/.worktrees` BEFORE.
