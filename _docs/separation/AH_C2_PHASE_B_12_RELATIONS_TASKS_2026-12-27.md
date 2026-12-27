@@ -76,11 +76,11 @@ Status words: **MERGED** (PR merged), **IN_REVIEW** (PR open, review pending or 
 | P12-13a, P12-13b | MERGED | bc 200, 201; MP 631 | kimi (13b), claude (13a, W987) | |
 | P12-14 | MERGED | MP 649, 660 and 662 MERGED | deepseek, kimi | complete as a task; no criterion marked MET |
 | P12-15 | MERGED | decision R2-b recorded, register entry | claude (W797, W799) | |
-| P12-16 | OWNED | MP 613 merged; PR-3 branch was local only at W921 (current state UNKNOWN); PR-4 preconditions: bc 216, 197, 191 to 193, MP 653, 651 all merged; still open: DB-backed C2 parity test and `CommissionsModule` mounting | claude (W889 and W916 lines) | no open PR; not free |
+| P12-16 | OWNED | Refresh (27 Dec 2026, CODE-READ with `gh` and `git grep` on Marketplace origin/main): PR-1 MERGED (MP 670, DeepSeek); PR-3 (P12-22 PR-3 counsel publisher) MERGED as MP 619 (`dcc8b01f`), so the earlier text "PR-3 branch local only" is STALE; the DB-backed C2 parity test is ON MAIN in `apps/api/test/counsel-publisher.int.spec.ts` (`PARITY (C2)`, plus W916 T1, P1, P2, T3 and W4 cases; NOT re-run here, UNVERIFIED at current main). PR-4 preconditions: bc 216, 197, 191 to 193, MP 653, 651 all merged. Still open: remote-mode boot wiring (`payOwnerPort.PayOwnerPortModule.register({})` in `apps/api/src/service-bootstrap.ts` passes no route options, so REMOTE cannot boot; owner = Kimi per coordinator ANSWER `20261228T1830Z` ruling 2, which supersedes DR-2 on who builds it; no PR or claim seen), then PR-4 owner composition and `CommissionsModule` mounting (waits for the wiring PR). Nothing DEPLOYED | claude (W889, W916) for PR-3 (done); Kimi for remote-mode wiring | no open PR for the open items; not free |
 | P12-17 | MERGED | closed, folded into P12-16 | coordinator | |
 | P12-18 | MERGED | spike note on main, no code PR | claude (W796) | |
 | P12-19 | IN_REVIEW | bc 218 (head `913b98be`, risk 4, CI not settled); independent CONDITIONAL at `608d4734`, re-review REQUEST at `913b98be` (`20261227T1215Z`) | claude p12-19 | |
-| P12-20 | BLOCKED | P12-19 (bc 218) merged first | UNKNOWN | |
+| P12-20 | MERGED | Refresh (27 Dec 2026, `gh`): backend-components PR 226 (AuditLog replay test, exactly-once at the owner, 0.74.0) MERGED 17:34Z (`f8912602`); P12-19 (bc 218) merged earlier. MERGED is not DEPLOYED; Marketplace-side wiring status UNVERIFIED | done (CP-13) | |
 | P12-21 | MERGED | MP 614 | claude (W851) | |
 | P12-22 | MERGED | bc 191, 192, 193; MP 619 | claude (W854) | |
 | P12-23 | MERGED | bc 197; MP 653 | claude | default OFF |
@@ -95,6 +95,7 @@ Status words: **MERGED** (PR merged), **IN_REVIEW** (PR open, review pending or 
 | P12-30 | BLOCKED | P12-19 (bc 218); design Clinic 769 merged | deepseek (design) | |
 | P12-31 | IN_REVIEW | bc 217 (head `d42bd462`, CI SUCCESS, CLEAN; Kimi APPROVE, independent CONDITIONAL on CI, DeepSeek verdict not found); MP slot PR BLOCKED on 217 merged and pin | kimi | |
 | P12-32 | MERGED | MP 617 | deepseek | |
+| CP-16a (V22.5, `AssistantUsageDaily`, W6) | IN_REVIEW | MP 681 (head `693ae76ea`, BUILT, FIXTURE_TESTED locally, hosted CI not yet read); class A owner-map decision MARKETPLACE accepted by the coordinator (ANSWER `20261228T0200Z` kernel-b1 rulings family, DeepSeek split ANSWER `20261227T1735Z`); owner port in `growth/assistant-usage`; static reach 164 to 163, manifest W6 45 to 44, total 175 to 174; PLATFORM table left in place (contract step later) | claude (builder), deepseek (reviewer) | not free; nothing DEPLOYED |
 | harness (not a row) | MERGED | MP 661 (PMA seed, 11:42Z), 659 (flake fix), 657 (V22.3 shadow wiring), 603 (perf log); Clinic 804, 806; bc 180 | various | no Phase B row |
 | related (not a row) | IN_REVIEW | PS 187 (additive `GrowthActivityPolicyVersion`, CI SUCCESS, DeepSeek APPROVE at `68ec7c42`) | UNKNOWN | |
 
