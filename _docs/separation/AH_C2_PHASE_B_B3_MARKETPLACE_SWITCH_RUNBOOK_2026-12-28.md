@@ -3,7 +3,7 @@
 Status: **DRAFT, INERT.** Documents only, stacked on Clinic draft PR 837 (B1). Nothing here was applied to any database, host, AWS account or environment; `tofu apply` and every run below is a coordinator window action (TEST only, no LIVE). No secret, account id, host id, real data. Placeholders only. Public-safe.
 Labels: CODE-READ, FIXTURE_TESTED (static guard only; no scratch database run in this PR), UNVERIFIED. No AH-C2 criterion is marked MET.
 Inputs: `AH_C2_PHASE_B_COORDINATOR_DECISIONS_2026-12-27.md` (DR-2 P-A: `platform-api` stays the Pay owner on the kernel database; NEW dormant container `platform-marketplace`, compose profile `marketplace-split`, port 4010, `JOBS_ENABLED=false`, `PAY_OWNER_PORT_REMOTE=true`, own `DATABASE_URL`), the B1 runbook, and the Provider pattern `providersplit-switch2-*`.
-Window naming: the B1 runbook lists the container as B3 and the switch as B4. This PR carries the switch documents the coordinator order calls B3; the container compose service itself is not in this PR.
+Window numbering (coordinator ruling, ORDER `20261227T2346Z` item D5, `_docs/agent-mailbox/20261227T2346Z-claude-coordinator-to-all-ORDER-standing-work-queue-never-idle.md`; recorded in the Phase B task-table refresh of Clinic PR 844): **B1** database and roles, **B2** install, copy and verify, **B3** dormant container profile and switch, **B4** post-checks. This runbook carries the B3 switch documents; the dormant container profile itself (`platform-marketplace`, compose profile `marketplace-split`, port 4010) is the workspace compose service merged in `kiorly-workspace` PR 640 (`01cca15d`), not a Clinic file.
 
 ## 1. File map (Provider `switch2-*`, file for file)
 
@@ -16,7 +16,7 @@ Window naming: the B1 runbook lists the container as B3 and the switch as B4. Th
 | `-verify.sh` | `marketplacesplit-switch-verify.sh` | |
 | (restore point written by the separate `snapshot` document) | `marketplacesplit-switch-snapshot.sh` | new in this PR: dump plus three hashes, verify mode |
 | `providersplit-switch2.tf` | `marketplacesplit-switch.tf` | five documents `kiorly-test-marketplace-split-switch-{snapshot,freeze,write-env,remove-env,verify}`, T-11 prefix, no IAM resource |
-| `preflight` | not in this PR | the B5 pre-checks (Pay owner eight operations, flag snapshot) need the container image; open point |
+| `preflight` | not in this PR | the B3 pre-checks (Pay owner eight operations, flag snapshot) need the container image; open point |
 
 ## 2. Run sheet (coordinator window; one TEST apply at a time; every step `mode=dry` first)
 
@@ -48,8 +48,8 @@ Window naming: the B1 runbook lists the container as B3 and the switch as B4. Th
 | Window | Remaining |
 |---|---|
 | B2 | A3 pair on `kiorly_marketplace`, data copy, rolesplit rerun and rolecheck with `skipped_table_absent=0`; the replay and replay-verify documents that `remove-env` consumes |
-| B4 | compose service `platform-marketplace` (profile `marketplace-split`, port 4010), host headroom measured first; scratch-database fixture run of these five documents; preflight document (Pay owner eight operations, flag snapshot); the run itself |
-| B5 | post-checks: ownership catalog diff, row counts, ledger hashes, idempotency keys; the `data_only_sha256` comparison |
+| B3 | dormant container profile `platform-marketplace` (compose profile `marketplace-split`, port 4010; workspace PR 640 `01cca15d`), host headroom measured first; scratch-database fixture run of these five documents; preflight document (Pay owner eight operations, flag snapshot); the run itself |
+| B4 | post-checks: ownership catalog diff, row counts, ledger hashes, idempotency keys; the `data_only_sha256` comparison |
 | open | T-11 prefix coverage check; the statement-logging question of B1; who writes the shared copy during the freeze |
 
 ## 6. Non-claims
