@@ -116,3 +116,4 @@ test('IDLE-AGENT reaches a coordinator-named agent even when the idle FYI is add
   assert.deepEqual(names(r), []);
   assert.match(r.stdout, /IDLE-AGENT deepseek: assign work/);
 });
+import './mailbox-trigger.test.mjs'; // trigger-fix tests (detect by tree, notify only for pushed single files)

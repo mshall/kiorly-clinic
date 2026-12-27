@@ -11,7 +11,8 @@
 #             MAILBOX_OTHER_AGENTS): "to-claude-w318-x" belongs to w318 unless cc/to names you. Front-matter to:/cc: words follow the same rule.
 #   IDLE-AGENT: a message from another agent whose name/subject/type/body says ask next, READY_FOR_ASSIGNMENT or queue empty prints
 #             "[mailbox] IDLE-AGENT <from>: assign work" (addressed to you, or for coordinator-named agents any such message).
-# Cursor lives outside the repo: ~/.kiorly-mailbox/<agent>.cursor (a commit SHA of origin/main). Read-only for the repo.
+# State lives outside the repo: ~/.kiorly-mailbox/<agent>.seen (mailbox file paths already shown; new = origin/main tree minus this list)
+# and <agent>.cursor (last origin/main SHA, informational; used once to seed .seen when migrating). Read-only for the repo.
 set -euo pipefail
 AGENT="${1:?agent name required}"; shift || true
 MODE=once; SECS=60; PEEK=0; ALIASES=""
@@ -23,7 +24,7 @@ while [ $# -gt 0 ]; do case "$1" in
 ALIASES="$ALIASES $(echo "${MAILBOX_ALIASES:-}" | tr ',' ' ')"
 OTHERS="^(w[0-9]+|kimi|deepseek|aa724|cursor|codex|gemini${MAILBOX_OTHER_AGENTS:+|${MAILBOX_OTHER_AGENTS//,/|}})$"
 IDLE_RE='ask[ _-]?next|ready[ _-]?for[ _-]?assignment|queue[ _-]?empty'
-DIR="_docs/agent-mailbox"; STORE="$HOME/.kiorly-mailbox"; mkdir -p "$STORE"; CUR="$STORE/$AGENT.cursor"
+DIR="_docs/agent-mailbox"; STORE="$HOME/.kiorly-mailbox"; mkdir -p "$STORE"; CUR="$STORE/$AGENT.cursor"; SEEN="$STORE/$AGENT.seen"
 ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT"
 # name_hit <words> : does any name-like word in <words> address one of my aliases (or "all")? Next token must not be another agent.
 name_hit() {
@@ -44,8 +45,20 @@ name_hit() {
 scan() {
   git fetch -q origin main
   local head; head="$(git rev-parse origin/main)"
-  if [ ! -s "$CUR" ]; then [ $PEEK = 1 ] || echo "$head" > "$CUR"; echo "[mailbox] first run: cursor set to ${head:0:8}; nothing older is replayed. Read the last messages manually once."; return 1; fi
-  local base; base="$(cat "$CUR")"; [ "$base" = "$head" ] && return 1
+  # Detection is by tree comparison (files on origin/main minus the local seen-list), not by issue comments and not by commit
+  # range, so a missing notify, a notify race, a cap on the events issue or an unreachable cursor SHA cannot hide a file.
+  local tree; tree="$(git ls-tree -r --name-only origin/main -- "$DIR" | grep '\.md$' | sort || true)"
+  if [ ! -f "$SEEN" ]; then
+    if [ -s "$CUR" ] && git cat-file -e "$(cat "$CUR")^{commit}" 2>/dev/null; then
+      # migrate from the old commit cursor: everything on the tree at the cursor commit counts as seen, the rest is new
+      git ls-tree -r --name-only "$(cat "$CUR")" -- "$DIR" | grep '\.md$' | sort > "$SEEN.tmp" || true
+      mv "$SEEN.tmp" "$SEEN"
+    else
+      [ $PEEK = 1 ] || { printf '%s\n' "$tree" > "$SEEN"; echo "$head" > "$CUR"; }
+      echo "[mailbox] first run: seen-list set from origin/main ${head:0:8}; nothing older is replayed. Read the last messages manually once."; return 1
+    fi
+  fi
+  local newlist; newlist="$(comm -13 <(sort "$SEEN") <(printf '%s\n' "$tree"))"
   local n=0 f
   while IFS= read -r f; do
     [ -n "$f" ] || continue
@@ -69,8 +82,8 @@ $body" | grep -qiE "$IDLE_RE" && { [ $hit = 1 ] || echo "$AGENT" | grep -qi coor
       echo "    read: git show origin/main:$f"
     fi
     if [ $idle = 1 ]; then n=$((n+1)); echo "[mailbox] IDLE-AGENT $from: assign work ($name)"; fi
-  done < <(git diff --name-only --diff-filter=A "$base" "$head" -- "$DIR" | sort)
-  [ $PEEK = 1 ] || echo "$head" > "$CUR"
+  done < <(printf '%s\n' "$newlist")
+  [ $PEEK = 1 ] || { printf '%s\n' "$tree" > "$SEEN"; echo "$head" > "$CUR"; }
   [ "$n" -gt 0 ]
 }
 if [ "$MODE" = once ]; then if scan; then exit 10; else exit 0; fi; fi
