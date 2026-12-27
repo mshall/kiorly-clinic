@@ -25,7 +25,7 @@ test('B1: shared-library files are not counted as Admin readers (jwt-auth.guard 
   assert.equal(guard?.class, 'SHARED_LIBRARY');
   const jit = models.get('ControlCenterJitGrant');
   assert.ok(jit.readersOutsideAdmin >= 1, 'JIT grant must have a reader outside Admin');
-  assert.ok(jit.sharedLibraryReaders.some((r) => r.includes('jwt-auth.guard.ts:93')));
+  assert.ok(jit.sharedLibraryReaders.some((r) => r.includes('jwt-auth.guard.ts:96')));
   assert.ok(models.get('InternalStaffMember').readerModulesOutsideAdmin.includes('platform:control-plane'));
   assert.ok(models.get('CmsContentDocument').readerModulesOutsideAdmin.includes('platform:content-i18n'));
 });
