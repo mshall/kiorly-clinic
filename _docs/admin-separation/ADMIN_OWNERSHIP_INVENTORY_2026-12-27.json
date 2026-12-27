@@ -769,6 +769,18 @@
    },
    {
     "from": "ADMIN_OWNED",
+    "to": "MARKETPLACE_OWNED",
+    "kind": "zone-read",
+    "count": 46,
+    "examples": [
+     "src/enterprise-ops/enterprise-ops.service.ts:232 GrowthCampaign",
+     "src/enterprise-ops/enterprise-ops.service.ts:238 GrowthCampaignApproval",
+     "src/ops/control-center-business-calendar.service.ts:170 GrowthProviderProspect",
+     "src/ops/control-center-business-calendar.service.ts:202 GrowthProviderProspect"
+    ]
+   },
+   {
+    "from": "ADMIN_OWNED",
     "to": "PASSPORT_OWNED",
     "kind": "direct-table-read",
     "count": 17,
@@ -985,6 +997,18 @@
    },
    {
     "from": "ADMIN_OWNED",
+    "to": "PROVIDER_OWNED",
+    "kind": "zone-read",
+    "count": 92,
+    "examples": [
+     "src/enterprise-ops/enterprise-ops.service.ts:281 RegistryFacility",
+     "src/enterprise-ops/enterprise-ops.service.ts:457 PartnerConnection",
+     "src/enterprise-ops/patient-account-lookup.ts:18 BookingIntent",
+     "src/enterprise-ops/patient-account-lookup.ts:22 PharmacyOrder"
+    ]
+   },
+   {
+    "from": "ADMIN_OWNED",
     "to": "TEMPORARY_COMPATIBILITY",
     "kind": "http-api-call-from-spa",
     "count": 14,
@@ -1020,6 +1044,16 @@
        "src/ops/control-center-exception-lifecycle.service.ts: MarketplaceOwnedAccess",
        "src/ops/control-center-provider-360.service.ts: ActivityPolicyPort",
        "src/ops/control-center-provider-360.service.ts: ProviderAcquisitionReadPort"
+      ]
+     },
+     {
+      "kind": "zone-read",
+      "count": 46,
+      "examples": [
+       "src/enterprise-ops/enterprise-ops.service.ts:232 GrowthCampaign",
+       "src/enterprise-ops/enterprise-ops.service.ts:238 GrowthCampaignApproval",
+       "src/ops/control-center-business-calendar.service.ts:170 GrowthProviderProspect",
+       "src/ops/control-center-business-calendar.service.ts:202 GrowthProviderProspect"
       ]
      }
     ],
@@ -1885,8 +1919,13 @@
   }
  },
  "inboundToAdmin": {
-  "note": "Marketplace source importing the Ops / Enterprise-Ops package surface in-process (reverse coupling the Admin extraction must cut). CODE-READ.",
-  "count": 34,
+  "note": "Marketplace source importing the Ops / Enterprise-Ops / Help package surface in-process (reverse coupling the Admin extraction must cut; Help was added by the A0 recount). CODE-READ.",
+  "count": 35,
+  "byAdminModule": {
+   "enterprise-ops": 1,
+   "help": 1,
+   "ops": 33
+  },
   "items": [
    {
     "from": "marketplace:apps/api/src/app.module.ts:25",
@@ -1912,6 +1951,15 @@
     "target": "enterprise-ops/enterprise-ops-public",
     "names": [
      "EnterpriseOpsModule"
+    ],
+    "typeOnly": false
+   },
+   {
+    "from": "marketplace:apps/api/src/app.module.ts:88",
+    "fromModule": "(root)",
+    "target": "help/help-public",
+    "names": [
+     "HelpModule"
     ],
     "typeOnly": false
    },
@@ -2225,6 +2273,396 @@
     "typeOnly": false
    }
   ]
+ },
+ "zoneReads": {
+  "note": "ZoneReads.of(model) foreign reads from the admin surface; MEASURED. The model-to-zone owner map is read from the Platform source at the pinned ref (ownerMapSource), never copied. In-process today, so counted as a synchronous coupling.",
+  "ownerMapSource": "platform:src/common/ports/owner-port-catalogue.ts",
+  "ownerMapModels": 49,
+  "calls": 138,
+  "models": 32,
+  "files": 14,
+  "byOwnerZone": {
+   "MARKETPLACE": 46,
+   "PROVIDER": 92
+  },
+  "byModel": {
+   "BookingIntent": 16,
+   "CorporateLead": 1,
+   "CustomerSuccessAccount": 3,
+   "GrowthActivityPolicyVersion": 2,
+   "GrowthCampaign": 3,
+   "GrowthCampaignApproval": 3,
+   "GrowthProviderProspect": 2,
+   "GrowthRevenueFact": 1,
+   "GrowthVisitorConsent": 1,
+   "ImagingFacilityRecord": 2,
+   "KiorlyPlanPriceProposal": 3,
+   "LabFacilityRecord": 1,
+   "Lead": 13,
+   "MasterOrganization": 7,
+   "OpsStaffContact": 7,
+   "PartnerConnection": 27,
+   "PartnerFunnelMark": 1,
+   "PartnerLead": 2,
+   "PartnerRegistration": 2,
+   "PharmacyOrder": 6,
+   "Provider": 7,
+   "ProviderApplication": 7,
+   "ProviderOpsCase": 1,
+   "ProviderSuccessSignal": 5,
+   "RaAgreement": 1,
+   "ReconciliationRun": 2,
+   "RegistryFacility": 1,
+   "SeoQualityReport": 2,
+   "SeoSettingVersion": 2,
+   "SponsoredPromotionProjection": 1,
+   "TravelSupplierContract": 1,
+   "VerticalBooking": 5
+  },
+  "ownerOf": {
+   "BookingIntent": "PROVIDER",
+   "CorporateLead": "MARKETPLACE",
+   "CustomerSuccessAccount": "MARKETPLACE",
+   "GrowthActivityPolicyVersion": "MARKETPLACE",
+   "GrowthCampaign": "MARKETPLACE",
+   "GrowthCampaignApproval": "MARKETPLACE",
+   "GrowthProviderProspect": "MARKETPLACE",
+   "GrowthRevenueFact": "MARKETPLACE",
+   "GrowthVisitorConsent": "MARKETPLACE",
+   "ImagingFacilityRecord": "PROVIDER",
+   "KiorlyPlanPriceProposal": "PROVIDER",
+   "LabFacilityRecord": "PROVIDER",
+   "Lead": "MARKETPLACE",
+   "MasterOrganization": "PROVIDER",
+   "OpsStaffContact": "MARKETPLACE",
+   "PartnerConnection": "PROVIDER",
+   "PartnerFunnelMark": "MARKETPLACE",
+   "PartnerLead": "MARKETPLACE",
+   "PartnerRegistration": "PROVIDER",
+   "PharmacyOrder": "PROVIDER",
+   "Provider": "PROVIDER",
+   "ProviderApplication": "PROVIDER",
+   "ProviderOpsCase": "PROVIDER",
+   "ProviderSuccessSignal": "PROVIDER",
+   "RaAgreement": "MARKETPLACE",
+   "ReconciliationRun": "PROVIDER",
+   "RegistryFacility": "PROVIDER",
+   "SeoQualityReport": "MARKETPLACE",
+   "SeoSettingVersion": "MARKETPLACE",
+   "SponsoredPromotionProjection": "MARKETPLACE",
+   "TravelSupplierContract": "MARKETPLACE",
+   "VerticalBooking": "PROVIDER"
+  },
+  "byFile": [
+   {
+    "path": "platform:src/enterprise-ops/enterprise-ops.service.ts",
+    "calls": 4,
+    "models": [
+     "GrowthCampaign",
+     "GrowthCampaignApproval",
+     "PartnerConnection",
+     "RegistryFacility"
+    ]
+   },
+   {
+    "path": "platform:src/enterprise-ops/patient-account-lookup.ts",
+    "calls": 5,
+    "models": [
+     "BookingIntent",
+     "PharmacyOrder"
+    ]
+   },
+   {
+    "path": "platform:src/ops/control-center-business-calendar.service.ts",
+    "calls": 12,
+    "models": [
+     "CustomerSuccessAccount",
+     "GrowthCampaign",
+     "GrowthProviderProspect",
+     "KiorlyPlanPriceProposal",
+     "PartnerConnection",
+     "ProviderApplication",
+     "ProviderOpsCase",
+     "RaAgreement",
+     "SponsoredPromotionProjection",
+     "TravelSupplierContract"
+    ]
+   },
+   {
+    "path": "platform:src/ops/control-center-customer-success.service.ts",
+    "calls": 37,
+    "models": [
+     "BookingIntent",
+     "GrowthActivityPolicyVersion",
+     "MasterOrganization",
+     "OpsStaffContact",
+     "PartnerConnection",
+     "PartnerRegistration",
+     "Provider",
+     "ProviderApplication",
+     "ProviderSuccessSignal",
+     "VerticalBooking"
+    ]
+   },
+   {
+    "path": "platform:src/ops/control-center-exception-lifecycle.service.ts",
+    "calls": 1,
+    "models": [
+     "OpsStaffContact"
+    ]
+   },
+   {
+    "path": "platform:src/ops/control-center-p12.service.ts",
+    "calls": 4,
+    "models": [
+     "MasterOrganization",
+     "OpsStaffContact",
+     "Provider"
+    ]
+   },
+   {
+    "path": "platform:src/ops/control-center-patient-admin.service.ts",
+    "calls": 5,
+    "models": [
+     "BookingIntent",
+     "PharmacyOrder"
+    ]
+   },
+   {
+    "path": "platform:src/ops/control-center-renewal-retention.service.ts",
+    "calls": 5,
+    "models": [
+     "CustomerSuccessAccount",
+     "MasterOrganization",
+     "PartnerConnection",
+     "ProviderApplication"
+    ]
+   },
+   {
+    "path": "platform:src/ops/control-center-reporting.service.ts",
+    "calls": 2,
+    "models": [
+     "OpsStaffContact"
+    ]
+   },
+   {
+    "path": "platform:src/ops/control-center-ticket-ownership.ts",
+    "calls": 1,
+    "models": [
+     "Provider"
+    ]
+   },
+   {
+    "path": "platform:src/ops/executive-dashboard.service.ts",
+    "calls": 17,
+    "models": [
+     "BookingIntent",
+     "GrowthRevenueFact",
+     "MasterOrganization",
+     "PartnerConnection",
+     "PharmacyOrder",
+     "Provider"
+    ]
+   },
+   {
+    "path": "platform:src/ops/internal-dashboards.service.ts",
+    "calls": 38,
+    "models": [
+     "BookingIntent",
+     "CorporateLead",
+     "GrowthCampaign",
+     "GrowthCampaignApproval",
+     "GrowthVisitorConsent",
+     "ImagingFacilityRecord",
+     "KiorlyPlanPriceProposal",
+     "LabFacilityRecord",
+     "Lead",
+     "OpsStaffContact",
+     "PartnerConnection",
+     "PartnerFunnelMark",
+     "PartnerLead",
+     "PharmacyOrder",
+     "ReconciliationRun",
+     "SeoQualityReport",
+     "SeoSettingVersion"
+    ]
+   },
+   {
+    "path": "platform:src/ops/ops-queue-board.service.ts",
+    "calls": 6,
+    "models": [
+     "Lead"
+    ]
+   },
+   {
+    "path": "platform:src/ops/ops.controller.ts",
+    "calls": 1,
+    "models": [
+     "ReconciliationRun"
+    ]
+   }
+  ],
+  "outsideAdminOwned": {
+   "note": "files that call ZoneReads.of but are not Admin-owned (shared-library port, admin controllers of another owner); not counted above",
+   "calls": 4,
+   "files": [
+    {
+     "path": "platform:src/common/ports/owner-reads.port.ts",
+     "class": "TEMPORARY_COMPATIBILITY",
+     "calls": 1,
+     "models": [
+      "VerticalBooking"
+     ]
+    },
+    {
+     "path": "platform:src/control-plane/admin-options.controller.ts",
+     "class": "PLATFORM_OWNED",
+     "calls": 1,
+     "models": [
+      "MasterOrganization"
+     ]
+    },
+    {
+     "path": "platform:src/pay/orchestration/pay-control-center.controller.ts",
+     "class": "PAY_OWNED",
+     "calls": 2,
+     "models": [
+      "ReconciliationRun"
+     ]
+    }
+   ]
+  },
+  "modelsPerZone": {
+   "MARKETPLACE": 17,
+   "PROVIDER": 15
+  }
+ },
+ "rolesRecount": {
+  "note": "recount of the console roles from four sources, MEASURED: the Platform role table (src/auth/internal-roles.ts INTERNAL_ROLES), the SPA CONSOLE_ROLES, the SPA ROLE_PRODUCT_SCOPE keys and the literal strings in @Roles of the admin routes (constants and spreads are not resolved). drift lists are set differences; vsCommittedInventory compares with the PR 788 inventory read from git history.",
+  "baselineRef": "a1e545bd0",
+  "platformInternalRoles": [
+   "business_super_admin",
+   "finance",
+   "growth_admin",
+   "hr",
+   "identity_org_steward",
+   "identity_provider_steward",
+   "identity_workforce_steward",
+   "kiorly_admin",
+   "kiorly_finance",
+   "kiorly_hr",
+   "kiorly_legal",
+   "kiorly_marketing",
+   "kiorly_ops",
+   "kiorly_sales",
+   "kiorly_support",
+   "legal",
+   "marketing",
+   "marketplace_super_admin",
+   "ops_admin",
+   "passport_ops_identity",
+   "passport_ops_integration",
+   "passport_ops_privacy",
+   "platform_owner",
+   "pricing_publisher",
+   "sales",
+   "super_admin",
+   "support"
+  ],
+  "spaConsoleRoles": [
+   "business_super_admin",
+   "finance",
+   "growth_admin",
+   "hr",
+   "identity_org_steward",
+   "identity_provider_steward",
+   "identity_workforce_steward",
+   "kiorly_admin",
+   "kiorly_finance",
+   "kiorly_hr",
+   "kiorly_legal",
+   "kiorly_marketing",
+   "kiorly_ops",
+   "kiorly_sales",
+   "kiorly_support",
+   "legal",
+   "marketing",
+   "marketplace_super_admin",
+   "ops_admin",
+   "passport_ops_identity",
+   "passport_ops_integration",
+   "passport_ops_privacy",
+   "platform_owner",
+   "pricing_publisher",
+   "sales",
+   "super_admin",
+   "support"
+  ],
+  "spaProductScopeRoles": [
+   "business_super_admin",
+   "finance",
+   "growth_admin",
+   "hr",
+   "identity_org_steward",
+   "identity_provider_steward",
+   "identity_workforce_steward",
+   "kiorly_admin",
+   "kiorly_finance",
+   "kiorly_hr",
+   "kiorly_legal",
+   "kiorly_marketing",
+   "kiorly_ops",
+   "kiorly_sales",
+   "kiorly_support",
+   "legal",
+   "marketing",
+   "marketplace_super_admin",
+   "ops_admin",
+   "platform_owner",
+   "pricing_publisher",
+   "sales",
+   "super_admin",
+   "support"
+  ],
+  "routeLiteralRoles": [
+   "dpo",
+   "finance",
+   "growth_admin",
+   "kiorly_legal",
+   "kiorly_marketing",
+   "legal",
+   "marketing",
+   "marketplace_super_admin",
+   "ops_admin",
+   "super_admin",
+   "support"
+  ],
+  "counts": {
+   "platformInternalRoles": 27,
+   "spaConsoleRoles": 27,
+   "spaProductScopeRoles": 24,
+   "routeLiteralRoles": 11
+  },
+  "committedConsoleRolesInSpa": 27,
+  "drift": {
+   "inSpaNotInPlatform": [],
+   "inPlatformNotInSpa": [],
+   "inSpaNotInProductScope": [
+    "passport_ops_identity",
+    "passport_ops_integration",
+    "passport_ops_privacy"
+   ],
+   "inProductScopeNotInSpa": [],
+   "routeLiteralNotInSpa": [
+    "dpo"
+   ],
+   "vsCommittedInventory": {
+    "spaConsoleRolesAdded": [],
+    "spaConsoleRolesRemoved": [],
+    "routeLiteralRolesAdded": [],
+    "routeLiteralRolesRemoved": []
+   }
+  }
  },
  "dag": {
   "note": "directory-level static import graph of both backend roots (type-only imports excluded); CODE-READ. Cycles are strongly connected components with more than one directory.",

@@ -11,6 +11,7 @@
  *   --platform <dir>     kiorly-backend-components checkout at the pin in marketplace libs.lock.json (the Ops/Enterprise-Ops modules live there)
  *   --out <file>         JSON output (default: stdout)
  *   --summary            also print a short text summary to stderr
+ *   --recount-md <file>  also write the generated A0 recount report (zone-read, Help mount, roles)
  * Classification tables live in inventory-ops.rules.mjs (data only, every rule carries its one-line justification).
  *
  * Rerun (detached read-only worktrees; the platform ref is the one pinned in marketplace libs.lock.json):
@@ -118,7 +119,7 @@ function scanBackend(repo, root, abs) {
     repo, path: p, dir, file: parts[parts.length - 1], spec: isSpec,
     loc: text.split('\n').filter((l) => l.trim() && !l.trim().startsWith('//')).length,
     classes: [], routes: [], imports: [], delegates: [], rawSql: [], transactions: [], schedulers: [], produce: [], consume: [],
-    flags: [], audit: [], approvals: 0, stepUps: [], envs: [], http: [], module: null, ctor: [],
+    flags: [], audit: [], approvals: 0, stepUps: [], envs: [], http: [], module: null, ctor: [], zoneReadCalls: [],
   };
   if (isSpec) { f.testSubject = parts[parts.length - 1].replace(/\.(unit|int|e2e|fitness)?\.?(spec|test)\.ts$/, '').replace(/\.(unit|int)$/, ''); return { f, text, sl }; }
 
@@ -222,6 +223,8 @@ function scanBackend(repo, root, abs) {
     f.rawSql.push({ kind: m[1] ?? 'sql', line: lineAt(sl, m.index), models: uniq(tables) });
   }
   for (const m of text.matchAll(/\$transaction\s*\(/g)) f.transactions.push(lineAt(sl, m.index));
+  // ZoneReads.of('<Model>') foreign reads (filtered against the Platform owner map after the scan, so an unrelated `.of('X')` never counts)
+  for (const m of text.matchAll(/\.of\(\s*(['"`])([A-Z]\w*)\1\s*\)/g)) f.zoneReadCalls.push({ model: m[2], line: lineAt(sl, m.index) });
   for (const m of text.matchAll(/@Cron\(|@Interval\(|setInterval\s*\(|\bcron\.schedule|\.every\(\s*\d/g)) f.schedulers.push({ kind: m[0].replace(/[\s(].*$/, '').replace('@', ''), line: lineAt(sl, m.index) });
   // events
   for (const m of text.matchAll(/\b(?:outbox|events|bus|emitter|eventBus)\w*\.(?:enqueue|emit|publish)\(|\.outboxEvent\.(?:create|createMany)\(/g)) {
@@ -255,6 +258,15 @@ for (const [repo, root, base] of [['marketplace', MPR, 'apps/api/src'], ['platfo
 allBackend.sort((a, b) => (a.repo + a.path < b.repo + b.path ? -1 : 1));
 for (const f of allBackend) for (const e of f.produce) if (!e.type && e.typeRef) e.type = CONST_STR.get(e.typeRef) ?? `\${${e.typeRef}}`;
 const nonSpec = allBackend.filter((f) => !f.spec);
+// ZoneReads owner map: the ONLY authority is the Platform source (the table the zone-read port itself routes by); nothing is copied by hand
+const ZONE_MAP_SRC = 'src/common/ports/owner-port-catalogue.ts';
+const ZONE_READ_OWNER = {};
+{
+  const t = rd(path.join(PKR, ZONE_MAP_SRC)).replace(/\/\/[^\n]*/g, ''); const at = t.indexOf('export const ZONE_READ_OWNER'); const open = at >= 0 ? t.indexOf('{', t.indexOf('=', at)) : -1; const close = open >= 0 ? balanced(t, open, '{', '}') : -1;
+  if (close < 0) throw new Error(`ZONE_READ_OWNER not found in ${ZONE_MAP_SRC}`);
+  for (const m of t.slice(open + 1, close).matchAll(/\b([A-Z]\w*)\s*:\s*'(PROVIDER|MARKETPLACE|PLATFORM)'/g)) ZONE_READ_OWNER[m[1]] = m[2];
+  if (!Object.keys(ZONE_READ_OWNER).length) throw new Error(`ZONE_READ_OWNER in ${ZONE_MAP_SRC} yielded no models`);
+}
 const specsByDir = new Map(); for (const f of allBackend.filter((x) => x.spec)) { const k = f.repo + '|' + f.dir; if (!specsByDir.has(k)) specsByDir.set(k, []); specsByDir.get(k).push(f); }
 
 // class name -> file index (first by repo order: platform wins when both define it; records duplicates)
@@ -411,10 +423,11 @@ routeComps.sort((a, b) => (a.route + a.method < b.route + b.method ? -1 : a.rout
 // inbound in-process dependencies: Marketplace source importing the Ops / Enterprise-Ops package surface
 const inboundToAdmin = [];
 for (const f of nonSpec.filter((x) => x.repo === 'marketplace')) for (const i of f.imports) {
-  const m = /^@kiorly\/platform\/(ops|enterprise-ops)\/([\w./-]+)$/.exec(i.spec); if (!m) continue;
+  const m = /^@kiorly\/platform\/(ops|enterprise-ops|help)\/([\w./-]+)$/.exec(i.spec); if (!m) continue;
   inboundToAdmin.push({ from: `${f.repo}:${f.path}:${i.line}`, fromModule: f.dir, target: `${m[1]}/${m[2]}`, names: i.names.slice(0, 12), typeOnly: i.typeOnly });
 }
 inboundToAdmin.sort((a, b) => (a.from < b.from ? -1 : 1));
+const inboundByAdminModule = {}; for (const it of inboundToAdmin) { const k = it.target.split('/')[0]; inboundByAdminModule[k] = (inboundByAdminModule[k] ?? 0) + 1; }
 
 // ---------------------------------------------------------------- frontend (apps/ops = @kiorly/admin-web)
 const OPS = path.join(MPR, 'apps/ops');
@@ -708,13 +721,34 @@ const modelClassByName = new Map(modelComps.map((m) => [m.name, m.class]));
 const ADMINISH = new Set(['ADMIN_OWNED', 'TEMPORARY_COMPATIBILITY']);
 const ownerEdges = new Map();
 const addOE = (from, to, kind, ev) => { const k = `${from}|${to}|${kind}`; if (!ownerEdges.has(k)) ownerEdges.set(k, { from, to, kind, count: 0, examples: [] }); const e = ownerEdges.get(k); e.count++; if (e.examples.length < 4 && !e.examples.includes(ev)) e.examples.push(ev); };
-const SYNC_KINDS = new Set(['in-process-injection', 'in-process-import', 'direct-table-read', 'direct-table-write']);
+const SYNC_KINDS = new Set(['in-process-injection', 'in-process-import', 'direct-table-read', 'direct-table-write', 'zone-read']);
 for (const c of adminComps.filter((x) => opsDirs.has(x.module) && x.repo === 'platform' && ADMINISH.has(x.class))) {
   for (const i of c.injected) if (i.owner && !['ADMIN_OWNED', 'SHARED_LIBRARY', 'TEMPORARY_COMPATIBILITY'].includes(i.owner)) addOE('ADMIN_OWNED', i.owner, /Client$|Reader$|^ActivitySignalPort$/.test(i.type) ? 'signed-http-client' : 'in-process-injection', `${c.path}: ${i.type}`);
   for (const imp of c.imports) { const m = /^\.\.\/([\w-]+)\//.exec(imp); if (!m) continue; const o = dirOwnerClass(m[1]); if (o && !['ADMIN_OWNED', 'SHARED_LIBRARY', 'TEMPORARY_COMPATIBILITY'].includes(o)) addOE('ADMIN_OWNED', o, 'in-process-import', `${c.path}: ${imp}`); }
   for (const m of c.modelsRead) { const o = modelClassByName.get(m); if (o && !ADMINISH.has(o)) addOE('ADMIN_OWNED', o, 'direct-table-read', `${c.path}: ${m}`); }
   for (const m of c.modelsWritten) { const o = modelClassByName.get(m); if (o && !ADMINISH.has(o)) addOE('ADMIN_OWNED', o, 'direct-table-write', `${c.path}: ${m}`); }
 }
+// zone-read edges: ZoneReads.of('<Model>') from the admin surface (Ops, Enterprise-Ops, Help and the other admin controllers) to the zone that owns the model (Platform source map)
+const ZONE_CLASS = { PROVIDER: 'PROVIDER_OWNED', MARKETPLACE: 'MARKETPLACE_OWNED', PLATFORM: 'PLATFORM_OWNED' };
+// Admin-owned = the Ops, Enterprise-Ops and Help module files whose component class is Admin-ish (same scope as the other Admin-to-owner edges; shared-library ports and admin controllers owned by another owner are listed apart, not counted as Admin)
+const zoneCandidates = nonSpec.filter((f) => adminSet.has(f.repo + ':' + f.path) || (f.repo === 'platform' && f.dir === 'help')).map((f) => ({ f, calls: f.zoneReadCalls.filter((c) => ZONE_READ_OWNER[c.model]), cls: compById.get(`be:${f.repo}:${f.path}`)?.class ?? null })).filter((x) => x.calls.length);
+const isAdminZoneFile = ({ f, cls }) => f.repo === 'platform' && (opsDirs.has(f.dir) || f.dir === 'help') && (cls === null || ADMINISH.has(cls));
+const zoneFiles = zoneCandidates.filter(isAdminZoneFile);
+const zoneOutsideAdmin = zoneCandidates.filter((x) => !isAdminZoneFile(x)).map(({ f, calls, cls }) => ({ path: `${f.repo}:${f.path}`, class: cls, calls: calls.length, models: uniq(calls.map((c) => c.model)) })).sort((a, b) => (a.path < b.path ? -1 : 1));
+const zrByModel = {}; const zrByZone = {}; const zrByFile = [];
+for (const { f, calls } of zoneFiles) {
+  zrByFile.push({ path: `${f.repo}:${f.path}`, calls: calls.length, models: uniq(calls.map((c) => c.model)) });
+  for (const c of calls) { zrByModel[c.model] = (zrByModel[c.model] ?? 0) + 1; zrByZone[ZONE_READ_OWNER[c.model]] = (zrByZone[ZONE_READ_OWNER[c.model]] ?? 0) + 1; addOE('ADMIN_OWNED', ZONE_CLASS[ZONE_READ_OWNER[c.model]], 'zone-read', `${f.path}:${c.line} ${c.model}`); }
+}
+zrByFile.sort((a, b) => (a.path < b.path ? -1 : 1));
+const zoneReads = {
+  note: 'ZoneReads.of(model) foreign reads from the admin surface; MEASURED. The model-to-zone owner map is read from the Platform source at the pinned ref (ownerMapSource), never copied. In-process today, so counted as a synchronous coupling.',
+  ownerMapSource: `platform:${ZONE_MAP_SRC}`, ownerMapModels: Object.keys(ZONE_READ_OWNER).length,
+  calls: Object.values(zrByModel).reduce((a, b) => a + b, 0), models: Object.keys(zrByModel).length, files: zrByFile.length,
+  byOwnerZone: sortObj(zrByZone), byModel: sortObj(zrByModel), ownerOf: sortObj(Object.fromEntries(Object.keys(zrByModel).map((m) => [m, ZONE_READ_OWNER[m]]))), byFile: zrByFile,
+  outsideAdminOwned: { note: 'files that call ZoneReads.of but are not Admin-owned (shared-library port, admin controllers of another owner); not counted above', calls: zoneOutsideAdmin.reduce((a, x) => a + x.calls, 0), files: zoneOutsideAdmin },
+  modelsPerZone: sortObj(Object.keys(zrByModel).reduce((a, m) => { a[ZONE_READ_OWNER[m]] = (a[ZONE_READ_OWNER[m]] ?? 0) + 1; return a; }, {})),
+};
 for (const it of inboundToAdmin) { if (it.fromModule === '(root)') continue; const o = dirOwnerClass(it.fromModule); if (o && o !== 'ADMIN_OWNED') addOE(o, 'ADMIN_OWNED', 'in-process-import', `${it.from} -> ${it.target}`); }
 for (const pc of feComponents.filter((x) => x.backing)) for (const [o, n] of Object.entries(pc.backing.owners)) if (o !== 'ADMIN_OWNED') for (let k = 0; k < n; k++) addOE('ADMIN_OWNED', o, 'http-api-call-from-spa', pc.path);
 const ownerEdgeList = [...ownerEdges.values()].sort((a, b) => (`${a.from}|${a.to}|${a.kind}` < `${b.from}|${b.to}|${b.kind}` ? -1 : 1));
@@ -742,6 +776,25 @@ const secByClass = {};
 for (const r of routeComps) { const k = r.class; secByClass[k] ??= { routes: 0, stepUpDecorated: 0, mfaRequired: 0, approvalRequired: 0, auditRequired: 0, emergencyGated: 0 }; const x = secByClass[k]; x.routes++; if (r.stepUp) x.stepUpDecorated++; if (r.mfa && r.mfa !== 'not_required') x.mfaRequired++; if (r.approval && r.approval !== 'not_required') x.approvalRequired++; if (r.audit?.required) x.auditRequired++; if (r.emergencyGate) x.emergencyGated++; }
 const roleCounts = {}; for (const r of routeComps) for (const x of r.roles) roleCounts[x] = (roleCounts[x] ?? 0) + 1;
 const consoleRolesFe = [...(feText.get('src/lib/roleAccess.ts') ?? '').slice((feText.get('src/lib/roleAccess.ts') ?? '').indexOf('CONSOLE_ROLES'), (feText.get('src/lib/roleAccess.ts') ?? '').indexOf('as const')).matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+// ---------------------------------------------------------------- A0 recount: console roles and the baseline of the committed inventory (PR 788, read from git history, so a rerun never compares the file with itself)
+const BASELINE_REF = 'a1e545bd0'; const BASELINE_FILE = '_docs/admin-separation/ADMIN_OWNERSHIP_INVENTORY_2026-12-27.json';
+const baseline = (() => { try { return JSON.parse(execFileSync('git', ['-C', path.dirname(new URL(import.meta.url).pathname), 'show', `${BASELINE_REF}:${BASELINE_FILE}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 })); } catch { return null; } })();
+const platformRolesText = rd(path.join(PKR, 'src/auth/internal-roles.ts'));
+const platformInternalRoles = uniq([...platformRolesText.slice(platformRolesText.indexOf('export const INTERNAL_ROLES'), platformRolesText.indexOf('export const INTERNAL_ROLE_NAMES')).matchAll(/\{\s*role:\s*'([a-z_]+)'/g)].map((m) => m[1]));
+const spaRoles = uniq(consoleRolesFe); const spaScopeRoles = uniq(Object.keys(ROLE_PRODUCT_SCOPE)); const routeLiteralRoles = uniq([...roleSet].filter((r) => /^[a-z][a-z_]*$/.test(r)));
+const setDiff = (a, b) => { const sb = new Set(b); return a.filter((x) => !sb.has(x)); };
+const rolesRecount = {
+  note: 'recount of the console roles from four sources, MEASURED: the Platform role table (src/auth/internal-roles.ts INTERNAL_ROLES), the SPA CONSOLE_ROLES, the SPA ROLE_PRODUCT_SCOPE keys and the literal strings in @Roles of the admin routes (constants and spreads are not resolved). drift lists are set differences; vsCommittedInventory compares with the PR 788 inventory read from git history.',
+  baselineRef: baseline ? BASELINE_REF : null,
+  platformInternalRoles, spaConsoleRoles: spaRoles, spaProductScopeRoles: spaScopeRoles, routeLiteralRoles,
+  counts: { platformInternalRoles: platformInternalRoles.length, spaConsoleRoles: spaRoles.length, spaProductScopeRoles: spaScopeRoles.length, routeLiteralRoles: routeLiteralRoles.length },
+  committedConsoleRolesInSpa: baseline ? baseline.views.consoleRolesInSpa.length : null,
+  drift: {
+    inSpaNotInPlatform: setDiff(spaRoles, platformInternalRoles), inPlatformNotInSpa: setDiff(platformInternalRoles, spaRoles),
+    inSpaNotInProductScope: setDiff(spaRoles, spaScopeRoles), inProductScopeNotInSpa: setDiff(spaScopeRoles, spaRoles), routeLiteralNotInSpa: setDiff(routeLiteralRoles, spaRoles),
+    vsCommittedInventory: baseline ? { spaConsoleRolesAdded: setDiff(spaRoles, baseline.views.consoleRolesInSpa), spaConsoleRolesRemoved: setDiff(baseline.views.consoleRolesInSpa, spaRoles), routeLiteralRolesAdded: setDiff(routeLiteralRoles, baseline.frontend.consoleRolesInRoutes), routeLiteralRolesRemoved: setDiff(baseline.frontend.consoleRolesInRoutes, routeLiteralRoles) } : null,
+  },
+};
 const providerServedFromSpa = (() => { const set = new Map(); for (const c of feComponents.filter((x) => x.backing)) for (const call of pageCalls.get(c.path.replace('apps/ops/', '')) ?? []) { const hits = matchBackend(call.method, call.path); if (!hits.length && providerRuleRes.some((re) => re.test('/api/v1' + call.path.replace(/\{p\}/g, 'x')))) set.set(`${call.method} ${call.path}`, (set.get(`${call.method} ${call.path}`) ?? new Set()).add(c.name)); } return [...set.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([call, pages]) => ({ call, pages: [...pages].sort() })); })();
 
 // ---------------------------------------------------------------- assemble
@@ -777,7 +830,9 @@ const result = {
   couplings: couplings.slice(0, 40), couplingsTotal: couplings.length,
   ownerGraph: { note: 'class-level edges from the Admin side: in-process injection/import and direct table access are synchronous couplings; signed-http-client and http-api-call-from-spa are network calls. CODE-READ.', edges: ownerEdgeList, prohibitedSynchronousCycles: prohibitedCycles },
   views: { flags: flagsSummary, events, workers, integrations, securityRequirementsByClass: sortObj(secByClass), roleUsageInAdminRoutes: sortObj(roleCounts), consoleRolesInSpa: consoleRolesFe, providerServedCallsFromSpa: providerServedFromSpa, spaUniqueEndpointsByOwner: sortObj(spaUniqueEndpointsByOwner), spaUniqueEndpoints: spaCallUnion.size, placementDecision: { id: 'ADMIN-DATA-PLACEMENT', text: 'All ADMIN_OWNED tables sit in the shared PLATFORM database today (table-database-map.json, basis inferred). Moving them to a logical kiorly_admin database is an additive expand-contract migration; the coordinator decides timing and who owns the DDL. Models flagged needsDecision need an owner decision first.', label: 'UNVERIFIED' } },
-  inboundToAdmin: { note: 'Marketplace source importing the Ops / Enterprise-Ops package surface in-process (reverse coupling the Admin extraction must cut). CODE-READ.', count: inboundToAdmin.length, items: inboundToAdmin },
+  inboundToAdmin: { note: 'Marketplace source importing the Ops / Enterprise-Ops / Help package surface in-process (reverse coupling the Admin extraction must cut; Help was added by the A0 recount). CODE-READ.', count: inboundToAdmin.length, byAdminModule: sortObj(inboundByAdminModule), items: inboundToAdmin },
+  zoneReads,
+  rolesRecount,
   dag: { note: 'directory-level static import graph of both backend roots (type-only imports excluded); CODE-READ. Cycles are strongly connected components with more than one directory.', adminDirs: [...adminDirsSet], adminOutgoing: adminOut.map((e) => ({ to: e.to, ownerClass: dirOwnerClass(e.to), count: e.count, via: e.via })), adminIncoming: adminIn.map((e) => ({ from: e.from, ownerClass: dirOwnerClass(e.from), count: e.count, via: e.via })), cyclesInvolvingAdmin: cycles.filter((c) => c.some((d) => adminDirsSet.has(d))), cyclesTotal: cycles.length, reachableFromAdmin: [...adminReach].sort() },
   components: allComps,
 };
@@ -786,6 +841,34 @@ const { components: compsOut, ...head } = result;
 const headJson = JSON.stringify(head, (k, v) => (k === 'regex' ? undefined : v), 1);
 const json = headJson.slice(0, -2) + ',\n "components": [\n' + compsOut.map((c) => '  ' + JSON.stringify(c, (k, v) => (k === 'regex' ? undefined : v))).join(',\n') + '\n ]\n}';
 if (OUT) { fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true }); fs.writeFileSync(OUT, json + '\n'); } else process.stdout.write(json + '\n');
+const RECOUNT_MD = arg('--recount-md');
+if (RECOUNT_MD) {
+  const z = zoneReads; const r = rolesRecount; const bl = baseline; const L = (a) => (a.length ? a.map((x) => `\`${x}\``).join(', ') : 'none');
+  const cyc = (x) => x.prohibitedSynchronousCycles ?? x;
+  const out = [
+    '# Admin separation A0 recount (zone-read edge, Help mount, console roles)', '',
+    'Generated by `scripts/admin-separation/inventory-ops.mjs --recount-md` from the same inputs as the inventory JSON. Do not edit by hand; rerun the script. Evidence label MEASURED unless stated.', '',
+    `Inputs: Marketplace \`${result.inputs.marketplace.head}\`; Platform \`${result.inputs.platform.head}\` (pin ${result.inputs.platform.pinMatchesCheckout ? 'matches' : 'does NOT match'} the checkout); baseline = committed inventory at \`${r.baselineRef ?? 'unavailable'}\`.`, '',
+    '## 1. Zone-read edge kind (`ZoneReads.of`)', '',
+    `Owner map authority: \`${z.ownerMapSource}\` (${z.ownerMapModels} models). Calls from the admin surface: **${z.calls}** over **${z.models}** models in **${z.files}** files. Calls by owning zone: ${Object.entries(z.byOwnerZone).map(([k, v]) => `${k} ${v}`).join(', ')}; models by zone: ${Object.entries(z.modelsPerZone).map(([k, v]) => `${k} ${v}`).join(', ')}.`, '',
+    '| Model | Owner zone | Calls |', '|---|---|---|', ...Object.entries(z.byModel).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([m, n]) => `| \`${m}\` | ${z.ownerOf[m]} | ${n} |`), '',
+    '| File | Calls | Models |', '|---|---|---|', ...z.byFile.map((f) => `| \`${f.path}\` | ${f.calls} | ${f.models.length} |`), '',
+    `Not counted (not Admin-owned): ${z.outsideAdminOwned.calls} calls in ${z.outsideAdminOwned.files.length} files: ${L(z.outsideAdminOwned.files.map((f) => `${f.path} (${f.class}, ${f.calls})`))}.`, '',
+    '## 2. Marketplace-to-Admin in-process edges (Help mount)', '',
+    `Inbound statements now **${inboundToAdmin.length}** (${Object.entries(inboundByAdminModule).map(([k, v]) => `${k} ${v}`).join(', ')}); baseline ${bl ? bl.inboundToAdmin.count : 'unavailable'}. Composition mounts at \`app.module.ts\`: ${L(inboundToAdmin.filter((i) => i.from.includes('apps/api/src/app.module.ts:')).map((i) => i.target))}.`, '',
+    '## 3. Owner-graph edges by kind', '',
+    '| From | To | Kind | Count | Baseline |', '|---|---|---|---|---|',
+    ...ownerEdgeList.map((e) => `| ${e.from} | ${e.to} | ${e.kind} | ${e.count} | ${bl ? (bl.ownerGraph.edges.find((x) => x.from === e.from && x.to === e.to && x.kind === e.kind)?.count ?? 0) : 'n/a'} |`), '',
+    `Prohibited synchronous cycles: now ${prohibitedCycles.length}, baseline ${bl ? cyc(bl.ownerGraph).length : 'n/a'}.`, '',
+    '## 4. Console roles', '',
+    `Platform role table ${r.counts.platformInternalRoles}; SPA \`CONSOLE_ROLES\` ${r.counts.spaConsoleRoles} (committed ${r.committedConsoleRolesInSpa ?? 'n/a'}); SPA product scope ${r.counts.spaProductScopeRoles}; literal route roles ${r.counts.routeLiteralRoles}.`, '',
+    `- In the SPA, not in the Platform table: ${L(r.drift.inSpaNotInPlatform)}`, `- In the Platform table, not in the SPA: ${L(r.drift.inPlatformNotInSpa)}`,
+    `- In the SPA, not in the SPA product scope: ${L(r.drift.inSpaNotInProductScope)}`, `- In the SPA product scope, not in the SPA list: ${L(r.drift.inProductScopeNotInSpa)}`,
+    `- Literal route roles not in the SPA list: ${L(r.drift.routeLiteralNotInSpa)}`,
+    `- Versus committed inventory: SPA roles added ${L(r.drift.vsCommittedInventory?.spaConsoleRolesAdded ?? [])}, removed ${L(r.drift.vsCommittedInventory?.spaConsoleRolesRemoved ?? [])}; literal route roles added ${L(r.drift.vsCommittedInventory?.routeLiteralRolesAdded ?? [])}, removed ${L(r.drift.vsCommittedInventory?.routeLiteralRolesRemoved ?? [])}.`, '',
+  ];
+  fs.writeFileSync(RECOUNT_MD, out.join('\n'));
+}
 if (argv.includes('--summary')) {
   console.error(`components ${allComps.length}; ops ${routeComps.length}; unclassified ${unclassified.length}`);
   console.error(JSON.stringify(result.counts.byClass));

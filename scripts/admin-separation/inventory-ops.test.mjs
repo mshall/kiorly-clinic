@@ -94,3 +94,52 @@ test('summary numbers match the JSON', () => {
   assert.ok(md.includes(`${adminRoutes} of ${fmt(inv.counts.adminSurfaceOperations)}`), 'headline route share');
   assert.ok(md.includes(`${fmt(routes.length)}`));
 });
+
+// ---- A0 recount (follow-up to PR 788): zone-read edge kind, help mount, role recount. Counts are never hand-copied: every number is checked against the JSON the script wrote.
+const scriptText = readFileSync(fileURLToPath(new URL('./inventory-ops.mjs', import.meta.url)), 'utf8');
+const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+
+test('Z1: zone-read edge kind counts ZoneReads.of calls; the owner map is read from the Platform source, never hand-copied', () => {
+  const z = inv.zoneReads;
+  assert.ok(z, 'zoneReads block');
+  assert.match(z.ownerMapSource, /owner-port-catalogue\.ts$/);
+  assert.ok(z.calls > 0 && z.models > 0 && z.files > 0);
+  assert.equal(sum(z.byModel), z.calls);
+  assert.equal(Object.keys(z.byModel).length, z.models);
+  assert.equal(sum(z.byOwnerZone), z.calls);
+  assert.equal(z.byFile.length, z.files);
+  assert.equal(sum(Object.fromEntries(z.byFile.map((f) => [f.path, f.calls]))), z.calls);
+  for (const m of Object.keys(z.byModel)) assert.ok(['PROVIDER', 'MARKETPLACE', 'PLATFORM'].includes(z.ownerOf[m]), m);
+  // the graph carries the same total on edges of kind zone-read, from Admin to the owner class
+  const edges = inv.ownerGraph.edges.filter((e) => e.kind === 'zone-read');
+  assert.ok(edges.length > 0 && edges.every((e) => e.from === 'ADMIN_OWNED'));
+  assert.equal(edges.reduce((a, e) => a + e.count, 0), z.calls);
+  // the script must not carry its own copy of the map or of the seam count
+  assert.ok(/owner-port-catalogue\.ts/.test(scriptText) && !/ZONE_READ_OWNER\s*=\s*\{\s*[A-Za-z]/.test(scriptText) && !/\b138\b/.test(scriptText));
+});
+
+test('H1: the HelpModule mount is an inbound Marketplace-to-Admin edge (the scan used to see only ops and enterprise-ops)', () => {
+  const items = inv.inboundToAdmin.items;
+  assert.equal(inv.inboundToAdmin.count, items.length);
+  const mounts = items.filter((i) => i.from.startsWith('marketplace:apps/api/src/app.module.ts:'));
+  assert.deepEqual(mounts.map((i) => i.target.split('/')[0]).sort(), ['enterprise-ops', 'help', 'ops', 'ops']);
+  assert.ok(items.some((i) => i.target.startsWith('help/') && i.names.includes('HelpModule')));
+  assert.equal(inv.inboundToAdmin.byAdminModule.help, items.filter((i) => i.target.startsWith('help/')).length);
+  assert.equal(sum(inv.inboundToAdmin.byAdminModule), inv.inboundToAdmin.count);
+});
+
+test('R1: the console-role recount compares the Platform role table, the SPA role list, the SPA product scope and the literal route roles', () => {
+  const r = inv.rolesRecount;
+  assert.ok(r, 'rolesRecount block');
+  assert.equal(r.spaConsoleRoles.length, 27);
+  assert.equal(r.committedConsoleRolesInSpa, 27);
+  assert.equal(r.platformInternalRoles.length, r.counts.platformInternalRoles);
+  const set = (a) => new Set(a);
+  const diff = (a, b) => [...set(a)].filter((x) => !set(b).has(x)).sort();
+  assert.deepEqual(r.drift.inSpaNotInPlatform, diff(r.spaConsoleRoles, r.platformInternalRoles));
+  assert.deepEqual(r.drift.inPlatformNotInSpa, diff(r.platformInternalRoles, r.spaConsoleRoles));
+  assert.deepEqual(r.drift.inSpaNotInProductScope, diff(r.spaConsoleRoles, r.spaProductScopeRoles));
+  assert.deepEqual(r.drift.inProductScopeNotInSpa, diff(r.spaProductScopeRoles, r.spaConsoleRoles));
+  assert.deepEqual(r.drift.routeLiteralNotInSpa, diff(r.routeLiteralRoles, r.spaConsoleRoles));
+  assert.equal(r.drift.vsCommittedInventory.spaConsoleRolesAdded.length + r.drift.vsCommittedInventory.spaConsoleRolesRemoved.length, 0);
+});
