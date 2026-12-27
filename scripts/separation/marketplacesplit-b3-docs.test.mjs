@@ -144,8 +144,8 @@ function runSwitch(script, { dockerBody, state = {}, files = {}, envFile = false
   return res;
 }
 // docker stub for freeze: inspect reports `running` until `docker stop` flips a flag file; psql -c queries are answered by pattern.
-const freezeDocker = (maxBody) => `F="$(dirname "$0")/stopped"
-if [ "$1" = inspect ]; then [ -e "$F" ] && echo exited || echo running; exit 0; fi
+const freezeDocker = (maxBody, inspectBody = '[ -e "$F" ] && echo exited || echo running') => `F="$(dirname "$0")/stopped"
+if [ "$1" = inspect ]; then ${inspectBody}; exit 0; fi
 if [ "$1" = stop ]; then : > "$F"; exit 0; fi
 q="\${@: -1}"
 case "$q" in
@@ -232,4 +232,33 @@ test('remove-env control: a created-never-started container is removed', () => {
   const r = runRemove('created', '0001-01-01T00:00:00Z', '0001-01-01T00:00:00Z');
   assert.equal(r.status, 0, r.out);
   assert.equal(r.envExists, false);
+});
+
+test('freeze fails closed: a failing docker inspect with healthy watermark reads refuses (exit 12), no stop, no freeze.state, no switch_freeze=PASS', () => {
+  const r = runSwitch('freeze', { dockerBody: freezeDocker('echo "2026-12-28 09:00:00.000"', 'echo "Cannot connect to the Docker daemon" >&2; exit 1'), state: freshSnapshot() });
+  assert.equal(r.status, 12, r.out);
+  assert.match(r.out, /check container_status: REFUSED/);
+  assert.doesNotMatch(r.out, /switch_freeze=PASS/);
+  assert.doesNotMatch(r.log, /^stop /m);
+  assert.equal(r.freezeState, false);
+});
+test('freeze fails closed: inspect succeeding with empty output refuses (exit 12)', () => {
+  const r = runSwitch('freeze', { dockerBody: freezeDocker('echo "2026-12-28 09:00:00.000"', 'echo ""'), state: freshSnapshot() });
+  assert.equal(r.status, 12, r.out);
+  assert.equal(r.freezeState, false);
+});
+test('freeze control: an explicit "No such object" from inspect is a genuinely absent container and the freeze records PASS without a stop', () => {
+  const r = runSwitch('freeze', { dockerBody: freezeDocker('echo "2026-12-28 09:00:00.000"', 'echo "Error: No such object: kx-test-platform-marketplace-1" >&2; exit 1'), state: freshSnapshot() });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /switch_freeze=PASS/);
+  assert.doesNotMatch(r.log, /^stop /m);
+});
+test('remove-env fails closed: a failing docker inspect (daemon error) refuses and leaves the env file', () => {
+  const dumpRoot = mkdtempSync(join(tmpdir(), 'mpb3e-')); const dumpPath = join(dumpRoot, 'dump.sql'); writeFileSync(dumpPath, 'dump-bytes');
+  const sha = createHash('sha256').update('dump-bytes').digest('hex');
+  const r = runSwitch('remove-env', { envFile: true, dockerBody: 'if [ "$1" = inspect ]; then echo "Cannot connect to the Docker daemon" >&2; exit 1; fi\nexit 0', state: { 'env.state': 'written_utc=2026-12-28 08:00:00\n', 'snapshot.ok': `file=${dumpPath}\ndump_sha256=${sha}\nverified_utc=2026-12-28 07:00:00\n` } });
+  rmSync(dumpRoot, { recursive: true, force: true });
+  assert.notEqual(r.status, 0, r.out);
+  assert.doesNotMatch(r.out, /switch_remove_env=APPLIED/);
+  assert.equal(r.envExists, true);
 });

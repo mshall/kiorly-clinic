@@ -25,7 +25,10 @@ trap cleanup EXIT
 mkt() { local f; f="$(mktemp "$RUNDIR/kx-b3.XXXXXX")"; chmod 600 "$f"; TMPS="$TMPS $f"; printf '%s' "$f"; }
 
 insp() { "$DK" inspect -f "$GT$1$GE" "$2" 2>/dev/null || true; }
-ctr_status() { local s; s="$(insp .State.Status "$MP")"; case "$s" in running|restarting|paused|exited|created|dead|removing) echo "$s";; *) echo missing;; esac; }
+# FAIL CLOSED container state: a known docker state, `absent` ONLY when inspect itself says "No such object/container", otherwise `unreadable` (inspect failed, daemon down, empty or unknown output). Never maps a failure to a state that looks stopped.
+ctr_status() { local s rc=0; s="$("$DK" inspect -f "$GT.State.Status$GE" "$MP" 2>&1)" || rc=$?
+  if [ "$rc" = 0 ]; then case "$s" in running|restarting|paused|exited|created|dead|removing) echo "$s";; *) echo unreadable;; esac
+  else case "$s" in *"No such object"*|*"No such container"*) echo absent;; *) echo unreadable;; esac; fi; }
 ctr_up() { case "$(ctr_status)" in running|restarting|paused) return 0;; *) return 1;; esac; }
 lock_free() { ( exec 8>"$LOCKF"; flock -n 8 ) 2>/dev/null; }
 take_lock() { exec 9>"$LOCKF"; flock -n 9 || { echo "refused: a deploy is running (host lock held)"; exit 75; }; }

@@ -40,7 +40,7 @@ Window naming: the B1 runbook lists the container as B3 and the switch as B4. Th
 | Check | Result |
 |---|---|
 | `tofu fmt -check`, `tofu validate` on the agent-roles directory | pass |
-| `marketplacesplit-b3-docs.test.mjs` (static guard plus stubbed-docker fail-closed tests for `freeze` and `remove-env`; includes `bash -n` of all five scripts as SSM concatenates them) | 21 of 21 |
+| `marketplacesplit-b3-docs.test.mjs` (static guard plus stubbed-docker fail-closed tests for `freeze` and `remove-env`; includes `bash -n` of all five scripts as SSM concatenates them) | 25 of 25 |
 | `marketplacesplit-b1-docs.test.mjs` (stacked base) | 18 of 18 |
 
 ## 5. What remains

@@ -9,7 +9,9 @@ fails=""; code=0
 chk() { if [ "$2" = PASS ]; then echo "check $1: PASS $3"; else echo "check $1: REFUSED $3"; fails="$fails $1"; [ "$code" != 0 ] || code="$4"; fi; }
 echo "mode=$M marketplace_container=$(ctr_status)"
 if [ -e "$ENVF" ]; then chk env_file_absent REFUSED "(marketplace-database.env already exists: remove-env first)" 7; else chk env_file_absent PASS ""; fi
-if ctr_up; then chk marketplace_stopped REFUSED "(the container is running)" 8; else chk marketplace_stopped PASS "(status=$(ctr_status))"; fi
+if ctr_up; then chk marketplace_stopped REFUSED "(the container is running)" 8
+elif [ "$(ctr_status)" = unreadable ]; then chk marketplace_stopped REFUSED "(the container state cannot be read: it cannot be shown to be stopped)" 8
+else chk marketplace_stopped PASS "(status=$(ctr_status))"; fi
 fz="$(st_get freeze.state freeze_utc)"
 if [[ "$fz" =~ $re_ts ]]; then chk freeze_recorded PASS "(freeze_utc=$fz)"; else chk freeze_recorded REFUSED "(no freeze.state: run freeze first)" 9; fi
 sv="$(st_get snapshot.ok verified_utc)"; [ -n "$sv" ] && chk restore_point PASS "(snapshot at $sv)" || chk restore_point REFUSED "(no snapshot.ok)" 9
