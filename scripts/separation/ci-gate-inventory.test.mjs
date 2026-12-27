@@ -209,7 +209,6 @@ for (const [name, text] of [
   ['R1 flow-style step with if: false', 'on: push\njobs:\n  a:\n    steps:\n      - { run: x, if: false }\n'],
   ['R1 quoted key continue-on-error', 'on: push\njobs:\n  a:\n    "continue-on-error": true\n    steps: []\n'],
   ['R1 quoted key if', 'on: push\njobs:\n  a:\n    "if": false\n    steps: []\n'],
-  ['R1 block scalar if', 'on: push\njobs:\n  a:\n    if: >-\n      false\n    steps: []\n'],
   ['R1 empty if value', 'on: push\njobs:\n  a:\n    if:\n      false\n    steps: []\n'],
   ['R1 flow-style on mapping', 'on: {push: {paths-ignore: [a]}}\njobs:\n  a:\n    steps: []\n'],
   ['R1 flow-style steps list', 'on: push\njobs:\n  a:\n    steps: [{run: x}]\n'],
@@ -327,4 +326,165 @@ for (const [name, text] of [
 test('R6: the header names the shapes that are not scanned', () => {
   const src = fs.readFileSync(path.join(here, 'ci-gate-inventory.mjs'), 'utf8');
   assert.match(src, /NOT scanned/); assert.match(src, /composite actions/); assert.match(src, /default deny/);
+});
+
+// ---------------------------------------------------------------- R8: narrowing shapes are counted, never silently clean
+const trig = (on, job = '    steps: []\n') => `${on}\njobs:\n  a:\n${job}`;
+const narrow = (text) => M.scanWorkflowExclusions('ci.yml', text).map((e) => e.id);
+for (const [name, text, id] of [
+  ['pull_request branches [nonexistent]', trig('on:\n  pull_request:\n    branches: [nonexistent]'), 'ci.yml#on:trigger-narrowed'],
+  ['pull_request types [closed]', trig('on:\n  pull_request:\n    types: [closed]'), 'ci.yml#on:trigger-narrowed'],
+  ['pull_request branches block list of another branch', trig('on:\n  pull_request:\n    branches:\n      - dev'), 'ci.yml#on:trigger-narrowed'],
+  ['push branches [dev] only', trig('on:\n  push:\n    branches: [dev]'), 'ci.yml#on:trigger-narrowed'],
+  ['inline push { branches: [dev] }', trig('on:\n  push: { branches: [dev] }'), 'ci.yml#on:trigger-narrowed'],
+  ["job if event_name == 'push' while pull_request also triggers", trig('on:\n  push:\n  pull_request:', "    if: github.event_name == 'push'\n    steps: []\n"), 'ci.yml#a:if-event-narrowed'],
+  ["job if push && success() with pull_request trigger", trig('on: [push, pull_request]', "    if: success() && github.event_name == 'push'\n    steps: []\n"), 'ci.yml#a:if-event-narrowed'],
+  ["job if 'push' || 'schedule' with pull_request trigger", trig('on: [push, pull_request, schedule]', "    if: github.event_name == 'push' || github.event_name == 'schedule'\n    steps: []\n"), 'ci.yml#a:if-event-narrowed'],
+]) test(`R8: ${name} is counted`, () => assert.ok(narrow(text).includes(id), JSON.stringify(narrow(text))));
+for (const [name, text] of [
+  ['pull_request branches [main]', trig('on:\n  pull_request:\n    branches: [main]')],
+  ['pull_request default types in any order', trig('on:\n  pull_request:\n    types: [synchronize, opened, reopened]')],
+  ['push branches [main, release]', trig('on:\n  push:\n    branches: [main, release]')],
+  ['inline push { branches: [main] } and workflow_dispatch: {}', trig('on:\n  push: { branches: [main] }\n  pull_request:\n  workflow_dispatch: {}')],
+  ["event_name push on a push-only workflow", trig('on: push', "    if: github.event_name == 'push'\n    steps: []\n")],
+  ["event_name list covering every trigger", trig('on: [push, pull_request]', "    if: github.event_name == 'push' || github.event_name == 'pull_request'\n    steps: []\n")],
+  ["event atom alternative with an event-free alternative", trig('on: [push, pull_request]', "    if: always() || github.event_name == 'push'\n    steps: []\n")],
+]) test(`R8: ${name} stays clean`, () => assert.deepEqual(narrow(text), []));
+
+// R9
+for (const c of ['npm test | true', 'x | true # note']) test(`R9: pipe to true is counted (${c})`, () => assert.ok(narrow(jobWf(`    steps:\n      - run: ${c}\n`)).includes('ci.yml#a:run-exit-zero')));
+test('R9: an ordinary pipe is clean', () => assert.deepEqual(narrow(jobWf('    steps:\n      - run: cat x | grep y\n')), []));
+
+// ---------------------------------------------------------------- R7: shapes taken from the real workflows of all four repos
+const REAL = {
+  clinic: `name: ci-test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      code: \${{ steps.f.outputs.code }}
+    steps:
+      - uses: actions/checkout@abc # v5
+        with: { fetch-depth: 1, persist-credentials: false }
+      - id: f
+        run: |
+          set -euo pipefail
+          {
+            echo "code=true"
+            echo "x=\${GITHUB_SHA}"
+          } >> "$GITHUB_OUTPUT"
+          [[ "$FILE" =~ ^a$ ]] || { echo "bad" >&2; exit 2; }
+  deploy:
+    needs: [changes]
+    if: |
+      always()
+      && needs.changes.outputs.deploy == 'true'
+      && (needs.ci.result == 'success' || needs.ci.result == 'skipped')
+    runs-on: ubuntu-24.04
+    steps:
+      - if: always()
+        uses: actions/upload-artifact@abc # v7
+        with:
+          name: x
+`,
+  marketplace: `name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+  # a comment line between keys
+  workflow_dispatch:
+jobs:
+  secrets:
+    runs-on: ubuntu-24.04
+    permissions: { contents: read, pull-requests: read }
+    steps:
+      - uses: gitleaks/gitleaks-action@abc # v3
+        env: { GITHUB_TOKEN: "\${{ secrets.GITHUB_TOKEN }}" }
+  shard:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2, 3, 4] }
+    steps:
+      - run: npm test -- --shard=\${{ matrix.shard }}/4
+`,
+  'provider-services': `name: deploy
+on:
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '17 5 * * 1'
+jobs:
+  build-push:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - run: echo ok
+`,
+  'backend-components': `name: release
+on:
+  push:
+    tags: ["platform-v*"]
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: npm publish
+`,
+};
+test('R7: real-shape fixtures scan without throwing (clinic, marketplace, provider-services)', () => {
+  for (const k of ['clinic', 'marketplace', 'provider-services']) assert.doesNotThrow(() => M.scanWorkflowExclusions('w.yml', REAL[k]), k);
+  assert.deepEqual(M.scanWorkflowExclusions('w.yml', REAL.clinic).map((e) => e.id), ['w.yml#changes:run-or-fallback', 'w.yml#deploy:if-unreviewed']);
+  assert.deepEqual(M.scanWorkflowExclusions('w.yml', REAL.marketplace).map((e) => e.id), []);
+  assert.deepEqual(M.scanWorkflowExclusions('w.yml', REAL['provider-services']).map((e) => e.id), ['w.yml#build-push:if-unreviewed']);
+});
+test('R7: a real tags: filter still throws (human review needed) and the acknowledgement is pinned to the blob sha', () => {
+  assert.throws(() => M.scanWorkflowExclusions('release.yml', REAL['backend-components']), M.IncompleteData);
+  const run = (cmd, args) => {
+    const a = args.join(' ');
+    if (a.endsWith('/commits/main --jq .sha')) return `${HEAD['backend-components']}\n`;
+    if (a.includes('/check-runs')) return `{"name":"ci-required","conclusion":"success","headSha":"${HEAD['backend-components']}","appId":${APP}}\n`;
+    if (a.includes('contents/.github/workflows?ref')) return 'release.yml\n';
+    if (a.includes('contents/.github/workflows/release.yml')) return REAL['backend-components'];
+    if (a.includes('/compare/')) return '';
+    throw new Error(`unexpected ${a}`);
+  };
+  const spec = { repo: 'backend-components', sha: HEAD['backend-components'], startCommit: SHA('0') };
+  assert.throws(() => M.collectRepo(spec, run), /blob [0-9a-f]{40}/);
+  const blob = M.gitBlobSha(REAL['backend-components']);
+  assert.throws(() => M.collectRepo({ ...spec, reviewed: [{ file: 'release.yml', blobSha: SHA('1') }] }, run), M.IncompleteData); // another content hash
+  const ok = M.collectRepo({ ...spec, reviewed: [{ file: 'release.yml', blobSha: blob }] }, run);
+  assert.deepEqual(ok.exclusions, [{ id: 'release.yml#unscannable-reviewed', kind: 'unscannable-reviewed' }]);
+  // measured: undeclared without the ack entry, declared (exit condition) with it
+  const { declared, observed } = good();
+  observed.repos['backend-components'].exclusions = ok.exclusions;
+  declared.repos['backend-components'].exclusions = [];
+  assert.equal(run_(declared, observed).evidence.measured.undeclared_exclusions, 1);
+  declared.repos['backend-components'].reviewedWorkflows = [{ file: 'release.yml', blobSha: blob, reason: 'tag-only release trigger reviewed', exitCondition: 'remove when the release moves to workflow_dispatch' }];
+  assert.equal(run_(declared, observed).evidence.measured.undeclared_exclusions, 0);
+  declared.repos['backend-components'].reviewedWorkflows[0].exitCondition = '';
+  assert.throws(() => run_(declared, observed), M.IncompleteData);
+});
+const run_ = (d, o) => M.measure({ declared: d, observed: o, now: NOW, environment: 'LOCAL' });
+test('R7: gitBlobSha equals git hash-object', () => assert.equal(M.gitBlobSha('hello\n'), 'ce013625030ba8dba906f756967f9e9ca394464a'));
+test('R7: a flow map for with/env/permissions/matrix scans, but one that smuggles a control key throws', () => {
+  assert.doesNotThrow(() => M.scanWorkflowExclusions('c.yml', jobWf('    steps:\n      - uses: x@v1\n        with: { fetch-depth: 1, major: "7" }\n')));
+  for (const bad of ['with: { a: 1, continue-on-error: true }', 'with: { if: false }', 'env: { a: { b: 1 } }', 'with: { a: 1']) {
+    assert.throws(() => M.scanWorkflowExclusions('c.yml', jobWf(`    steps:\n      - uses: x@v1\n        ${bad}\n`)), M.IncompleteData, bad);
+  }
+});
+test('R7: braces and a leading { inside a run block are shell text, not YAML', () => {
+  assert.deepEqual(M.scanWorkflowExclusions('c.yml', jobWf('    steps:\n      - run: |\n          {\n            echo a\n          } >> out\n')), []);
 });
