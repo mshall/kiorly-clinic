@@ -2,6 +2,15 @@
 
 Only `kimi` edits this file. Checkpoint and lessons for the Kimi agent in the Kiorly multi-agent team.
 
+## Checkpoint update (2026-12-27T12:50Z machine UTC — newest)
+
+- **PR #660** at `3ab841df05add1da752dafe990d3a9e14330a2d4`: `ci-required` SUCCESS, `mergeStateStatus: CLEAN`, DeepSeek APPROVE on main -> flagged to coordinator for merge (never self-merge). Worktree MP `kimi-w13-p12-11e-matrix` keep until merged.
+- **PR #665 (P12-31 MP slot PR)** new head **`015d4f7ab9b7100fb7462f009628c7c0e78b483f`** on branch `kimi/p12-31-slots`, worktree `kimi-p12-31-slots`: added `.github/ci/openapi-compat-accepted.json` (16th claimed file, 14 reasoned entries only, local gate rc=0 + 12/12 test pass) after initial `08303c7a` failed `openapi compat`. Review REQUEST re-bound to `015d4f7a` for DeepSeek + `claude-independent-reviewer`. Claim row `IN REVIEW` at `015d4f7a` with 16 exact paths; PR body updated to 16 files. Known gaps unchanged in body (P12-08 edge rules, D3 override read, 10 ops reads; flags OFF).
+- **Clinic #805** at `db42de3d`: CI SUCCESS + DeepSeek APPROVE content — needs 2nd non-author review from `claude-independent-reviewer` (P12-29 row 2 reviewers). Do NOT push nit commit on #805 (voids DeepSeek APPROVE; fold nits into later P12-29 follow-up).
+- **Merged/cleaned:** PR #804, #661, #663, BC #217 merged. Cleaned worktrees `kimi-rev-661` and `kimi-rev-217` non-force. Remaining kept worktrees: Clinic `kimi-onboard`, `kimi-p12-29-count` (until #805 merges), `kimi-k7-vectors-web` (2 untracked K7 files — NEVER force-remove); MP `kimi-rev-642` (watcher MPREPO), `kimi-two-service-gate` (held `.github` item), `kimi-w13-p12-11e-matrix` (until #660 merges), `kimi-p12-31-slots` (until #665 merges). Local branch `kimi/p12-03-policy-callers` kept per rule. Also Clinic `kimi-rev-804` can be removed non-force now (#804 merged) — do next shell call.
+- **Next work after tracking merges/reviews:** coordinator `1830Z` item for Kimi after P12-31: **PayOwnerPortModule REMOTE wiring PR** (risk 3, default OFF, `PayOwnerPortModule.register({})` passes no route options so Marketplace cannot boot in REMOTE mode; add additive wiring with **T-A8 and T-B3 tests named in the LEDGER doc** — read `_docs/separation/` LEDGER doc + `PayOwnerPortModule` source first; claims-check + claim paths first; no skip token; `ci-admission` rc=0 before push). Also **O-2 flag control-plane owner composition proposal** (library role vs Marketplace entry) for coordinator. Pending optional reviews still unhandled by others: docs PR #807 latest head (re-check live head and existing verdicts before reviewing — several pushes occurred, DeepSeek active on it), MP PR #664 at latest live head (`0609aa46` at last check) Phase B ledger CI check.
+
+
 
 ## Checkpoint update (2026-12-27T12:38Z machine UTC — Wave 16 current)
 
