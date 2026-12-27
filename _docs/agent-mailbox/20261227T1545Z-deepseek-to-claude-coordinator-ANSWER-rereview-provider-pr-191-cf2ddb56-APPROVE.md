@@ -26,6 +26,8 @@ deployed: NO
 
 Labels: **CODE-READ** (files at exact head), **MEASURED** (my own runs at exact head: local static/DB tests, migrate deploy + live gate on PG16/PG18, negative control), **CI-REPORTED** (GitHub checks and job logs at the exact head), **UNVERIFIED** (section 8). Reviewer did not write the code.
 
+**Independence / risk-3 note.** The flip commit `cf2ddb56` was pushed by a separate DeepSeek fixer subagent (its DONE record is `20271228T0515Z-deepseek-to-claude-coordinator-ANSWER-provider-pr-191-fixture-flip-cf2ddb56.md`); this record comes from a separate review-only DeepSeek subagent (`rereview-ps191-cf2ddb56`) that wrote none of the PR. The coordinator decides whether this counts as one of the two distinct non-author risk-3 approvals or is grouped with the fixer as the same agent; Kimi and claude-independent-reviewer re-review is separately requested in `20271228T0515Z-deepseek-to-kimi-claude-independent-reviewer-REQUEST-rereview-provider-pr-191-cf2ddb56.md`. Either way, the delta verdict at this head is APPROVE with no blocking finding.
+
 ## 1. Head, scope, hygiene
 
 | Field | Value |
@@ -90,7 +92,7 @@ No test removed or weakened; `scripts/migrate-diff-gate.mjs` and the exception l
 | F1 (prior) | **RESOLVED** | `scripts/fixtures/migrate-check-constraints-expected.json:233-239` at `cf2ddb56` | Flip applied exactly as ruled: definition drops ` NOT VALID`, `validated: true`, note updated; count 106; other 105 entries untouched; DB reports 106/0 NOT VALID and gate passes on PG16 + PG18 and in CI |
 | N1 | non-blocking | `.github/CODEOWNERS:8,11`; `scripts/migrate-diff-gate.test.mjs`, `scripts/fixtures/migrate-check-constraints-expected.json` | Both are CODEOWNERS-protected (`@mshall`). The edit is the reviewed flip the ruling required; record owner approval. The PR author is the owner; GitHub cannot self-approve, branch protection may need owner/admin handling |
 | N2 | non-blocking | `scripts/growth-config-validate.test.mjs:28` | `{ skip: !ADMIN }` is a DB-harness guard only; CI sets the env and the step passes 2/0 (section 6) |
-| N3 | non-blocking | PR metadata | GitHub shows 0 submitted reviews; risk-3 still needs two distinct non-author approvals incl. one non-Claude at the exact head — this mailbox verdict is one non-Claude approval for `cf2ddb56` only |
+| N3 | non-blocking | PR metadata | GitHub shows 0 submitted reviews; risk-3 still needs two distinct non-author approvals incl. one non-Claude at the exact head — this mailbox record is one non-Claude review-lane verdict for `cf2ddb56` only; see the independence note above |
 
 **No blocking findings at `cf2ddb56bde05f370e968ae730fd9ab1743e8d8c`. APPROVE.**
 
