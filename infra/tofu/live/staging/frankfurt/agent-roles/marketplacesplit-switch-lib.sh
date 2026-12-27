@@ -1,0 +1,55 @@
+#!/bin/bash
+# AH-C2 Phase B window B3 (Marketplace), 28 Dec 2026: shared prelude of the switch documents (snapshot, freeze, write-env, remove-env, verify). Prepended to each script by marketplacesplit-switch.tf.
+# DRAFT, INERT: merging applies nothing; every run is a coordinator window action, TEST only. Mirrors providersplit-switch2-lib.sh (names, counts, words and UTC times only; no secret, URL, row value, account id or host id is ever printed).
+# Double-brace words in these files are SSM document parameters; there is NO other double brace anywhere, so docker templates are built from two single-brace pieces (GT and GE) at run time.
+# Test hooks (environment variables, defaults are the real TEST host values): KX_LIB KX_DOCKER KX_PG_CONTAINER KX_MARKETPLACE_ENV_FILE KX_MARKETPLACE_SWITCH_STATE KX_LOCK KX_RUN KX_MP_PORT.
+set -eu
+. "${KX_LIB:-/usr/local/lib/kx/kx-lib.sh}"
+[ "$KX_ENV" = "test" ] || { echo "refused: not the TEST host"; exit 2; }
+[ "$KX_DB_MODE" = "host" ] || { echo "refused: not a host-mode database"; exit 2; }
+DK="${KX_DOCKER:-docker}"
+PGC="${KX_PG_CONTAINER:-kx-test-postgres-1}"
+ENVF="${KX_MARKETPLACE_ENV_FILE:-/opt/kx/env/marketplace-database.env}"
+SW="${KX_MARKETPLACE_SWITCH_STATE:-/var/lib/kx-marketplace-switch}"
+LOCKF="${KX_LOCK:-/var/lock/kx-deploy.lock}"
+RUNDIR="${KX_RUN:-/run}"
+MPPORT="${KX_MP_PORT:-4010}"
+MP=kx-test-platform-marketplace-1     # the dormant business container (compose profile marketplace-split, DR-2 P-A)
+OWNER=kx-test-platform-api-1          # stays the Pay owner on the kernel database (DR-2 P-A)
+DB=kiorly_marketplace
+SRC=platform                          # the shared database the Marketplace-owned tables are copied from (never changed here)
+GT='{''{'; GE='}''}'
+TMPS=""
+cleanup() { for f in $TMPS; do rm -rf "$f"; done; }
+trap cleanup EXIT
+mkt() { local f; f="$(mktemp "$RUNDIR/kx-b3.XXXXXX")"; chmod 600 "$f"; TMPS="$TMPS $f"; printf '%s' "$f"; }
+
+insp() { "$DK" inspect -f "$GT$1$GE" "$2" 2>/dev/null || true; }
+ctr_status() { local s; s="$(insp .State.Status "$MP")"; case "$s" in running|restarting|paused|exited|created|dead|removing) echo "$s";; *) echo missing;; esac; }
+ctr_up() { case "$(ctr_status)" in running|restarting|paused) return 0;; *) return 1;; esac; }
+lock_free() { ( exec 8>"$LOCKF"; flock -n 8 ) 2>/dev/null; }
+take_lock() { exec 9>"$LOCKF"; flock -n 9 || { echo "refused: a deploy is running (host lock held)"; exit 75; }; }
+pgq() { "$DK" exec -i "$PGC" psql -U postgres -d "$1" -X -A -t -v ON_ERROR_STOP=1 -c "$2"; }
+dbnow() { pgq "$SRC" "select to_char(clock_timestamp() at time zone 'utc','YYYY-MM-DD HH24:MI:SS.MS')"; }
+re_ts='^20[0-9]{2}-[01][0-9]-[0-3][0-9] [0-2][0-9]:[0-5][0-9]:[0-5][0-9]\.[0-9]{3}$'
+epoch() { date -u -d "$1" +%s 2>/dev/null || echo 0; }
+st_get() { [ -r "$SW/$1" ] && sed -n "s/^$2=//p" "$SW/$1" | tail -1 || true; }
+st_put() { # file key=value ... (atomic, 0600)
+  local f="$1"; shift; mkdir -p "$SW"; chmod 700 "$SW"
+  ( umask 077; : > "$SW/$f.new"; for kv in "$@"; do printf '%s\n' "$kv" >> "$SW/$f.new"; done; mv "$SW/$f.new" "$SW/$f" )
+}
+# database name and role of the DATABASE_URL a container really runs with (names only, never the URL)
+eff_db() { local u; u="$("$DK" exec "$1" printenv DATABASE_URL 2>/dev/null || true)"; [ -n "$u" ] || return 0
+  local rest="${u#*://}" role="" db=""; role="${rest%%:*}"; db="${rest##*/}"; db="${db%%\?*}"; printf 'role=%s database=%s' "$role" "$db"; }
+# tables of the target database that carry an updatedAt column (names from the catalog, one per line): the Marketplace-owned set that was copied in B2
+mp_tables() { pgq "$DB" "select table_name from information_schema.columns where table_schema='public' and column_name='updatedAt' order by 1"; }
+# newest updatedAt among those tables in the SHARED source database (a table absent there is skipped and counted)
+src_watermark() { local t has v wm="" skipped=0
+  for t in $(mp_tables); do
+    has="$(pgq "$SRC" "select count(*) from information_schema.columns where table_schema='public' and table_name='$t' and column_name='updatedAt'" 2>/dev/null || echo 0)"
+    [ "$has" = 1 ] || { skipped=$((skipped+1)); continue; }
+    v="$(pgq "$SRC" "select to_char(max(\"updatedAt\"), 'YYYY-MM-DD HH24:MI:SS.MS') from public.\"$t\"" 2>/dev/null || true)"
+    if [[ "$v" =~ $re_ts ]] && { [ -z "$wm" ] || [[ "$v" > "$wm" ]]; }; then wm="$v"; fi
+  done
+  printf '%s skipped=%s' "${wm:-none}" "$skipped"
+}
