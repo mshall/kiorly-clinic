@@ -63,3 +63,39 @@ Reading: the plain `ops_admin` role set with the MFA step-up claims is enough fo
 ## 5. Cleanup
 
 Scratch containers removed by the driver (checked: 0 containers matching the scratch names remain); Marketplace and Clinic worktrees removed after the push. Reports were kept in the session scratch directory, not committed.
+
+## 6. V22.5 closure row CP-10 re-measure attempt (27 Dec 2026, Marketplace `df72d2ae`)
+
+Labels: **CODE-READ** (static reach, rebuilt on current main) and **UNVERIFIED** (boot probe not run). T-A8 stays NOT MET.
+
+| Item | Before (closure plan CP-10) | After (this run) |
+|---|---|---|
+| Non-owned relations touched at runtime, floor | 16 legacy / 31 per-role / 29 per-role-reach, MEASURED-SCRATCH at MP `38161299` | **UNVERIFIED at `df72d2ae`**: boot probe not run (load 22.6 on 18 cores at start, 66.8 one-minute average later; gate is 0.75 per core). Last measured values stand as the floor for older code only |
+| Statically reached non-owned models (CODE-READ, lower bound) | 164 across 66 modules (W655) | **164 across 66 modules** (platform pin `4a16de9c`, 0.66.0): 163 PLATFORM, 1 PROVIDER; 152 read and write, 8 write-only, 4 read-only; 948 write sites, 1058 read sites. MP merges 655, 665 to 672 did not change the static count |
+| Wave coverage (`phase-b-waves.json`, `phase-b-wave-check.mjs`) | 164 classified + 11 unmanaged = 175 | unchanged, check result PASS (66 probes, 44 authenticated) |
+| Routes with HTTP 500 | 3 of 19 (W655); 14 / 27 / 28 of 66 probes 5xx (legacy / per-role / per-role-reach, Kimi at `38161299`) | **UNVERIFIED now**; no per-route list could be regenerated (reports in `/tmp/kimi-ta8/` no longer exist) |
+| Widened probe (workers, scheduled tasks, webhooks, queue consumers, admin) | not built | NOT built: the harness (`boot-on-owned-only-db.mjs`, `three-runs-authenticated.mjs`) only issues HTTP probes. Worker, cron, webhook-inbox and start-up reach is visible only in the settle window and in static reach |
+
+Grouping of the 164 (what could be established without a boot):
+
+| Group | Count | Basis |
+|---|---|---|
+| Static (all) | 164 | CODE-READ scan of MARKETPLACE and SHARED zone modules |
+| Generated, test-only, migration-only | 0 | the scan reads source files only; Prisma client and specs are not counted; the 11 unmanaged tables (EMPI) are listed apart |
+| Actual runtime access, reachable, start-up, dead code, approved contract | UNVERIFIED | needs a boot with the widened probe; a file-name heuristic was tried and rejected as too coarse to publish |
+
+Replacement mechanism and owner per wave (from `phase-b-waves.json`, PROPOSAL; shape S1 versioned owner API or remote mode, S2 flag snapshot/projection, S3 policy projection, S5 owner admin API, S6 audit chain owner):
+
+| Wave | Models | Owning module | Replacement | Closure row | Hours (ESTIMATE) |
+|---|---|---|---|---|---|
+| W4 money and commissions | 31 | Pay owner, commissions | S1 Pay owner remote mode | CP-11 | 24 |
+| W1 comms | 17 | comms | S1 comms-owner port | CP-12 | 12 |
+| W3 identity and patient core | 40 (34 S1, 6 S5) | identity kernel | S1 owner reads, EMPI readiness op | CP-14 | 10 |
+| W6 long tail | 45 (43 S5) | ai-gateway, ops, webhooks, reliability, provider | S5 owner admin API; JIT grant runtime | CP-15, CP-16 | 8 + 8 |
+| W2 policy, config, content | 19 (15 S5) | policy, reference, cms, status | S3 projection, S5 admin | CP-16 | within 8 |
+| W0 flags and approvals | 10 | control plane | S2 snapshot, S5 approvals | CP-13 / CP-16 | not rowed (UNVERIFIED) |
+| W5 audit | 2 | audit kernel | S6 chain owner | CP-13 | 14 |
+
+Ranked fix list (ESTIMATE, hours from the closure plan): 1 CP-11 Pay owner 24; 2 CP-13 replay and chain 14; 3 CP-12 comms 12; 4 CP-14 four relations 10; 5 CP-15 and CP-16 8 each. No tiny single-module fix without an ownership decision was identified, so no PR was opened.
+
+Next step for CP-10 (needs a window with load below 0.75 per core): run `three-runs-authenticated.mjs` for the three profiles on `df72d2ae` plus the platform pin, then add a probe family for worker, webhook-inbox and queue entry points.
