@@ -95,6 +95,7 @@ Status words: **MERGED** (PR merged), **IN_REVIEW** (PR open, review pending or 
 | P12-30 | BLOCKED | P12-19 (bc 218); design Clinic 769 merged | deepseek (design) | |
 | P12-31 | IN_REVIEW | bc 217 (head `d42bd462`, CI SUCCESS, CLEAN; Kimi APPROVE, independent CONDITIONAL on CI, DeepSeek verdict not found); MP slot PR BLOCKED on 217 merged and pin | kimi | |
 | P12-32 | MERGED | MP 617 | deepseek | |
+| CP-16a (V22.5, `AssistantUsageDaily`, W6) | IN_REVIEW | MP 681 (head `693ae76ea`, BUILT, FIXTURE_TESTED locally, hosted CI not yet read); class A owner-map decision MARKETPLACE accepted by the coordinator (ANSWER `20261228T0200Z` kernel-b1 rulings family, DeepSeek split ANSWER `20261227T1735Z`); owner port in `growth/assistant-usage`; static reach 164 to 163, manifest W6 45 to 44, total 175 to 174; PLATFORM table left in place (contract step later) | claude (builder), deepseek (reviewer) | not free; nothing DEPLOYED |
 | harness (not a row) | MERGED | MP 661 (PMA seed, 11:42Z), 659 (flake fix), 657 (V22.3 shadow wiring), 603 (perf log); Clinic 804, 806; bc 180 | various | no Phase B row |
 | related (not a row) | IN_REVIEW | PS 187 (additive `GrowthActivityPolicyVersion`, CI SUCCESS, DeepSeek APPROVE at `68ec7c42`) | UNKNOWN | |
 
