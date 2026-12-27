@@ -1,16 +1,16 @@
 {
   "schema": "kiorly.semantic-change-corpus/v0",
   "lane": "V22.3 Workstream D+7 - semantic change analyzer: fixture corpus from real regressions (PR 594 class), fail-safe on unknown",
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "repos": [
     "mshall/kiorly-marketplace"
   ],
-  "policy": "marketplace-v0",
-  "howToRead": "Each fixture is one real or constructed change set with provenance and an expected semantic verdict. verdict \"inert\" means every file has a machine-checked proof of no runtime effect (existing selector still decides jobs); \"forces-full\" means NOT proven inert and callers must run FULL integration testing.",
+  "policy": "marketplace-v1-spec-content",
+  "howToRead": "Each fixture is one real or constructed change set with provenance and an expected semantic verdict. verdict \"inert\" means every file has a machine-checked proof of no runtime effect (existing selector still decides jobs); \"forces-full\" means NOT proven inert and callers must run FULL integration testing. Phase 1 (W882 conditions C1-C3): TEST_ONLY_LEAF_SPEC needs readable content and a spec-content proof; specs with no readable content are never inert; spec fixtures are marked source:\"independent-oracle\" and re-derived by scripts/ci/semantic-change-oracle.mjs (does not import the analyzer).",
   "counts": {
-    "fixtures": 20,
+    "fixtures": 36,
     "observedReal": 8,
-    "constructedControls": 12
+    "constructedControls": 28
   },
   "observations": [
     {
@@ -63,7 +63,7 @@
       },
       "groundTruth": {
         "selectionRole": "narrowing-legitimate",
-        "observed": "PR run 51947791697 (success, head 3fd4be4a): two-service aggregate success; two-service-prepare and the two-service shard matrix job are skipped in the jobs API (skipped matrix jobs are reported under the unexpanded name); W864: all 10 two-service shards SKIPPED by selection, aggregate SELECTED=false. Main run 51951394982 attempt 1: two-service shard 10/10 failed (job 160626316938, lab-correction-wallet failed to run: Socket TypeError, 97/97 tests passed; precursor growth-market-zy-ssr.int.spec.ts require after Jest teardown at 13:16:03Z); ci-required job 160630076683 finished success 13:25:49Z before aggregate two-service job 160630846247 failed 13:26:00Z (re-verified via GitHub API 2026-12-27). W864: FLAKE / false-positive MISSED_CANDIDATE, NOT a regression, NOT a selection defect. Kimi independent verification (20261226T1753Z ANSWER, VERIFIED_WITH_NOTES): suite reported FAIL is test-two-service/lab-correction-wallet.int.spec.ts (failed to run), while growth-market-zy-ssr.int.spec.ts PASSED immediately before and the post-teardown ReferenceError names it; same signature is register row FL-13 (main run 51770437326, 25 Dec). Selection of a leaf apps/api/test/*.int.spec.ts to changedSuites with twoService left false is explicit at changed-zones.mjs:172-173.",
+        "observed": "PR run 51947791697 (success, head 3fd4be4a): two-service aggregate success; two-service-prepare and the two-service shard matrix job are skipped in the jobs API (skipped matrix jobs are reported under the unexpanded name); W864: all 10 two-service shards SKIPPED by selection, aggregate SELECTED=false. Main run 51951394982 attempt 1: two-service shard 10/10 failed (job 160626316938, lab-correction-wallet failed to run: Socket TypeError, 97/97 tests passed; precursor growth-market-zy-ssr.int.spec.ts require after Jest teardown at 13:16:03Z); ci-required job 160630076683 finished success 13:25:49Z before aggregate two-service job 160630846247 failed 13:26:00Z (re-verified via GitHub API 2026-12-27). W864: FLAKE / false-positive MISSED_CANDIDATE, NOT a regression, NOT a selection defect. Kimi independent verification (20261226T1753Z ANSWER, VERIFIED_WITH_NOTES): suite reported FAIL is test-two-service/lab-correction-wallet.int.spec.ts (failed to run), while growth-market-zy-ssr.int.spec.ts PASSED immediately before and the post-teardown ReferenceError names it; same signature is register row FL-13 (main run 51770437326, 25 Dec). Selection of a leaf apps/api/test/*.int.spec.ts to changedSuites with twoService left false is explicit at changed-zones.mjs:172-173. W882 C1: the prototype certified this by path only; the Phase 1 spec-content proof re-certifies it from content, and the fixture expectation is asserted against the independent oracle (not the analyzer output).",
         "failureTriage": "FLAKE (Jest teardown race / FL-13; WS I+14 fixes the harness; Phase C ledger triage value must be flake)"
       },
       "files": [
@@ -81,13 +81,15 @@
           "apps/api/test/seed-dev-guard.int.spec.ts": "TEST_ONLY_LEAF_SPEC"
         },
         "proofs": {
-          "apps/api/test/seed-dev-guard.int.spec.ts": "jest-project:integration"
-        }
+          "apps/api/test/seed-dev-guard.int.spec.ts": "jest-project:integration+spec-content-safe"
+        },
+        "source": "independent-oracle",
+        "oracleBasis": "the real PR 594 diff against base d51d193c adds only two it(...) blocks inside describe(...): the single import line is byte-identical in before and after, and the post-change content has no jest.* mock call, no process/globalThis/global reference, no export, no filesystem/snapshot/child-process call; derived by scripts/ci/semantic-change-oracle.mjs (line diff + raw-text rules, no analyzer import)"
       }
     },
     {
       "id": "pr609-two-service-spec-diagnostic",
-      "title": "PR 609 (W794): diagnostics-only edit of a two-service spec; test-only, existing selector already selects two-service by path",
+      "title": "PR 609 (W794): diagnostics-only edit of a two-service spec; real content writes process.env (pre-existing shared state), so the C1 content proof no longer certifies it -> FULL",
       "provenance": {
         "kind": "observed-pr",
         "repo": "mshall/kiorly-marketplace",
@@ -96,28 +98,30 @@
         "baseSha": "0b860debc0ac5ac573541016df3ebd2b4101d8f4",
         "mergeCommit": "fc3c6bd533a12fd21369405de693b132e112a98c",
         "mergedAt": "2026-12-26T16:17:51Z",
-        "source": "GitHub pulls/609/files (1 file, +2/-1); contents not embedded (proof needs path only)"
+        "source": "GitHub pulls/609/files (1 file, +2/-1); real before/after content from marketplace git: git show 0b860deb:apps/api/test-two-service/engagement.int.spec.ts and git show fc3dfb4a:apps/api/test-two-service/engagement.int.spec.ts (embedded for the C1 content proof)"
       },
       "groundTruth": {
-        "observed": "merged 26 Dec 2026; test-two-service/** path selects two-service in changed-zones.mjs isTwoOnly.",
+        "observed": "merged 26 Dec 2026; test-two-service/** path selects two-service in changed-zones.mjs isTwoOnly. W794 diff is diagnostics-only (adds HTTP status/body excerpt to one assertion), but the suite writes/deletes process.env.QUIET_HOURS_START/END in beforeAll/afterAll in both base and head; C1 leaf-spec content proof refuses it (was inert by path only in the prototype).",
         "failureTriage": "n/a"
       },
       "files": [
         {
           "status": "modified",
           "path": "apps/api/test-two-service/engagement.int.spec.ts",
-          "contentOmitted": true
+          "before": "import { render, TEMPLATES } from '@kiorly/platform/engagement/templates';\nimport { TrustService } from '../src/trust/trust-public';\nimport { createCtx, futureSlot, seedProvider, TestCtx } from '../test/harness';\nimport { EngagementService } from '@kiorly/platform/engagement/engagement-public';\n\ndescribe('engagement (KXM-NT-01..03)', () => {\n  let c: TestCtx;\n  const sub = 'sub_amira';\n  let auth: { Authorization: string };\n  beforeAll(async () => { c = await createCtx(); });\n  afterAll(async () => { await c.close(); });\n  beforeEach(async () => {\n    await c.reset();\n    auth = await c.as(sub);\n    await c.http().put('/api/v1/me/profile').set(auth).send({ nameEn: 'Amira Samy' }).expect(200);\n    process.env.QUIET_HOURS_START = '0'; process.env.QUIET_HOURS_END = '0'; // no quiet hours unless a test sets them\n  });\n  afterAll(() => { delete process.env.QUIET_HOURS_START; delete process.env.QUIET_HOURS_END; });\n  const svc = () => c.get(EngagementService);\n  const send = (kind: any, key: string) => svc().notify(sub, { kind, params: { doctor: 'Dr X', time: 'T' }, dedupeKey: key });\n  const status = async (channel: string) => (await c.prisma.message.findFirstOrThrow({ where: { channel }, orderBy: { createdAt: 'desc' } })).status;\n\n  it('NT-02 consent gates external channels: no consent → SKIPPED_CONSENT, in-app still delivered', async () => {\n    await send('REMINDER_24H', 'k1');\n    expect(await status('WHATSAPP')).toBe('SKIPPED_CONSENT');\n    expect(await status('INAPP')).toBe('SENT');\n    await c.http().put('/api/v1/me/consents/REMINDERS').set(auth).send({ granted: true });\n    await send('REMINDER_24H', 'k2');\n    expect(await status('WHATSAPP')).toBe('SENT');\n    expect((await c.prisma.message.findFirstOrThrow({ where: { dedupeKey: 'k2:WHATSAPP' } })).templateId).toMatch(/^TODO_NEEDS_HUMAN_/);\n    await c.http().put('/api/v1/me/consents/REMINDERS').set(auth).send({ granted: false });\n    await send('REMINDER_2H', 'k3');\n    expect(await status('PUSH')).toBe('SKIPPED_CONSENT');\n  });\n\n  it('NT-02 opt-out per channel', async () => {\n    await c.http().put('/api/v1/me/consents/MARKETPLACE_PROCESSING').set(auth).send({ granted: true });\n    await c.http().put('/api/v1/me/notification-preferences/WHATSAPP').set(auth).send({ enabled: false }).expect(200);\n    await send('BOOKING_CONFIRMED', 'o1');\n    expect(await status('WHATSAPP')).toBe('SKIPPED_OPTOUT');\n    expect(await status('PUSH')).toBe('SENT');\n    await c.http().put('/api/v1/me/notification-preferences/FAX').set(auth).send({ enabled: false }).expect(400);\n    expect((await c.http().get('/api/v1/me/notification-preferences').set(auth)).body.find((p: any) => p.channel === 'WHATSAPP').enabled).toBe(false);\n  });\n\n  it('NT-02 quiet hours defer external sends to the end of the window; scheduler delivers later', async () => {\n    await c.http().put('/api/v1/me/consents/REMINDERS').set(auth).send({ granted: true });\n    const localHour = (new Date().getUTCHours() + 2) % 24; // MARKET_TZ_OFFSET_HOURS default 2\n    await c.http().put('/api/v1/me/notification-preferences/WHATSAPP').set(auth).send({ quietStart: localHour, quietEnd: (localHour + 3) % 24 });\n    await send('REMINDER_24H', 'q1');\n    const m = await c.prisma.message.findFirstOrThrow({ where: { dedupeKey: 'q1:WHATSAPP' } });\n    expect(m.status).toBe('SCHEDULED');\n    expect(m.reason).toBe('QUIET_HOURS_DEFERRED');\n    expect(m.scheduledFor.getTime()).toBeGreaterThan(Date.now() + 2 * 3600_000);\n    // after the window the scheduler sends it\n    await c.prisma.message.update({ where: { id: m.id }, data: { scheduledFor: new Date(Date.now() - 1000) } });\n    await c.http().put('/api/v1/me/notification-preferences/WHATSAPP').set(auth).send({ quietStart: null, quietEnd: null });\n    process.env.QUIET_HOURS_START = '0'; process.env.QUIET_HOURS_END = '0';\n    await svc().processDue();\n    expect((await c.prisma.message.findUniqueOrThrow({ where: { id: m.id } })).status).toBe('SENT');\n    // pure window maths\n    const e = svc();\n    expect(e.quietUntil(new Date('2027-01-01T21:00:00Z'), 22, 8)).not.toBeNull(); // 23:00 Cairo\n    expect(e.quietUntil(new Date('2027-01-01T10:00:00Z'), 22, 8)).toBeNull(); // 12:00 Cairo\n    expect(e.quietUntil(new Date('2027-01-01T04:00:00Z'), 22, 8)?.toISOString()).toBe('2027-01-01T06:00:00.000Z'); // 06:00 Cairo → ends 08:00 Cairo\n  });\n\n  it('dedupe: same key never sends twice; in-app inbox + mark read', async () => {\n    await send('BOOKING_CONFIRMED', 'd1');\n    await send('BOOKING_CONFIRMED', 'd1');\n    expect(await c.prisma.message.count({ where: { channel: 'INAPP' } })).toBe(1);\n    const inbox = await c.http().get('/api/v1/me/notifications').set(auth).expect(200);\n    expect(inbox.body).toHaveLength(1);\n    expect(inbox.body[0].body).toContain('تم تأكيد'); // Arabic-first\n    await c.http().post(`/api/v1/me/notifications/${inbox.body[0].id}/read`).set(auth).expect(200);\n    expect((await c.http().get('/api/v1/me/notifications').set(auth)).body[0].readAt).toBeTruthy();\n  });\n\n  it('NT-01 clinic-cancel notification bypasses quiet hours; NT-03 review invite is scheduled T+2h and de-duplicated by REVIEW_INVITATION_ELIGIBLE', async () => {\n    const pid = await seedProvider(c, {});\n    c.kiorly.slots = [futureSlot(72)];\n    const h = await c.http().post('/api/v1/bookings').set(auth).send({ providerId: pid, typeId: 'typ_1', ...futureSlot(72) }).expect(201);\n    await c.http().post(`/api/v1/bookings/${h.body.id}/confirm`).set(auth).send({ marketplaceConsent: true }).expect(200);\n    await c.webhook('COMPLETED', { externalReference: h.body.id });\n    const w = await c.webhook('REVIEW_INVITATION_ELIGIBLE', { externalReference: h.body.id, occurredAt: new Date().toISOString() });\n    expect(w.body.status).toBe('APPLIED');\n    expect(await c.prisma.message.count({ where: { bookingId: h.body.id, channel: 'INAPP', params: { path: ['kind'], equals: 'REVIEW_INVITATION' } } })).toBe(1);\n  });\n\n  it('DEFECT-13: the review invitation scheduled from the provider keeps the doctor name and time it sends; a replay creates no second message', async () => {\n    const pid = await seedProvider(c, {});\n    c.kiorly.slots = [futureSlot(72)];\n    const h = await c.http().post('/api/v1/bookings').set(auth).send({ providerId: pid, typeId: 'typ_1', ...futureSlot(72) }).expect(201);\n    await c.http().post(`/api/v1/bookings/${h.body.id}/confirm`).set(auth).send({ marketplaceConsent: true }).expect(200);\n    const trust = c.get(TrustService); const at = new Date().toISOString();\n    const send = () => trust.onInvitationEligible({ externalReference: h.body.id, occurredAt: at, params: { doctor: 'Dr X', time: '2027-01-05T10:00:00.000Z' } });\n    expect(await send()).toBe('APPLIED'); expect(await send()).toBe('APPLIED');\n    const rows = await c.prisma.message.findMany({ where: { bookingId: h.body.id, channel: 'INAPP', params: { path: ['kind'], equals: 'REVIEW_INVITATION' } } });\n    expect(rows).toHaveLength(1);\n    expect(JSON.stringify(rows[0].params)).toContain('Dr X');\n    for (const lang of ['en', 'ar'] as const) expect(render(TEMPLATES.REVIEW_INVITATION[lang], rows[0].params as Record<string, unknown>)).toContain('Dr X'); // the invitation text in both languages carries the doctor\n  });\n\n  it('NT push device registry: register is idempotent on the token and never echoes it; PUSH is delivered to every active device; a removed device is not sent to', async () => {\n    await c.http().put('/api/v1/me/consents/MARKETPLACE_PROCESSING').set(auth).send({ granted: true });\n    const tok1 = 'fcm_token_android_0123456789abcdef'; const tok2 = 'apns_token_ios_0123456789abcdef';\n    const d1 = await c.http().post('/api/v1/me/devices').set(auth).send({ platform: 'ANDROID', token: tok1, appVersion: '1.0.0', locale: 'ar' }).expect(201);\n    expect(JSON.stringify(d1.body)).not.toContain(tok1);\n    const again = await c.http().post('/api/v1/me/devices').set(auth).send({ platform: 'ANDROID', token: tok1 }).expect(201);\n    expect(again.body.id).toBe(d1.body.id);\n    const d2 = await c.http().post('/api/v1/me/devices').set(auth).send({ platform: 'IOS', token: tok2 }).expect(201);\n    await c.http().post('/api/v1/me/devices').set(auth).send({ platform: 'PLAYSTATION', token: tok2 }).expect(400);\n    expect((await c.http().get('/api/v1/me/devices').set(auth)).body).toHaveLength(2);\n    await send('BOOKING_CONFIRMED', 'dev1');\n    const sentTo = async (key: string) => (await c.prisma.messageLog.findMany({ where: { messageId: (await c.prisma.message.findFirstOrThrow({ where: { dedupeKey: key } })).id }, select: { recipient: true } })).map((r) => r.recipient);\n    expect((await sentTo('dev1:PUSH')).sort()).toEqual([tok2, tok1].sort());\n    await c.http().delete(`/api/v1/me/devices/${d2.body.id}`).set(auth).expect(200);\n    await c.http().delete(`/api/v1/me/devices/${d2.body.id}`).set(auth).expect(404);\n    await send('BOOKING_CONFIRMED', 'dev2');\n    expect(await sentTo('dev2:PUSH')).toEqual([tok1]);\n    // another account cannot remove my device\n    const other = await c.as('sub_other');\n    await c.http().delete(`/api/v1/me/devices/${d1.body.id}`).set(other).expect(404);\n  });\n});\n\n",
+          "after": "import { render, TEMPLATES } from '@kiorly/platform/engagement/templates';\nimport { TrustService } from '../src/trust/trust-public';\nimport { createCtx, futureSlot, seedProvider, TestCtx } from '../test/harness';\nimport { EngagementService } from '@kiorly/platform/engagement/engagement-public';\n\ndescribe('engagement (KXM-NT-01..03)', () => {\n  let c: TestCtx;\n  const sub = 'sub_amira';\n  let auth: { Authorization: string };\n  beforeAll(async () => { c = await createCtx(); });\n  afterAll(async () => { await c.close(); });\n  beforeEach(async () => {\n    await c.reset();\n    auth = await c.as(sub);\n    await c.http().put('/api/v1/me/profile').set(auth).send({ nameEn: 'Amira Samy' }).expect(200);\n    process.env.QUIET_HOURS_START = '0'; process.env.QUIET_HOURS_END = '0'; // no quiet hours unless a test sets them\n  });\n  afterAll(() => { delete process.env.QUIET_HOURS_START; delete process.env.QUIET_HOURS_END; });\n  const svc = () => c.get(EngagementService);\n  const send = (kind: any, key: string) => svc().notify(sub, { kind, params: { doctor: 'Dr X', time: 'T' }, dedupeKey: key });\n  const status = async (channel: string) => (await c.prisma.message.findFirstOrThrow({ where: { channel }, orderBy: { createdAt: 'desc' } })).status;\n\n  it('NT-02 consent gates external channels: no consent → SKIPPED_CONSENT, in-app still delivered', async () => {\n    await send('REMINDER_24H', 'k1');\n    expect(await status('WHATSAPP')).toBe('SKIPPED_CONSENT');\n    expect(await status('INAPP')).toBe('SENT');\n    await c.http().put('/api/v1/me/consents/REMINDERS').set(auth).send({ granted: true });\n    await send('REMINDER_24H', 'k2');\n    expect(await status('WHATSAPP')).toBe('SENT');\n    expect((await c.prisma.message.findFirstOrThrow({ where: { dedupeKey: 'k2:WHATSAPP' } })).templateId).toMatch(/^TODO_NEEDS_HUMAN_/);\n    await c.http().put('/api/v1/me/consents/REMINDERS').set(auth).send({ granted: false });\n    await send('REMINDER_2H', 'k3');\n    expect(await status('PUSH')).toBe('SKIPPED_CONSENT');\n  });\n\n  it('NT-02 opt-out per channel', async () => {\n    await c.http().put('/api/v1/me/consents/MARKETPLACE_PROCESSING').set(auth).send({ granted: true });\n    await c.http().put('/api/v1/me/notification-preferences/WHATSAPP').set(auth).send({ enabled: false }).expect(200);\n    await send('BOOKING_CONFIRMED', 'o1');\n    expect(await status('WHATSAPP')).toBe('SKIPPED_OPTOUT');\n    expect(await status('PUSH')).toBe('SENT');\n    await c.http().put('/api/v1/me/notification-preferences/FAX').set(auth).send({ enabled: false }).expect(400);\n    expect((await c.http().get('/api/v1/me/notification-preferences').set(auth)).body.find((p: any) => p.channel === 'WHATSAPP').enabled).toBe(false);\n  });\n\n  it('NT-02 quiet hours defer external sends to the end of the window; scheduler delivers later', async () => {\n    await c.http().put('/api/v1/me/consents/REMINDERS').set(auth).send({ granted: true });\n    const localHour = (new Date().getUTCHours() + 2) % 24; // MARKET_TZ_OFFSET_HOURS default 2\n    await c.http().put('/api/v1/me/notification-preferences/WHATSAPP').set(auth).send({ quietStart: localHour, quietEnd: (localHour + 3) % 24 });\n    await send('REMINDER_24H', 'q1');\n    const m = await c.prisma.message.findFirstOrThrow({ where: { dedupeKey: 'q1:WHATSAPP' } });\n    expect(m.status).toBe('SCHEDULED');\n    expect(m.reason).toBe('QUIET_HOURS_DEFERRED');\n    expect(m.scheduledFor.getTime()).toBeGreaterThan(Date.now() + 2 * 3600_000);\n    // after the window the scheduler sends it\n    await c.prisma.message.update({ where: { id: m.id }, data: { scheduledFor: new Date(Date.now() - 1000) } });\n    await c.http().put('/api/v1/me/notification-preferences/WHATSAPP').set(auth).send({ quietStart: null, quietEnd: null });\n    process.env.QUIET_HOURS_START = '0'; process.env.QUIET_HOURS_END = '0';\n    await svc().processDue();\n    expect((await c.prisma.message.findUniqueOrThrow({ where: { id: m.id } })).status).toBe('SENT');\n    // pure window maths\n    const e = svc();\n    expect(e.quietUntil(new Date('2027-01-01T21:00:00Z'), 22, 8)).not.toBeNull(); // 23:00 Cairo\n    expect(e.quietUntil(new Date('2027-01-01T10:00:00Z'), 22, 8)).toBeNull(); // 12:00 Cairo\n    expect(e.quietUntil(new Date('2027-01-01T04:00:00Z'), 22, 8)?.toISOString()).toBe('2027-01-01T06:00:00.000Z'); // 06:00 Cairo → ends 08:00 Cairo\n  });\n\n  it('dedupe: same key never sends twice; in-app inbox + mark read', async () => {\n    await send('BOOKING_CONFIRMED', 'd1');\n    await send('BOOKING_CONFIRMED', 'd1');\n    expect(await c.prisma.message.count({ where: { channel: 'INAPP' } })).toBe(1);\n    const inbox = await c.http().get('/api/v1/me/notifications').set(auth).expect(200);\n    expect(inbox.body).toHaveLength(1);\n    expect(inbox.body[0].body).toContain('تم تأكيد'); // Arabic-first\n    await c.http().post(`/api/v1/me/notifications/${inbox.body[0].id}/read`).set(auth).expect(200);\n    expect((await c.http().get('/api/v1/me/notifications').set(auth)).body[0].readAt).toBeTruthy();\n  });\n\n  it('NT-01 clinic-cancel notification bypasses quiet hours; NT-03 review invite is scheduled T+2h and de-duplicated by REVIEW_INVITATION_ELIGIBLE', async () => {\n    const pid = await seedProvider(c, {});\n    c.kiorly.slots = [futureSlot(72)];\n    const h = await c.http().post('/api/v1/bookings').set(auth).send({ providerId: pid, typeId: 'typ_1', ...futureSlot(72) }).expect(201);\n    await c.http().post(`/api/v1/bookings/${h.body.id}/confirm`).set(auth).send({ marketplaceConsent: true }).expect(200);\n    await c.webhook('COMPLETED', { externalReference: h.body.id });\n    const w = await c.webhook('REVIEW_INVITATION_ELIGIBLE', { externalReference: h.body.id, occurredAt: new Date().toISOString() });\n    // W794: on failure print the HTTP status and the first 300 chars of the body (test data only), same strict check as before\n    expect({ http: w.status, status: w.body?.status, err: JSON.stringify(w.body)?.slice(0, 300) }).toMatchObject({ status: 'APPLIED' });\n    expect(await c.prisma.message.count({ where: { bookingId: h.body.id, channel: 'INAPP', params: { path: ['kind'], equals: 'REVIEW_INVITATION' } } })).toBe(1);\n  });\n\n  it('DEFECT-13: the review invitation scheduled from the provider keeps the doctor name and time it sends; a replay creates no second message', async () => {\n    const pid = await seedProvider(c, {});\n    c.kiorly.slots = [futureSlot(72)];\n    const h = await c.http().post('/api/v1/bookings').set(auth).send({ providerId: pid, typeId: 'typ_1', ...futureSlot(72) }).expect(201);\n    await c.http().post(`/api/v1/bookings/${h.body.id}/confirm`).set(auth).send({ marketplaceConsent: true }).expect(200);\n    const trust = c.get(TrustService); const at = new Date().toISOString();\n    const send = () => trust.onInvitationEligible({ externalReference: h.body.id, occurredAt: at, params: { doctor: 'Dr X', time: '2027-01-05T10:00:00.000Z' } });\n    expect(await send()).toBe('APPLIED'); expect(await send()).toBe('APPLIED');\n    const rows = await c.prisma.message.findMany({ where: { bookingId: h.body.id, channel: 'INAPP', params: { path: ['kind'], equals: 'REVIEW_INVITATION' } } });\n    expect(rows).toHaveLength(1);\n    expect(JSON.stringify(rows[0].params)).toContain('Dr X');\n    for (const lang of ['en', 'ar'] as const) expect(render(TEMPLATES.REVIEW_INVITATION[lang], rows[0].params as Record<string, unknown>)).toContain('Dr X'); // the invitation text in both languages carries the doctor\n  });\n\n  it('NT push device registry: register is idempotent on the token and never echoes it; PUSH is delivered to every active device; a removed device is not sent to', async () => {\n    await c.http().put('/api/v1/me/consents/MARKETPLACE_PROCESSING').set(auth).send({ granted: true });\n    const tok1 = 'fcm_token_android_0123456789abcdef'; const tok2 = 'apns_token_ios_0123456789abcdef';\n    const d1 = await c.http().post('/api/v1/me/devices').set(auth).send({ platform: 'ANDROID', token: tok1, appVersion: '1.0.0', locale: 'ar' }).expect(201);\n    expect(JSON.stringify(d1.body)).not.toContain(tok1);\n    const again = await c.http().post('/api/v1/me/devices').set(auth).send({ platform: 'ANDROID', token: tok1 }).expect(201);\n    expect(again.body.id).toBe(d1.body.id);\n    const d2 = await c.http().post('/api/v1/me/devices').set(auth).send({ platform: 'IOS', token: tok2 }).expect(201);\n    await c.http().post('/api/v1/me/devices').set(auth).send({ platform: 'PLAYSTATION', token: tok2 }).expect(400);\n    expect((await c.http().get('/api/v1/me/devices').set(auth)).body).toHaveLength(2);\n    await send('BOOKING_CONFIRMED', 'dev1');\n    const sentTo = async (key: string) => (await c.prisma.messageLog.findMany({ where: { messageId: (await c.prisma.message.findFirstOrThrow({ where: { dedupeKey: key } })).id }, select: { recipient: true } })).map((r) => r.recipient);\n    expect((await sentTo('dev1:PUSH')).sort()).toEqual([tok2, tok1].sort());\n    await c.http().delete(`/api/v1/me/devices/${d2.body.id}`).set(auth).expect(200);\n    await c.http().delete(`/api/v1/me/devices/${d2.body.id}`).set(auth).expect(404);\n    await send('BOOKING_CONFIRMED', 'dev2');\n    expect(await sentTo('dev2:PUSH')).toEqual([tok1]);\n    // another account cannot remove my device\n    const other = await c.as('sub_other');\n    await c.http().delete(`/api/v1/me/devices/${d1.body.id}`).set(other).expect(404);\n  });\n});\n\n"
         }
       ],
       "expect": {
-        "verdict": "inert",
-        "fallback": null,
+        "verdict": "forces-full",
+        "fallback": "SPEC_ENV_OR_GLOBAL_STATE",
+        "fallbacksInclude": [
+          "SPEC_ENV_OR_GLOBAL_STATE"
+        ],
         "kinds": {
-          "apps/api/test-two-service/engagement.int.spec.ts": "TEST_ONLY_LEAF_SPEC"
+          "apps/api/test-two-service/engagement.int.spec.ts": "UNKNOWN"
         },
-        "proofs": {
-          "apps/api/test-two-service/engagement.int.spec.ts": "jest-project:two-service"
-        }
+        "source": "independent-oracle"
       }
     },
     {
@@ -291,7 +295,7 @@
       },
       "groundTruth": {
         "selectionRole": "runtime-change must stay FULL",
-        "observed": "Rollback --apply is refused in production-class env for every group: a behaviour change in a runtime script.",
+        "observed": "Rollback --apply is refused in production-class env for every group: a behaviour change in a runtime script. C3: the added spec has contentOmitted, so it is no longer inert by path (CONTENT_MISSING); the runtime script edit still forces FULL.",
         "failureTriage": "n/a"
       },
       "files": [
@@ -310,11 +314,12 @@
       "expect": {
         "verdict": "forces-full",
         "fallbacksInclude": [
-          "TOKEN_STREAM_CHANGED"
+          "TOKEN_STREAM_CHANGED",
+          "CONTENT_MISSING"
         ],
         "kinds": {
           "apps/api/scripts/data-split-backfill.mjs": "UNKNOWN",
-          "apps/api/src/prisma/data-split/data-split-backfill.unit.spec.ts": "TEST_ONLY_LEAF_SPEC"
+          "apps/api/src/prisma/data-split/data-split-backfill.unit.spec.ts": "UNKNOWN"
         }
       }
     },
@@ -333,7 +338,7 @@
       },
       "groundTruth": {
         "selectionRole": "runtime-change must stay FULL",
-        "observed": "Behaviour fix in the dev-seed guard; the spec added in the same PR is where PR 594 later added tests.",
+        "observed": "Behaviour fix in the dev-seed guard; the spec added in the same PR is where PR 594 later added tests. C1/C3: the added spec is readable (after embedded) but introduces a new import of the production module ../prisma/seed-dev-guard, which is not a proven test helper -> SPEC_NEW_PRODUCTION_IMPORT (was inert by path only in the prototype).",
         "failureTriage": "n/a"
       },
       "files": [
@@ -356,12 +361,15 @@
       "expect": {
         "verdict": "forces-full",
         "fallbacksInclude": [
-          "CONTENT_MISSING"
+          "CONTENT_MISSING",
+          "SPEC_NEW_PRODUCTION_IMPORT"
         ],
         "kinds": {
           "apps/api/prisma/seed-dev-guard.ts": "UNKNOWN",
-          "apps/api/test/seed-dev-guard.int.spec.ts": "TEST_ONLY_LEAF_SPEC"
-        }
+          "apps/api/prisma/seed.ts": "UNKNOWN",
+          "apps/api/test/seed-dev-guard.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
       }
     },
     {
@@ -703,6 +711,487 @@
         "verdict": "forces-full",
         "fallback": "EMPTY_CHANGE_SET"
       }
+    },
+    {
+      "id": "ctl-spec-jest-mock",
+      "title": "CONTROL C1: real PR 594 spec plus jest.mock of production code -> not inert (module mock)",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/seed-dev-guard.int.spec.ts",
+        "method": "real PR 594 after-content with jest.mock(\"../prisma/seed-dev-guard\") inserted in the first test; valid TS/JS"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/seed-dev-guard.int.spec.ts",
+          "before": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n});\n",
+          "after": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    jest.mock('../prisma/seed-dev-guard');\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n  it('allows an IPv6 loopback database host (bracketed ::1) and still refuses a non-loopback IPv6 host (kills ::1 removal and bracket-strip mutants)', () => {\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[::1]:5432/x' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[2001:db8::1]:5432/x' })).toBe(false);\n  });\n  it('trims and lower-cases NODE_ENV, and treats a blank declared variable as undeclared (kills trim removal on NODE_ENV)', () => {\n    expect(devSeedAllowed({ NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: '\\ttest\\n' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' Test ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' production ' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ', NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ' })).toBe(false);\n  });\n});\n"
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "SPEC_MODULE_MOCK",
+        "fallbacksInclude": [
+          "SPEC_MODULE_MOCK"
+        ],
+        "kinds": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-env-write",
+      "title": "CONTROL C1: real PR 594 spec plus a process.env write -> not inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/seed-dev-guard.int.spec.ts",
+        "method": "real PR 594 after-content with process.env.KIORLY_ENV = \"test\" inserted in the first test"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/seed-dev-guard.int.spec.ts",
+          "before": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n});\n",
+          "after": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    process.env.KIORLY_ENV = 'test';\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n  it('allows an IPv6 loopback database host (bracketed ::1) and still refuses a non-loopback IPv6 host (kills ::1 removal and bracket-strip mutants)', () => {\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[::1]:5432/x' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[2001:db8::1]:5432/x' })).toBe(false);\n  });\n  it('trims and lower-cases NODE_ENV, and treats a blank declared variable as undeclared (kills trim removal on NODE_ENV)', () => {\n    expect(devSeedAllowed({ NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: '\\ttest\\n' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' Test ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' production ' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ', NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ' })).toBe(false);\n  });\n});\n"
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "SPEC_ENV_OR_GLOBAL_STATE",
+        "fallbacksInclude": [
+          "SPEC_ENV_OR_GLOBAL_STATE"
+        ],
+        "kinds": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-global-write",
+      "title": "CONTROL C1: real PR 594 spec plus a globalThis write -> not inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/seed-dev-guard.int.spec.ts",
+        "method": "real PR 594 after-content with (globalThis as unknown as Record<string, unknown>).__leaked = true inserted in the first test"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/seed-dev-guard.int.spec.ts",
+          "before": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n});\n",
+          "after": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    (globalThis as unknown as Record<string, unknown>).__leaked = true;\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n  it('allows an IPv6 loopback database host (bracketed ::1) and still refuses a non-loopback IPv6 host (kills ::1 removal and bracket-strip mutants)', () => {\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[::1]:5432/x' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[2001:db8::1]:5432/x' })).toBe(false);\n  });\n  it('trims and lower-cases NODE_ENV, and treats a blank declared variable as undeclared (kills trim removal on NODE_ENV)', () => {\n    expect(devSeedAllowed({ NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: '\\ttest\\n' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' Test ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' production ' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ', NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ' })).toBe(false);\n  });\n});\n"
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "SPEC_ENV_OR_GLOBAL_STATE",
+        "fallbacksInclude": [
+          "SPEC_ENV_OR_GLOBAL_STATE"
+        ],
+        "kinds": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-new-production-import",
+      "title": "CONTROL C1: real PR 594 spec plus an import of a new production module -> not inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/seed-dev-guard.int.spec.ts",
+        "method": "real PR 594 after-content prefixed with import { seed } from \"../prisma/seed\"; the before-content has only ../prisma/seed-dev-guard"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/seed-dev-guard.int.spec.ts",
+          "before": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n});\n",
+          "after": "import { seed } from '../prisma/seed';\nimport { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n  it('allows an IPv6 loopback database host (bracketed ::1) and still refuses a non-loopback IPv6 host (kills ::1 removal and bracket-strip mutants)', () => {\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[::1]:5432/x' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[2001:db8::1]:5432/x' })).toBe(false);\n  });\n  it('trims and lower-cases NODE_ENV, and treats a blank declared variable as undeclared (kills trim removal on NODE_ENV)', () => {\n    expect(devSeedAllowed({ NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: '\\ttest\\n' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' Test ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' production ' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ', NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ' })).toBe(false);\n  });\n});\n"
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "SPEC_NEW_PRODUCTION_IMPORT",
+        "fallbacksInclude": [
+          "SPEC_NEW_PRODUCTION_IMPORT"
+        ],
+        "kinds": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-added-production-import",
+      "title": "CONTROL C1: an ADDED spec (real PR 592 content) importing production code is not inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/seed-dev-guard.int.spec.ts",
+        "method": "real PR 592 added spec content apps/api/test/seed-dev-guard.int.spec.ts; its new import ../prisma/seed-dev-guard is production, not a test helper"
+      },
+      "files": [
+        {
+          "status": "added",
+          "path": "apps/api/test/seed-dev-guard.int.spec.ts",
+          "after": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n});\n"
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "SPEC_NEW_PRODUCTION_IMPORT",
+        "fallbacksInclude": [
+          "SPEC_NEW_PRODUCTION_IMPORT"
+        ],
+        "kinds": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-fixture-write",
+      "title": "CONTROL C1: real PR 594 spec plus a fixture write -> not inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/seed-dev-guard.int.spec.ts",
+        "method": "real PR 594 after-content with writeFileSync(\"boundaries/fixture.json\", \"{}\") inserted in the first test (fixture write call)"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/seed-dev-guard.int.spec.ts",
+          "before": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n});\n",
+          "after": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    writeFileSync('boundaries/fixture.json', '{}');\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n  it('allows an IPv6 loopback database host (bracketed ::1) and still refuses a non-loopback IPv6 host (kills ::1 removal and bracket-strip mutants)', () => {\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[::1]:5432/x' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[2001:db8::1]:5432/x' })).toBe(false);\n  });\n  it('trims and lower-cases NODE_ENV, and treats a blank declared variable as undeclared (kills trim removal on NODE_ENV)', () => {\n    expect(devSeedAllowed({ NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: '\\ttest\\n' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' Test ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' production ' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ', NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ' })).toBe(false);\n  });\n});\n"
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "SPEC_FIXTURE_OR_SNAPSHOT_WRITE",
+        "fallbacksInclude": [
+          "SPEC_FIXTURE_OR_SNAPSHOT_WRITE"
+        ],
+        "kinds": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-snapshot-write",
+      "title": "CONTROL C1: real PR 594 spec plus a snapshot updater -> not inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/seed-dev-guard.int.spec.ts",
+        "method": "real PR 594 after-content with expect({}).toMatchSnapshot() inserted in the first test (snapshot write)"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/seed-dev-guard.int.spec.ts",
+          "before": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n});\n",
+          "after": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    expect({}).toMatchSnapshot();\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n  it('allows an IPv6 loopback database host (bracketed ::1) and still refuses a non-loopback IPv6 host (kills ::1 removal and bracket-strip mutants)', () => {\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[::1]:5432/x' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[2001:db8::1]:5432/x' })).toBe(false);\n  });\n  it('trims and lower-cases NODE_ENV, and treats a blank declared variable as undeclared (kills trim removal on NODE_ENV)', () => {\n    expect(devSeedAllowed({ NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: '\\ttest\\n' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' Test ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' production ' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ', NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ' })).toBe(false);\n  });\n});\n"
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "SPEC_FIXTURE_OR_SNAPSHOT_WRITE",
+        "fallbacksInclude": [
+          "SPEC_FIXTURE_OR_SNAPSHOT_WRITE"
+        ],
+        "kinds": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-export",
+      "title": "CONTROL C1: real PR 594 spec plus an export -> not inert (another suite could import it)",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/seed-dev-guard.int.spec.ts",
+        "method": "real PR 594 after-content with export const leaked = 1 appended"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/seed-dev-guard.int.spec.ts",
+          "before": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n});\n",
+          "after": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n  it('allows an IPv6 loopback database host (bracketed ::1) and still refuses a non-loopback IPv6 host (kills ::1 removal and bracket-strip mutants)', () => {\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[::1]:5432/x' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[2001:db8::1]:5432/x' })).toBe(false);\n  });\n  it('trims and lower-cases NODE_ENV, and treats a blank declared variable as undeclared (kills trim removal on NODE_ENV)', () => {\n    expect(devSeedAllowed({ NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: '\\ttest\\n' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' Test ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' production ' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ', NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ' })).toBe(false);\n  });\n});\n\nexport const leaked = 1;\n"
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "SPEC_EXPORT_UNPROVEN",
+        "fallbacksInclude": [
+          "SPEC_EXPORT_UNPROVEN"
+        ],
+        "kinds": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-missing-content",
+      "title": "CONTROL C3: a modified spec with no before/after content is never inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/x.int.spec.ts",
+        "method": "W882 C3 probe: { path: apps/api/test/x.int.spec.ts, status: modified } with no before or after content"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/x.int.spec.ts",
+          "contentOmitted": true
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "CONTENT_MISSING",
+        "fallbacksInclude": [
+          "CONTENT_MISSING"
+        ],
+        "kinds": {
+          "apps/api/test/x.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-added-no-content",
+      "title": "CONTROL C3: an added spec with no after content is never inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/new-check.int.spec.ts",
+        "method": "added spec path with contentOmitted: true"
+      },
+      "files": [
+        {
+          "status": "added",
+          "path": "apps/api/test/new-check.int.spec.ts",
+          "contentOmitted": true
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "CONTENT_MISSING",
+        "fallbacksInclude": [
+          "CONTENT_MISSING"
+        ],
+        "kinds": {
+          "apps/api/test/new-check.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-empty-content",
+      "title": "CONTROL C3: a spec whose before/after content is empty is never inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/empty.int.spec.ts",
+        "method": "modified spec with before \"\" and after \"\" (no readable content)"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/empty.int.spec.ts",
+          "before": "",
+          "after": ""
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "CONTENT_MISSING",
+        "fallbacksInclude": [
+          "CONTENT_MISSING"
+        ],
+        "kinds": {
+          "apps/api/test/empty.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-jest-fn-allowed",
+      "title": "CONTROL C1 allowlist: real PR 594 spec plus a sandbox-local jest.fn() stays inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/seed-dev-guard.int.spec.ts",
+        "method": "real PR 594 after-content with a jest.fn() local mock factory in the first test; jest.fn is in the sandbox-safe allowlist"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/seed-dev-guard.int.spec.ts",
+          "before": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n});\n",
+          "after": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    const local = jest.fn(); expect(local).toBeDefined();\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n  it('allows an IPv6 loopback database host (bracketed ::1) and still refuses a non-loopback IPv6 host (kills ::1 removal and bracket-strip mutants)', () => {\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[::1]:5432/x' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[2001:db8::1]:5432/x' })).toBe(false);\n  });\n  it('trims and lower-cases NODE_ENV, and treats a blank declared variable as undeclared (kills trim removal on NODE_ENV)', () => {\n    expect(devSeedAllowed({ NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: '\\ttest\\n' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' Test ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' production ' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ', NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ' })).toBe(false);\n  });\n});\n"
+        }
+      ],
+      "expect": {
+        "verdict": "inert",
+        "fallback": null,
+        "kinds": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "TEST_ONLY_LEAF_SPEC"
+        },
+        "proofs": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "jest-project:integration+spec-content-safe"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-added-helper-only",
+      "title": "CONTROL C1 allowlist: an ADDED spec that only imports a proven test helper (own test tree) and has no shared-state effect stays inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/ctl-helper-only.int.spec.ts",
+        "method": "synthetic added leaf spec under apps/api/test importing ./harness (resolves inside apps/api/test/, a proven test helper); no jest mock, no process/global state, no export, no fixture write"
+      },
+      "files": [
+        {
+          "status": "added",
+          "path": "apps/api/test/ctl-helper-only.int.spec.ts",
+          "after": "import { makeCtx } from './harness';\n\ndescribe('ctl-helper-only', () => {\n  it('imports a local test helper only', () => {\n    expect(typeof makeCtx).toBe('function');\n  });\n});\n"
+        }
+      ],
+      "expect": {
+        "verdict": "inert",
+        "fallback": null,
+        "kinds": {
+          "apps/api/test/ctl-helper-only.int.spec.ts": "TEST_ONLY_LEAF_SPEC"
+        },
+        "proofs": {
+          "apps/api/test/ctl-helper-only.int.spec.ts": "jest-project:integration+spec-content-safe"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-aliased-fs-write",
+      "title": "CONTROL C1 aliasing: a spec that imports node:fs under an alias to write a fixture -> not inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/seed-dev-guard.int.spec.ts",
+        "method": "real PR 594 after-content prefixed with import { writeFileSync as w } from \"node:fs\"; first test calls w(\"boundaries/fixture.json\", \"{}\") — the alias hides the identifier, the forbidden module load is refused"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/seed-dev-guard.int.spec.ts",
+          "before": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n});\n",
+          "after": "import { writeFileSync as w } from 'node:fs';\nimport { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    w('boundaries/fixture.json', '{}');\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n  it('allows an IPv6 loopback database host (bracketed ::1) and still refuses a non-loopback IPv6 host (kills ::1 removal and bracket-strip mutants)', () => {\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[::1]:5432/x' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[2001:db8::1]:5432/x' })).toBe(false);\n  });\n  it('trims and lower-cases NODE_ENV, and treats a blank declared variable as undeclared (kills trim removal on NODE_ENV)', () => {\n    expect(devSeedAllowed({ NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: '\\ttest\\n' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' Test ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' production ' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ', NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ' })).toBe(false);\n  });\n});\n"
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "SPEC_FIXTURE_OR_SNAPSHOT_WRITE",
+        "fallbacksInclude": [
+          "SPEC_FIXTURE_OR_SNAPSHOT_WRITE"
+        ],
+        "kinds": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-env-alias-import",
+      "title": "CONTROL C1 aliasing: a spec that imports { env as e } from node:process and writes e.X -> not inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/seed-dev-guard.int.spec.ts",
+        "method": "real PR 594 after-content prefixed with import { env as e } from \"node:process\"; first test writes e.KIORLY_ENV = \"test\" — the alias hides process.env, the forbidden module load is refused"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/seed-dev-guard.int.spec.ts",
+          "before": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n});\n",
+          "after": "import { env as e } from 'node:process';\nimport { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    e.KIORLY_ENV = 'test';\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n  it('allows an IPv6 loopback database host (bracketed ::1) and still refuses a non-loopback IPv6 host (kills ::1 removal and bracket-strip mutants)', () => {\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[::1]:5432/x' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[2001:db8::1]:5432/x' })).toBe(false);\n  });\n  it('trims and lower-cases NODE_ENV, and treats a blank declared variable as undeclared (kills trim removal on NODE_ENV)', () => {\n    expect(devSeedAllowed({ NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: '\\ttest\\n' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' Test ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' production ' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ', NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ' })).toBe(false);\n  });\n});\n"
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "SPEC_ENV_OR_GLOBAL_STATE",
+        "fallbacksInclude": [
+          "SPEC_ENV_OR_GLOBAL_STATE"
+        ],
+        "kinds": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
+    },
+    {
+      "id": "ctl-spec-jest-destructured",
+      "title": "CONTROL C1 aliasing: a spec that destructures jest.mock and calls it -> not inert",
+      "provenance": {
+        "kind": "constructed-control",
+        "repo": "mshall/kiorly-marketplace",
+        "baseSha": "d1a69009aee70278e85cd4543971797e945e4ae9",
+        "file": "apps/api/test/seed-dev-guard.int.spec.ts",
+        "method": "real PR 594 after-content with const { mock } = jest; mock(\"../src/pay\"); inserted in the first test — destructuring hides jest.mock, the non-allowlisted jest reference is refused"
+      },
+      "files": [
+        {
+          "status": "modified",
+          "path": "apps/api/test/seed-dev-guard.int.spec.ts",
+          "before": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n});\n",
+          "after": "import { devSeedAllowed } from '../prisma/seed-dev-guard';\n\n// Lives under test/ (not src/) so the generated ownership registry, which counts every file under src, is unchanged. Pure: needs no database.\ndescribe('devSeedAllowed (W598 A-02)', () => {\n  it('refuses declared production and unknown names, whatever else is set', () => {\n    const { mock } = jest; mock('../src/pay');\n    for (const v of ['prod', 'production', 'PROD', 'prd', 'live', 'pilot', 'whatever']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development', DATABASE_URL: 'postgresql://u:p@localhost:5432/x' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v })).toBe(false);\n    }\n    expect(devSeedAllowed({ KIORLY_ENV: 'staging', ENV_TAG: 'prod' })).toBe(false);\n  });\n  it('refuses an undeclared environment unless NODE_ENV is development or test or the database is loopback', () => {\n    expect(devSeedAllowed({})).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'staging' })).toBe(false);\n    expect(devSeedAllowed({ NODE_ENV: 'production' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@db.internal.example:5432/x' })).toBe(false);\n    expect(devSeedAllowed({ DATABASE_URL: 'not a url' })).toBe(false);\n  });\n  it('refuses a mix of one known non-production name and one unknown name, in either order (kills every->some)', () => {\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'unknown' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'unknown', ENV_TAG: 'test' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: 'test', ENV_TAG: 'staging' })).toBe(true);\n  });\n  it('refuses case, whitespace and alias variants of production in either variable', () => {\n    for (const v of [' Production ', 'PRD', 'Live', 'PROD']) {\n      expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'development' })).toBe(false);\n      expect(devSeedAllowed({ ENV_TAG: v, NODE_ENV: 'development' })).toBe(false);\n    }\n  });\n  it('allows declared non-production, development, test and a loopback database', () => {\n    for (const v of ['test', 'staging', 'dev', 'qa', 'sandbox']) expect(devSeedAllowed({ KIORLY_ENV: v, NODE_ENV: 'production' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'development' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: 'test' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/x' })).toBe(true);\n  });\n  it('allows an IPv6 loopback database host (bracketed ::1) and still refuses a non-loopback IPv6 host (kills ::1 removal and bracket-strip mutants)', () => {\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[::1]:5432/x' })).toBe(true);\n    expect(devSeedAllowed({ DATABASE_URL: 'postgresql://u:p@[2001:db8::1]:5432/x' })).toBe(false);\n  });\n  it('trims and lower-cases NODE_ENV, and treats a blank declared variable as undeclared (kills trim removal on NODE_ENV)', () => {\n    expect(devSeedAllowed({ NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: '\\ttest\\n' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' Test ' })).toBe(true);\n    expect(devSeedAllowed({ NODE_ENV: ' production ' })).toBe(false);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ', NODE_ENV: ' development ' })).toBe(true);\n    expect(devSeedAllowed({ KIORLY_ENV: '   ' })).toBe(false);\n  });\n});\n"
+        }
+      ],
+      "expect": {
+        "verdict": "forces-full",
+        "fallback": "SPEC_MODULE_MOCK",
+        "fallbacksInclude": [
+          "SPEC_MODULE_MOCK"
+        ],
+        "kinds": {
+          "apps/api/test/seed-dev-guard.int.spec.ts": "UNKNOWN"
+        },
+        "source": "independent-oracle"
+      }
     }
-  ]
+  ],
+  "oracle": {
+    "module": "scripts/ci/semantic-change-oracle.mjs",
+    "scope": "every TEST_ONLY_LEAF_SPEC / spec fixture",
+    "note": "Expectations for spec fixtures are derived independently of the analyzer (line diff + raw-text rules, no analyzer import) and asserted by scripts/ci/semantic-change-oracle.test.mjs."
+  }
 }
