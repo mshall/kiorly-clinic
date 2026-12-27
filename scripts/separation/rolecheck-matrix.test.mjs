@@ -200,3 +200,56 @@ test('cli: unreadable --baseline-dir exits 2 without a stack trace', () => {
   assert.equal(r.status, 2);
   assert.doesNotMatch(r.stderr, /\.mjs:\d+/);
 });
+
+// ---- delta review of PR 830 at 4129011b (F1 fail-open syntax, F2 role attributes, F3 narrowed loops and conditions, advisory fail-closed)
+const probe = (extra, id) => ids(`${DOC}\n${extra}`, id).length > 0;
+test('F1: valid PostgreSQL grant syntax the old regexes ignored is now a finding (TABLE keyword omitted, quoted schema, predefined roles, PUBLIC, multi-role defaults, multi-line lists)', () => {
+  assert.ok(probe('GRANT SELECT ON public."PatientProfile" TO PUBLIC;', 'g03'), 'TABLE-less grant to PUBLIC');
+  assert.ok(probe('GRANT SELECT ON public."PatientProfile" TO PUBLIC;', 'g11'));
+  assert.ok(probe('GRANT ALL ON public."PatientProfile" TO kiorly_platform_jobs;', 'g11'), 'TABLE-less jobs ALL');
+  assert.ok(probe('GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO kiorly_platform_jobs;', 'g11'), 'quoted schema');
+  assert.ok(probe('GRANT pg_read_all_data TO kiorly_platform_runtime;', 'g11'), 'predefined role to runtime');
+  assert.ok(probe('GRANT pg_write_all_data TO kiorly_platform_jobs;', 'g11'), 'predefined role to jobs');
+  assert.ok(probe('GRANT pg_read_all_data TO PUBLIC;', 'g03'), 'predefined role to PUBLIC');
+  assert.ok(probe('ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_platform_migrator, kiorly_platform_runtime IN SCHEMA public GRANT ALL ON TABLES TO kiorly_platform_jobs;', 'g11'), 'multi-role default privileges');
+  assert.ok(probe('GRANT SELECT ON TABLE\n  public."PatientProfile" TO\n  kiorly_platform_runtime,\n  PUBLIC;', 'g03'), 'multi-line grantee list');
+  assert.ok(probe('GRANT SELECT ON ALL TABLES IN SCHEMA public TO kiorly_platform_jobs WITH GRANT OPTION;', 'g11'));
+  assert.ok(probe('GRANT EXECUTE ON FUNCTION public.secret_fn() TO kiorly_platform_runtime;', 'g11'), 'named function grant (N3)');
+});
+
+test('F1 advisory: a GRANT, REVOKE, OWNER or ALTER ROLE statement the parser cannot read fails closed (g15)', () => {
+  assert.ok(probe('GRANT FOO BAR;', 'g15'));
+  assert.ok(probe('ALTER ROLE kiorly_platform_runtime RENAME TO x;', 'g15'));
+  assert.ok(probe('ALTER ROLE kiorly_platform_runtime SET search_path = public;', 'g15'));
+  assert.ok(probe('REASSIGN OWNED BY kiorly_platform_runtime TO kiorly_platform_jobs;', 'g15'));
+  assert.deepEqual(ids(DOC, 'g15'), [], 'the committed document has no unparsed statement');
+});
+
+test('F2: role attributes and role creation are compared (SUPERUSER, BYPASSRLS, CREATEDB, REPLICATION, LOGIN on the owner, unknown roles)', () => {
+  for (const a of ['SUPERUSER', 'BYPASSRLS', 'CREATEDB', 'REPLICATION', 'WITH SUPERUSER']) assert.ok(probe(`ALTER ROLE kiorly_platform_runtime ${a};`, 'g12'), a);
+  assert.ok(probe("ALTER ROLE kiorly_platform_owner LOGIN PASSWORD 'x';", 'g12'), 'owner becomes a login');
+  assert.ok(probe('CREATE ROLE evil LOGIN SUPERUSER;', 'g13'), 'role outside the four');
+  assert.ok(probe('CREATE ROLE kiorly_platform_super2 LOGIN SUPERUSER;', 'g13'), 'digit-suffixed role');
+  assert.ok(probe('CREATE ROLE kiorly_platform_super2 LOGIN SUPERUSER;', 'g01'));
+  assert.equal(grantDryRun(PLATFORM, T4, DOC).plan.matrix.found, grantDryRun(PLATFORM, T4, DOC).plan.matrix.expected);
+});
+
+test('F3: a narrowed ownership statement, a conditional grant and a granted ledger are flagged; the plan asserts no unproven coverage', () => {
+  const narrow = DOC.replace("EXECUTE format('ALTER TABLE %I.%I OWNER TO kiorly_platform_migrator', r.schemaname, r.tablename);", `EXECUTE format('ALTER TABLE public."PatientProfile" OWNER TO kiorly_platform_migrator');`);
+  assert.notEqual(narrow, DOC);
+  assert.ok(ids(narrow, 'g12').some((x) => /OWNER\|table\|kiorly_platform_migrator/.test(x.msg)), 'static ownership statement');
+  assert.equal(grantDryRun(PLATFORM, T4, narrow).plan.migrator.ownership.table, 'static single object');
+  const cond = DOC.replace("IF to_regclass(format('public.%I', t)) IS NOT NULL THEN", "IF t = 'OutboxEvent' AND to_regclass(format('public.%I', t)) IS NOT NULL THEN");
+  assert.notEqual(cond, DOC);
+  assert.ok(ids(cond, 'g16').length === 1, 'unmodelled condition fails closed');
+  assert.deepEqual(ids(DOC, 'g16'), []);
+  assert.equal(grantDryRun(PLATFORM, T4, `${DOC}\nGRANT SELECT ON TABLE public._prisma_migrations TO kiorly_platform_runtime;`).plan.runtime.ledger, 'granted');
+  const plan = grantDryRun(PLATFORM, T4, DOC).plan;
+  assert.equal('owns' in plan.migrator, false, 'no per-table ownership count is asserted');
+  assert.match(plan.migrator.coverage, /not proven/);
+});
+
+test('N2: comment stripping is string aware (a -- inside a literal does not truncate the statement)', () => {
+  const doc = `${DOC}\nSELECT 'a -- b'; GRANT SELECT ON TABLE public."PatientProfile" TO kiorly_platform_jobs; -- trailing comment`;
+  assert.ok(ids(doc, 'g11').some((x) => /table:PatientProfile\|kiorly_platform_jobs/.test(x.msg)));
+});
