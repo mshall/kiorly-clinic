@@ -1,0 +1,587 @@
+{
+  "repo": "mshall/kiorly-marketplace",
+  "windowDays": 7,
+  "generatedAt": "2026-12-26T18:26:08.051Z",
+  "coverage": {
+    "oldestCreatedAt": "2026-12-21T14:40:37Z",
+    "newestCreatedAt": "2026-12-26T18:03:25Z"
+  },
+  "caps": {
+    "fetchedRuns": 1000,
+    "apiTotalCount": 1714,
+    "truncatedByApiCap": true,
+    "apiCap": 1000
+  },
+  "n": {
+    "completedRuns": 1000,
+    "prRuns": 446,
+    "pushRunsDefaultBranch": 309,
+    "sampledRunsWithJobs": 39,
+    "jobs": 331
+  },
+  "prCiWallMin": {
+    "n": 307,
+    "p50": 22.6,
+    "p95": 80.1
+  },
+  "prCiWallMinFirstAttempt": {
+    "n": 282,
+    "p50": 23.3,
+    "p95": 80.3
+  },
+  "queueMinJobLevel": {
+    "n": 308,
+    "p50": 1.3,
+    "p95": 7,
+    "label": "job.started_at - job.created_at over sampled runs"
+  },
+  "runnerMinutes": {
+    "method": "v2 stratified: sum over sampled workflows of (mean runner min of its sampled runs x executed runs of that workflow); divided by merged PRs in the covered window (search API merged:start..end). Push-run head SHAs are NOT used as the denominator (skip-token pushes are not runs).",
+    "sampledTotal": 1228.8,
+    "perSampledRun": 31.5,
+    "strata": [
+      {
+        "workflow": "ci",
+        "sampledRuns": 13,
+        "meanRunnerMin": 54.8,
+        "executedRuns": 324,
+        "estimatedMin": 17758.5
+      },
+      {
+        "workflow": "cross-browser",
+        "sampledRuns": 13,
+        "meanRunnerMin": 28.9,
+        "executedRuns": 79,
+        "estimatedMin": 2279.3
+      },
+      {
+        "workflow": "Deploy to kx-test",
+        "sampledRuns": 13,
+        "meanRunnerMin": 10.9,
+        "executedRuns": 92,
+        "estimatedMin": 999.1
+      }
+    ],
+    "estimatedWindowTotalSampledWorkflows": 21041.1,
+    "mergedPrsInWindow": 146,
+    "pushRunHeadShasDefaultBranch": 134,
+    "estimatedPerMergedChange": 144.1,
+    "label": "ESTIMATE from sampled job durations, NOT billed minutes (no rounding, no multipliers); covers only the sampled workflows"
+  },
+  "cancellationRatePct": 18.4,
+  "perWorkflow": [
+    {
+      "workflow": "ci",
+      "completed": 463,
+      "success": 234,
+      "failure": 90,
+      "cancelled": 139,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 27.8,
+      "cancellationRate": 30
+    },
+    {
+      "workflow": "Deploy to kx-test",
+      "completed": 220,
+      "success": 75,
+      "failure": 17,
+      "cancelled": 1,
+      "skipped": 127,
+      "other": 0,
+      "failureRate": 18.5,
+      "cancellationRate": 0.5
+    },
+    {
+      "workflow": "drain-superseded-ci",
+      "completed": 134,
+      "success": 126,
+      "failure": 0,
+      "cancelled": 8,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 6
+    },
+    {
+      "workflow": "cross-browser",
+      "completed": 114,
+      "success": 59,
+      "failure": 20,
+      "cancelled": 35,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 25.3,
+      "cancellationRate": 30.7
+    },
+    {
+      "workflow": "ip-exposure",
+      "completed": 41,
+      "success": 41,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "kx-test host status",
+      "completed": 6,
+      "success": 6,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "phase-c-collect",
+      "completed": 4,
+      "success": 4,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "Infra plan (OpenTofu)",
+      "completed": 3,
+      "success": 2,
+      "failure": 0,
+      "cancelled": 1,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 33.3
+    },
+    {
+      "workflow": ".github/workflows/ci.yml",
+      "completed": 2,
+      "success": 0,
+      "failure": 2,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 100,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "github_actions in / for actions/checkout, actions/cache/restore, actions/cache/save, actions/cache, actions/upload-artifact, actions/download-artifact, actions/setup-node, docker/setup-buildx-action, docker/build-push-action - Update #1821062309",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "npm_and_yarn in / for @nestjs/common, @nestjs/core, @nestjs/platform-express, @nestjs/swagger, jose, @radix-ui/react-avatar, @radix-ui/react-checkbox, @radix-ui/react-dialog, @radix-ui/react-dropdown-menu, @radix-ui/react-label, @radix-ui/react-popover, @radix-ui/react-progress, @radix-ui/react-radio-group, @radix-ui/react-select, @radix-ui/react-separator, @radix-ui/react-slot, @radix-ui/react-switch, @radix-ui/react-tabs, @radix-ui/react-tooltip, @tanstack/react-query, i18next, i18next-browser-language...",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "npm_and_yarn in /apps/mobile for @expo/metro-runtime, @react-native-async-storage/async-storage, @tanstack/react-query, expo, expo-auth-session, expo-crypto, expo-file-system, expo-notifications, expo-router, expo-secure-store, expo-sharing, expo-splash-screen, expo-status-bar, i18next, react, react-dom, react-i18next, react-native, react-native-gesture-handler, react-native-reanimated, react-native-screens, react-native-svg, react-native-web, react-native-worklets - Update #1820738398",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "npm_and_yarn in / for concurrently, @nestjs/testing, @types/node, fast-check, @playwright/test, @testing-library/user-event, @types/react, autoprefixer, eslint, globals, jsdom, lighthouse, msw, postcss, typescript-eslint, vite, vitest - Update #1820737621",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "github_actions in / for actions/checkout, actions/cache/restore, actions/cache/save, actions/cache, actions/upload-artifact, actions/download-artifact, actions/setup-node, docker/setup-buildx-action, docker/build-push-action - Update #1820603431",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "docker in /apps/api - Update #1820482767",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "npm_and_yarn in /. - Update #1820482747",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "github_actions in /. - Update #1820482737",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "npm_and_yarn in /apps/mobile - Update #1820482757",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "npm_and_yarn in /. - Update #1820482679",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "docker in /apps/api - Update #1820482696",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "github_actions in /. - Update #1820482671",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    },
+    {
+      "workflow": "npm_and_yarn in /apps/mobile - Update #1820482686",
+      "completed": 1,
+      "success": 1,
+      "failure": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "other": 0,
+      "failureRate": 0,
+      "cancellationRate": 0
+    }
+  ],
+  "perWorkflowWallMin": [
+    {
+      "workflow": "ci",
+      "n": 324,
+      "p50": 25.4,
+      "p95": 91.1
+    },
+    {
+      "workflow": "drain-superseded-ci",
+      "n": 126,
+      "p50": 0.8,
+      "p95": 4.1
+    },
+    {
+      "workflow": "Deploy to kx-test",
+      "n": 92,
+      "p50": 13.5,
+      "p95": 18
+    },
+    {
+      "workflow": "cross-browser",
+      "n": 79,
+      "p50": 21.9,
+      "p95": 38.4
+    },
+    {
+      "workflow": "ip-exposure",
+      "n": 41,
+      "p50": 0.6,
+      "p95": 2.9
+    },
+    {
+      "workflow": "kx-test host status",
+      "n": 6,
+      "p50": 1.3,
+      "p95": 4.1
+    },
+    {
+      "workflow": "phase-c-collect",
+      "n": 4,
+      "p50": 1.3,
+      "p95": 2.8
+    },
+    {
+      "workflow": ".github/workflows/ci.yml",
+      "n": 2,
+      "p50": 0,
+      "p95": 0
+    },
+    {
+      "workflow": "Infra plan (OpenTofu)",
+      "n": 2,
+      "p50": 10.9,
+      "p95": 17.7
+    },
+    {
+      "workflow": "github_actions in / for actions/checkout, actions/cache/restore, actions/cache/save, actions/cache, actions/upload-artifact, actions/download-artifact, actions/setup-node, docker/setup-buildx-action, docker/build-push-action - Update #1821062309",
+      "n": 1,
+      "p50": 2.2,
+      "p95": 2.2
+    },
+    {
+      "workflow": "npm_and_yarn in / for @nestjs/common, @nestjs/core, @nestjs/platform-express, @nestjs/swagger, jose, @radix-ui/react-avatar, @radix-ui/react-checkbox, @radix-ui/react-dialog, @radix-ui/react-dropdown-menu, @radix-ui/react-label, @radix-ui/react-popover, @radix-ui/react-progress, @radix-ui/react-radio-group, @radix-ui/react-select, @radix-ui/react-separator, @radix-ui/react-slot, @radix-ui/react-switch, @radix-ui/react-tabs, @radix-ui/react-tooltip, @tanstack/react-query, i18next, i18next-browser-language...",
+      "n": 1,
+      "p50": 4.5,
+      "p95": 4.5
+    },
+    {
+      "workflow": "npm_and_yarn in /apps/mobile for @expo/metro-runtime, @react-native-async-storage/async-storage, @tanstack/react-query, expo, expo-auth-session, expo-crypto, expo-file-system, expo-notifications, expo-router, expo-secure-store, expo-sharing, expo-splash-screen, expo-status-bar, i18next, react, react-dom, react-i18next, react-native, react-native-gesture-handler, react-native-reanimated, react-native-screens, react-native-svg, react-native-web, react-native-worklets - Update #1820738398",
+      "n": 1,
+      "p50": 4.9,
+      "p95": 4.9
+    },
+    {
+      "workflow": "npm_and_yarn in / for concurrently, @nestjs/testing, @types/node, fast-check, @playwright/test, @testing-library/user-event, @types/react, autoprefixer, eslint, globals, jsdom, lighthouse, msw, postcss, typescript-eslint, vite, vitest - Update #1820737621",
+      "n": 1,
+      "p50": 2.6,
+      "p95": 2.6
+    },
+    {
+      "workflow": "github_actions in / for actions/checkout, actions/cache/restore, actions/cache/save, actions/cache, actions/upload-artifact, actions/download-artifact, actions/setup-node, docker/setup-buildx-action, docker/build-push-action - Update #1820603431",
+      "n": 1,
+      "p50": 4.9,
+      "p95": 4.9
+    },
+    {
+      "workflow": "docker in /apps/api - Update #1820482767",
+      "n": 1,
+      "p50": 1.6,
+      "p95": 1.6
+    },
+    {
+      "workflow": "npm_and_yarn in /. - Update #1820482747",
+      "n": 1,
+      "p50": 8.9,
+      "p95": 8.9
+    },
+    {
+      "workflow": "github_actions in /. - Update #1820482737",
+      "n": 1,
+      "p50": 2.2,
+      "p95": 2.2
+    },
+    {
+      "workflow": "npm_and_yarn in /apps/mobile - Update #1820482757",
+      "n": 1,
+      "p50": 4.6,
+      "p95": 4.6
+    },
+    {
+      "workflow": "npm_and_yarn in /. - Update #1820482679",
+      "n": 1,
+      "p50": 8.2,
+      "p95": 8.2
+    },
+    {
+      "workflow": "docker in /apps/api - Update #1820482696",
+      "n": 1,
+      "p50": 1.1,
+      "p95": 1.1
+    },
+    {
+      "workflow": "github_actions in /. - Update #1820482671",
+      "n": 1,
+      "p50": 2.3,
+      "p95": 2.3
+    },
+    {
+      "workflow": "npm_and_yarn in /apps/mobile - Update #1820482686",
+      "n": 1,
+      "p50": 5.1,
+      "p95": 5.1
+    }
+  ],
+  "jobsPerSampledRun": {
+    "n": 39,
+    "p50": 2,
+    "p95": 36
+  },
+  "setupSteps": {
+    "setupMin": 36.8,
+    "stepMin": 1205.3,
+    "sharePct": 3.1,
+    "label": "steps matching setup/checkout/install/cache/artifact names over sampled jobs; name-regex proxy"
+  },
+  "rerunToGreen": {
+    "groups": 874,
+    "groupsWithFailure": 155,
+    "rerunToGreen": 32,
+    "rate": 20.6,
+    "label": "flake PROXY: a failed sha later green on the same workflow; real code fixes pushed to the same sha are not possible, but amended heads get a new sha and are not counted"
+  },
+  "shardTails": {
+    "runsWithShards": 6,
+    "tailRatioP50": 1.2,
+    "tailRatioP95": 1.5,
+    "topShards": [
+      {
+        "name": "two-service shard 9/10",
+        "n": 6,
+        "p50": 5.5,
+        "p95": 6.2,
+        "max": 6.3
+      },
+      {
+        "name": "two-service shard 3/10",
+        "n": 6,
+        "p50": 5.3,
+        "p95": 5.8,
+        "max": 5.8
+      },
+      {
+        "name": "two-service shard 2/10",
+        "n": 6,
+        "p50": 4.9,
+        "p95": 5.8,
+        "max": 5.9
+      },
+      {
+        "name": "two-service shard 6/10",
+        "n": 6,
+        "p50": 4.9,
+        "p95": 5.6,
+        "max": 5.6
+      },
+      {
+        "name": "two-service shard 10/10",
+        "n": 6,
+        "p50": 3.8,
+        "p95": 5.4,
+        "max": 5.5
+      },
+      {
+        "name": "two-service shard 4/10",
+        "n": 6,
+        "p50": 4.9,
+        "p95": 5.4,
+        "max": 5.5
+      },
+      {
+        "name": "two-service shard 8/10",
+        "n": 6,
+        "p50": 4.3,
+        "p95": 5.2,
+        "max": 5.3
+      },
+      {
+        "name": "two-service shard 7/10",
+        "n": 6,
+        "p50": 5,
+        "p95": 5.1,
+        "max": 5.2
+      },
+      {
+        "name": "two-service shard 1/10",
+        "n": 6,
+        "p50": 4.5,
+        "p95": 4.9,
+        "max": 5
+      },
+      {
+        "name": "two-service shard 5/10",
+        "n": 6,
+        "p50": 4.4,
+        "p95": 4.8,
+        "max": 4.8
+      }
+    ],
+    "worstRuns": [
+      {
+        "runId": "51983060069",
+        "shards": 10,
+        "maxMin": 6.3,
+        "medianMin": 5.3,
+        "tailRatio": 1.2,
+        "slowest": "two-service shard 9/10"
+      },
+      {
+        "runId": "51978663272",
+        "shards": 10,
+        "maxMin": 6.2,
+        "medianMin": 4.7,
+        "tailRatio": 1.3,
+        "slowest": "two-service shard 9/10"
+      },
+      {
+        "runId": "51985133017",
+        "shards": 10,
+        "maxMin": 5.8,
+        "medianMin": 4.9,
+        "tailRatio": 1.2,
+        "slowest": "two-service shard 9/10"
+      },
+      {
+        "runId": "51979071036",
+        "shards": 10,
+        "maxMin": 5.8,
+        "medianMin": 4.9,
+        "tailRatio": 1.2,
+        "slowest": "two-service shard 3/10"
+      },
+      {
+        "runId": "51981648849",
+        "shards": 10,
+        "maxMin": 5.7,
+        "medianMin": 4.9,
+        "tailRatio": 1.2,
+        "slowest": "two-service shard 3/10"
+      }
+    ]
+  }
+}

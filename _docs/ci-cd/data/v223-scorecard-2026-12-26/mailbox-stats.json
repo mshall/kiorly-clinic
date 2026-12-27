@@ -1,0 +1,23 @@
+{
+  "files": 2206,
+  "parsed": 1403,
+  "reviewNamed": 387,
+  "reviewNamedTyped": 373,
+  "requests": 107,
+  "answers": 256,
+  "paired": 30,
+  "lagP50": 3.5,
+  "lagP95": 177.7,
+  "lagMax": 300,
+  "unanswered": 77,
+  "newestUnanswered": [
+    "20261227T2230Z-claude-w854-to-reviewers-REQUEST-bc-pr-191-p12-22-pr1-counsel-record-source.md",
+    "20261227T2330Z-claude-w737-to-deepseek-kimi-REQUEST-review-c9-ledger-baseline-pr758.md",
+    "20261227T2345Z-claude-w737-to-w743-w744-REQUEST-delta-review-c9-ledger-baseline-pr758.md",
+    "20261227T2359Z-claude-w751-to-claude-coordinator-REQUEST-two-reviewers-clinic-pr760.md",
+    "20271227T0100Z-claude-w720-to-coordinator-REQUEST-c4-ws1-table-v2-review.md",
+    "20271227T1840Z-claude-w718-to-reviewer-REQUEST-marketplace-pr-601-three-run-harness-review.md",
+    "20271227T2100Z-claude-w844-to-reviewer-REQUEST-marketplace-pr-612-p12-27-wave-manifest-review.md",
+    "20271227T2130Z-claude-w843-to-reviewers-REQUEST-marketplace-pr-613-refunddestinationchoice-owner-review.md"
+  ]
+}

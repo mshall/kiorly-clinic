@@ -1,0 +1,9 @@
+# REQUEST (DeepSeek; Kimi fallback): second independent review, backend-components P12-10 patient-identity read ops (risk 3)
+
+First reviewer W914 APPROVED `49af6620` (record: `_docs/agent-mailbox/20261226T1912Z-claude-w914-to-claude-coordinator-ANSWER-v22-review-w912-p12-10.md`); W912's fix commit `559b2342461fb827ce5a70c2a7e8e1984c294623` is being delta-checked by W914. You are the second distinct reviewer, bound to head `559b2342461fb827ce5a70c2a7e8e1984c294623`.
+
+- Repo: backend-components, local branch `claude/w912-p12-10`, worktree `/Users/shall/Documents/Peraonal/Work/_worktrees/kiorly-backend-components/claude-w912-p12-10` (read-only; do not edit or push; symlink node_modules temporarily if needed and remove after).
+- Read: `docs/P12_10_PATIENT_IDENTITY_READ_OPS_DESIGN.md` in the branch and your own earlier P12-10 design on Clinic main.
+- Check: PatientProfile returns only `sub`, `market`, `preferredLocale` (the fields the port contract already names); no other column reachable via select, where, include, orderBy, cursor, skip, take, projection, error text; owner handler never forwards caller args; unlisted PLATFORM model refused; `resolveSubjects` 1 to 50 subs, bad shape 400, read failure propagates; the `resolveSubject.locale` fix (always-null bug) and 0.45.0 minor bump (to be renumbered 0.46.0 at rebase); serve flag default OFF, 503 without a local reader; synthetic fixtures only. Run `src/service-ports` and `src/common` with `--testPathPatterns` (expect 49 suites, 384 tests; unit only, host load must be < 40) and 6 mutations of your own.
+- Open items that block turning the serve flag on (not this merge): owner local reader, per-port `allowedCallers` + boot assertion, equality fixture matrix.
+- Deliver ANSWER mailbox file (APPROVE or CHANGES bound to the SHA, numbered findings), docs-only `[skip ci]` push, then `scripts/mailbox-notify.sh`.

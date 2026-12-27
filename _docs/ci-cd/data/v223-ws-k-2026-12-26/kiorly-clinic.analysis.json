@@ -1,0 +1,292 @@
+{
+  "repo": "kiorly-clinic",
+  "sample": {
+    "runs": 40,
+    "jobs": 351,
+    "jobMinTotal": 1211.2,
+    "jobMinPerRun": 30.3
+  },
+  "depSetupStep": {
+    "n": 231,
+    "p50": 9,
+    "p90": 13,
+    "max": 19,
+    "totalMin": 37.7,
+    "perRunMin": 0.9,
+    "shareOfJobTimePct": 3.1
+  },
+  "depSetupPostStep": {
+    "n": 231,
+    "p50": 0,
+    "p90": 1,
+    "max": 1,
+    "saveLikeCount": 0
+  },
+  "slowTail": {
+    "cutSec": 60,
+    "count": 0,
+    "ofSetupSteps": 231,
+    "hitRateProxyPct": 100,
+    "excessMinTotal": 0,
+    "excessMinPerRun": 0,
+    "label": "INFERRED from duration; not a logged cache result"
+  },
+  "browserCache": {
+    "restoreStep": {
+      "n": 33,
+      "p50": 4,
+      "p90": 5.8,
+      "max": 7
+    },
+    "postStep": {
+      "n": 33,
+      "p50": 0,
+      "p90": 0.8,
+      "max": 1,
+      "saveLikeCount": 0
+    },
+    "installStep": {
+      "n": 33,
+      "p50": 17,
+      "p90": 30.8,
+      "max": 102
+    },
+    "installOver60s": 1
+  },
+  "builds": {
+    "n": 33,
+    "p50": 96,
+    "p90": 123,
+    "max": 127,
+    "totalMin": 54.9,
+    "perRunMin": 1.4,
+    "note": "no build-output cache step exists for these (name regex)"
+  },
+  "otherRestoreSteps": {
+    "n": 0,
+    "p50": null,
+    "p90": null,
+    "max": null
+  },
+  "scenarios": {
+    "missTailRemoved": {
+      "savedMinPerRun": 0,
+      "pctOfJobMin": 0,
+      "label": "upper bound if every slow setup ran at the median"
+    },
+    "nodeModulesRestore": {
+      "assumedRestoreSec": 12,
+      "npmCiSec": 21,
+      "savedMinPerRun": 0,
+      "pctOfJobMin": 0.1,
+      "label": "ASSUMPTION-based (restore time not measured for this repo); UNVERIFIED"
+    }
+  },
+  "perRun": [
+    {
+      "id": 51989212566,
+      "jobMin": 38.5,
+      "depSetupMin": 1
+    },
+    {
+      "id": 51987139998,
+      "jobMin": 36.3,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51986992714,
+      "jobMin": 36,
+      "depSetupMin": 1.2
+    },
+    {
+      "id": 51986752334,
+      "jobMin": 0.8,
+      "depSetupMin": 0
+    },
+    {
+      "id": 51986459121,
+      "jobMin": 0.6,
+      "depSetupMin": 0
+    },
+    {
+      "id": 51986131634,
+      "jobMin": 1,
+      "depSetupMin": 0
+    },
+    {
+      "id": 51985839936,
+      "jobMin": 0.7,
+      "depSetupMin": 0
+    },
+    {
+      "id": 51985823420,
+      "jobMin": 0.8,
+      "depSetupMin": 0
+    },
+    {
+      "id": 51979388639,
+      "jobMin": 38.1,
+      "depSetupMin": 1.3
+    },
+    {
+      "id": 51976971645,
+      "jobMin": 35.7,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51976845114,
+      "jobMin": 34.7,
+      "depSetupMin": 1.3
+    },
+    {
+      "id": 51969808042,
+      "jobMin": 38.3,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51969717277,
+      "jobMin": 35.5,
+      "depSetupMin": 1.2
+    },
+    {
+      "id": 51966917387,
+      "jobMin": 38.2,
+      "depSetupMin": 1.2
+    },
+    {
+      "id": 51964829346,
+      "jobMin": 36.9,
+      "depSetupMin": 1.2
+    },
+    {
+      "id": 51964321284,
+      "jobMin": 0.7,
+      "depSetupMin": 0
+    },
+    {
+      "id": 51963345168,
+      "jobMin": 1,
+      "depSetupMin": 0
+    },
+    {
+      "id": 51962591624,
+      "jobMin": 35.5,
+      "depSetupMin": 1
+    },
+    {
+      "id": 51961912783,
+      "jobMin": 36,
+      "depSetupMin": 1.2
+    },
+    {
+      "id": 51961721267,
+      "jobMin": 38.6,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51960620815,
+      "jobMin": 33.7,
+      "depSetupMin": 1
+    },
+    {
+      "id": 51959371374,
+      "jobMin": 39.9,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51958685339,
+      "jobMin": 32.9,
+      "depSetupMin": 0.9
+    },
+    {
+      "id": 51958585668,
+      "jobMin": 35.6,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51958315061,
+      "jobMin": 36.7,
+      "depSetupMin": 1.3
+    },
+    {
+      "id": 51958216770,
+      "jobMin": 35.7,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51957782034,
+      "jobMin": 35.7,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51956177797,
+      "jobMin": 37.7,
+      "depSetupMin": 1.2
+    },
+    {
+      "id": 51955101086,
+      "jobMin": 40.1,
+      "depSetupMin": 1.3
+    },
+    {
+      "id": 51953017793,
+      "jobMin": 37.6,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51952967064,
+      "jobMin": 34.7,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51952854259,
+      "jobMin": 37,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51952849697,
+      "jobMin": 38.9,
+      "depSetupMin": 1.3
+    },
+    {
+      "id": 51950674873,
+      "jobMin": 34.8,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51950558928,
+      "jobMin": 33.1,
+      "depSetupMin": 1.1
+    },
+    {
+      "id": 51949084803,
+      "jobMin": 36.7,
+      "depSetupMin": 1.2
+    },
+    {
+      "id": 51949065901,
+      "jobMin": 38.5,
+      "depSetupMin": 1.3
+    },
+    {
+      "id": 51949025531,
+      "jobMin": 36.7,
+      "depSetupMin": 1
+    },
+    {
+      "id": 51948901392,
+      "jobMin": 34.6,
+      "depSetupMin": 1.2
+    },
+    {
+      "id": 51948885455,
+      "jobMin": 36.9,
+      "depSetupMin": 1.2
+    }
+  ],
+  "decision": {
+    "measuredGo": false,
+    "assumedGo": false,
+    "verdict": "NO-GO"
+  }
+}

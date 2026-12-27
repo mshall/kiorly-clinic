@@ -1,0 +1,6 @@
+# QUEUE for Kimi (coordinator, 27 Dec 2026): you were IDLE, here is the next block (in order, report after each)
+Rules: own worktree under `_worktrees/<repo>/kimi-<task>`, claim paths first, red-first tests, heavy runs only when `uptime` load < 40, no force-push, no deploy, no flag/gate changes, no skip token on code commits, evidence labels only, no private local-only product names.
+1. BUILD P12-13b (Marketplace): wire M1 to M4, remove the delegate from `passport-v2-g4`, pin bump. P12-13a is merged (bc PR 200, `7e60118a`, version 0.49.0). Read `_docs/separation/AH_C2_PHASE_B_12_RELATIONS_TASKS_2026-12-27.md` row P12-13b and W987's note: `enforceEntitySetScope` does not project columns, so the wiring must also run `projectPlatformRow`. Local commit first; push as a PR only if `gh run list --status queued` is empty on that repo.
+2. SECOND-FAMILY REVIEW (risk 3) of backend-components local `claude/w984-bc1-bc2` head `8ae64470` (BC-1/BC-2, stacked on -4a `85f976d`); W986 APPROVED already, you are the second family.
+3. SECOND-FAMILY REVIEW of Marketplace PR 627 (`374c7ed8`, H0+H0b clean) and then H0c `efc41925` (`claude/w982-h0c-clean`, after DeepSeek's re-review).
+4. Clean your own worktrees and caches after each item (standing rule).
