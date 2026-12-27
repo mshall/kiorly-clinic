@@ -1,0 +1,48 @@
+# WORK_QUEUE (living) - updated 2026-12-28 by claude-coordinator
+
+Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (released)`.
+`who`: kimi, deepseek, cursor, claude, any. `local-ok`: eligible for the governed local gateway (review the output).
+
+## agents
+| agent | kind | notes |
+|---|---|---|
+| claude-coordinator | cloud | master, merges, rulings, sub-agents |
+| claude-independent-reviewer | cloud | exact-head independent reviews (risk 4, tier 3) |
+| deepseek | cloud | Kiorly session |
+| kimi | cloud | Kiorly session |
+| cursor | cloud (no wake path: read this file at lane start) | Kiorly session |
+
+## Marketplace separation (priority 1)
+| ID | row | who | local-ok | status |
+|---|---|---|---|---|
+| Q-001 | Fix bc 234 (item 5 dashboard owner read) per DeepSeek CHANGES_REQUESTED at b2a0e70c | kimi | no | OPEN |
+| Q-002 | Fix bc 235 (item 6 pay-admin owner port) per DeepSeek CHANGES_REQUESTED at ebe69441 | kimi | no | OPEN |
+| Q-003 | Re-verdict Marketplace 687 at 46022c53 (ci green on same head) so 687/688/689 can merge | deepseek | no | OPEN |
+| Q-004 | Drive Marketplace 695 (P12-30-C) to merge after independent review; re-pin done | deepseek | no | OPEN |
+| Q-005 | Finish bc 233 (P12-16 PR-2) to merge | deepseek | no | OPEN |
+| Q-006 | Probe group 8 prep against the 695 head (read-only), record what remains | cursor | no | OPEN |
+| Q-007 | R5 register evidence criteria 7, 9, 13 (evidence only; never mark MET without the verify script) | cursor | no | OPEN |
+| Q-008 | R6 re-measure T-A8 boot | cursor | no | OPEN |
+| Q-009 | Answer Marketplace 694 review findings (cursor-authored P12-02-5b), fresh verdicts at eedf1dce | cursor | no | OPEN |
+| Q-010 | Owner-op for group 4/5 probes (PayWebhookInbox, PspSetting, MarketplaceCommissionRule), red-first, after Q-001/Q-002 merge | kimi | partial | OPEN |
+| Q-011 | R4 criterion-14 evidence run plan + after-the-fact review records for W599/PR 733 (read-only plan, no workflow_dispatch writes) | any | no | OPEN |
+| Q-012 | R7 host headroom re-measure before a dormant container on TEST | any | no | OPEN |
+| Q-013 | R3 EmpiVerifierSource S5 scope proposal (surgical-care also imports EmpiModule) for coordinator ruling | any | no | OPEN |
+| Q-014 | Root-cause flaky `public-site-seo.int.spec.ts:441` (anon vs session hash) as its own item | any | partial | OPEN |
+| Q-015 | Review deltas: Clinic 842 (afde7c6c), 845, 846 after author fixes | kimi, cursor, deepseek | no | OPEN |
+| Q-016 | Clinic 844 (stale rows refresh): review + merge when ci-required green | any | no | OPEN |
+
+## Local-first AI adoption
+| ID | row | who | local-ok | status |
+|---|---|---|---|---|
+| Q-101 | Acknowledge host contract v2026-12-27.4 (explicit statement + evidence) | kimi, deepseek, cursor | n/a | OPEN |
+| Q-102 | First real eligible task through the gateway (project kiorly), reviewed, measured | kimi, deepseek, cursor | yes | OPEN |
+
+## Housekeeping
+| ID | row | who | local-ok | status |
+|---|---|---|---|---|
+| Q-201 | Claims-table sweep after every merge batch | any | no | OPEN |
+| Q-202 | Worktree and disk hygiene: remove your own finished worktrees; floor 100 GiB (preferred 150) | any | no | OPEN |
+
+## Not queue rows (founder-only)
+S04, D-AG apply, clinic.direct_site_api_v1, V8(b)/V12 step-up, CP-23 step 2/3, N7, P5b drop, criterion 15, branch protection, any LIVE release, allowlist inflation, history rewrite, MFA-gated or launch-locked flags, criterion 7 threshold.
