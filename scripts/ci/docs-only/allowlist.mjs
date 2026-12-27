@@ -7,6 +7,9 @@
 // code path is misclassified as docs, when a code file starts referencing an allowlisted path, or when the workflow copy drifts.
 // The workflow carries a literal copy of the regex (a PR must not be able to widen its own filter through a script it edits);
 // the test asserts both copies are identical. Hard guard in the workflow: any change under .github/ or scripts/ci/ is always code.
+// LIMIT: none of this is self-protecting. A PR that edits ci-test.yml runs its own copy of the workflow, so the filter cannot defend itself
+// against that PR; only merge-time re-classification from the trusted origin/main copy of this file (design L2) or branch protection with
+// code owners closes it. See _docs/ci-cd/V222_SMART_DOCS_CI_DESIGN_2026-12-27.md sections 5 and 6.
 import { pathToFileURL } from 'node:url';
 
 export const DOCS_ONLY_REGEX = [

@@ -46,17 +46,21 @@ jobs:
         run: node scripts/ci/docs-only/secret-scan.mjs
       # Self-test of the classification (red-first, fails when a code path is misclassified as docs). Needs no install.
       - name: Docs-only classification self-test (always runs)
-        run: node --test scripts/ci/docs-only/allowlist.test.mjs
+        run: node --test scripts/ci/docs-only/allowlist.test.mjs scripts/ci/docs-only/allowlist-classifier-controls.test.mjs
       - id: c
         if: ${{ github.event_name == 'pull_request' }}
         uses: mshall/kiorly-workspace/.github/actions/changes@48179f42512f9631b972e648716e553bdc32052d
         with:
           docs-regex: '^_docs/LLM_HANDOFF\.md$|^_docs/agent-mailbox/|^_docs/(agent-knowledge|agent-onboarding|architecture-hardening|runbooks|kuxf|experience|ci-speed)/.+\.md$|^_docs/ci-speed/[^/]+\.evidence\.json$'
       # Defence in depth: a PR that touches the workflows or the CI scripts is never docs-only, whatever the regex says.
+      # LIMIT (not self-protecting): a PR that edits this file runs ITS OWN copy of it, so this filter cannot defend itself against that PR. Only
+      # merge-time re-classification with the trusted origin/main classifier (design L2, exact-head-gate) or branch protection with code owners closes that.
       - id: final
         env:
           DETECTED: ${{ steps.c.outputs.code }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
+          # Literal copy of DOCS_ONLY_REGEX (scripts/ci/docs-only/allowlist.mjs); allowlist.test.mjs and allowlist-classifier-controls.test.mjs assert it is identical to the `docs-regex` input above.
+          DOCS_REGEX: '^_docs/LLM_HANDOFF\.md$|^_docs/agent-mailbox/|^_docs/(agent-knowledge|agent-onboarding|architecture-hardening|runbooks|kuxf|experience|ci-speed)/.+\.md$|^_docs/ci-speed/[^/]+\.evidence\.json$'
         run: |
           set -uo pipefail
           if [ "${{ github.event_name }}" != "pull_request" ]; then
@@ -66,11 +70,38 @@ jobs:
           fi
           code="$DETECTED"
           if [ "$code" = false ]; then
-            changed="$(git diff --name-only "$PR_BASE" HEAD || true)"
-            if [ -z "$changed" ] || printf '%s\n' "$changed" | grep -Eq '^(\.github/|scripts/ci/)'; then
+            # Recompute the file list WITHOUT rename detection: a plain `git diff --name-only` (used by the external `changes` action) reports only
+            # the NEW path of a rename, so a code or test file renamed into an allowlisted markdown path would read as docs-only. --no-renames lists
+            # both the old and the new path. The verdict is the logical OR of both checks: it can only move from docs to code, never the other way.
+            # Every guard below is independent (no elif chain) and individually tested: allowlist-classifier-controls.test.mjs removes each guard in turn and
+            # requires its own case to flip. Here-strings, never `printf | grep -q`: under pipefail a long list makes grep exit early, printf dies of SIGPIPE
+            # and the pipeline returns 141 (guard silently skipped, fail-open).
+            if ! changed="$(git diff --no-renames --name-only "$PR_BASE" HEAD)"; then changed=""; fi
+            # guard:empty-list begin
+            if [ -z "$changed" ]; then
               code=true
-              echo "hard guard: .github/ or scripts/ci/ changed (or diff unreadable): full suite"
+              echo "hard guard: diff unreadable or empty: full suite"
             fi
+            # guard:empty-list end
+            # guard:ci-paths begin
+            if grep -Eq '^(\.github/|scripts/ci/)' <<<"$changed"; then
+              code=true
+              echo "hard guard: .github/ or scripts/ci/ changed: full suite"
+            fi
+            # guard:ci-paths end
+            # guard:empty-regex begin
+            if [ -z "${DOCS_REGEX:-}" ]; then
+              code=true
+              echo "hard guard: docs allowlist regex is empty (an empty pattern would match nothing under grep -v): full suite"
+            fi
+            # guard:empty-regex end
+            # guard:allowlist begin
+            # Blank lines are ignored here so an empty list is decided by the empty-list guard alone.
+            if grep -Evq -e "${DOCS_REGEX:-.}" -e '^$' <<<"$changed"; then
+              code=true
+              echo "hard guard: a path (including the old path of a rename) is outside the docs allowlist: full suite"
+            fi
+            # guard:allowlist end
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "final: code=$code"
