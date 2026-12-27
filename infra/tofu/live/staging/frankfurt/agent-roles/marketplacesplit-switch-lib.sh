@@ -3,7 +3,7 @@
 # DRAFT, INERT: merging applies nothing; every run is a coordinator window action, TEST only. Mirrors providersplit-switch2-lib.sh (names, counts, words and UTC times only; no secret, URL, row value, account id or host id is ever printed).
 # Double-brace words in these files are SSM document parameters; there is NO other double brace anywhere, so docker templates are built from two single-brace pieces (GT and GE) at run time.
 # Test hooks (environment variables, defaults are the real TEST host values): KX_LIB KX_DOCKER KX_PG_CONTAINER KX_MARKETPLACE_ENV_FILE KX_MARKETPLACE_SWITCH_STATE KX_LOCK KX_RUN KX_MP_PORT.
-set -eu
+set -euo pipefail
 . "${KX_LIB:-/usr/local/lib/kx/kx-lib.sh}"
 [ "$KX_ENV" = "test" ] || { echo "refused: not the TEST host"; exit 2; }
 [ "$KX_DB_MODE" = "host" ] || { echo "refused: not a host-mode database"; exit 2; }

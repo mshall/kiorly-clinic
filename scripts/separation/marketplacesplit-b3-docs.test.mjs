@@ -108,3 +108,8 @@ test('no secret value, account id, principal or shell tracing; terraform interpo
   const strip = (s) => s.replace(/\$\{(KX_[A-Z_]+):-[^}]*\}/g, '');
   for (const s of Object.values(S)) assert.doesNotMatch(strip(s), /\$\{[a-z_]+\.|\$\{path|\$\{local/);
 });
+
+test('pipefail is on for every switch script (a failed pg_dump or psql in a pipe never yields a hash or a PASS)', () => {
+  assert.match(S.lib, /^set -euo pipefail$/m);
+  assert.match(code(S.snapshot), /pg_dump[^\n]*\| sha256sum/);
+});
