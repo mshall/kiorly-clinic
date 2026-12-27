@@ -5,6 +5,8 @@
 --   * Section 6: jobs gets DML on OutboxEvent and InboxEvent only, by name, plus USAGE/SELECT on the sequences those two tables own (not on every sequence).
 --   * The document is safe to run twice: once on the empty database (B1: roles, privileges, default privileges) and once more after the data copy (B2: it re-assigns ownership of the restored objects and re-issues the grants). Re-running changes nothing that is already in place.
 -- Run as the host superuser connected to kiorly_marketplace, inside one transaction (the wrapper adds BEGIN and COMMIT, or ROLLBACK for the dry run). Idempotent. No DROP of anything.
+-- PASSWORDS (review O1): section 1 resets ALL THREE passwords on EVERY run (ALTER ROLE ... PASSWORD). B1 and B2 must therefore be run with identical values for pw_mig, pw_run and pw_jobs, otherwise the roles rotate between the runs. psql substitutes the variables on the client side, so the server receives the password inside the statement text: the host's log_statement / log_min_duration_statement / pgaudit settings MUST be checked before the apply (UNVERIFIED on the real host); if statements are logged, do not run this file as is.
+-- B2 IS A HARD STEP (review O2): the two jobs table grants (section 6) only arrive when this file runs again AFTER the tables exist (B1 prints NOTICE jobs_table_absent=OutboxEvent InboxEvent; B2 prints jobs_granted=OutboxEvent InboxEvent). Default privileges give jobs nothing. Check after B2: the set of tables on which kiorly_marketplace_jobs holds privileges equals exactly {OutboxEvent, InboxEvent}, e.g. SELECT string_agg(DISTINCT table_name, ',' ORDER BY table_name) FROM information_schema.role_table_grants WHERE grantee = 'kiorly_marketplace_jobs' AND table_schema = 'public'; must return InboxEvent,OutboxEvent. Not done = jobs cannot read or write its queue.
 -- Variables (never printed): pw_mig, pw_run, pw_jobs. The three passwords belong in the Marketplace's own secret container, never in a container another service reads (the secret-reference audit checks this).
 \set ON_ERROR_STOP on
 \echo before_owner_counts
@@ -86,7 +88,9 @@ END $$;
 -- 7. default privileges for future objects created by the migrator (the only role that runs migrations here)
 ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_marketplace_migrator IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO kiorly_marketplace_runtime;
 ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_marketplace_migrator IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO kiorly_marketplace_runtime;
-ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_marketplace_migrator IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+-- Functions (review D1): a schema-level ALTER DEFAULT PRIVILEGES ... IN SCHEMA public ... REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC is a NO-OP (it cannot remove the built-in global PUBLIC execute default), so it is not used. The correct, effective statement covers the EXISTING functions only:
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
+-- Functions created LATER by the migrator stay executable by PUBLIC unless the migrator role sets its own default privileges (ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_marketplace_migrator REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, without IN SCHEMA, run by or for that role). Impact is low because only the three own logins can connect (section 2). Section 8 repeats the revoke for the functions present at that point.
 
 -- 8. functions: no PUBLIC execute on existing ones; extension-owned (btree_gist, pg_trgm) and SECURITY DEFINER functions are re-granted to runtime, jobs and migrator (C3)
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
@@ -106,3 +110,7 @@ END $$;
 SELECT 'after' AS phase, c.relkind::text AS kind, pg_get_userbyid(c.relowner) AS owner, count(*) AS n
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','S','p') GROUP BY 2, 3 ORDER BY 2, 3;
 SELECT 'database_owner' AS k, pg_get_userbyid(datdba) AS v FROM pg_database WHERE datname = 'kiorly_marketplace';
+
+-- VERIFICATION BLOCK (review O3), commented out: run by hand after the B2 data copy, never part of the apply. Section 5 gives the runtime DML on every table, so a platform-owned ledger table copied here by mistake would become writable. Expected: ledger_tables_present = 0 (the 20 Pay ledger tables are platform-owned, model-databases.json).
+-- SELECT count(*) AS ledger_tables_present FROM pg_tables WHERE schemaname = 'public' AND tablename IN (<the PLATFORM-owned Pay ledger table names: key payLedger of table-database-map.json, 20 in this document's count, 19 after the 27 Dec class A ruling RefundDestinationChoice; use the committed list, at minimum the 14 guarded money tables 'PaymentIntent','PaymentAttempt','PaymentDispute','PaymentMethodToken','Refund','Payout','LedgerTx','LedgerEntry','PayLink','PayLinkIssue','PayRoutingDecision','PayWebhookInbox','PspSettlementFile','PspSettlementLine'>);
+-- Expected 0; any other value: STOP, revoke the runtime grants on those tables and report to the coordinator.
