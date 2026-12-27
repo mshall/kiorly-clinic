@@ -9,27 +9,32 @@
  * Inputs
  *   --marketplace <dir>  kiorly-marketplace checkout (origin/main)   -> apps/ops (@kiorly/admin-web), apps/api/src, boundaries, openapi, Docs
  *   --platform <dir>     kiorly-backend-components checkout at the pin in marketplace libs.lock.json (the Ops/Enterprise-Ops modules live there)
- *   --out <file>         JSON output (default: stdout)
+ *   --out <file>         JSON output (default: stdout; with --check: the committed file to compare against, default the committed inventory path)
  *   --summary            also print a short text summary to stderr
  *   --recount-md <file>  also write the generated A0 recount report (zone-read, Help mount, roles)
+ *   --check              write nothing: regenerate in memory and byte-compare with --out (and --recount-md when given);
+ *                        exit 0 only when byte-identical and 0 unclassified, exit 1 on drift, missing file or unclassified components
  * Classification tables live in inventory-ops.rules.mjs (data only, every rule carries its one-line justification).
  *
  * Rerun (detached read-only worktrees; the platform ref is the one pinned in marketplace libs.lock.json):
  *   git -C <marketplace> worktree add --detach <wt-mp> origin/main
  *   git -C <backend-components> worktree add --detach <wt-pk> $(node -p "require('<wt-mp>/libs.lock.json').platform.ref")
  *   node scripts/admin-separation/inventory-ops.mjs --marketplace <wt-mp> --platform <wt-pk> --out _docs/admin-separation/ADMIN_OWNERSHIP_INVENTORY_2026-12-27.json --summary
- * Exit code 1 with --strict when any component is UNCLASSIFIED.
+ * Exit code 1 with --strict when any component is UNCLASSIFIED (--check also exits 1 on any unclassified component).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { CLASSES, FILE_RULES, ROUTE_RULES, MODEL_RULES, MODEL_OVERRIDES, MODEL_DECISION_META, FRONTEND_RULES, DEPLOY_PATTERNS, SERVICE_TOKEN_OWNER, TYPE_OWNER_HINTS, MODEL_COORDINATOR_DECISIONS, EXTRA_ADMIN_FILE_RES, INT_TEST_RULES, INT_TEST_FILE_RE } from './inventory-ops.rules.mjs';
+import { CLASSES, FILE_RULES, ROUTE_RULES, MODEL_RULES, MODEL_OVERRIDES, MODEL_DECISION_META, FRONTEND_RULES, DEPLOY_PATTERNS, SERVICE_TOKEN_OWNER, TYPE_OWNER_HINTS, MODEL_COORDINATOR_DECISIONS, MODEL_DECLARED_OWNERS, ROUTE_INCLUSION_SCOPE, EXTRA_ADMIN_FILE_RES, INT_TEST_RULES, INT_TEST_FILE_RE } from './inventory-ops.rules.mjs';
 
 // ---------------------------------------------------------------- args
 const argv = process.argv.slice(2);
 const arg = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
-const MP = arg('--marketplace'); const PK = arg('--platform'); const OUT = arg('--out');
-if (!MP || !PK) { console.error('usage: inventory-ops.mjs --marketplace <dir> --platform <dir> [--out file] [--summary]'); process.exit(2); }
+const MP = arg('--marketplace'); const PK = arg('--platform');
+const CHECK = argv.includes('--check');
+const OUT = arg('--out') ?? (CHECK ? '_docs/admin-separation/ADMIN_OWNERSHIP_INVENTORY_2026-12-27.json' : undefined);
+if (!MP || !PK) { console.error('usage: inventory-ops.mjs --marketplace <dir> --platform <dir> [--out file] [--summary] [--recount-md file] [--strict] [--check]'); process.exit(2); }
+if (CHECK && argv.includes('--recount-md') && !arg('--recount-md')) { console.error('--recount-md needs a file'); process.exit(2); }
 const MPR = path.resolve(MP); const PKR = path.resolve(PK);
 
 // ---------------------------------------------------------------- fs helpers (sorted, deterministic)
@@ -297,7 +302,7 @@ for (const f of nonSpec) {
 // ---------------------------------------------------------------- the admin surface (backend)
 // A file is in the admin surface when it lives in the Ops or Enterprise-Ops module, or declares a controller whose route is an admin/ops route,
 // or is listed as the controller of an operation of the committed admin route inventory.
-const ADMIN_PREFIX = /^(?:admin|ops)(?:\/|$)|^identity\/(?:ops|governance|migration)|^me\/preferences\/dashboards/;
+const ADMIN_PREFIX = ROUTE_INCLUSION_SCOPE.adminSurfaceControllerPrefixRe; // explicit route-inclusion scope rule (A0G-03), data in inventory-ops.rules.mjs
 const invOps = adminRouteInv.operations;
 const invControllers = new Set(invOps.map((o) => o.controller));
 const opsDirs = new Set(['ops', 'enterprise-ops']);
@@ -630,6 +635,54 @@ const publicDir = path.join(OPS, 'public'); const publicCount = walk(publicDir).
 // B3: routes that are not an admin API (patient audience) are tagged so they are not counted as Admin operations
 for (const r of routeComps) r.surface = /^me\//.test(r.route) ? 'NOT_ADMIN_SURFACE' : 'ADMIN_SURFACE';
 
+// ---------------------------------------------------------------- route inclusion scope (A0G-03, explicit and counted)
+const routeMapFile = path.join(MPR, 'apps/api/boundaries/service-route-map.json');
+const routeMapData = readJson(routeMapFile) ?? {};
+const kernelOwnerRules = (routeMapData.kernelOwnerRules ?? []).map((k) => ({ pattern: k.pattern, dirs: k.dirs ?? [], regex: k.regex }));
+if (!kernelOwnerRules.length) throw new Error(`kernelOwnerRules missing in ${routeMapFile}`);
+const concreteOf = (route) => '/api/v1/' + route.split('/').map((s) => (/^:[A-Za-z_]\w*$/.test(s) || /^\{.*\}$/.test(s) ? 'x' : s)).join('/');
+const kernelMatch = (route) => kernelOwnerRules.find((k) => new RegExp(k.regex).test(concreteOf(route))) ?? null;
+const kernelSeen = new Map();
+for (const f of nonSpec.filter((x) => x.repo === 'platform')) for (const c of f.classes.filter((x) => x.controller !== null)) for (const r of f.routes.filter((x) => x.cls === c.name)) {
+  const route = [c.controller, r.sub].filter(Boolean).join('/').replace(/\/+/g, '/').replace(/^\/+|\/+$/g, ''); if (!route) continue;
+  const kr = kernelMatch(route); if (!kr) continue;
+  const key = `${r.method} ${route}`; if (!kernelSeen.has(key)) kernelSeen.set(key, { method: r.method, route, controller: c.name, file: `platform:${f.path}:${r.line}`, pattern: kr.pattern });
+}
+const kernelRoutes = [...kernelSeen.values()].sort((a, b) => (`${a.route} ${a.method}` < `${b.route} ${b.method}` ? -1 : 1));
+const isExcludedKernel = (pattern) => ROUTE_INCLUSION_SCOPE.nonAdminKernelOwnerPatterns.includes(pattern);
+const normRouteKey = (method, route) => `${String(method).toUpperCase()} ${route.replace(/\{[^}]+\}/g, 'x').replace(/:[A-Za-z_]\w*/g, 'x')}`;
+const routeRowByKey = new Map(routeComps.map((r) => [normRouteKey(r.method, r.route), r]));
+const kernelRouteRow = (x) => routeRowByKey.get(normRouteKey(x.method, x.route)) ?? null;
+const kernelInRows = kernelRoutes.filter((x) => !isExcludedKernel(x.pattern) && kernelRouteRow(x) !== null);
+const kernelMissingFromRows = kernelRoutes.filter((x) => !isExcludedKernel(x.pattern) && kernelRouteRow(x) === null);
+const kernelExcluded = kernelRoutes.filter((x) => isExcludedKernel(x.pattern));
+const kernelByPattern = {}; for (const x of kernelRoutes) kernelByPattern[x.pattern] = (kernelByPattern[x.pattern] ?? 0) + 1;
+const adminSurfaceN = routeComps.filter((r) => r.surface === 'ADMIN_SURFACE').length;
+const notAdminSurfaceN = routeComps.filter((r) => r.surface === 'NOT_ADMIN_SURFACE').length;
+const routeScope = {
+  ruleId: ROUTE_INCLUSION_SCOPE.id,
+  rule: ROUTE_INCLUSION_SCOPE.rule,
+  adminSurfaceControllerPrefixRe: String(ROUTE_INCLUSION_SCOPE.adminSurfaceControllerPrefixRe),
+  included: { committedAdminRouteInventory: invOps.length, sourceScanAdminControllers: routeComps.filter((r) => r.source).length, total: routeComps.length },
+  surfaces: { adminSurfaceOperations: adminSurfaceN, notAdminSurfaceOperations: notAdminSurfaceN, sum: adminSurfaceN + notAdminSurfaceN, equalsRouteRows: adminSurfaceN + notAdminSurfaceN === routeComps.length },
+  kernelOwnerRules: {
+    source: 'marketplace:apps/api/boundaries/service-route-map.json kernelOwnerRules',
+    patterns: kernelOwnerRules.map((k) => k.pattern),
+    kernelOwnerClass: ROUTE_INCLUSION_SCOPE.kernelOwnerClass,
+    platformControllerRoutesMatched: kernelRoutes.length,
+    inA0RouteRows: kernelInRows.length,
+    adminKernelRoutesMissingFromA0RouteRows: kernelMissingFromRows.map((x) => `${x.method} ${x.route} (pattern ${x.pattern})`),
+    inA0RouteRowsNotKernelClass: kernelInRows.filter((x) => kernelRouteRow(x).class !== ROUTE_INCLUSION_SCOPE.kernelOwnerClass).map((x) => `${x.method} ${x.route} (${kernelRouteRow(x).class})`),
+    excludedNonAdminSurface: {
+      count: kernelExcluded.length,
+      byPattern: Object.fromEntries(ROUTE_INCLUSION_SCOPE.nonAdminKernelOwnerPatterns.map((p) => [p, kernelExcluded.filter((x) => x.pattern === p).length])),
+      routes: kernelExcluded.map((x) => `${x.method} ${x.route} (${x.controller}, pattern ${x.pattern}, owner ${ROUTE_INCLUSION_SCOPE.kernelOwnerClass})`),
+      note: 'PLATFORM kernel-owned public/feed/inbox routes, NOT admin surface: excluded from the A0 admin route rows and counted here exactly; they are never ADMIN_OWNED and never adminSurfaceOperations.',
+    },
+    byPattern: kernelByPattern,
+  },
+};
+
 // ---------------------------------------------------------------- models
 const adminComps = components.filter((c) => c.kind.startsWith('backend-') && c.kind !== 'backend-test');
 // model scope: the 57 registry models of the Ops module plus every model the Ops / Enterprise-Ops source reads or writes (other admin controllers belong to their own owners)
@@ -646,17 +699,17 @@ for (const m of [...adminModelsTouched].sort()) {
   const writersAdmin = w.filter(inAdmin); const writersOther = w.filter((e) => !inAdmin(e));
   const sharedLibWriters = w.filter(isSharedLib); const sharedLibReaders = rd_.filter(isSharedLib);
   const tm = tableMap.models[m] ?? null; const decl = tableOwn.decisions[m] ?? null;
-  const inRegistry = opsRegistry.data.models.includes(m); const coord = MODEL_COORDINATOR_DECISIONS[m] ?? null;
+  const inRegistry = opsRegistry.data.models.includes(m); const coord = MODEL_COORDINATOR_DECISIONS[m] ?? null; const ownerDecl = MODEL_DECLARED_OWNERS[m] ?? null; const adoptedOwner = ownerDecl !== null;
   const writerDirs = uniq(writersOther.map((e) => `${e.repo}:${e.dir}`));
   const ov = MODEL_OVERRIDES[m] ?? null; const payLedger = tableMap.payLedger.models.includes(m); const rule = ov || payLedger ? null : MODEL_RULES.find((r) => new RegExp(r.re).test(m)) ?? null;
   const decision = ov ?? (payLedger ? { class: 'PAY_OWNED', why: 'listed in table-database-map.json payLedger.models (Pay ledger and PSP records; no second ledger in Admin)', decision: null, id: 'MODEL_PAY_LEDGER', label: 'CODE-READ' } : rule ? { class: rule.class, why: rule.why, decision: rule.decision ?? null, id: rule.id } : { class: 'UNCLASSIFIED', why: 'no model rule matched', decision: null, id: null });
   modelComps.push({
     id: `model:${m}`, kind: 'prisma-model', name: m, class: decision.class, ruleId: ov ? 'MODEL_OVERRIDE' : decision.id, justification: decision.why, label: decision.label ?? (decision.decision ? 'UNVERIFIED' : 'CODE-READ'),
-    evidence: `marketplace:apps/api/prisma/schema.prisma:${modelLine.get(m) ?? 1}`, inOpsRegistry: inRegistry, database: tm?.db ?? null, zone: tm?.zone ?? null, placementBasis: tm?.basis ?? null, declaredOwner: decl?.owner ?? null,
+    evidence: `marketplace:apps/api/prisma/schema.prisma:${modelLine.get(m) ?? 1}`, inOpsRegistry: inRegistry, database: tm?.db ?? null, zone: tm?.zone ?? null, placementBasis: tm?.basis ?? null, declaredOwner: decision.declaredOwner ?? ownerDecl ?? decl?.owner ?? null, ownerPort: decision.ownerPort ?? null,
     writersAdminSurface: writersAdmin.map((e) => `${e.repo}:${e.path}:${e.lines[0]}`).sort(), writersOutsideAdmin: writersOther.map((e) => `${e.repo}:${e.path}:${e.lines[0]}`).sort(), writerModulesOutsideAdmin: writerDirs,
     readersCount: rd_.length, readersOutsideAdmin: rd_.filter((e) => !inAdmin(e)).length, readerModulesOutsideAdmin: uniq(rd_.filter((e) => !inAdmin(e)).map((e) => `${e.repo}:${e.dir}`)), sharedLibraryReaders: sharedLibReaders.map((e) => `${e.repo}:${e.path}:${e.lines[0]}`).sort(), sharedLibraryWriters: sharedLibWriters.map((e) => `${e.repo}:${e.path}:${e.lines[0]}`).sort(), crossAccess: dataSplitAccess.cross?.[m] ? { owner: dataSplitAccess.cross[m].owner, mode: dataSplitAccess.cross[m].mode, port: dataSplitAccess.cross[m].port } : null,
     needsDecision: coord ? null : decision.decision ?? null, openQuestion: coord ? decision.decision ?? null : null, coordinatorDecision: coord ?? null,
-    decisionType: coord ? 'DECIDED' : decision.decision ? (MODEL_DECISION_META[m]?.type ?? 'CONTRACT_REQUIRED') : null, decider: coord ? 'coordinator (decided 2026-12-27)' : decision.decision ? (MODEL_DECISION_META[m]?.decider ?? 'coordinator (claude-coordinator)') : null,
+    decisionType: coord ? 'DECIDED' : adoptedOwner ? 'DECIDED' : decision.decision ? (MODEL_DECISION_META[m]?.type ?? 'CONTRACT_REQUIRED') : null, decider: coord ? 'coordinator (decided 2026-12-27)' : adoptedOwner ? 'coordinator (A0G-04 owner decision table, PR 814 merged 2026-12-27)' : decision.decision ? (MODEL_DECISION_META[m]?.decider ?? 'coordinator (claude-coordinator)') : null,
   });
 }
 
@@ -836,17 +889,18 @@ const result = {
   inputs: {
     marketplace: { repo: 'mshall/kiorly-marketplace', head: sha(MPR), note: 'origin/main at generation time' },
     platform: { repo: 'mshall/kiorly-backend-components', head: sha(PKR), pinnedRef: libsLock.platform.ref, pinnedVersion: libsLock.platform.version, pinMatchesCheckout: sha(PKR) === libsLock.platform.ref },
-    boundaryFiles: ['apps/api/boundaries/ownership-registry.json', 'apps/api/boundaries/table-database-map.json', 'apps/api/boundaries/table-ownership.json', 'apps/api/boundaries/data-split-access.json', 'Docs/CONTROL_CENTER_ADMIN_ROUTE_INVENTORY.json', 'apps/api/prisma/schema.prisma'],
+    boundaryFiles: ['apps/api/boundaries/ownership-registry.json', 'apps/api/boundaries/table-database-map.json', 'apps/api/boundaries/table-ownership.json', 'apps/api/boundaries/data-split-access.json', 'apps/api/boundaries/service-route-map.json', 'Docs/CONTROL_CENTER_ADMIN_ROUTE_INVENTORY.json', 'apps/api/prisma/schema.prisma'],
   },
   classes: CLASSES,
   startingPoint: { source: 'apps/api/boundaries/ownership-registry.json dir "ops"', registryFiles: opsRegistry.files, registryLoc: opsRegistry.loc, registryModels: opsRegistry.data.models.length, registryZone: opsRegistry.zone, registryExtraction: opsRegistry.extraction.status, measuredNonSpecFilesInPlatformOps: adminFiles.filter((f) => f.dir === 'ops' && f.repo === 'platform').length, measuredNonSpecLocInPlatformOps: opsLoc, measuredSpecFilesInPlatformOps: allBackend.filter((f) => f.spec && f.repo === 'platform' && f.dir === 'ops').length, measuredMarketplaceOpsDir: { nonSpecFiles: nonSpec.filter((f) => f.repo === 'marketplace' && f.dir === 'ops').map((f) => f.path), specFiles: allBackend.filter((f) => f.spec && f.repo === 'marketplace' && f.dir === 'ops').length }, measuredAdminControllersInOpsModule: adminFiles.filter((f) => f.repo === 'platform' && f.dir === 'ops').flatMap((f) => f.classes.filter((c) => c.controller !== null)).length },
   counts: {
     components: allComps.length, byClass: sortObj(byClass), byKind: sortObj(Object.fromEntries(Object.entries(byKindClass).map(([k, v]) => [k, Object.values(v).reduce((a, b) => a + b, 0)]))), byKindAndClass: Object.fromEntries(Object.entries(byKindClass).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, sortObj(v)])),
     adminOperations: routeComps.length, adminSurfaceOperations: routeComps.filter((r) => r.surface === "ADMIN_SURFACE").length, notAdminSurfaceOperations: routeComps.filter((r) => r.surface === "NOT_ADMIN_SURFACE").length, adminOwnedAdminSurfaceRoutes: routeComps.filter((r) => r.surface === "ADMIN_SURFACE" && r.class === "ADMIN_OWNED").length, adminControllers: new Set(routeComps.map((r) => r.controller)).size, backendAdminFiles: adminFiles.length, frontendFiles: feComponents.length, frontendRoutes: frontendRoutes.length, frontendPages: pageFiles.size, publicAssetFiles: publicCount, guideArticles: articleComps.length,
-    models: { total: modelComps.length, byClass: sortObj(modelByClass), decidedByCoordinator: modelComps.filter((m) => m.decisionType === 'DECIDED').length, pendingOwnerDecision: modelComps.filter((m) => m.decisionType === 'OWNER_DECISION').length, needingContract: modelComps.filter((m) => m.decisionType === 'CONTRACT_REQUIRED').length, adminOwnedWithoutAnyDecisionFlag: modelComps.filter((m) => m.class === 'ADMIN_OWNED' && !m.coordinatorDecision && !m.needsDecision).length },
+    models: { total: modelComps.length, byClass: sortObj(modelByClass), decidedByCoordinator: modelComps.filter((m) => m.decisionType === 'DECIDED').length, pendingOwnerDecision: modelComps.filter((m) => m.decisionType === 'OWNER_DECISION').length, needingContract: modelComps.filter((m) => m.decisionType === 'CONTRACT_REQUIRED').length, adminOwnedWithoutAnyDecisionFlag: modelComps.filter((m) => m.class === 'ADMIN_OWNED' && !m.coordinatorDecision && !m.needsDecision && !m.declaredOwner).length },
     unclassified: unclassified.length,
   },
   unclassified,
+  routeScope,
   driftChecks: { adminControllersInSourceMissingFromCommittedInventory: controllersMissingFromInventory, routeCountCommittedInventory: invOps.length, workspaceClassCounts: adminRouteInv.counts },
   frontend: { workspaces: ['global', 'marketplace', 'business'], roleProductScope: sortObj(ROLE_PRODUCT_SCOPE), pathWorkspaceEntries: OPS_PATH_WORKSPACE.length, consoleRolesInRoutes: [...roleSet].filter((r) => !r.startsWith('...')).sort(), featureMapFeatures: (featureMap.features ?? []).length },
   couplings: couplings.slice(0, 40), couplingsTotal: couplings.length,
@@ -862,8 +916,8 @@ result.rules = [...FILE_RULES.map((r) => ({ set: 'backend-file', ...r })), ...RO
 const { components: compsOut, ...head } = result;
 const headJson = JSON.stringify(head, (k, v) => (k === 'regex' ? undefined : v), 1);
 const json = headJson.slice(0, -2) + ',\n "components": [\n' + compsOut.map((c) => '  ' + JSON.stringify(c, (k, v) => (k === 'regex' ? undefined : v))).join(',\n') + '\n ]\n}';
-if (OUT) { fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true }); fs.writeFileSync(OUT, json + '\n'); } else process.stdout.write(json + '\n');
 const RECOUNT_MD = arg('--recount-md');
+let recountText = null;
 if (RECOUNT_MD) {
   const z = zoneReads; const r = rolesRecount; const bl = baseline; const L = (a) => (a.length ? a.map((x) => `\`${x}\``).join(', ') : 'none');
   const cyc = (x) => x.prohibitedSynchronousCycles ?? x;
@@ -890,8 +944,28 @@ if (RECOUNT_MD) {
     `- Literal route roles not in the SPA list: ${L(r.drift.routeLiteralNotInSpa)}`,
     `- Versus committed inventory: SPA roles added ${L(r.drift.vsCommittedInventory?.spaConsoleRolesAdded ?? [])}, removed ${L(r.drift.vsCommittedInventory?.spaConsoleRolesRemoved ?? [])}; literal route roles added ${L(r.drift.vsCommittedInventory?.routeLiteralRolesAdded ?? [])}, removed ${L(r.drift.vsCommittedInventory?.routeLiteralRolesRemoved ?? [])}.`, '',
   ];
-  fs.writeFileSync(RECOUNT_MD, out.join('\n'));
+  recountText = out.join('\n');
 }
+const jsonText = json + '\n';
+if (CHECK) {
+  let ok = true;
+  const compare = (file, expected, what) => {
+    let current = null; try { current = fs.readFileSync(file, 'utf8'); } catch { current = null; }
+    if (current === null) { ok = false; console.error(`--check: ${what} missing: ${file}`); return; }
+    if (current === expected) { console.error(`--check: ${what} byte-identical to a fresh deterministic regeneration: ${file}`); return; }
+    ok = false; const a = current.split('\n'); const b = expected.split('\n'); let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    console.error(`--check: ${what} differs from a fresh deterministic regeneration at line ${i + 1}: ${file}`);
+    console.error(`  committed: ${(a[i] ?? '<eof>').slice(0, 200)}`); console.error(`  generated: ${(b[i] ?? '<eof>').slice(0, 200)}`);
+  };
+  compare(OUT, jsonText, 'inventory JSON');
+  if (RECOUNT_MD) compare(RECOUNT_MD, recountText, 'A0 recount markdown');
+  if (unclassified.length) { ok = false; console.error(`--check: ${unclassified.length} unclassified component(s): ${unclassified.slice(0, 5).join(', ')}`); }
+  if (!ok) process.exit(1);
+  console.error(`--check OK: ${allComps.length} components, 0 unclassified, no drift`);
+  process.exit(0);
+}
+if (OUT) { fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true }); fs.writeFileSync(OUT, jsonText); } else process.stdout.write(jsonText);
+if (RECOUNT_MD) fs.writeFileSync(RECOUNT_MD, recountText);
 if (argv.includes('--summary')) {
   console.error(`components ${allComps.length}; ops ${routeComps.length}; unclassified ${unclassified.length}`);
   console.error(JSON.stringify(result.counts.byClass));

@@ -35,7 +35,8 @@ test('reconcile finds A0-only, MP-only, class counts and the ADMIN_OWNED kernel 
   assert.equal(r.a0OnlyByClass.PLATFORM_OWNED, 1);
   assert.deepEqual(r.conflicts.map((c) => c.key), ['GET admin/internal/help/search']);
   const md = toMarkdown(r, { a0Marketplace: 'a', a0Platform: 'b', mpRef: 'c' });
-  assert.ok(md.includes('target owner Admin; kernel serving interim') && md.includes(HELP_DECISION) && /TARGET owner/.test(md) && /INTERIM/.test(md));
+  assert.ok(md.includes('must be empty after A0G-03') && md.includes(HELP_DECISION));
+  assert.ok(/A0G-03/.test(HELP_DECISION) && /PLATFORM_OWNED/.test(HELP_DECISION) && /0950Z/.test(HELP_DECISION));
   assert.ok(!/decision pending|PROPOSAL, not a decision/.test(md));
 });
 test('a class other than ADMIN_OWNED on a kernel route is not a conflict', () => {

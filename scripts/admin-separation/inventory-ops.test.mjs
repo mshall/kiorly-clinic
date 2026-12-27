@@ -67,9 +67,9 @@ test('B5: MarketplaceCommissionAccrual is Pay-owned like its controller; Pay mod
   assert.ok(pay.includes('CommissionClaim') && pay.includes('MarketplaceCommissionAccrual'));
 });
 
-test('N1/N2/N3: tables without any decision flag, Help is Admin, corrected writer names, SafetyAlert writer UNVERIFIED', () => {
-  assert.equal(inv.counts.models.adminOwnedWithoutAnyDecisionFlag, 24);
-  assert.ok(md.includes('24 ADMIN_OWNED tables'));
+test('N1/N2/N3: tables without any decision flag (1 after the A0G-04 owner table adoption), corrected writer names, SafetyAlert writer UNVERIFIED', () => {
+  assert.equal(inv.counts.models.adminOwnedWithoutAnyDecisionFlag, 1);
+  assert.ok(md.includes('1 ADMIN_OWNED model with no decision flag'));
   assert.deepEqual(models.get('ControlCenterSupportTicket').writerModulesOutsideAdmin, []);
   assert.match(models.get('IdentityCredential').justification, /relationships\/credentials/);
   assert.match(models.get('IdentityDispute').justification, /organization-registry\/identity-governance/);
@@ -151,4 +151,78 @@ test('R1: the console-role recount compares the Platform role table, the SPA rol
   assert.deepEqual(r.drift.inProductScopeNotInSpa, diff(r.spaProductScopeRoles, r.spaConsoleRoles));
   assert.deepEqual(r.drift.routeLiteralNotInSpa, diff(r.routeLiteralRoles, r.spaConsoleRoles));
   assert.equal(r.drift.vsCommittedInventory.spaConsoleRolesAdded.length + r.drift.vsCommittedInventory.spaConsoleRolesRemoved.length, 0);
+});
+
+test('A0G-05: ControlCenterJitGrant is an owner-port model (kernel owner PLATFORM, S1 port, not an Admin table) with N7 and G1 cross-links', () => {
+  const jit = models.get('ControlCenterJitGrant');
+  assert.equal(jit.class, 'OWNER_PORT');
+  assert.notEqual(jit.class, 'ADMIN_OWNED');
+  assert.ok(inv.classes.OWNER_PORT, 'OWNER_PORT is a declared class');
+  assert.equal(jit.database, 'PLATFORM');
+  assert.equal(jit.declaredOwner, 'PLATFORM');
+  assert.deepEqual(jit.ownerPort, { canonicalOwner: 'PLATFORM', canonicalDb: 'PLATFORM', accessShape: 'S1', port: 'jit-grant-owner', decision: 'N7', portPlan: '_docs/separation/AH_C2_PHASE_B_PORT_PLAN_2026-12-27.md', design: '_docs/separation/AH_C2_G1_JIT_GRANT_PORT_DESIGN_2026-12-27.md' });
+  assert.equal(jit.coordinatorDecision.owner, 'OWNER_PORT');
+  for (const text of [jit.justification, jit.coordinatorDecision.text]) {
+    assert.match(text, /AH_C2_G1_JIT_GRANT_PORT_DESIGN_2026-12-27\.md/);
+    assert.match(text, /AH_C2_PHASE_B_PORT_PLAN_2026-12-27\.md/);
+    assert.match(text, /N7/);
+    assert.match(text, /S1/);
+  }
+  assert.equal(jit.coordinatorDecision.decisionClass, 'A');
+  assert.equal([...models.values()].filter((m) => m.class === 'OWNER_PORT').length, 1);
+  assert.match(md, /AH_C2_G1_JIT_GRANT_PORT_DESIGN_2026-12-27\.md/);
+  assert.match(md, /AH_C2_PHASE_B_PORT_PLAN_2026-12-27\.md/);
+  assert.match(md, /OWNER_PORT/);
+});
+
+test('A0G-03: the 10 admin/internal/help* routes are kernel-owner PLATFORM_OWNED; explicit route scope sums hold and excluded non-admin kernel routes are counted', () => {
+  const help = routes.filter((r) => /^admin\/internal\/help(\/|$)/.test(r.route));
+  assert.equal(help.length, 10);
+  assert.ok(help.every((r) => r.class === 'PLATFORM_OWNED'), 'help routes are PLATFORM_OWNED');
+  assert.ok(help.every((r) => r.class !== 'ADMIN_OWNED'));
+  assert.ok(help.every((r) => r.ruleId === 'ROUTE_ADMIN_INTERNAL_HELP_KERNEL'));
+  const rs = inv.routeScope;
+  assert.ok(rs, 'routeScope block');
+  assert.equal(rs.ruleId, 'A0_ROUTE_INCLUSION_SCOPE_V1');
+  assert.equal(rs.surfaces.adminSurfaceOperations, inv.counts.adminSurfaceOperations);
+  assert.equal(rs.surfaces.notAdminSurfaceOperations, inv.counts.notAdminSurfaceOperations);
+  assert.equal(rs.surfaces.sum, inv.counts.adminOperations);
+  assert.equal(rs.surfaces.sum, routes.length);
+  assert.equal(rs.surfaces.equalsRouteRows, true);
+  assert.equal(rs.included.committedAdminRouteInventory + rs.included.sourceScanAdminControllers, rs.included.total);
+  assert.equal(rs.included.total, routes.length);
+  const k = rs.kernelOwnerRules;
+  assert.equal(k.inA0RouteRows + k.excludedNonAdminSurface.count, k.platformControllerRoutesMatched);
+  assert.deepEqual(k.adminKernelRoutesMissingFromA0RouteRows, []);
+  assert.deepEqual(k.inA0RouteRowsNotKernelClass, []);
+  assert.equal(k.excludedNonAdminSurface.count, 9);
+  assert.deepEqual(k.excludedNonAdminSurface.byPattern, { 'reference/v1': 2, status: 2, 'support/guest-tickets': 2, 'support/policy': 1, 'webhooks/inbox': 2 });
+  assert.ok(k.excludedNonAdminSurface.routes.some((x) => x.startsWith('GET support/policy ')));
+  assert.ok(k.excludedNonAdminSurface.routes.some((x) => x.startsWith('GET reference/v1/catalogues ')));
+  assert.equal(routes.filter((r) => r.class === 'ADMIN_OWNED' && k.patterns.some((p) => r.route === p || r.route.startsWith(p + '/'))).length, 0);
+  assert.equal(inv.counts.adminOwnedAdminSurfaceRoutes, 163);
+  assert.match(md, /A0_ROUTE_INCLUSION_SCOPE_V1/);
+  assert.match(md, /Refresh A0G-03/);
+});
+
+test('A0G-04 owner table adopted: declaredOwner set for 32 ADMIN + SPLIT DashboardLayout + PLATFORM JIT; provisional AccessReviewCampaign stays null', () => {
+  const jit = models.get('ControlCenterJitGrant');
+  assert.equal(jit.declaredOwner, 'PLATFORM');
+  assert.equal(jit.decisionType, 'DECIDED');
+  assert.equal(models.get('DashboardLayout').declaredOwner, 'SPLIT');
+  assert.equal(models.get('ControlCenterAccessReviewCampaign').declaredOwner, null);
+  assert.equal(models.get('ControlCenterAccessReviewCampaign').decisionType, null);
+  const adminOwned = [...models.values()].filter((m) => m.class === 'ADMIN_OWNED');
+  assert.equal(adminOwned.filter((m) => m.declaredOwner === 'ADMIN').length, 32);
+  assert.equal(adminOwned.filter((m) => m.declaredOwner === 'SPLIT').length, 1);
+  assert.equal(adminOwned.filter((m) => m.declaredOwner === null).length, 1);
+  assert.equal(inv.counts.models.adminOwnedWithoutAnyDecisionFlag, 1);
+  assert.equal(inv.counts.models.decidedByCoordinator, 36);
+  for (const name of ['ControlCenterComplianceItem', 'CmsPublishRun', 'InternalAccessReview', 'CustomerSuccessTask']) {
+    const m = models.get(name);
+    assert.equal(m.declaredOwner, 'ADMIN', name);
+    assert.equal(m.decisionType, 'DECIDED', name);
+    assert.match(m.decider, /A0G-04 owner decision table/, name);
+  }
+  assert.equal(models.get('ControlCenterSupportTicket').declaredOwner, 'ADMIN');
 });
