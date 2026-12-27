@@ -92,6 +92,9 @@ test('static pins: pipefail on the psql pipe, rolecheck exit gated on failures, 
   const rbc = code(rb);
   assert.match(rbc, /relkind in \('r','p','m','v','S','f'\)/);
   assert.match(rbc, /pg_largeobject_metadata/);
+  assert.match(rbc, /from pg_type t join pg_namespace/);
+  assert.match(rbc, /from pg_proc p join pg_namespace/);
+  assert.match(rbc, /from pg_extension where extname <> 'plpgsql'/);
   assert.doesNotMatch(rbc, /information_schema\.tables/);
 });
 
@@ -147,3 +150,15 @@ test('rollback: an empty database passes the guards and is dropped', () => {
   assert.match(r.out, /guards_ok=yes/);
   assert.match(r.log, /DROP DATABASE kiorly_marketplace/);
 });
+
+// Non-relation objects are invisible to pg_class: each must refuse the drop on its own (the stub returns 1 only for the named guard query).
+const rbDockerOnly = (marker) => `case "$*" in *" -c "*) case "$*" in *"count(*) from pg_database where datname"*) echo 1;; *"${marker}"*) echo 1;; *to_regclass*) echo f;; *) echo 0;; esac;; *) cat >/dev/null;; esac`;
+for (const [name, marker, guard] of [['an enum-only database', 'from pg_type t join pg_namespace', 'user_types'], ['a function-only database', 'from pg_proc p join pg_namespace', 'user_routines'], ['an extension-only database', 'from pg_extension where', 'user_extensions']]) {
+  test(`rollback: ${name} is refused (guard ${guard}), nothing dropped`, () => {
+    const r = harness('marketplacesplit-b1-rollback.sh', { action: 'drop', confirm: 'drop-empty-kiorly_marketplace' }, { render: (t) => t, dockerBody: rbDockerOnly(marker) });
+    assert.equal(r.status, 7, r.out);
+    assert.match(r.out, new RegExp(`guard ${guard} value=1 expected=0`));
+    assert.match(r.out, /guards_ok=no/);
+    assert.doesNotMatch(r.log, /DROP DATABASE|DROP ROLE/);
+  });
+}
