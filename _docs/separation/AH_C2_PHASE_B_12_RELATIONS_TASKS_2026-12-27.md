@@ -43,6 +43,62 @@ Reviewer rule used (V22 pattern from W730 section 4): risk 1 to 2 = one reviewer
 | 20 | `AuditLog` | W5 | backend-components, marketplace | S6 (spike first) | `OutboxEvent` / `InboxEvent`, hash-chain check |
 | per-role | the 14 new relations of the per-role profile (W832) | `AuditChainCheckpoint`: P12-30; `EmpiVerifierSource`: P12-27, P12-28; `QualificationEvidence`, `DeviceModel`, `IntegrationProfile`: P12-27 (wave tags), P12-28; `ContentTranslation`: P12-29; `ProviderHealth`, `InboundEventInbox`: P12-27 (tag), P12-31; the other 6 by existing rows (P12-01/02, P12-16); the 4 always-403 probes: P12-32 |
 
+## 1a. Live status board (27 Dec 2026, read at 11:45Z; docs pass `claude/taskboard`)
+
+How read (all CODE-READ or MEASURED): `gh pr list` and `gh pr view` on `mshall/kiorly-marketplace` (MP), `kiorly-backend-components` (bc), `kiorly-provider-services` (PS) and `kiorly-clinic` (Clinic); the claims table in `_docs/LLM_HANDOFF.md` section 0b; mailbox files under `_docs/agent-mailbox/` on origin/main. Every PR here is authored by the same GitHub account, so the owner agent is taken from the claims row or the mailbox file name, never from the PR author. Where the claims Status cell is stale (many rows still say OPEN or IN PROGRESS for PRs that merged), the PR state wins. Nothing here is DEPLOYED; MERGED is not DEPLOYED, no criterion is marked MET. This board only adds status; no task row below was edited, and it supersedes the older refresh paragraphs at the top where they differ.
+
+Status words: **MERGED** (PR merged), **IN_REVIEW** (PR open, review pending or changes requested), **IN_CI** (PR open, draft or CI not settled), **OWNED** (an agent holds the work, no open PR), **BLOCKED** (named dependency not met), **INACTIVE_F** (class F validation by the founder first), **READY** (free to claim: prerequisites merged, no owner, no open PR), **UNKNOWN** (evidence missing, listed in the last block). A builder claims a row only after reading its claims-table row and the mailbox, then adds its own claims row.
+
+| Id | Status | PR or blocking dependency | Owner agent | Note |
+|---|---|---|---|---|
+| P12-01 | MERGED | Clinic 763 | deepseek | inventory of 17 modules |
+| P12-02 `-0`, `-4a`, `-4b`, `-5a` BC | MERGED | Clinic 786; bc 204, 207, 208 | claude (W952, W955, W956) | send/inbound scanner, durable `sendDirect`, outbox tiers |
+| P12-02-5a slices 1 and 2 | MERGED | MP 630 (golden), 646, 658 | claude p1202-5a-swap (630, 646); deepseek (658) | 9 of 15 sites, flag OFF |
+| P12-02 later slices (`-5b` with `-6`, `-5c`, `-5d`) | UNKNOWN | no PR; parked, coordinator wave 15b item 4 asks DeepSeek for the dependency chain | UNKNOWN | not free until that ANSWER lands |
+| P12-03 | MERGED | decision doc on main (S5); no PR number found | claude (W775) | |
+| P12-04 | IN_CI | MP 655 (draft, head `d15b6863`, `ci-required` SUCCESS, merge state UNSTABLE); bc 188 and 214 merged, PS 186 merged | claude coord-queue3 | route-ownership question for `admin/policy` was sent to the coordinator; its answer not found in the mailbox (UNVERIFIED); PS 187 (open) is the related Provider migration |
+| P12-05 | MERGED | MP 611; NOT_NEEDED decision (W953) | claude | zero readers |
+| P12-06 | MERGED | MP 650, 624 | claude | S5 slot and reader guard |
+| P12-07 | MERGED | MP 644, 647, 648, 652 | claude (p12-07) | help and status S5 slot |
+| P12-08 | MERGED | MP 620, 622, 623; workspace 635 | claude (W965) | route plan merged; edge rules not deployed |
+| P12-09 | MERGED | bc 189 | claude (W776) | |
+| P12-10 | MERGED | bc 198 | UNKNOWN | read ops, 0.47.0 |
+| P12-11a | MERGED | MP 639 | claude (p1211a) | |
+| P12-11b-bc, P12-11b-mp | MERGED | bc 210; MP 642 | claude (p1211b) | |
+| P12-11c | INACTIVE_F | founder class F validation (F1 to F3 and the six class F rows) | none | do not start |
+| P12-11d | MERGED | bc 211 | claude | owner write commands W1 to W4 |
+| P12-11e (P12-14 slice) | IN_REVIEW | MP 660 (head `e59ce69d`, CI green, CLEAN); DeepSeek CHANGES_REQUESTED at that head (mailbox `20261227T1235Z`); MP 662 (T2 checker) MERGED | kimi (660), deepseek (662) | 660 needs a fix commit and a new verdict |
+| P12-12 PR 1 (pin bump), P12-12a | MERGED | bc 199 | claude (W981, W987) | |
+| P12-12b | MERGED | MP 629 | deepseek | |
+| P12-12c | INACTIVE_F | founder class F rows F1, F5, F6, F7 | none | do not start |
+| P12-12d | MERGED | bc 212, 215 | deepseek | |
+| P12-13a, P12-13b | MERGED | bc 200, 201; MP 631 | kimi (13b), claude (13a, W987) | |
+| P12-14 | IN_REVIEW | MP 649 and 662 MERGED; MP 660 open (see P12-11e) | deepseek, kimi | complete when 660 merges |
+| P12-15 | MERGED | decision R2-b recorded, register entry | claude (W797, W799) | |
+| P12-16 | OWNED | MP 613 merged; PR-3 branch was local only at W921 (current state UNKNOWN); PR-4 preconditions: bc 216, 197, 191 to 193, MP 653, 651 all merged; still open: DB-backed C2 parity test and `CommissionsModule` mounting | claude (W889 and W916 lines) | no open PR; not free |
+| P12-17 | MERGED | closed, folded into P12-16 | coordinator | |
+| P12-18 | MERGED | spike note on main, no code PR | claude (W796) | |
+| P12-19 | IN_REVIEW | bc 218 (head `913b98be`, risk 4, CI not settled); independent CONDITIONAL at `608d4734`, re-review REQUEST at `913b98be` (`20261227T1215Z`) | claude p12-19 | |
+| P12-20 | BLOCKED | P12-19 (bc 218) merged first | UNKNOWN | |
+| P12-21 | MERGED | MP 614 | claude (W851) | |
+| P12-22 | MERGED | bc 191, 192, 193; MP 619 | claude (W854) | |
+| P12-23 | MERGED | bc 197; MP 653 | claude | default OFF |
+| P12-24 | MERGED | bc 196; MP 651; design Clinic 770 | claude (builder), deepseek (design) | |
+| P12-25 | MERGED | MP 640 | claude | first slice |
+| P12-26 | MERGED | reported merged by the coordinator brief; no PR or commit with that id found | UNKNOWN | verify before relying on it |
+| P12-27 | MERGED | MP 612 | claude (W844) | |
+| P12-28-Q | MERGED | MP 641; MP 615 pin | deepseek | |
+| P12-28-E | BLOCKED | W3 owner read ops (patient-identity readiness op, bc) not merged; `EmpiModule` still mounted; mailbox `20261227T1130Z` | deepseek (parked, nothing claimed) | not free |
+| P12-28 other relations (`DeviceModel`, `IntegrationProfile`) | UNKNOWN | design Clinic 768 merged; no build PR found | UNKNOWN | |
+| P12-29 | IN_REVIEW | Clinic 805 (head `db42de3d`, DeepSeek APPROVE, `ci-required` SUCCESS); decision S3 plus S5; slot work after it needs bc prerequisites | kimi | |
+| P12-30 | BLOCKED | P12-19 (bc 218); design Clinic 769 merged | deepseek (design) | |
+| P12-31 | IN_REVIEW | bc 217 (head `d42bd462`, CI SUCCESS, CLEAN; Kimi APPROVE, independent CONDITIONAL on CI, DeepSeek verdict not found); MP slot PR BLOCKED on 217 merged and pin | kimi | |
+| P12-32 | MERGED | MP 617 | deepseek | |
+| harness (not a row) | MERGED | MP 661 (PMA seed, 11:42Z), 659 (flake fix), 657 (V22.3 shadow wiring), 603 (perf log); Clinic 804, 806; bc 180 | various | no Phase B row |
+| related (not a row) | IN_REVIEW | PS 187 (additive `GrowthActivityPolicyVersion`, CI SUCCESS, DeepSeek APPROVE at `68ec7c42`) | UNKNOWN | |
+
+Rows that are genuinely READY (free to claim): none with full certainty. Candidates only after the coordinator confirms: the unchecked remainder of P12-11e (a fix commit on PR 660 belongs to its owner, so not free), and the `-5b`, `-5c`, `-5d` slices of P12-02 once the wave 15b item 4 ANSWER names a dependency chain. UNKNOWN items to resolve: P12-02 later slices (owner, dependency), P12-10 owner, P12-20 owner, P12-26 PR and owner, P12-28 other relations, PS 187 owner, the answer to the P12-04 route-ownership REQUEST, and the P12-16 PR-3 branch state.
+
 ## 2. Task list
 
 Columns: **Risk** V22 1 to 4. **Size** is ESTIMATE. **Deps** use task ids, or named existing PRs (states as of the W730 FYI, UNVERIFIED since). "Evidence" lists the test and the threshold taken from the W661 wave acceptance (3.1); every harness number is the union over 3 runs with a 45 s settle, scratch first.
