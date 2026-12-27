@@ -32,7 +32,7 @@ function good() {
       exclusions: [{ id: 'ci.yml#two-service:continue-on-error', kind: 'continue-on-error' }],
       commits: [
         { sha: SHA('1'), prNumbers: [12], paths: [] },
-        { sha: SHA('2'), prNumbers: [], paths: ['_docs/x.md', 'README.md'] },
+        { sha: SHA('2'), prNumbers: [], paths: ['_docs/runbooks/x.md', '_docs/agent-mailbox/y.md'] },
         { sha: SHA('9'), prNumbers: [], paths: ['src/accepted.ts'] },
       ],
     }])),
@@ -163,22 +163,39 @@ const SCAN = [
   ['if: false at job level', wf('\n  lint:\n    if: false\n    steps: []\n'), 'ci.yml#lint:if-false'],
   ['if: ${{ false }}', wf('\n  lint:\n    if: ${{ false }}\n    steps: []\n'), 'ci.yml#lint:if-false'],
   ['step if: false', wf('\n  lint:\n    steps:\n      - name: x\n        if: false\n        run: y\n'), 'ci.yml#lint:if-false'],
-  ['run: x || true', wf('\n  lint:\n    steps:\n      - run: npm test || true\n'), 'ci.yml#lint:run-or-true'],
-  ['multi-line run with || true', wf('\n  lint:\n    steps:\n      - run: |\n          npm ci\n          npm test || true\n'), 'ci.yml#lint:run-or-true'],
+  ['run: x || true', wf('\n  lint:\n    steps:\n      - run: npm test || true\n'), 'ci.yml#lint:run-or-fallback'],
+  ['multi-line run with || true', wf('\n  lint:\n    steps:\n      - run: |\n          npm ci\n          npm test || true\n'), 'ci.yml#lint:run-or-fallback'],
   ['jobs: # comment', wf(' # all jobs\n  lint:\n    continue-on-error: true\n    steps: []\n'), 'ci.yml#lint:continue-on-error'],
   ['four-space indented jobs', wf('\n    lint:\n        continue-on-error: true\n        steps: []\n'), 'ci.yml#lint:continue-on-error'],
   ['pull_request only job', wf("\n  oa:\n    if: github.event_name == 'pull_request'\n    steps: []\n"), 'ci.yml#oa:pull_request-only'],
   ['paths-ignore', wf('\n  a:\n    steps: []\n', 'on:\n  pull_request:\n    paths-ignore:\n      - "docs/**"\n'), 'ci.yml#on:trigger-filter-paths-ignore'],
   ['branches-ignore', wf('\n  a:\n    steps: []\n', 'on:\n  push:\n    branches-ignore: [main]\n'), 'ci.yml#on:trigger-filter-branches-ignore'],
+  ['R1 || exit 0', wf('\n  a:\n    steps:\n      - run: npm test || exit 0\n'), 'ci.yml#a:run-or-fallback'],
+  ['R1 || echo ok', wf('\n  a:\n    steps:\n      - run: npm test || echo ok\n'), 'ci.yml#a:run-or-fallback'],
+  ['R1 if: false && expr', wf('\n  a:\n    if: false && github.ref == 1\n    steps: []\n'), 'ci.yml#a:if-false'],
   ['reusable workflow job', wf('\n  call:\n    uses: ./.github/workflows/x.yml\n'), 'ci.yml#call:reusable-workflow'],
 ];
 for (const [name, text, id] of SCAN) test(`F1: scan catches ${name}`, () => assert.ok(ids(text).includes(id), JSON.stringify(ids(text))));
+
+// R2: the canonical W401 classifier decides what is docs
+for (const p of ['_docs/separation/ah-c2-manifest.json', '_docs/x.json', '_docs/x.mts', '_docs/x.SH', '_docs/x.toml', 'README.md', 'scripts/foo.md', '.github/x.md', 'scripts/ci/x.md', '_docs/separation/x.md']) {
+  test(`R2: ${p} is code, so a direct push of it counts`, () => {
+    assert.equal(M.isDocsOnlyPath(p), false);
+    const { declared, observed } = good(); observed.repos.clinic.commits.push({ sha: SHA('3'), prNumbers: [], paths: [p] });
+    assert.equal(run(declared, observed).evidence.measured.new_direct_code_pushes, 1);
+  });
+}
+test('R2: canonical docs paths stay docs', () => { for (const p of ['_docs/LLM_HANDOFF.md', '_docs/agent-mailbox/a.md', '_docs/runbooks/r.md']) assert.equal(M.isDocsOnlyPath(p), true, p); });
+test('R2: the docs rule is imported from the canonical module', () => {
+  const src = fs.readFileSync(path.join(here, 'ci-gate-inventory.mjs'), 'utf8');
+  assert.match(src, /from '\.\.\/ci\/docs-only\/allowlist\.mjs'/); assert.doesNotMatch(src, /CODE_EXT/);
+});
 
 test('F1: a second continue-on-error in one job gets its own id', () => {
   assert.deepEqual(ids(wf('\n  a:\n    continue-on-error: true\n    steps:\n      - continue-on-error: true\n        run: x\n')), ['ci.yml#a:continue-on-error', 'ci.yml#a:continue-on-error#2']);
 });
 test('F1: clean workflow and benign look-alikes give no findings', () => {
-  assert.deepEqual(ids(wf("\n  a:\n    continue-on-error: false\n    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'\n    steps:\n      - run: echo \"x || true\" # comment mentions || true\n")).filter((i) => !i.includes('run-or-true')), []);
+  assert.deepEqual(ids(wf("\n  a:\n    continue-on-error: false\n    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'\n    steps:\n      - run: echo ok # a comment mentioning || true is stripped\n      - uses: x@v1\n        with:\n          v: ${{ a || b }}\n")), []);
   assert.deepEqual(ids(wf('\n  a:\n    steps:\n      - run: npm test\n', 'on:\n  push:\n    branches: [main]\n')), ['ci.yml#on:trigger-filter-branches']);
 });
 for (const [name, text] of [
@@ -190,6 +207,14 @@ for (const [name, text] of [
   ['anchors', 'on: push\njobs:\n  a: &base\n    steps: []\n  b: *base\n'],
   ['two jobs keys', 'on: push\njobs:\n  a:\n    steps: []\njobs:\n  b:\n    steps: []\n'],
   ['job entry not a block', 'on: push\njobs:\n  a: {steps: []}\n'],
+  ['R1 flow-style step with continue-on-error', 'on: push\njobs:\n  a:\n    steps:\n      - { run: x, continue-on-error: true }\n'],
+  ['R1 flow-style step with if: false', 'on: push\njobs:\n  a:\n    steps:\n      - { run: x, if: false }\n'],
+  ['R1 quoted key continue-on-error', 'on: push\njobs:\n  a:\n    "continue-on-error": true\n    steps: []\n'],
+  ['R1 quoted key if', 'on: push\njobs:\n  a:\n    "if": false\n    steps: []\n'],
+  ['R1 block scalar if', 'on: push\njobs:\n  a:\n    if: >-\n      false\n    steps: []\n'],
+  ['R1 empty if value', 'on: push\njobs:\n  a:\n    if:\n      false\n    steps: []\n'],
+  ['R1 flow-style on mapping', 'on: {push: {paths-ignore: [a]}}\njobs:\n  a:\n    steps: []\n'],
+  ['R1 flow-style steps list', 'on: push\njobs:\n  a:\n    steps: [{run: x}]\n'],
   ['multiple documents', 'on: push\n---\njobs:\n  a:\n    steps: []\n---\njobs:\n  b:\n    steps: []\n'],
 ]) test(`F1: unparseable workflow fails closed (${name})`, () => assert.throws(() => M.scanWorkflowExclusions('ci.yml', text), M.IncompleteData));
 
@@ -209,8 +234,8 @@ function fakeRun(over = {}) {
       c0: { associatedPullRequests: { nodes: [{ number: 5, state: 'MERGED', baseRefName: 'main', mergeCommit: { oid: SHA('1') } }] } },
       c1: { associatedPullRequests: { nodes: over.c1 ?? [{ number: 6, state: 'OPEN', baseRefName: 'main', mergeCommit: null }, { number: 7, state: 'CLOSED', baseRefName: 'main', mergeCommit: null }] } },
       c2: { associatedPullRequests: { nodes: [{ number: 8, state: 'MERGED', baseRefName: 'main', mergeCommit: { oid: SHA('e') } }] } } } } });
-    if (a.includes(`commits/${SHA('2')}`)) return '{"files":[{"f":"_docs/a.md"},{"f":"_docs/b.md","p":"src/old.ts"}]}';
-    if (a.includes(`commits/${SHA('3')}`)) return '{"files":[{"f":"README.md"}]}';
+    if (a.includes(`commits/${SHA('2')}`)) return '{"files":[{"f":"_docs/runbooks/a.md"},{"f":"_docs/runbooks/b.md","p":"src/old.ts"}]}';
+    if (a.includes(`commits/${SHA('3')}`)) return '{"files":[{"f":"_docs/runbooks/c.md"}]}';
     if (a.includes('/jobs')) return '["ci-required"]';
     if (a.includes('/actions/runs/')) return '{"headSha":"' + HEAD.clinic + '","conclusion":"failure","path":".github/workflows/nc.yml","event":"workflow_dispatch"}';
     throw new Error(`unexpected call ${cmd} ${a}`);
@@ -223,7 +248,7 @@ test('collect: attribution needs a merged PR whose merge commit is the commit; r
   const c = o.repos.clinic.commits;
   assert.deepEqual(c[0], { sha: SHA('1'), prNumbers: [5], paths: [] });
   assert.deepEqual(c[1].prNumbers, []); // open and closed-unmerged PRs are not attribution
-  assert.deepEqual(c[1].paths, ['_docs/a.md', '_docs/b.md', 'src/old.ts']);
+  assert.deepEqual(c[1].paths, ['_docs/runbooks/a.md', '_docs/runbooks/b.md', 'src/old.ts']);
   assert.deepEqual(c[2].prNumbers, []); // merged PR whose merge commit is another commit is not attribution
   assert.equal(o.repos.clinic.complete, true); assert.equal(o.collectedAtUtc, '2026-12-27T20:00:00Z');
   assert.deepEqual(o.negativeControlRuns[0], { id: 'nc-clinic', repo: 'clinic', runId: 77, headSha: HEAD.clinic, conclusion: 'failure', workflow: 'nc.yml', event: 'workflow_dispatch', failedJobs: ['ci-required'] });

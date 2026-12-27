@@ -20,6 +20,10 @@
 //   negative_controls_not_red declared control whose run is missing, not the declared workflow/event/head, did not fail in
 //                             the declared job, or whose id/run id is duplicated
 //
+// Negative controls (intended shape): a control is a workflow_dispatch run of the declared workflow executed AT THE CANDIDATE MAIN
+// HEAD that must FAIL in the declared job. A control run on a PR branch or at another sha never matches (headSha must equal
+// the candidate head), so the declared file must describe a dispatch control at that sha.
+//
 // Provenance: only `--collect` output is labelled environment LOCAL (usable by the evaluator). `--input` output is labelled
 // FIXTURE, which the evaluator rejects (ENV_NOT_ALLOWED), so a hand-written observed file can never become criterion evidence.
 // executedAtUtc is the observed collection time, never --now; validUntilUtc is that plus 72 h.
@@ -31,6 +35,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { classify as classifyDocs } from '../ci/docs-only/allowlist.mjs';
 
 export const TOOL_VERSION = 'ci-gate-inventory/0.2.0';
 export const REPO_KEYS = ['clinic', 'marketplace', 'provider-services', 'backend-components'];
@@ -44,11 +49,12 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const iso = (d) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
 
-// Docs-only rule: markdown anywhere, or a non-code file under _docs/. Code extensions under _docs/ and anything under
-// .github/ are code. A rename is judged on BOTH paths.
-export const DOCS_ONLY_RULE = 'every changed path (old and new for a rename) is *.md, or is under _docs/ and not a code file (mjs cjs js ts tsx jsx sh bash yml yaml py sql prisma)';
-const CODE_EXT = /\.(mjs|cjs|js|ts|tsx|jsx|sh|bash|yml|yaml|py|sql|prisma)$/;
-export const isDocsOnlyPath = (p) => !p.startsWith('.github/') && (p.endsWith('.md') || (p.startsWith('_docs/') && !CODE_EXT.test(p)));
+// Docs-only rule: the repo's canonical W401 classifier (scripts/ci/docs-only/allowlist.mjs), never a second definition.
+// Only named doc folders plus markdown, the LLM_HANDOFF file, mailbox and ci-speed evidence are docs; everything else
+// (manifests and other _docs data, README.md outside the allowed folders, scripts/*.md, .github/, scripts/ci/) is CODE.
+// A rename is judged on BOTH paths.
+export const DOCS_ONLY_RULE = 'scripts/ci/docs-only/allowlist.mjs classify() (canonical W401 rule); every changed path, old and new for a rename, must be docs';
+export const isDocsOnlyPath = (p) => !classifyDocs([p]).code;
 
 export class IncompleteData extends Error {
   constructor(problems) { super(`incomplete data: ${problems.join('; ')}`); this.problems = problems; }
@@ -80,6 +86,7 @@ export function scanWorkflowExclusions(file, text) {
   if (jobsKey[0].rest !== '') bad('jobs: must be a block mapping');
   const onKey = topKeys.find((k) => k.key === 'on' || k.key === 'true');
   if (!onKey) bad('no top-level on: key');
+  if (/^[{]/.test(onKey.rest)) bad('flow-style on: mapping');
   const endOf = (k) => { const nxt = topKeys.filter((t) => t.at > k.at)[0]; return nxt ? nxt.at : body.length; };
   for (let n = onKey.at; n < endOf(onKey); n++) {
     const m = /^\s*(paths-ignore|branches-ignore|tags-ignore|paths|branches|tags|types)\s*:/.exec(body[n]);
@@ -108,13 +115,23 @@ export function scanWorkflowExclusions(file, text) {
     for (const l of job.lines) {
       const t = l.text.trim().replace(/^-\s+/, '');
       let m;
-      if ((m = /^continue-on-error:\s*(.*)$/.exec(t)) && unquote(m[1]) !== 'false') add(job.name, 'continue-on-error');
-      if ((m = /^if:\s*(.*)$/.exec(t)) || (m = /^-\s*if:\s*(.*)$/.exec(t))) {
-        const v = unquote(m[1]);
-        if (/^(false|0|''|""|null)$/.test(v) || /^!\s*true$/.test(v)) add(job.name, 'if-false');
-        else if (/github\.event_name\s*==\s*'pull_request'/.test(v) && !/\|\||!=|!\(/.test(v) && !/github\.event_name\s*==\s*'(push|workflow_dispatch|schedule|merge_group)'/.test(v)) add(job.name, 'pull_request-only');
-      }
-      if (/\|\|\s*(true|:)\b|\|\|true\b|;\s*true\s*$|\bset \+e\b/.test(t)) add(job.name, 'run-or-true');
+      // shapes the scanner cannot read line by line: fail closed instead of printing zero
+      if (/^["'][^"']*["']\s*:/.test(t)) bad(`quoted key at line ${l.no} (job ${job.name})`);
+      if (/^[\[{]/.test(t) || /^-\s*[\[{]/.test(l.text.trim())) bad(`flow collection at line ${l.no} (job ${job.name})`);
+      if ((m = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(t))) {
+        const v = m[2].trim();
+        if (v.startsWith('{') || (v.startsWith('[') && v !== '[]' && (m[1] === 'steps' || m[1] === 'run' || m[1] === 'if' || m[1] === 'continue-on-error'))) bad(`flow collection value for ${m[1]} at line ${l.no} (job ${job.name})`);
+        if ((m[1] === 'if' || m[1] === 'continue-on-error') && (v === '' || /^[>|][+-]?\d*$/.test(v))) bad(`${m[1]} has a block or empty value at line ${l.no} (job ${job.name})`);
+        if (m[1] === 'continue-on-error' && unquote(v) !== 'false') add(job.name, 'continue-on-error');
+        if (m[1] === 'if') {
+          const e = unquote(v);
+          if (/^(false|0|''|""|null)\s*(&&.*)?$/.test(e) || /^!\s*true\b/.test(e)) add(job.name, 'if-false');
+          else if (/github\.event_name\s*==\s*'pull_request'/.test(e) && !/\|\||!=|!\(/.test(e) && !/github\.event_name\s*==\s*'(push|workflow_dispatch|schedule|merge_group)'/.test(e)) add(job.name, 'pull_request-only');
+        }
+        // any `||` fallback in a command (outside expressions and conditions) can swallow a failure: count it
+        if (m[1] !== 'if' && /\|\|/.test(v.replace(/\$\{\{[\s\S]*?\}\}/g, ''))) add(job.name, 'run-or-fallback');
+      } else if (/\|\|/.test(t.replace(/\$\{\{[\s\S]*?\}\}/g, ''))) add(job.name, 'run-or-fallback'); // continuation line of a run block
+      if (/;\s*true\s*$|\bset \+e\b/.test(t)) add(job.name, 'run-or-true');
       if (l.ind === childIndent && /^uses:/.test(t)) add(job.name, 'reusable-workflow');
     }
   }
