@@ -48,23 +48,3 @@ test('a needed job that JOBS does not list fails (it must never be silently igno
   assert.equal(v({ ...ok, lint: 'success' }).ok, false);
   assert.equal(v({ ...ok, lint: 'skipped' }, off).ok, false);
 });
-
-test('workflow needs list is exactly the JOBS keys (drift between ci-test-reusable.yml and the aggregate fails)', async () => {
-  const { readFileSync } = await import('node:fs');
-  const { JOBS } = await import('./ci-test-aggregate.mjs');
-  const yml = readFileSync(new URL('../../.github/workflows/ci-test-reusable.yml', import.meta.url), 'utf8');
-  const m = /^  ci_test:[\s\S]*?^    needs: \[([^\]]*)\]/m.exec(yml);
-  assert.ok(m, 'ci_test needs list not found');
-  const needs = m[1].split(',').map((x) => x.trim()).filter(Boolean).sort();
-  assert.deepEqual(needs, Object.keys(JOBS).sort());
-});
-
-test('integration matrix legs equal the --total used by the shard commands (a dropped leg would leave files unrun)', async () => {
-  const { readFileSync } = await import('node:fs');
-  const yml = readFileSync(new URL('../../.github/workflows/ci-test-reusable.yml', import.meta.url), 'utf8');
-  const legs = /shard: \[([^\]]*)\]/.exec(yml)?.[1].split(',').map((x) => Number(x.trim()));
-  assert.ok(legs?.length, 'matrix shard list not found');
-  const totals = [...yml.matchAll(/--total (\d+)/g)].map((x) => Number(x[1]));
-  assert.ok(totals.length >= 2);
-  for (const t of totals) assert.deepEqual(legs, Array.from({ length: t }, (_, i) => i + 1));
-});

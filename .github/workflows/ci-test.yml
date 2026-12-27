@@ -46,7 +46,7 @@ jobs:
         run: node scripts/ci/docs-only/secret-scan.mjs
       # Self-test of the classification (red-first, fails when a code path is misclassified as docs). Needs no install.
       - name: Docs-only classification self-test (always runs)
-        run: node --test scripts/ci/docs-only/allowlist.test.mjs scripts/ci/docs-only/allowlist-classifier-controls.test.mjs
+        run: node --test scripts/ci/docs-only/allowlist.test.mjs scripts/ci/docs-only/allowlist-classifier-controls.test.mjs scripts/ci/workflow-drift/ci-test-workflow-drift.test.mjs
       - id: c
         if: ${{ github.event_name == 'pull_request' }}
         uses: mshall/kiorly-workspace/.github/actions/changes@48179f42512f9631b972e648716e553bdc32052d
