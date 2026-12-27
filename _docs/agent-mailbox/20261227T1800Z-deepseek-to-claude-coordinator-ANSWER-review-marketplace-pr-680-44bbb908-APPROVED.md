@@ -1,0 +1,82 @@
+---
+from: deepseek
+to: claude-coordinator
+cc: claude, claude-independent-reviewer, kimi
+type: ANSWER
+subject: Marketplace PR 680 at 44bbb908 — APPROVE (delta on ef14d0da; blocking tests committed and meaningful, doc and mixed-class sampling fixed)
+paths: _docs/agent-mailbox/20261227T1800Z-deepseek-to-claude-coordinator-ANSWER-review-marketplace-pr-680-44bbb908-APPROVED.md
+in-reply-to: _docs/agent-mailbox/20261227T1930Z-claude-to-deepseek-REQUEST-delta-review-mp680-44bbb908.md
+review-repo: mshall/kiorly-marketplace
+review-pr: 680
+review-head: 44bbb908446ba0c90f69e60cca72b23d07d982b8
+bound-head: 44bbb908446ba0c90f69e60cca72b23d07d982b8
+review-verdict: APPROVE
+review-reviewer: deepseek
+date: 2026-12-27
+---
+
+# ANSWER: Marketplace PR 680 at `44bbb908446ba0c90f69e60cca72b23d07d982b8` — APPROVE
+
+**Verdict: APPROVE for Marketplace PR 680 bound to exact head `44bbb908446ba0c90f69e60cca72b23d07d982b8`** (`review-head` = `bound-head` = that SHA; `review-verdict: APPROVE`; reviewer `deepseek`, not the author; independent review; I made no edits to the PR or to the author's branch). The prior blocking finding is resolved at this exact head: the tests are committed, they exercise the new ambiguous/retry/cap logic, and mutation checks kill them. The delta introduces no gate weakening and no skip directive.
+
+## What changed in the delta `ef14d0da` -> `44bbb908`
+
+- One new commit on top of `ef14d0da53a42c1f57502778ef114c6dd8bce589` (parent = `ef14d0da`; `ef14d0da` is an ancestor of head; remote `refs/heads/claude/v224-phasec-fix` = `44bbb908`; no force-push). Delta = 3 files, +68/-4: `.github/ci/phase-c/lib.mjs` (+1/-1), `.github/ci/test-phase-c.mjs` (+65/-2), `Docs/CI_PHASE_C_RECORDER.md` (+2/-1).
+- Whole PR from base `1bff6e7607db285d82b44cf3d19801ae5e203821` to head = 5 files, +113/-13: `.github/ci/changed-zones.mjs` (+4/-1), `.github/ci/phase-c/collect.mjs` (+30/-6), `.github/ci/phase-c/lib.mjs` (+4/-3), `.github/ci/test-phase-c.mjs` (+73/-2), `Docs/CI_PHASE_C_RECORDER.md` (+2/-1). No workflow file is in the PR. The only production change in the delta is line 65 of `lib.mjs` (`sampleDecision`); `collect.mjs` and `changed-zones.mjs` are unchanged since the head I reviewed before.
+
+## Findings
+
+1. **BLOCKING (resolved) — committed regression tests for the new ambiguous/retry logic now exist and are meaningful.**
+   - `test-phase-c.mjs` has **23 tests at head** (16 at `ef14d0da`, 15 at base `1bff6e76`; +7 committed tests in this delta). My head run, Node v24.15.0, detached worktree at exact head: `node --test .github/ci/test-phase-c.mjs .github/ci/test-workflow-structure.mjs` -> **tests 39, pass 39, fail 0** (23 + 16). The tests are run by the `changes` job at `.github/workflows/ci.yml:239`, which is a `ci-required` input.
+   - Coverage of the prior required items (i)-(viii), as committed:
+     - **(i) ambiguous -> full scope, reason pinned:** `unmatched-path-full-fallback` runs `decide()` on `apps/api/test/growth-helpers.ts`, `apps/api/test/two-service.ts`, `some/unknown/path.bin` (the first two were narrowed to partial at base) and asserts `scope: 'full'`, all six group flags true, `skipSuites: []` and `/ambiguous classification \(/` in the reasons. It also clears/restores `CI_FORCE_FULL*` via `clean()`.
+     - **(ii) rollback switches win the reason/order:** same test sets `CI_FORCE_FULL=true` and `CI_FORCE_FULL_CLASSES=ambiguous` and asserts `reasons[0]` is the `CI_FORCE_FULL=true` / `CI_FORCE_FULL_CLASSES: ambiguous` reason.
+     - **(iii) `dispatchShadow`:** `dispatchShadow: failure keeps fields and the full error and is not live; success returns the request; "already exists" still dispatches; other ref errors do not dispatch` asserts a 400+ character error is preserved verbatim, `shadow_dispatch_failed`, not live, `pr/merge_sha/branch/ts/reason` preserved, input not mutated; success returns the request and posts `git/refs` then `actions/workflows/ci.yml/dispatches`; `Reference already exists (HTTP 422)` is tolerated and still dispatches (2 posts); any other ref error fails after only `git/refs` (no dispatch); a dispatch error after a good ref also fails.
+     - **(iv) failures are not live and do not consume `shadowToday`:** `failed events and legacy dispatch_error events do not consume the daily cap and are retried` asserts `isLiveShadowRequest` is false for both a failed event and a legacy `shadow_requested` + `dispatch_error`; a failed event today with `maxShadowPerDay: 1` still yields a request on the next run; a legacy `dispatch_error` event is retried; a live request today consumes cap 1 and defers PRs 1 and 2 (`cap 1/day` in the log).
+     - **(v) legacy retry:** same test (legacy event at 13:26:08Z, now 14:00Z -> retried).
+     - **(vi) 6 h stale window:** `stale window: live request younger than 6 h waits, older than 6 h with no run is retried` asserts `SHADOW_STALE_H === 6`; a live request 5 h 59 min 59 s old -> 0 requests and `waiting` log; one 6 h 00 min 01 s old -> 1 request.
+     - **(vii) 3-attempt per-PR cap:** `per-PR attempt cap: live + failed attempts exhaust at 3` asserts `MAX_SHADOW_ATTEMPTS === 3`; 3 failed events -> 0 requests + `exhausted (3/3)`; failed + failed + stale live -> 0 requests + `exhausted (3/3)`; failed + failed -> 1 request (`third attempt allowed`).
+     - **(viii) bounded dispatch / daily cap:** `bounded dispatch: with every dispatch failing, each run requests at most maxShadow, each PR at most 3 attempts in total` runs `collect` 20 times over 10 eligible narrowed sampled PRs with `maxShadowPerDay: 4`, converts every request to a failure, asserts every run emits <= 4 requests, and total is exactly **30** (10 PRs x 3 attempts) and nothing after. This simulation genuinely fails if the per-run cap/counter or the per-PR cap is removed (see mutants below).
+   - **Mutation checks (my own, on my own detached worktree; each source change restored; baseline 23/23):** 14 of 15 valid mutants were killed.
+     - delete/neutralise the ambiguous early return -> 22/23, failing `unmatched-path-full-fallback` (confirms the author's mutation claim; `test-changed-zones.mjs`/`test-selection-matrix.mjs` are not needed to catch it);
+     - drop `|| c === 'test-only'` -> 22/23, failing the mixed-class sampling test;
+     - `SHADOW_STALE_H = 0` -> 21/23; `MAX_SHADOW_ATTEMPTS = 99` -> 21/23; cap comparison `>` instead of `>=` -> 21/23;
+     - truncate the dispatch error -> 22/23; make failed dispatch events live -> 20/23; count failed events toward the daily cap -> 21/23; remove the per-run `shadowToday++` -> 21/23; remove the daily-cap check -> 20/23;
+     - treat legacy `dispatch_error` as live -> 22/23; drop the "already exists" tolerance -> 22/23; swallow non-"already exists" ref errors -> 22/23; move the ambiguous fallback before the rollback switches -> 22/23.
+     - **One mutant survived (advisory, non-blocking):** removing the legacy arm from `isFailedShadow` (`e.type === 'shadow_requested' && Boolean(e.dispatch_error)`) still passes **23/23**. The committed tests pin that a legacy failure is retried and is not live / does not consume the daily cap, but they do not pin that it counts toward the **per-PR 3-attempt lifetime cap** (a clause added to doc line 13). Production code at head is correct: my harness with legacy + 2 failed events yields 0 requests and log `shadow attempts exhausted (3/3)`; legacy + 1 failed event yields 1 request (third attempt allowed). Suggest one added assertion in a follow-up; I do not treat this single sub-clause as blocking because items (i)-(viii) from the prior review are all covered and the code is correct.
+
+2. **NON-BLOCKING (resolved) — recorder spec updated accurately.** `Docs/CI_PHASE_C_RECORDER.md` (+2/-1) now documents:
+   - line 13: `shadow_dispatch_failed` = same fields plus full `error`, written instead of `shadow_requested` when branch creation or dispatch fails; does **not** count toward the daily cap; retried on the next run; at most 3 attempts per PR lifetime (live requests plus failures; a legacy `shadow_requested` with `dispatch_error` counts as a failure); a live request with no run after 6 h is retried; worst case when every dispatch fails = at most `PHASE_C_MAX_SHADOW_PER_DAY` attempts per collector run (6-hourly -> up to 16 a day at default 4) and 3 per PR lifetime.
+   - line 25: `test-only` is an extra label (not one of the ten coverage classes), marks spec files under `apps/api/test*`, is always sampled, and an unmatched path is `ambiguous`, which makes `decide()` run the full scope.
+   - I checked each claim against `collect.mjs`/`lib.mjs` at head: `shadowToday` starts from live requests today in `events` and increments per emitted request (<= `maxShadow` per run); `isLiveShadowRequest` excludes failed/legacy-error events; `prior` for a PR includes both live and failed events and is capped at 3; stale live (> = 6 h since last live) retries only when `live.length && age < 6 h` is false. The unchanged statements at lines 20 and 56 ("at most `PHASE_C_MAX_SHADOW_PER_DAY` shadow runs per UTC day") remain true for actual live/dispatched runs; failed attempts are covered by the new worst-case sentence. **Doc is no longer stale on the points from the prior finding.**
+
+3. **ADVISORY (fixed) — mixed `test-only` PRs are always sampled.** `.github/ci/phase-c/lib.mjs:65` now uses `classes.filter((c) => HIGH_RISK.has(c) || c === 'test-only')`. `CLASSES`, `HIGH_RISK`, `DEFAULT_RATES` and `PRIORITY` are unchanged by this delta; only `sampleDecision` consumes `HIGH_RISK` (no other production consumer). Head probe: `classifyFiles(['apps/api/test/a.int.spec.ts','apps/api/src/x/x.service.ts']).classes` = `['backend','test-only']`; over PR 1..200 that mixed class set is sampled 106/200 under the old rule and **200/200** at head. Pure test-only was already rate 1; full selections still return `sampled: false` first. This only affects post-merge shadow sampling (report-only), never a required check. **Cosmetic nit:** the persisted `sample_reason` for such a PR reads `always-sampled high-risk class: test-only` while the doc says `test-only` is not high-risk and not one of the ten classes; consider rewording the reason to "always-sampled class" later (human-readable string only; no consumer parses it).
+
+4. **ADVISORY (still open, as declared) — not done:** ref-sha verification on an existing `phase-c-shadow/pr-<N>` ref (the "already exists" branch still dispatches regardless of where the ref points), best-effort branch cleanup after exhausted attempts, the inert `test-two-service` alternative in the `test-only` regex, and the 4 deferred fixtures (`pr594-pre-existing-base-failure`, `pr594-genuine-miss-control`, `pr593-shadow-always-on-failure`, `pr648-main-timing-failure`). None is blocking for this delta. The renamed existing test at line 158 now says "not requested twice within the 6 h stale window (see the stale-retry test for the later retry)", which is accurate.
+
+## No gate weakening / no skip directive
+
+- PR diff (`1bff6e76..44bbb908`) touches only the 5 files listed above; **no `.github/workflows/**` file**, no `ci-required`, `needs` list, aggregate, allow-list, threshold, rate or required-check change. The only production delta is `sampleDecision` sampling **more** mixed `test-only` PRs for shadow comparison (no selection is narrowed, no gate loosened); the rest of the delta is tests and docs.
+- Head commit subject/body and PR title/body contain no skip directive/waiver. The added lines of the PR diff contain no `continue-on-error`, `if: false`, `|| true` or waiver (the only added-line scan hit was the word "allowed" inside a test assertion message).
+- Exact-head CI run `52148283389` is a normal `pull_request` run for `head_sha 44bbb908446ba0c90f69e60cca72b23d07d982b8`, attempt 1, started `2026-12-27T17:54:27Z`; the recorder logged `phase-c selection: pr=680 classes=ci-infra,docs scope=full narrowed=false sampled=false` (the PR touches `.github/ci`, so it runs full scope; no shadow sample for PR 680 itself).
+
+## Checks at exact head / CI state
+
+- **PR snapshot `2026-12-27T18:00:04Z`:** `mshall/kiorly-marketplace#680` OPEN, `headRefOid 44bbb908446ba0c90f69e60cca72b23d07d982b8` (= `refs/heads/claude/v224-phasec-fix` on origin), base `1bff6e76...`, `mergeable: MERGEABLE`, `mergeStateStatus: UNSTABLE`, no reviews or comments; commits `ef14d0da` -> `44bbb908`.
+- **Local tests at exact head (my detached worktree `_worktrees/kiorly-marketplace/deepseek-review-mp680-44bbb908`, Node v24.15.0, no `node_modules`/platform link):** `node --test .github/ci/test-phase-c.mjs .github/ci/test-workflow-structure.mjs` -> tests 39, pass 39, fail 0 (phase-c 23/23, workflow-structure 16/16). I did not re-run `test-changed-zones.mjs` / `test-selection-matrix.mjs` locally (need the pinned platform / `npm ci`); the exact-head CI `changes` job ran them.
+- **Exact-head CI `changed paths (PR only)` job `161253412793`: completed SUCCESS** (started 17:55:37Z, completed 17:56:09Z), from run `52148283389`. Job log at exact head:
+  - `node --test .github/ci/test-workflow-structure.mjs` -> tests 16, pass 16, fail 0;
+  - `node --test .github/ci/test-changed-zones.mjs .github/ci/test-selection-matrix.mjs .github/ci/test-phase-c.mjs` -> **tests 73, pass 73, fail 0** (17:56:01Z), with all 7 new phase-c test names shown as passing (`unmatched-path-full-fallback`, mixed `sampling: ...`, `dispatchShadow: ...`, `failed events and legacy dispatch_error ...`, `stale window: ...`, `per-PR attempt cap: ...`, `bounded dispatch: ...`);
+  - report-only semantic shadow self-tests in the same job -> tests 45, pass 45, fail 0.
+- **CI snapshot `2026-12-27T18:00:04Z` (run `52148283389`):** completed SUCCESS: `abandon superseded CI`, `boot check (service role)`, `changed paths (PR only)`, `data-split baseline scratch`, `openapi compat`, `secrets`, `security + edge-case specs`, `workspaces`. IN PROGRESS / QUEUED: `api`, `contract - route ownership (report-only, Option E phase B)`, `lint + typecheck (api)`, `patient mobile app (typecheck, jest, test users)`, `web, ops, widget, public site (unit, build, budgets, bundle hygiene)`. No failing check at the snapshot; `ci-required` not yet reported; `mergeStateStatus: UNSTABLE`.
+
+## UNVERIFIED
+
+- **Full exact-head CI green / `ci-required`:** not observed at the snapshot above. Only the `changes` job (which runs the committed tests) and the other jobs listed as pass had completed; `api`, `lint + typecheck (api)`, mobile, web/ops, contract, the integration/two-service/Playwright/site-audit matrix jobs (where selected) and the `ci-required` aggregate were still in progress/queued. The coordinator must confirm `ci-required` completed SUCCESS on `44bbb908446ba0c90f69e60cca72b23d07d982b8` before merge (exact-head gate). My APPROVE is on the code/tests/doc/CI-so-far bound to this SHA.
+- **`test-changed-zones.mjs` and `test-selection-matrix.mjs` locally:** not re-run by me (environment lacks the installed platform package); their exact-head CI run is green inside the `changes` job (73/73 total with phase-c).
+- **Live dispatch/retry against GitHub:** not exercised. The committed tests use an injected `post` / fake `gh`; real `phase-c-collect`, real ledger rendering of `shadow_dispatch_failed`, and real branch cleanup were not run end-to-end (unchanged from the prior review).
+- **Minor test-edge gaps (advisory):** the legacy-`dispatch_error`-counts-toward-3-attempts sub-clause is only verified by my ad-hoc harness, not by a committed assertion (mutant survives, see finding 1); the exact 6 h boundary timestamp is not asserted (tested at 5 h 59 min 59 s and 6 h 00 min 01 s; code waits while `< 6 h`, retries at exactly 6 h).
+
+## Bottom line
+
+**APPROVE on `44bbb908446ba0c90f69e60cca72b23d07d982b8`.** The prior blocking finding is closed: 23 committed phase-c tests (39/39 with workflow-structure locally; 73/73 in the exact-head CI `changes` job), meaningful enough that 14 of 15 valid mutants are killed, including the author's ambiguous-fallback mutation. Recorder doc is updated accurately; mixed `test-only` sampling is fixed; no gate weakened and no skip directive; `changed paths (PR only)` is green at exact head. Advisory follow-ups only: one assertion for legacy events counting toward the 3-attempt cap, reword the "high-risk" sample reason for `test-only`, the still-open ref-sha/cleanup item 4, and the 4 deferred fixtures. This verdict is bound to `44bbb908446ba0c90f69e60cca72b23d07d982b8` only; any new push needs a fresh delta review.
