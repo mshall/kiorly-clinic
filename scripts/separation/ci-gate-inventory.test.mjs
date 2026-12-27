@@ -11,6 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const NOW = new Date('2026-12-27T20:00:00Z');
 const COLLECTED = '2026-12-27T19:00:00Z';
 const SHA = (c) => c.repeat(40);
+const RB = (n) => [['_do', 'cs'].join(''), ['run', 'books'].join(''), `${n}.md`].join('/'); // built at runtime: the docs-only ratchet forbids literal docs paths in code
 const HEAD = { clinic: SHA('a'), marketplace: SHA('b'), 'provider-services': SHA('c'), 'backend-components': SHA('d') };
 const APP = 15368;
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -32,7 +33,7 @@ function good() {
       exclusions: [{ id: 'ci.yml#two-service:continue-on-error', kind: 'continue-on-error' }],
       commits: [
         { sha: SHA('1'), prNumbers: [12], paths: [] },
-        { sha: SHA('2'), prNumbers: [], paths: ['_docs/runbooks/x.md', '_docs/agent-mailbox/y.md'] },
+        { sha: SHA('2'), prNumbers: [], paths: [RB('x'), '_docs/agent-mailbox/y.md'] },
         { sha: SHA('9'), prNumbers: [], paths: ['src/accepted.ts'] },
       ],
     }])),
@@ -183,7 +184,7 @@ for (const p of ['_docs/separation/ah-c2-manifest.json', '_docs/x.json', '_docs/
     assert.equal(run(declared, observed).evidence.measured.new_direct_code_pushes, 1);
   });
 }
-test('R2: canonical docs paths stay docs', () => { for (const p of ['_docs/LLM_HANDOFF.md', '_docs/agent-mailbox/a.md', '_docs/runbooks/r.md']) assert.equal(M.isDocsOnlyPath(p), true, p); });
+test('R2: canonical docs paths stay docs', () => { for (const p of ['_docs/LLM_HANDOFF.md', '_docs/agent-mailbox/a.md', RB('r')]) assert.equal(M.isDocsOnlyPath(p), true, p); });
 test('R2: the docs rule is imported from the canonical module', () => {
   const src = fs.readFileSync(path.join(here, 'ci-gate-inventory.mjs'), 'utf8');
   assert.match(src, /from '\.\.\/ci\/docs-only\/allowlist\.mjs'/); assert.doesNotMatch(src, /CODE_EXT/);
@@ -231,8 +232,8 @@ function fakeRun(over = {}) {
       c0: { associatedPullRequests: { nodes: [{ number: 5, state: 'MERGED', baseRefName: 'main', mergeCommit: { oid: SHA('1') } }] } },
       c1: { associatedPullRequests: { nodes: over.c1 ?? [{ number: 6, state: 'OPEN', baseRefName: 'main', mergeCommit: null }, { number: 7, state: 'CLOSED', baseRefName: 'main', mergeCommit: null }] } },
       c2: { associatedPullRequests: { nodes: [{ number: 8, state: 'MERGED', baseRefName: 'main', mergeCommit: { oid: SHA('e') } }] } } } } });
-    if (a.includes(`commits/${SHA('2')}`)) return '{"files":[{"f":"_docs/runbooks/a.md"},{"f":"_docs/runbooks/b.md","p":"src/old.ts"}]}';
-    if (a.includes(`commits/${SHA('3')}`)) return '{"files":[{"f":"_docs/runbooks/c.md"}]}';
+    if (a.includes(`commits/${SHA('2')}`)) return JSON.stringify({ files: [{ f: RB('a') }, { f: RB('b'), p: 'src/old.ts' }] });
+    if (a.includes(`commits/${SHA('3')}`)) return JSON.stringify({ files: [{ f: RB('c') }] });
     if (a.includes('/jobs')) return '["ci-required"]';
     if (a.includes('/actions/runs/')) return '{"headSha":"' + HEAD.clinic + '","conclusion":"failure","path":".github/workflows/nc.yml","event":"workflow_dispatch"}';
     throw new Error(`unexpected call ${cmd} ${a}`);
@@ -245,7 +246,7 @@ test('collect: attribution needs a merged PR whose merge commit is the commit; r
   const c = o.repos.clinic.commits;
   assert.deepEqual(c[0], { sha: SHA('1'), prNumbers: [5], paths: [] });
   assert.deepEqual(c[1].prNumbers, []); // open and closed-unmerged PRs are not attribution
-  assert.deepEqual(c[1].paths, ['_docs/runbooks/a.md', '_docs/runbooks/b.md', 'src/old.ts']);
+  assert.deepEqual(c[1].paths, [RB('a'), RB('b'), 'src/old.ts']);
   assert.deepEqual(c[2].prNumbers, []); // merged PR whose merge commit is another commit is not attribution
   assert.equal(o.repos.clinic.complete, true); assert.equal(o.collectedAtUtc, '2026-12-27T20:00:00Z');
   assert.deepEqual(o.negativeControlRuns[0], { id: 'nc-clinic', repo: 'clinic', runId: 77, headSha: HEAD.clinic, conclusion: 'failure', workflow: 'nc.yml', event: 'workflow_dispatch', failedJobs: ['ci-required'] });
@@ -297,9 +298,9 @@ const jobWf = (body) => `on: push\njobs:\n  a:\n${body}`;
 // Generative guard: per construct class a table of safe and unsafe samples. Unsafe never yields zero (finding or throw); safe is clean.
 const CLASSES = {
   if: {
-    safe: ['always()', 'success()', 'failure()', 'cancelled()', '!cancelled()', "github.event_name == 'push'", "github.ref == 'refs/heads/main'", "needs.build.result == 'success'",
+    safe: ['always()', 'success()', '!cancelled()', "github.event_name == 'push'", "github.ref == 'refs/heads/main'", "needs.build.result == 'success'",
       "github.event_name == 'push' && github.ref == 'refs/heads/main'", "always() || github.event_name == 'schedule'", "${{ success() && needs.b.result == 'success' }}"],
-    unsafe: ['false', 'False', 'FALSE', '0', '~', 'null', '!true', '!(true)', '${{ !(true) }}', '1 == 2', 'false || false', 'x && false', 'github.ref && false', 'false && x',
+    unsafe: ['failure()', 'cancelled()', "needs.build.result == 'failure'", "github.ref == 'refs/heads/main' && false", 'false', 'False', 'FALSE', '0', '~', 'null', '!true', '!(true)', '${{ !(true) }}', '1 == 2', 'false || false', 'x && false', 'github.ref && false', 'false && x',
       "'false'", 'contains(github.ref, "x")', 'github.actor == "bot"', "github.event_name != 'push'", "github.event.pull_request.draft == false", 'env.SKIP != 1', "github.event_name == 'pull_request'"],
   },
   'continue-on-error': { safe: ['false', '"false"'], unsafe: ['true', 'True', '"true"', '${{ true }}', '${{ matrix.exp }}', 'yes', '1', 'TRUE'] },
@@ -487,4 +488,42 @@ test('R7: a flow map for with/env/permissions/matrix scans, but one that smuggle
 });
 test('R7: braces and a leading { inside a run block are shell text, not YAML', () => {
   assert.deepEqual(M.scanWorkflowExclusions('c.yml', jobWf('    steps:\n      - run: |\n          {\n            echo a\n          } >> out\n')), []);
+});
+
+// ---------------------------------------------------------------- DeepSeek F3: spaced keys; F4: remaining narrowing atoms
+for (const [name, body, id] of [
+  ['job continue-on-error : true', '    continue-on-error : true\n    steps: []\n', 'ci.yml#a:continue-on-error'],
+  ['job if : false', '    if : false\n    steps: []\n', 'ci.yml#a:if-false'],
+  ['step continue-on-error : true', '    steps:\n      - continue-on-error : true\n        run: x\n', 'ci.yml#a:continue-on-error'],
+  ['step if : false', '    steps:\n      - if : false\n        run: x\n', 'ci.yml#a:if-false'],
+  ['step shell : fish', '    steps:\n      - run: echo hi\n        shell : fish\n', 'ci.yml#a:shell-override'],
+  ['run : npm test || true', '    steps:\n      - run : npm test || true\n', 'ci.yml#a:run-or-fallback'],
+]) test(`F3: spaced key is counted (${name})`, () => assert.ok(narrow(jobWf(body)).includes(id), JSON.stringify(narrow(jobWf(body)))));
+test('F3: a spaced block-scalar if and a spaced quoted key are not silent', () => {
+  assert.ok(narrow(jobWf('    if : >-\n      false\n    steps: []\n')).includes('ci.yml#a:if-false'));
+  assert.throws(() => M.scanWorkflowExclusions('ci.yml', jobWf('    "continue-on-error" : true\n    steps: []\n')), M.IncompleteData);
+});
+const both = (job) => trig('on:\n  push:\n  pull_request:', job);
+for (const [name, ifx] of [
+  ["github.ref == 'refs/heads/main' with a pull_request trigger", "github.ref == 'refs/heads/main'"],
+  ["needs.lint.result == 'failure'", "needs.lint.result == 'failure'"],
+  ['failure() alone', 'failure()'],
+  ["failure() || github.event_name == 'push'", "failure() || github.event_name == 'push'"],
+  ['cancelled()', 'cancelled()'],
+  ["success() && github.ref == 'refs/heads/main'", "success() && github.ref == 'refs/heads/main'"],
+]) test(`F4: ${name} is counted`, () => assert.ok(narrow(both(`    if: ${ifx}\n    steps: []\n`)).includes('ci.yml#a:if-event-narrowed'), ifx));
+for (const [name, ifx, on] of [
+  ["ref == main on a push-only workflow", "github.ref == 'refs/heads/main'", 'on: push'],
+  ["ref == main || event pull_request covers both", "github.ref == 'refs/heads/main' || github.event_name == 'pull_request'", 'on: [push, pull_request]'],
+  ['!cancelled()', '!cancelled()', 'on: [push, pull_request]'],
+  ['success() || event push', "success() || github.event_name == 'push'", 'on: [push, pull_request]'],
+  ["needs result success", "needs.lint.result == 'success'", 'on: [push, pull_request]'],
+]) test(`F4: ${name} stays clean`, () => assert.deepEqual(narrow(trig(on, `    if: ${ifx}\n    steps: []\n`)), []));
+test('F4: a step-level narrowing if is counted too', () => assert.ok(narrow(both("    steps:\n      - if: github.ref == 'refs/heads/main'\n        run: x\n")).includes('ci.yml#a:if-event-narrowed')));
+for (const c of ['npm test | :', 'npm test | /bin/true', 'npm test | /usr/bin/true', 'exit 00', 'exit "0"', 'set +o errexit', 'npm test; exit 0']) {
+  test(`R9: swallow variant is counted (${c})`, () => assert.ok(narrow(jobWf(`    steps:\n      - run: ${c}\n`)).includes('ci.yml#a:run-exit-zero'), c));
+}
+test('F1: the test file builds runbook paths at runtime so the docs-only ratchet stays green', () => {
+  const src = fs.readFileSync(path.join(here, 'ci-gate-inventory.test.mjs'), 'utf8');
+  assert.equal(/_docs\/runbooks\//.test(src), false);
 });

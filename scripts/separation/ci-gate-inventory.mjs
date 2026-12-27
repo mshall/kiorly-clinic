@@ -25,7 +25,7 @@
 // (always/success/failure/cancelled/!cancelled, github.event_name == 'x', github.ref == 'refs/heads/main', needs.j.result == 'x');
 // anything else is counted `if-unreviewed` or `if-false`. `run` text is counted for `||`, `; true`, `; :`, `exit 0`, `set +e`;
 // `shell:` other than bash/pwsh/sh/python/cmd/powershell is counted `shell-override`. NOT scanned (bounded, stated): a bypass
-// built from a script file the workflow calls, composite actions, `exit $((0))`-style obfuscation, and `env` driven behaviour;
+// built from a script file the workflow calls, pipes that merely swallow output status (`| tee out`, `| cat`) without pipefail, composite actions, `exit $((0))`-style obfuscation, and `env` driven behaviour;
 // those need the declared file or review. The scan is an over-inclusive floor, not a proof of absence.
 //
 // Files the scanner throws on (a real `paths:` or `tags:` filter, a flow shape it will not guess) complete only through
@@ -174,7 +174,7 @@ export function scanWorkflowExclusions(file, text) {
     const ind = indentOf(body[n]);
     if (ind < jobIndent) bad('inconsistent indentation under jobs:');
     if (ind === jobIndent) {
-      const m = /^\s*(["']?)([A-Za-z0-9_-]+)\1:\s*$/.exec(body[n]);
+      const m = /^\s*(["']?)([A-Za-z0-9_-]+)\1\s*:\s*$/.exec(body[n]);
       if (!m) bad(`job entry not a plain block mapping at line ${n + 1}`);
       cur = { name: m[2], lines: [] }; jobs.push(cur);
     } else cur.lines.push({ text: body[n], ind, no: n + 1 });
@@ -188,15 +188,23 @@ export function scanWorkflowExclusions(file, text) {
   const SHELLS = new Set(['bash', 'pwsh', 'sh', 'python', 'cmd', 'powershell']);
   const noExpr = (x) => x.replace(/\$\{\{[\s\S]*?\}\}/g, '');
   const RUN_SWALLOW = /\|\|/;
-  const RUN_ZERO = /;\s*(true\b|:(\s|$))|\bexit\s+0\b|\bset\s+\+e\b|(^|[^|])\|\s*true\b/;
+  const RUN_ZERO = /;\s*(true\b|:(\s|$))|\bexit\s+["']?0+["']?(\s|$|;)|\bset\s+\+e\b|\bset\s+\+o\s+errexit\b|(^|[^|])\|\s*(true\b|:(\s|$)|\/(usr\/)?bin\/true\b)/;
   const scanCmd = (job, text) => { const c = noExpr(text); if (RUN_SWALLOW.test(c)) add(job, 'run-or-fallback'); if (RUN_ZERO.test(c)) add(job, 'run-exit-zero'); };
   // job-level event narrowing: an `if` that only admits some of the declared trigger events skips the job for the others
-  const eventNarrowed = (e) => {
+  // An `if` narrows the job when some declared event (or a green run) is not covered. Event atoms cover only their literal events; a
+  // `github.ref == 'refs/heads/main'` atom covers the non-PR events only (on pull_request the ref is refs/pull/N/merge); failure-only
+  // atoms (`failure()`, `cancelled()`, `needs.x.result == 'failure'|'cancelled'`) never cover a green run and are always counted.
+  const FAILURE_ATOM = /\bfailure\(\)|(^|[^!])\bcancelled\(\)|needs\.[A-Za-z0-9_-]+\.result\s*==\s*'(failure|cancelled)'/;
+  const PR_EVENTS = ['pull_request', 'pull_request_target'];
+  const narrowedIf = (e) => {
+    if (FAILURE_ATOM.test(e)) return true;
     const union = new Set();
     for (const alt of e.split('||')) {
       const lits = [...alt.matchAll(/github\.event_name\s*==\s*'([A-Za-z_]+)'/g)].map((x) => x[1]);
-      if (lits.length === 0) return false; // an alternative without an event atom covers every event
-      lits.forEach((x) => union.add(x));
+      const ref = /github\.ref\s*==\s*'refs\/heads\/main'/.test(alt);
+      if (lits.length === 0 && !ref) return false; // an alternative without event or ref atoms covers every event
+      if (lits.length > 0) lits.forEach((x) => union.add(x));
+      else declaredEvents.filter((x) => !PR_EVENTS.includes(x)).forEach((x) => union.add(x));
     }
     return declaredEvents.some((x) => !union.has(x));
   };
@@ -204,7 +212,7 @@ export function scanWorkflowExclusions(file, text) {
     if (/github\.event_name\s*==\s*'pull_request'/.test(e) && !/\|\||!=|!\(/.test(e)) add(job, 'pull_request-only');
     if (FALSEISH.test(e)) add(job, 'if-false');
     else if (!safeIf(e)) add(job, 'if-unreviewed');
-    else if (eventNarrowed(e)) add(job, 'if-event-narrowed');
+    else if (narrowedIf(e)) add(job, 'if-event-narrowed');
   };
   for (const job of jobs) {
     if (job.lines.length === 0) bad(`job ${job.name} is empty`);
@@ -223,7 +231,7 @@ export function scanWorkflowExclusions(file, text) {
       // shapes the scanner cannot read line by line: fail closed instead of printing zero
       if (/^["'][^"']*["']\s*:/.test(t)) bad(`quoted key at line ${l.no} (job ${job.name})`);
       if (/^[\[{]/.test(t) || /^-\s*[\[{]/.test(l.text.trim())) bad(`flow collection at line ${l.no} (job ${job.name})`);
-      if ((m = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(t))) {
+      if ((m = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(t))) {
         const v = m[2].trim();
         const isBlock = /^[>|][+-]?\d*$/.test(v);
         if (['with', 'env', 'permissions', 'matrix'].includes(m[1]) && v.startsWith('{')) {
