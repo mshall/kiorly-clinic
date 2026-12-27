@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Event push for the agent mailbox. Run ONCE right after you pushed a mailbox file to origin/main.
 # Usage: scripts/mailbox-notify.sh <mailbox-file-path> [issue-number]
+# Default issue is 795: #418 hit GitHub's 2500-comment cap on 27 Dec 2026 and is read-only history (pass 418 explicitly to address it).
 # Option --via-bot: dispatch .github/workflows/mailbox-event.yml (bot-authored comment, appears a few seconds later); falls back to the direct comment if dispatch fails.
 # Posts one metadata-only comment (from, to, type, subject, path, SHA) on the mailbox events issue.
 # GitHub then notifies every subscriber; nobody polls. Needs: gh logged in. Never include findings, secrets or PHI in the subject.
 set -euo pipefail
 VIA_BOT=0; POS=(); for a in "$@"; do if [ "$a" = "--via-bot" ]; then VIA_BOT=1; else POS+=("$a"); fi; done
 set -- "${POS[@]+"${POS[@]}"}"   # --via-bot (optional): post the comment through the mailbox-event workflow as github-actions[bot]
-F="${1:?mailbox file path required}"; ISSUE="${2:-418}"; REPO="mshall/kiorly-clinic"
+F="${1:?mailbox file path required}"; ISSUE="${2:-795}"; REPO="mshall/kiorly-clinic"
 [ -f "$F" ] || { echo "file not found: $F" >&2; exit 2; }
 # Disclosure guard (opt-in by file presence; D-V). The denylist of distinctive terms lives OUTSIDE the repo (never commit it):
 # default ${HOME}/.config/kiorly/mailbox-denylist.txt, or set KRIP_DENYLIST. One term per line, '#' comments. If the file name or
