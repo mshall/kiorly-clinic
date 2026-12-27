@@ -9,7 +9,7 @@
 // with the ref added. The manifest is written only with --write; default is a dry run.
 //
 // Usage: node ah-c2-evidence-record.mjs check <record.json> [--manifest path]
-//        node ah-c2-evidence-record.mjs register <record.json> [--manifest path] [--write]
+//        node ah-c2-evidence-record.mjs register <record.json> [--manifest path] [--write] [--now ISO]
 // Exit: 0 ok, 2 refused or bad input (fail closed).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
@@ -25,7 +25,7 @@ const KINDS = new Set(['MEASURED', 'FIXTURE_TESTED', 'MOCK', 'CODE-READ', 'UNVER
 const HEX40 = /^[0-9a-f]{40}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 // Values that look like credentials never belong in an evidence record (digests and counts only).
-const SECRET = /(AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S{6,}|postgres(ql)?:\/\/[^\s:@]+:[^\s@]+@)/i;
+const SECRET = /(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|authorization\s*:\s*(bearer|basic)\s+\S+|--?(token|password|passwd|secret|api[_-]?key)[ =]\S{4,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S{6,}|postgres(ql)?:\/\/[^\s:@]+:[^\s@]+@)/i;
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -55,21 +55,31 @@ export function validateRecord(ev) {
 }
 
 // Cross-check a valid record against the manifest row it would back. Never says MET; the verifier computes that.
-export function checkAgainstRow(ev, manifest) {
+const OPS = { '==': (a, b) => a === b, '>=': (a, b) => a >= b, '<=': (a, b) => a <= b };
+export function checkAgainstRow(ev, manifest, now = new Date()) {
   const errs = [];
   const row = manifest.rows.find((r) => r.id === ev.criterion);
   if (!row) return { row: null, errs: [`manifest has no row ${ev.criterion}`] };
   if (!row.requiredEvidenceKinds.includes(ev.kind)) errs.push(`kind ${ev.kind} not accepted by row ${row.id} (needs ${row.requiredEvidenceKinds.join('|')})`);
   if (!row.allowedEnvironments.includes(ev.environment)) errs.push(`environment ${ev.environment} not allowed by row ${row.id} (${row.allowedEnvironments.join('|')}); a TEST criterion needs TEST output`);
-  for (const c of row.threshold.checks) if (typeof ev.measured?.[c.metric] !== 'number') errs.push(`row ${row.id} metric ${c.metric} missing from measured`);
-  for (const repo of row.applicableRepos) {
-    if (!ev.shaSet?.[repo]) errs.push(`shaSet lacks applicable repo ${repo}`);
+  for (const c of row.threshold.checks) {
+    const v = ev.measured?.[c.metric];
+    if (typeof v !== 'number') errs.push(`row ${row.id} metric ${c.metric} missing from measured`);
+    else if (!OPS[c.op](v, c.value)) errs.push(`row ${row.id} threshold not met: ${c.metric} ${v} fails ${c.op} ${c.value}`);
   }
+  for (const repo of row.applicableRepos) {
+    const have = ev.shaSet?.[repo];
+    const want = manifest.candidate?.repos?.[repo]?.sha ?? null;
+    if (!have) errs.push(`shaSet lacks applicable repo ${repo}`);
+    else if (want && have !== want) errs.push(`shaSet.${repo} differs from the candidate head`);
+  }
+  if (Date.parse(ev.validUntilUtc) <= now.getTime()) errs.push('evidence already expired at registration');
+  if (Date.parse(ev.executedAtUtc) > now.getTime()) errs.push('evidence timestamp is in the future');
   return { row, errs };
 }
 
 // Pure: returns { ok, errors, manifest, ref }. Idempotent on an identical ref; refuses a second different file.
-export function registerRecord({ manifest, recordBytes, recordFile }) {
+export function registerRecord({ manifest, recordBytes, recordFile, now = new Date() }) {
   const fail = (errors) => ({ ok: false, errors, manifest: null, ref: null });
   const mErrs = validateManifest(manifest);
   if (mErrs.length) return fail(mErrs.map((e) => `manifest: ${e}`));
@@ -78,7 +88,7 @@ export function registerRecord({ manifest, recordBytes, recordFile }) {
   try { ev = JSON.parse(String(recordBytes)); } catch { return fail(['record is not JSON']); }
   const rErrs = validateRecord(ev);
   if (rErrs.length) return fail(rErrs);
-  const { row, errs } = checkAgainstRow(ev, manifest);
+  const { row, errs } = checkAgainstRow(ev, manifest, now);
   if (errs.length) return fail(errs);
   const ref = { file: recordFile.split('\\').join('/'), sha256: sha256Hex(recordBytes) };
   const next = JSON.parse(JSON.stringify(manifest));
@@ -103,7 +113,7 @@ function cli(argv) {
   let manifest;
   try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')); } catch { console.error('manifest is not JSON'); return 2; }
   const rel = relative(dirname(manifestPath), resolve(record));
-  const res = registerRecord({ manifest, recordBytes: readFileSync(record), recordFile: rel });
+  const res = registerRecord({ manifest, recordBytes: readFileSync(record), recordFile: rel, now: new Date(opt('--now') ?? Date.now()) });
   if (!res.ok) { for (const e of res.errors) console.error(`REFUSED: ${e}`); return 2; }
   console.log(`${RECORD_VERSION} OK ${res.ref.file} sha256=${res.ref.sha256}${res.unchanged ? ' (already registered)' : ''}`);
   if (cmd === 'register' && rest.includes('--write')) {

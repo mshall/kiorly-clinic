@@ -11,6 +11,7 @@ import { evaluate, sha256Hex } from './ah-c2-verify.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, 'ah-c2-evidence-record.mjs');
+const NOW = new Date('2026-12-28T12:00:00Z');
 const manifest = () => JSON.parse(readFileSync(join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
 const sha = (n) => String(n).repeat(40).slice(0, 40);
 
@@ -25,7 +26,7 @@ const bytes = (o) => Buffer.from(JSON.stringify(o));
 test('a good record validates and registers with its sha256', () => {
   const m = manifest(); const rec = good(m);
   assert.deepEqual(validateRecord(rec), []);
-  const res = registerRecord({ manifest: m, recordBytes: bytes(rec), recordFile: 'evidence/c01.json' });
+  const res = registerRecord({ manifest: m, recordBytes: bytes(rec), recordFile: 'evidence/c01.json', now: NOW });
   assert.equal(res.ok, true, res.errors.join(';'));
   assert.equal(res.ref.sha256, sha256Hex(bytes(rec)));
   assert.equal(res.manifest.rows[0].evidence.length, 1);
@@ -33,24 +34,52 @@ test('a good record validates and registers with its sha256', () => {
 });
 
 const NEG = {
-  'unknown key': (r) => ({ ...r, extra: 1 }),
-  'missing key': (r) => { const { command, ...x } = r; return x; },
-  'criterion 15': (r) => ({ ...r, criterion: 15 }),
-  'skipped > 0': (r) => ({ ...r, skipped: 1 }),
-  'skipped missing type': (r) => ({ ...r, skipped: '0' }),
-  'actual differs': (r) => ({ ...r, actual: 'ok 2/3' }),
-  'mock kind': (r) => ({ ...r, kind: 'MOCK' }),
-  'mockOnly': (r) => ({ ...r, mockOnly: true }),
-  'bad sha': (r) => ({ ...r, shaSet: { clinic: 'abc' } }),
-  'non-number metric': (r) => ({ ...r, measured: { x: '1' } }),
-  'bad timestamp': (r) => ({ ...r, executedAtUtc: '2026-12-28 10:00' }),
-  'expiry before start': (r) => ({ ...r, validUntilUtc: '2026-12-27T10:00:00Z' }),
-  'credential-looking': (r) => ({ ...r, notes: 'password=hunter2hunter2' }),
-  'connection string': (r) => ({ ...r, notes: 'postgresql://app:pw123456@host/db' }),
+  'unknown key': [(r) => ({ ...r, extra: 1 }), /unknown key "extra"/],
+  'missing key': [(r) => { const { command, ...x } = r; return x; }, /missing key "command"/],
+  'criterion 15': [(r) => ({ ...r, criterion: 15 }), /criterion must be an integer 1\.\.14/],
+  'skipped > 0': [(r) => ({ ...r, skipped: 1 }), /1 skipped step/],
+  'skipped wrong type': [(r) => ({ ...r, skipped: '0' }), /skipped must be a non-negative integer/],
+  'actual differs': [(r) => ({ ...r, actual: 'ok 2/3' }), /actual differs from expected/],
+  'mock kind': [(r) => ({ ...r, kind: 'MOCK' }), /mock-only evidence/],
+  'mockOnly': [(r) => ({ ...r, mockOnly: true }), /mock-only evidence/],
+  'bad sha': [(r) => ({ ...r, shaSet: { clinic: 'abc' } }), /shaSet\.clinic must be 40 lowercase hex/],
+  'non-number metric': [(r) => ({ ...r, measured: { x: '1' } }), /measured\.x must be a finite number/],
+  'bad timestamp': [(r) => ({ ...r, executedAtUtc: '2026-12-28 10:00' }), /executedAtUtc must be an ISO UTC/],
+  'expiry before start': [(r) => ({ ...r, validUntilUtc: '2026-12-27T10:00:00Z' }), /validUntilUtc must be after/],
+  'password assignment': [(r) => ({ ...r, notes: 'password=hunter2hunter2' }), /credential-looking/],
+  'connection string': [(r) => ({ ...r, notes: 'postgresql://app:pw123456@host/db' }), /credential-looking/],
+  'bearer header': [(r) => ({ ...r, notes: 'Authorization: Bearer abc.def.ghi' }), /credential-looking/],
+  'token flag': [(r) => ({ ...r, command: 'tool --token abc123' }), /credential-looking/],
+  'github token': [(r) => ({ ...r, notes: 'ghp_' + 'a'.repeat(30) }), /credential-looking/],
 };
-for (const [name, mut] of Object.entries(NEG)) {
-  test(`validateRecord refuses: ${name}`, () => assert.ok(validateRecord(mut(good(manifest()))).length > 0));
+for (const [name, [mut, re]] of Object.entries(NEG)) {
+  test(`validateRecord refuses: ${name}`, () => {
+    const errs = validateRecord(mut(good(manifest())));
+    assert.ok(errs.some((e) => re.test(e)), `want ${re}, got ${JSON.stringify(errs)}`);
+  });
 }
+
+test('registration enforces the row threshold op and value (specific reason)', () => {
+  const m = manifest(); const g = good(m);
+  const metric = m.rows[0].threshold.checks[0];
+  const res = registerRecord({ manifest: m, recordBytes: bytes({ ...g, measured: { ...g.measured, [metric.metric]: metric.value + 5 } }), recordFile: 'a.json', now: NOW });
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => e.includes(`threshold not met: ${metric.metric} ${metric.value + 5} fails ${metric.op} ${metric.value}`)), res.errors.join(';'));
+  const m3 = manifest(); const r3 = good(m3, 3); r3.measured.denials_per_database_min = 122;
+  const res3 = registerRecord({ manifest: m3, recordBytes: bytes(r3), recordFile: 'b.json', now: NOW });
+  assert.ok(res3.errors.some((e) => /denials_per_database_min 122 fails >= 123/.test(e)), res3.errors.join(';'));
+});
+
+test('registration refuses expired, future and non-candidate evidence', () => {
+  const m = manifest(); const g = good(m);
+  const exp = registerRecord({ manifest: m, recordBytes: bytes(g), recordFile: 'a.json', now: new Date('2027-01-05T00:00:00Z') });
+  assert.ok(exp.errors.some((e) => /already expired/.test(e)));
+  const fut = registerRecord({ manifest: m, recordBytes: bytes(g), recordFile: 'a.json', now: new Date('2026-12-27T00:00:00Z') });
+  assert.ok(fut.errors.some((e) => /in the future/.test(e)));
+  m.candidate.repos.clinic.sha = sha(2);
+  const cand = registerRecord({ manifest: m, recordBytes: bytes(g), recordFile: 'a.json', now: NOW });
+  assert.ok(cand.errors.some((e) => /shaSet\.clinic differs from the candidate head/.test(e)), cand.errors.join(';'));
+});
 
 test('row cross-checks refuse wrong environment, kind, missing metric and missing repo sha', () => {
   const m = manifest();
@@ -63,19 +92,19 @@ test('row cross-checks refuse wrong environment, kind, missing metric and missin
 
 test('register refuses path escape, absolute path, invalid manifest and a different hash for the same file', () => {
   const m = manifest(); const rec = good(m);
-  for (const f of ['../x.json', '/abs/x.json', '']) assert.equal(registerRecord({ manifest: m, recordBytes: bytes(rec), recordFile: f }).ok, false);
-  assert.equal(registerRecord({ manifest: { ...m, rows: [] }, recordBytes: bytes(rec), recordFile: 'a.json' }).ok, false);
-  const first = registerRecord({ manifest: m, recordBytes: bytes(rec), recordFile: 'a.json' });
-  const again = registerRecord({ manifest: first.manifest, recordBytes: bytes(rec), recordFile: 'a.json' });
+  for (const f of ['../x.json', '/abs/x.json', '']) assert.equal(registerRecord({ manifest: m, recordBytes: bytes(rec), recordFile: f, now: NOW }).ok, false);
+  assert.equal(registerRecord({ manifest: { ...m, rows: [] }, recordBytes: bytes(rec), recordFile: 'a.json', now: NOW }).ok, false);
+  const first = registerRecord({ manifest: m, recordBytes: bytes(rec), recordFile: 'a.json', now: NOW });
+  const again = registerRecord({ manifest: first.manifest, recordBytes: bytes(rec), recordFile: 'a.json', now: NOW });
   assert.equal(again.ok, true); assert.equal(again.unchanged, true);
-  const changed = registerRecord({ manifest: first.manifest, recordBytes: bytes({ ...rec, runId: 'r2' }), recordFile: 'a.json' });
+  const changed = registerRecord({ manifest: first.manifest, recordBytes: bytes({ ...rec, runId: 'r2' }), recordFile: 'a.json', now: NOW });
   assert.equal(changed.ok, false); assert.match(changed.errors[0], /never rewrite evidence/);
-  assert.equal(registerRecord({ manifest: m, recordBytes: Buffer.from('nope'), recordFile: 'a.json' }).ok, false);
+  assert.equal(registerRecord({ manifest: m, recordBytes: Buffer.from('nope'), recordFile: 'a.json', now: NOW }).ok, false);
 });
 
 test('registering evidence alone never makes a row MET (verifier stays fail closed: no verifier, no review)', () => {
   const m = manifest(); const rec = good(m);
-  const res = registerRecord({ manifest: m, recordBytes: bytes(rec), recordFile: 'a.json' });
+  const res = registerRecord({ manifest: m, recordBytes: bytes(rec), recordFile: 'a.json', now: NOW });
   const rep = evaluate(res.manifest, { now: '2026-12-28T12:00:00Z', readEvidence: () => bytes(rec) });
   assert.notEqual(rep.rows.find((r) => r.id === 1)?.state, 'MET');
   assert.notEqual(rep.verdict, 'ELIGIBLE_FOR_FOUNDER_SIGNATURE');
@@ -87,7 +116,7 @@ test('CLI: check ok, register dry-run leaves the manifest, --write updates it, r
     const m = manifest(); mkdirSync(join(dir, 'ev'));
     const mp = join(dir, 'manifest.json'); writeFileSync(mp, JSON.stringify(m));
     const rp = join(dir, 'ev', 'c01.json'); writeFileSync(rp, JSON.stringify(good(m)));
-    const run = (...a) => spawnSync(process.execPath, [SCRIPT, ...a, '--manifest', mp], { encoding: 'utf8' });
+    const run = (...a) => spawnSync(process.execPath, [SCRIPT, ...a, '--manifest', mp, '--now', '2026-12-28T12:00:00Z'], { encoding: 'utf8' });
     assert.equal(run('check', rp).status, 0);
     const dry = run('register', rp); assert.equal(dry.status, 0);
     assert.equal(JSON.parse(readFileSync(mp, 'utf8')).rows[0].evidence.length, 0);
