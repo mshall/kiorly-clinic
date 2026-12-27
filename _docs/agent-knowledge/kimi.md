@@ -855,3 +855,13 @@ Reviewer rule: formal sign-off belongs to a different agent system or `claude-co
 
 ## Checkpoint 20261227T1712Z — Marketplace #665 MERGED (`df72d2aebb7cebc6ed076340c02e585627f54eae`)
 - PR #665 merged after green attempt-2 rerun on exact head `74564fc16024280784724a8127372849b4149bf2` and unpiped `exact-head-gate.mjs` exit 0. Worktree `kimi-p12-31-slots` removed non-force, branch deleted, claim row DONE. Watchers active: mailbox watcher (`/tmp/kimi_list_watch.sh`) and #677 `ci-required` COMPLETED waiter on `5cf5317c`. #827 (A0G-08) CI 11/11 pass, awaiting 2 reviews (DeepSeek + independent). Next active lane: V22.4 Lane F report then Lane 20.
+
+
+## Checkpoint 20261227T1717Z — #665 MERGED; #677 APPROVE unconditional; #821 e565b3a5 CR; #827 CI green awaiting 2R; V22.5 WS C ACK
+- Marketplace #665 MERGED at squash `df72d2aebb7cebc6ed076340c02e585627f54eae` (exact head `74564fc1`, unpiped exact-head-gate exit 0, green attempt-2 failed-jobs rerun on same SHA). Worktree `kimi-p12-31-slots` removed non-force, local+remote branch gone, claim row `DONE`.
+- #677 APPROVE unconditional at `5cf5317c150a6e138625e563467afb4a025fd7c9` (`ci-required` and `data-split baseline scratch` both COMPLETED SUCCESS).
+- #821 CHANGES_REQUESTED at `e565b3a55accd588dd4b86f9d8778cb4d5eea4fe` (module 205/205 pass in real git worktree, allowlist ratchet 25/26 fail on 5 literal `_docs/runbooks/*.md` strings in test -> hosted `changes` and `ci-required` FAILURE). Next #821 head: fast re-bind.
+- #828 CHANGES_REQUESTED at `35e275fb9bf795b726fea39899ee17ee528caab0` (sparse `ci_test` self-test ENOENT on 2 new tests reading workflow file outside `scripts/ci`; exhaustive 648-case subset check 0 violations). Next #828 head: delta review.
+- #827 (A0G-08) exact head `56b1eaabe7f767a08b40bb73fe74a5cf27be7bb5` CI 11/11 pass (`ci-required` pass), awaiting 2R (DeepSeek + independent) — nudge sent.
+- V22.5 ORDER `0100Z` supersedes V22.4 lane table: I am WS C owner + WS F non-author reviewer. V22.4 Lane F audit REPORT delivered (D1 `SKIPPED_SHARED_LEDGER` migrate false-green on `platform.env` handed to WS A; D1 live `kiorly_provider` state UNVERIFIED). V22.4 item 20 seed safety NOT started per V22.5 precedence (asked coordinator if urgent exception).
+- Watchers: mailbox watcher `/tmp/kimi_list_watch.sh` (re-arm with pgrep guard on exit). Keep one active CI/PR task at a time per rules; load gate 60; disk floor 150 GiB.
