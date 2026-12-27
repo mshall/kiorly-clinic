@@ -16,6 +16,11 @@ export function verdict({ results, flags }) {
     if (r === 'skipped' && flag && flags[flag] === 'false') continue;
     problems.push(`${job}: ${r || '(missing)'}`);
   }
+  // A job present in `needs` but not listed in JOBS would be ignored (a new mandatory job could fail or skip without turning the gate red).
+  // Callers pass the full result map, so an unlisted job is a policy error, not a pass.
+  for (const job of Object.keys(results)) {
+    if (!(job in JOBS)) problems.push(`${job}: needed by the aggregate but not listed in JOBS (add it to JOBS or remove it from needs)`);
+  }
   return { ok: problems.length === 0, problems };
 }
 

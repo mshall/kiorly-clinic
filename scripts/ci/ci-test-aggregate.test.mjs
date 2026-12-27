@@ -42,3 +42,9 @@ test('missing or unknown results fail', () => {
   assert.equal(v({ ...ok, money: 'weird' }).ok, false);
   assert.equal(v({}).ok, false);
 });
+
+test('a needed job that JOBS does not list fails (it must never be silently ignored)', () => {
+  assert.equal(v({ ...ok, lint: 'failure' }).ok, false);
+  assert.equal(v({ ...ok, lint: 'success' }).ok, false);
+  assert.equal(v({ ...ok, lint: 'skipped' }, off).ok, false);
+});
