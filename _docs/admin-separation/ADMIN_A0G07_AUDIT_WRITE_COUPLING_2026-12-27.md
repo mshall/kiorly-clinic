@@ -15,7 +15,7 @@ Status: **PROPOSAL (docs only, class A for the inventory, risk 3 because it touc
 Two findings that shape the table (CODE-READ):
 
 1. Today Admin code writes `auditLog.create` directly on the shared Prisma client, always AFTER the business mutation (the transactions at `cms-publish` 342, `exception-lifecycle` 110, `seat-assignment-apply` 150 end before the audit call; no `tx.auditLog` found). So the audit write is not currently in the mutation transaction; the target (Admin outbox row in the same local transaction) is stronger than today, never weaker.
-2. Eight audit writes at 7 sites in 6 files are best-effort today (error swallowed, or fire-and-forget with an unhandled rejection); the other 15 files are durable (the audit error propagates to the caller). The list is in section 2a (CODE-READ at the pin; corrected after the independent review of PR 815, which found that an earlier draft named only the clinical-deny site). The cutover must keep each of them no more droppable than today. Whether each group becomes strict (outbox row in the same transaction) is a retention-adjacent choice, so it is listed as a coordinator point per group (section 5), not decided here.
+2. Eight audit write lines in 6 files are best-effort today (error swallowed, or fire-and-forget with an unhandled rejection); the other 15 files are durable (row 16 awaited with no catch) (the audit error propagates to the caller). The list is in section 2a (CODE-READ at the pin; corrected after the independent review of PR 815, which found that an earlier draft named only the clinical-deny site). The cutover must keep each of them no more droppable than today. Whether each group becomes strict (outbox row in the same transaction) is a retention-adjacent choice, so it is listed as a coordinator point per group (section 5), not decided here.
 
 ## 2. The 21 sites
 
@@ -68,7 +68,7 @@ Best-effort = the audit failure is swallowed or not awaited, so the business act
 | 21 | `control-center-cms-dam.service.ts:737` | direct `.catch(() => undefined)` on `cms.dam.cdn.purge_residual` | best-effort, although it is the only trace when the CDN purge is `NOT_CONFIGURED` or `FAILED` |
 | 16 | `control-center-exception-lifecycle.service.ts:159` | awaited, no catch | durable (but after commit and not in the mutation transaction) |
 
-The other 13 rows (3 to 7, 9, 10, 12 to 15, 17, 18, 19) were not found to swallow the audit error in the helper bodies or in the `.catch`/`void` patterns scanned; a per-call-site try/catch wrapper was not exhaustively grepped (UNVERIFIED, to be re-checked per file at conversion). Moving a best-effort site to a strict outbox row is an availability change (an outbox failure now fails the action), not a durability weakening.
+The other 14 rows (3 to 7, 9, 10, 12 to 15, 17, 18, 19) were not found to swallow the audit error in the helper bodies or in the `.catch`/`void` patterns scanned; a per-call-site try/catch wrapper was not exhaustively grepped (UNVERIFIED, to be re-checked per file at conversion). Moving a best-effort site to a strict outbox row is an availability change (an outbox failure now fails the action), not a durability weakening.
 
 ## 3. The `OutboxEvent` writers (the other half of A0G-07)
 
@@ -92,7 +92,7 @@ The other 13 rows (3 to 7, 9, 10, 12 to 15, 17, 18, 19) were not found to swallo
 
 ## 5. Points for the coordinator (no decision taken here)
 
-1. Best-effort audit sites (section 2a, 7 sites in 6 files): ask **strict (fail-closed, outbox row in the same transaction) or keep best-effort, per group**. Converting to strict is stricter than today (never droppable) but is an availability change; keeping best-effort stays as weak as today. Anything that makes an audit write droppable, or changes retention, is class F or G and stays INACTIVE; this table proposes neither. Default recommendation (coordinator class A, to be confirmed):
+1. Best-effort audit sites (section 2a, 8 write lines in 6 files): ask **strict (fail-closed, outbox row in the same transaction) or keep best-effort, per group**. Converting to strict is stricter than today (never droppable) but is an availability change; keeping best-effort stays as weak as today. Anything that makes an audit write droppable, or changes retention, is class F or G and stays INACTIVE; this table proposes neither. Default recommendation (coordinator class A, to be confirmed):
    - Security-relevant: clinical deny (`#8`), CMS publish and rollback (`#20`, all 7 audits), CDN purge residual (`cms-dam:737`, `#21`): **strict**. The rest of the DAM audits (`cms-dam:127`) follow the same group as CMS publish: strict.
    - Reads and low-risk: billing-read (`#1`), business-calendar (`#2`): **keep best-effort** (outbox failure must not break a read).
    - `#11` p12 simulate and apply stub (`:525`, `:548`): at minimum replace `void` with a handled, logged best-effort write (no unhandled rejection); strict for the apply stub once it becomes a live writer.
