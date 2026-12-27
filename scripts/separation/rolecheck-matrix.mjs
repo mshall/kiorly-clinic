@@ -18,6 +18,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { scratchLabels, labelArgs } from '../ci/docker-scratch-gc.mjs';
 
 export const SCRATCH_PREFIX = 'scratch-rolecheck-';
 export const DEFAULT_MIN_DENIALS = 123; // Provider TEST measure (closure plan, criterion 3); enforced by verdict() callers that pass it
@@ -397,7 +398,7 @@ export const MUTATIONS = {
 function scratch({ mutate, others, minDenials, log }) {
   const name = `${SCRATCH_PREFIX}${randomBytes(4).toString('hex')}`;
   const adminPw = randomBytes(12).toString('hex');
-  const created = sh(['run', '-d', '--rm', '--name', name, '-e', `POSTGRES_PASSWORD=${adminPw}`, '-e', 'POSTGRES_HOST_AUTH_METHOD=scram-sha-256', 'postgres:18']);
+  const created = sh(['run', '-d', '--rm', ...labelArgs(scratchLabels('rolecheck-matrix', 1)), '--tmpfs', '/var/lib/postgresql', '--name', name, '-e', `POSTGRES_PASSWORD=${adminPw}`, '-e', 'POSTGRES_HOST_AUTH_METHOD=scram-sha-256', 'postgres:18']);
   if (created.status !== 0) throw new Error(`docker run failed: ${String(created.stderr).slice(0, 200)}`);
   const stop = () => sh(['rm', '-f', name]);
   try {

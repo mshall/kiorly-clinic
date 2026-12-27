@@ -11,4 +11,4 @@ registry="${MIGRATE_IMAGE%%/*}"
 aws ecr get-login-password --region "${AWS_REGION:-eu-central-1}" | docker login --username AWS --password-stdin "$registry" >/dev/null 2>&1
 docker pull -q "$MIGRATE_IMAGE" >/dev/null
 # shellcheck disable=SC2086
-docker run --rm --network "$net" --env-file /opt/kx/env/platform.env -e KX_ENV=test "$MIGRATE_IMAGE" node scripts/release-ledger.mjs $LEDGER_ARGS
+docker run --rm --label kiorly.owner=release-ledger --label kiorly.purpose=ci-scratch --label "kiorly.created=$(date +%s)" --label kiorly.ttl-hours=1 --network "$net" --env-file /opt/kx/env/platform.env -e KX_ENV=test "$MIGRATE_IMAGE" node scripts/release-ledger.mjs $LEDGER_ARGS

@@ -21,6 +21,7 @@ import { parseDumpLines, compare } from './restore-verify.mjs';
 import { REQUIRED_DATABASES, DEFAULT_RTO_MAX_SECONDS, evaluate as evaluateGate } from './restore-gate.mjs';
 import { buildEvidence, rowContext } from './restore-evidence.mjs';
 import { diffEnv, parseEnv, loadMatrix, checkMatrix } from '../release-rollback/rr-lib.mjs';
+import { scratchLabels, labelArgs } from '../ci/docker-scratch-gc.mjs';
 
 export const PROVIDER_RESTORE_BASELINE_SECONDS = 17.17;
 export const RTO_PROPOSAL_SECONDS = DEFAULT_RTO_MAX_SECONDS;
@@ -226,10 +227,14 @@ async function runScratch(alterOne) {
     return 2;
   }
   const container = `cursor-b5-${process.pid}`;
+  const volume = `${container}-data`;
   const password = randomBytes(12).toString('hex');
   const dir = mkdtempSync(join(tmpdir(), 'cursor-b5-'));
   try {
-    docker(['run', '-d', '--name', container, '-e', `POSTGRES_PASSWORD=${password}`, 'postgres:16-alpine']);
+    // Labelled named volume (not an anonymous one): swept by scripts/ci/docker-scratch-gc.mjs if this run dies early.
+    const labels = labelArgs(scratchLabels('cursor-b5-rehearsal', 2));
+    docker(['volume', 'create', ...labels, volume]);
+    docker(['run', '-d', '--rm', ...labels, '-v', `${volume}:/var/lib/postgresql/data`, '--name', container, '-e', `POSTGRES_PASSWORD=${password}`, 'postgres:16-alpine']);
     for (let i = 0; i < 40; i++) {
       const ready = spawnSync('docker', ['exec', container, 'psql', '-U', 'postgres', '-d', 'postgres', '-Atqc', 'select 1'], { encoding: 'utf8' });
       if (ready.status === 0 && ready.stdout.trim() === '1') break;
@@ -288,6 +293,7 @@ async function runScratch(alterOne) {
     return verdict.ok ? 0 : 1;
   } finally {
     spawnSync('docker', ['rm', '-f', container], { encoding: 'utf8' });
+    spawnSync('docker', ['volume', 'rm', '-f', volume], { encoding: 'utf8' });
     rmSync(dir, { recursive: true, force: true });
   }
 }
