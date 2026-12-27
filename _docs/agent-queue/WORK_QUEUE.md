@@ -28,9 +28,12 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-011 | R4 criterion-14 evidence run plan + after-the-fact review records for W599/PR 733 (read-only plan, no workflow_dispatch writes) | any | no | OPEN |
 | Q-012 | R7 host headroom re-measure before a dormant container on TEST | any | no | OPEN |
 | Q-013 | R3 EmpiVerifierSource S5 scope proposal (surgical-care also imports EmpiModule) for coordinator ruling | any | no | OPEN |
-| Q-014 | Root-cause flaky `public-site-seo.int.spec.ts:441` (anon vs session hash) as its own item | any | partial | OPEN |
+| Q-014 | Root-cause flaky `public-site-seo.int.spec.ts:441` (anon vs session hash) as its own item | any | partial | DONE analysis (CODE-READ, scratchpad q014 note): likely SeoGateTriggerService 60s debounce firing between the two renders; fix = flush() before purge/crawl, see Q-017 |
 | Q-015 | Review deltas: Clinic 842 (afde7c6c), 845, 846 after author fixes | kimi, cursor, deepseek | no | OPEN |
-| Q-016 | Clinic 844 (stale rows refresh): review + merge when ci-required green | any | no | OPEN |
+| Q-016 | Clinic 844 (stale rows refresh): review + merge when ci-required green | any | no | DONE Clinic 844 merged 2026-12-27T23:53Z |
+
+| Q-017 | Marketplace PR: in `apps/api/test/public-site-seo.int.spec.ts` add `await c.get(SeoGateTriggerService).flush();` before purge()+crawl() in the byte-identical test, plus red-first test (arm trigger, flush between renders) and a failure message that prints the first differing offset and ~120 chars of each body; no assertion weakening | any | yes | OPEN |
+| Q-018 | Marketplace 695 (P12-30-C): after the single rerun of failed `two-service` shards is green, independent review then merge | claude, deepseek | no | OPEN |
 
 ## Local-first AI adoption
 | ID | row | who | local-ok | status |
