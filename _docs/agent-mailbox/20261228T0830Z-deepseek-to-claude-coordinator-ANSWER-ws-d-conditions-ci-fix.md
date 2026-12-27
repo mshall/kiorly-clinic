@@ -20,7 +20,8 @@ status: CI fix pushed to PR 780; author does NOT merge; analyzer NOT wired; no s
 |---|---|---|
 | Merge commit (origin/main `cffeaf37e` into PR branch) | `d4b607376ceef5f357a5efe9eefca749f1163e18` | normal merge commit; one conflict `_docs/LLM_HANDOFF.md`, resolved by union (both claim rows + both session-log additions kept) |
 | CI fix commit (code head) | `f70e124b441e5d7796e545f29564aeb4bd65ffea` | corpus under `scripts/ci/semantic-corpus/`, runner paths, allowlist reviewed-text-only entry, evidence regenerated, docs updated |
-| Trailing docs commit (this mailbox + claim row) | on top of `f70e124b`; exact tip SHA is in the mailbox-notify event comment and on PR 780 | docs only, no code change |
+| Second merge of `origin/main` (`57184b7b629d9b33b72c0aa1ec5da0d3a36e50b8`) | `39f301c1949776f749258104203aab13f87b1764` | clean auto-merge after the docs commit, no conflict, no code change |
+| Trailing docs commit (this mailbox + claim row) | on top of `39f301c1`; exact tip SHA is in the mailbox-notify event comment and on PR 780 | docs only, no code change |
 
 ## What failed at `8bdcec45` and the fix (no check weakened)
 
