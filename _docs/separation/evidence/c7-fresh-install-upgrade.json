@@ -1,0 +1,107 @@
+{
+  "criterion": 7,
+  "kind": "MEASURED",
+  "environment": "LOCAL",
+  "mockOnly": false,
+  "skipped": 0,
+  "command": "Provider: DATABASE_URL=<scratch postgres:18.7 db c7run1..3, loopback 55681> npx prisma7 migrate deploy (apps/api), then node scripts/migrate-diff-gate.mjs (3 runs, 3 fresh databases); Marketplace and kernel: node apps/api/scripts/data-split-baseline.mjs scratch marketplace, and scratch platform (own postgres:16 container, removed on exit)",
+  "expected": "Provider gate exit 0 on 3 of 3 runs with 34 documented statements, 0 undocumented, not_valid_constraints 0; Marketplace documented drift statements 1 and kernel 24 (do not grow), every one listed; databases_checked 3",
+  "actual": "Provider gate exit 0 on 3 of 3 runs with 34 documented statements, 0 undocumented, not_valid_constraints 0; Marketplace documented drift statements 1 and kernel 24 (do not grow), every one listed; databases_checked 3",
+  "measured": {
+    "databases_checked": 3,
+    "migrate_diff_nonzero_exits": 0,
+    "drift_tables": 0,
+    "provider_gate_runs": 3,
+    "provider_gate_nonzero_exits": 0,
+    "provider_documented_statements": 34,
+    "provider_undocumented_statements": 0,
+    "provider_not_valid_constraints": 0,
+    "provider_ledger_rows": 10,
+    "provider_migration_dirs": 10,
+    "marketplace_documented_statements": 1,
+    "marketplace_undocumented_statements": 0,
+    "marketplace_stale_allowlist_entries": 0,
+    "marketplace_not_valid_constraints": 1,
+    "marketplace_scratch_checks_passed": 27,
+    "marketplace_tool_exit": 0,
+    "kernel_documented_statements": 24,
+    "kernel_undocumented_statements": 0,
+    "kernel_stale_allowlist_entries": 0,
+    "kernel_not_valid_constraints": 0,
+    "kernel_scratch_checks_passed": 26,
+    "kernel_tool_exit": 0
+  },
+  "interpretation": {
+    "ruling": "_docs/agent-mailbox/20261227T1950Z-claude-coordinator-to-cursor-kimi-deepseek-ANSWER-v225-evidence-registration-rulings.md item 2 (class A)",
+    "migrate_diff_nonzero_exits": "counted under the restated rule: Provider = exit of the gate scripts/migrate-diff-gate.mjs (0 of 3 runs nonzero); Marketplace and kernel = exit of the repo tool (0 each). The RAW prisma migrate diff --exit-code is exit 2 on Marketplace (1 statement) and kernel (24 statements) by design, and Provider raw diff has 34 documented statements; they are not counted as nonzero here.",
+    "drift_tables": "0 = tables with UNDOCUMENTED drift on any of the 3 databases. Documented drift is NOT zero: Provider carries 15 documented foreign-owned DROP TABLE statements (inside its 34), kernel carries 11 documented raw EMPI DROP TABLE statements (inside its 24). Whether the manifest wording drift tables 0 means undocumented or documented drift is a reviewer and coordinator call; read the lists below.",
+    "marketplace_not_valid_constraints": "1 is the documented NOT VALID CHECK in the Marketplace baseline (tool golden notValid 1, expires/reason recorded in marketplace.check-constraints.json); not changed by this record"
+  },
+  "documentedStatements": {
+    "provider": {
+      "count": 34,
+      "source": "scripts/fixtures/migrate-diff-expected.sql and scripts/ratchet/migrate-diff-exceptions.json at the provider-services SHA below; the gate asserted the raw diff equals exactly these (message: the diff equals the 34 documented exceptions and nothing else)",
+      "breakdown": {
+        "dropTable": 15,
+        "dropForeignKey": 15,
+        "dropIndex": 3,
+        "dropColumn": 1
+      }
+    },
+    "marketplace": {
+      "count": 1,
+      "source": "apps/api/prisma/split/baseline/marketplace.drift-allowlist.json schemaDiff (tool check T-A7: observed=1 allowlisted=1 unexpected=[] stale=[])",
+      "items": [
+        "DROP INDEX \"ReferralRelationship_status_holdUntil_idx\""
+      ]
+    },
+    "kernel": {
+      "count": 24,
+      "source": "apps/api/prisma/split/baseline/platform.drift-allowlist.json schemaDiff (tool check T-A7: observed=24 allowlisted=24 unexpected=[] stale=[])",
+      "items": [
+        "ALTER TABLE \"EmpiChallenge\" DROP CONSTRAINT \"EmpiChallenge_kupid_fkey\"",
+        "ALTER TABLE \"EmpiDocumentBinding\" DROP CONSTRAINT \"EmpiDocumentBinding_kupid_fkey\"",
+        "ALTER TABLE \"EmpiEvidence\" DROP CONSTRAINT \"EmpiEvidence_kupid_fkey\"",
+        "ALTER TABLE \"EmpiEvidence\" DROP CONSTRAINT \"EmpiEvidence_sourceRef_fkey\"",
+        "ALTER TABLE \"EmpiMapping\" DROP CONSTRAINT \"EmpiMapping_kupid_fkey\"",
+        "ALTER TABLE \"EmpiMaster\" DROP CONSTRAINT \"EmpiMaster_mergedIntoKupid_fkey\"",
+        "ALTER TABLE \"EmpiMergeLineage\" DROP CONSTRAINT \"EmpiMergeLineage_sourceKupid_fkey\"",
+        "ALTER TABLE \"EmpiMergeLineage\" DROP CONSTRAINT \"EmpiMergeLineage_survivorKupid_fkey\"",
+        "ALTER TABLE \"EmpiMergeProposal\" DROP CONSTRAINT \"EmpiMergeProposal_sourceKupid_fkey\"",
+        "ALTER TABLE \"EmpiMergeProposal\" DROP CONSTRAINT \"EmpiMergeProposal_survivorKupid_fkey\"",
+        "ALTER TABLE \"EmpiSubject\" DROP CONSTRAINT \"EmpiSubject_kupid_fkey\"",
+        "DROP INDEX \"ControlCenterScheduledReport_domain_idx\"",
+        "DROP INDEX \"PaymentIntent_status_createdAt_idx\"",
+        "DROP TABLE \"EmpiAudit\"",
+        "DROP TABLE \"EmpiChallenge\"",
+        "DROP TABLE \"EmpiDocumentBinding\"",
+        "DROP TABLE \"EmpiEvidence\"",
+        "DROP TABLE \"EmpiLinkRequest\"",
+        "DROP TABLE \"EmpiMapping\"",
+        "DROP TABLE \"EmpiMaster\"",
+        "DROP TABLE \"EmpiMergeLineage\"",
+        "DROP TABLE \"EmpiMergeProposal\"",
+        "DROP TABLE \"EmpiSubject\"",
+        "DROP TABLE \"EmpiVerifierSource\""
+      ]
+    }
+  },
+  "shaSet": {
+    "provider-services": "4ba6e5865e2845687b01fc563562a5f020939321",
+    "marketplace": "790086ecc1248718d89eccaef22fbb104968d56f"
+  },
+  "executedAtUtc": "2026-12-27T18:44:38Z",
+  "inputs": {
+    "marketplace-drift-allowlist": {
+      "sha": "790086ecc1248718d89eccaef22fbb104968d56f",
+      "file": "apps/api/prisma/split/baseline/marketplace.drift-allowlist.json",
+      "sha256": "c37acb3482ea668f25c6c98697cd31f6ef19a004739d137b0f4747f3d75939c0"
+    },
+    "kernel-drift-allowlist": {
+      "sha": "790086ecc1248718d89eccaef22fbb104968d56f",
+      "file": "apps/api/prisma/split/baseline/platform.drift-allowlist.json",
+      "sha256": "8db21f5b9b1107ab46c11eca4518d44733c0c665d2611ff43edb3ce74026e0ed"
+    }
+  },
+  "notes": "Evidence for criterion 7 only; scratch LOCAL (private containers on loopback, empty synthetic databases, no TEST or LIVE access, no fixture mutated), so it cannot by itself meet a TEST-required row. Not registered; manifest candidate SHAs not set; no verifier bound. Node v24.15.0 (Provider engines says >=26: UNVERIFIED on Node 26); prisma7 and the repo node_modules were symlinked read-only from other worktrees with identical lock files, not freshly installed. Provider gate also asserts CHECK constraints equal the golden fixture (message at runs 1 to 3). Kernel means the platform database of the Marketplace repo baseline pair. The migrate-diff threshold text says exit 0 on 3 of 3; this record meets it only under the restated rule. Labels: MEASURED re-run of FIXTURE_TESTED tools. shaSet has no clinic entry: no Clinic artefact was measured for this record."
+}
