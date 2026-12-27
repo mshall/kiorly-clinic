@@ -9,154 +9,249 @@ import { evaluateRow, sha256Hex } from './ah-c2-verify.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const NOW = new Date('2026-12-27T20:00:00Z');
+const COLLECTED = '2026-12-27T19:00:00Z';
 const SHA = (c) => c.repeat(40);
 const HEAD = { clinic: SHA('a'), marketplace: SHA('b'), 'provider-services': SHA('c'), 'backend-components': SHA('d') };
-
+const APP = 15368;
 const clone = (o) => JSON.parse(JSON.stringify(o));
+
 function good() {
   const declared = {
     repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, {
-      requiredChecks: ['ci-required'],
+      requiredChecks: ['ci-required'], checkAppId: APP,
       exclusions: [{ id: 'ci.yml#two-service:continue-on-error', exitCondition: 'remove when two-service is stable' }],
       acceptedDirectPushes: [{ sha: SHA('9'), ruling: 'coordinator ruling R1' }],
     }])),
-    negativeControls: [{ id: 'nc-missing-required', repo: 'clinic', command: 'dispatch nc-missing-required' }, { id: 'nc-bad-head', repo: 'marketplace', command: 'dispatch nc-bad-head' }],
+    negativeControls: M.REPO_KEYS.map((k) => ({ id: `nc-${k}`, repo: k, command: `dispatch nc-${k}`, workflow: 'nc.yml', event: 'workflow_dispatch', failingJob: 'ci-required' })),
   };
   const observed = {
+    collectedAtUtc: COLLECTED, source: 'collect',
     repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, {
       sha: HEAD[k], startCommit: SHA('0'), complete: true,
-      checkRuns: [{ name: 'ci-required', conclusion: 'success', headSha: HEAD[k] }],
+      checkRuns: [{ name: 'ci-required', conclusion: 'success', headSha: HEAD[k], appId: APP }],
       exclusions: [{ id: 'ci.yml#two-service:continue-on-error', kind: 'continue-on-error' }],
       commits: [
-        { sha: SHA('1'), prNumbers: [12], paths: ['src/a.ts'] },
+        { sha: SHA('1'), prNumbers: [12], paths: [] },
         { sha: SHA('2'), prNumbers: [], paths: ['_docs/x.md', 'README.md'] },
         { sha: SHA('9'), prNumbers: [], paths: ['src/accepted.ts'] },
       ],
     }])),
-    negativeControlRuns: [
-      { id: 'nc-missing-required', repo: 'clinic', runId: 11, headSha: HEAD.clinic, conclusion: 'failure' },
-      { id: 'nc-bad-head', repo: 'marketplace', runId: 12, headSha: HEAD.marketplace, conclusion: 'failure' },
-    ],
+    negativeControlRuns: M.REPO_KEYS.map((k, i) => ({ id: `nc-${k}`, repo: k, runId: 100 + i, headSha: HEAD[k], conclusion: 'failure', workflow: 'nc.yml', event: 'workflow_dispatch', failedJobs: ['ci-required'] })),
   };
   return { declared, observed };
 }
-const metrics = (d, o) => M.measure({ declared: d, observed: o, now: NOW }).evidence.measured;
+const run = (d, o, env = 'LOCAL') => M.measure({ declared: d, observed: o, now: NOW, environment: env });
 
-test('green input measures four zeros and ok', () => {
+test('green input measures four zeros', () => {
   const { declared, observed } = good();
-  const r = M.measure({ declared, observed, now: NOW });
+  const r = run(declared, observed);
   assert.equal(r.ok, true);
   assert.deepEqual(r.evidence.measured, { required_checks_failing: 0, undeclared_exclusions: 0, new_direct_code_pushes: 0, negative_controls_not_red: 0 });
   assert.equal(r.evidence.criterion, 14); assert.equal(r.evidence.kind, 'MEASURED'); assert.equal(r.evidence.skipped, 0);
   assert.equal(r.evidence.expected, r.evidence.actual);
   assert.deepEqual(r.evidence.shaSet, HEAD);
-  assert.equal(r.evidence.executedAtUtc, '2026-12-27T20:00:00Z'); assert.equal(r.evidence.validUntilUtc, '2026-12-30T20:00:00Z');
+});
+
+// F4: validity derives from the observed collection time, never from --now
+test('F4: executedAtUtc and validUntilUtc come from collectedAtUtc, not --now', () => {
+  const { declared, observed } = good();
+  const e = run(declared, observed).evidence;
+  assert.equal(e.executedAtUtc, COLLECTED); assert.equal(e.validUntilUtc, '2026-12-30T19:00:00Z');
+});
+test('F4: old, future or missing collection time is refused', () => {
+  for (const t of ['2026-12-20T00:00:00Z', '2026-12-28T00:00:00Z', undefined, 'garbage']) {
+    const { declared, observed } = good(); observed.collectedAtUtc = t;
+    assert.throws(() => run(declared, observed), M.IncompleteData);
+  }
+});
+test('F4: --input output is labelled FIXTURE and the real evaluator rejects it', async () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(here, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c14-')); const w = (n, v) => { const p = path.join(dir, n); fs.writeFileSync(p, JSON.stringify(v)); return p; };
+  const { declared, observed } = good(); const out = path.join(dir, 'e.json');
+  assert.equal(await M.main(['--declared', w('d.json', declared), '--input', w('o.json', observed), '--now', '2026-12-27T20:00:00Z', '--out', out], { out: () => {} }), 0);
+  const ev = JSON.parse(fs.readFileSync(out, 'utf8'));
+  assert.equal(ev.environment, 'FIXTURE');
+  const row = clone(manifest.rows.find((r) => r.id === 14)); const raw = Buffer.from(JSON.stringify(ev));
+  row.evidence = [{ file: 'e.json', sha256: sha256Hex(raw) }]; row.blocker = null;
+  const codes = evaluateRow(row, { candidate: { repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { sha: HEAD[k] }])) }, policy: manifest.policy, now: NOW, readEvidence: () => raw, reviews: [], remoteHeads: HEAD }).reasons.map((x) => x.code);
+  assert.ok(codes.includes('ENV_NOT_ALLOWED'));
 });
 
 const MUT = [
   ['missing required check', (d, o) => { o.repos.clinic.checkRuns = []; }, 'required_checks_failing'],
   ['required check failing', (d, o) => { o.repos.marketplace.checkRuns[0].conclusion = 'failure'; }, 'required_checks_failing'],
   ['required check skipped', (d, o) => { o.repos['provider-services'].checkRuns[0].conclusion = 'skipped'; }, 'required_checks_failing'],
+  ['required check neutral', (d, o) => { o.repos.clinic.checkRuns[0].conclusion = 'neutral'; }, 'required_checks_failing'],
+  ['required check cancelled', (d, o) => { o.repos.clinic.checkRuns[0].conclusion = 'cancelled'; }, 'required_checks_failing'],
+  ['required check null (in progress)', (d, o) => { o.repos.clinic.checkRuns[0].conclusion = null; }, 'required_checks_failing'],
   ['required check on another head', (d, o) => { o.repos['backend-components'].checkRuns[0].headSha = SHA('e'); }, 'required_checks_failing'],
+  ['F6 required check posted by another app', (d, o) => { o.repos.clinic.checkRuns[0].appId = 999; }, 'required_checks_failing'],
   ['undeclared continue-on-error', (d, o) => { o.repos.clinic.exclusions.push({ id: 'ci.yml#lint:continue-on-error', kind: 'continue-on-error' }); }, 'undeclared_exclusions'],
+  ['F6 second continue-on-error in a declared job', (d, o) => { o.repos.clinic.exclusions.push({ id: 'ci.yml#two-service:continue-on-error#2', kind: 'continue-on-error' }); }, 'undeclared_exclusions'],
   ['declared exclusion without exit condition', (d) => { delete d.repos.clinic.exclusions[0].exitCondition; }, 'undeclared_exclusions'],
   ['direct code push', (d, o) => { o.repos.marketplace.commits.push({ sha: SHA('3'), prNumbers: [], paths: ['apps/api/x.ts'] }); }, 'new_direct_code_pushes'],
+  ['F3d rename of code into _docs/ (old path counts)', (d, o) => { o.repos.clinic.commits.push({ sha: SHA('3'), prNumbers: [], paths: ['_docs/moved.md', 'src/real.ts'] }); }, 'new_direct_code_pushes'],
+  ['F3e script under _docs/ is code', (d, o) => { o.repos.clinic.commits.push({ sha: SHA('3'), prNumbers: [], paths: ['_docs/run.sh'] }); }, 'new_direct_code_pushes'],
+  ['workflow under .github/ pushed directly', (d, o) => { o.repos.clinic.commits.push({ sha: SHA('3'), prNumbers: [], paths: ['.github/README.md'] }); }, 'new_direct_code_pushes'],
   ['negative control stays green', (d, o) => { o.negativeControlRuns[0].conclusion = 'success'; }, 'negative_controls_not_red'],
   ['negative control not run', (d, o) => { o.negativeControlRuns.pop(); }, 'negative_controls_not_red'],
   ['negative control on a stale head', (d, o) => { o.negativeControlRuns[1].headSha = SHA('e'); }, 'negative_controls_not_red'],
+  ['F5 control run is another workflow', (d, o) => { o.negativeControlRuns[0].workflow = 'build.yml'; }, 'negative_controls_not_red'],
+  ['F5 control run is another event', (d, o) => { o.negativeControlRuns[0].event = 'push'; }, 'negative_controls_not_red'],
+  ['F5 control failed in another job (unrelated infra failure)', (d, o) => { o.negativeControlRuns[0].failedJobs = ['setup']; }, 'negative_controls_not_red'],
 ];
 for (const [name, mutate, metric] of MUT) {
-  test(`red: ${name} raises ${metric} and expected differs from actual`, () => {
+  test(`red: ${name} raises ${metric}`, () => {
     const { declared, observed } = good(); mutate(declared, observed);
-    const r = M.measure({ declared, observed, now: NOW });
-    assert.equal(r.ok, false);
-    assert.ok(r.evidence.measured[metric] > 0, metric);
+    const r = run(declared, observed);
+    assert.equal(r.ok, false); assert.ok(r.evidence.measured[metric] > 0, metric);
     assert.notEqual(r.evidence.expected, r.evidence.actual);
-    assert.ok(r.evidence.findings && Object.values(r.evidence.findings).some((a) => a.length > 0));
   });
 }
 
-test('a direct push with an accepted ruling is not counted, a docs-only one is not counted', () => {
+test('accepted ruling and docs-only direct pushes are not counted; removing the ruling counts it', () => {
   const { declared, observed } = good();
-  assert.equal(metrics(declared, observed).new_direct_code_pushes, 0);
+  assert.equal(run(declared, observed).evidence.measured.new_direct_code_pushes, 0);
   declared.repos.clinic.acceptedDirectPushes = [];
-  assert.equal(metrics(declared, observed).new_direct_code_pushes, 1);
+  assert.equal(run(declared, observed).evidence.measured.new_direct_code_pushes, 1);
 });
 
-test('fail closed: incomplete data never yields evidence', () => {
-  for (const mutate of [(d, o) => { o.repos.clinic.complete = false; }, (d, o) => { delete o.repos.marketplace; }, (d, o) => { delete o.negativeControlRuns; }, (d, o) => { o.repos.clinic.sha = 'abc'; }, (d, o) => { d.repos.clinic.acceptedDirectPushes = [{ sha: SHA('9') }]; }]) {
+const FAIL_CLOSED = [
+  ['collector did not mark complete', (d, o) => { o.repos.clinic.complete = false; }],
+  ['repo missing', (d, o) => { delete o.repos.marketplace; }],
+  ['negativeControlRuns missing', (d, o) => { delete o.negativeControlRuns; }],
+  ['bad sha', (d, o) => { o.repos.clinic.sha = 'abc'; }],
+  ['accepted push without ruling', (d) => { d.repos.clinic.acceptedDirectPushes = [{ sha: SHA('9') }]; }],
+  ['F2 empty negativeControls', (d) => { d.negativeControls = []; }],
+  ['F2 negativeControls missing', (d) => { delete d.negativeControls; }],
+  ['F2 repo without a declared control', (d) => { d.negativeControls = d.negativeControls.filter((c) => c.repo !== 'clinic'); }],
+  ['F2 duplicate control id', (d) => { d.negativeControls[1].id = d.negativeControls[0].id; }],
+  ['F2 one run id serving two controls', (d, o) => { o.negativeControlRuns[1].runId = o.negativeControlRuns[0].runId; o.negativeControlRuns[1].repo = o.negativeControlRuns[0].repo; }],
+  ['F3a direct commit with empty paths (merge commit) is unknown, not docs-only', (d, o) => { o.repos.clinic.commits.push({ sha: SHA('3'), prNumbers: [], paths: [] }); }],
+  ['F6 checkAppId not declared', (d) => { delete d.repos.clinic.checkAppId; }],
+];
+for (const [name, mutate] of FAIL_CLOSED) {
+  test(`fail closed: ${name}`, () => {
     const { declared, observed } = good(); mutate(declared, observed);
-    assert.throws(() => M.measure({ declared, observed, now: NOW }), M.IncompleteData);
-  }
-  assert.throws(() => M.measure({ ...good(), now: 'not a date' }), M.IncompleteData);
-});
+    assert.throws(() => run(declared, observed), M.IncompleteData);
+  });
+}
 
-test('green evidence satisfies the real evaluator row 14 (and tampering does not)', () => {
+test('green evidence from --collect satisfies the real evaluator row 14; a failing check does not', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(here, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
   const row = clone(manifest.rows.find((r) => r.id === 14));
-  const run = (evidence) => {
+  const ev = (evidence) => {
     const raw = Buffer.from(JSON.stringify(evidence));
-    row.evidence = [{ file: 'evidence/c14.json', sha256: sha256Hex(raw) }];
-    row.blocker = null; row.verifiers = []; // independence and reviews are out of scope: only the evidence reasons are checked
+    row.evidence = [{ file: 'evidence/c14.json', sha256: sha256Hex(raw) }]; row.blocker = null; row.verifiers = [];
     const candidate = { repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { sha: HEAD[k] }])) };
-    const out = evaluateRow(row, { candidate, policy: manifest.policy, now: NOW, readEvidence: () => raw, reviews: [], remoteHeads: HEAD });
-    return out.reasons.map((x) => x.code).filter((c) => !['NO_VERIFIER'].includes(c));
+    return evaluateRow(row, { candidate, policy: manifest.policy, now: NOW, readEvidence: () => raw, reviews: [], remoteHeads: HEAD }).reasons.map((x) => x.code).filter((c) => c !== 'NO_VERIFIER');
   };
   const { declared, observed } = good();
-  assert.deepEqual(run(M.measure({ declared, observed, now: NOW }).evidence), []);
+  assert.deepEqual(ev(run(declared, observed).evidence), []);
   observed.repos.clinic.checkRuns = [];
-  assert.ok(run(M.measure({ declared, observed, now: NOW }).evidence).includes('THRESHOLD_NOT_MET'));
+  assert.ok(ev(run(declared, observed).evidence).includes('THRESHOLD_NOT_MET'));
 });
 
-test('scanWorkflowExclusions finds continue-on-error and pull_request-only jobs', () => {
-  const yml = ['name: ci', 'on: [push]', 'jobs:', '  lint:', '    runs-on: x', '    continue-on-error: true', '  oa:', "    if: github.event_name == 'pull_request'", '  ok:', "    if: github.event_name == 'pull_request' || github.ref == 'main'", '    steps: []'].join('\n');
-  assert.deepEqual(M.scanWorkflowExclusions('ci.yml', yml).map((e) => e.id), ['ci.yml#lint:continue-on-error', 'ci.yml#oa:pull_request-only']);
-  assert.deepEqual(M.scanWorkflowExclusions('ci.yml', 'name: x\nenv:\n  continue-on-error: true\n'), []);
-});
+// ---------------------------------------------------------------- F1: workflow scan
+const wf = (jobsBlock, on = 'on:\n  push:\n') => `name: ci\n${on}jobs:${jobsBlock}`;
+const ids = (text) => M.scanWorkflowExclusions('ci.yml', text).map((e) => e.id);
+const SCAN = [
+  ['continue-on-error: true', wf('\n  lint:\n    runs-on: x\n    continue-on-error: true\n    steps: []\n'), 'ci.yml#lint:continue-on-error'],
+  ['continue-on-error: "true"', wf('\n  lint:\n    continue-on-error: "true"\n    steps: []\n'), 'ci.yml#lint:continue-on-error'],
+  ['continue-on-error: ${{ true }}', wf('\n  lint:\n    continue-on-error: ${{ true }}\n    steps: []\n'), 'ci.yml#lint:continue-on-error'],
+  ['continue-on-error: ${{ matrix.exp }} (not literally false)', wf('\n  lint:\n    continue-on-error: ${{ matrix.exp }}\n    steps: []\n'), 'ci.yml#lint:continue-on-error'],
+  ['if: false at job level', wf('\n  lint:\n    if: false\n    steps: []\n'), 'ci.yml#lint:if-false'],
+  ['if: ${{ false }}', wf('\n  lint:\n    if: ${{ false }}\n    steps: []\n'), 'ci.yml#lint:if-false'],
+  ['step if: false', wf('\n  lint:\n    steps:\n      - name: x\n        if: false\n        run: y\n'), 'ci.yml#lint:if-false'],
+  ['run: x || true', wf('\n  lint:\n    steps:\n      - run: npm test || true\n'), 'ci.yml#lint:run-or-true'],
+  ['multi-line run with || true', wf('\n  lint:\n    steps:\n      - run: |\n          npm ci\n          npm test || true\n'), 'ci.yml#lint:run-or-true'],
+  ['jobs: # comment', wf(' # all jobs\n  lint:\n    continue-on-error: true\n    steps: []\n'), 'ci.yml#lint:continue-on-error'],
+  ['four-space indented jobs', wf('\n    lint:\n        continue-on-error: true\n        steps: []\n'), 'ci.yml#lint:continue-on-error'],
+  ['pull_request only job', wf("\n  oa:\n    if: github.event_name == 'pull_request'\n    steps: []\n"), 'ci.yml#oa:pull_request-only'],
+  ['paths-ignore', wf('\n  a:\n    steps: []\n', 'on:\n  pull_request:\n    paths-ignore:\n      - "docs/**"\n'), 'ci.yml#on:trigger-filter-paths-ignore'],
+  ['branches-ignore', wf('\n  a:\n    steps: []\n', 'on:\n  push:\n    branches-ignore: [main]\n'), 'ci.yml#on:trigger-filter-branches-ignore'],
+  ['reusable workflow job', wf('\n  call:\n    uses: ./.github/workflows/x.yml\n'), 'ci.yml#call:reusable-workflow'],
+];
+for (const [name, text, id] of SCAN) test(`F1: scan catches ${name}`, () => assert.ok(ids(text).includes(id), JSON.stringify(ids(text))));
 
-// fake gh/git runner: no network
+test('F1: a second continue-on-error in one job gets its own id', () => {
+  assert.deepEqual(ids(wf('\n  a:\n    continue-on-error: true\n    steps:\n      - continue-on-error: true\n        run: x\n')), ['ci.yml#a:continue-on-error', 'ci.yml#a:continue-on-error#2']);
+});
+test('F1: clean workflow and benign look-alikes give no findings', () => {
+  assert.deepEqual(ids(wf("\n  a:\n    continue-on-error: false\n    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'\n    steps:\n      - run: echo \"x || true\" # comment mentions || true\n")).filter((i) => !i.includes('run-or-true')), []);
+  assert.deepEqual(ids(wf('\n  a:\n    steps:\n      - run: npm test\n', 'on:\n  push:\n    branches: [main]\n')), ['ci.yml#on:trigger-filter-branches']);
+});
+for (const [name, text] of [
+  ['no jobs key', 'name: x\non: push\n'],
+  ['jobs flow mapping', 'on: push\njobs: {a: {runs-on: x}}\n'],
+  ['empty jobs', 'on: push\njobs:\n'],
+  ['no on key', 'jobs:\n  a:\n    steps: []\n'],
+  ['tab indent', 'on: push\njobs:\n\ta:\n\t\tsteps: []\n'],
+  ['anchors', 'on: push\njobs:\n  a: &base\n    steps: []\n  b: *base\n'],
+  ['two jobs keys', 'on: push\njobs:\n  a:\n    steps: []\njobs:\n  b:\n    steps: []\n'],
+  ['job entry not a block', 'on: push\njobs:\n  a: {steps: []}\n'],
+  ['multiple documents', 'on: push\n---\njobs:\n  a:\n    steps: []\n---\njobs:\n  b:\n    steps: []\n'],
+]) test(`F1: unparseable workflow fails closed (${name})`, () => assert.throws(() => M.scanWorkflowExclusions('ci.yml', text), M.IncompleteData));
+
+// ---------------------------------------------------------------- collection with a fake gh (no network)
 function fakeRun(over = {}) {
-  return (cmd, args) => {
-    const a = args.join(' ');
+  const calls = [];
+  const f = (cmd, args) => {
+    const a = args.join(' '); calls.push(a);
     if (over.fail && over.fail(a)) throw new Error('rate limited');
-    if (a.includes('/check-runs')) return `{"name":"ci-required","conclusion":"success","headSha":"${a.match(/commits\/([0-9a-f]{40})/)[1]}"}\n`;
+    const repoHead = (s) => Object.values(HEAD).find((h) => a.includes(h));
+    if (a.endsWith('/commits/main --jq .sha')) { const slug = a.match(/repos\/([^/]+\/[^/]+)\//)[1]; const k = Object.keys(M.GITHUB_REPOS).find((x) => M.GITHUB_REPOS[x] === slug); return `${over.mainSha ?? HEAD[k]}\n`; }
+    if (a.includes('/check-runs')) return `{"name":"ci-required","conclusion":"success","headSha":"${a.match(/commits\/([0-9a-f]{40})/)[1]}","appId":${APP}}\n`;
     if (a.includes('contents/.github/workflows?ref')) return 'ci.yml\n';
-    if (a.includes('contents/.github/workflows/ci.yml')) return 'jobs:\n  x:\n    continue-on-error: true\n';
-    if (a.includes('/compare/')) return `${SHA('1')}\n${SHA('2')}\n`;
-    if (a.includes('graphql')) return JSON.stringify({ data: { repository: { c0: { associatedPullRequests: { nodes: [{ number: 5 }] } }, c1: { associatedPullRequests: { nodes: [] } } } } });
-    if (a.includes(`commits/${SHA('2')}`)) return '["_docs/a.md"]';
-    if (a.includes('/actions/runs/')) return '{"headSha":"' + HEAD.clinic + '","conclusion":"failure"}';
+    if (a.includes('contents/.github/workflows/ci.yml')) return over.workflow ?? 'on: push\njobs:\n  x:\n    continue-on-error: true\n    steps: []\n';
+    if (a.includes('/compare/')) return `${SHA('1')}\n${SHA('2')}\n${SHA('3')}\n`;
+    if (a.includes('graphql')) return JSON.stringify({ data: { repository: {
+      c0: { associatedPullRequests: { nodes: [{ number: 5, state: 'MERGED', baseRefName: 'main', mergeCommit: { oid: SHA('1') } }] } },
+      c1: { associatedPullRequests: { nodes: over.c1 ?? [{ number: 6, state: 'OPEN', baseRefName: 'main', mergeCommit: null }, { number: 7, state: 'CLOSED', baseRefName: 'main', mergeCommit: null }] } },
+      c2: { associatedPullRequests: { nodes: [{ number: 8, state: 'MERGED', baseRefName: 'main', mergeCommit: { oid: SHA('e') } }] } } } } });
+    if (a.includes(`commits/${SHA('2')}`)) return '{"files":[{"f":"_docs/a.md"},{"f":"_docs/b.md","p":"src/old.ts"}]}';
+    if (a.includes(`commits/${SHA('3')}`)) return '{"files":[{"f":"README.md"}]}';
+    if (a.includes('/jobs')) return '["ci-required"]';
+    if (a.includes('/actions/runs/')) return '{"headSha":"' + HEAD.clinic + '","conclusion":"failure","path":".github/workflows/nc.yml","event":"workflow_dispatch"}';
     throw new Error(`unexpected call ${cmd} ${a}`);
   };
+  f.calls = calls; return f;
 }
-test('collect uses only the injected runner and marks data complete', () => {
-  const o = M.collect({ heads: HEAD, starts: Object.fromEntries(M.REPO_KEYS.map((k) => [k, SHA('0')])), controls: [{ id: 'nc', repo: 'clinic', runId: 77 }] }, fakeRun());
-  assert.equal(o.repos.clinic.complete, true);
-  assert.deepEqual(o.repos.clinic.exclusions.map((e) => e.id), ['ci.yml#x:continue-on-error']);
-  assert.deepEqual(o.repos.clinic.commits.map((c) => [c.prNumbers.length, c.paths.length]), [[1, 0], [0, 1]]);
-  assert.deepEqual(o.negativeControlRuns, [{ id: 'nc', repo: 'clinic', runId: 77, headSha: HEAD.clinic, conclusion: 'failure' }]);
+const STARTS = Object.fromEntries(M.REPO_KEYS.map((k) => [k, SHA('0')]));
+test('collect: attribution needs a merged PR whose merge commit is the commit; renames list both paths', () => {
+  const o = M.collect({ heads: HEAD, starts: STARTS, controls: [{ id: 'nc-clinic', repo: 'clinic', runId: 77 }], now: NOW }, fakeRun());
+  const c = o.repos.clinic.commits;
+  assert.deepEqual(c[0], { sha: SHA('1'), prNumbers: [5], paths: [] });
+  assert.deepEqual(c[1].prNumbers, []); // open and closed-unmerged PRs are not attribution
+  assert.deepEqual(c[1].paths, ['_docs/a.md', '_docs/b.md', 'src/old.ts']);
+  assert.deepEqual(c[2].prNumbers, []); // merged PR whose merge commit is another commit is not attribution
+  assert.equal(o.repos.clinic.complete, true); assert.equal(o.collectedAtUtc, '2026-12-27T20:00:00Z');
+  assert.deepEqual(o.negativeControlRuns[0], { id: 'nc-clinic', repo: 'clinic', runId: 77, headSha: HEAD.clinic, conclusion: 'failure', workflow: 'nc.yml', event: 'workflow_dispatch', failedJobs: ['ci-required'] });
+  const { declared, observed } = good(); observed.repos.clinic = o.repos.clinic; observed.repos.clinic.sha = HEAD.clinic;
+  assert.equal(run(declared, observed).evidence.measured.new_direct_code_pushes, 1); // the rename from src/old.ts counts as code
+});
+test('collect: unparseable workflow, moved head or gh failure throw (no zero)', () => {
+  const args = { heads: HEAD, starts: STARTS, controls: [], now: NOW };
+  assert.throws(() => M.collect(args, fakeRun({ workflow: 'name: x\n' })), M.IncompleteData);
+  assert.throws(() => M.collect(args, fakeRun({ mainSha: SHA('f') })), M.IncompleteData);
+  assert.throws(() => M.collect(args, fakeRun({ fail: (a) => a.includes('check-runs') })), /rate limited/);
 });
 
-test('CLI: gh failure emits no evidence (exit 3); offline input path writes evidence', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c14-'));
-  const w = (n, v) => { const p = path.join(dir, n); fs.writeFileSync(p, JSON.stringify(v)); return p; };
-  const { declared, observed } = good();
-  const decl = w('declared.json', declared);
-  const spy = []; const errs = console.error; console.error = () => {};
+test('CLI: gh failure exits 3 with no evidence; nonzero exits 1; bad args exit 2', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c14-')); const w = (n, v) => { const p = path.join(dir, n); fs.writeFileSync(p, JSON.stringify(v)); return p; };
+  const { declared, observed } = good(); const decl = w('declared.json', declared); const spy = [];
+  const errs = console.error; console.error = () => {};
   try {
-    const args = ['--collect', '--declared', decl, '--heads', w('heads.json', HEAD), '--starts', w('starts.json', Object.fromEntries(M.REPO_KEYS.map((k) => [k, SHA('0')]))), '--controls', w('controls.json', [])];
-    assert.equal(await M.main(args, { run: fakeRun({ fail: (a) => a.includes('check-runs') && a.includes(SHA('c')) }), out: (s) => spy.push(s) }), 3);
+    const args = ['--collect', '--declared', decl, '--heads', w('heads.json', HEAD), '--starts', w('starts.json', STARTS), '--controls', w('controls.json', [])];
+    assert.equal(await M.main(args, { run: fakeRun({ fail: (a) => a.includes('check-runs') }), out: (s) => spy.push(s) }), 3);
     assert.equal(spy.length, 0);
-    const out = path.join(dir, 'e.json');
-    assert.equal(await M.main(['--declared', decl, '--input', w('observed.json', observed), '--now', '2026-12-27T20:00:00Z', '--out', out], { run: () => { throw new Error('no network'); }, out: () => {} }), 0);
-    assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).criterion, 14);
     observed.repos.clinic.checkRuns = [];
-    assert.equal(await M.main(['--declared', decl, '--input', w('o2.json', observed), '--out', path.join(dir, 'e2.json')], { run: null, out: () => {} }), 1);
+    assert.equal(await M.main(['--declared', decl, '--input', w('o2.json', observed), '--now', '2026-12-27T20:00:00Z', '--out', path.join(dir, 'e2.json')], { out: () => {} }), 1);
     assert.equal(await M.main([], {}), 2);
   } finally { console.error = errs; }
 });
 
-test('source has no network client, no writes outside --out, and never edits declared data', () => {
+test('source has no network client and a single file write (the --out evidence)', () => {
   const code = fs.readFileSync(path.join(here, 'ci-gate-inventory.mjs'), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
   assert.ok(!/fetch\(|https?\.request|require\('net'\)/.test(code));
   assert.equal((code.match(/writeFileSync/g) ?? []).length, 2); // import + the single --out write

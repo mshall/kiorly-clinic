@@ -1,34 +1,38 @@
 #!/usr/bin/env node
-// AH-C2 criterion 14 measuring script ("CI passes without unjustified bypasses"). Built by claude (queue3 builder) as the
-// reassigned L7 task. FIXTURE_TESTED only: the gh-dependent collection has never run against live repositories (UNVERIFIED).
+// AH-C2 criterion 14 measuring script ("CI passes without unjustified bypasses"). FIXTURE_TESTED only: the gh-dependent
+// collection has never run against live repositories (UNVERIFIED).
 //
 // Two layers, so the arithmetic is testable with no network:
-//   measure(input, opts)  PURE. input = { declared, observed, now } -> the four metrics + the evidence JSON in the exact
-//                         evaluator schema (`ah-c2-verify.mjs` evaluateRow, criterion 14, kind MEASURED, skipped 0).
-//   collect(spec, run)    reads the four repos through an injected `run(cmd, args)` (gh or git). Tests inject a fake.
-// Fail closed: if any repo's data is incomplete the tool refuses to emit evidence (exit 3); it never reports a clean 0 for
-// something it could not read. It never adds, widens or edits an exclusion or allowlist: declared exclusions come only from
-// the declared file, and every exclusion the collector finds that is not declared is COUNTED, never ignored.
+//   measure(input)   PURE. input = { declared, observed, now, environment } -> the four metrics + the evidence JSON in the
+//                    exact evaluator schema (`ah-c2-verify.mjs`, criterion 14, kind MEASURED, skipped 0).
+//   collect(spec,run) reads the four repos through an injected `run(cmd, args)` (gh only). Tests inject a fake.
+// Fail closed everywhere: anything the tool cannot parse or prove (unparseable workflow, missing or empty data, a commit
+// whose paths it cannot list, stale or future collection time, moved heads) throws IncompleteData and exit 3, with no
+// evidence file. The scan is deliberately over-inclusive: every bypass-shaped construct it recognises is COUNTED unless the
+// declared file names it; a workflow shape it does not recognise is a parse failure, never a zero.
+// It never adds, widens or edits an exclusion or allowlist; declared data comes only from the declared file.
 //
-// Metrics (all thresholds `== 0`, from `_docs/separation/ah-c2-manifest.json` row 14):
-//   required_checks_failing   declared required check absent, not `success`, or not run at the exact candidate head
-//   undeclared_exclusions     observed bypass (continue-on-error, pull_request-only job, ...) not in the declared list,
-//                             plus declared ones with no exit condition
-//   new_direct_code_pushes    commits after the start commit with no PR, touching non-docs paths, not in the declared
-//                             accepted list (a coordinator ruling with a reason; the script never decides acceptance)
-//   negative_controls_not_red declared negative control whose run is missing, not at the head, or not `failure`
+// Metrics (thresholds `== 0`, manifest row 14):
+//   required_checks_failing   declared required check (name AND app id) absent or not `success` at the exact candidate head
+//   undeclared_exclusions     observed bypass not in the declared list, plus declared ones with no exit condition
+//   new_direct_code_pushes    commits after the start commit that are not the merge commit of a MERGED PR, touch code
+//                             (old and new path of a rename), and are not in the declared accepted list (coordinator ruling)
+//   negative_controls_not_red declared control whose run is missing, not the declared workflow/event/head, did not fail in
+//                             the declared job, or whose id/run id is duplicated
 //
-// Usage (offline measure from files):
-//   node ci-gate-inventory.mjs --input observed.json --declared declared.json [--now ISO] [--out evidence.json]
-// Usage (collect with gh, then measure; the runner needs a token that is not rate limited):
-//   node ci-gate-inventory.mjs --collect --declared declared.json --heads heads.json --starts starts.json
-//        --controls controls.json [--local clinic=/path/to/checkout] [--now ISO] [--out evidence.json]
-// Exit: 0 all four metrics are 0, 1 measured but nonzero (evidence still written, honest NOT_MET), 2 bad input, 3 incomplete data.
+// Provenance: only `--collect` output is labelled environment LOCAL (usable by the evaluator). `--input` output is labelled
+// FIXTURE, which the evaluator rejects (ENV_NOT_ALLOWED), so a hand-written observed file can never become criterion evidence.
+// executedAtUtc is the observed collection time, never --now; validUntilUtc is that plus 72 h.
+//
+// Usage: node ci-gate-inventory.mjs --collect --declared declared.json --heads heads.json --starts starts.json
+//             --controls controls.json [--now ISO] [--out evidence.json]
+//        node ci-gate-inventory.mjs --input observed.json --declared declared.json [--now ISO] [--out evidence.json]   (FIXTURE)
+// Exit: 0 all four metrics 0, 1 measured but nonzero (evidence still written), 2 bad input, 3 incomplete data (no evidence).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const TOOL_VERSION = 'ci-gate-inventory/0.1.0';
+export const TOOL_VERSION = 'ci-gate-inventory/0.2.0';
 export const REPO_KEYS = ['clinic', 'marketplace', 'provider-services', 'backend-components'];
 export const GITHUB_REPOS = {
   clinic: 'mshall/kiorly-clinic', marketplace: 'mshall/kiorly-marketplace',
@@ -38,24 +42,98 @@ export const VALIDITY_HOURS = 72; // manifest policy.maxEvidenceAgeHours
 const HEX40 = /^[0-9a-f]{40}$/;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
+const iso = (d) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
 
-// Docs-only rule for direct pushes (fixed, recorded in the evidence `inputs`; a path outside it makes the commit "code").
-export const DOCS_ONLY_RULE = 'every changed path is under _docs/ or ends in .md';
-export const isDocsOnlyPath = (p) => p.startsWith('_docs/') || p.endsWith('.md');
+// Docs-only rule: markdown anywhere, or a non-code file under _docs/. Code extensions under _docs/ and anything under
+// .github/ are code. A rename is judged on BOTH paths.
+export const DOCS_ONLY_RULE = 'every changed path (old and new for a rename) is *.md, or is under _docs/ and not a code file (mjs cjs js ts tsx jsx sh bash yml yaml py sql prisma)';
+const CODE_EXT = /\.(mjs|cjs|js|ts|tsx|jsx|sh|bash|yml|yaml|py|sql|prisma)$/;
+export const isDocsOnlyPath = (p) => !p.startsWith('.github/') && (p.endsWith('.md') || (p.startsWith('_docs/') && !CODE_EXT.test(p)));
 
 export class IncompleteData extends Error {
   constructor(problems) { super(`incomplete data: ${problems.join('; ')}`); this.problems = problems; }
 }
 
-/** Validate the shape of the declared file and the observed input; returns problems (empty means usable). */
+// ---------------------------------------------------------------- workflow scan (dependency-free, fail closed)
+const stripComment = (s) => { let q = null; for (let i = 0; i < s.length; i++) { const c = s[i]; if (q) { if (c === q) q = null; } else if (c === '"' || c === "'") q = c; else if (c === '#' && (i === 0 || /\s/.test(s[i - 1]))) return s.slice(0, i); } return s; };
+const unquote = (v) => { let s = v.trim(); if (/^(['"]).*\1$/.test(s)) s = s.slice(1, -1).trim(); const m = /^\$\{\{\s*([\s\S]*?)\s*\}\}$/.exec(s); return (m ? m[1] : s).trim(); };
+const indentOf = (l) => l.length - l.trimStart().length;
+
+/** Scan one workflow file. Returns [{id, kind}]. Throws IncompleteData when the shape is not one it fully understands. */
+export function scanWorkflowExclusions(file, text) {
+  const bad = (why) => { throw new IncompleteData([`workflow ${file} not parseable: ${why}`]); };
+  if (/^[ ]*\t/m.test(text)) bad('tab indentation');
+  const lines = text.split('\n').map((l) => l.replace(/\r$/, ''));
+  if (lines.filter((l) => /^---\s*$/.test(l)).length > 1) bad('multiple documents');
+  const body = lines.map((l) => stripComment(l).replace(/\s+$/, ''));
+  if (body.some((l) => /:\s+[&*][A-Za-z_][\w-]*\s*$/.test(l) || /^\s*-\s+[&*][A-Za-z_]/.test(l) || /^\s*<<:/.test(l))) bad('anchors or aliases');
+  const out = [];
+  const seen = new Map();
+  const add = (job, kind) => { const base = `${file}#${job}:${kind}`; const n = (seen.get(base) ?? 0) + 1; seen.set(base, n); out.push({ id: n === 1 ? base : `${base}#${n}`, kind }); };
+
+  // top-level `on:` trigger filters
+  let i = 0;
+  const topKeys = [];
+  for (; i < body.length; i++) { const m = /^([A-Za-z0-9_'"-]+):(.*)$/.exec(body[i]); if (m) topKeys.push({ key: m[1].replace(/['"]/g, ''), at: i, rest: m[2].trim() }); }
+  const jobsKey = topKeys.filter((k) => k.key === 'jobs');
+  if (jobsKey.length !== 1) bad('exactly one top-level jobs: key expected');
+  if (jobsKey[0].rest !== '') bad('jobs: must be a block mapping');
+  const onKey = topKeys.find((k) => k.key === 'on' || k.key === 'true');
+  if (!onKey) bad('no top-level on: key');
+  const endOf = (k) => { const nxt = topKeys.filter((t) => t.at > k.at)[0]; return nxt ? nxt.at : body.length; };
+  for (let n = onKey.at; n < endOf(onKey); n++) {
+    const m = /^\s*(paths-ignore|branches-ignore|tags-ignore|paths|branches|tags|types)\s*:/.exec(body[n]);
+    if (m && m[1] !== 'types') add('on', `trigger-filter-${m[1]}`);
+  }
+
+  // jobs
+  const start = jobsKey[0].at + 1; const end = endOf(jobsKey[0]);
+  const jobLines = []; for (let n = start; n < end; n++) if (body[n].trim() !== '') jobLines.push(n);
+  if (jobLines.length === 0) bad('jobs: has no entries');
+  const jobIndent = indentOf(body[jobLines[0]]);
+  if (jobIndent === 0) bad('jobs: entries not indented');
+  let cur = null; const jobs = [];
+  for (const n of jobLines) {
+    const ind = indentOf(body[n]);
+    if (ind < jobIndent) bad('inconsistent indentation under jobs:');
+    if (ind === jobIndent) {
+      const m = /^\s*(["']?)([A-Za-z0-9_-]+)\1:\s*$/.exec(body[n]);
+      if (!m) bad(`job entry not a plain block mapping at line ${n + 1}`);
+      cur = { name: m[2], lines: [] }; jobs.push(cur);
+    } else cur.lines.push({ text: body[n], ind, no: n + 1 });
+  }
+  for (const job of jobs) {
+    if (job.lines.length === 0) bad(`job ${job.name} is empty`);
+    const childIndent = Math.min(...job.lines.map((l) => l.ind));
+    for (const l of job.lines) {
+      const t = l.text.trim().replace(/^-\s+/, '');
+      let m;
+      if ((m = /^continue-on-error:\s*(.*)$/.exec(t)) && unquote(m[1]) !== 'false') add(job.name, 'continue-on-error');
+      if ((m = /^if:\s*(.*)$/.exec(t)) || (m = /^-\s*if:\s*(.*)$/.exec(t))) {
+        const v = unquote(m[1]);
+        if (/^(false|0|''|""|null)$/.test(v) || /^!\s*true$/.test(v)) add(job.name, 'if-false');
+        else if (/github\.event_name\s*==\s*'pull_request'/.test(v) && !/\|\||!=|!\(/.test(v) && !/github\.event_name\s*==\s*'(push|workflow_dispatch|schedule|merge_group)'/.test(v)) add(job.name, 'pull_request-only');
+      }
+      if (/\|\|\s*(true|:)\b|\|\|true\b|;\s*true\s*$|\bset \+e\b/.test(t)) add(job.name, 'run-or-true');
+      if (l.ind === childIndent && /^uses:/.test(t)) add(job.name, 'reusable-workflow');
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- validation and metrics
+const EXPECTED_EVENT = new Set(['workflow_dispatch', 'pull_request', 'push', 'schedule']);
+
 export function validateInput(declared, observed) {
   const p = [];
   if (!isObj(declared) || !isObj(declared.repos)) p.push('declared.repos missing');
   if (!isObj(observed) || !isObj(observed.repos)) p.push('observed.repos missing');
   if (p.length) return p;
+  if (!Number.isFinite(Date.parse(observed.collectedAtUtc))) p.push('observed.collectedAtUtc missing or unreadable');
   for (const k of REPO_KEYS) {
     const d = declared.repos[k]; const o = observed.repos[k];
     if (!isObj(d) || !Array.isArray(d.requiredChecks) || !d.requiredChecks.every(isStr) || d.requiredChecks.length === 0) p.push(`${k}: declared.requiredChecks must be a non-empty string array`);
+    if (isObj(d) && !Number.isInteger(d.checkAppId)) p.push(`${k}: declared.checkAppId (integer app id of the required checks) missing`);
     if (isObj(d) && d.exclusions !== undefined && !(Array.isArray(d.exclusions) && d.exclusions.every((e) => isObj(e) && isStr(e.id)))) p.push(`${k}: declared.exclusions malformed`);
     if (isObj(d) && d.acceptedDirectPushes !== undefined && !(Array.isArray(d.acceptedDirectPushes) && d.acceptedDirectPushes.every((e) => isObj(e) && HEX40.test(e.sha ?? '') && isStr(e.ruling)))) p.push(`${k}: declared.acceptedDirectPushes entries need a 40 hex sha and a ruling`);
     if (!isObj(o)) { p.push(`${k}: no observed data`); continue; }
@@ -63,16 +141,31 @@ export function validateInput(declared, observed) {
     if (!Array.isArray(o.checkRuns)) p.push(`${k}: observed.checkRuns missing`);
     if (!Array.isArray(o.exclusions)) p.push(`${k}: observed.exclusions missing`);
     if (!Array.isArray(o.commits)) p.push(`${k}: observed.commits missing`);
-    else for (const c of o.commits) if (!isObj(c) || !HEX40.test(c.sha ?? '') || !Array.isArray(c.prNumbers) || !Array.isArray(c.paths)) { p.push(`${k}: observed.commits entry malformed`); break; }
+    else for (const c of o.commits) {
+      if (!isObj(c) || !HEX40.test(c.sha ?? '') || !Array.isArray(c.prNumbers) || !Array.isArray(c.paths)) { p.push(`${k}: observed.commits entry malformed`); break; }
+      if (c.prNumbers.length === 0 && c.paths.length === 0) { p.push(`${k}: commit ${c.sha.slice(0, 8)} has no PR and no listed paths (unknown, not docs-only)`); break; }
+    }
     if (o.complete !== true) p.push(`${k}: collector did not mark the data complete`);
   }
-  if (!Array.isArray(declared.negativeControls)) p.push('declared.negativeControls must be an array');
-  else for (const c of declared.negativeControls) if (!isObj(c) || !isStr(c.id) || !REPO_KEYS.includes(c.repo) || !isStr(c.command)) { p.push('declared.negativeControls entry needs id, repo and command'); break; }
+  const nc = declared?.negativeControls;
+  if (!Array.isArray(nc) || nc.length === 0) p.push('declared.negativeControls must be a non-empty array');
+  else {
+    const ids = new Set();
+    for (const c of nc) {
+      if (!isObj(c) || !isStr(c.id) || !REPO_KEYS.includes(c.repo) || !isStr(c.command) || !isStr(c.workflow) || !EXPECTED_EVENT.has(c.event) || !isStr(c.failingJob)) { p.push('declared.negativeControls entry needs id, repo, command, workflow, event, failingJob'); break; }
+      if (ids.has(c.id)) { p.push(`declared.negativeControls duplicate id ${c.id}`); break; }
+      ids.add(c.id);
+    }
+    for (const k of REPO_KEYS) if (!nc.some((c) => isObj(c) && c.repo === k)) p.push(`${k}: no declared negative control`);
+  }
   if (!Array.isArray(observed.negativeControlRuns)) p.push('observed.negativeControlRuns missing');
+  else {
+    const seenRun = new Set();
+    for (const r of observed.negativeControlRuns) { const key = `${r.repo}#${r.runId}`; if (seenRun.has(key)) { p.push(`run ${key} serves more than one control`); break; } seenRun.add(key); }
+  }
   return p;
 }
 
-/** PURE measurement. Returns { measured, details }. Throws IncompleteData; never returns a number it could not compute. */
 export function computeMetrics(declared, observed) {
   const problems = validateInput(declared, observed);
   if (problems.length) throw new IncompleteData(problems);
@@ -80,28 +173,25 @@ export function computeMetrics(declared, observed) {
   for (const k of REPO_KEYS) {
     const d = declared.repos[k]; const o = observed.repos[k];
     for (const name of d.requiredChecks) {
-      const runs = o.checkRuns.filter((r) => r.name === name && r.headSha === o.sha);
+      const runs = o.checkRuns.filter((r) => r.name === name && r.headSha === o.sha && r.appId === d.checkAppId);
       const ok = runs.length > 0 && runs.every((r) => r.conclusion === 'success');
-      if (!ok) details.requiredChecksFailing.push({ repo: k, check: name, why: runs.length === 0 ? 'no run at the candidate head' : `conclusion ${runs.map((r) => r.conclusion).join(',')}` });
+      if (!ok) details.requiredChecksFailing.push({ repo: k, check: name, why: runs.length === 0 ? 'no run by the declared app at the candidate head' : `conclusion ${runs.map((r) => r.conclusion).join(',')}` });
     }
     const declaredEx = new Map((d.exclusions ?? []).map((e) => [e.id, e]));
-    for (const e of o.exclusions) {
-      if (!declaredEx.has(e.id)) details.undeclaredExclusions.push({ repo: k, id: e.id, why: 'observed but not declared' });
-    }
-    for (const e of declaredEx.values()) {
-      if (!isStr(e.exitCondition)) details.undeclaredExclusions.push({ repo: k, id: e.id, why: 'declared without an exit condition' });
-    }
+    for (const e of o.exclusions) if (!declaredEx.has(e.id)) details.undeclaredExclusions.push({ repo: k, id: e.id, why: 'observed but not declared' });
+    for (const e of declaredEx.values()) if (!isStr(e.exitCondition)) details.undeclaredExclusions.push({ repo: k, id: e.id, why: 'declared without an exit condition' });
     const accepted = new Set((d.acceptedDirectPushes ?? []).map((e) => e.sha));
     for (const c of o.commits) {
-      const isCode = c.paths.some((p) => !isDocsOnlyPath(p));
-      if (c.prNumbers.length === 0 && isCode && !accepted.has(c.sha)) details.newDirectCodePushes.push({ repo: k, sha: c.sha, why: 'no PR, touches code, no accepted ruling' });
+      if (c.prNumbers.length > 0) continue; // merge commit of a merged PR (collector-attested)
+      if (c.paths.some((p) => !isDocsOnlyPath(p)) && !accepted.has(c.sha)) details.newDirectCodePushes.push({ repo: k, sha: c.sha, why: 'no merged PR, touches code, no accepted ruling' });
     }
   }
   for (const c of declared.negativeControls) {
     const head = observed.repos[c.repo].sha;
     const runs = observed.negativeControlRuns.filter((r) => r.id === c.id && r.repo === c.repo);
-    const red = runs.length > 0 && runs.every((r) => r.headSha === head && r.conclusion === 'failure' && isStr(String(r.runId ?? '')));
-    if (!red) details.negativeControlsNotRed.push({ repo: c.repo, id: c.id, why: runs.length === 0 ? 'no run recorded' : 'run missing, wrong head or not failure' });
+    const red = runs.length === 1 && runs[0].headSha === head && runs[0].conclusion === 'failure' && isStr(String(runs[0].runId ?? ''))
+      && runs[0].workflow === c.workflow && runs[0].event === c.event && Array.isArray(runs[0].failedJobs) && runs[0].failedJobs.includes(c.failingJob);
+    if (!red) details.negativeControlsNotRed.push({ repo: c.repo, id: c.id, why: runs.length === 0 ? 'no run recorded' : 'run not the declared workflow/event/head, or the declared job did not fail' });
   }
   return {
     measured: {
@@ -116,25 +206,26 @@ export function computeMetrics(declared, observed) {
 
 const ZERO = 'required_checks_failing 0, undeclared_exclusions 0, new_direct_code_pushes 0, negative_controls_not_red 0';
 const line = (m) => `required_checks_failing ${m.required_checks_failing}, undeclared_exclusions ${m.undeclared_exclusions}, new_direct_code_pushes ${m.new_direct_code_pushes}, negative_controls_not_red ${m.negative_controls_not_red}`;
-const iso = (d) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
 
-/** Build the criterion 14 evidence file (exact evaluator schema). `now` is injected. */
-export function measure({ declared, observed, now = new Date(), environment = 'LOCAL', command = 'node scripts/separation/ci-gate-inventory.mjs' }) {
+/** Build the criterion 14 evidence file. `now` only bounds the collection time (not future, not older than 72 h). */
+export function measure({ declared, observed, now = new Date(), environment = 'FIXTURE', command = 'node scripts/separation/ci-gate-inventory.mjs' }) {
   const { measured, details } = computeMetrics(declared, observed);
-  const t = new Date(now);
+  const t = new Date(now); const collected = new Date(observed.collectedAtUtc);
   if (Number.isNaN(t.getTime())) throw new IncompleteData(['now is not a valid timestamp']);
+  if (collected.getTime() > t.getTime()) throw new IncompleteData(['observed.collectedAtUtc is in the future']);
+  if ((t.getTime() - collected.getTime()) / 3_600_000 > VALIDITY_HOURS) throw new IncompleteData([`observed data older than ${VALIDITY_HOURS} h`]);
   const shaSet = Object.fromEntries(REPO_KEYS.map((k) => [k, observed.repos[k].sha]));
   const evidence = {
     criterion: 14, kind: 'MEASURED', environment, mockOnly: false, skipped: 0,
     command, expected: ZERO, actual: line(measured), measured, shaSet,
-    executedAtUtc: iso(t), validUntilUtc: iso(new Date(t.getTime() + VALIDITY_HOURS * 3_600_000)),
+    executedAtUtc: iso(collected), validUntilUtc: iso(new Date(collected.getTime() + VALIDITY_HOURS * 3_600_000)),
     inputs: {
       tool: TOOL_VERSION, docsOnlyRule: DOCS_ONLY_RULE,
       startCommits: Object.fromEntries(REPO_KEYS.map((k) => [k, observed.repos[k].startCommit ?? null])),
       requiredChecks: Object.fromEntries(REPO_KEYS.map((k) => [k, declared.repos[k].requiredChecks])),
       declaredExclusionIds: Object.fromEntries(REPO_KEYS.map((k) => [k, (declared.repos[k].exclusions ?? []).map((e) => e.id)])),
       acceptedDirectPushes: Object.fromEntries(REPO_KEYS.map((k) => [k, (declared.repos[k].acceptedDirectPushes ?? []).map((e) => e.sha)])),
-      negativeControlRuns: observed.negativeControlRuns.map((r) => ({ id: r.id, repo: r.repo, runId: r.runId, headSha: r.headSha, conclusion: r.conclusion })),
+      negativeControlRuns: observed.negativeControlRuns.map((r) => ({ id: r.id, repo: r.repo, runId: r.runId, headSha: r.headSha, conclusion: r.conclusion, workflow: r.workflow, event: r.event, failedJobs: r.failedJobs })),
     },
     findings: details,
   };
@@ -143,77 +234,58 @@ export function measure({ declared, observed, now = new Date(), environment = 'L
 
 // ---------------------------------------------------------------- collection (injected runner; UNVERIFIED against live repos)
 const jsonLines = (text) => text.split('\n').map((s) => s.trim()).filter(Boolean).map((s) => JSON.parse(s));
-const PR_IN_MESSAGE = /\(#(\d+)\)\s*$|^Merge pull request #(\d+)/m;
+const FILE_CAP = 300; // REST commit files cap: at or above it the list may be truncated, so it is treated as unknown
 
-/** Find bypass-shaped constructs in workflow YAML text: continue-on-error and pull_request-only jobs. Heuristic by design:
- * a construct it finds that is not declared is COUNTED, so a miss can only under-report; the declared file is the contract. */
-export function scanWorkflowExclusions(file, text) {
-  const out = [];
-  let job = null;
-  let inJobs = false;
-  for (const raw of text.split('\n')) {
-    if (/^jobs:\s*$/.test(raw)) { inJobs = true; continue; }
-    if (/^\S/.test(raw)) inJobs = false;
-    const j = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(raw);
-    if (inJobs && j) { job = j[1]; continue; }
-    if (!inJobs || !job) continue;
-    if (/^\s+continue-on-error:\s*true\b/.test(raw)) out.push({ id: `${file}#${job}:continue-on-error`, kind: 'continue-on-error' });
-    if (/^ {4}if:.*github\.event_name\s*==\s*'pull_request'/.test(raw) && !/\|\|/.test(raw)) out.push({ id: `${file}#${job}:pull_request-only`, kind: 'pull_request-only' });
-  }
-  return out;
-}
-
-/** Collect one repo through `run(cmd, args)` (stdout text). spec = { repo, sha, startCommit, localPath? }. Marks `complete`
- * only if every read succeeded; any throw propagates so the caller reports incomplete data rather than a clean zero. */
+/** Collect one repo through `run(cmd, args)`. Any throw propagates so the caller reports incomplete data. */
 export function collectRepo(spec, run) {
-  const slug = GITHUB_REPOS[spec.repo];
+  const slug = GITHUB_REPOS[spec.repo]; const [owner, name] = slug.split('/');
+  const main = run('gh', ['api', `repos/${slug}/commits/main`, '--jq', '.sha']).trim();
+  if (main !== spec.sha) throw new IncompleteData([`${spec.repo}: candidate head ${spec.sha.slice(0, 8)} is not the current main head ${main.slice(0, 8)}`]);
   const checkRuns = jsonLines(run('gh', ['api', `repos/${slug}/commits/${spec.sha}/check-runs?per_page=100`, '--paginate',
-    '--jq', '.check_runs[] | {name, conclusion, headSha: .head_sha}']));
-  const wfNames = run('gh', ['api', `repos/${slug}/contents/.github/workflows?ref=${spec.sha}`, '--jq', '.[].name']).split('\n').map((s) => s.trim()).filter((n) => /\.ya?ml$/.test(n));
+    '--jq', '.check_runs[] | {name, conclusion, headSha: .head_sha, appId: .app.id}']));
+  const wfNames = run('gh', ['api', `repos/${slug}/contents/.github/workflows?ref=${spec.sha}`, '--jq', '.[].name']).split('\n').map((s) => s.trim()).filter(Boolean);
   const exclusions = [];
   for (const n of wfNames) {
-    const text = run('gh', ['api', `repos/${slug}/contents/.github/workflows/${n}?ref=${spec.sha}`, '-H', 'Accept: application/vnd.github.raw']);
-    exclusions.push(...scanWorkflowExclusions(n, text));
+    if (!/\.ya?ml$/.test(n)) throw new IncompleteData([`${spec.repo}: unexpected file .github/workflows/${n}`]);
+    exclusions.push(...scanWorkflowExclusions(n, run('gh', ['api', `repos/${slug}/contents/.github/workflows/${n}?ref=${spec.sha}`, '-H', 'Accept: application/vnd.github.raw'])));
   }
-  const commits = [];
-  if (spec.localPath) {
-    const shas = run('git', ['-C', spec.localPath, 'log', '--format=%H', `${spec.startCommit}..${spec.sha}`]).split('\n').map((s) => s.trim()).filter(Boolean);
-    for (const sha of shas) {
-      const msg = run('git', ['-C', spec.localPath, 'log', '-1', '--format=%B', sha]);
-      const m = PR_IN_MESSAGE.exec(msg);
-      const paths = run('git', ['-C', spec.localPath, 'diff-tree', '--no-commit-id', '--name-only', '-r', '--root', sha]).split('\n').map((s) => s.trim()).filter(Boolean);
-      commits.push({ sha, prNumbers: m ? [Number(m[1] ?? m[2])] : [], paths });
-    }
-  } else {
-    const shas = run('gh', ['api', `repos/${slug}/compare/${spec.startCommit}...${spec.sha}`, '--paginate', '--jq', '.commits[].sha']).split('\n').map((s) => s.trim()).filter(Boolean);
-    const prs = {};
-    for (let i = 0; i < shas.length; i += 50) { // one GraphQL call per 50 commits
-      const batch = shas.slice(i, i + 50);
-      const q = `query { repository(owner:"${slug.split('/')[0]}", name:"${slug.split('/')[1]}") { ${batch.map((s, j) => `c${j}: object(oid:"${s}") { ... on Commit { associatedPullRequests(first:5) { nodes { number } } } }`).join(' ')} } }`;
-      const res = JSON.parse(run('gh', ['api', 'graphql', '-f', `query=${q}`]));
-      batch.forEach((s, j) => { prs[s] = (res.data.repository[`c${j}`]?.associatedPullRequests?.nodes ?? []).map((n) => n.number); });
-    }
-    for (const sha of shas) {
-      // paths are only needed to classify a commit that has no PR (cheap: usually few)
-      const paths = prs[sha].length === 0 ? JSON.parse(run('gh', ['api', `repos/${slug}/commits/${sha}`, '--jq', '[.files[].filename]'])) : [];
-      commits.push({ sha, prNumbers: prs[sha], paths });
-    }
+  const shas = run('gh', ['api', `repos/${slug}/compare/${spec.startCommit}...${spec.sha}`, '--paginate', '--jq', '.commits[].sha']).split('\n').map((s) => s.trim()).filter(Boolean);
+  const attributed = {};
+  for (let i = 0; i < shas.length; i += 50) {
+    const batch = shas.slice(i, i + 50);
+    const q = `query { repository(owner:"${owner}", name:"${name}") { ${batch.map((s, j) => `c${j}: object(oid:"${s}") { ... on Commit { associatedPullRequests(first:20) { nodes { number state baseRefName mergeCommit { oid } } } } }`).join(' ')} } }`;
+    const res = JSON.parse(run('gh', ['api', 'graphql', '-f', `query=${q}`]));
+    batch.forEach((s, j) => {
+      const nodes = res.data.repository[`c${j}`]?.associatedPullRequests?.nodes;
+      if (!Array.isArray(nodes)) throw new IncompleteData([`${spec.repo}: no PR association data for ${s.slice(0, 8)}`]);
+      // attribution only by a MERGED PR into main whose merge commit is this commit
+      attributed[s] = nodes.filter((n) => n.state === 'MERGED' && n.baseRefName === 'main' && n.mergeCommit?.oid === s).map((n) => n.number);
+    });
   }
+  const commits = shas.map((sha) => {
+    if (attributed[sha].length > 0) return { sha, prNumbers: attributed[sha], paths: [] };
+    const c = JSON.parse(run('gh', ['api', `repos/${slug}/commits/${sha}`, '--jq', '{files: [.files[] | {f: .filename, p: .previous_filename}]}']));
+    if (c.files.length >= FILE_CAP) throw new IncompleteData([`${spec.repo}: commit ${sha.slice(0, 8)} file list may be truncated`]);
+    return { sha, prNumbers: [], paths: c.files.flatMap((x) => [x.f, x.p].filter(Boolean)) };
+  });
   return { sha: spec.sha, startCommit: spec.startCommit, checkRuns, exclusions, commits, complete: true };
 }
 
-/** Collect the negative-control runs named in `controls` = [{id, repo, runId}] (run ids recorded when CI or a scratch run executed them). */
+/** Collect the negative-control runs named in `controls` = [{id, repo, runId}]. The declared file says which workflow,
+ * event and job each control must exercise; this only records what the run actually was. */
 export function collectControlRuns(controls, run) {
   return controls.map((c) => {
-    const r = JSON.parse(run('gh', ['api', `repos/${GITHUB_REPOS[c.repo]}/actions/runs/${c.runId}`, '--jq', '{headSha: .head_sha, conclusion}']));
-    return { id: c.id, repo: c.repo, runId: c.runId, headSha: r.headSha, conclusion: r.conclusion };
+    const slug = GITHUB_REPOS[c.repo];
+    const r = JSON.parse(run('gh', ['api', `repos/${slug}/actions/runs/${c.runId}`, '--jq', '{headSha: .head_sha, conclusion, path, event}']));
+    const failedJobs = JSON.parse(run('gh', ['api', `repos/${slug}/actions/runs/${c.runId}/jobs`, '--paginate', '--jq', '[.jobs[] | select(.conclusion == "failure") | .name]']));
+    return { id: c.id, repo: c.repo, runId: c.runId, headSha: r.headSha, conclusion: r.conclusion, workflow: String(r.path ?? '').replace(/^\.github\/workflows\//, '').replace(/@.*$/, ''), event: r.event, failedJobs };
   });
 }
 
-export function collect({ heads, starts, controls, locals = {} }, run) {
+export function collect({ heads, starts, controls, now = new Date() }, run) {
   const repos = {};
-  for (const k of REPO_KEYS) repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], localPath: locals[k] }, run);
-  return { repos, negativeControlRuns: collectControlRuns(controls, run) };
+  for (const k of REPO_KEYS) repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k] }, run);
+  return { collectedAtUtc: iso(new Date(now)), source: 'collect', repos, negativeControlRuns: collectControlRuns(controls, run) };
 }
 
 // ---------------------------------------------------------------- CLI
@@ -226,18 +298,18 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
     if (!declaredPath) { console.error('--declared is required'); return 2; }
     const declared = readJson(declaredPath);
     const now = new Date(arg('--now', argv) ?? Date.now());
-    let observed;
+    let observed; let environment;
     if (argv.includes('--collect')) {
       const heads = readJson(arg('--heads', argv)); const starts = readJson(arg('--starts', argv)); const controls = readJson(arg('--controls', argv));
-      const locals = Object.fromEntries(argv.flatMap((a, i) => (a === '--local' ? [argv[i + 1].split('=')] : [])));
       for (const k of REPO_KEYS) if (!HEX40.test(heads[k] ?? '') || !isStr(starts[k])) { console.error(`heads/starts need ${k}`); return 2; }
-      try { observed = collect({ heads, starts, controls, locals }, io.run); } catch (e) { console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3; }
+      try { observed = collect({ heads, starts, controls, now: new Date() }, io.run); } catch (e) { console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3; }
+      environment = 'LOCAL';
     } else {
       const inp = arg('--input', argv);
       if (!inp) { console.error('--input or --collect is required'); return 2; }
-      observed = readJson(inp);
+      observed = readJson(inp); environment = 'FIXTURE';
     }
-    const { evidence, ok } = measure({ declared, observed, now, command: `node scripts/separation/ci-gate-inventory.mjs ${argv.includes('--collect') ? '--collect ' : ''}--declared ${declaredPath}` });
+    const { evidence, ok } = measure({ declared, observed, now, environment, command: `node scripts/separation/ci-gate-inventory.mjs ${argv.includes('--collect') ? '--collect ' : ''}--declared ${declaredPath}` });
     const text = `${JSON.stringify(evidence, null, 2)}\n`;
     const out = arg('--out', argv);
     if (out) writeFileSync(out, text); else io.out(text);
