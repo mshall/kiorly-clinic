@@ -28,6 +28,11 @@ BEGIN
 END $$;
 ALTER SCHEMA public OWNER TO kiorly_provider;
 ALTER DATABASE kiorly_provider OWNER TO kiorly_provider;
+-- D1 reverse (follow-up of the default-privileges fix): remove the function default privileges the apply file set; the built-in default (PUBLIC may execute) applies again. Safe when absent.
+ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider_migrator GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider_migrator IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM kiorly_provider_runtime, kiorly_provider_jobs;
+ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM kiorly_provider_runtime, kiorly_provider_jobs;
 REVOKE kiorly_provider_migrator FROM kiorly_provider;
 ALTER ROLE kiorly_provider_migrator NOLOGIN;
 ALTER ROLE kiorly_provider_runtime NOLOGIN;
