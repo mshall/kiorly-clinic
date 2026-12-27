@@ -31,8 +31,14 @@ esac
   return { run, calls, work };
 }
 
-test('default behaviour unchanged: one direct issue comment, no workflow dispatch', () => {
+test('default behaviour: dispatch the bot workflow and post no direct comment', () => {
   const f = fixture(); const r = f.run(F);
+  assert.equal(r.status, 0); assert.match(r.stdout, /dispatched via bot/);
+  const c = f.calls(); assert.equal(c.length, 1);
+  assert.equal(c[0], `workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=${F} -f issue=795`);
+});
+test('--direct posts one issue comment and does not dispatch the workflow', () => {
+  const f = fixture(); const r = f.run('--direct', F);
   assert.equal(r.status, 0); const c = f.calls();
   assert.equal(c.length, 1); assert.match(c[0], /^issue comment 795 -R mshall\/kiorly-clinic -b MAILBOX FYI \| from t \| to all .*subject: hello \| file: _docs\/agent-mailbox\//);
 });
@@ -71,7 +77,8 @@ test('denylist guard (D-V): absent file changes nothing; a match blocks before a
   writeFileSync(deny, 'nomatch-xyz\n'); r = runWith({}, F); assert.equal(r.status, 0);
 });
 test('default events issue is 795 and an explicit issue number still overrides it (418 is read-only history)', () => {
-  const f = fixture(); assert.equal(f.run(F).status, 0); assert.match(f.calls()[0], /^issue comment 795 /);
-  const g = fixture(); assert.equal(g.run(F, '418').status, 0); assert.match(g.calls()[0], /^issue comment 418 /);
+  const f = fixture(); assert.equal(f.run(F).status, 0); assert.match(f.calls()[0], /-f issue=795$/);
+  const g = fixture(); assert.equal(g.run(F, '418').status, 0); assert.match(g.calls()[0], /-f issue=418$/);
+  const h = fixture(); assert.equal(h.run('--direct', F, '418').status, 0); assert.match(h.calls()[0], /^issue comment 418 /);
   assert.match(readFileSync(join(HERE, '../.github/workflows/mailbox-event.yml'), 'utf8'), /default: "795"/);
 });
