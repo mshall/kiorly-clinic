@@ -5,6 +5,8 @@ Labels: CODE-READ, FIXTURE_TESTED (synthetic scratch PostgreSQL 16.16 only), UNV
 Inputs: `AH_C2_PHASE_B_MARKETPLACE_OWN_DB_DESIGN_2026-12-26.md` (steps 1 and 5, Rollback), `AH_C2_PHASE_B_COORDINATOR_DECISIONS_2026-12-27.md` (section 4: DR-1 A3 accepted, DR-2 P-A accepted, O-1 kernel stays `platform`), the Provider pattern (`dbsplit.tf`, `providersplit-roles*.{tf,sh,sql}`, W553) and the platform copy (`platformsplit-roles*`).
 Scope: **B1 only** (empty database + roles). B2 (ledger via the A3 pair and data copy), B3 (Marketplace container on the new database), B4 (switch), B5 (post-checks) are NOT in this PR.
 
+Numbering note (28 Dec 2026): the window numbering in this file's scope line and section 6 table (B3 container, B4 switch, B5 post-checks) is superseded by the coordinator ruling recorded in `AH_C2_PHASE_B_12_RELATIONS_TASKS_2026-12-27.md` (B1 database and roles, B2 install, copy and verify, B3 dormant container profile and switch, B4 post-checks). The B1 steps below are unchanged.
+
 ## 1. Role names and grants (stated in the design chain, not invented here)
 
 | Role | Login | Grants | Source |
