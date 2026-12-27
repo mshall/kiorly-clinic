@@ -16,7 +16,7 @@ Head verified with `gh pr view` = `0ac4e848c1278c7d0733e01571bf57dca7d77187` (un
 - New: `expect({...seen, status: S}).toEqual({...seen, status: 'APPLIED'})`. `seen` is the same object spread on both sides, so `http` and `body` are equal by construction (also when `body` is `undefined`: `toEqual` ignores undefined-valued keys on both sides). Only `status` can differ, and it passes iff `S === 'APPLIED'`.
 - Therefore the accepted set is identical: `status === 'APPLIED'`, any HTTP code, any other body keys. Nothing is weakened or tightened. No `.skip`, no retry, no timeout change, no other assertion touched (the following `message.count ... toBe(1)` line is unchanged).
 
-**Diagnostic gain (CODE-READ):** on failure `toEqual` prints the full diff of both objects including the equal `http` and `body` keys is NOT guaranteed by Jest (equal keys render as context lines, which is what the PR relies on); the actual and expected both contain `http` and `body` in the printed `Received`/`Expected` blocks, so status and the 300-char body are visible. Not exercised by me with a forced failure (UNVERIFIED), non-blocking.
+**Diagnostic gain (CODE-READ):** `toEqual` prints the full Received/Expected objects on failure, so the equal `http` and `body` keys appear as context lines next to the differing `status`; `toMatchObject` printed only the compared key. I did not force a failure to see the rendering (UNVERIFIED), non-blocking.
 
 **Findings:** none blocking. Observation (non-blocking, UNVERIFIED): the diagnostic does not fix the flake itself; the root fix is BC PR 209 (notify idempotent), which this PR is designed to precede.
 
