@@ -5,7 +5,7 @@ set -eu
 # action=drop   needs confirm=drop-empty-kiorly_marketplace. Runs the same guards, then (in this order) DROP DATABASE kiorly_marketplace, DROP ROLE of the four new roles and of the host-created login
 #               kiorly_marketplace (IF EXISTS), and removes the name from KX_DATABASES and KX_PRODUCTS in /etc/kx/host.env (one timestamped backup first) so the nightly backup does not look for a missing database.
 #               The secret bag keys are NOT touched (harmless, a re-run of create-db reuses them). Nothing else is dropped: the only DROP DATABASE is for the one fixed name below.
-# Valid ONLY before data is copied in (window B1, and B2 not started): any user table, any ledger table, any other session connected, or a Marketplace container pointing at this database refuses the drop (exit 7).
+# Valid ONLY before data is copied in (window B1, and B2 not started): any user relation (tables, partitioned tables, materialized views, views, sequences, foreign tables, counted from pg_class), any large object, any ledger table, any other session connected, or a Marketplace container pointing at this database refuses the drop (exit 7).
 # After the Marketplace switch (B4) this document does not apply: the rollback is then pointing the Marketplace DATABASE_URL back at the shared database (design note, section Rollback); the shared copy is never deleted.
 A="{{action}}"; CF="{{confirm}}"
 case "$A" in check|drop) ;; *) echo "refused: unknown action"; exit 2;; esac
@@ -21,7 +21,8 @@ P() { docker exec -i "$C" psql -U postgres -d "$1" -X -A -t -F '|' -v ON_ERROR_S
 [ "$(P postgres "select count(*) from pg_database where datname='$DB'")" = 1 ] || { echo "nothing to drop: database $DB does not exist"; exit 0; }
 BAD=0
 g() { echo "guard $1 value=$2 expected=$3"; [ "$2" = "$3" ] || BAD=1; }
-g user_tables "$(P "$DB" "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')")" 0
+g user_relations "$(P "$DB" "select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r','p','m','v','S','f') and n.nspname not in ('pg_catalog','information_schema') and n.nspname not like 'pg_toast%' and n.nspname not like 'pg_temp%'")" 0
+g large_objects "$(P "$DB" "select count(*) from pg_largeobject_metadata")" 0
 g user_schemas_beyond_public "$(P "$DB" "select count(*) from information_schema.schemata where schema_name not in ('pg_catalog','information_schema','pg_toast','public') and schema_name not like 'pg_temp%' and schema_name not like 'pg_toast_temp%'")" 0
 g ledger_present "$(P "$DB" "select to_regclass('public._prisma_migrations') is not null")" f
 g other_sessions "$(P postgres "select count(*) from pg_stat_activity where datname='$DB' and pid <> pg_backend_pid()")" 0

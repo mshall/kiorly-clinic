@@ -30,6 +30,14 @@ No grant on any other database for any of them (closure criteria 2 and 3). No mo
 
 All documents use the T-11 prefix. Whether the private role policy already covers `kiorly-test-marketplace-split-*` is UNVERIFIED; it is checked in the founder SSO window before any apply, and if it does not, that policy change is a separate founder-gated item (same as the platform documents).
 
+### Window preconditions (hard, checked and recorded BEFORE step 1; a failed one stops the window)
+
+| # | Precondition | How | Status today |
+|---|---|---|---|
+| P1 | **T-11 prefix coverage**: the private role policy lets T-11 run `kiorly-test-marketplace-split-*` | read the policy in the founder SSO window before any `tofu apply`; if it does not cover the prefix, the policy change is a separate founder-gated item and the window waits | UNVERIFIED |
+| P2 | **Statement logging**: the SQL password variables are substituted client-side, so the server receives the password inside the statement text. `log_statement`, `log_min_duration_statement` and pgaudit on the TEST host must NOT record statement text (read-only check of the host settings) | record the three settings before step 4; if any logs statements, do not run `apply` (same open point as PR 810) | UNVERIFIED on the real host |
+| P3 | `tofu apply` of the three documents is itself a window action; merging this PR applies nothing | coordinator | not done |
+
 ## 3. Window B1 run sheet (coordinator window; one TEST apply at a time)
 
 | Step | Document and parameters | Expected |
@@ -48,10 +56,11 @@ B2 reruns step 4 (same passwords; the bag keys are reused) and step 5 after the 
 
 Valid only while the database is empty (B1, B2 not started). Document `kiorly-test-marketplace-split-b1-rollback`:
 
-1. `action=check`: read-only; prints each guard (`user_tables`, `user_schemas_beyond_public`, `ledger_present`, `other_sessions`, `marketplace_container_on_this_db`) and `guards_ok`.
+1. `action=check`: read-only; prints each guard (`user_relations` = every table, partitioned table, materialized view, view, sequence and foreign table counted from `pg_class` in user schemas, `large_objects`, `user_schemas_beyond_public`, `ledger_present`, `other_sessions`, `marketplace_container_on_this_db`) and `guards_ok`.
 2. `action=drop confirm=drop-empty-kiorly_marketplace`: runs the same guards (any failure: exit 7, nothing changed), then `DROP DATABASE kiorly_marketplace`, `DROP ROLE IF EXISTS` for the four new roles and the host-created login, and removes the name from `KX_DATABASES` and `KX_PRODUCTS` (one backup of the host file) so the nightly backup does not look for a missing database. The only `DROP DATABASE` is for the one fixed name; no parameter selects a database.
-3. Not touched: the secret bag keys (harmless; `create-db` reuses them), `platform`, `kiorly_provider`.
-4. Soft alternative that keeps the database: rolesplit `action=reverse` (LOGIN removed, ownership back to the superuser, no DROP).
+3. Partial failure: if the database drop succeeded and a later step (a role drop or the host-list edit) failed, a re-run reports `nothing to drop` and does not finish the cleanup. Finish by hand in the same window: drop the listed roles and remove the name from `KX_DATABASES` and `KX_PRODUCTS` (the nightly backup would otherwise look for a missing database). Making the document resumable is a follow-up.
+4. Not touched: the secret bag keys (harmless; `create-db` reuses them), `platform`, `kiorly_provider`.
+5. Soft alternative that keeps the database: rolesplit `action=reverse` (LOGIN removed, ownership back to the superuser, no DROP).
 
 After B3 or B4 this document does not apply: rollback is the Marketplace `DATABASE_URL` pointer back to `platform`; the shared copy is never deleted (design note, Rollback).
 
@@ -60,10 +69,11 @@ After B3 or B4 this document does not apply: rollback is the Marketplace `DATABA
 | Check | Result |
 |---|---|
 | `tofu fmt -check`, `tofu validate` on the agent-roles directory | pass |
-| `marketplacesplit-b1-docs.test.mjs` | 8 of 8 |
+| `marketplacesplit-b1-docs.test.mjs` (static pins plus stub-docker behavioural tests: failing psql gives non-zero exit and no success line for dry, apply and reverse; failed rolecheck exits 1; a materialized-view-only database is refused with exit 7 and no DROP) | 15 of 15; the 7 behavioural and pin tests fail on the previous head's scripts (red-first) |
 | Scratch PostgreSQL 16.16 (private network, fake host library, stand-in `flock`): rolesplit `dry`, `apply`, rolecheck on the empty database | `sql_hashes=match`; `failures=0`, `skipped_table_absent=14` |
 | Same scratch after four stand-in tables and a second `apply` (B2 shape) | `failures=0`, `skipped_table_absent=0`, `jobs_granted=OutboxEvent InboxEvent` |
 | Rollback `check` with tables, `drop` with tables, `drop` with a wrong confirm, `drop` on the empty database (host file fixture) | guards red, exit 7, refused, then database, five roles and the two host-list entries gone, neighbours untouched |
+| `pg_class` guard query on PostgreSQL 16 with one materialized view | `pg_class` count 1, `information_schema.tables` count 0, large objects 0 |
 | Rolecheck first scratch run | 7 failures that were a scratch defect (neighbour databases still had PUBLIC connect); fixed in the scratch, 0 failures after; the real hosts revoke PUBLIC at creation, UNVERIFIED on TEST |
 
 ## 6. What remains

@@ -2,7 +2,10 @@
 // Pure file reads: no AWS, no tofu, no database. Mirrors the Provider/platform document guards.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, chmodSync, existsSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -45,7 +48,7 @@ test('rollback fails closed: confirm text, empty-database guards, exit 7, TEST h
   assert.match(rbTf, /allowedPattern = "\^\(check\|drop\)\$"/);
   assert.match(rbTf, /allowedPattern = "\^\(drop-empty-kiorly_marketplace\)\?\$"/);
   assert.match(rb, /\[ "\$CF" = "drop-empty-kiorly_marketplace" \]/);
-  for (const g of ['user_tables', 'ledger_present', 'other_sessions', 'marketplace_container_on_this_db']) assert.match(rb, new RegExp(`g ${g} `));
+  for (const g of ['user_relations', 'large_objects', 'ledger_present', 'other_sessions', 'marketplace_container_on_this_db']) assert.match(rb, new RegExp(`g ${g} `));
   assert.match(rb, /exit 7/);
   assert.ok(code(rb).indexOf('exit 7') < code(rb).indexOf('DROP DATABASE'), 'guards before the drop');
   assert.match(rb, /\[ "\$KX_ENV" = "test" \]/);
@@ -80,4 +83,67 @@ test('no secret value, account id, principal or shell tracing; terraform interpo
   for (const s of [split, check, rb]) assert.doesNotMatch(strip(s), /\$\{/);
   assert.match(rolesTf, /file\("\$\{path\.module\}\/marketplacesplit-roles-check\.sh"\)/);
   assert.match(rbTf, /file\("\$\{path\.module\}\/marketplacesplit-b1-rollback\.sh"\)/);
+});
+
+test('static pins: pipefail on the psql pipe, rolecheck exit gated on failures, emptiness guard counts pg_class kinds', () => {
+  assert.match(split, /set -o pipefail/);
+  assert.match(check, /RESULT FAIL"; exit 1/);
+  assert.doesNotMatch(check, /RESULT FAIL"\n?exit 0/);
+  const rbc = code(rb);
+  assert.match(rbc, /relkind in \('r','p','m','v','S','f'\)/);
+  assert.match(rbc, /pg_largeobject_metadata/);
+  assert.doesNotMatch(rbc, /information_schema\.tables/);
+});
+
+// Behavioural, no real docker or database: a stub `docker`, a stand-in `flock` and a fake host library on a temp PATH.
+const sha = (t) => createHash('sha256').update(t).digest('hex');
+function harness(scriptName, params, { render, dockerBody, bag = '{}' }) {
+  const root = mkdtempSync(join(tmpdir(), 'mpb1-'));
+  const bin = join(root, 'bin'); mkdirSync(bin); mkdirSync(join(root, 'run'));
+  const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
+  put('flock', 'exit 0');
+  put('docker', `echo "$@" >> "${root}/docker.log"\n${dockerBody}`);
+  writeFileSync(join(root, 'kxlib.sh'), `KX_ENV=test; KX_DB_MODE=host\nkx_secret_get() { printf '%s' '${bag}'; }\nkx_secret_put() { :; }\n`);
+  writeFileSync(join(root, 'host.env'), 'KX_DATABASES="platform kiorly_marketplace"\nKX_PRODUCTS="platform kiorly_marketplace"\n');
+  let t = render(readFileSync(join(dir, scriptName), 'utf8'));
+  for (const [k, v] of Object.entries(params)) t = t.replaceAll(`{{${k}}}`, v);
+  writeFileSync(join(root, 'run.sh'), t);
+  const r = spawnSync('bash', [join(root, 'run.sh')], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, KX_LIB: join(root, 'kxlib.sh'), KX_LOCK: join(root, 'lock'), KX_RUN: join(root, 'run'), KX_HOST_ENV: join(root, 'host.env'), KX_PG_CONTAINER: 'stub' } });
+  const log = existsSync(join(root, 'docker.log')) ? readFileSync(join(root, 'docker.log'), 'utf8') : '';
+  rmSync(root, { recursive: true, force: true });
+  return { status: r.status, out: `${r.stdout}${r.stderr}`, log };
+}
+const renderSplit = (t) => t.replace('@@APPLY_SQL@@', () => apply.replace(/\n$/, '')).replace('@@REVERSE_SQL@@', () => reverse.replace(/\n$/, '')).replace('@@APPLY_SHA@@', sha(apply)).replace('@@REVERSE_SHA@@', sha(reverse));
+// -c queries (P helper) succeed with canned values; the SQL piped on stdin (run_sql) fails like a broken psql
+const splitDocker = 'case "$*" in *" -c "*) case "$*" in *"count(*) from pg_database"*) echo 1;; *server_version*) echo 16.0;; *) echo "x|0";; esac;; *) cat >/dev/null; echo "ERROR: 42P01: simulated SQL failure inside transaction" >&2; exit 3;; esac';
+
+for (const [action, ok] of [['apply', 'applied=yes'], ['reverse', 'reversed=yes'], ['dry', 'roles_after_rollback']]) {
+  test(`rolesplit ${action}: a failing psql gives a non-zero exit and no success line`, () => {
+    const r = harness('marketplacesplit-roles-split.sh', { action }, { render: renderSplit, dockerBody: splitDocker, bag: JSON.stringify({ kiorly_marketplace_migrator_password: 'a', kiorly_marketplace_runtime_password: 'b', kiorly_marketplace_jobs_password: 'c' }) });
+    assert.notEqual(r.status, 0, r.out);
+    assert.match(r.out, /simulated SQL failure/);
+    assert.doesNotMatch(r.out, new RegExp(ok));
+  });
+}
+
+test('rolecheck: failed assertions exit non-zero', () => {
+  const bag = JSON.stringify({ kiorly_marketplace_migrator_password: 'a', kiorly_marketplace_runtime_password: 'b', kiorly_marketplace_jobs_password: 'c' });
+  const r = harness('marketplacesplit-roles-check.sh', { view: 'all' }, { render: (t) => t, bag, dockerBody: 'case "$*" in *" -c "*) case "$*" in *"count(*) from pg_database where datname"*) echo 1;; *) echo "mismatch";; esac;; *) cat >/dev/null; echo "ERROR: 42501" >&2; exit 3;; esac' });
+  assert.match(r.out, /RESULT FAIL/);
+  assert.equal(r.status, 1, r.out);
+});
+
+const rbDocker = (rels) => `case "$*" in *" -c "*) case "$*" in *"count(*) from pg_database where datname"*) echo 1;; *"from pg_class c join pg_namespace"*) echo ${rels};; *to_regclass*) echo f;; *) echo 0;; esac;; *) cat >/dev/null;; esac`;
+test('rollback: a database holding only a materialized view (pg_class count 1, information_schema empty) is refused, nothing dropped', () => {
+  const r = harness('marketplacesplit-b1-rollback.sh', { action: 'drop', confirm: 'drop-empty-kiorly_marketplace' }, { render: (t) => t, dockerBody: rbDocker(1) });
+  assert.equal(r.status, 7, r.out);
+  assert.match(r.out, /guard user_relations value=1 expected=0/);
+  assert.match(r.out, /guards_ok=no/);
+  assert.doesNotMatch(r.log, /DROP DATABASE|DROP ROLE/);
+});
+test('rollback: an empty database passes the guards and is dropped', () => {
+  const r = harness('marketplacesplit-b1-rollback.sh', { action: 'drop', confirm: 'drop-empty-kiorly_marketplace' }, { render: (t) => t, dockerBody: rbDocker(0) });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /guards_ok=yes/);
+  assert.match(r.log, /DROP DATABASE kiorly_marketplace/);
 });
