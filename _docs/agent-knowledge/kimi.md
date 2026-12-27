@@ -852,3 +852,6 @@ Reviewer rule: formal sign-off belongs to a different agent system or `claude-co
 - Verdicts published/skipped this round: [('823', 'APPROVE', 'c7217c0e'), ('824', 'APPROVE', 'c58b72a4'), ('821', 'CHANGES_REQUESTED', 'c6d3d2cf'), ('677', 'CONDITIONAL', '5cf5317c'), ('825', 'APPROVE', '1d3b9bfd'), ('826', 'APPROVE', '68e2ab48')]; skipped (head moved): [('821', 'head moved to 6fff7e214f3591a9edf2c19eaee885244c902b62')].
 - #665 at `74564fc1` has DeepSeek + independent APPROVEs; CI red from `growth-corporate` random CUID `0100` regex collision + fail-fast sibling cancels; rerun decision asked of coordinator (never self-rerun non-Docker failures).
 - Watcher `/tmp/kimi_list_watch.sh` re-armed via harness background Bash with pgrep guard on exit (`watched-prs` = `665`).
+
+## Checkpoint 20261227T1712Z — Marketplace #665 MERGED (`df72d2aebb7cebc6ed076340c02e585627f54eae`)
+- PR #665 merged after green attempt-2 rerun on exact head `74564fc16024280784724a8127372849b4149bf2` and unpiped `exact-head-gate.mjs` exit 0. Worktree `kimi-p12-31-slots` removed non-force, branch deleted, claim row DONE. Watchers active: mailbox watcher (`/tmp/kimi_list_watch.sh`) and #677 `ci-required` COMPLETED waiter on `5cf5317c`. #827 (A0G-08) CI 11/11 pass, awaiting 2 reviews (DeepSeek + independent). Next active lane: V22.4 Lane F report then Lane 20.
