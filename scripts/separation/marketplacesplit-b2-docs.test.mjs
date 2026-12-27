@@ -1,0 +1,414 @@
+// AH-C2 Phase B window B2 (Marketplace): guard for the inert install, copy, verify and restore-verify documents.
+// Static pins plus behavioural tests with a stub `docker` and a stand-in `flock` on a temp PATH: no AWS, no tofu, no real database, no container.
+// Mirrors marketplacesplit-b1-docs.test.mjs. Every behavioural test pins a FAIL-CLOSED rule from the Clinic 838 review: a probe that cannot run refuses, never passes.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, chmodSync, existsSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync, execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const dir = join(here, '../../infra/tofu/live/staging/frankfurt/agent-roles');
+const rd = (n) => readFileSync(join(dir, n), 'utf8');
+const tf = rd('marketplacesplit-b2.tf');
+const lib = rd('marketplacesplit-b2-lib.sh');
+const S = { install: rd('marketplacesplit-b2-install.sh'), copy: rd('marketplacesplit-b2-copy.sh'), verify: rd('marketplacesplit-b2-verify.sh') };
+const tablesRaw = rd('marketplacesplit-b2-tables.txt');
+const tables = tablesRaw.split('\n').filter(Boolean);
+const runbook = readFileSync(join(here, '../../_docs/separation/AH_C2_PHASE_B_B2_MARKETPLACE_COPY_RUNBOOK_2026-12-28.md'), 'utf8');
+const code = (x) => x.split('\n').filter((l) => !/^\s*(#|--)/.test(l)).join('\n');
+const all = [tf, lib, ...Object.values(S)].join('\n');
+const sha = (t) => createHash('sha256').update(t).digest('hex');
+const REPL = ['InboxEvent', 'KvState', 'OutboxEvent', 'OwnerAccessIntent', 'RefundDestinationChoice', 'ReplicaRecord'];
+const PAY = ['LedgerEntry', 'LedgerTx', 'Payout', 'PaymentIntent', 'PaymentAttempt', 'PaymentDispute', 'PaymentMethodToken', 'Refund', 'PayLink', 'PayLinkIssue', 'PayRoutingDecision', 'PayWebhookInbox', 'PspSettlementFile', 'PspSettlementLine', 'PspSetting', 'PayKillSwitch', 'PayMatchSignal', 'PayOrgProviderPref', 'PayFraudAssessment'];
+// the ownership manifest (table-database-map.json at Marketplace main 7d37e0f9) assigns 301 tables to MARKETPLACE, 6 are replicated kernel tables, the committed baseline creates 307 tables
+const MANIFEST_MARKETPLACE = 301;
+
+const render = (script, { listSha, listCount } = {}) => {
+  const l = lib.replace('@@TABLES@@', () => tablesRaw.replace(/\n$/, '')).replace('@@TABLES_SHA@@', listSha ?? sha(tablesRaw)).replace('@@TABLES_COUNT@@', String(listCount ?? tables.length));
+  return `${l}\n${script.replace('@@INSTALL_SHA@@', '0'.repeat(64))}`;
+};
+
+test('three fixed T-11 documents under the marketplace-split prefix, no IAM or permission resource', () => {
+  const names = [...tf.matchAll(/name\s+=\s+"(kiorly-test-marketplace-split-[a-z0-9-]+)"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(names, ['kiorly-test-marketplace-split-b2-copy', 'kiorly-test-marketplace-split-b2-install', 'kiorly-test-marketplace-split-b2-verify']);
+  assert.equal((tf.match(/Purpose = "T-11"/g) ?? []).length, 3);
+  assert.doesNotMatch(tf, /aws_iam_|aws_ssm_(parameter|association)|aws_ssm_document_permission/);
+  for (const k of ['lib', 'install', 'copy', 'verify', 'tables']) assert.match(tf, new RegExp(`file\\("\\$\\{path\\.module\\}/marketplacesplit-b2-${k}\\.(sh|txt)"\\)`));
+});
+
+test('parameters are allow-listed, no parameter selects a database, table or command', () => {
+  assert.match(tf, /allowedPattern = "\^\(status\|dry\|apply\|cleanup\)\$"/);
+  assert.match(tf, /allowedPattern = "\^\(\[0-9a-f\]\{8\}-marketplace-migrate\)\?\$"/);
+  assert.match(tf, /allowedPattern = "\^\(dry\|apply\|outbox-types\)\$"/);
+  assert.match(tf, /allowedPattern = "\^\(catalog\|counts\|fk\|roles\|restore\|all\)\$"/);
+  for (const [k, s] of Object.entries(S)) {
+    const braces = [...code(s).matchAll(/\{\{[^}]*\}\}/g)].map((m) => m[0]);
+    assert.ok(braces.every((b) => ['{{action}}', '{{tag}}', '{{view}}'].includes(b)), `${k}: ${braces}`);
+  }
+  assert.equal((code(lib).match(/\{\{/g) ?? []).length, 0, 'the library has no double brace at all');
+});
+
+test('every document parses with bash -n as SSM concatenates it (library, then script, parameters filled)', () => {
+  for (const [k, s] of Object.entries(S)) {
+    const body = render(s).replace(/\{\{action\}\}/g, 'dry').replace(/\{\{view\}\}/g, 'all').replace(/\{\{tag\}\}/g, '');
+    execFileSync('bash', ['-n'], { input: body });
+    assert.ok(body.length < 60000, `${k}: SSM document size ${body.length}`);
+  }
+});
+
+test('table list: the manifest count, sorted, unique, plain names, no Pay ledger table, no replicated kernel table, hash pinned in the plan', () => {
+  assert.equal(tables.length, MANIFEST_MARKETPLACE);
+  assert.deepEqual(tables, [...tables].sort());
+  assert.equal(new Set(tables).size, tables.length);
+  assert.ok(tables.every((t) => /^[A-Za-z0-9_]+$/.test(t)));
+  for (const t of [...PAY, ...REPL, '_prisma_migrations']) assert.ok(!tables.includes(t), t);
+  assert.match(tf, /sha256\(local\.mp_b2_tables\)/);
+  assert.match(tf, /length\(compact\(split\("\\n", local\.mp_b2_tables\)\)\)/);
+  assert.match(lib, /@@TABLES_SHA@@/); assert.match(lib, /@@TABLES_COUNT@@/);
+  assert.ok(lib.indexOf('exit 6') > 0);
+  assert.equal(PAY.length, 19);
+  for (const t of PAY) assert.match(lib, new RegExp(`\\b${t}\\b`));
+  for (const t of REPL) assert.match(lib, new RegExp(`\\b${t}\\b`));
+});
+
+test('never writes to the shared database, no DROP of anything but the one fixed scratch database, no DELETE, TRUNCATE or UPDATE statement', () => {
+  const c = code(all);
+  assert.doesNotMatch(c, /\bDROP\s+(ROLE|SCHEMA|TABLE|OWNED)\b|(?<!')\bTRUNCATE\b(?!')|\bDELETE\s+FROM\b|\bUPDATE\s+public\b|\bALTER\s+(ROLE|DATABASE)\b|docker (rm|kill|compose down)/i);
+  const drops = c.match(/DROP DATABASE[^\n]*/g) ?? [];
+  assert.equal(drops.length, 1);
+  assert.match(drops[0], /DROP DATABASE IF EXISTS \$SCR WITH \(FORCE\)/);
+  assert.match(lib, /^SCR=kx_b2_restore_scratch\b/m);
+  assert.match(lib, /^SRC=platform\b/m);
+  assert.match(lib, /^DB=kiorly_marketplace$/m);
+  // the shared database is a read target only
+  for (const [k, s] of Object.entries(S)) {
+    for (const line of code(s).split('\n')) {
+      if (/pgq "\$SRC"/.test(line)) assert.match(line, /select/, `${k}: ${line}`);
+      assert.doesNotMatch(line, /pg_restore[^\n]*-d "\$SRC"|psql[^\n]*-d "\$SRC"|create database \$SRC/i, `${k}: ${line}`);
+    }
+  }
+  assert.match(code(S.copy), /pg_dump[^\n]*-d "\$SRC"[^\n]*--data-only[^\n]*--serializable-deferrable/);
+  assert.match(code(S.copy), /pg_restore[^\n]*-d "\$DB"[^\n]*--single-transaction[^\n]*--exit-on-error/);
+});
+
+test('fail closed by construction: strict mode, no `|| true`, no swallowed error on a read, probe failures are exit 8', () => {
+  assert.match(lib, /^set -euo pipefail$/m);
+  for (const [k, s] of Object.entries({ lib, ...S })) {
+    assert.doesNotMatch(code(s), /\|\|\s*true\b/, `${k}: || true`);
+    assert.doesNotMatch(code(s), /2>\/dev\/null\s*\|\|\s*(true|:|echo)/, `${k}: swallowed stderr and status`);
+  }
+  assert.match(lib, /PROBE_FAILED/);
+  for (const k of ['install', 'copy']) assert.match(S[k], /exit 8/);
+  assert.match(S.verify, /exit 8/);
+  assert.match(lib, /\[ -z "\$v" \]/, 'an empty probe value is a refusal');
+  assert.match(lib, /ctr_status\(\)/);
+  assert.match(lib, /unreadable/);
+});
+
+test('the empty-database guards of install cover relations, types, routines, extensions, large objects, ledger and sessions', () => {
+  const c = code(S.install);
+  assert.match(c, /relkind in \('r','p','m','v','S','f'\)/);
+  assert.match(c, /from pg_type t join pg_namespace/);
+  assert.match(c, /from pg_proc p join pg_namespace/);
+  assert.match(c, /from pg_extension where extname <> 'plpgsql'/);
+  assert.match(c, /pg_largeobject_metadata/);
+  assert.match(c, /to_regclass\('public\._prisma_migrations'\) is not null/);
+  assert.match(c, /pg_stat_activity/);
+  assert.doesNotMatch(c, /information_schema\.tables/);
+  assert.ok(c.indexOf('exit 7') < c.indexOf('kx_secret_get'), 'guards run before the secret is read');
+});
+
+test('install pin is fail closed (all-zero hash, exit 6) and the result is proved from the catalog', () => {
+  assert.match(tf, /mp_b2_install_sha = "0{64}"/);
+  assert.match(S.install, /@@INSTALL_SHA@@/);
+  assert.match(S.install, /exit 6/);
+  assert.match(S.install, /comm -3 "\$have" "\$EXPECT"/);
+  assert.match(S.install, /b2_install=FAILED/);
+  assert.match(S.install, /tool_exit=\$rc/);
+  assert.match(S.install, /\[ "\$rc" = 0 \] \|\| \{ echo "b2_install=FAILED/);
+});
+
+test('copy copies only the listed tables, never a replicated or Pay table, in one snapshot and one transaction; sequences realigned; triggers proved enabled', () => {
+  const c = code(S.copy);
+  assert.match(c, /args\+=\(-t "public\.\\"\$t\\""\)/);
+  assert.match(c, /--disable-triggers/);
+  assert.match(c, /tgenabled = 'D'/);
+  assert.match(c, /setval/);
+  assert.match(c, /copy\.state/);
+  assert.doesNotMatch(c, /OutboxEvent"[^\n]*insert|pg_dump[^\n]*\bOutboxEvent\b/i);
+  assert.match(c, /g target_listed_tables_with_rows "\$\(nonempty_sql "\$LIST"\)" 0/);
+  assert.match(c, /g ledger_entries_ok/);
+  assert.match(c, /gv target_table_set_differences/);
+  assert.match(c, /gv listed_tables_that_are_pay_ledger/);
+  assert.ok(c.indexOf('exit 7') < c.indexOf('pg_dump'), 'every guard before the dump');
+});
+
+test('no secret value, account id, principal or shell tracing; terraform interpolation not used in scripts', () => {
+  assert.doesNotMatch(all, /\b\d{12}\b/);
+  assert.doesNotMatch(all, /arn:aws/);
+  assert.doesNotMatch(all, /(AKIA|ASIA)[A-Z0-9]{12,}/);
+  assert.doesNotMatch(lib + S.install + S.copy + S.verify, /set -x|echo[^\n]*\$pwm\b|echo[^\n]*\$pg\b|echo[^\n]*DATABASE_URL/);
+  assert.doesNotMatch(all, /private-product-name/i);
+  const strip = (s) => s.replace(/\$\{(KX_[A-Z_]+):-[^}]*\}/g, '');
+  for (const s of [lib, ...Object.values(S)]) assert.doesNotMatch(strip(s), /\$\{(?!\w+[\[#%:]|\w+\})/);
+});
+
+test('runbook: window numbering, run sheet, rolecheck gate, open points, non-claims', () => {
+  for (const w of ['skipped_table_absent=0', 'b2-install', 'b2-copy', 'b2-verify', 'view=restore', 'rolesplit', 'DR-1', 'INERT', 'NOT_RUN', 'UNVERIFIED', 'Window numbering', 'outbox-types', 'DRIFT']) assert.match(runbook, new RegExp(w));
+  assert.doesNotMatch(runbook, /\b\d{12}\b|arn:aws/);
+});
+
+// ---------------- behavioural, stub docker ----------------
+function harness(script, params, { rules, render: rr = render, state = {}, kx = {} } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'mpb2-'));
+  const bin = join(root, 'bin'); mkdirSync(bin); mkdirSync(join(root, 'run')); mkdirSync(join(root, 'state'), { recursive: true });
+  const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
+  put('flock', 'exit 0');
+  const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+  const cases = rules.map((r) => `if [[ "$args" == *${q(r.m)}* ]]; then ${r.in ? 'cat >/dev/null; ' : ''}${r.out !== undefined ? `printf '%s\\n' ${q(r.out)}; ` : ''}${r.err ? `printf '%s\\n' ${q(r.err)} >&2; ` : ''}exit ${r.rc ?? 0}; fi`).join('\n');
+  put('docker', `args="$*"\necho "$args" >> "${root}/docker.log"\n${cases}\nexit 0`);
+  writeFileSync(join(root, 'kxlib.sh'), `KX_ENV=test; KX_DB_MODE=host; KX_REGISTRY_URL=registry.invalid\nkx_secret_get() { printf '%s' '{"kiorly_marketplace_migrator_password":"x"}'; }\nkx_registry_login() { :; }\n`);
+  for (const [f, body] of Object.entries(state)) writeFileSync(join(root, 'state', f), body);
+  let t = rr(script);
+  for (const [k, v] of Object.entries(params)) t = t.replaceAll(`{{${k}}}`, v);
+  writeFileSync(join(root, 'run.sh'), t);
+  const r = spawnSync('bash', [join(root, 'run.sh')], { encoding: 'utf8', input: '', env: { PATH: `${bin}:${process.env.PATH}`, KX_LIB: join(root, 'kxlib.sh'), KX_LOCK: join(root, 'lock'), KX_RUN: join(root, 'run'), KX_MARKETPLACE_B2_STATE: join(root, 'state'), KX_PG_CONTAINER: 'stub', KX_DOCKER: join(bin, 'docker'), ...kx } });
+  const log = existsSync(join(root, 'docker.log')) ? readFileSync(join(root, 'docker.log'), 'utf8') : '';
+  const stateOut = {}; for (const f of ['copy.state', 'restore-verify.pass']) if (existsSync(join(root, 'state', f))) stateOut[f] = readFileSync(join(root, 'state', f), 'utf8');
+  rmSync(root, { recursive: true, force: true });
+  return { status: r.status, out: `${r.stdout}${r.stderr}`, log, state: stateOut };
+}
+const expectTables = [...tables, ...REPL].sort().join('\n');
+const countsOut = (srcMore = 0) => tables.map((t) => `${t}|${t === tables[0] ? 3 + srcMore : 1}`).join('\n');
+// healthy base for the copy: ledger ok, table sets equal, target empty, no session, container absent. First matching rule wins, so specific rules go before the base.
+const base = (extra = []) => [
+  ...extra,
+  { m: 'inspect -f', out: '', err: 'Error: No such object: kx-test-platform-marketplace-1', rc: 1 },
+  { m: 'count(*) from pg_database where datname', out: '1' },
+  { m: 'finished_at is not null', out: '2' },
+  { m: 'count(*) from _prisma_migrations', out: '2' },
+  { m: "c.relname from pg_class c join pg_namespace n", out: expectTables },
+  { m: 'from (select 1 from public.', out: '0' },
+  { m: 'count(*) from pg_stat_activity', out: '0' },
+  { m: 'select count(*) as n from', out: '0' },
+  { m: `select '${tables[0]}' as t`, out: countsOut() },
+  { m: 'to_char(clock_timestamp()', out: '2026-12-28 10:00:00.000' },
+  { m: 'pg_dump', out: 'DUMPBYTES' },
+  { m: 'pg_restore', in: true, out: '' },
+  { m: 'tgenabled', out: '0' },
+];
+
+test('copy: a non-empty target is refused (exit 7), nothing dumped or restored', () => {
+  const r = harness(S.copy, { action: 'apply' }, { rules: base([{ m: 'from (select 1 from public.', out: '5' }]) });
+  assert.equal(r.status, 7, r.out);
+  assert.match(r.out, /guard target_listed_tables_with_rows value=5 expected=0/);
+  assert.match(r.out, /b2_copy=REFUSED/);
+  assert.doesNotMatch(r.log, /pg_dump|pg_restore/);
+});
+
+test('copy: a probe that cannot run is a refusal (exit 8), never a pass', () => {
+  const r = harness(S.copy, { action: 'apply' }, { rules: base([{ m: 'from (select 1 from public.', out: '', err: 'psql: error: connection failed', rc: 2 }]) });
+  assert.equal(r.status, 8, r.out);
+  assert.match(r.out, /guard target_listed_tables_with_rows value=PROBE_FAILED/);
+  assert.doesNotMatch(r.out, /b2_copy=APPLIED/);
+  assert.doesNotMatch(r.log, /pg_dump|pg_restore/);
+});
+
+test('copy: an unreadable container state (docker inspect failing for any reason but "No such object") refuses', () => {
+  const r = harness(S.copy, { action: 'apply' }, { rules: base([{ m: 'inspect -f', out: '', err: 'Cannot connect to the Docker daemon', rc: 1 }]) });
+  assert.equal(r.status, 8, r.out);
+  assert.match(r.out, /guard marketplace_container_running value=PROBE_FAILED/);
+  assert.doesNotMatch(r.log, /pg_dump|pg_restore/);
+});
+
+test('copy: both spellings of the docker "no such object" message mean absent (case differs between docker versions)', () => {
+  for (const msg of ['Error: No such object: kx-test-platform-marketplace-1', 'error: no such object: kx-test-platform-marketplace-1', 'Error response from daemon: No such container: kx-test-platform-marketplace-1']) {
+    const r = harness(S.copy, { action: 'dry' }, { rules: base([{ m: 'inspect -f', out: '', err: msg, rc: 1 }]) });
+    assert.equal(r.status, 0, `${msg}: ${r.out}`);
+    assert.match(r.out, /guard marketplace_container_running value=no expected=no/);
+  }
+});
+
+test('copy: a running Marketplace container is refused (exit 7)', () => {
+  const r = harness(S.copy, { action: 'apply' }, { rules: base([{ m: 'inspect -f', out: 'running' }]) });
+  assert.equal(r.status, 7, r.out);
+  assert.match(r.out, /guard marketplace_container_running value=yes expected=no/);
+  assert.doesNotMatch(r.log, /pg_dump|pg_restore/);
+});
+
+test('copy: a drifted installed table set (one table missing) and a wrong ledger each refuse', () => {
+  const miss = harness(S.copy, { action: 'apply' }, { rules: base([{ m: 'c.relname from pg_class c join pg_namespace n', out: expectTables.split('\n').slice(1).join('\n') }]) });
+  assert.equal(miss.status, 7, miss.out);
+  assert.doesNotMatch(miss.out, /guard target_table_set_differences value=0/);
+  assert.doesNotMatch(miss.log, /pg_dump/);
+  const led = harness(S.copy, { action: 'apply' }, { rules: base([{ m: 'finished_at is not null', out: '1' }]) });
+  assert.equal(led.status, 7, led.out);
+  assert.match(led.out, /guard ledger_entries_ok value=1 expected=2/);
+  assert.doesNotMatch(led.log, /pg_dump/);
+});
+
+test('copy: a tampered list hash or count refuses before any database call (exit 6)', () => {
+  const r1 = harness(S.copy, { action: 'apply' }, { rules: base(), render: (s) => render(s, { listSha: '1'.repeat(64) }) });
+  assert.equal(r1.status, 6, r1.out);
+  const r2 = harness(S.copy, { action: 'apply' }, { rules: base(), render: (s) => render(s, { listCount: 300 }) });
+  assert.equal(r2.status, 6, r2.out);
+  assert.equal(r1.log, ''); assert.equal(r2.log, '');
+});
+
+test('copy dry: ready, writes nothing', () => {
+  const r = harness(S.copy, { action: 'dry' }, { rules: base() });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /b2_copy=DRY_READY/);
+  assert.doesNotMatch(r.log, /pg_dump|pg_restore/);
+  assert.deepEqual(r.state, {});
+});
+
+test('copy apply: dumps exactly the listed tables (never a replicated or Pay table), one transaction, records state, dump file removed', () => {
+  const r = harness(S.copy, { action: 'apply' }, { rules: base() });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /b2_copy=APPLIED/);
+  const dumpLine = r.log.split('\n').find((l) => l.includes('pg_dump'));
+  const ts = [...dumpLine.matchAll(/-t public\.\"([A-Za-z0-9_]+)\"/g)].map((m) => m[1]);
+  assert.deepEqual(ts, tables);
+  for (const t of [...REPL, ...PAY]) assert.ok(!ts.includes(t), t);
+  assert.match(dumpLine, /-d platform .*--data-only .*--serializable-deferrable/);
+  assert.match(r.log, /pg_restore -U postgres -d kiorly_marketplace --data-only --single-transaction --exit-on-error --disable-triggers/);
+  assert.doesNotMatch(r.log, /-d platform[^\n]*(create|insert|update|delete|drop)/i);
+  assert.match(r.state['copy.state'], /^dump_sha256=[0-9a-f]{64}$/m);
+  assert.match(r.state['copy.state'], /^target_counts_sha256=[0-9a-f]{64}$/m);
+});
+
+test('copy: a second apply is refused (copy.state present), and a failing restore leaves no success line and no state', () => {
+  const again = harness(S.copy, { action: 'apply' }, { rules: base(), state: { 'copy.state': 'x=1\n' } });
+  assert.equal(again.status, 7, again.out);
+  assert.match(again.out, /guard earlier_copy_state value=present expected=absent/);
+  const bad = harness(S.copy, { action: 'apply' }, { rules: base([{ m: 'pg_restore', in: true, err: 'pg_restore: error: simulated failure', rc: 1 }]) });
+  assert.notEqual(bad.status, 0, bad.out);
+  assert.doesNotMatch(bad.out, /b2_copy=APPLIED/);
+  assert.deepEqual(bad.state, {});
+});
+
+test('copy outbox-types: read only; a failing read refuses', () => {
+  const ok = harness(S.copy, { action: 'outbox-types' }, { rules: base([{ m: '"sentAt" is null', out: 'booking|2' }]) });
+  assert.equal(ok.status, 0, ok.out);
+  assert.match(ok.out, /booking\|2/);
+  assert.doesNotMatch(ok.log, /pg_dump|pg_restore/);
+  const bad = harness(S.copy, { action: 'outbox-types' }, { rules: base([{ m: '"sentAt" is null', err: 'ERROR: relation does not exist', rc: 1 }]) });
+  assert.equal(bad.status, 8, bad.out);
+  assert.doesNotMatch(bad.out, /b2_copy_outbox_types=LISTED/);
+});
+
+// install
+const instBase = (extra = []) => [
+  ...extra,
+  { m: 'count(*) from pg_database where datname', out: '1' },
+  { m: 'inspect -f', out: '', err: 'Error: No such object: kx-test-platform-marketplace-1', rc: 1 },
+  { m: 'to_regclass', out: 'f' },
+  { m: 'pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind', out: '0' },
+  { m: 'from pg_type t', out: '0' }, { m: 'from pg_proc p', out: '0' }, { m: 'from pg_extension', out: '0' }, { m: 'pg_largeobject_metadata', out: '0' }, { m: 'pg_stat_activity', out: '0' },
+];
+test('install: apply refuses a database holding any non-relation object (enum, function, extension) or a view, nothing pulled', () => {
+  for (const [name, marker, guard, val] of [['materialized view', 'pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind', 'user_relations', '1'], ['enum', 'from pg_type t', 'user_types', '1'], ['function', 'from pg_proc p', 'user_routines', '1'], ['extension', 'from pg_extension', 'user_extensions', '1'], ['large object', 'pg_largeobject_metadata', 'large_objects', '2'], ['other session', 'pg_stat_activity', 'other_sessions', '1']]) {
+    const r = harness(S.install, { action: 'apply', tag: 'abcdef12-marketplace-migrate' }, { rules: instBase([{ m: marker, out: val }]) });
+    assert.equal(r.status, 7, `${name}: ${r.out}`);
+    assert.match(r.out, new RegExp(`guard ${guard} value=${val} expected=0`));
+    assert.doesNotMatch(r.log, / pull | run /, name);
+  }
+});
+test('install: a failing guard probe refuses (exit 8), a present ledger refuses (exit 7)', () => {
+  const p = harness(S.install, { action: 'apply', tag: 'abcdef12-marketplace-migrate' }, { rules: instBase([{ m: 'from pg_proc p', err: 'ERROR: boom', rc: 1 }]) });
+  assert.equal(p.status, 8, p.out);
+  assert.match(p.out, /guard user_routines value=PROBE_FAILED/);
+  const l = harness(S.install, { action: 'apply', tag: 'abcdef12-marketplace-migrate' }, { rules: instBase([{ m: 'to_regclass', out: 't' }]) });
+  assert.equal(l.status, 7, l.out);
+  assert.doesNotMatch(l.log, / pull | run /);
+});
+test('install: an empty database with the unreviewed (all-zero) pin refuses with exit 6 and never runs the tool', () => {
+  const r = harness(S.install, { action: 'apply', tag: 'abcdef12-marketplace-migrate' }, { rules: [...instBase(), { m: 'sha256sum scripts/marketplace-baseline-install.mjs', out: 'a'.repeat(64) + '  scripts/marketplace-baseline-install.mjs' }] });
+  assert.equal(r.status, 6, r.out);
+  assert.doesNotMatch(r.log, /node scripts\/marketplace-baseline-install/);
+});
+test('install: a bad image tag refuses; status is read only', () => {
+  const t = harness(S.install, { action: 'apply', tag: 'latest' }, { rules: instBase() });
+  assert.equal(t.status, 2, t.out);
+  const s = harness(S.install, { action: 'status', tag: '' }, { rules: [...instBase(), { m: 'select case when to_regclass', out: 'absent' }, { m: "c.relname from pg_class c join pg_namespace n", out: '' }] });
+  assert.equal(s.status, 0, s.out);
+  assert.doesNotMatch(s.log, / pull | run |pg_dump/);
+});
+test('install: the container-up and unreadable states refuse', () => {
+  const up = harness(S.install, { action: 'dry', tag: 'abcdef12-marketplace-migrate' }, { rules: instBase([{ m: 'inspect -f', out: 'running' }]) });
+  assert.equal(up.status, 7, up.out);
+  const un = harness(S.install, { action: 'dry', tag: 'abcdef12-marketplace-migrate' }, { rules: instBase([{ m: 'inspect -f', err: 'Cannot connect to the Docker daemon', rc: 1 }]) });
+  assert.equal(un.status, 8, un.out);
+});
+
+// verify
+const verBase = (extra = []) => [
+  ...extra,
+  { m: 'count(*) from pg_database where datname', out: '0' },
+  { m: 'finished_at is not null', out: '2' }, { m: 'count(*) from _prisma_migrations', out: '2' },
+  { m: "c.relname from pg_class c join pg_namespace n", out: expectTables },
+  { m: 'tgenabled', out: '0' }, { m: 'indisvalid', out: '0' }, { m: 'pg_get_userbyid(c.relowner)', out: '0' }, { m: 'not convalidated', out: '1' },
+];
+const dbExists = { m: "where datname='kiorly_marketplace'", out: '1' };
+test('verify counts: equal passes, source ahead is DRIFT (exit 20), target ahead fails (exit 1), a failing count query is exit 8', () => {
+  const srcRows = (n) => ({ m: '-d platform', out: countsOut(n) });
+  const tgtRows = (n) => ({ m: '-d kiorly_marketplace', out: countsOut(n) });
+  const stateSha = sha(`${countsOut(0).split('\n').sort().join('\n')}\n`);
+  const st = { 'copy.state': `target_counts_sha256=${stateSha}\n` };
+  const eq = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcRows(0), tgtRows(0)]), state: st });
+  assert.equal(eq.status, 0, eq.out);
+  assert.match(eq.out, /tables_equal=301 source_ahead=0 target_ahead=0/);
+  assert.match(eq.out, /target_unchanged_since_copy=yes/);
+  const drift = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcRows(2), tgtRows(0)]), state: st });
+  assert.equal(drift.status, 20, drift.out);
+  assert.match(drift.out, /b2_verify=DRIFT/);
+  const ahead = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcRows(0), tgtRows(2)]), state: st });
+  assert.equal(ahead.status, 1, ahead.out);
+  assert.match(ahead.out, /guard target_ahead_tables value=1 expected=0/);
+  const bad = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, { m: '-d kiorly_marketplace', err: 'ERROR: boom', rc: 1 }, srcRows(0)]), state: st });
+  assert.equal(bad.status, 8, bad.out);
+  assert.doesNotMatch(bad.out, /b2_verify=PASS/);
+  const nostate = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcRows(0), tgtRows(0)]) });
+  assert.equal(nostate.status, 1, nostate.out);
+  assert.match(nostate.out, /copy_state=absent/);
+});
+test('verify fk: orphans fail, a garbage or failing answer is exit 8, never a pass', () => {
+  const fk = (out, rc = 0, err) => harness(S.verify, { view: 'fk' }, { rules: verBase([dbExists, { m: 'query_to_xml', out, err, rc }]) });
+  assert.equal(fk('44|0|0').status, 0);
+  const o = fk('44|2|7'); assert.equal(o.status, 1, o.out); assert.match(o.out, /orphan_rows value=7 expected=0/);
+  const g = fk('nonsense'); assert.equal(g.status, 8, g.out);
+  const f = fk('', 1, 'ERROR: boom'); assert.equal(f.status, 8, f.out);
+  const z = fk('0|0|0'); assert.equal(z.status, 1, z.out); assert.match(z.out, /foreign_keys_checked_nonzero value=no/);
+});
+test('verify roles: jobs grants on exactly OutboxEvent and InboxEvent; any other table or a missing grant fails; a failing probe is exit 8', () => {
+  const R = (extra) => harness(S.verify, { view: 'roles' }, { rules: [...extra, dbExists, { m: 'string_agg(c.relname', out: 'InboxEvent OutboxEvent' }, { m: 'filter (where not (has_table_privilege', out: '0' }, { m: "c.relname in ('OutboxEvent','InboxEvent')", out: '2' }, { m: 'has_table_privilege', out: '0' }] });
+  const ok = R([]);
+  assert.equal(ok.status, 0, ok.out);
+  assert.match(ok.out, /guard jobs_tables_with_dml value=InboxEvent OutboxEvent expected=InboxEvent OutboxEvent/);
+  const extra = R([{ m: 'string_agg(c.relname', out: 'InboxEvent OutboxEvent Account' }]);
+  assert.equal(extra.status, 1, extra.out);
+  const probe = R([{ m: 'string_agg(c.relname', err: 'ERROR: boom', rc: 1 }]);
+  assert.equal(probe.status, 8, probe.out);
+});
+test('verify restore: an existing scratch database is refused and never dropped', () => {
+  const r = harness(S.verify, { view: 'restore' }, { rules: verBase([{ m: "where datname='kx_b2_restore_scratch'", out: '1' }, dbExists]) });
+  assert.equal(r.status, 7, r.out);
+  assert.doesNotMatch(r.log, /create database|DROP DATABASE|pg_dump/);
+});
+test('verify restore: the scratch database is created, compared, dropped; a failing restore still drops it and fails', () => {
+  const rows = { m: `select '${tables[0]}' as t`, out: countsOut() };
+  const okRules = verBase([{ m: "where datname='kx_b2_restore_scratch'", out: '0' }, dbExists, rows, { m: 'pg_dump', out: 'DUMP' }, { m: 'pg_restore', in: true, out: '' }, { m: 'create database', out: '' }, { m: 'DROP DATABASE', out: '' }]);
+  const ok = harness(S.verify, { view: 'restore' }, { rules: okRules });
+  assert.match(ok.log, /create database kx_b2_restore_scratch/);
+  assert.match(ok.log, /DROP DATABASE IF EXISTS kx_b2_restore_scratch WITH \(FORCE\)/);
+  assert.doesNotMatch(ok.log, /DROP DATABASE[^\n]*(kiorly_marketplace|platform)/);
+  const bad = harness(S.verify, { view: 'restore' }, { rules: verBase([{ m: "where datname='kx_b2_restore_scratch'", out: '0' }, dbExists, rows, { m: 'pg_dump', out: 'DUMP' }, { m: 'pg_restore', in: true, err: 'pg_restore: error: simulated', rc: 1 }, { m: 'create database', out: '' }, { m: 'DROP DATABASE', out: '' }]) });
+  assert.notEqual(bad.status, 0, bad.out);
+  assert.match(bad.log, /DROP DATABASE IF EXISTS kx_b2_restore_scratch/);
+  assert.deepEqual(bad.state, {});
+});
