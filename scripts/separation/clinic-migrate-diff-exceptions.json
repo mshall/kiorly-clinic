@@ -1,0 +1,189 @@
+{
+  "$comment": "C7 Clinic migrate-diff documented exceptions: measured from a scratch Postgres 18 fresh install (3 runs) and a half-way upgrade, 27 Dec 2026. One entry per drift statement. The list may only shrink.",
+  "version": 1,
+  "owner": "clinic-schema-owner",
+  "expires": "2027-03-31",
+  "expectedCount": 20,
+  "entries": [
+    {
+      "id": "C7-CLN-01",
+      "statement": "ALTER TABLE \"fi_action_event\" DROP CONSTRAINT \"fi_action_event_org_id_action_id_fkey\"",
+      "sha256": "5cb147b29822ee4d6bcad29528be2a02cab2f3ca295d95661921cdd1118451e9",
+      "kind": "drop-fk",
+      "owner": "clinic-schema-owner",
+      "reason": "fk on ledger-only table fi_action_event (created by migration 20270411090000_v42_fi_action_center); the table is not modelled in schema.prisma",
+      "removal": "model the table in schema.prisma, or drop it in a reviewed additive-exception migration"
+    },
+    {
+      "id": "C7-CLN-02",
+      "statement": "ALTER TABLE \"AccountingPeriod\" ALTER COLUMN \"updatedAt\" DROP DEFAULT",
+      "sha256": "14946bcca52f14f689ee2a35d18feed72da9688213bc1fecf0db415b7e4ad708",
+      "kind": "drop-default",
+      "owner": "clinic-schema-owner",
+      "reason": "migration DDL leaves a database default on AccountingPeriod.updatedAt; schema.prisma declares it without @default (client-managed @updatedAt or equivalent)",
+      "removal": "add a migration that drops the default, or align schema.prisma; no data impact"
+    },
+    {
+      "id": "C7-CLN-03",
+      "statement": "ALTER TABLE \"AccountingPolicy\" ALTER COLUMN \"updatedAt\" DROP DEFAULT",
+      "sha256": "74009a932178584b98bc71ed3d1a5acfd7724ef930945b57b5b4a4e71e49f441",
+      "kind": "drop-default",
+      "owner": "clinic-schema-owner",
+      "reason": "migration DDL leaves a database default on AccountingPolicy.updatedAt; schema.prisma declares it without @default (client-managed @updatedAt or equivalent)",
+      "removal": "add a migration that drops the default, or align schema.prisma; no data impact"
+    },
+    {
+      "id": "C7-CLN-04",
+      "statement": "ALTER TABLE \"CommsOutbox\" ALTER COLUMN \"leaseUntil\" SET DEFAULT 'epoch'::timestamp",
+      "sha256": "48886c961319b9d519728af94299f839d5424ab8aa59a71f8db21c8cdc9f97f5",
+      "kind": "set-default",
+      "owner": "clinic-schema-owner",
+      "reason": "schema.prisma default on CommsOutbox.leaseUntil is dbgenerated and prisma renders it differently from the migrated default",
+      "removal": "normalise the dbgenerated expression in schema.prisma or the migration"
+    },
+    {
+      "id": "C7-CLN-05",
+      "statement": "ALTER TABLE \"CountryAccountingPolicy\" ALTER COLUMN \"updatedAt\" DROP DEFAULT",
+      "sha256": "20349c01ba7b0629d8d16785cf6e31678682042371ca8654f61c8615498e6286",
+      "kind": "drop-default",
+      "owner": "clinic-schema-owner",
+      "reason": "migration DDL leaves a database default on CountryAccountingPolicy.updatedAt; schema.prisma declares it without @default (client-managed @updatedAt or equivalent)",
+      "removal": "add a migration that drops the default, or align schema.prisma; no data impact"
+    },
+    {
+      "id": "C7-CLN-06",
+      "statement": "ALTER TABLE \"FiscalCalendar\" ALTER COLUMN \"updatedAt\" DROP DEFAULT",
+      "sha256": "d4a8a658338783c04d3ec1a67119dff90445fd5940a74c3b36ae5c1b0a0574cc",
+      "kind": "drop-default",
+      "owner": "clinic-schema-owner",
+      "reason": "migration DDL leaves a database default on FiscalCalendar.updatedAt; schema.prisma declares it without @default (client-managed @updatedAt or equivalent)",
+      "removal": "add a migration that drops the default, or align schema.prisma; no data impact"
+    },
+    {
+      "id": "C7-CLN-07",
+      "statement": "ALTER TABLE \"PassportPortalProfile\" ALTER COLUMN \"locationClinicIds\" DROP DEFAULT",
+      "sha256": "304603a82177c0bd6202d7701c705eded383e79359b638850bd3e9c0b6b65d84",
+      "kind": "drop-default",
+      "owner": "clinic-schema-owner",
+      "reason": "migration DDL leaves a database default on PassportPortalProfile.locationClinicIds; schema.prisma declares it without @default (client-managed @updatedAt or equivalent)",
+      "removal": "add a migration that drops the default, or align schema.prisma; no data impact"
+    },
+    {
+      "id": "C7-CLN-08",
+      "statement": "ALTER TABLE \"PeriodReopenRequest\" ALTER COLUMN \"updatedAt\" DROP DEFAULT",
+      "sha256": "bafec536d73a164863a53a4d53d2a81494f34dcebbd328041809a480403e056a",
+      "kind": "drop-default",
+      "owner": "clinic-schema-owner",
+      "reason": "migration DDL leaves a database default on PeriodReopenRequest.updatedAt; schema.prisma declares it without @default (client-managed @updatedAt or equivalent)",
+      "removal": "add a migration that drops the default, or align schema.prisma; no data impact"
+    },
+    {
+      "id": "C7-CLN-09",
+      "statement": "DROP TABLE \"fi_action\"",
+      "sha256": "0d96112a0ff0ec1c8a76e24a928cad497c50ff385f734f52895959983c02202c",
+      "kind": "drop-table",
+      "owner": "clinic-schema-owner",
+      "reason": "ledger-only table fi_action exists in the migration ledger but is not modelled in schema.prisma (Business Action Center store, migration 20270411090000_v42_fi_action_center)",
+      "removal": "model the table in schema.prisma, or retire it by founder-approved destructive migration (never auto-dropped)"
+    },
+    {
+      "id": "C7-CLN-10",
+      "statement": "DROP TABLE \"fi_action_event\"",
+      "sha256": "5f5f7301f6eb1868ed149f9299c05feda9dc4725f8987995c69aabfd80f3f7ba",
+      "kind": "drop-table",
+      "owner": "clinic-schema-owner",
+      "reason": "ledger-only table fi_action_event exists in the migration ledger but is not modelled in schema.prisma (Business Action Center store, migration 20270411090000_v42_fi_action_center)",
+      "removal": "model the table in schema.prisma, or retire it by founder-approved destructive migration (never auto-dropped)"
+    },
+    {
+      "id": "C7-CLN-11",
+      "statement": "DROP TABLE \"provider_audit\"",
+      "sha256": "cb955c5111983bfb20811ae19667e7823e0deb57e3477a6d16738f46c87a1de4",
+      "kind": "drop-table",
+      "owner": "clinic-schema-owner",
+      "reason": "ledger-only table provider_audit exists in the migration ledger but is not modelled in schema.prisma (Provider host store, migration 20270325090000_provider_host_stores)",
+      "removal": "model the table in schema.prisma, or retire it by founder-approved destructive migration (never auto-dropped)"
+    },
+    {
+      "id": "C7-CLN-12",
+      "statement": "DROP TABLE \"provider_idempotency\"",
+      "sha256": "231a10505635cceac39f961e12431f27f666ceb44071ec6a92f75fdfb10ba46f",
+      "kind": "drop-table",
+      "owner": "clinic-schema-owner",
+      "reason": "ledger-only table provider_idempotency exists in the migration ledger but is not modelled in schema.prisma (Provider host store, migration 20270325090000_provider_host_stores)",
+      "removal": "model the table in schema.prisma, or retire it by founder-approved destructive migration (never auto-dropped)"
+    },
+    {
+      "id": "C7-CLN-13",
+      "statement": "DROP TABLE \"provider_settings\"",
+      "sha256": "98fa537572c063dc8901f95511b656868d795f0b1073ebd6a2f3c6ea51f26379",
+      "kind": "drop-table",
+      "owner": "clinic-schema-owner",
+      "reason": "ledger-only table provider_settings exists in the migration ledger but is not modelled in schema.prisma (Provider host store, migration 20270325090000_provider_host_stores)",
+      "removal": "model the table in schema.prisma, or retire it by founder-approved destructive migration (never auto-dropped)"
+    },
+    {
+      "id": "C7-CLN-14",
+      "statement": "DROP TABLE \"provider_webhook_receipt\"",
+      "sha256": "fd6783c16e8659792743fedddf758b4e238a5e769299963a567188344dace497",
+      "kind": "drop-table",
+      "owner": "clinic-schema-owner",
+      "reason": "ledger-only table provider_webhook_receipt exists in the migration ledger but is not modelled in schema.prisma (Provider host store, migration 20270325090000_provider_host_stores)",
+      "removal": "model the table in schema.prisma, or retire it by founder-approved destructive migration (never auto-dropped)"
+    },
+    {
+      "id": "C7-CLN-15",
+      "statement": "ALTER INDEX \"AccountingPeriod_tenantId_ledgerId_branchKey_kind_localStart_ke\" RENAME TO \"AccountingPeriod_tenantId_ledgerId_branchKey_kind_localStar_key\"",
+      "sha256": "1abf1ba31bb6e9bfc40cf406a345c32805d352a24e979247b0d1557027691aff",
+      "kind": "rename-index",
+      "owner": "clinic-schema-owner",
+      "reason": "index name over the 63 character PostgreSQL limit was truncated by the database (AccountingPeriod_tenantId_ledgerId_branchKey_kind_localStart_ke); prisma expects AccountingPeriod_tenantId_ledgerId_branchKey_kind_localStar_key",
+      "removal": "rename the index in a migration or shorten the @@index/@@unique map name in schema.prisma"
+    },
+    {
+      "id": "C7-CLN-16",
+      "statement": "ALTER INDEX \"DoctorSigningEnrolment_tenantId_userId_providerId_certificateRe\" RENAME TO \"DoctorSigningEnrolment_tenantId_userId_providerId_certifica_key\"",
+      "sha256": "3845b18b8ca91fa94ada2c45b72c27c7e32defa2389db27d2ceadde620b4ad3d",
+      "kind": "rename-index",
+      "owner": "clinic-schema-owner",
+      "reason": "index name over the 63 character PostgreSQL limit was truncated by the database (DoctorSigningEnrolment_tenantId_userId_providerId_certificateRe); prisma expects DoctorSigningEnrolment_tenantId_userId_providerId_certifica_key",
+      "removal": "rename the index in a migration or shorten the @@index/@@unique map name in schema.prisma"
+    },
+    {
+      "id": "C7-CLN-17",
+      "statement": "ALTER INDEX \"PassportV2AssetRelease_tenantId_sourceType_sourceId_createdAt_i\" RENAME TO \"PassportV2AssetRelease_tenantId_sourceType_sourceId_created_idx\"",
+      "sha256": "6bb016b186ac9c53979e1f89c2946cb63d0c55a01a914d3876afed169d96f87a",
+      "kind": "rename-index",
+      "owner": "clinic-schema-owner",
+      "reason": "index name over the 63 character PostgreSQL limit was truncated by the database (PassportV2AssetRelease_tenantId_sourceType_sourceId_createdAt_i); prisma expects PassportV2AssetRelease_tenantId_sourceType_sourceId_created_idx",
+      "removal": "rename the index in a migration or shorten the @@index/@@unique map name in schema.prisma"
+    },
+    {
+      "id": "C7-CLN-18",
+      "statement": "ALTER INDEX \"PassportV2ChangeInbox_tenantId_recipient_subjectPatientId_field\" RENAME TO \"PassportV2ChangeInbox_tenantId_recipient_subjectPatientId_f_key\"",
+      "sha256": "955ad31b69f090d1f41f08a1a0daf40f40a8af3ddcc370b2b76b92e24183fd01",
+      "kind": "rename-index",
+      "owner": "clinic-schema-owner",
+      "reason": "index name over the 63 character PostgreSQL limit was truncated by the database (PassportV2ChangeInbox_tenantId_recipient_subjectPatientId_field); prisma expects PassportV2ChangeInbox_tenantId_recipient_subjectPatientId_f_key",
+      "removal": "rename the index in a migration or shorten the @@index/@@unique map name in schema.prisma"
+    },
+    {
+      "id": "C7-CLN-19",
+      "statement": "ALTER INDEX \"PassportV2RegFieldRule_tenantId_market_service_channel_assuranc\" RENAME TO \"PassportV2RegFieldRule_tenantId_market_service_channel_assu_key\"",
+      "sha256": "f2bb6a7e28382685dc4f66098f7f43dceb2fbce4deacf757b7bab4c11bcf82b9",
+      "kind": "rename-index",
+      "owner": "clinic-schema-owner",
+      "reason": "index name over the 63 character PostgreSQL limit was truncated by the database (PassportV2RegFieldRule_tenantId_market_service_channel_assuranc); prisma expects PassportV2RegFieldRule_tenantId_market_service_channel_assu_key",
+      "removal": "rename the index in a migration or shorten the @@index/@@unique map name in schema.prisma"
+    },
+    {
+      "id": "C7-CLN-20",
+      "statement": "ALTER INDEX \"PassportV2Relationship_tenantId_fromPatientId_toPatientId_statu\" RENAME TO \"PassportV2Relationship_tenantId_fromPatientId_toPatientId_s_idx\"",
+      "sha256": "e188b97fc3006566e8edf1b409beff88b7a1f99a1355349855f31b35bc684c8c",
+      "kind": "rename-index",
+      "owner": "clinic-schema-owner",
+      "reason": "index name over the 63 character PostgreSQL limit was truncated by the database (PassportV2Relationship_tenantId_fromPatientId_toPatientId_statu); prisma expects PassportV2Relationship_tenantId_fromPatientId_toPatientId_s_idx",
+      "removal": "rename the index in a migration or shorten the @@index/@@unique map name in schema.prisma"
+    }
+  ]
+}
