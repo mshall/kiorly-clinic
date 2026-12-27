@@ -67,7 +67,7 @@ test('B5: MarketplaceCommissionAccrual is Pay-owned like its controller; Pay mod
   assert.ok(pay.includes('CommissionClaim') && pay.includes('MarketplaceCommissionAccrual'));
 });
 
-test('N1/N2/N3: tables without any decision flag (1 after the A0G-04 owner table adoption), Help is Admin, corrected writer names, SafetyAlert writer UNVERIFIED', () => {
+test('N1/N2/N3: tables without any decision flag (1 after the A0G-04 owner table adoption), corrected writer names, SafetyAlert writer UNVERIFIED', () => {
   assert.equal(inv.counts.models.adminOwnedWithoutAnyDecisionFlag, 1);
   assert.ok(md.includes('1 ADMIN_OWNED model with no decision flag'));
   assert.deepEqual(models.get('ControlCenterSupportTicket').writerModulesOutsideAdmin, []);
