@@ -20,6 +20,14 @@
 //   negative_controls_not_red declared control whose run is missing, not the declared workflow/event/head, did not fail in
 //                             the declared job, or whose id/run id is duplicated
 //
+// Scan model (default deny): `on:` accepts only plain event names/lists, empty event headers, `branches|types|workflows: [words]`,
+// bare list items and cron items; anything else throws. `if:` is safe only as a &&/|| combination of reviewed atoms
+// (always/success/failure/cancelled/!cancelled, github.event_name == 'x', github.ref == 'refs/heads/main', needs.j.result == 'x');
+// anything else is counted `if-unreviewed` or `if-false`. `run` text is counted for `||`, `; true`, `; :`, `exit 0`, `set +e`;
+// `shell:` other than bash/pwsh/sh/python/cmd/powershell is counted `shell-override`. NOT scanned (bounded, stated): a bypass
+// built from a script file the workflow calls, composite actions, `exit $((0))`-style obfuscation, and `env` driven behaviour;
+// those need the declared file or review. The scan is an over-inclusive floor, not a proof of absence.
+//
 // Negative controls (intended shape): a control is a workflow_dispatch run of the declared workflow executed AT THE CANDIDATE MAIN
 // HEAD that must FAIL in the declared job. A control run on a PR branch or at another sha never matches (headSha must equal
 // the candidate head), so the declared file must describe a dispatch control at that sha.
@@ -86,11 +94,35 @@ export function scanWorkflowExclusions(file, text) {
   if (jobsKey[0].rest !== '') bad('jobs: must be a block mapping');
   const onKey = topKeys.find((k) => k.key === 'on' || k.key === 'true');
   if (!onKey) bad('no top-level on: key');
-  if (/^[{]/.test(onKey.rest)) bad('flow-style on: mapping');
   const endOf = (k) => { const nxt = topKeys.filter((t) => t.at > k.at)[0]; return nxt ? nxt.at : body.length; };
-  for (let n = onKey.at; n < endOf(onKey); n++) {
-    const m = /^\s*(paths-ignore|branches-ignore|tags-ignore|paths|branches|tags|types)\s*:/.exec(body[n]);
-    if (m && m[1] !== 'types') add('on', `trigger-filter-${m[1]}`);
+  // `on:` is DEFAULT-DENY: only the exact simple shapes below are accepted; anything else (any `{`, quoted key, ignore or
+  // `paths` key, unknown event, unknown line) throws. A trigger that narrows by path or ignores branches must be reviewed by a human.
+  const EVENTS = ['push', 'pull_request', 'pull_request_target', 'workflow_dispatch', 'workflow_call', 'schedule', 'merge_group', 'release', 'workflow_run'];
+  const WORD = '[A-Za-z0-9_./*-]+';
+  const rest = onKey.rest;
+  if (rest !== '') {
+    const items = /^\[(.*)\]$/.exec(rest)?.[1].split(',').map((x) => x.trim()) ?? [rest];
+    if (!items.every((x) => EVENTS.includes(x))) bad(`on: value not a plain event name or list of event names`);
+  } else {
+    const onLines = []; for (let n = onKey.at + 1; n < endOf(onKey); n++) if (body[n].trim() !== '') onLines.push(n);
+    if (onLines.length === 0) bad('on: has no events');
+    const evIndent = indentOf(body[onLines[0]]);
+    let subtree = null; // indent of an inputs/secrets/outputs key whose children are accepted as plain keys
+    for (const n of onLines) {
+      const t = body[n].trim(); const ind = indentOf(body[n]);
+      if (ind < evIndent || evIndent === 0) bad(`on: indentation at line ${n + 1}`);
+      if (subtree !== null && ind > subtree) {
+        if (/^["']/.test(t) || /^[{[]/.test(t) || /:\s*[{]/.test(t)) bad(`on: flow or quoted shape at line ${n + 1}`);
+        if (!/^(-\s+.*|[A-Za-z0-9_-]+:.*)$/.test(t)) bad(`on: unrecognised line ${n + 1}`);
+        continue;
+      }
+      subtree = null;
+      if (ind === evIndent) { if (!new RegExp(`^(${EVENTS.join('|')}):\\s*$`).test(t)) bad(`on: unrecognised event line ${n + 1}`); continue; }
+      if (new RegExp(`^(branches|types|workflows):\\s*(\\[\\s*(${WORD}(\\s*,\\s*${WORD})*)?\\s*\\])?$`).test(t)) continue;
+      if (new RegExp(`^-\\s+${WORD}$`).test(t) || /^-\s+cron:\s*(['"])[^'"]+\1$/.test(t)) continue;
+      if (/^(inputs|secrets|outputs):$/.test(t)) { subtree = ind; continue; }
+      bad(`on: unreviewed line ${n + 1} (${t.slice(0, 40)})`);
+    }
   }
 
   // jobs
@@ -109,29 +141,50 @@ export function scanWorkflowExclusions(file, text) {
       cur = { name: m[2], lines: [] }; jobs.push(cur);
     } else cur.lines.push({ text: body[n], ind, no: n + 1 });
   }
+  // `if:` is DEFAULT-DENY: safe only when every `&&`/`||` operand is one of these reviewed atoms; anything else is counted
+  // as `if-unreviewed` (declare it with an exit condition) or `if-false`.
+  const ATOMS = [/^always\(\)$/, /^success\(\)$/, /^failure\(\)$/, /^cancelled\(\)$/, /^!\s*cancelled\(\)$/,
+    /^github\.event_name\s*==\s*'[A-Za-z_]+'$/, /^github\.ref\s*==\s*'refs\/heads\/main'$/, /^needs\.[A-Za-z0-9_-]+\.result\s*==\s*'[a-z_]+'$/];
+  const safeIf = (e) => e.split(/&&|\|\|/).map((x) => x.trim()).every((x) => ATOMS.some((r) => r.test(x)));
+  const FALSEISH = /(^|[^A-Za-z0-9_.])(false|0|null|~)([^A-Za-z0-9_.]|$)|!\s*\(?\s*true\b|\b1\s*==\s*2\b/i;
+  const SHELLS = new Set(['bash', 'pwsh', 'sh', 'python', 'cmd', 'powershell']);
+  const noExpr = (x) => x.replace(/\$\{\{[\s\S]*?\}\}/g, '');
   for (const job of jobs) {
     if (job.lines.length === 0) bad(`job ${job.name} is empty`);
     const childIndent = Math.min(...job.lines.map((l) => l.ind));
+    let ifIndent = null;
     for (const l of job.lines) {
       const t = l.text.trim().replace(/^-\s+/, '');
       let m;
+      if (ifIndent !== null && l.ind > ifIndent) bad(`multi-line scalar under if at line ${l.no} (job ${job.name})`);
+      ifIndent = null;
       // shapes the scanner cannot read line by line: fail closed instead of printing zero
       if (/^["'][^"']*["']\s*:/.test(t)) bad(`quoted key at line ${l.no} (job ${job.name})`);
       if (/^[\[{]/.test(t) || /^-\s*[\[{]/.test(l.text.trim())) bad(`flow collection at line ${l.no} (job ${job.name})`);
       if ((m = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(t))) {
         const v = m[2].trim();
-        if (v.startsWith('{') || (v.startsWith('[') && v !== '[]' && (m[1] === 'steps' || m[1] === 'run' || m[1] === 'if' || m[1] === 'continue-on-error'))) bad(`flow collection value for ${m[1]} at line ${l.no} (job ${job.name})`);
-        if ((m[1] === 'if' || m[1] === 'continue-on-error') && (v === '' || /^[>|][+-]?\d*$/.test(v))) bad(`${m[1]} has a block or empty value at line ${l.no} (job ${job.name})`);
+        if (v.startsWith('{') || (v.startsWith('[') && v !== '[]' && ['steps', 'run', 'if', 'continue-on-error', 'shell'].includes(m[1]))) bad(`flow collection value for ${m[1]} at line ${l.no} (job ${job.name})`);
+        if ((m[1] === 'if' || m[1] === 'continue-on-error' || m[1] === 'shell') && (v === '' || /^[>|][+-]?\d*$/.test(v))) bad(`${m[1]} has a block or empty value at line ${l.no} (job ${job.name})`);
+        if ((m[1] === 'if' || m[1] === 'continue-on-error') && /^(['"])/.test(v) && !new RegExp(`^${v[0]}.*${v[0]}$`).test(v)) bad(`${m[1]} has an unterminated quote at line ${l.no} (job ${job.name})`);
         if (m[1] === 'continue-on-error' && unquote(v) !== 'false') add(job.name, 'continue-on-error');
         if (m[1] === 'if') {
+          ifIndent = l.ind;
           const e = unquote(v);
-          if (/^(false|0|''|""|null)\s*(&&.*)?$/.test(e) || /^!\s*true\b/.test(e)) add(job.name, 'if-false');
-          else if (/github\.event_name\s*==\s*'pull_request'/.test(e) && !/\|\||!=|!\(/.test(e) && !/github\.event_name\s*==\s*'(push|workflow_dispatch|schedule|merge_group)'/.test(e)) add(job.name, 'pull_request-only');
+          if (/github\.event_name\s*==\s*'pull_request'/.test(e) && !/\|\||!=|!\(/.test(e)) add(job.name, 'pull_request-only');
+          if (FALSEISH.test(e)) add(job.name, 'if-false');
+          else if (!safeIf(e)) add(job.name, 'if-unreviewed');
         }
-        // any `||` fallback in a command (outside expressions and conditions) can swallow a failure: count it
-        if (m[1] !== 'if' && /\|\|/.test(v.replace(/\$\{\{[\s\S]*?\}\}/g, ''))) add(job.name, 'run-or-fallback');
-      } else if (/\|\|/.test(t.replace(/\$\{\{[\s\S]*?\}\}/g, ''))) add(job.name, 'run-or-fallback'); // continuation line of a run block
-      if (/;\s*true\s*$|\bset \+e\b/.test(t)) add(job.name, 'run-or-true');
+        if (m[1] === 'shell' && !SHELLS.has(unquote(v))) add(job.name, 'shell-override');
+        if (m[1] !== 'if') {
+          const cmd = noExpr(v);
+          if (/\|\|/.test(cmd)) add(job.name, 'run-or-fallback');
+          if (/;\s*(true\b|:(\s|$))|\bexit\s+0\b|\bset\s+\+e\b/.test(cmd)) add(job.name, 'run-exit-zero');
+        }
+      } else {
+        const cmd = noExpr(t);
+        if (/\|\|/.test(cmd)) add(job.name, 'run-or-fallback'); // continuation line of a run block
+        if (/;\s*(true\b|:(\s|$))|\bexit\s+0\b|\bset\s+\+e\b/.test(cmd)) add(job.name, 'run-exit-zero');
+      }
       if (l.ind === childIndent && /^uses:/.test(t)) add(job.name, 'reusable-workflow');
     }
   }

@@ -168,8 +168,6 @@ const SCAN = [
   ['jobs: # comment', wf(' # all jobs\n  lint:\n    continue-on-error: true\n    steps: []\n'), 'ci.yml#lint:continue-on-error'],
   ['four-space indented jobs', wf('\n    lint:\n        continue-on-error: true\n        steps: []\n'), 'ci.yml#lint:continue-on-error'],
   ['pull_request only job', wf("\n  oa:\n    if: github.event_name == 'pull_request'\n    steps: []\n"), 'ci.yml#oa:pull_request-only'],
-  ['paths-ignore', wf('\n  a:\n    steps: []\n', 'on:\n  pull_request:\n    paths-ignore:\n      - "docs/**"\n'), 'ci.yml#on:trigger-filter-paths-ignore'],
-  ['branches-ignore', wf('\n  a:\n    steps: []\n', 'on:\n  push:\n    branches-ignore: [main]\n'), 'ci.yml#on:trigger-filter-branches-ignore'],
   ['R1 || exit 0', wf('\n  a:\n    steps:\n      - run: npm test || exit 0\n'), 'ci.yml#a:run-or-fallback'],
   ['R1 || echo ok', wf('\n  a:\n    steps:\n      - run: npm test || echo ok\n'), 'ci.yml#a:run-or-fallback'],
   ['R1 if: false && expr', wf('\n  a:\n    if: false && github.ref == 1\n    steps: []\n'), 'ci.yml#a:if-false'],
@@ -196,7 +194,7 @@ test('F1: a second continue-on-error in one job gets its own id', () => {
 });
 test('F1: clean workflow and benign look-alikes give no findings', () => {
   assert.deepEqual(ids(wf("\n  a:\n    continue-on-error: false\n    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'\n    steps:\n      - run: echo ok # a comment mentioning || true is stripped\n      - uses: x@v1\n        with:\n          v: ${{ a || b }}\n")), []);
-  assert.deepEqual(ids(wf('\n  a:\n    steps:\n      - run: npm test\n', 'on:\n  push:\n    branches: [main]\n')), ['ci.yml#on:trigger-filter-branches']);
+  assert.deepEqual(ids(wf('\n  a:\n    steps:\n      - run: npm test\n', 'on:\n  push:\n    branches: [main]\n  workflow_dispatch:\n')), []);
 });
 for (const [name, text] of [
   ['no jobs key', 'name: x\non: push\n'],
@@ -280,4 +278,53 @@ test('source has no network client and a single file write (the --out evidence)'
   const code = fs.readFileSync(path.join(here, 'ci-gate-inventory.mjs'), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
   assert.ok(!/fetch\(|https?\.request|require\('net'\)/.test(code));
   assert.equal((code.match(/writeFileSync/g) ?? []).length, 2); // import + the single --out write
+});
+
+// ---------------------------------------------------------------- R4 to R6: default-deny
+const onWf = (on) => `${on}\njobs:\n  a:\n    steps: []\n`;
+const throwsOn = (on) => assert.throws(() => M.scanWorkflowExclusions('ci.yml', onWf(on)), M.IncompleteData, on);
+for (const on of [
+  'on:\n  push: { branches-ignore: [main] }', 'on:\n  pull_request: {paths-ignore: ["**.md"]}', 'on:\n  push:\n    {branches-ignore: [x]}',
+  'on:\n  push:\n    "branches-ignore": [main]', 'on:\n  push:\n    "paths": [a]', 'on:\n  push:\n    paths-ignore:\n      - a',
+  'on:\n  push:\n    branches-ignore: [main]', 'on:\n  push:\n    tags-ignore: [v1]', 'on:\n  pull_request:\n    paths:\n      - src/**',
+  'on:\n  push:\n    branches: ["!main"]', 'on:\n  fancy_event:\n', 'on: nonsense', 'on: [push, nonsense]', 'on:\n  push:\n    unknown: x', 'on:\n  push: [main]',
+]) test(`R4: on: shape throws (${on.replace(/\n/g, ' | ')})`, () => throwsOn(on));
+for (const on of ['on: push', 'on: [push, pull_request]', 'on:\n  push:\n    branches: [main]\n  pull_request:\n  workflow_dispatch:', 'on:\n  schedule:\n    - cron: "0 3 * * *"\n  push:\n    branches:\n      - main',
+  'on:\n  workflow_dispatch:\n    inputs:\n      who:\n        description: x\n        required: false']) {
+  test(`R4: reviewed on: shape is accepted (${on.replace(/\n/g, ' | ')})`, () => assert.deepEqual(M.scanWorkflowExclusions('ci.yml', onWf(on)), []));
+}
+
+const jobWf = (body) => `on: push\njobs:\n  a:\n${body}`;
+// Generative guard: per construct class a table of safe and unsafe samples. Unsafe never yields zero (finding or throw); safe is clean.
+const CLASSES = {
+  if: {
+    safe: ['always()', 'success()', 'failure()', 'cancelled()', '!cancelled()', "github.event_name == 'push'", "github.ref == 'refs/heads/main'", "needs.build.result == 'success'",
+      "github.event_name == 'push' && github.ref == 'refs/heads/main'", "always() || github.event_name == 'schedule'", "${{ success() && needs.b.result == 'success' }}"],
+    unsafe: ['false', 'False', 'FALSE', '0', '~', 'null', '!true', '!(true)', '${{ !(true) }}', '1 == 2', 'false || false', 'x && false', 'github.ref && false', 'false && x',
+      "'false'", 'contains(github.ref, "x")', 'github.actor == "bot"', "github.event_name != 'push'", "github.event.pull_request.draft == false", 'env.SKIP != 1', "github.event_name == 'pull_request'"],
+  },
+  'continue-on-error': { safe: ['false', '"false"'], unsafe: ['true', 'True', '"true"', '${{ true }}', '${{ matrix.exp }}', 'yes', '1', 'TRUE'] },
+  shell: { safe: ['bash', 'pwsh', 'sh', 'python', 'cmd'], unsafe: ['bash {0}', 'bash -e {0}', 'true', 'node {0}', '/bin/true {0}', 'bash -c "exit 0"'] },
+  run: {
+    safe: ['npm test', 'node scripts/x.mjs --flag', 'echo "done"', 'a && b'],
+    unsafe: ['npm test || true', 'npm test || exit 0', 'npm test || echo ok', 'npm test || :', 'a; exit 0', 'a; true', 'a;true', 'a ; :', 'set +e', 'exit 0', 'npm test || (exit 0)', 'a || b'],
+  },
+};
+for (const [key, { safe, unsafe }] of Object.entries(CLASSES)) {
+  const body = (v) => (key === 'run' ? `    steps:\n      - run: ${v}\n` : key === 'shell' ? `    steps:\n      - run: echo\n        shell: ${v}\n` : `    ${key}: ${v}\n    steps: []\n`);
+  for (const v of safe) test(`guard ${key}: safe sample is clean (${v})`, () => assert.deepEqual(M.scanWorkflowExclusions('ci.yml', jobWf(body(v))), []));
+  for (const v of unsafe) test(`guard ${key}: unsafe sample never yields zero (${v})`, () => {
+    let found;
+    try { found = M.scanWorkflowExclusions('ci.yml', jobWf(body(v))); } catch (e) { assert.ok(e instanceof M.IncompleteData); return; }
+    assert.ok(found.length > 0, `silent zero for ${key}: ${v}`);
+  });
+}
+for (const [name, text] of [
+  ['multi-line quoted if', 'on: push\njobs:\n  a:\n    if: "\n      false"\n    steps: []\n'],
+  ['plain scalar continuation under if', 'on: push\njobs:\n  a:\n    if: x\n      && false\n    steps: []\n'],
+  ['shell block value', 'on: push\njobs:\n  a:\n    steps:\n      - run: x\n        shell: |\n          bash\n'],
+]) test(`R5: ${name} throws`, () => assert.throws(() => M.scanWorkflowExclusions('ci.yml', text), M.IncompleteData));
+test('R6: the header names the shapes that are not scanned', () => {
+  const src = fs.readFileSync(path.join(here, 'ci-gate-inventory.mjs'), 'utf8');
+  assert.match(src, /NOT scanned/); assert.match(src, /composite actions/); assert.match(src, /default deny/);
 });
