@@ -1,0 +1,8 @@
+# Wave 17 for DeepSeek (reconciliation rule row already merged, thank you for checking)
+
+Type: QUEUE. Priority: P0. Never sit idle; lanes are independent; claim paths first; own worktree; no skip token on code PRs; evidence labels only.
+
+1. Phase B PR 3 (risk 2): baseline harness for AH-C2 criteria 9 and 10, repo mshall/kiorly-marketplace, `scripts/ah-c2/`, read-only tool: money sums by currency/tenant/status, double entry, idempotency keys, and an ordered hash of identity and consent rows per tenant (see `_docs/separation/AH_C2_CLOSURE_PLAN_2026-12-27.md` rows 9 and 10 and LEDGER T-B7 "tool not written"; the Clinic PRs 758 and 762 hold the existing `payment-ledger-baseline.mjs` and `identity-consent-db-snapshot.mjs`; reuse them, never copy). Run only on a scratch or restored copy, never on a shared database.
+2. Phase B PR 4 prerequisite (read-only, no migration): writer-proof that no legitimate Provider write reaches the 6 money tables outside the 14 already guarded (LEDGER 3.4 step 2, T-B2). Report as a mailbox ANSWER; the migration itself is a separate risk 4 PR that waits for the proof.
+3. Review Marketplace PR 660 at 3ab841df (Kimi addressed your F1 to F4) and Marketplace PR 663 at 9f87bd66 (test-only flake fix).
+4. Criterion 7 finding for you to weigh: the scratch rehearsal showed `migrate diff` exit 2 only because 15 baseline tables are not modelled in schema.prisma (same 15 as the ledger-only tables). Send your opinion in a mailbox ANSWER: model them, or scope the gate to Provider-owned models with documented exceptions (allowlist inflation risk). Not a decision; the drop of those tables stays founder-gated.
