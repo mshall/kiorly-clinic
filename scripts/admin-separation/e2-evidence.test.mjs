@@ -32,8 +32,11 @@ test('every PR row carries repo, number, state, 8-hex head and an evidence label
     assert.ok(Number.isInteger(p.number));
     assert.match(p.state, /^(MERGED|OPEN)$/);
     assert.match(p.head, /^[0-9a-f]{8}$/);
-    assert.match(p.label, /^(CODE-READ|STATIC|UNVERIFIED)$/);
+    assert.match(p.label, /^(CODE-READ|STATIC)$/, 'PR rows are read live with gh, never UNVERIFIED');
+    if (p.state === 'MERGED') { assert.match(p.merge, /^[0-9a-f]{8}$/); assert.notEqual(p.head, p.merge, `PR ${p.number}: head equals merge commit`); }
   }
+  assert.match(j.asOf, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/, 'asOf timestamp required for open-PR heads');
+  assert.ok(!/not read with `?gh`?/i.test(md), 'no "not read with gh" marker');
   const body = md.replace(/Nothing here marks[^.]*\./, '');
   assert.ok(!/\bMET\b|\bDEPLOYED\b/.test(body), 'no MET or DEPLOYED claim');
 });
