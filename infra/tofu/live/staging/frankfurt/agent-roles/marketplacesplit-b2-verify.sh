@@ -11,7 +11,7 @@ case "$V" in catalog|counts|fk|roles|restore|all) ;; *) echo "refused: unknown v
 #          target, scratch dropped (only if THIS run created it; an existing scratch refuses, exit 7), timings printed, marker restore-verify.pass written with the dump sha256.
 # Nothing in the read views writes. The only DROP DATABASE of the B2 family is the scratch database above. Probe failures are exit 8, FAIL is exit 1.
 echo "view=$V target_db=$DB source_db=$SRC listed_tables=$LISTED"
-[ "$(pgq postgres "select count(*) from pg_database where datname='$DB'")" = 1 ] || { echo "refused: database $DB does not exist"; exit 3; }
+n="$(dbn "$DB")" || exit 8; [ "$n" = 1 ] || { echo "refused: database $DB does not exist"; exit 3; }
 FAIL=0
 fin() { # label
   if [ "$PBAD" != 0 ]; then echo "b2_verify_$1=PROBE_FAILED"; exit 8; fi
@@ -71,9 +71,10 @@ v_roles() {
   g jobs_tables_found "select count(*) from pg_class c where c.relnamespace = 'public'::regnamespace and c.relname in ('OutboxEvent','InboxEvent')" 2
   fin roles
 }
+drop_scratch() { "$DK" exec -i "$PGC" psql -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS $SCR WITH (FORCE)"; }
 v_restore() {
   echo "restore_scratch_database=$SCR"
-  [ "$(pgq postgres "select count(*) from pg_database where datname='$SCR'")" = 0 ] || { echo "refused: scratch database $SCR already exists (never dropped by this document; remove it by hand after review)"; exit 7; }
+  n="$(dbn "$SCR")" || exit 8; [ "$n" = 0 ] || { echo "refused: scratch database $SCR already exists (never dropped by this document; remove it by hand after review)"; exit 7; }
   lock_free || { echo "refused: a deploy is running (host lock held)"; exit 75; }
   local free; free="$(free_gib)" || { echo "refused: free disk could not be read"; exit 8; }
   [ "$free" -ge 8 ] || { echo "refused: root disk free ${free} GiB, need 8"; exit 7; }
@@ -85,20 +86,23 @@ v_restore() {
   "$DK" exec -i "$PGC" pg_dump -U postgres -d "$DB" -Fc --no-owner > "$f"
   dsha="$(sha256sum "$f" | cut -d' ' -f1)"; t1="$(date -u +%s)"
   echo "dump_sha256=$dsha dump_bytes=$(wc -c < "$f" | tr -d ' ') dump_seconds=$((t1 - t0))"
-  SCR_MADE=1
-  pgq postgres "create database $SCR" >/dev/null
+  pgq postgres "create database $SCR" >/dev/null || { echo "refused: the scratch database could not be created (not dropped: this run does not own it)"; exit 7; }
+  SCR_MADE=1   # only after the create succeeded: this run owns the scratch database from here on
   "$DK" exec -i "$PGC" pg_restore -U postgres -d "$SCR" --no-owner --no-acl --single-transaction --exit-on-error < "$f"
   t2="$(date -u +%s)"; echo "restore_seconds_including_create=$((t2 - t1))"
   { pgq_ro "$SCR" "$(counts_sql "$LIST")" | sort > "$scrc"; } || { echo "refused: the restored counts cannot be read"; exit 8; }
   gv restored_tables_compared "$(wc -l < "$scrc" | tr -d ' ')" "$LISTED"
   gv restored_tables_differing "$(join -t'|' "$tgtc" "$scrc" | awk -F'|' '$2!=$3{n++} END{print n+0}')" 0
   gv restored_ledger_rows "$(pgq "$SCR" "select count(*) from public._prisma_migrations")" 2
+  # drop the scratch database NOW, before any PASS or marker: a drop that fails is a failed run (exit 9), the marker is written only after a successful drop
+  if ! drop_scratch; then echo "b2_verify_restore=FAILED (the scratch database $SCR could not be dropped; remove it by hand)"; exit 9; fi
+  SCR_MADE=0; echo "scratch_dropped=yes"
   fin restore
   if [ "$FAIL" = 0 ]; then st_put restore-verify.pass "verified_utc=$(date -u +%FT%TZ)" "dump_sha256=$dsha" "tables=$LISTED" "target_counts_sha256=$(sha256sum "$tgtc" | cut -d' ' -f1)"; echo "restore_verify_marker=written"; fi
 }
 # the scratch database is dropped on every exit path, but ONLY when this run created it (SCR_MADE) and only that fixed name
 SCR_MADE=0
-on_exit() { if [ "$SCR_MADE" = 1 ]; then "$DK" exec -i "$PGC" psql -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS $SCR WITH (FORCE)" && echo "scratch_dropped=yes"; fi; }
+on_exit() { if [ "$SCR_MADE" = 1 ]; then drop_scratch && echo "scratch_dropped=yes"; fi; }
 case "$V" in
   catalog) v_catalog;; counts) v_counts;; fk) v_fk;; roles) v_roles;; restore) v_restore;;
   all) v_catalog; v_counts; v_fk; v_roles;;

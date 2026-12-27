@@ -81,6 +81,7 @@ test('never writes to the shared database, no DROP of anything but the one fixed
   const drops = c.match(/DROP DATABASE[^\n]*/g) ?? [];
   assert.equal(drops.length, 1);
   assert.match(drops[0], /DROP DATABASE IF EXISTS \$SCR WITH \(FORCE\)/);
+  assert.equal((c.match(/drop_scratch/g) ?? []).length, 3, 'drop_scratch defined once and called from v_restore and on_exit only');
   assert.match(lib, /^SCR=kx_b2_restore_scratch\b/m);
   assert.match(lib, /^SRC=platform\b/m);
   assert.match(lib, /^DB=kiorly_marketplace$/m);
@@ -400,15 +401,46 @@ test('verify restore: an existing scratch database is refused and never dropped'
   assert.equal(r.status, 7, r.out);
   assert.doesNotMatch(r.log, /create database|DROP DATABASE|pg_dump/);
 });
-test('verify restore: the scratch database is created, compared, dropped; a failing restore still drops it and fails', () => {
+test('verify restore: happy path exits 0, drops the scratch it created, writes the marker only after the drop; a failing restore still drops it and fails', () => {
   const rows = { m: `select '${tables[0]}' as t`, out: countsOut() };
-  const okRules = verBase([{ m: "where datname='kx_b2_restore_scratch'", out: '0' }, dbExists, rows, { m: 'pg_dump', out: 'DUMP' }, { m: 'pg_restore', in: true, out: '' }, { m: 'create database', out: '' }, { m: 'DROP DATABASE', out: '' }]);
-  const ok = harness(S.verify, { view: 'restore' }, { rules: okRules });
+  const ledger = { m: 'from public._prisma_migrations', out: '2' };
+  const scr = { m: "where datname='kx_b2_restore_scratch'", out: '0' };
+  const okRules = (extra = []) => verBase([...extra, ledger, scr, dbExists, rows, { m: 'pg_dump', out: 'DUMP' }, { m: 'pg_restore', in: true, out: '' }, { m: 'create database', out: '' }, { m: 'DROP DATABASE', out: '' }]);
+  const ok = harness(S.verify, { view: 'restore' }, { rules: okRules() });
+  assert.equal(ok.status, 0, ok.out);
+  assert.match(ok.out, /scratch_dropped=yes/);
+  assert.match(ok.out, /restore_verify_marker=written/);
+  assert.match(ok.out, /b2_verify_restore=PASS/);
+  assert.match(ok.out, /b2_verify=PASS/);
+  assert.ok(ok.state['restore-verify.pass'], 'marker file written');
+  assert.ok(ok.out.indexOf('scratch_dropped=yes') < ok.out.indexOf('restore_verify_marker=written'), 'drop before marker');
   assert.match(ok.log, /create database kx_b2_restore_scratch/);
   assert.match(ok.log, /DROP DATABASE IF EXISTS kx_b2_restore_scratch WITH \(FORCE\)/);
   assert.doesNotMatch(ok.log, /DROP DATABASE[^\n]*(kiorly_marketplace|platform)/);
-  const bad = harness(S.verify, { view: 'restore' }, { rules: verBase([{ m: "where datname='kx_b2_restore_scratch'", out: '0' }, dbExists, rows, { m: 'pg_dump', out: 'DUMP' }, { m: 'pg_restore', in: true, err: 'pg_restore: error: simulated', rc: 1 }, { m: 'create database', out: '' }, { m: 'DROP DATABASE', out: '' }]) });
+  const bad = harness(S.verify, { view: 'restore' }, { rules: verBase([scr, dbExists, rows, { m: 'pg_dump', out: 'DUMP' }, { m: 'pg_restore', in: true, err: 'pg_restore: error: simulated', rc: 1 }, { m: 'create database', out: '' }, { m: 'DROP DATABASE', out: '' }]) });
   assert.notEqual(bad.status, 0, bad.out);
   assert.match(bad.log, /DROP DATABASE IF EXISTS kx_b2_restore_scratch/);
   assert.deepEqual(bad.state, {});
+});
+test('verify restore (F1): a failed CREATE DATABASE never drops a scratch database this run did not create', () => {
+  const r = harness(S.verify, { view: 'restore' }, { rules: verBase([{ m: 'create database', err: 'ERROR: database "kx_b2_restore_scratch" already exists', rc: 1 }, { m: "where datname='kx_b2_restore_scratch'", out: '0' }, dbExists, { m: `select '${tables[0]}' as t`, out: countsOut() }, { m: 'pg_dump', out: 'DUMP' }, { m: 'DROP DATABASE', out: '' }]) });
+  assert.notEqual(r.status, 0, r.out);
+  assert.doesNotMatch(r.log, /DROP DATABASE/);
+  assert.doesNotMatch(r.out, /scratch_dropped=yes|b2_verify=PASS/);
+  assert.deepEqual(r.state, {});
+});
+test('verify restore (F2): a failed scratch DROP is a nonzero exit with no PASS and no marker', () => {
+  const r = harness(S.verify, { view: 'restore' }, { rules: verBase([{ m: 'DROP DATABASE', err: 'ERROR: cannot drop', rc: 1 }, { m: 'from public._prisma_migrations', out: '2' }, { m: "where datname='kx_b2_restore_scratch'", out: '0' }, dbExists, { m: `select '${tables[0]}' as t`, out: countsOut() }, { m: 'pg_dump', out: 'DUMP' }, { m: 'pg_restore', in: true, out: '' }, { m: 'create database', out: '' }]) });
+  assert.notEqual(r.status, 0, r.out);
+  assert.doesNotMatch(r.out, /b2_verify(_restore)?=PASS|restore_verify_marker=written|scratch_dropped=yes/);
+  assert.deepEqual(r.state, {});
+});
+test('F4/F5: a failing database probe is exit 8, a docker failure on image cleanup is exit 8, not a pass', () => {
+  const p = harness(S.verify, { view: 'counts' }, { rules: verBase([{ m: 'count(*) from pg_database where datname', err: 'psql: boom', rc: 2 }]) });
+  assert.equal(p.status, 8, p.out);
+  const c = harness(S.install, { action: 'cleanup', tag: 'abcdef12-marketplace-migrate' }, { rules: [{ m: 'count(*) from pg_database where datname', out: '1' }, { m: 'image inspect', err: 'Cannot connect to the Docker daemon', rc: 1 }] });
+  assert.equal(c.status, 8, c.out);
+  const a = harness(S.install, { action: 'cleanup', tag: 'abcdef12-marketplace-migrate' }, { rules: [{ m: 'count(*) from pg_database where datname', out: '1' }, { m: 'image inspect', err: 'Error: No such image: x', rc: 1 }] });
+  assert.equal(a.status, 0, a.out);
+  assert.match(a.out, /image not present/);
 });

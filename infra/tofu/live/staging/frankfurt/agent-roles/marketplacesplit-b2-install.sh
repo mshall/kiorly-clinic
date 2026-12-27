@@ -11,7 +11,7 @@ if [ "$A" != "status" ]; then [[ "$T" =~ ^[0-9a-f]{8}-marketplace-migrate$ ]] ||
 # Until a reviewer sets the constant to the reviewed sha256 it is the all-zero value, which no file can have, so dry and apply refuse with exit 6. Refusals: 2 bad word, 3 database or image prerequisite, 4 post-install proof failed,
 # 5 password key missing, 6 pin, 7 database not empty or in use, 8 a probe could not run, 75 a deploy holds the host lock.
 echo "mode=$A target_db=$DB"
-[ "$(pgq postgres "select count(*) from pg_database where datname='$DB'")" = 1 ] || { echo "refused: database $DB does not exist"; exit 3; }
+n="$(dbn "$DB")" || exit 8; [ "$n" = 1 ] || { echo "refused: database $DB does not exist"; exit 3; }
 if [ "$A" = status ]; then
   rows="$(pgq "$DB" "select case when to_regclass('public._prisma_migrations') is null then 'absent' else (select count(*)::text from public._prisma_migrations) end")"
   echo "ledger_rows=$rows"
@@ -20,7 +20,9 @@ if [ "$A" = status ]; then
 fi
 image="${KX_REGISTRY_URL:-registry.invalid}/marketplace:$T"
 if [ "$A" = cleanup ]; then
-  if "$DK" image inspect "$image" >/dev/null 2>&1; then "$DK" image rm "$image" >/dev/null; echo "image removed"; else echo "image not present"; fi
+  irc=0; iout="$("$DK" image inspect "$image" 2>&1)" || irc=$?
+  if [ "$irc" = 0 ]; then "$DK" image rm "$image" >/dev/null; echo "image removed"
+  else case "$(printf '%s' "$iout" | tr 'A-Z' 'a-z')" in *"no such image"*|*"no such object"*) echo "image not present";; *) echo "refused: the image state cannot be read"; exit 8;; esac; fi
   exit 0
 fi
 free="$(free_gib)" || { echo "refused: free disk could not be read"; exit 8; }

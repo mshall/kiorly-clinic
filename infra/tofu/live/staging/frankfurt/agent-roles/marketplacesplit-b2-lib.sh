@@ -20,7 +20,7 @@ SRC=platform                          # the shared database the Marketplace-owne
 SCR=kx_b2_restore_scratch             # the one scratch database of the restore drill; the only database this file family may ever drop
 GT='{''{'; GE='}''}'
 TMPS=""
-cleanup() { local rc=$?; if declare -F on_exit >/dev/null; then on_exit || echo "cleanup_failed=yes"; fi; for f in $TMPS; do rm -rf "$f"; done; return $rc; }
+cleanup() { local rc=$?; if declare -F on_exit >/dev/null; then on_exit || { echo "cleanup_failed=yes"; [ "$rc" != 0 ] || rc=9; }; fi; for f in $TMPS; do rm -rf "$f"; done; return $rc; }
 trap cleanup EXIT
 mkt() { local f; f="$(mktemp "$RUNDIR/kx-b2.XXXXXX")"; chmod 600 "$f"; TMPS="$TMPS $f"; printf '%s' "$f"; }
 mkd() { local f; f="$(mktemp -d "$RUNDIR/kx-b2d.XXXXXX")"; chmod 700 "$f"; TMPS="$TMPS $f"; printf '%s' "$f"; }
@@ -45,6 +45,8 @@ EXPECT="$(mkt)"; sort -u "$LIST" "$REPL" > "$EXPECT"
 # ---- helpers ----
 pgq() { "$DK" exec -i "$PGC" psql -U postgres -d "$1" -X -A -t -v ON_ERROR_STOP=1 -c "$2"; }
 pgq_ro() { "$DK" exec -i -e PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=120000' "$PGC" psql -U postgres -d "$1" -X -A -t -v ON_ERROR_STOP=1 -c "$2"; }
+# existence probe of one database: prints 0 or 1; a probe that cannot run or answers anything else is exit 8 of the CALLER (use: n="$(dbn NAME)" || exit 8)
+dbn() { local n; n="$(pgq postgres "select count(*) from pg_database where datname='$1'")" || { echo "refused: the database probe could not run" >&2; return 8; }; case "$n" in 0|1) printf '%s' "$n";; *) echo "refused: the database probe returned an unexpected value" >&2; return 8;; esac; }
 lock_free() { ( exec 8>"$LOCKF"; flock -n 8 ) 2>/dev/null; }
 take_lock() { exec 9>"$LOCKF"; flock -n 9 || { echo "refused: a deploy is running (host lock held)"; exit 75; }; }
 # FAIL CLOSED container state: a known docker state, `absent` ONLY when inspect itself says "No such object/container", otherwise `unreadable`. Never maps a failure to a state that looks stopped.

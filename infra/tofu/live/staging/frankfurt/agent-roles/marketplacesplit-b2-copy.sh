@@ -11,8 +11,8 @@ case "$A" in dry|apply|outbox-types) ;; *) echo "refused: unknown action"; exit 
 # no earlier copy.state; 8 GiB free. A probe that cannot run is exit 8.
 # Refusals: 2 bad word, 3 database missing, 6 pin, 7 guard, 8 probe could not run, 75 a deploy holds the host lock.
 echo "mode=$A target_db=$DB source_db=$SRC listed_tables=$LISTED"
-[ "$(pgq postgres "select count(*) from pg_database where datname='$DB'")" = 1 ] || { echo "refused: database $DB does not exist"; exit 3; }
-[ "$(pgq postgres "select count(*) from pg_database where datname='$SRC'")" = 1 ] || { echo "refused: database $SRC does not exist"; exit 3; }
+n="$(dbn "$DB")" || exit 8; [ "$n" = 1 ] || { echo "refused: database $DB does not exist"; exit 3; }
+n="$(dbn "$SRC")" || exit 8; [ "$n" = 1 ] || { echo "refused: database $SRC does not exist"; exit 3; }
 if [ "$A" = outbox-types ]; then
   out="$(pgq_ro "$SRC" "select \"aggregateType\" || '|' || count(*) from public.\"OutboxEvent\" where \"sentAt\" is null group by 1 order by 1")" || { echo "refused: the open outbox rows cannot be read"; exit 8; }
   echo "open_outbox_aggregate_types (type|rows; open = sentAt is null, UNVERIFIED definition):"; printf '%s\n' "$out"
@@ -59,7 +59,7 @@ tgt="$(mkt)"; { pgq_ro "$DB" "$(counts_sql "$LIST")" | sort > "$tgt"; } || { ech
 trig="$(pgq "$DB" "select count(*) from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and not t.tgisinternal and t.tgenabled = 'D'")" || { echo "b2_copy=FAILED (trigger state unreadable; run verify)"; exit 4; }
 tsha="$(sha256sum "$tgt" | cut -d' ' -f1)"; ttotal="$(awk -F'|' '{s+=$2} END{print s+0}' "$tgt")"
 echo "target_rows_total=$ttotal disabled_triggers_after=$trig"
-st_put copy.state "copied_utc=$(date -u +%FT%TZ)" "snapshot_started_utc=$t0" "dump_sha256=$dsha" "tables=$LISTED" "rows_total=$ttotal" "target_counts_sha256=$tsha"
 [ "$trig" = 0 ] || { echo "b2_copy=FAILED (triggers left disabled; stop, do not switch)"; exit 4; }
+st_put copy.state "copied_utc=$(date -u +%FT%TZ)" "snapshot_started_utc=$t0" "dump_sha256=$dsha" "tables=$LISTED" "rows_total=$ttotal" "target_counts_sha256=$tsha"
 if [ "$ttotal" = "$total" ]; then echo "rows_equal_to_source_at_dry_read=yes"; else echo "rows_equal_to_source_at_dry_read=no (source moved during the copy or the copy lost rows: run verify)"; fi
 echo "b2_copy=APPLIED"
