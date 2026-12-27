@@ -14,14 +14,13 @@
     "semantic-change-analyzer.mjs": "8e88e2223e6bbfbfe5a3d717cb0f5a472b8f02f1a6b2c03bd8b6432da94b984e",
     "semantic-change-oracle.mjs": "daced52ec23ddd73338e972dd3567ef4ab71a9bde0722baacbcf14d718bbcddc",
     "semantic-change-trusted.mjs": "5a34e1a09ca8598dbdc43f17f092c1fde043c00dc9828eece7dd5aa9b25aa6f4",
-    "run-semantic-corpus.mjs": "954ffdb13be8850edffd1c5d4b6a4041f21ab3ce6ca57c32ff870cfd08789f7d",
+    "run-semantic-corpus.mjs": "1bf354d13d943656e85aa25c5c34819a3248dc176fc20d54e953c0835f786cbb",
     "semantic-change-analyzer.test.mjs": "c9d67786b6be16f3fc8c8d9210f507c03fa5e86bb187356d51b5860d7bfe0e1a",
     "semantic-change-oracle.test.mjs": "e13bee46650f2fe9d3463e5640a7879e8f55c2701f9dc6fb8d6d97a5237942b8",
-    "semantic-change-trusted.test.mjs": "ad6c7827bf1db7a5ba197ccefe88a2184b1373c4861c735c0f8897eb4db889b7",
+    "semantic-change-trusted.test.mjs": "6c3e7d67ac5fcc85357d67eaf144186688540088983442cf0953e101e9101e9c",
     "fixtures.json": "acd0df1041ca387d9281a035cae018fad65480db6c8b636534b0a04a030f5aba",
     "pr465-run-51198380967.files.json": "87cc6f21fef76239c7ebcb8afbca38f8e5fce7e0871d7479bc54cd3207cac92f"
   },
-  "node": "v24.15.0",
   "label": "FIXTURE_TESTED (Phase 1; offline reference code; not wired into any workflow, selector or gate)",
   "totals": {
     "fixtures": 36,

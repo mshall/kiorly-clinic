@@ -109,10 +109,10 @@ Code — `scripts/ci/` (picked up by the existing CI `node --test "scripts/ci/*.
 | `semantic-change-analyzer.mjs` | `8e88e2223e6bbfbfe5a3d717cb0f5a472b8f02f1a6b2c03bd8b6432da94b984e` | pure zero-dependency certifier: lexer, proofs, frozen policy, spec content proof, refusal of overrides |
 | `semantic-change-oracle.mjs` | `daced52ec23ddd73338e972dd3567ef4ab71a9bde0722baacbcf14d718bbcddc` | independent spec-fixture oracle (no analyzer import) |
 | `semantic-change-trusted.mjs` | `5a34e1a09ca8598dbdc43f17f092c1fde043c00dc9828eece7dd5aa9b25aa6f4` | trusted base-commit loader + digest/trust record |
-| `run-semantic-corpus.mjs` | `954ffdb13be8850edffd1c5d4b6a4041f21ab3ce6ca57c32ff870cfd08789f7d` | deterministic corpus runner → evidence; oracle cross-check |
+| `run-semantic-corpus.mjs` | `1bf354d13d943656e85aa25c5c34819a3248dc176fc20d54e953c0835f786cbb` | deterministic corpus runner → evidence; oracle cross-check; evidence is runtime-version independent (Node version printed by the CLI, not embedded) |
 | `semantic-change-analyzer.test.mjs` | `c9d67786b6be16f3fc8c8d9210f507c03fa5e86bb187356d51b5860d7bfe0e1a` | 24 analyzer/corpus/C1/C2/C3 tests |
 | `semantic-change-oracle.test.mjs` | `e13bee46650f2fe9d3463e5640a7879e8f55c2701f9dc6fb8d6d97a5237942b8` | 5 oracle tests |
-| `semantic-change-trusted.test.mjs` | `ad6c7827bf1db7a5ba197ccefe88a2184b1373c4861c735c0f8897eb4db889b7` | 3 trusted-loader tests |
+| `semantic-change-trusted.test.mjs` | `6c3e7d67ac5fcc85357d67eaf144186688540088983442cf0953e101e9101e9c` | 3 trusted-loader tests; fixture pins `git init -b main` so it does not depend on host `init.defaultBranch` |
 
 Corpus/evidence — `scripts/ci/semantic-corpus/` (data only; read by the runner and tests, so it sits inside the `scripts/ci` sparse-checkout scope of `ci-required`; the human README stays at `_docs/ci-speed/v223-semantic/README.md`):
 
@@ -120,7 +120,7 @@ Corpus/evidence — `scripts/ci/semantic-corpus/` (data only; read by the runner
 |---|---|---|
 | `fixtures.json` | `acd0df1041ca387d9281a035cae018fad65480db6c8b636534b0a04a030f5aba` | 36 fixtures (8 observed real PRs/runs + 28 constructed controls), 753 file entries; PR 609 before/after content embedded; oracle-marked spec fixtures |
 | `pr465-run-51198380967.files.json` | `87cc6f21fef76239c7ebcb8afbca38f8e5fce7e0871d7479bc54cd3207cac92f` | unchanged real 707-entry PR 465 file list |
-| `corpus-run.evidence.json` | regenerated | analyzer/oracle/loader/runner/tests/fixtures digests, `policyDigest` `323c521043d7d8ed1f3d49dafd2ae5078d1f9333ac7aae6cf74e02e8007e4add`, corpus digest `acd0df1041ca…`, totals, per-fixture results, oracle status |
+| `corpus-run.evidence.json` | regenerated | runtime-version independent (no `node` field); analyzer/oracle/loader/runner/tests/fixtures digests, `policyDigest` `323c521043d7d8ed1f3d49dafd2ae5078d1f9333ac7aae6cf74e02e8007e4add`, corpus digest `acd0df1041ca…`, totals, per-fixture results, oracle status |
 | `_docs/ci-speed/v223-semantic/README.md` | — | human README only (never read by a test): new file map/location, C1–C3 meaning, oracle note, reproduction commands |
 
 Docs: this note; an addendum pointer in `_docs/ci-speed/V223_WORKSTREAM_D_SEMANTIC_CHANGE_ANALYZER_2026-12-27.md`; claim row + section 12 line in `_docs/LLM_HANDOFF.md`; mailbox ACK.
@@ -148,6 +148,17 @@ Fallback distribution over the 36 fixtures: `SPEC_ENV_OR_GLOBAL_STATE` 4, `CONTE
 Merge: a normal merge commit of `origin/main` (`cffeaf37e`) into the PR branch at `8bdcec459`, merge commit `d4b607376ceef5f357a5efe9eefca749f1163e18`. One conflict (`_docs/LLM_HANDOFF.md`), resolved by union (both claim rows and both session-log additions kept, no entry dropped). The fix commit sits on top of `d4b607376` and touches only the files listed in §4 plus the moved corpus, the allowlist reviewed-text-only entry and the docs in this section/README/addendum. No workflow, gate, selector, flag or check was edited; the analyzer logic is unchanged (digest `8e88e222…984e` before and after).
 
 Local verification after the fix (Node v24.15.0): `node --test scripts/ci/docs-only/allowlist.test.mjs` passes; the three semantic test files pass 32/32 in the full checkout **and** in a checkout restricted to the `ci-required` sparse paths; `node --test "scripts/ci/*.test.mjs"` passes; `node scripts/ci/run-semantic-corpus.mjs` reports 36/36 matched, 19/19 oracle.
+
+## 5c. First full CI run at `11c78f63` — `static` failure and the fix (no check weakened)
+
+After §5b the branch (with the newest `origin/main` merged) was pushed as `11c78f63e84bce3bed685376d21e1370e9067fe9`. On PR 780 run `52066957584`: `changes` SUCCESS, `pr-scope-guard` SUCCESS, `money coverage` SUCCESS, `e2e` SUCCESS; `CI test (static)` FAILED in the shard/self-test step `node --test "scripts/ci/*.test.mjs"` with 336 pass / 2 fail. Both failures were test-environment assumptions, not analyzer logic:
+
+| Failing test | Root cause (CI log) | Fix |
+|---|---|---|
+| `semantic-change-analyzer.test.mjs:40` — committed `corpus-run.evidence.json` equals a fresh run | The evidence embedded `node: process.version`: the committed file had `v24.15.0` (local regeneration) while CI runs Node `v26.13.1`, so `assert.deepEqual(committed, ev)` failed on that one volatile field | `run-semantic-corpus.mjs` no longer puts the runtime version into the evidence object (the CLI prints `node <version>` for provenance). Evidence regenerated; the strict `assert.deepEqual(committed, ev)` and every artifact-digest assertion are unchanged, and the artifact is now byte-identical across Node versions. `run-semantic-corpus.mjs` digest `1bf354d1…86cbb`; analyzer digest unchanged (`8e88e222…984e`) |
+| `semantic-change-trusted.test.mjs:104` — "origin/main is the default base ref" | The temp-repo fixture called `git init -q` without a branch; CI git initialises `master`, so the later identity check `resolveBaseCommit(dir, 'refs/heads/main')` could not resolve. Passed locally only because local git defaults to `main` | Fixture pins its branch: `git init -q -b main`. The assertions and the trusted loader are unchanged. Verified locally with `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0=master`: 3/3 trusted tests pass |
+
+Verified locally after the fix (Node v24.15.0): focused semantic tests 32/32 pass; trusted test under `init.defaultBranch=master` 3/3 pass; `node --test "scripts/ci/*.test.mjs"` 338/338 pass; allowlist 9/9 pass; sparse `ci-required` simulation exits 0. The fix commit is on top of `11c78f63`; exact new head SHA is the branch tip reported in the mailbox ANSWER (`20261228T0900Z-deepseek-to-claude-coordinator-ANSWER-ws-d-conditions-ci-node-fix.md`) and in the PR check rollup.
 
 ## 6. Limits and open items (honest)
 

@@ -24,7 +24,9 @@ function git(dir, args) {
 /** Temp git repo whose BASE commit has the real analyzer; the working tree is then replaced by a malicious PR checkout. */
 function makeRepo() {
   const dir = mkdtempSync(join(tmpdir(), 'wsd-trusted-'));
-  git(dir, ['init', '-q']);
+  // Pin the fixture's default branch: the identity check below resolves refs/heads/main, which must not depend on the
+  // host's init.defaultBranch (CI's git initialises 'master'; local machines often 'main').
+  git(dir, ['init', '-q', '-b', 'main']);
   mkdirSync(join(dir, 'scripts', 'ci'), { recursive: true });
   writeFileSync(join(dir, TRUSTED_ANALYZER_PATH), ANALYZER_SOURCE);
   git(dir, ['add', '-A']);

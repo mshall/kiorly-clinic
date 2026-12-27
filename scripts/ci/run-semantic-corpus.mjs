@@ -143,7 +143,8 @@ export function runCorpus(dir = CORPUS_DIR, corpusFile = 'fixtures.json', repoRo
     corpusSchema: corpus.schema,
     corpusDigest,
     artifactDigests,
-    node: process.version,
+    // Runtime version is deliberately NOT part of the evidence: it is compared byte-for-byte with a fresh run in CI,
+    // whose Node version differs from developer machines (CI v26 vs local v24). The CLI prints process.version instead.
     label: 'FIXTURE_TESTED (Phase 1; offline reference code; not wired into any workflow, selector or gate)',
     totals: {
       fixtures: fixtures.length,
@@ -172,7 +173,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${resolve(process.arg
   const evidence = runCorpus(dir, corpusFile);
   writeFileSync(out, JSON.stringify(evidence, null, 2) + '\n');
   const t = evidence.totals;
-  console.log(`corpus: ${t.fixtures} fixtures (${t.observedRealFixtures} observed real, ${t.constructedControls} constructed controls), ${t.filesAnalysed} file entries`);
+  console.log(`corpus (node ${process.version}): ${t.fixtures} fixtures (${t.observedRealFixtures} observed real, ${t.constructedControls} constructed controls), ${t.filesAnalysed} file entries`);
   console.log(`verdicts: inert=${t.verdicts.inert} forces-full=${t.verdicts['forces-full']} | matched=${t.matched}/${t.fixtures} mismatched=${t.mismatched}`);
   console.log(`oracle: ${t.oracleFixturesMatched}/${t.oracleFixturesChecked} spec-expectation fixtures matched the independent oracle`);
   console.log(`fallbacks: ${Object.entries(t.fallbacks).map(([k, v]) => `${k}=${v}`).join(' ')}`);
