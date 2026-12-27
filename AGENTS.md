@@ -29,6 +29,11 @@
 - Never edit the shared main checkout. Work in a git worktree of the same repo, created from `origin/main` with `git worktree add`.
 - Worktree location: ONE root outside every repo: `/Users/shall/Documents/Peraonal/Work/_worktrees/<repo>/<agent>-<task>`. Never create `.wt-*`, `_wt` or similar folders inside a repo root, `/tmp` or the home folder. Branch name: `<agent>/<task>`.
 - Before creating one, run `git worktree list` and reuse a worktree for the same task. When your work is finished (PR merged or abandoned) you MUST delete your own worktree: `git worktree remove <path>` then `git worktree prune`, and delete your merged branch. A finished agent that leaves a worktree behind has not finished. Never remove another agent's worktree.
+- Hygiene standing rule (founder order, 27 Dec 2026; every agent including future and local free-model agents): `_docs/agent-mailbox/20261227T2350Z-claude-coordinator-to-all-STANDING-RULE-worktree-and-disk-hygiene.md`. Summary only; the file is canonical.
+- Remove your own finished worktree in the same turn as the merge or abandonment (only when `git status --short` is empty and the branch is pushed); never another agent's.
+- End every DONE report with `worktrees removed: N, kept: M (reason)`.
+- Disk floor 150 GiB free (target 250): check `df -g /` before any install or large build; below the floor stop heavy work and clean your own artefacts.
+- Remove the caches, model files, node_modules and scratch databases your task created when it ends, unless an open PR needs them.
 - Coordination (claims table, mailbox, one deploy at a time, no overwrite or force-push): `_docs/LLM_HANDOFF.md` section 0b and `_docs/agent-mailbox/`.
 
 ### Conflict and alignment rule (founder rule, 18 Dec 2026; binding for every agent and LLM)
