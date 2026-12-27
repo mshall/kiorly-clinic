@@ -2503,6 +2503,49 @@
    }
   ],
   "cleanTotalPlatform": 183,
+  "marketplaceSide": {
+   "note": "UNCOUNTED in every zone-read total above: clean .of(<owner-map model>) calls in non-spec Marketplace files, listed apart (comments stripped, same owner map); the zone-read port and the Admin edge are Platform-side, so these are not Admin or Platform couplings",
+   "calls": 7,
+   "files": [
+    {
+     "path": "marketplace:apps/api/src/ai-gateway/assistant/assistant.tools.ts",
+     "calls": 1,
+     "models": [
+      "BookingIntent"
+     ]
+    },
+    {
+     "path": "marketplace:apps/api/src/care-hub/care-visits.ts",
+     "calls": 1,
+     "models": [
+      "VerticalBooking"
+     ]
+    },
+    {
+     "path": "marketplace:apps/api/src/growth-ops/provider-followup-facts.loader.ts",
+     "calls": 3,
+     "models": [
+      "GrowthProviderProspect",
+      "ProviderApplication",
+      "ProviderOpsCase"
+     ]
+    },
+    {
+     "path": "marketplace:apps/api/src/growth-ops/provider-followup-scheduler.service.ts",
+     "calls": 1,
+     "models": [
+      "GrowthProviderProspect"
+     ]
+    },
+    {
+     "path": "marketplace:apps/api/src/growth-ops/provider-followup.service.ts",
+     "calls": 1,
+     "models": [
+      "GrowthProviderProspect"
+     ]
+    }
+   ]
+  },
   "outsideAdminOwned": {
    "note": "all other non-spec Platform files that call ZoneReads.of with a model in the owner map (comments excluded): domain services of other owners, shared-library files; not counted in the Admin total above. class is the component class, null where the file is not a classified component",
    "calls": 45,

@@ -756,6 +756,10 @@ for (const { f, calls } of zoneFiles) {
 const zoneCleanTotalPlatform = walk(path.join(PKR, 'src'), (p) => p.endsWith('.ts') && !p.endsWith('.d.ts') && !/\.(spec|test)\.ts$/.test(p)).reduce((a, fp) => a + [...stripComments(rd(fp)).matchAll(/\.of\(\s*(['"`])([A-Z]\w*)\1\s*\)/g)].filter((m) => ZONE_READ_OWNER[m[2]]).length, 0);
 const zoneCandidateTotalPlatform = zoneCandidates.reduce((a, x) => a + x.calls.length, 0);
 if (zoneCleanTotalPlatform !== zoneCandidateTotalPlatform) throw new Error(`zone-read denominator drift: direct clean total ${zoneCleanTotalPlatform} != candidates ${zoneCandidateTotalPlatform}`);
+// Marketplace side: the same clean `.of('<model>')` calls in non-spec Marketplace files, listed apart and never counted in the Admin or Platform totals (the zone-read port is Platform's; these are Marketplace's own callers of an owner-map model)
+const marketplaceSideFiles = nonSpec.filter((f) => f.repo === 'marketplace').map((f) => ({ path: `marketplace:${f.path}`, calls: f.zoneReadCalls.filter((c) => ZONE_READ_OWNER[c.model]) })).filter((x) => x.calls.length).map((x) => ({ path: x.path, calls: x.calls.length, models: uniq(x.calls.map((c) => c.model)) })).sort((a, b) => (a.path < b.path ? -1 : 1));
+const marketplaceSideDirect = walk(path.join(MPR, 'apps/api/src'), (p) => p.endsWith('.ts') && !p.endsWith('.d.ts') && !/\.(spec|test)\.ts$/.test(p)).reduce((a, fp) => a + [...stripComments(rd(fp)).matchAll(/\.of\(\s*(['"`])([A-Z]\w*)\1\s*\)/g)].filter((m) => ZONE_READ_OWNER[m[2]]).length, 0);
+if (marketplaceSideDirect !== marketplaceSideFiles.reduce((a, x) => a + x.calls, 0)) throw new Error('zone-read marketplaceSide drift');
 zrByFile.sort((a, b) => (a.path < b.path ? -1 : 1));
 const zoneReads = {
   note: 'ZoneReads.of(model) foreign reads from the admin surface; MEASURED. The model-to-zone owner map is read from the Platform source at the pinned ref (ownerMapSource), never copied. In-process today, so counted as a synchronous coupling.',
@@ -763,6 +767,7 @@ const zoneReads = {
   calls: Object.values(zrByModel).reduce((a, b) => a + b, 0), models: Object.keys(zrByModel).length, files: zrByFile.length,
   byOwnerZone: sortObj(zrByZone), byModel: sortObj(zrByModel), ownerOf: sortObj(Object.fromEntries(Object.keys(zrByModel).map((m) => [m, ZONE_READ_OWNER[m]]))), byFile: zrByFile,
   cleanTotalPlatform: zoneCleanTotalPlatform,
+  marketplaceSide: { note: 'UNCOUNTED in every zone-read total above: clean .of(<owner-map model>) calls in non-spec Marketplace files, listed apart (comments stripped, same owner map); the zone-read port and the Admin edge are Platform-side, so these are not Admin or Platform couplings', calls: marketplaceSideFiles.reduce((a, x) => a + x.calls, 0), files: marketplaceSideFiles },
   outsideAdminOwned: { note: 'all other non-spec Platform files that call ZoneReads.of with a model in the owner map (comments excluded): domain services of other owners, shared-library files; not counted in the Admin total above. class is the component class, null where the file is not a classified component', calls: zoneOutsideAdmin.reduce((a, x) => a + x.calls, 0), files: zoneOutsideAdmin },
   modelsPerZone: sortObj(Object.keys(zrByModel).reduce((a, m) => { a[ZONE_READ_OWNER[m]] = (a[ZONE_READ_OWNER[m]] ?? 0) + 1; return a; }, {})),
 };
@@ -870,6 +875,7 @@ if (RECOUNT_MD) {
     `Owner map authority: \`${z.ownerMapSource}\` (${z.ownerMapModels} models). Calls from the admin surface: **${z.calls}** over **${z.models}** models in **${z.files}** files. Calls by owning zone: ${Object.entries(z.byOwnerZone).map(([k, v]) => `${k} ${v}`).join(', ')}; models by zone: ${Object.entries(z.modelsPerZone).map(([k, v]) => `${k} ${v}`).join(', ')}.`, '',
     '| Model | Owner zone | Calls |', '|---|---|---|', ...Object.entries(z.byModel).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([m, n]) => `| \`${m}\` | ${z.ownerOf[m]} | ${n} |`), '',
     '| File | Calls | Models |', '|---|---|---|', ...z.byFile.map((f) => `| \`${f.path}\` | ${f.calls} | ${f.models.length} |`), '',
+    `Marketplace side, uncounted in every total above (Marketplace files, not scanned as Admin or Platform callers): ${z.marketplaceSide.calls} calls in ${z.marketplaceSide.files.length} files: ${L(z.marketplaceSide.files.map((f) => `${f.path} (${f.calls})`))}.`, '',
     `Not counted (not Admin-owned): ${z.outsideAdminOwned.calls} calls in ${z.outsideAdminOwned.files.length} files: ${L(z.outsideAdminOwned.files.map((f) => `${f.path} (${f.class}, ${f.calls})`))}.`, '',
     '## 2. Marketplace-to-Admin in-process edges (Help mount)', '',
     `Inbound statements now **${inboundToAdmin.length}** (${Object.entries(inboundByAdminModule).map(([k, v]) => `${k} ${v}`).join(', ')}); baseline ${bl ? bl.inboundToAdmin.count : 'unavailable'}. Composition mounts at \`app.module.ts\`: ${L(inboundToAdmin.filter((i) => i.from.includes('apps/api/src/app.module.ts:')).map((i) => i.target))}.`, '',

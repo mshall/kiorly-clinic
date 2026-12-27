@@ -119,6 +119,10 @@ test('Z1: zone-read edge kind counts ZoneReads.of calls; the owner map is read f
   assert.equal(sum(Object.fromEntries(z.outsideAdminOwned.files.map((f) => [f.path, f.calls]))), z.outsideAdminOwned.calls);
   assert.ok(z.outsideAdminOwned.files.every((f) => f.calls > 0 && f.path.startsWith('platform:')), 'only Platform callers');
   assert.ok(!z.outsideAdminOwned.files.some((f) => f.path.endsWith('common/ports/owner-reads.port.ts')), 'the commented-out call is not counted');
+  // Marketplace side is disclosed apart and never folded into the Admin or Platform totals
+  assert.ok(z.marketplaceSide.calls > 0 && z.marketplaceSide.files.length > 0 && z.marketplaceSide.files.every((f) => f.path.startsWith('marketplace:') && f.calls > 0));
+  assert.equal(sum(Object.fromEntries(z.marketplaceSide.files.map((f) => [f.path, f.calls]))), z.marketplaceSide.calls);
+  assert.equal(z.cleanTotalPlatform, z.calls + z.outsideAdminOwned.calls, 'marketplaceSide must not change the Platform denominator');
   // the script must not carry its own copy of the map or of the seam count
   assert.ok(/owner-port-catalogue\.ts/.test(scriptText) && !/ZONE_READ_OWNER\s*=\s*\{\s*[A-Za-z]/.test(scriptText) && !/\b138\b/.test(scriptText));
 });
