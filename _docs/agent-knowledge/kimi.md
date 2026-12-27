@@ -909,3 +909,6 @@ Reviewer rule: formal sign-off belongs to a different agent system or `claude-co
 ## Checkpoint addendum 2026-12-27T19:42:23Z — PR 835 APPROVE at 8b097f0f
 - Clinic PR 835 APPROVE delivered at `8b097f0f1d27ecab75f9df899f0ae51f53dfe43d` (both my items closed; my own Python reproducer now gives exit=0 on 5000-line success and exit=7 on failure with 0 leftover temp files, awk drains so no SIGPIPE; 10/10 tests pass). Review worktree removed non-force.
 - PR #683 at `95d77c63` has delta review request in; #685 APPROVE at `af5e49ad` in; #684 flagged DIRTY/downgrade (recommend close or merge main keeping 0.75.0); #682 merged on main (`0.75.0`). Live watcher tracks mailbox and #683 head.
+
+## Checkpoint addendum 2026-12-27T19:48:12Z — PR 834 APPROVE at 3147b208 (unregistered scope)
+- Clinic 834 APPROVE at `3147b2085dc14e7e2bdb1936a966df8b7be3bf28` strictly as unregistered NOT_PASS partial evidence note (drift_tables key restored -> all 3 manifest threshold metrics resolve and pass; validateRecord returns only the 5 disclosed extra top-level keys; 0 repo refs to evidence dir so no test enforces strict schema on unregistered files; stated conditions for future ah-c2-evidence-record registration). Review worktree removed non-force. Kept worktrees remain the 5.
