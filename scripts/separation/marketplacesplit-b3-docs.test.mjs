@@ -2,8 +2,10 @@
 // Pure file reads plus `bash -n`: no AWS, no tofu, no database. Same style as marketplacesplit-b1-docs.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, chmodSync, existsSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -112,4 +114,122 @@ test('no secret value, account id, principal or shell tracing; terraform interpo
 test('pipefail is on for every switch script (a failed pg_dump or psql in a pipe never yields a hash or a PASS)', () => {
   assert.match(S.lib, /^set -euo pipefail$/m);
   assert.match(code(S.snapshot), /pg_dump[^\n]*\| sha256sum/);
+});
+
+// ---- Behavioural fail-closed tests (stubbed docker, date, flock and sleep on a temp PATH; no real database, container or clock wait) ----
+const utcText = (d) => d.toISOString().slice(0, 19).replace('T', ' ');
+// `date -u -d X +%s` is GNU-only; the shim parses with python and FAILS on text it cannot parse, everything else goes to the real date.
+const DATE_SHIM = `if [ "$1" = -u ] && [ "$2" = -d ]; then python3 -c 'import sys,datetime,re
+t=sys.argv[1].strip()
+t=re.sub(r"\\.[0-9]+","",t).replace("Z","").replace("T"," ")
+d=datetime.datetime.strptime(t,"%Y-%m-%d %H:%M:%S").replace(tzinfo=datetime.timezone.utc)
+print(int(d.timestamp()))' "$3" 2>/dev/null || exit 1; exit 0; fi
+exec /bin/date "$@"`;
+function runSwitch(script, { dockerBody, state = {}, files = {}, envFile = false }) {
+  const root = mkdtempSync(join(tmpdir(), 'mpb3-'));
+  const bin = join(root, 'bin'); mkdirSync(bin); mkdirSync(join(root, 'run')); mkdirSync(join(root, 'sw'));
+  const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
+  put('flock', 'exit 0'); put('sleep', 'exit 0'); put('date', DATE_SHIM);
+  put('docker', `echo "$@" >> "${root}/docker.log"\n${dockerBody}`);
+  writeFileSync(join(root, 'kxlib.sh'), 'KX_ENV=test; KX_DB_MODE=host\n');
+  for (const [n, v] of Object.entries(state)) writeFileSync(join(root, 'sw', n), v);
+  for (const [n, v] of Object.entries(files)) writeFileSync(join(root, n), v);
+  const envPath = join(root, 'marketplace-database.env');
+  if (envFile) writeFileSync(envPath, 'DATABASE_URL=stub\n');
+  const body = `${S.lib}\n${S[script]}`.replace(/\{\{mode\}\}/g, 'apply');
+  writeFileSync(join(root, 'run.sh'), body);
+  const r = spawnSync('bash', [join(root, 'run.sh')], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, KX_LIB: join(root, 'kxlib.sh'), KX_DOCKER: join(bin, 'docker'), KX_LOCK: join(root, 'lock'), KX_RUN: join(root, 'run'), KX_MARKETPLACE_ENV_FILE: envPath, KX_MARKETPLACE_SWITCH_STATE: join(root, 'sw') } });
+  const res = { status: r.status, out: `${r.stdout}${r.stderr}`, log: existsSync(join(root, 'docker.log')) ? readFileSync(join(root, 'docker.log'), 'utf8') : '', envExists: existsSync(envPath), freezeState: existsSync(join(root, 'sw', 'freeze.state')) };
+  rmSync(root, { recursive: true, force: true });
+  return res;
+}
+// docker stub for freeze: inspect reports `running` until `docker stop` flips a flag file; psql -c queries are answered by pattern.
+const freezeDocker = (maxBody) => `F="$(dirname "$0")/stopped"
+if [ "$1" = inspect ]; then [ -e "$F" ] && echo exited || echo running; exit 0; fi
+if [ "$1" = stop ]; then : > "$F"; exit 0; fi
+q="\${@: -1}"
+case "$q" in
+  *"select table_name from information_schema.columns"*) echo orders; echo items;;
+  *"count(*) from information_schema.columns"*) echo 1;;
+  *"max("*) ${maxBody};;
+  *clock_timestamp*) echo "2026-12-28 10:00:00.000";;
+  *) echo 0;;
+esac`;
+const freshSnapshot = () => ({ 'snapshot.ok': `verified_utc=${utcText(new Date(Date.now() - 60000))}\n` });
+
+test('freeze fails closed: every watermark query failing refuses, never stops the container, never writes freeze.state or switch_freeze=PASS', () => {
+  const r = runSwitch('freeze', { dockerBody: freezeDocker('echo "psql: connection refused" >&2; exit 1'), state: freshSnapshot() });
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /check shared_copy_quiet: REFUSED/);
+  assert.match(r.out, /switch_freeze=REFUSED/);
+  assert.doesNotMatch(r.out, /switch_freeze=PASS/);
+  assert.doesNotMatch(r.log, /^stop /m);
+  assert.equal(r.freezeState, false);
+});
+test('freeze fails closed: an unparseable watermark value refuses', () => {
+  const r = runSwitch('freeze', { dockerBody: freezeDocker('echo garbage'), state: freshSnapshot() });
+  assert.notEqual(r.status, 0, r.out);
+  assert.doesNotMatch(r.out, /switch_freeze=PASS/);
+  assert.doesNotMatch(r.log, /^stop /m);
+});
+test('freeze control: with healthy watermark reads it stops the container and records PASS (proves the negative tests are not vacuous)', () => {
+  const r = runSwitch('freeze', { dockerBody: freezeDocker('echo "2026-12-28 09:00:00.000"'), state: freshSnapshot() });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /switch_freeze=PASS/);
+  assert.match(r.log, /^stop /m);
+  assert.equal(r.freezeState, true);
+});
+
+const removeSetup = (status, started, finished, extra = {}) => {
+  const dump = 'dump-bytes';
+  const sha = createHash('sha256').update(dump).digest('hex');
+  return {
+    files: { 'dump.sql': dump },
+    state: { 'env.state': 'written_utc=2026-12-28 08:00:00\n', ...extra },
+    dockerBody: `if [ "$1" = inspect ]; then case "$*" in *State.Status*) echo "${status}";; *StartedAt*) echo "${started}";; *FinishedAt*) echo "${finished}";; esac; exit 0; fi\nexit 0`,
+    sha,
+  };
+};
+function runRemove(status, started, finished, extra) {
+  const c = removeSetup(status, started, finished, extra);
+  // the snapshot marker names the dump file inside the temp root: write it with a placeholder the runner cannot know, so point it at an absolute temp file instead
+  const root = mkdtempSync(join(tmpdir(), 'mpb3d-'));
+  const dumpPath = join(root, 'dump.sql'); writeFileSync(dumpPath, 'dump-bytes');
+  const r = runSwitch('remove-env', { dockerBody: c.dockerBody, envFile: true, state: { ...c.state, 'snapshot.ok': `file=${dumpPath}\ndump_sha256=${c.sha}\nverified_utc=2026-12-28 07:00:00\n` } });
+  rmSync(root, { recursive: true, force: true });
+  return r;
+}
+test('remove-env fails closed: an unreadable container start time refuses (exit 11) and leaves the env file in place', () => {
+  const r = runRemove('exited', 'NOT-A-DATE', 'NOT-A-DATE');
+  assert.equal(r.status, 11, r.out);
+  assert.match(r.out, /check replay_needed: REFUSED/);
+  assert.doesNotMatch(r.out, /switch_remove_env=APPLIED/);
+  assert.equal(r.envExists, true);
+});
+test('remove-env fails closed: empty inspect output (inspect failed) refuses and leaves the env file', () => {
+  const r = runRemove('exited', '', '');
+  assert.equal(r.status, 11, r.out);
+  assert.equal(r.envExists, true);
+});
+test('remove-env fails closed: a missing container (state unknown) refuses and leaves the env file', () => {
+  const r = runRemove('', '', '');
+  assert.equal(r.status, 11, r.out);
+  assert.match(r.out, /unknown or missing/);
+  assert.equal(r.envExists, true);
+});
+test('remove-env fails closed: a container that ran after the file was written without a verified replay refuses', () => {
+  const r = runRemove('exited', '2026-12-28T09:00:00.000000000Z', '2026-12-28T09:30:00.000000000Z');
+  assert.equal(r.status, 11, r.out);
+  assert.equal(r.envExists, true);
+});
+test('remove-env control: a container stopped before the file was written is removed (proves the negative tests are not vacuous)', () => {
+  const r = runRemove('exited', '2026-12-28T06:00:00.000000000Z', '2026-12-28T07:30:00.000000000Z');
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /switch_remove_env=APPLIED/);
+  assert.equal(r.envExists, false);
+});
+test('remove-env control: a created-never-started container is removed', () => {
+  const r = runRemove('created', '0001-01-01T00:00:00Z', '0001-01-01T00:00:00Z');
+  assert.equal(r.status, 0, r.out);
+  assert.equal(r.envExists, false);
 });

@@ -32,7 +32,8 @@ take_lock() { exec 9>"$LOCKF"; flock -n 9 || { echo "refused: a deploy is runnin
 pgq() { "$DK" exec -i "$PGC" psql -U postgres -d "$1" -X -A -t -v ON_ERROR_STOP=1 -c "$2"; }
 dbnow() { pgq "$SRC" "select to_char(clock_timestamp() at time zone 'utc','YYYY-MM-DD HH24:MI:SS.MS')"; }
 re_ts='^20[0-9]{2}-[01][0-9]-[0-3][0-9] [0-2][0-9]:[0-5][0-9]:[0-5][0-9]\.[0-9]{3}$'
-epoch() { date -u -d "$1" +%s 2>/dev/null || echo 0; }
+# epoch seconds of a timestamp; a text date cannot parse is a FAILURE (non-zero), never 0. Callers decide what an unreadable time means (always: refuse).
+epoch() { local e; e="$(date -u -d "$1" +%s 2>/dev/null)" || return 1; [[ "$e" =~ ^-?[0-9]+$ ]] || return 1; printf '%s' "$e"; }
 st_get() { [ -r "$SW/$1" ] && sed -n "s/^$2=//p" "$SW/$1" | tail -1 || true; }
 st_put() { # file key=value ... (atomic, 0600)
   local f="$1"; shift; mkdir -p "$SW"; chmod 700 "$SW"
@@ -43,13 +44,21 @@ eff_db() { local u; u="$("$DK" exec "$1" printenv DATABASE_URL 2>/dev/null || tr
   local rest="${u#*://}" role="" db=""; role="${rest%%:*}"; db="${rest##*/}"; db="${db%%\?*}"; printf 'role=%s database=%s' "$role" "$db"; }
 # tables of the target database that carry an updatedAt column (names from the catalog, one per line): the Marketplace-owned set that was copied in B2
 mp_tables() { pgq "$DB" "select table_name from information_schema.columns where table_schema='public' and column_name='updatedAt' order by 1"; }
-# newest updatedAt among those tables in the SHARED source database (a table absent there is skipped and counted)
-src_watermark() { local t has v wm="" skipped=0
-  for t in $(mp_tables); do
-    has="$(pgq "$SRC" "select count(*) from information_schema.columns where table_schema='public' and table_name='$t' and column_name='updatedAt'" 2>/dev/null || echo 0)"
-    [ "$has" = 1 ] || { skipped=$((skipped+1)); continue; }
-    v="$(pgq "$SRC" "select to_char(max(\"updatedAt\"), 'YYYY-MM-DD HH24:MI:SS.MS') from public.\"$t\"" 2>/dev/null || true)"
-    if [[ "$v" =~ $re_ts ]] && { [ -z "$wm" ] || [[ "$v" > "$wm" ]]; }; then wm="$v"; fi
+# newest updatedAt among those tables in the SHARED source database (a table absent there is skipped and counted).
+# FAIL CLOSED: any query error, an empty table list, an unparseable value or zero successful reads returns non-zero (never a quiet "none"); an empty table is the explicit sentinel EMPTY, not an error.
+# Call it as `x="$(src_watermark)" || ...`: inside an if/|| context errexit is off, so every step here returns explicitly.
+src_watermark() { local t has v tbls wm="" skipped=0 reads=0
+  tbls="$(mp_tables)" || return 1
+  [ -n "$tbls" ] || return 1
+  for t in $tbls; do
+    has="$(pgq "$SRC" "select count(*) from information_schema.columns where table_schema='public' and table_name='$t' and column_name='updatedAt'")" || return 1
+    case "$has" in 0) skipped=$((skipped+1)); continue;; 1) ;; *) return 1;; esac
+    v="$(pgq "$SRC" "select coalesce(to_char(max(\"updatedAt\"), 'YYYY-MM-DD HH24:MI:SS.MS'), 'EMPTY') from public.\"$t\"")" || return 1
+    if [ "$v" = EMPTY ]; then reads=$((reads+1)); continue; fi
+    [[ "$v" =~ $re_ts ]] || return 1
+    reads=$((reads+1))
+    if [ -z "$wm" ] || [[ "$v" > "$wm" ]]; then wm="$v"; fi
   done
+  [ "$reads" -ge 1 ] || return 1
   printf '%s skipped=%s' "${wm:-none}" "$skipped"
 }
