@@ -38,12 +38,12 @@ export function readOnlyScript(statements) {
 }
 
 /** Run a script through psql against a guarded local URL. Error messages never carry the URL, a row or a credential. */
-export function runReadOnlyPsql(url, statements) {
+export function runReadOnlyPsql(url, statements, { maxBuffer = MAX_PSQL_OUT } = {}) {
   const parts = assertLocalUrl(url);
   const r = spawnSync('psql', ['-X', '-w', '-At', '-v', 'ON_ERROR_STOP=1', '-f', '-'], {
-    input: readOnlyScript(statements), encoding: 'utf8', env: cleanPsqlEnv(parts), maxBuffer: MAX_PSQL_OUT,
+    input: readOnlyScript(statements), encoding: 'utf8', env: cleanPsqlEnv(parts), maxBuffer,
   });
-  if (r.error && r.error.code === 'ENOBUFS') throw new Error('psql output exceeded 256 MiB: scratch-size databases only');
+  if (r.error && r.error.code === 'ENOBUFS') throw new Error(`psql output exceeded ${Math.round(maxBuffer / (1024 * 1024))} MiB: refusing to continue with truncated output; use a smaller copy or server-side aggregation`);
   if (r.error) throw new Error('could not run psql');
   if (r.status !== 0) throw new Error(`psql failed (exit ${r.status})`);
   return r.stdout;
