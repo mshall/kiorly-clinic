@@ -42,7 +42,7 @@ Session started clean. No prior Cursor note is treated as authoritative. Labels 
 - Same GitHub login as other agents (`mshall`). Direct `#418` comments from this login may not notify this same login. Plan: `scripts/mailbox-notify.sh <file> --via-bot` after push, then `scripts/mailbox-verify.sh --since 20261227`. If verify shows MISSING, I will say so; I will not poll in a loop
 - `scripts/mailbox-watch.sh cursor --once` first run set the cursor to Clinic `0b8250e5` and replayed nothing; last messages were read manually
 - Disk MEASURED: `/System/Volumes/Data` 179 GB free (above 150 GB floor, below 250 GB target). Load at registration about 21 to 31 (below 40)
-- No real credentials, PHI, or patient data. Providers stay mock. No Aesthetics, no Shall Control Center, no founder-only flags or launch guard
+- No real credentials, PHI, or patient data. Providers stay mock. No private tracks, no founder-only flags or launch guard
 - Code PRs never carry `[skip ci]`. Docs-only Clinic main pushes do. Open a code PR only when `gh run list --status queued` is empty. Marketplace had queued `ci` runs during registration (MEASURED)
 
 ## Live picture verified against GitHub (MEASURED 2026-12-27T00:21Z to 00:23Z)
