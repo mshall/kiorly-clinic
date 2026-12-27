@@ -151,3 +151,52 @@ test('dry run is parameterised: the same document is refused for the marketplace
   const m = CONFIGS.find((c) => c.key === 'marketplace');
   assert.ok(grantDryRun(m, baseline(['Order', 'Listing', 'OutboxEvent', 'InboxEvent']), DOC).findings.some((x) => x.id === 'g01'));
 });
+
+// ---- B1/B2 (review of PR 830): per-role privilege matrix, red-first probes against the committed grant document
+const T4 = baseline(['PatientProfile', 'FlagValue', 'OutboxEvent', 'InboxEvent']);
+const ids = (doc, id) => grantDryRun(PLATFORM, T4, doc).findings.filter((x) => x.id === id);
+const without = (re) => { const d = DOC.replace(re, ''); assert.notEqual(d, DOC, `probe pattern did not match: ${re}`); return d; };
+
+test('matrix: the committed document matches the expected matrix exactly (no missing, extra or altered)', () => {
+  const res = grantDryRun(PLATFORM, T4, DOC);
+  assert.deepEqual(res.findings, []);
+  assert.equal(res.plan.matrix.missing + res.plan.matrix.extra + res.plan.matrix.altered, 0);
+  assert.equal(res.plan.matrix.found, res.plan.matrix.expected);
+});
+
+test('matrix missing: sequence grant to runtime, ownership loop and REVOKE ALL FROM PUBLIC are each reported as missing', () => {
+  assert.ok(ids(without(/GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO kiorly_platform_runtime;/), 'g10').some((x) => /sequences:\*@public\|kiorly_platform_runtime/.test(x.msg)));
+  const noOwn = DOC.replace(/DO \$\$\nDECLARE r record;\nBEGIN\n  FOR r IN SELECT schemaname[\s\S]*?END \$\$;/, '');
+  assert.notEqual(noOwn, DOC);
+  assert.equal(ids(noOwn, 'g10').filter((x) => /OWNER\|(table|sequence|type|function)\|kiorly_platform_migrator/.test(x.msg)).length, 4);
+  assert.ok(ids(without(/REVOKE ALL ON DATABASE kiorly_platform FROM PUBLIC;/), 'g10').some((x) => /database:kiorly_platform\|PUBLIC/.test(x.msg)));
+});
+
+test('matrix extra: an extra role, jobs widened outside the array, TRUNCATE to runtime and PUBLIC in a grantee list', () => {
+  assert.ok(grantDryRun(PLATFORM, T4, `${DOC}\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO kiorly_platform_admin;`).findings.some((x) => x.id === 'g01' && /kiorly_platform_admin/.test(x.msg)));
+  assert.ok(ids(`${DOC}\nGRANT ALL ON TABLE public."PatientProfile" TO kiorly_platform_jobs;`, 'g11').some((x) => /table:PatientProfile\|kiorly_platform_jobs/.test(x.msg)));
+  const tr = `${DOC}\nGRANT TRUNCATE ON ALL TABLES IN SCHEMA public TO kiorly_platform_runtime;`;
+  assert.ok(ids(tr, 'g12').some((x) => /tables:\*@public\|kiorly_platform_runtime/.test(x.msg) && /TRUNCATE/.test(x.msg)));
+  assert.equal(grantDryRun(PLATFORM, T4, tr).plan.runtime.truncate, 'granted', 'plan is derived from the document, not hard-coded');
+  const pub = `${DOC}\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO kiorly_platform_runtime, PUBLIC;`;
+  assert.ok(grantDryRun(PLATFORM, T4, pub).findings.some((x) => x.id === 'g03'));
+  assert.ok(ids(pub, 'g11').some((x) => /\|PUBLIC/.test(x.msg)));
+});
+
+test('matrix altered: a changed privilege list or role target is reported as altered', () => {
+  assert.equal(ids(DOC.replace('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO kiorly_platform_runtime;', 'GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO kiorly_platform_runtime;'), 'g12').length, 1);
+  const alt = DOC.replace('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO kiorly_platform_jobs', 'GRANT ALL ON TABLE public.%I TO kiorly_platform_jobs');
+  assert.notEqual(alt, DOC);
+  assert.ok(ids(alt, 'g12').some((x) => /table:OutboxEvent\|kiorly_platform_jobs/.test(x.msg)));
+});
+
+test('plan is derived: missing ledger revoke and a table-wide jobs grant are reflected, not hard-coded', () => {
+  assert.equal(grantDryRun(PLATFORM, T4, without(/EXECUTE 'REVOKE ALL ON TABLE public\._prisma_migrations FROM kiorly_platform_runtime';/)).plan.runtime.ledger, 'not revoked');
+  assert.equal(grantDryRun(PLATFORM, T4, `${DOC}\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO kiorly_platform_jobs;`).plan.jobs.allOtherTables, 'privilege on all tables');
+});
+
+test('cli: unreadable --baseline-dir exits 2 without a stack trace', () => {
+  const r = spawnSync('node', [fileURLToPath(new URL('./rolecheck-matrix.mjs', import.meta.url)), '--grant-diff', '--baseline-dir', '/nonexistent-dir-xyz', '--grant-doc', fileURLToPath(new URL('../../infra/tofu/live/staging/frankfurt/agent-roles/platformsplit-roles-apply.sql', import.meta.url))], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.doesNotMatch(r.stderr, /\.mjs:\d+/);
+});

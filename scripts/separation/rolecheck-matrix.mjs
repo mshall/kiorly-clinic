@@ -165,17 +165,75 @@ export function parseCreateTables(sql) {
   return [...names].sort();
 }
 
+
+// Privilege matrix: every GRANT / REVOKE / OWNER / membership / default-privilege statement (also inside EXECUTE format strings
+// and the FOREACH array) becomes entries `op|object|role -> privileges`. Static set comparison: statement order is not simulated.
+const DML = 'DELETE,INSERT,SELECT,UPDATE';
+const normPrivs = (x) => { const u = String(x).toUpperCase().replace(/\s+/g, ' ').trim(); if (u === 'ALL' || u === 'ALL PRIVILEGES') return 'ALL'; return [...new Set(u.split(',').map((p) => p.trim()).filter(Boolean))].sort().join(','); };
+const roleList = (x) => String(x).split(',').map((r) => r.trim().replace(/^"|"$/g, '')).filter(Boolean).map((r) => (r.toUpperCase() === 'PUBLIC' ? 'PUBLIC' : r));
+const objName = (x) => String(x).replace(/^public\./i, '').replace(/"/g, '');
+
+/** Returns { map: Map<key, privs>, publicGrants } from comment-free SQL text. */
+export function parseGrantEntries(t, jobsTables = []) {
+  const map = new Map(); let publicGrants = 0;
+  const add = (key, privs) => { const cur = map.get(key); map.set(key, cur ? normPrivs(`${cur},${privs}`) : privs); };
+  let rest = String(t);
+  rest = rest.replace(/ALTER\s+DEFAULT\s+PRIVILEGES\s+FOR\s+ROLE\s+(\w+)\s+(?:IN\s+SCHEMA\s+(\w+)\s+)?(GRANT|REVOKE)\s+([A-Za-z, ]+?)\s+ON\s+(TABLES|SEQUENCES|FUNCTIONS)\s+(?:TO|FROM)\s+([^;'\n]+)/gi, (_m, forRole, schema, op, privs, kind, who) => {
+    for (const w of roleList(who)) { add(`DEF${op.toUpperCase()}|for=${forRole}|schema=${schema ?? '*'}|${kind.toLowerCase()}|${w}`, normPrivs(privs)); if (op.toUpperCase() === 'GRANT' && w === 'PUBLIC') publicGrants++; }
+    return ' ';
+  });
+  rest = rest.replace(/ALTER\s+(DATABASE|SCHEMA|TABLE|SEQUENCE|TYPE|FUNCTION)\s+[^;'\n]*?\s+OWNER\s+TO\s+(\w+)/gi, (_m, kind, role) => { add(`OWNER|${kind.toLowerCase()}|${role}`, 'OWNER'); return ' '; });
+  rest = rest.replace(/\b(GRANT|REVOKE)\s+([A-Za-z, ]+?)\s+ON\s+(ALL\s+(?:TABLES|SEQUENCES|FUNCTIONS)\s+IN\s+SCHEMA\s+\w+|DATABASE\s+\w+|SCHEMA\s+\w+|(?:TABLE|SEQUENCE|FUNCTION)\s+\S+)\s+(TO|FROM)\s+([^;'\n]+)/gi, (_m, op, privs, obj, _d, who) => {
+    const o = obj.replace(/\s+/g, ' '); const P = normPrivs(privs); const users = roleList(who); let objs;
+    let m;
+    if ((m = /^ALL (TABLES|SEQUENCES|FUNCTIONS) IN SCHEMA (\w+)$/i.exec(o))) objs = [`${m[1].toLowerCase()}:*@${m[2]}`];
+    else if ((m = /^(DATABASE|SCHEMA) (\w+)$/i.exec(o))) objs = [`${m[1].toLowerCase()}:${m[2]}`];
+    else { m = /^(TABLE|SEQUENCE|FUNCTION) (\S+)$/i.exec(o); const n = objName(m[2]); objs = m[1].toUpperCase() === 'FUNCTION' ? ['function:each'] : (n === '%I' ? jobsTables.map((x) => `table:${x}`) : [`${m[1].toLowerCase()}:${n}`]); }
+    for (const ob of objs) for (const w of users) { add(`${op.toUpperCase()}|${ob}|${w}`, P); if (op.toUpperCase() === 'GRANT' && w === 'PUBLIC') publicGrants++; }
+    return ' ';
+  });
+  rest.replace(/\bGRANT\s+(kiorly_[a-z_]+)\s+TO\s+([^;'\n]+)/gi, (_m, role, who) => { for (const w of roleList(who)) { add(`MEMBER|${role}|${w}`, 'MEMBER'); if (w === 'PUBLIC') publicGrants++; } return ' '; });
+  return { map, publicGrants };
+}
+
+/** The matrix a platform-style grant document must produce (roles from rolesOf, tables from the config). */
+export function expectedEntries(cfg) {
+  const r = rolesOf(cfg); const m = new Map(); const e = (k, p) => m.set(k, p); const db = `database:${cfg.db}`;
+  e(`REVOKE|${db}|PUBLIC`, 'ALL'); for (const x of [r.migrator, r.runtime, r.jobs]) { e(`REVOKE|${db}|${x}`, 'ALL'); e(`GRANT|${db}|${x}`, 'CONNECT'); }
+  e('REVOKE|schema:public|PUBLIC', 'ALL'); e(`GRANT|schema:public|${r.migrator}`, 'CREATE,USAGE'); e(`GRANT|schema:public|${r.runtime}`, 'USAGE'); e(`GRANT|schema:public|${r.jobs}`, 'USAGE');
+  e(`OWNER|database|${r.owner}`, 'OWNER'); e(`OWNER|schema|${r.owner}`, 'OWNER'); for (const k of ['table', 'sequence', 'type', 'function']) e(`OWNER|${k}|${r.migrator}`, 'OWNER');
+  e(`MEMBER|${r.migrator}|${cfg.prefix}`, 'MEMBER');
+  e(`GRANT|tables:*@public|${r.runtime}`, DML); e(`GRANT|sequences:*@public|${r.runtime}`, 'SELECT,USAGE'); e(`REVOKE|table:_prisma_migrations|${r.runtime}`, 'ALL');
+  for (const t of cfg.jobs) e(`GRANT|table:${t}|${r.jobs}`, DML);
+  e(`GRANT|sequences:*@public|${r.jobs}`, 'SELECT,USAGE');
+  e('REVOKE|functions:*@public|PUBLIC', 'EXECUTE'); for (const x of [r.runtime, r.jobs, r.migrator]) e(`GRANT|function:each|${x}`, 'EXECUTE');
+  for (const f of [r.migrator, cfg.prefix]) {
+    e(`DEFGRANT|for=${f}|schema=public|tables|${r.runtime}`, DML); e(`DEFGRANT|for=${f}|schema=public|sequences|${r.runtime}`, 'SELECT,USAGE');
+    e(`DEFREVOKE|for=${f}|schema=*|functions|PUBLIC`, 'EXECUTE'); for (const x of [r.runtime, r.jobs]) e(`DEFGRANT|for=${f}|schema=public|functions|${x}`, 'EXECUTE');
+  }
+  return m;
+}
+
+/** missing, extra and altered entries of an actual matrix against an expected one. */
+export function diffEntries(actual, expected) {
+  const missing = [], extra = [], altered = [];
+  for (const [k, v] of expected) { if (!actual.has(k)) missing.push({ key: k, expected: v }); else if (actual.get(k) !== v) altered.push({ key: k, expected: v, actual: actual.get(k) }); }
+  for (const [k, v] of actual) if (!expected.has(k)) extra.push({ key: k, actual: v });
+  return { missing, extra, altered };
+}
+
 /** Facts read from a grant document (comments removed). */
 export function parseGrantDoc(sql) {
   const t = stripSqlComments(sql);
-  const roleNames = [...new Set([...t.matchAll(/\bkiorly_[a-z]+(?:_(?:owner|migrator|runtime|jobs))?\b/g)].map((m) => m[0]))].sort();
+  const roleNames = [...new Set([...t.matchAll(/\bkiorly_[a-z_]+\b/g)].map((m) => m[0]))].sort();
   const dbNames = [...new Set([...t.matchAll(/(?:ALTER\s+DATABASE|ON\s+DATABASE)\s+([A-Za-z_][A-Za-z0-9_]*)/gi)].map((m) => m[1]))].sort();
   const jobsTables = [...t.matchAll(/FOREACH\s+\w+\s+IN\s+ARRAY\s+ARRAY\[([^\]]*)\]/gi)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1])).sort();
-  const publicGrants = [...t.matchAll(/\bGRANT\b[^;]*\bTO\s+PUBLIC\b/gi)].length;
+  const entries = parseGrantEntries(t, jobsTables);
+  const publicGrants = entries.publicGrants;
   const ledgerRevoke = /REVOKE\s+ALL\s+ON\s+TABLE\s+public\._prisma_migrations\s+FROM\s+(\w+)/i.exec(t)?.[1] ?? null;
   const runtimeDmlAll = /GRANT\s+SELECT,\s*INSERT,\s*UPDATE,\s*DELETE\s+ON\s+ALL\s+TABLES\s+IN\s+SCHEMA\s+public\s+TO\s+(\w+)/i.exec(t)?.[1] ?? null;
   const moneyRevoke = /REVOKE\s+[^;]*\bON\s+TABLE\s+public\."?(?:PaymentIntent|LedgerTx)/i.test(t);
-  return { roleNames, dbNames, jobsTables, publicGrants, ledgerRevoke, runtimeDmlAll, moneyRevoke };
+  return { roleNames, dbNames, jobsTables, publicGrants, ledgerRevoke, runtimeDmlAll, moneyRevoke, entries: entries.map };
 }
 
 /** baselineSqlTexts: array of migration.sql texts. Returns { tables, findings, plan, ok }. */
@@ -199,13 +257,24 @@ export function grantDryRun(cfg, baselineSqlTexts, grantDocSql) {
   need(doc.ledgerRevoke === r.runtime, 'g07', `ledger revoke targets ${doc.ledgerRevoke} (expected ${r.runtime})`);
   need(doc.runtimeDmlAll === r.runtime, 'g08', `table-wide DML grant targets ${doc.runtimeDmlAll} (expected ${r.runtime})`);
   need(tables.length > 0, 'g09', 'baseline holds no CREATE TABLE');
+  const diff = diffEntries(doc.entries, expectedEntries(cfg));
+  for (const x of diff.missing) f.push({ id: 'g10', msg: `missing grant: ${x.key} (${x.expected})` });
+  for (const x of diff.extra) f.push({ id: 'g11', msg: `extra grant: ${x.key} (${x.actual})` });
+  for (const x of diff.altered) f.push({ id: 'g12', msg: `altered grant: ${x.key} expected ${x.expected} found ${x.actual}` });
+  const priv = (role, cls) => [...doc.entries].filter(([k]) => k.startsWith('GRANT|') && k.split('|')[2] === role && k.split('|')[1].startsWith(cls)).map(([, v]) => v).join(',');
+  const has = (role, cls, p) => priv(role, cls).split(',').some((x) => x === p || x === 'ALL');
   const money = (CONFIGS.find((c) => c.key === 'provider')?.money ?? []).filter((x) => tables.includes(x));
+  const tableOf = (role) => [...new Set([...doc.entries].filter(([k]) => k.startsWith('GRANT|table:') && k.split('|')[2] === role).map(([k]) => k.split('|')[1].slice(6)))].sort();
+  const wideTables = (role) => doc.entries.has(`GRANT|tables:*@public|${role}`);
+  const ledgerRev = doc.entries.get(`REVOKE|table:${ledger}|${r.runtime}`) === 'ALL';
+  const owned = [...doc.entries.keys()].some((k) => k === `OWNER|table|${r.migrator}`);
   const plan = {
     db: cfg.db, roles: r, baselineTables: tables.length, tablesWithLedger: baseTables.length,
-    runtime: { dmlTables: baseTables.length - 1, ledger: 'revoked', truncate: 'none' },
-    jobs: { dmlTables: doc.jobsTables.filter((x) => tables.includes(x)), allOtherTables: 'no privilege' },
-    migrator: { owns: baseTables.length, note: 'owner of every table, sequence, type and function after the ownership loop' },
+    runtime: { dmlTables: wideTables(r.runtime) ? baseTables.length - (ledgerRev ? 1 : 0) : tableOf(r.runtime).length, ledger: ledgerRev ? 'revoked' : 'not revoked', truncate: has(r.runtime, 'table', 'TRUNCATE') ? 'granted' : 'none' },
+    jobs: { dmlTables: tableOf(r.jobs).filter((x) => tables.includes(x)), allOtherTables: wideTables(r.jobs) ? 'privilege on all tables' : 'no privilege', truncate: has(r.jobs, 'table', 'TRUNCATE') ? 'granted' : 'none' },
+    migrator: { owns: owned ? baseTables.length : 0, note: owned ? 'owner of every table, sequence, type and function after the ownership loop' : 'no ownership statement found' },
     moneyNamedTablesPresent: money.length, moneyRevokeInDocument: doc.moneyRevoke,
+    matrix: { expected: expectedEntries(cfg).size, found: doc.entries.size, missing: diff.missing.length, extra: diff.extra.length, altered: diff.altered.length },
   };
   return { tables, findings: f, plan, ok: f.length === 0 };
 }
@@ -312,8 +381,9 @@ export function main(argv) {
     const cfg = CONFIGS.find((c) => c.key === val('--db', 'platform'));
     const dir = val('--baseline-dir', null); const doc = val('--grant-doc', null);
     if (!cfg || !dir || !doc) { console.error('usage: rolecheck-matrix.mjs --grant-diff --baseline-dir <baseline/<db>/migrations> --grant-doc <roles-apply.sql> [--db platform|marketplace|provider]'); return 2; }
-    const res = grantDryRun(cfg, readSqlDir(dir), readFileSync(doc, 'utf8'));
-    console.log(JSON.stringify({ mode: 'grant-dry-run', label: 'FIXTURE_TESTED shape only, nothing executed', plan: res.plan, findings: res.findings, ok: res.ok }, null, 2));
+    let res;
+    try { res = grantDryRun(cfg, readSqlDir(dir), readFileSync(doc, 'utf8')); } catch (e) { console.error(`cannot read --baseline-dir or --grant-doc: ${e.code ?? e.message}`); return 2; }
+    console.log(JSON.stringify({ mode: 'grant-dry-run', label: 'FIXTURE_TESTED static privilege-matrix comparison (set based, statement order not simulated), nothing executed', plan: res.plan, findings: res.findings, ok: res.ok }, null, 2));
     return res.ok ? 0 : 1;
   }
   if (!has('--scratch')) { console.error('usage: rolecheck-matrix.mjs --list | --scratch [--mutate <name>] [--min-denials N] [--others N]'); return 2; }
