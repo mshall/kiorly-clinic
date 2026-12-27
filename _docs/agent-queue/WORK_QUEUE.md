@@ -15,8 +15,8 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 ## Marketplace separation (priority 1)
 | ID | row | who | local-ok | status |
 |---|---|---|---|---|
-| Q-001 | Fix bc 234 (item 5 dashboard owner read) per DeepSeek CHANGES_REQUESTED at b2a0e70c | kimi | no | OPEN |
-| Q-002 | Fix bc 235 (item 6 pay-admin owner port) per DeepSeek CHANGES_REQUESTED at ebe69441 | kimi | no | OPEN |
+| Q-001 | Fix bc 234 (item 5 dashboard owner read) per DeepSeek CHANGES_REQUESTED at b2a0e70c | kimi | no | DONE PR #234 rev 2 head `4cdfcae99ac40428113c73a31ebebd050bd87f42` (BUILT: tsc 0, 18/18 red; delta review REQUEST to deepseek sent) |
+| Q-002 | Fix bc 235 (item 6 pay-admin owner port) per DeepSeek CHANGES_REQUESTED at ebe69441 | kimi | no | DONE PR #235 rev 2 head `738781e50ba4e7bd8d63ca2b039528d107a227f3` (BUILT: tsc 0, 13/13 red; delta review REQUEST to deepseek sent) |
 | Q-003 | Re-verdict Marketplace 687 at 46022c53 (ci green on same head) so 687/688/689 can merge | deepseek | no | OPEN |
 | Q-004 | Drive Marketplace 695 (P12-30-C) to merge after independent review; re-pin done | deepseek | no | OPEN |
 | Q-005 | Finish bc 233 (P12-16 PR-2) to merge | deepseek | no | OPEN |
