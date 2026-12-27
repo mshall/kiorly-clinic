@@ -50,7 +50,7 @@ const assertExpectation = (got, exp, label) => {
 
 test('real Clinic scripts/ci/expected-checks.json is schema-valid and evaluates ci-test.yml needs shape correctly', () => {
   assert.deepEqual(validateManifest(REAL_MANIFEST), { ok: true, errors: [] });
-  const base = { manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B };
+  const base = { manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, fileList: [] };
   // code=false (docs-only): ci_test skipped allowed, changes success required
   const docs = evaluateExpectedChecks({ ...base, needs: { changes: { result: 'success' }, ci_test: { result: 'skipped' } }, recomputedSelectors: { code: false } });
   assert.equal(docs.ok, true, JSON.stringify(docs));
@@ -133,7 +133,7 @@ test('design NF-01 and NF-12: protected paths require risk-3 two-distinct-review
   assert.ok(unreviewed.codes.includes('PROTECTED_PATH_REVIEW_REQUIRED'));
   const goodReview = { risk: 3, reviewers: ['deepseek', 'claude-independent'], headSha: head };
   const reviewed = evaluateExpectedChecks({
-    manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, headSha: head, fileList,
+    manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, headSha: head, author: 'kimi', fileList,
     reviewRecord: goodReview, needs: { changes: { result: 'success' }, ci_test: { result: 'success' } }, recomputedSelectors: { code: true },
   });
   assert.equal(reviewed.ok, true, JSON.stringify(reviewed));
@@ -150,7 +150,7 @@ test('design NF-01 and NF-12: protected paths require risk-3 two-distinct-review
 });
 
 test('design NF-02, NF-03, NF-04, NF-13: missing, renamed, hidden subordinate failure and unknown conclusions fail', () => {
-  const base = { manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, recomputedSelectors: { code: true } };
+  const base = { manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, fileList: [], recomputedSelectors: { code: true } };
   // NF-03 rename ci_test -> ci_test-x: both missing old name and unexpected new name
   const renamed = evaluateExpectedChecks({ ...base, needs: { changes: { result: 'success' }, 'ci_test-x': { result: 'success' } } });
   assert.equal(renamed.ok, false);
@@ -169,7 +169,7 @@ test('design NF-02, NF-03, NF-04, NF-13: missing, renamed, hidden subordinate fa
 });
 
 test('unselected selectable job with skipped or success passes, but any non-success run result fails closed', () => {
-  const base = { manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, recomputedSelectors: { code: false } };
+  const base = { manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, fileList: [], recomputedSelectors: { code: false } };
   for (const okRes of ['skipped', 'success']) {
     const r = evaluateExpectedChecks({ ...base, needs: { changes: { result: 'success' }, ci_test: { result: okRes } } });
     assert.equal(r.ok, true, `${okRes} unselected should pass`);
@@ -185,7 +185,7 @@ test('design NF-15, NF-16 and malformed inputs: manifest schema validation, stal
   const m = structuredClone(REAL_MANIFEST);
   m.exclusions.push({ check: 'ci_test', when: 'scope=docs-only', approvedBy: 'rec-1' }); // missing reason
   assert.equal(validateManifest(m).ok, false);
-  const r15 = evaluateExpectedChecks({ manifest: m, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, needs: {}, recomputedSelectors: { code: false } });
+  const r15 = evaluateExpectedChecks({ manifest: m, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, fileList: [], needs: {}, recomputedSelectors: { code: false } });
   assert.equal(r15.ok, false);
   assert.equal(r15.reasonCode, 'MANIFEST_SCHEMA_INVALID');
   const m2 = structuredClone(REAL_MANIFEST);
@@ -194,16 +194,16 @@ test('design NF-15, NF-16 and malformed inputs: manifest schema validation, stal
   // NF-16 policyVersion mismatch
   const stalePolicy = evaluateExpectedChecks({
     manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, policyVersion: 99,
-    needs: { changes: { result: 'success' } }, recomputedSelectors: { code: false },
+    fileList: [], needs: { changes: { result: 'success' } }, recomputedSelectors: { code: false },
   });
   assert.equal(stalePolicy.ok, false);
   assert.ok(stalePolicy.codes.includes('STALE_POLICY'));
   // selector value non-boolean / missing fails closed, never treated as false
-  const badSel = evaluateExpectedChecks({ manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, needs: { changes: { result: 'success' }, ci_test: { result: 'skipped' } }, recomputedSelectors: {} });
+  const badSel = evaluateExpectedChecks({ manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, fileList: [], needs: { changes: { result: 'success' }, ci_test: { result: 'skipped' } }, recomputedSelectors: {} });
   assert.equal(badSel.ok, false);
   assert.ok(badSel.codes.includes('SELECTOR_NOT_RECOMPUTED'));
   // untrusted manifest source fails even when needs all pass
-  const prSrc = evaluateExpectedChecks({ manifest: REAL_MANIFEST, manifestSource: 'pr', manifestFromBaseSha: B, baseSha: B, needs: { changes: { result: 'success' }, ci_test: { result: 'success' } }, recomputedSelectors: { code: true } });
+  const prSrc = evaluateExpectedChecks({ manifest: REAL_MANIFEST, manifestSource: 'pr', manifestFromBaseSha: B, baseSha: B, fileList: [], needs: { changes: { result: 'success' }, ci_test: { result: 'success' } }, recomputedSelectors: { code: true } });
   assert.equal(prSrc.ok, false);
   assert.equal(prSrc.reasonCode, 'UNTRUSTED_MANIFEST_SOURCE');
   // garbage never throws, always returns ok:false
@@ -229,7 +229,7 @@ test('CLI: --base-ref reads committed base manifest via git show (not PR working
   git(repo, ['add', 'scripts/ci/expected-checks.json']);
   git(repo, ['-c', `core.hooksPath=${emptyHooks}`, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'base']);
   const baseSha = git(repo, ['rev-parse', 'HEAD']);
-  const inputGood = { baseSha, needs: { changes: { result: 'success' } }, recomputedSelectors: { code: false } };
+  const inputGood = { baseSha, fileList: [], needs: { changes: { result: 'success' } }, recomputedSelectors: { code: false } };
   const goodPath = join(dir, 'in-good.json');
   writeFileSync(goodPath, JSON.stringify(inputGood));
   const runCli = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd: repo, encoding: 'utf8' });
@@ -240,7 +240,7 @@ test('CLI: --base-ref reads committed base manifest via git show (not PR working
   const loose = { ...REAL_MANIFEST, always: [], selectable: {} };
   writeFileSync(join(repo, 'scripts/ci/expected-checks.json'), JSON.stringify(loose));
   const badIn = join(dir, 'in-bad.json');
-  writeFileSync(badIn, JSON.stringify({ baseSha, needs: { changes: { result: 'success' } }, recomputedSelectors: { code: true } }));
+  writeFileSync(badIn, JSON.stringify({ baseSha, fileList: [], needs: { changes: { result: 'success' } }, recomputedSelectors: { code: true } }));
   const rLooseTree = runCli(['--base-ref', 'HEAD', '--input', badIn]);
   assert.equal(rLooseTree.status, 1, `base manifest must still refuse missing ci_test: ${rLooseTree.stdout} ${rLooseTree.stderr}`);
 
@@ -259,4 +259,77 @@ test('CLI: --base-ref reads committed base manifest via git show (not PR working
     const r = runCli(args);
     assert.ok(r.status !== 0, `args ${JSON.stringify(args)} must exit non-zero, got 0 (stdout ${r.stdout})`);
   }
+});
+
+test('DeepSeek F1/F2: no-needs mode requires valid record+current binding and still enforces policyVersion and protected paths', () => {
+  const H = '1'.repeat(40);
+  const B2 = '2'.repeat(40);
+  const T1 = '3'.repeat(40);
+  const rec = { headSha: H, baseSha: B, mergeTreeHash: T1 };
+  const cur = { headSha: H, baseSha: B, mergeTreeHash: T1 };
+  // F1: empty / needs-less input without record+current must NEVER return ok:true
+  const bare = { manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, headSha: H };
+  assert.equal(evaluateExpectedChecks(bare).ok, false);
+  assert.equal(evaluateExpectedChecks({ manifest: REAL_MANIFEST, manifestSource: 'base' }).ok, false);
+  // speculative enabled without record/current must fail
+  const mSpec = structuredClone(REAL_MANIFEST);
+  mSpec.speculativePolicy = { enabled: true };
+  const spNoBind = evaluateExpectedChecks({ manifest: mSpec, manifestSource: 'base', manifestFromBaseSha: B, candidateKind: 'speculative', attemptedEffect: 'qualify-candidate-only' });
+  assert.equal(spNoBind.ok, false);
+  // valid binding without needs -> passes (explicit binding-only mode)
+  const bindOk = evaluateExpectedChecks({ ...bare, record: rec, current: cur });
+  assert.equal(bindOk.ok, true, JSON.stringify(bindOk));
+  // F2: policyVersion mismatch and protected paths still evaluated in no-needs mode
+  assert.equal(evaluateExpectedChecks({ ...bare, record: rec, current: cur, policyVersion: 99 }).ok, false);
+  assert.equal(evaluateExpectedChecks({ ...bare, record: { ...rec, policyVersion: 99 }, current: cur }).ok, false);
+  const protNoNeeds = evaluateExpectedChecks({ ...bare, record: rec, current: cur, fileList: ['scripts/ci/x.mjs'], headSha: H, author: 'kimi' });
+  assert.equal(protNoNeeds.ok, false);
+  assert.ok(protNoNeeds.codes.includes('PROTECTED_PATH_REVIEW_REQUIRED'));
+});
+
+test('DeepSeek F3: protected review fileList, exact head, dual-author and normalized identity checks fail closed', () => {
+  const H = '1'.repeat(40);
+  const baseNeeds = { manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, needs: { changes: { result: 'success' }, ci_test: { result: 'success' } }, recomputedSelectors: { code: true }, headSha: H, author: 'kimi' };
+  // missing or non-array fileList in needs mode fails
+  for (const bad of [undefined, null, 'scripts/ci/x.mjs', {}, 42]) {
+    const inp = { ...baseNeeds };
+    if (bad !== undefined) inp.fileList = bad;
+    assert.equal(evaluateExpectedChecks(inp).ok, false, `fileList ${String(bad)} must fail in needs mode`);
+  }
+  // non-array fileList rejected even in binding-only mode
+  assert.equal(evaluateProtectedPaths({ fileList: 'scripts/ci/x.mjs', manifest: REAL_MANIFEST, reviewRecord: null }).ok, false);
+  // protected touched: input.headSha omitted fails even with valid reviewRecord headSha
+  const rr = { risk: 3, reviewers: ['deepseek', 'claude-independent'], headSha: H };
+  const noHead = evaluateProtectedPaths({ fileList: ['scripts/ci/x.mjs'], manifest: REAL_MANIFEST, reviewRecord: rr, headSha: undefined, author: 'kimi' });
+  assert.equal(noHead.ok, false);
+  // explicit author cannot hide record.author self-review
+  const selfHide = evaluateExpectedChecks({ ...baseNeeds, fileList: ['scripts/ci/x.mjs'], author: 'someone-else', reviewRecord: { ...rr, reviewers: ['kimi', 'deepseek'], author: 'kimi' } });
+  assert.equal(selfHide.ok, false);
+  // case and whitespace normalization on author and distinctness
+  assert.equal(evaluateProtectedPaths({ fileList: ['scripts/ci/x.mjs'], manifest: REAL_MANIFEST, reviewRecord: { ...rr, reviewers: ['Kimi', 'deepseek'] }, headSha: H, author: 'kimi' }).ok, false);
+  assert.equal(evaluateProtectedPaths({ fileList: ['scripts/ci/x.mjs'], manifest: REAL_MANIFEST, reviewRecord: { ...rr, reviewers: ['kimi ', 'deepseek'] }, headSha: H, author: 'kimi' }).ok, false);
+  assert.equal(evaluateProtectedPaths({ fileList: ['scripts/ci/x.mjs'], manifest: REAL_MANIFEST, reviewRecord: { ...rr, reviewers: ['deepseek', 'DeepSeek'] }, headSha: H, author: 'kimi' }).ok, false);
+  // unknown author cannot accept a protected-path review
+  const noAuthor = evaluateProtectedPaths({ fileList: ['scripts/ci/x.mjs'], manifest: REAL_MANIFEST, reviewRecord: rr, headSha: H });
+  assert.equal(noAuthor.ok, false);
+  // valid normalized non-author 2-reviewer record passes
+  assert.equal(evaluateProtectedPaths({ fileList: ['scripts/ci/x.mjs'], manifest: REAL_MANIFEST, reviewRecord: rr, headSha: H, author: 'Kimi ' }).ok, true);
+});
+
+test('DeepSeek F4 (note): boolean false in changes.outputs.code is also flagged as spoof when recomputed code is true', () => {
+  const r = evaluateExpectedChecks({
+    manifest: REAL_MANIFEST, manifestSource: 'base', manifestFromBaseSha: B, baseSha: B, fileList: [],
+    needs: { changes: { result: 'success', outputs: { code: false } }, ci_test: { result: 'success' } }, recomputedSelectors: { code: true },
+  });
+  assert.equal(r.ok, false);
+  assert.ok(r.codes.includes('SELECTOR_SPOOF_OR_SELECTED_AND_SKIPPED'));
+});
+
+test('DeepSeek F3 CLI: CLI refuses needs input that omits fileList array with non-zero exit', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'v223-cli-filelist-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const inPath = join(dir, 'in.json');
+  writeFileSync(inPath, JSON.stringify({ manifestSource: 'base', needs: { changes: { result: 'success' } }, recomputedSelectors: { code: false } }));
+  const r = spawnSync(process.execPath, [SCRIPT, '--manifest', fileURLToPath(new URL('./expected-checks.json', import.meta.url)), '--input', inPath], { encoding: 'utf8' });
+  assert.ok(r.status !== 0, `CLI without fileList must exit non-zero, got ${r.status} ${r.stdout}`);
 });

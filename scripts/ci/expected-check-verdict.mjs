@@ -3,6 +3,8 @@
 // NOT WIRED INTO ANYTHING: no workflow, aggregate.sh, ci-required-aggregate.mjs or exact-head-gate.mjs calls this file. Shadow only, zero spend.
 // Polarity: fail closed. Unknown conclusion, missing required job, unexpected job, skipped selected job, non-boolean/missing recomputed selector,
 // untrusted manifest source, malformed manifest and unreadable CLI input/manifest all fail. Nothing ever defaults to a permissive skip.
+// Exclusions are validated for schema (check/when/reason/approvedBy) and NEVER excuse a required failure or skip in this shadow version.
+// Protected-path review requires fileList array (mandatory in needs mode and in CLI), exact 40-hex headSha, known non-author author (both input.author and reviewRecord.author checked, trim+case-folded) and >=2 distinct non-author reviewers.
 //
 // Pure API:
 //   validateManifest(manifest) -> { ok, errors }
@@ -39,6 +41,7 @@ export const REASON = Object.freeze({
 const SHA40 = /^[0-9a-f]{40}$/;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const nonEmptyStr = (v) => typeof v === 'string' && v.trim().length > 0;
+const normId = (s) => String(s).trim().toLowerCase();
 
 export function validateManifest(m) {
   const errors = [];
@@ -81,28 +84,43 @@ function globToRegExp(glob) {
 
 export function evaluateProtectedPaths({ fileList, manifest, reviewRecord, headSha, author } = {}) {
   const problems = [];
-  const files = Array.isArray(fileList) ? fileList.filter((f) => typeof f === 'string') : [];
+  if (!Array.isArray(fileList) || !fileList.every((f) => typeof f === 'string')) {
+    return { ok: false, reasonCode: REASON.PROTECTED_REVIEW, touchedProtected: [], problems: ['fileList must be an array of changed file paths'] };
+  }
   const patterns = (Array.isArray(manifest?.protectedPaths) ? manifest.protectedPaths : []).map(globToRegExp);
-  const touchedProtected = files.filter((f) => patterns.some((re) => re.test(f)));
+  const touchedProtected = fileList.filter((f) => patterns.some((re) => re.test(f)));
   if (!touchedProtected.length) return { ok: true, reasonCode: null, touchedProtected, problems };
+
   if (!isObj(reviewRecord)) problems.push('protected path touched without a review record');
   else {
     if (reviewRecord.risk !== 3) problems.push('protected path change requires risk 3 review record');
     const revs = reviewRecord.reviewers;
-    if (!Array.isArray(revs) || revs.length < 2 || !revs.every(nonEmptyStr) || new Set(revs).size !== revs.length) problems.push('protected path change requires at least two distinct reviewers');
-    const auth = nonEmptyStr(author) ? author : reviewRecord.author;
-    if (nonEmptyStr(auth) && Array.isArray(revs) && revs.includes(auth)) problems.push('review record includes the author as a reviewer');
+    if (!Array.isArray(revs) || revs.length < 2 || !revs.every(nonEmptyStr) || new Set(revs.map(normId)).size !== revs.length) {
+      problems.push('protected path change requires at least two distinct reviewers (compared trimmed and case-folded)');
+    } else {
+      const normRevs = new Set(revs.map(normId));
+      for (const cand of [author, reviewRecord.author]) {
+        if (nonEmptyStr(cand) && normRevs.has(normId(cand))) problems.push(`review record includes an author as a reviewer (${normId(cand)})`);
+      }
+    }
+  }
+  if (!(nonEmptyStr(author) || (isObj(reviewRecord) && nonEmptyStr(reviewRecord.author)))) {
+    problems.push('protected-path review requires a known author identity (input author or reviewRecord.author)');
+  }
+  const inputHeadOk = typeof headSha === 'string' && SHA40.test(headSha);
+  if (!inputHeadOk) problems.push('candidate headSha must be a full 40-hex sha for exact-head review binding');
+  if (isObj(reviewRecord)) {
     if (typeof reviewRecord.headSha !== 'string' || !SHA40.test(reviewRecord.headSha)) problems.push('review record headSha missing or malformed');
-    else if (headSha !== undefined && reviewRecord.headSha !== headSha) problems.push('review record is not bound to this exact headSha');
+    else if (inputHeadOk && reviewRecord.headSha !== headSha) problems.push('review record is not bound to this exact headSha');
   }
   return { ok: problems.length === 0, reasonCode: problems.length ? REASON.PROTECTED_REVIEW : null, touchedProtected, problems };
 }
 
 const resultOf = (v) => (typeof v === 'string' ? v : isObj(v) ? v.result : undefined);
 
-function finish(okCodes, problems, extra = {}) {
+function finish(codesIn, problems, extra = {}) {
   const codes = [];
-  for (const c of okCodes) if (!codes.includes(c)) codes.push(c);
+  for (const c of codesIn) if (!codes.includes(c)) codes.push(c);
   return { ok: codes.length === 0, reasonCode: codes[0] ?? null, codes, problems, missing: [], unexpected: [], ...extra };
 }
 
@@ -118,64 +136,82 @@ export function evaluateExpectedChecks(input) {
       return finish([REASON.UNTRUSTED_SOURCE], [`manifestFromBaseSha ${String(input.manifestFromBaseSha)} differs from baseSha ${String(input.baseSha)}`], { policyVersion: m.policyVersion });
     }
 
-    const spEnabled = m.speculativePolicy?.enabled === true;
     const codes = [];
     const problems = [];
+    let missing = [];
+    let unexpected = [];
+
+    const spEnabled = m.speculativePolicy?.enabled === true;
     if (input.candidateKind === 'speculative' && !spEnabled) { codes.push(REASON.SPECULATIVE_DISABLED); problems.push('speculative candidate presented while manifest speculativePolicy.enabled is false'); }
     if (input.attemptedEffect === 'skip-required-checks') { codes.push(REASON.SPECULATIVE_EFFECT); problems.push('attemptedEffect skip-required-checks is never allowed by manifest evaluator'); }
 
     if (input.needs === undefined) {
-      if (input.record !== undefined || input.current !== undefined) {
-        const r = input.record, c = input.current;
-        const fields = ['headSha', 'baseSha', 'mergeTreeHash'];
-        const valid = isObj(r) && isObj(c) && fields.every((f) => typeof r[f] === 'string' && SHA40.test(r[f]) && r[f] === c[f]);
+      // Explicit binding-only mode: requires BOTH record and current and a valid exact binding (never returns ok on an empty input).
+      const r = input.record, c = input.current;
+      const fields = ['headSha', 'baseSha', 'mergeTreeHash'];
+      if (!isObj(r) || !isObj(c)) {
+        codes.push(REASON.NEEDS_INVALID, REASON.BINDING_INVALID);
+        problems.push('needs omitted and record/current binding objects not both supplied: no evidence to evaluate');
+      } else {
+        const valid = fields.every((f) => typeof r[f] === 'string' && SHA40.test(r[f]) && typeof c[f] === 'string' && SHA40.test(c[f]) && r[f] === c[f]);
         if (!valid) { codes.push(REASON.BINDING_INVALID); problems.push('record and current candidate fields do not match or are malformed'); }
       }
-      return finish(codes, problems, { policyVersion: m.policyVersion });
-    }
+    } else if (!isObj(input.needs)) {
+      codes.push(REASON.NEEDS_INVALID);
+      problems.push('needs must be an object when supplied');
+    } else if (!isObj(input.recomputedSelectors)) {
+      codes.push(REASON.SELECTOR_NOT_RECOMPUTED);
+      problems.push('recomputedSelectors must be an object of trusted boolean values');
+    } else {
+      const needs = input.needs;
+      const rs = input.recomputedSelectors;
 
-    if (!isObj(input.needs)) return finish([REASON.NEEDS_INVALID, ...codes], ['needs must be an object when evaluating check results', ...problems], { policyVersion: m.policyVersion });
-    if (!isObj(input.recomputedSelectors)) return finish([REASON.SELECTOR_NOT_RECOMPUTED, ...codes], ['recomputedSelectors must be an object of trusted boolean values', ...problems], { policyVersion: m.policyVersion });
-    const needs = input.needs;
-    const rs = input.recomputedSelectors;
+      const chOutCode = isObj(needs.changes) && isObj(needs.changes.outputs) ? needs.changes.outputs.code : undefined;
+      const codeSpoof = rs.code === true && (chOutCode === 'false' || chOutCode === false);
+      if (codeSpoof) { codes.push(REASON.SELECTOR_SPOOF_OR_SKIP); problems.push('selector spoof: trusted recomputed code=true while needs.changes.outputs.code is false'); }
 
-    const codeSpoof = rs.code === true && isObj(needs.changes) && needs.changes.outputs?.code === 'false';
-    if (codeSpoof) { codes.push(REASON.SELECTOR_SPOOF_OR_SKIP); problems.push('selector spoof: trusted recomputed code=true while needs.changes.outputs.code is "false"'); }
+      const alwaysSet = new Set(m.always);
+      const selectableNames = new Set(Object.keys(m.selectable));
+      const required = new Set(m.always);
+      const selectedSelectable = new Set();
+      for (const [job, spec] of Object.entries(m.selectable)) {
+        const val = rs[spec.selector];
+        if (val === true) { required.add(job); selectedSelectable.add(job); }
+        else if (val !== false) { codes.push(REASON.SELECTOR_NOT_RECOMPUTED); problems.push(`selector ${spec.selector} for ${job} is not a recomputed boolean`); }
+      }
 
-    const alwaysSet = new Set(m.always);
-    const selectableNames = new Set(Object.keys(m.selectable));
-    const required = new Set(m.always);
-    const selectedSelectable = new Set();
-    for (const [job, spec] of Object.entries(m.selectable)) {
-      const val = rs[spec.selector];
-      if (val === true) { required.add(job); selectedSelectable.add(job); }
-      else if (val !== false) { codes.push(REASON.SELECTOR_NOT_RECOMPUTED); problems.push(`selector ${spec.selector} for ${job} is not a recomputed boolean`); }
-    }
+      missing = [...required].filter((j) => !(j in needs) || needs[j] === undefined || needs[j] === null).sort();
+      if (missing.length) { codes.push(REASON.MISSING); for (const j of missing) problems.push(`missing required job: ${j}`); }
 
-    const missing = [...required].filter((j) => !(j in needs) || needs[j] === undefined || needs[j] === null).sort();
-    if (missing.length) { codes.push(REASON.MISSING); for (const j of missing) problems.push(`missing required job: ${j}`); }
+      unexpected = Object.keys(needs).filter((j) => !alwaysSet.has(j) && !selectableNames.has(j) && j !== m.requiredAggregate).sort();
+      if (unexpected.length) { codes.push(REASON.UNEXPECTED); for (const j of unexpected) problems.push(`unexpected job in needs: ${j}`); }
 
-    const unexpected = Object.keys(needs).filter((j) => !alwaysSet.has(j) && !selectableNames.has(j) && j !== m.requiredAggregate).sort();
-    if (unexpected.length) { codes.push(REASON.UNEXPECTED); for (const j of unexpected) problems.push(`unexpected job in needs: ${j}`); }
-
-    for (const name of Object.keys(needs).sort()) {
-      if (missing.includes(name)) continue;
-      const res = resultOf(needs[name]);
-      if (required.has(name)) {
-        if (res === 'success') continue;
-        if (res === 'skipped' && selectedSelectable.has(name) && !alwaysSet.has(name)) { codes.push(REASON.SELECTED_AND_SKIPPED); problems.push(`${name}: selected and skipped`); }
-        else if (res === 'skipped') { codes.push(REASON.REQUIRED_SKIPPED); problems.push(`${name}: required always job skipped`); }
-        else { codes.push(REASON.UNKNOWN_CONCLUSION); problems.push(`${name}: result ${String(res)} is not success`); }
-      } else if (res !== 'skipped' && res !== 'success') {
-        codes.push(REASON.UNKNOWN_CONCLUSION);
-        problems.push(`${name}: unselected job has result ${String(res)} (only skipped or success allowed)`);
+      for (const name of Object.keys(needs).sort()) {
+        if (missing.includes(name)) continue;
+        const res = resultOf(needs[name]);
+        if (required.has(name)) {
+          if (res === 'success') continue;
+          if (res === 'skipped' && selectedSelectable.has(name) && !alwaysSet.has(name)) { codes.push(REASON.SELECTED_AND_SKIPPED); problems.push(`${name}: selected and skipped`); }
+          else if (res === 'skipped') { codes.push(REASON.REQUIRED_SKIPPED); problems.push(`${name}: required always job skipped`); }
+          else { codes.push(REASON.UNKNOWN_CONCLUSION); problems.push(`${name}: result ${String(res)} is not success`); }
+        } else if (res !== 'skipped' && res !== 'success') {
+          codes.push(REASON.UNKNOWN_CONCLUSION);
+          problems.push(`${name}: unselected job has result ${String(res)} (only skipped or success allowed)`);
+        }
       }
     }
 
+    // Policy-version and protected-path checks run in EVERY mode (single finish below; only hard-fail early returns precede this).
     if (input.policyVersion !== undefined && input.policyVersion !== m.policyVersion) { codes.push(REASON.STALE_POLICY); problems.push(`input policyVersion ${String(input.policyVersion)} differs from manifest policyVersion ${m.policyVersion}`); }
     if (isObj(input.record) && input.record.policyVersion !== undefined && input.record.policyVersion !== m.policyVersion) { codes.push(REASON.STALE_POLICY); problems.push(`record policyVersion ${String(input.record.policyVersion)} differs from manifest policyVersion ${m.policyVersion}`); }
 
-    if (Array.isArray(input.fileList)) {
+    if (input.fileList !== undefined && !Array.isArray(input.fileList)) {
+      codes.push(REASON.PROTECTED_REVIEW);
+      problems.push('fileList must be an array of changed file paths when supplied');
+    } else if (input.fileList === undefined && input.needs !== undefined) {
+      codes.push(REASON.PROTECTED_REVIEW);
+      problems.push('fileList array of changed files is required in needs mode so protected paths cannot be skipped');
+    } else if (Array.isArray(input.fileList)) {
       const pr = evaluateProtectedPaths({ fileList: input.fileList, manifest: m, reviewRecord: input.reviewRecord, headSha: input.headSha, author: input.author });
       if (!pr.ok) { codes.push(pr.reasonCode); problems.push(...pr.problems); }
     }
@@ -203,6 +239,7 @@ function runCli(argv) {
   try {
     const inputJson = JSON.parse(readFileSync(opts.input, 'utf8'));
     if (!isObj(inputJson)) throw new Error('input JSON must be an object');
+    if (!Array.isArray(inputJson.fileList)) { process.stdout.write(JSON.stringify({ ok: false, reasonCode: REASON.PROTECTED_REVIEW, problems: ['CLI input requires a fileList array of changed file paths'] }) + '\n'); process.exit(1); }
     let input;
     if (opts['base-ref']) {
       const relPath = opts['manifest-path'] || 'scripts/ci/expected-checks.json';
