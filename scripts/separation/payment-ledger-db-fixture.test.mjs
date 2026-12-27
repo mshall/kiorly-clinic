@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { TABLE_NAMES, buildReport, fixtureInput, snapshotFromDatabase } from './payment-ledger-baseline.mjs';
 import { buildFixtureSql, generateMoneyInput, prng } from './payment-ledger-db-fixture.mjs';
@@ -89,4 +90,28 @@ test('SQL loaded into a local scratch database gives the same digest as the in-m
   const load = (sql) => { const r = spawnSync('psql', [url, '-X', '-v', 'ON_ERROR_STOP=1', '-q'], { input: sql, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
   load(buildFixtureSql());
   assert.equal(snapshotFromDatabase(url, 'db').digest, buildReport(fixtureInput()).digest);
+});
+
+// ---- F1 (PR 816 review): the CLI must not truncate when stdout is a pipe (process.exit after write cut output at 131072 bytes)
+const runPiped = () => new Promise((resolve, reject) => {
+  const p = spawn(process.execPath, [SCRIPT, '--seed', '7', '--intents', '300'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const chunks = [];
+  p.stdout.on('data', (c) => chunks.push(c));
+  p.on('error', reject);
+  p.on('close', (code) => resolve({ code, buf: Buffer.concat(chunks) }));
+});
+
+test('CLI output through a pipe is complete (full length, ends with COMMIT, stable sha across runs)', async () => {
+  const expected = Buffer.from(`${buildFixtureSql({ input: generateMoneyInput({ seed: 7, intents: 300 }) })}\n`);
+  assert.ok(expected.length > 131072, `fixture must exceed the old 131072-byte cut (got ${expected.length})`);
+  const a = await runPiped();
+  const b = await runPiped();
+  for (const r of [a, b]) {
+    assert.equal(r.code, 0);
+    assert.equal(r.buf.length, expected.length);
+    assert.ok(r.buf.toString('utf8').endsWith('COMMIT;\n'));
+  }
+  const sha = (x) => createHash('sha256').update(x).digest('hex');
+  assert.equal(sha(a.buf), sha(b.buf));
+  assert.equal(sha(a.buf), sha(expected));
 });
