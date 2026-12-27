@@ -225,7 +225,7 @@
       "title": "Non-owned models accounted",
       "risk": 2,
       "planState": "PARTIAL",
-      "knownGap": "independent verifier script not built",
+      "knownGap": "verifier script built (ah-c2-c4-independent.mjs) and foreign-family record accepted by the coordinator (criterion 4 ANSWER); manifest threshold still names 153 transitional (stale W267 count, measured 149 transitional + 3 contract = 152); candidate heads not fixed; no verifier bound to a review record",
       "evidenceSource": "local script: independent verifier script that does not reuse the derive script",
       "threshold": {
         "text": "0 unowned; 0 without expiry; count 153 transitional and 3 contract reproduced",
@@ -275,9 +275,14 @@
         "minForeignFamily": 1
       },
       "reducedIndependence": false,
-      "evidence": [],
+      "evidence": [
+        {
+          "file": "evidence/c4-non-owned-accounted.json",
+          "sha256": "6442283e536e8ee86936fd9b795147225bdd260f0c1e250db016c5d82f4076ad"
+        }
+      ],
       "verifiers": [],
-      "blocker": "independent verifier script not built",
+      "blocker": "threshold amendment 153 to 149 (coordinator decision), candidate head fixing, verifier review record bound to the candidate head",
       "founderGate": false
     },
     {

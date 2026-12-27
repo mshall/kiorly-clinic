@@ -178,3 +178,17 @@ for (const [name, repl] of [...MUTANTS, ...SKIP_MUTANTS.map((n) => [n, ''])]) {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 }
+
+// ---- real manifest: criterion 4 evidence row (truthful, never MET without a fixed head and a bound verifier)
+test('real manifest: criterion 4 attaches a hashed evidence file and is never MET while threshold, head and verifier are open', () => {
+  const res = spawnSync(process.execPath, [SRC, '--manifest', MANIFEST, '--now', '2026-12-27T16:00:00Z', '--json'], { encoding: 'utf8' });
+  assert.equal(res.status, 1, res.stderr);
+  const rep = JSON.parse(res.stdout);
+  const c4 = rowOf(rep, 4);
+  assert.notEqual(c4.state, 'MET');
+  const cs = codes(c4);
+  assert.ok(!cs.includes('NO_EVIDENCE') && !cs.includes('HASH_MISMATCH') && !cs.includes('EVIDENCE_FILE_MISSING'), cs.join(','));
+  assert.ok(cs.includes('CANDIDATE_HEAD_UNSET'));
+  assert.ok(cs.includes('NO_VERIFIER'));
+  assert.equal(rep.summary.metOf14, 0);
+});
