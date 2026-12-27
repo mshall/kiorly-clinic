@@ -210,3 +210,62 @@ Nothing.
 2. Provider-services `integration` (16.9 min P50 main, 14.3 PR; other jobs about 2 min): shard behind the same check name, about 6 to 8 min. Owner: provider separation.
 3. growth-performance p95 test: move to a lane less sensitive to shared runners without changing the threshold (owner: marketplace).
 4. Require two-service on the exact head in merge tooling, or add it to `ci-required` after coordinator sign-off (quality, not speed).
+
+## 2026-12-27T00:31Z - daily review 5 - Phase A (formal), Phase C recorder collecting
+
+`SEPARATION VERIFIED on TEST | evidence` is still not posted, so the formal phase stays A. No workflow changed by this review. MEASURED with gh unless marked ESTIMATE. `[creative-tools]` not applicable: no UI/UX or design work.
+
+### CI wall minutes, primary workflow (success + failure; main = push, up to 20; PR up to 10; before = review 4)
+"new" = runs in the sample created after review 4 (main/PR). Small "new" means the window did not move; do not read it as change.
+| Repo | main P50 | main P95 | PR P50 | PR P95 | PR runner min P50 | new main/PR | merge ready P50 / P95 (n) |
+|---|---|---|---|---|---|---|---|
+| marketplace | 22.0 > 25.5 | 96.7 > 45.9 | 6.2 > 11.1 | 13.8 > 15.3 | 105.8 | 20/10 | 32.7 / 104.4 (41) |
+| provider-services | 20.4 > 19.6 | 29.5 > 29.4 | 17.2 > 19.4 | 21.0 > 24.6 | 22.7 | 9/10 | 22.8 / 53.1 (10) |
+| clinic (CI test) | no push runs | n/a | 8.0 > 10.2 | 10.8 > 14.9 | 37.2 | 0/10 | 14.1 / 79.2 (75) |
+| account | 13.4 > 12.9 | 27.3 > 27.3 | 11.6 > 10.6 | 20.3 > 13.0 | 14.9 | 2/3 | n=2 |
+| pharmacy | 13.9 > 13.9 | 20.5 > 20.5 | 12.2 > 12.2 | 14.7 > 14.7 | 17.1 | 0/0 | n=0 |
+| lab | 13.6 > 13.8 | 29.6 > 29.6 | 12.2 > 12.1 | 19.5 > 19.5 | 19.9 | 1/1 | n=1 |
+| radiology | 10.9 > 10.9 | 26.8 > 26.8 | 11.6 > 11.4 | 14.1 > 13.9 | 7.7 | 1/1 | n=1 |
+| dental | 9.5 > 9.5 | 23.1 > 23.1 | 9.2 > 9.2 | 11.5 > 11.5 | 5.6 | 1/1 | n=1 |
+| workspace (architecture) | 1.6 > 2.0 | 3.0 > 3.9 | 1.9 > 2.7 | 4.0 > 4.6 | 1.7 | 20/10 | 33.0 / 108.8 (6) |
+| backend-components | 7.1 > 5.9 | 16.7 > 12.3 | 3.4 > 4.6 | 7.8 > 8.1 | 7.8 | 20/10 | 25.0 / 92.2 (23) |
+| ui-components | 8.4 > 7.8 | 26.3 > 26.3 | 7.2 > 6.9 | 11.8 > 11.6 | 2.0 | 1/1 | n=1 |
+
+- Marketplace PR P50 6.2 in review 4 mixed early failures; successful first attempts then were 6.2 to 14.2 (n=4). Now 11.1 (n=8). No regression is claimed.
+- Against baselines: marketplace about 45 min before separation, now 25.5 main / 11.1 PR; Clinic CI test about 25 min, now 10.2 PR.
+- Target "normal PR P95 <= 8 min" NOT met: marketplace 15.3, clinic 14.9, provider 24.6.
+- Job queue P50 / P95 (min): marketplace main 1.5 / 11.5, PR 0.1 / 3.4; no other repo above P95 12.
+- Cancelled among the last 30 completed marketplace runs: main 10, PR 9 (supersede drain at work).
+
+### Two-service watch (marketplace)
+- Main: shard max P50 5.9 / P95 6.2 (was 5.9 / 6.8), imbalance 1.2 (was 1.3); api-integration max 5.7 / 5.9. PR: shard max 6.1 / 6.3, imbalance 1.3.
+- Last job to finish on main: SEO audit + Lighthouse 10 of 20 (10.7 min P50). It is still the main critical path.
+- two-service is still not in the `ci-required` needs list.
+
+### Phase C (stats.mjs on phase-c-ledger)
+1.72 of 7 days; 40 PRs recorded, 34 narrowed, 26 of 30 compared (all against main runs); missed 0 confirmed, 1 open candidate; false-positive selections 2; accuracy 0.962 (n=26); class below minimum: api. Not ready.
+- The open candidate is PR 594: W864 and Kimi (independent) found a two-service teardown flake, not a selection error (mailbox 20261226T1742Z, 20261226T1753Z). PR 616 fixes the shard 10 teardown. The ledger entry still shows open: triage with `stats.mjs triage` is owed by the recorder owner.
+- Runner minutes saved on the 18 comparisons recorded since review 4: about 437 (ESTIMATE: full main run minus PR run; 5 PRs saved over 20 min each).
+
+### Failures and flaky suspects
+- Marketplace main 4 of 20 failed; later main runs passed. (a) 52010210729 api-integration (1): growth-performance suite failed because `npm run build:public` inside the test exited non-zero with output hidden (stdio ignore), then afterAll threw on an undefined handle. (b) 51957983111: growth-performance attribution p95 budget (FL-11 again; PR 603 open adds p50/p95 logging). (c) 51967711466: engagement NT-01 (known; PR 609 added diagnostics). (d) 51946598501: Lighthouse performance 0 with LCP 0 ms (no paint measured; runner suspect, UNVERIFIED).
+- backend-components: `correlation.unit.spec.ts` flake, confirmed cause: the random UUID can contain "bad" (main 51990232702). Fix flagged as a separate task. PR failure 52024928285 is a real module-boundary guard finding, not a flake.
+- marketplace PR 2 of 10 failed (lint/unit, gitleaks). provider-services main 0 of 20.
+- Deploy to kx-test failures since review 4: 0 of 36 runs sampled.
+
+### Item 12
+- Full-suite execution: two-service shards ran on 7 of 10 marketplace PR runs, 20 of 20 main.
+- Legitimately skipped: 34 of 40 recorded PRs narrowed something (ledger).
+- Cache hit rate: not measured. Contract failures: none seen (no consumer contract suite). Real integration failures: none confirmed. Missed regressions: 0 confirmed.
+- Not measured this run: provider preparation, dependency install, Prisma generate/migrate, DB init, provider restarts, jest time per suite, artifact handling, agent waiting and blocked time.
+- Open PRs: marketplace 5, backend-components 4, clinic 4, all others 2 or fewer. No congestion (rule threshold 10).
+- Collector: 17 repo rows added for 27 Dec, dashboard updated, no error reported.
+
+### Applied this run
+Nothing to workflows. ci.yml has active V22.2 / V22.3 lanes.
+
+### Remaining improvements (ESTIMATE)
+1. Fix the flakes first (growth-performance, its hidden build step, correlation spec): 4 of 20 marketplace main runs failed on suspects.
+2. Provider-services `integration` (17.5 min P50 main): run its 4 shards as parallel jobs behind the same aggregate, about 7.6 to 4.6 min integration wall (V22.2 Workstream B design; owner: provider).
+3. SEO audit + Lighthouse: split with the same pages and assertions, 3 to 5 min off marketplace main.
+4. Add two-service to `ci-required` after coordinator sign-off (quality, not speed).
