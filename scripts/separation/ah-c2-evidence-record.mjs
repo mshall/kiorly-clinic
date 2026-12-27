@@ -11,7 +11,7 @@
 // Usage: node ah-c2-evidence-record.mjs check <record.json> [--manifest path]
 //        node ah-c2-evidence-record.mjs register <record.json> [--manifest path] [--write] [--now ISO]
 // Exit: 0 ok, 2 refused or bad input (fail closed).
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateManifest, sha256Hex } from './ah-c2-verify.mjs';
@@ -21,11 +21,27 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_MANIFEST = join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json');
 const KEYS = new Set(['criterion', 'kind', 'environment', 'command', 'expected', 'actual', 'skipped', 'measured', 'shaSet', 'executedAtUtc', 'validUntilUtc', 'mockOnly', 'runId', 'notes']);
 const REQUIRED = ['criterion', 'kind', 'environment', 'command', 'expected', 'actual', 'skipped', 'measured', 'shaSet', 'executedAtUtc', 'validUntilUtc'];
-const KINDS = new Set(['MEASURED', 'FIXTURE_TESTED', 'MOCK', 'CODE-READ', 'UNVERIFIED']);
+const KINDS = new Set(['MEASURED', 'FIXTURE_TESTED', 'MOCK', 'CODE-READ', 'UNVERIFIED', 'DEPLOYED']);
 const HEX40 = /^[0-9a-f]{40}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 // Values that look like credentials never belong in an evidence record (digests and counts only).
-const SECRET = /(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|authorization\s*:\s*(bearer|basic)\s+\S+|--?(token|password|passwd|secret|api[_-]?key)[ =]\S{4,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S{6,}|postgres(ql)?:\/\/[^\s:@]+:[^\s@]+@)/i;
+const SECRET = new RegExp([
+  'AKIA[0-9A-Z]{16}', 'ASIA[0-9A-Z]{16}',
+  'gh[pousr]_[A-Za-z0-9]{20,}', 'github_pat_[A-Za-z0-9_]{20,}', 'sk_(live|test)_[A-Za-z0-9]{16,}', 'xox[abprs]-[A-Za-z0-9-]{10,}',
+  'authorization\\s*:\\s*(bearer|basic)\\s+\\S+', '\\bbearer\\s+[A-Za-z0-9._~+/=-]{16,}', 'eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}',
+  '--?(token|password|passwd|secret|api[_-]?key)[ =]\\S{4,}',
+  '-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----',
+  '["\']?[a-z0-9_.-]*(password|passwd|secret|token|api[_-]?key|access[_-]?key)[a-z0-9_.-]*["\']?\\s*(:|=|\\bis\\b)\\s*["\']?[^\\s"\',;]{6,}',
+  '[a-z][a-z0-9+.-]*:\\/\\/[^\\/\\s:@]*:[^@\\s]+@',
+].map((x) => `(?:${x})`).join('|'), 'i');
+function strictIso(v) {
+  const m = typeof v === 'string' ? ISO.exec(v) : null;
+  if (!m) return false;
+  const [y, mo, d, h, mi, sec] = [v.slice(0, 4), v.slice(5, 7), v.slice(8, 10), v.slice(11, 13), v.slice(14, 16), v.slice(17, 19)].map(Number);
+  if (h > 23 || mi > 59 || sec > 59 || y < 2000) return false;
+  const t = new Date(Date.UTC(y, mo - 1, d, h, mi, sec));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+}
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -45,12 +61,12 @@ export function validateRecord(ev) {
   else for (const [k, v] of Object.entries(ev.measured)) if (typeof v !== 'number' || !Number.isFinite(v)) errs.push(`measured.${k} must be a finite number`);
   if (!isObj(ev.shaSet) || Object.keys(ev.shaSet).length === 0) errs.push('shaSet must be a non-empty object');
   else for (const [r, s] of Object.entries(ev.shaSet)) if (!HEX40.test(s ?? '')) errs.push(`shaSet.${r} must be 40 lowercase hex`);
-  for (const k of ['executedAtUtc', 'validUntilUtc']) if (!ISO.test(ev[k] ?? '') || Number.isNaN(Date.parse(ev[k]))) errs.push(`${k} must be an ISO UTC timestamp ending in Z`);
-  if (ISO.test(ev.executedAtUtc ?? '') && ISO.test(ev.validUntilUtc ?? '') && Date.parse(ev.validUntilUtc) <= Date.parse(ev.executedAtUtc)) errs.push('validUntilUtc must be after executedAtUtc');
+  for (const k of ['executedAtUtc', 'validUntilUtc']) if (!strictIso(ev[k])) errs.push(`${k} must be an ISO UTC timestamp ending in Z`);
+  if (strictIso(ev.executedAtUtc) && strictIso(ev.validUntilUtc) && Date.parse(ev.validUntilUtc) <= Date.parse(ev.executedAtUtc)) errs.push('validUntilUtc must be after executedAtUtc');
   if ('mockOnly' in ev && typeof ev.mockOnly !== 'boolean') errs.push('mockOnly must be boolean');
   if (ev.mockOnly === true || ev.kind === 'MOCK') errs.push('mock-only evidence cannot support a real-world claim');
   for (const k of ['runId', 'notes']) if (k in ev && typeof ev[k] !== 'string') errs.push(`${k} must be a string`);
-  if (SECRET.test(JSON.stringify(ev))) errs.push('record contains a credential-looking value; store digests and counts only');
+  if (SECRET.test(JSON.stringify(ev).split('\\"').join('"'))) errs.push('record contains a credential-looking value; store digests and counts only');
   return errs;
 }
 
@@ -93,6 +109,8 @@ export function registerRecord({ manifest, recordBytes, recordFile, now = new Da
   const ref = { file: recordFile.split('\\').join('/'), sha256: sha256Hex(recordBytes) };
   const next = JSON.parse(JSON.stringify(manifest));
   const nrow = next.rows.find((r) => r.id === row.id);
+  const elsewhere = next.rows.filter((r) => r.id !== nrow.id).flatMap((r) => r.evidence.map((e) => ({ id: r.id, e }))).find((x) => x.e.file === ref.file);
+  if (elsewhere) return fail([`${ref.file} is already registered on row ${elsewhere.id}; one evidence file backs one row, add a new file name`]);
   const same = nrow.evidence.find((e) => e.file === ref.file);
   if (same) {
     if (same.sha256 === ref.sha256) return { ok: true, errors: [], manifest: next, ref, unchanged: true };
@@ -106,17 +124,28 @@ export function registerRecord({ manifest, recordBytes, recordFile, now = new Da
 
 function cli(argv) {
   const [cmd, record, ...rest] = argv;
-  const opt = (n) => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
-  if (!['check', 'register'].includes(cmd) || !record) { console.error('usage: check|register <record.json> [--manifest path] [--write]'); return 2; }
-  const manifestPath = resolve(opt('--manifest') ?? DEFAULT_MANIFEST);
-  if (!existsSync(record) || !existsSync(manifestPath)) { console.error('record or manifest not found'); return 2; }
+  const usage = 'usage: check|register <record.json> [--manifest path] [--write] [--now ISO]';
+  if (!['check', 'register'].includes(cmd) || !record) { console.error(usage); return 2; }
+  let manifestOpt; let nowOpt; let write = false;
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === '--write') write = true;
+    else if ((a === '--manifest' || a === '--now') && i + 1 < rest.length && !rest[i + 1].startsWith('--')) { if (a === '--manifest') manifestOpt = rest[++i]; else nowOpt = rest[++i]; }
+    else { console.error(`unknown or incomplete option ${a}; ${usage}`); return 2; }
+  }
+  if (cmd === 'check' && write) { console.error('--write is only valid with register'); return 2; }
+  const manifestPath = resolve(manifestOpt ?? DEFAULT_MANIFEST);
+  const isFile = (f) => { try { return statSync(f).isFile(); } catch { return false; } };
+  if (!isFile(record) || !isFile(manifestPath)) { console.error('record or manifest not found (must be files)'); return 2; }
+  const now = new Date(nowOpt ?? Date.now());
+  if (Number.isNaN(now.getTime())) { console.error('--now is not a valid timestamp'); return 2; }
   let manifest;
   try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')); } catch { console.error('manifest is not JSON'); return 2; }
   const rel = relative(dirname(manifestPath), resolve(record));
-  const res = registerRecord({ manifest, recordBytes: readFileSync(record), recordFile: rel, now: new Date(opt('--now') ?? Date.now()) });
+  const res = registerRecord({ manifest, recordBytes: readFileSync(record), recordFile: rel, now: now });
   if (!res.ok) { for (const e of res.errors) console.error(`REFUSED: ${e}`); return 2; }
   console.log(`${RECORD_VERSION} OK ${res.ref.file} sha256=${res.ref.sha256}${res.unchanged ? ' (already registered)' : ''}`);
-  if (cmd === 'register' && rest.includes('--write')) {
+  if (cmd === 'register' && write) {
     if (!res.unchanged) writeFileSync(manifestPath, `${JSON.stringify(res.manifest, null, 2)}\n`);
     console.log(res.unchanged ? 'manifest unchanged' : `manifest updated: ${manifestPath}`);
   } else if (cmd === 'register') console.log('dry run (no --write): manifest not modified');

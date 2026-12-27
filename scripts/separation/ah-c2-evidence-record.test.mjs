@@ -51,6 +51,20 @@ const NEG = {
   'bearer header': [(r) => ({ ...r, notes: 'Authorization: Bearer abc.def.ghi' }), /credential-looking/],
   'token flag': [(r) => ({ ...r, command: 'tool --token abc123' }), /credential-looking/],
   'github token': [(r) => ({ ...r, notes: 'ghp_' + 'a'.repeat(30) }), /credential-looking/],
+  'json-quoted password': [(r) => ({ ...r, notes: '"password": "hunter2hunter2"' }), /credential-looking/],
+  'password is': [(r) => ({ ...r, notes: 'password is hunter2hunter2' }), /credential-looking/],
+  'aws secret env': [(r) => ({ ...r, notes: 'AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG' }), /credential-looking/],
+  'bare bearer': [(r) => ({ ...r, notes: 'bearer ' + 'a'.repeat(20) }), /credential-looking/],
+  'jwt': [(r) => ({ ...r, notes: 'eyJ' + 'a'.repeat(12) + '.' + 'b'.repeat(12) + '.c' }), /credential-looking/],
+  'github fine-grained': [(r) => ({ ...r, notes: 'github' + '_pat_' + 'a'.repeat(30) }), /credential-looking/],
+  'stripe live': [(r) => ({ ...r, notes: 'sk' + '_live_' + 'a'.repeat(24) }), /credential-looking/],
+  'slack bot': [(r) => ({ ...r, notes: 'xox' + 'b-' + '1234567890-1234567890-abcdef' }), /credential-looking/],
+  'temporary aws key': [(r) => ({ ...r, notes: 'ASIA' + 'A'.repeat(16) }), /credential-looking/],
+  'mysql url': [(r) => ({ ...r, notes: 'mysql://root:rootpw@host/db' }), /credential-looking/],
+  'redis url': [(r) => ({ ...r, notes: 'redis://:redispass@host:6379/0' }), /credential-looking/],
+  'pgp private key': [(r) => ({ ...r, notes: '-----BEGIN PGP PRIVATE KEY BLOCK-----' }), /credential-looking/],
+  'impossible date': [(r) => ({ ...r, executedAtUtc: '2026-02-30T10:00:00Z' }), /executedAtUtc must be an ISO UTC/],
+  'hour 24': [(r) => ({ ...r, executedAtUtc: '2026-12-28T24:00:00Z' }), /executedAtUtc must be an ISO UTC/],
 };
 for (const [name, [mut, re]] of Object.entries(NEG)) {
   test(`validateRecord refuses: ${name}`, () => {
@@ -124,5 +138,36 @@ test('CLI: check ok, register dry-run leaves the manifest, --write updates it, r
     assert.equal(JSON.parse(readFileSync(mp, 'utf8')).rows[0].evidence[0].file, 'ev/c01.json');
     const bad = join(dir, 'ev', 'bad.json'); writeFileSync(bad, JSON.stringify({ ...good(m), skipped: 2 }));
     const r = run('register', bad, '--write'); assert.equal(r.status, 2); assert.match(r.stderr, /REFUSED/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('DEPLOYED kind is accepted where the row lists it (row 11)', () => {
+  const m = manifest(); const r = good(m, 11);
+  assert.ok(m.rows.find((x) => x.id === 11).requiredEvidenceKinds.includes('DEPLOYED'));
+  assert.deepEqual(validateRecord({ ...r, kind: 'DEPLOYED' }), []);
+});
+
+test('one evidence file backs one row: same path on another row is refused (B-1), even with identical bytes', () => {
+  const m = manifest(); const r1 = good(m, 1); const r2 = good(m, 2);
+  const first = registerRecord({ manifest: m, recordBytes: bytes(r1), recordFile: 'evidence/shared.json', now: NOW });
+  assert.equal(first.ok, true, first.errors.join(';'));
+  const second = registerRecord({ manifest: first.manifest, recordBytes: bytes(r2), recordFile: 'evidence/shared.json', now: NOW });
+  assert.equal(second.ok, false);
+  assert.match(second.errors[0], /already registered on row 1/);
+});
+
+test('CLI refuses malformed options and directories with exit 2 and never falls back to the default manifest', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'c2rec2-'));
+  try {
+    const m = manifest(); const mp = join(dir, 'manifest.json'); writeFileSync(mp, JSON.stringify(m));
+    const rp = join(dir, 'c01.json'); writeFileSync(rp, JSON.stringify(good(m)));
+    const run = (...a) => spawnSync(process.execPath, [SCRIPT, ...a], { encoding: 'utf8' });
+    assert.equal(run('register', rp, `--manifest=${mp}`).status, 2);
+    assert.equal(run('register', rp, '--manifest').status, 2);
+    assert.equal(run('register', rp, '--manifest', mp, '--bogus').status, 2);
+    assert.equal(run('check', rp, '--manifest', mp, '--write').status, 2);
+    assert.equal(run('check', dir, '--manifest', mp).status, 2);
+    assert.equal(run('check', rp, '--manifest', mp, '--now', 'garbage').status, 2);
+    assert.equal(run('check', rp, '--manifest', mp, '--now', '2026-12-28T12:00:00Z').status, 0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
