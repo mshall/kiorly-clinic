@@ -253,6 +253,21 @@ test('freeze control: an explicit "No such object" from inspect is a genuinely a
   assert.match(r.out, /switch_freeze=PASS/);
   assert.doesNotMatch(r.log, /^stop /m);
 });
+for (const [label, msg] of [['older docker "Error: No such object"', 'Error: No such object: kx-test-platform-marketplace-1'], ['newer docker lowercase "error: no such object"', 'error: no such object: kx-test-platform-marketplace-1'], ['uppercase "ERROR: NO SUCH CONTAINER"', 'ERROR: NO SUCH CONTAINER: kx-test-platform-marketplace-1']]) {
+  test(`freeze: ${label} is absent (case-insensitive), PASS without a stop`, () => {
+    const r = runSwitch('freeze', { dockerBody: freezeDocker('echo "2026-12-28 09:00:00.000"', `echo "${msg}" >&2; exit 1`), state: freshSnapshot() });
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /switch_freeze=PASS/);
+    assert.doesNotMatch(r.log, /^stop /m);
+  });
+}
+test('freeze: a genuinely unreadable lowercase error (permission denied) stays unreadable and refuses with exit 12', () => {
+  const r = runSwitch('freeze', { dockerBody: freezeDocker('echo "2026-12-28 09:00:00.000"', 'echo "error: permission denied while trying to connect to the docker daemon socket" >&2; exit 1'), state: freshSnapshot() });
+  assert.equal(r.status, 12, r.out);
+  assert.match(r.out, /check container_status: REFUSED/);
+  assert.doesNotMatch(r.out, /switch_freeze=PASS/);
+  assert.equal(r.freezeState, false);
+});
 test('remove-env fails closed: a failing docker inspect (daemon error) refuses and leaves the env file', () => {
   const dumpRoot = mkdtempSync(join(tmpdir(), 'mpb3e-')); const dumpPath = join(dumpRoot, 'dump.sql'); writeFileSync(dumpPath, 'dump-bytes');
   const sha = createHash('sha256').update('dump-bytes').digest('hex');
