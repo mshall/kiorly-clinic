@@ -63,6 +63,12 @@ const NEG = {
   'mysql url': [(r) => ({ ...r, notes: 'mysql://root:rootpw@host/db' }), /credential-looking/],
   'redis url': [(r) => ({ ...r, notes: 'redis://:redispass@host:6379/0' }), /credential-looking/],
   'pgp private key': [(r) => ({ ...r, notes: '-----BEGIN PGP PRIVATE KEY BLOCK-----' }), /credential-looking/],
+  'short password value': [(r) => ({ ...r, notes: 'password=abc' }), /credential-looking/],
+  'npm token': [(r) => ({ ...r, notes: 'npm' + '_' + 'a'.repeat(36) }), /credential-looking/],
+  'google api key': [(r) => ({ ...r, notes: 'AIza' + 'a'.repeat(35) }), /credential-looking/],
+  'anthropic key': [(r) => ({ ...r, notes: 'sk-ant' + '-api03-' + 'a'.repeat(20) }), /credential-looking/],
+  'session cookie': [(r) => ({ ...r, notes: 'Cookie: session=abcdef123456' }), /credential-looking/],
+  'bare aws secret': [(r) => ({ ...r, notes: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY' }), /credential-looking/],
   'impossible date': [(r) => ({ ...r, executedAtUtc: '2026-02-30T10:00:00Z' }), /executedAtUtc must be an ISO UTC/],
   'hour 24': [(r) => ({ ...r, executedAtUtc: '2026-12-28T24:00:00Z' }), /executedAtUtc must be an ISO UTC/],
 };
@@ -170,4 +176,32 @@ test('CLI refuses malformed options and directories with exit 2 and never falls 
     assert.equal(run('check', rp, '--manifest', mp, '--now', 'garbage').status, 2);
     assert.equal(run('check', rp, '--manifest', mp, '--now', '2026-12-28T12:00:00Z').status, 0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('placeholders and git SHAs are not credentials (no false positive)', () => {
+  const r = good(manifest());
+  assert.deepEqual(validateRecord({ ...r, command: 'curl -H "Authorization: Bearer $TOKEN" --token ${TOKEN}' }), []);
+  assert.deepEqual(validateRecord({ ...r, notes: 'head ' + sha(3) + ' ok' }), []);
+});
+
+test('pure API: invalid now fails closed (Kimi 1)', () => {
+  const m = manifest(); const rec = bytes(good(m));
+  for (const bad of [new Date('garbage'), 'x', null, 5]) {
+    const res = registerRecord({ manifest: m, recordBytes: rec, recordFile: 'a.json', now: bad });
+    assert.equal(res.ok, false); assert.match(res.errors[0], /now must be a valid Date/);
+  }
+  const expired = bytes({ ...good(m), executedAtUtc: '2020-01-01T00:00:00Z', validUntilUtc: '2020-01-02T00:00:00Z' });
+  assert.equal(registerRecord({ manifest: m, recordBytes: expired, recordFile: 'a.json', now: new Date('garbage') }).ok, false);
+});
+
+test('pure API: recordFile is normalised, so ./ev.json is the same file as ev.json (Kimi 2) and case differences collide', () => {
+  const m = manifest(); const rec = bytes(good(m));
+  const a = registerRecord({ manifest: m, recordBytes: rec, recordFile: 'ev.json', now: NOW });
+  const b = registerRecord({ manifest: a.manifest, recordBytes: rec, recordFile: './ev.json', now: NOW });
+  assert.equal(b.ok, true); assert.equal(b.unchanged, true); assert.deepEqual(b.manifest.rows[0].evidence.map((e) => e.file), ['ev.json']);
+  const c = registerRecord({ manifest: a.manifest, recordBytes: bytes({ ...good(m), runId: 'r2' }), recordFile: 'EV.json', now: NOW });
+  assert.equal(c.ok, false); assert.match(c.errors[0], /different sha256/);
+  const d = registerRecord({ manifest: a.manifest, recordBytes: bytes(good(m, 2)), recordFile: 'sub/../Ev.JSON', now: NOW });
+  assert.equal(d.ok, false); assert.match(d.errors[0], /already registered on row 1/);
+  for (const f of ['a/../../x.json', '.', 'dir/', './']) assert.equal(registerRecord({ manifest: m, recordBytes: rec, recordFile: f, now: NOW }).ok, false, f);
 });

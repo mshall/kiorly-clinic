@@ -12,7 +12,7 @@
 //        node ah-c2-evidence-record.mjs register <record.json> [--manifest path] [--write] [--now ISO]
 // Exit: 0 ok, 2 refused or bad input (fail closed).
 import { readFileSync, writeFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
+import { dirname, join, relative, resolve, isAbsolute, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateManifest, sha256Hex } from './ah-c2-verify.mjs';
 
@@ -28,12 +28,18 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const SECRET = new RegExp([
   'AKIA[0-9A-Z]{16}', 'ASIA[0-9A-Z]{16}',
   'gh[pousr]_[A-Za-z0-9]{20,}', 'github_pat_[A-Za-z0-9_]{20,}', 'sk_(live|test)_[A-Za-z0-9]{16,}', 'xox[abprs]-[A-Za-z0-9-]{10,}',
-  'authorization\\s*:\\s*(bearer|basic)\\s+\\S+', '\\bbearer\\s+[A-Za-z0-9._~+/=-]{16,}', 'eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}',
-  '--?(token|password|passwd|secret|api[_-]?key)[ =]\\S{4,}',
+  'authorization\\s*:\\s*(bearer|basic)\\s+(?!\\$)\\S+', '\\bbearer\\s+(?!\\$)[A-Za-z0-9._~+/=-]{16,}', 'eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}',
+  '--?(token|password|passwd|secret|api[_-]?key)[ =](?!\\$)\\S{4,}',
   '-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----',
   '["\']?[a-z0-9_.-]*(password|passwd|secret|token|api[_-]?key|access[_-]?key)[a-z0-9_.-]*["\']?\\s*(:|=|\\bis\\b)\\s*["\']?[^\\s"\',;]{6,}',
   '[a-z][a-z0-9+.-]*:\\/\\/[^\\/\\s:@]*:[^@\\s]+@',
+  '["\']?[a-z0-9_.-]*(password|passwd)[a-z0-9_.-]*["\']?\\s*(:|=|\\bis\\b)\\s*["\']?[^\\s"\',;]',
+  'npm_[A-Za-z0-9]{36}', 'AIza[0-9A-Za-z_-]{35}', 'sk-ant-[A-Za-z0-9_-]{8,}',
+  '\\b(set-)?cookie\\s*:[^\\n]*\\b(session|sid|auth)[a-z0-9_-]*=\\S{6,}',
 ].map((x) => `(?:${x})`).join('|'), 'i');
+// Bare 40-char AWS-style secret: base64 alphabet with upper, lower and digit (a 40-hex git SHA has no uppercase, so it never matches).
+const BARE_AWS_SECRET = /(?<![A-Za-z0-9/+=])(?=[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+=]))(?=[A-Za-z0-9/+]{0,39}[A-Z])(?=[A-Za-z0-9/+]{0,39}[a-z])(?=[A-Za-z0-9/+]{0,39}\d)[A-Za-z0-9/+]{40}/;
+const looksSecret = (text) => SECRET.test(text) || BARE_AWS_SECRET.test(text);
 function strictIso(v) {
   const m = typeof v === 'string' ? ISO.exec(v) : null;
   if (!m) return false;
@@ -66,7 +72,7 @@ export function validateRecord(ev) {
   if ('mockOnly' in ev && typeof ev.mockOnly !== 'boolean') errs.push('mockOnly must be boolean');
   if (ev.mockOnly === true || ev.kind === 'MOCK') errs.push('mock-only evidence cannot support a real-world claim');
   for (const k of ['runId', 'notes']) if (k in ev && typeof ev[k] !== 'string') errs.push(`${k} must be a string`);
-  if (SECRET.test(JSON.stringify(ev).split('\\"').join('"'))) errs.push('record contains a credential-looking value; store digests and counts only');
+  if (looksSecret(JSON.stringify(ev).split('\\"').join('"'))) errs.push('record contains a credential-looking value; store digests and counts only');
   return errs;
 }
 
@@ -97,6 +103,7 @@ export function checkAgainstRow(ev, manifest, now = new Date()) {
 // Pure: returns { ok, errors, manifest, ref }. Idempotent on an identical ref; refuses a second different file.
 export function registerRecord({ manifest, recordBytes, recordFile, now = new Date() }) {
   const fail = (errors) => ({ ok: false, errors, manifest: null, ref: null });
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime())) return fail(['now must be a valid Date']);
   const mErrs = validateManifest(manifest);
   if (mErrs.length) return fail(mErrs.map((e) => `manifest: ${e}`));
   if (!isStr(recordFile) || isAbsolute(recordFile) || recordFile.split(/[\\/]/).includes('..')) return fail(['record path must be relative and inside the manifest directory']);
@@ -106,12 +113,15 @@ export function registerRecord({ manifest, recordBytes, recordFile, now = new Da
   if (rErrs.length) return fail(rErrs);
   const { row, errs } = checkAgainstRow(ev, manifest, now);
   if (errs.length) return fail(errs);
-  const ref = { file: recordFile.split('\\').join('/'), sha256: sha256Hex(recordBytes) };
+  const norm = posix.normalize(recordFile.split('\\').join('/'));
+  if (norm === '.' || norm.startsWith('../') || norm.startsWith('/') || norm.endsWith('/')) return fail(['record path must be a relative file path inside the manifest directory']);
+  const keyOf = (f) => posix.normalize(String(f).split('\\').join('/')).toLowerCase();
+  const ref = { file: norm, sha256: sha256Hex(recordBytes) };
   const next = JSON.parse(JSON.stringify(manifest));
   const nrow = next.rows.find((r) => r.id === row.id);
-  const elsewhere = next.rows.filter((r) => r.id !== nrow.id).flatMap((r) => r.evidence.map((e) => ({ id: r.id, e }))).find((x) => x.e.file === ref.file);
+  const elsewhere = next.rows.filter((r) => r.id !== nrow.id).flatMap((r) => r.evidence.map((e) => ({ id: r.id, e }))).find((x) => keyOf(x.e.file) === keyOf(ref.file));
   if (elsewhere) return fail([`${ref.file} is already registered on row ${elsewhere.id}; one evidence file backs one row, add a new file name`]);
-  const same = nrow.evidence.find((e) => e.file === ref.file);
+  const same = nrow.evidence.find((e) => keyOf(e.file) === keyOf(ref.file));
   if (same) {
     if (same.sha256 === ref.sha256) return { ok: true, errors: [], manifest: next, ref, unchanged: true };
     return fail([`${ref.file} is already registered with a different sha256; add a new file name, never rewrite evidence`]);
