@@ -3,7 +3,7 @@ set -eu
 set -o pipefail
 A="{{action}}"; T="{{tag}}"
 case "$A" in status|dry|apply|cleanup) ;; *) echo "refused: unknown action"; exit 2;; esac
-if [ "$A" != "status" ] && [ "$A" != "cleanup" ]; then [[ "$T" =~ ^[0-9a-f]{8}-platform-migrate$ ]] || { echo "refused: tag form"; exit 2; }; fi
+if [ "$A" != "status" ]; then [[ "$T" =~ ^[0-9a-f]{8}-platform-migrate$ ]] || { echo "refused: tag form"; exit 2; }; fi
 . "${KX_LIB:-/usr/local/lib/kx/kx-lib.sh}"
 [ "$KX_ENV" = "test" ] || { echo "refused: not the TEST host"; exit 2; }
 [ "$KX_DB_MODE" = "host" ] || { echo "refused: not a host-mode database"; exit 2; }
@@ -32,12 +32,15 @@ net="$(docker network ls | awk 'NR>1 && $2=="kx-test_default"{print $2}')"
 pg="$(kx_secret_get postgres)"
 pwm="$(jq -r '.kiorly_platform_migrator_password // empty' <<<"$pg")"
 [ -n "$pwm" ] || { echo "refused: migrator password key missing (run the role split first)"; exit 5; }
-E="$(mktemp "${KX_RUN:-/run}/kx-cp23b1.XXXXXX")"; chmod 600 "$E"; trap 'rm -f "$E"' EXIT
+E="$(mktemp "${KX_RUN:-/run}/kx-cp23b1.XXXXXX")"; chmod 600 "$E"
+O="$(mktemp "${KX_RUN:-/run}/kx-cp23b1o.XXXXXX")"; chmod 600 "$O"
+trap 'rm -f "$E" "$O"' EXIT
 printf 'KX_ENV=test\nDATABASE_URL=%s\n' "postgresql://kiorly_platform_migrator:$pwm@postgres:5432/kiorly_platform?schema=public" > "$E"
 flag=""; [ "$A" = "apply" ] && flag="--apply"
 set +e
-docker run --rm --network "$net" --env-file "$E" "$image" node scripts/platform-migrate.mjs $flag 2>&1 | sed -E 's/[0-9]{12}/<A>/g' | cut -c1-2000 | head -200
+docker run --rm --network "$net" --env-file "$E" "$image" node scripts/platform-migrate.mjs $flag >"$O" 2>&1
 rc=$?
 set -e
+sed -E 's/[0-9]{12}/<A>/g' "$O" | cut -c1-2000 | awk 'NR<=200'
 echo "action=$A exit=$rc"
 exit 0

@@ -2,7 +2,9 @@
 // Fail-closed, fixed target, no wildcard principal, no secret or account id, no destructive SQL. Pure file reads, no AWS, no tofu.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -63,4 +65,54 @@ test('the script is embedded by file(), with the output scrubbed of 12-digit ids
 
 test('terraform interpolation is not accidentally used inside the shell script', () => {
   assert.doesNotMatch(sh.replace(/\$\{KX_(LIB|LOCK|PG_CONTAINER|RUN):-[^}]*\}/g, ''), /\$\{/);
+});
+
+// Behavioural: stubbed docker/flock/df on a temp PATH (no real docker, DB or host). Verified exit status must not be lost to SIGPIPE.
+const SHA = 'a'.repeat(64);
+function runWrapper(action, lines, rc, tag = 'abcd1234-platform-migrate') {
+  const root = mkdtempSync(join(tmpdir(), 'cp23b1-'));
+  try {
+    const bin = join(root, 'bin');
+    spawnSync('mkdir', ['-p', bin, join(root, 'run')]);
+    const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
+    put('flock', 'exit 0');
+    put('df', 'printf "Filesystem 1024-blocks Used Available Capacity Mounted\\n/dev/x 99999999 1 99999998 1%% /\\n"');
+    put('docker', [
+      'case "$1" in',
+      '  exec) echo 1;;',
+      '  pull) ;;',
+      '  network) printf "ID NAME\\n1 kx-test_default\\n";;',
+      `  run) if [[ " $* " == *" sha256sum "* ]]; then echo "${SHA}  scripts/platform-migrate.mjs"; else seq 1 ${lines}; exit ${rc}; fi;;`,
+      '  image) ;;',
+      'esac',
+    ].join('\n'));
+    writeFileSync(join(root, 'lib.sh'), 'KX_ENV=test\nKX_DB_MODE=host\nKX_REGISTRY_URL=reg\nkx_registry_login() { :; }\nkx_secret_get() { echo \'{"kiorly_platform_migrator_password":"x"}\'; }\n');
+    const script = sh.replace('{{action}}', action).replace('{{tag}}', tag).replace('@@MIGRATE_SHA@@', SHA);
+    writeFileSync(join(root, 'run.sh'), script);
+    const r = spawnSync('/bin/bash', [join(root, 'run.sh')], {
+      encoding: 'utf8', maxBuffer: 1 << 24,
+      env: { PATH: `${bin}:/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin`, KX_LIB: join(root, 'lib.sh'), KX_LOCK: join(root, 'lock'), KX_RUN: join(root, 'run') },
+    });
+    return r;
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+test('wrapper reports the real migrate exit status: 1 line exit 7 -> exit=7', () => {
+  const r = runWrapper('apply', 1, 7);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^action=apply exit=7$/m);
+});
+
+test('wrapper reports exit=0 on a verbose (5000 line) success, not SIGPIPE 141', () => {
+  const r = runWrapper('apply', 5000, 0);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^action=apply exit=0$/m);
+  assert.equal(r.stdout.split('\n').filter((l) => /^\d+$/.test(l)).length, 200, 'output bounded to 200 lines');
+});
+
+test('wrapper keeps real code 7 on a verbose failure; cleanup validates the tag like the .tf', () => {
+  assert.match(runWrapper('dry', 5000, 7).stdout, /^action=dry exit=7$/m);
+  const bad = runWrapper('cleanup', 1, 0, '');
+  assert.equal(bad.status, 2);
+  assert.match(bad.stdout, /refused: tag form/);
 });
