@@ -48,7 +48,7 @@ Consequence: T0 (pin move to 0.60.0 or later) is now unblocked on the BC side, T
 ## Not verified
 
 - Whether any of PRs 205, 206, 632 is deployed to TEST (merge is not deployment); PR heads and merge SHAs above were all read with `gh pr view` at 03:02Z.
-- Effects of the BC 0.50.0 to 0.59.0 pin jump on Marketplace.
+- Effects of the BC 0.50.0 to 0.60.0 pin jump on Marketplace.
 - Approval verdicts at the current heads of PRs 628 (`5717070e`) and 637 (`d72cc259`), both as of 03:02Z.
 - That the authz spec pinning `RUNTIME_READ_SEATS` equal to `PLATFORM_OWNER_ROLES` passes: read, not run here.
 - Whether the E1 parity spec needs ADMIN-zone rows in `module-zones.json` at step 1 (carried from PREP).
