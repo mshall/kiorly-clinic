@@ -120,7 +120,7 @@ test('a one-byte runbook wording change makes a record built from the old wordin
   const c5Changed = c5.replace(s5[1].command, s5[1].command.replace('--env test', '--env tesT'));
   assert.notEqual(c5Changed, c5);
   assert.deepEqual(commandDrift(r5, extractC5Steps(c5Changed)), ['COMMAND_NOT_IN_RUNBOOK C5-A2']);
-  const c8Changed = c8.replace(s8[2].command, s8[2].command.replace('--group', '--groop'));
+  const c8Changed = c8.replace(s8[2].command, s8[2].command.replace('--kernel', '--kerneL'));
   assert.deepEqual(commandDrift(r8, extractC8Steps(c8Changed)), ['COMMAND_NOT_IN_RUNBOOK C8-L3']);
 });
 
