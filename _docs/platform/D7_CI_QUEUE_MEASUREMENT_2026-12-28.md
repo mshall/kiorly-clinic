@@ -5,6 +5,16 @@ Labels: MEASURED (computed from raw `gh` JSON on 28 Dec 2026, about 12:05 UTC), 
 Budget: 13 `gh` calls of 20 (no 403/429), no rerun, no dispatch, no write to any repo or host.
 `[creative-tools]` not applicable: CI metrics report, no UI work.
 
+## Correction 2026-12-28 (supersedes parts of sections 1, 5 and 8)
+
+Source: `_docs/platform/DEPLOY_DEDUPE_DESIGN_2026-12-28.md` section 1 (findings 1, 1b, 3). History below is kept; superseded text is marked SUPERSEDED.
+
+| Item | Original claim | Correction | Label |
+|---|---|---|---|
+| Marketplace "2 shas deployed twice, about 27 min / 1,626 s wasted" | 2 redundant deploys | **SUPERSEDED.** Measurement artefact: grouping by `headSha`. For `workflow_run` runs `headSha` is the main tip at trigger time, not the built commit. One `headSha` (`43173168`) covers three runs that built three different commits, each deployed once. The roughly 27 minutes are real deploys of different main merges, run one after another | MEASURED (design doc) |
+| Real Marketplace duplicate | none named | A CI run that fails on attempt 1 and passes on attempt 2 fires `workflow_run` twice. The first starts a Deploy run that is skipped by the `conclusion == 'success'` gate (cost: seconds, seen at `bc2f8d0`: skipped 52226757759, success 52227900495). Wasted minutes: UNVERIFIED (the design doc gives none) | MEASURED; minutes UNVERIFIED |
+| Clinic 5 extra `CI test` runs on 4 shas | "redundant builds" | Same-head retries: every run is `run_attempt` 1, event `pull_request`, the earlier run failed and a later run on the same head sha passed 15 to 25 min later. Not queue duplication. Recommended action: `gh run rerun <run-id> --failed` (same run, attempt 2, only failed jobs and dependants), not a workflow edit. Exact trigger of the second run: UNVERIFIED (tracked in Q-458) | MEASURED + CODE_READ; trigger UNVERIFIED |
+
 ## 1. Headline
 
 | Finding | Value | Label |
@@ -14,7 +24,7 @@ Budget: 13 `gh` calls of 20 (no 403/429), no rerun, no dispatch, no write to any
 | Run duration, Clinic `CI test` (non-cancelled, n=27) | median 896 s, p90 1,145 s, max 1,509 s | MEASURED |
 | Job start delay inside a run (job start minus run start) | 100 to 1,400 s for fan-out jobs although only 4 to 14 of 36 jobs ran at once | MEASURED |
 | Largest "queue" outliers (1,544 s and 795 s) | both are **attempt 2** (re-run) runs; the gap is re-run time, not runner queue | MEASURED + INFERRED |
-| Redundant builds | Clinic: 5 extra runs on 4 shas (of 100). Marketplace `ci`: 0. Marketplace `Deploy to kx-test`: 2 shas deployed twice (about 27 min of wasted deploy time) | MEASURED |
+| Redundant builds | Clinic: 5 extra runs on 4 shas (of 100), same-head retries (see Correction). Marketplace `ci`: 0. SUPERSEDED: "`Deploy to kx-test`: 2 shas deployed twice (about 27 min of wasted deploy time)" is a `headSha` grouping artefact (see Correction) | MEASURED |
 | Cancelled `ci` runs, last 24 h | Marketplace 15 of 100, Clinic 9 of 100 | MEASURED |
 | Evidence that the TEST host (`t4g.medium`) limits CI | **none**: the CI runner is a GitHub-hosted runner, the TEST host only receives deploys | CODE-READ + MEASURED |
 | Reconsider the host upgrade because of CI speed | **No** (see section 6) | recommendation |
@@ -72,7 +82,7 @@ The `needs` graph was not read for this document (CODE-READ pending), so a share
 | Shas with more than one `ci` run (of 100) | 0 | 4 shas, 5 extra runs |
 | Cancelled `ci` runs (of 100) | 15 (superseded-run cancellation working) | 9 |
 | `Deploy to kx-test` (Marketplace, last 20 runs, all created in the window) | 11 success, 1 failure, 7 skipped, 1 queued; non-skipped duration median about 849 s, p90 about 977 s (n=12); trigger `workflow_run` | not applicable |
-| Deploys of the same sha | `bc2f8d0` ran 2 times (970 s, 850 s) and `4317316` ran 2 times (848 s, 776 s): 2 redundant deploys, about 1,626 s | none |
+| Deploys of the same sha | SUPERSEDED (see Correction): `bc2f8d0` and `4317316` each "ran 2 times" was a `headSha` artefact; each built commit deployed once. Real duplicate: a cheap skipped first deploy after a failed-then-passed CI attempt | none |
 | Clinic `Deploy to AWS` | no run in the window; latest of 20 listed is 24 Dec 2026 (manual workflow_dispatch workflow) | no 24 h data |
 
 The `Deploy to kx-test` queue number is a run-level 0 s median with one outlier of 1,542 s (re-run, same reading as section 3, INFERRED). Deploy time is dominated by the work inside the job (image build/push, roll), not by waiting.
@@ -111,7 +121,7 @@ Existing repo measurements (paths only, no host CPU or container-startup series 
 |---|---|
 | Reconsider the TEST host upgrade because of CI slowness | **No.** No measured link between host size and CI queue or duration |
 | Reconsider for TEST availability or deploy memory headroom | Separate question (Q-019): needs one host-side read first (memory, OOM, swap) |
-| Cheapest next CI levers (zero spend) | remove redundant same-sha runs and deploys; cut re-runs; review `needs` ordering and shard count in Marketplace (36 jobs, 105 to 111 runner-minutes per run) |
+| Cheapest next CI levers (zero spend) | serialise or skip stale deploys (design doc proposal 1); fewer failed-then-pass retries (fix flaky tests) and use `gh run rerun <id> --failed` for Clinic retries instead of close/reopen or empty push; review `needs` ordering and shard count in Marketplace (36 jobs, 105 to 111 runner-minutes per run) |
 | Benefit of an upgrade (CI) | UNVERIFIED, expected near zero |
 | Benefit of an upgrade (deploy time, TEST memory) | UNVERIFIED, needs the host data above |
 | Cost of an upgrade | UNVERIFIED (placeholder: next instance size, monthly USD, taken from a priced quote, not estimated here) |

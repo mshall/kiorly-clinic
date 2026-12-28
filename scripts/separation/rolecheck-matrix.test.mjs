@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
-import { CONFIGS, MUTATIONS, sweepSql, grantDryRun, parseCreateTables, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, summarise, verdict } from './rolecheck-matrix.mjs';
+import { CONFIGS, MUTATIONS, sweepSql, grantDryRun, parseCreateTables, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, summarise, verdict, guardedTables, setupSql, schemaSql } from './rolecheck-matrix.mjs';
 
 const others = (n) => Array.from({ length: n }, (_, i) => `o${i}`);
 
@@ -29,7 +29,7 @@ test('every foreign database is denied for runtime, jobs and migrator (CONNECT_D
 
 test('matrix sizes are pinned: a silently shrunk matrix fails here', () => {
   const size = (c) => { const m = buildMatrix(c, others(9)); const k = buildCatalog(c); return [m.filter((x) => x.kind === 'allow').length, m.filter((x) => x.kind === 'deny').length + k.filter((x) => x.kind === 'deny').length]; };
-  assert.deepEqual(size(CONFIGS[0]), [10, 105]);
+  assert.deepEqual(size(CONFIGS[0]), [10, 106]);
   assert.deepEqual(size(CONFIGS[1]), [9, 60]);
   assert.deepEqual(size(CONFIGS[2]), [9, 60]);
 });
@@ -37,8 +37,24 @@ test('matrix sizes are pinned: a silently shrunk matrix fails here', () => {
 test('money tables add runtime-write, runtime-delete and guard-trigger denials', () => {
   const m = buildMatrix(CONFIGS[0], []);
   assert.equal(m.filter((x) => x.id.startsWith('m-') && x.id !== 'm-override').length, 14);
-  assert.equal(m.filter((x) => x.id.startsWith('mt-') && x.expect === 'P0001').length, 14);
+  assert.equal(m.filter((x) => x.id.startsWith('mt-') && x.expect === 'P0001').length, 15);
   assert.ok(buildMatrix(CONFIGS[1], []).every((x) => !x.id.startsWith('m-')));
+});
+
+test('Q-409: the guard probes cover the 15 Provider guarded tables; RefundDestinationChoice is guard-only (runtime keeps DML in grant document 6b)', () => {
+  const m = buildMatrix(CONFIGS[0], []);
+  const guarded = ['PaymentIntent', 'PaymentAttempt', 'PaymentDispute', 'PaymentMethodToken', 'Refund', 'Payout', 'LedgerTx', 'LedgerEntry', 'PayLink', 'PayLinkIssue', 'PayRoutingDecision', 'PayWebhookInbox', 'PspSettlementFile', 'PspSettlementLine', 'RefundDestinationChoice'];
+  assert.deepEqual(guardedTables(CONFIGS[0]), guarded);
+  assert.deepEqual(m.filter((x) => x.id.startsWith('mt-')).map((x) => [x.id, x.role, x.expect, x.sql]), guarded.map((t) => [`mt-${t}`, 'migrator', 'P0001', `insert into public."${t}" default values`]));
+  assert.ok(!m.some((x) => x.id === 'm-RefundDestinationChoice' || x.id === 'mu-RefundDestinationChoice'));
+  for (const c of CONFIGS.slice(1)) assert.deepEqual(guardedTables(c), []);
+  const st = setupSql(CONFIGS[0], { migrator: 'a', runtime: 'b', jobs: 'c' });
+  const schema = schemaSql(CONFIGS[0], st);
+  assert.match(schema, /create table public\."RefundDestinationChoice"/);
+  assert.match(schema, /create trigger rc_guard_refunddestinationchoice before insert on public\."RefundDestinationChoice"/);
+  const runtimeGrants = schema.split('\n').filter((l) => l.endsWith(' to kiorly_provider_runtime;'));
+  assert.ok(runtimeGrants.some((l) => l.startsWith('grant select, insert, update, delete on ') && l.includes('"RefundDestinationChoice"')), 'runtime DML, as in the real grant document');
+  assert.ok(runtimeGrants.every((l) => l.startsWith('grant select, insert') || !l.includes('"RefundDestinationChoice"')), 'not in the read-only money grant');
 });
 
 test('classify maps psql stderr the way the embedded script does', () => {
