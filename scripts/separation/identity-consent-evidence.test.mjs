@@ -27,8 +27,7 @@ const NOW = new Date('2026-12-28T10:00:00Z');
 // DB-mode snapshot shape produced by identity-consent-db-snapshot.mjs (seed null, harness.dbMode, SCRATCH_RUN label),
 // built from the deterministic synthetic fixture dataset so the test is offline and never touches a database.
 const dbSnapshot = (label, mutation) => {
-  const ds = generateDataset({});
-  if (mutation) applyMutation(ds, mutation);
+  const ds = mutation ? applyMutation(generateDataset({}), mutation) : generateDataset({});
   const s = reconcileSnapshot(ds);
   s.harness = { name: 'identity-consent-reconcile', version: HARNESS_VERSION, dbMode: DB_TOOL_VERSION };
   s.seed = null;
@@ -264,6 +263,10 @@ test('converter does not mutate its inputs', () => {
 // ---- CLI
 const dir = mkdtempSync(join(tmpdir(), 'c10ev-'));
 const put = (n, v) => { const p = join(dir, n); writeFileSync(p, typeof v === 'string' ? v : JSON.stringify(v)); return p; };
+const MANIFEST = JSON.parse(readFileSync(new URL('../../_docs/separation/ah-c2-manifest.json', import.meta.url), 'utf8'));
+const manifestDir = mkdtempSync(join(tmpdir(), 'c10ev-manifest-'));
+const manifestPath = join(manifestDir, 'ah-c2-manifest.json');
+writeFileSync(manifestPath, JSON.stringify(MANIFEST, null, 2));
 const run = (args) => spawnSync(process.execPath, [SCRIPT, 'convert', ...args], { encoding: 'utf8' });
 const base = (b, a) => ['--before', b, '--after', a,
   '--evidence-class', 'TEST_SNAPSHOT_VERIFIED', '--source-environment', 'TEST', '--execution-environment', 'LOCAL_LOOPBACK',
@@ -280,10 +283,10 @@ test('CLI: equal database snapshots write a 0600 record, exit 0, never print a M
 });
 
 test('CLI: the written record is accepted by ah-c2-evidence-record.mjs check', () => {
-  const b = put('b2.json', before()); const a = put('a2.json', after()); const out = join(dir, 'rec2.json');
+  const b = put('b2.json', before()); const a = put('a2.json', after()); const out = join(manifestDir, 'rec2.json');
   const r = run([...base(b, a), '--out', out]);
   assert.equal(r.status, 0, r.stderr);
-  const c = spawnSync(process.execPath, [CHECK, 'check', out, '--now', '2026-12-28T10:30:00Z'], { encoding: 'utf8' });
+  const c = spawnSync(process.execPath, [CHECK, 'check', out, '--manifest', manifestPath, '--now', '2026-12-28T10:30:00Z'], { encoding: 'utf8' });
   assert.equal(c.status, 0, c.stderr + c.stdout);
   assert.match(c.stdout, /ah-c2-evidence-record\/1 OK/);
 });
@@ -315,10 +318,10 @@ test('CLI: missing flag, missing evidence class, bad file, bad JSON, bad option,
 });
 
 test('CLI: missing --now uses the wall clock and the record passes check at the same instant', () => {
-  const b = put('b5.json', before()); const a = put('a5.json', after()); const out = join(dir, 'rec5.json');
+  const b = put('b5.json', before()); const a = put('a5.json', after()); const out = join(manifestDir, 'rec5.json');
   const args = base(b, a); const i = args.indexOf('--now'); args.splice(i, 2);
   const r = run([...args, '--out', out]);
   assert.equal(r.status, 0, r.stderr);
-  const c = spawnSync(process.execPath, [CHECK, 'check', out], { encoding: 'utf8' });
+  const c = spawnSync(process.execPath, [CHECK, 'check', out, '--manifest', manifestPath], { encoding: 'utf8' });
   assert.equal(c.status, 0, c.stderr + c.stdout);
 });
