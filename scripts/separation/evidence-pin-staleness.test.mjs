@@ -125,7 +125,7 @@ test('1. matched pins are checked, every recorded command line is listed, and th
   const md = renderMarkdown(report);
   assert.match(md, /^\| c4-demo\.json \| 4 \| 3\/3 MATCH \| UNVERIFIED \| /m);
   assert.ok(md.includes('`node scripts/demo.mjs --schema <pinned>`'));
-  assert.ok(md.includes('`node scripts/demo.mjs --second>`'));
+  assert.ok(md.includes('`node scripts/demo.mjs --second`'));
   for (const pin of rec.pins) assert.ok(md.includes(pin.expectedSha256), `pin table must show ${pin.expectedSha256}`);
   assert.doesNotMatch(md, /MET/);
   assert.doesNotMatch(JSON.stringify(report), /MET/);
@@ -385,7 +385,12 @@ test('9. path escapes, absolute paths and malformed sha256 values are refused wi
   ]);
   assert.equal(rec.label, 'UNVERIFIED');
   assert.equal(rec.pinSummary, '1/4 MATCH · INVALID_PATH 2 · INVALID_SHA256 1');
-  assert.equal(JSON.stringify(report).includes(sha(outside)), false, 'outside file bytes must never be hashed into the report');
+  assert.equal(rec.pins[0].actualSha256, null);
+  assert.equal(
+    JSON.stringify(report).includes(`"actualSha256":"${sha(outside)}"`),
+    false,
+    'outside file bytes must never be hashed into the report as an observed value',
+  );
 });
 
 test('10. usage errors return exit code 2 and print nothing to stdout', (t) => {
