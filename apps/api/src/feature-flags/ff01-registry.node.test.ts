@@ -22,7 +22,7 @@ const SRC = join(process.cwd(), "src");
  * Docs/contracts/telehealth-contract-change.md (a PR against the sibling repo, which this repo must not edit). Remove the key
  * from this list as soon as flags/catalogue.json carries it; the drift test then checks it like every other flag.
  */
-export const PENDING_CONTRACT_FLAG_KEYS: readonly string[] = ["telehealth.video", "clinic.session_plans", "clinic.pay_collections", "clinic.radiology_referral_handoff", "clinic.kiorly_pay_gateway", "clinic.workflow_automation", "clinic.enterprise_org", "clinic.enterprise_mpi", "clinic.enterprise_interop", "clinic.prearrival_checkin", "clinic.queue_display_v2", "clinic.agency_requests", "clinic.health_twin_marks", "clinic.ops_depth_v4", "clinic.patient_crm_v1", "clinic.business_growth_v1", "clinic.migration_hub_v1", "clinic.overpayment_policy_v1", "clinic.free_forever_v1", "clinic.period_adjustments_v1", "clinic.terminal_dispatch_guard_v1", "platform.i18n_fr", "platform.i18n_es", "clinic.passport_portal_v1", "clinic.passport_identity_v1", "clinic.passport_signin_v1", "clinic.passport_consent_v1", "clinic.passport_v2_commerce_v1", "clinic.passport_v2_g2", "clinic.direct_site_api_v1", "kuxf.deep_links", "kuxf.barcode", "kuxf.offline", "kuxf.wallet", "kuxf.nfc"]; // identity patients.* and dental.* flags are in contracts 1.20.0 and 1.21.0; radiology_referral_handoff awaits a contracts release (other stream) // dental.* are in contracts 1.20.0 (sibling repo); pending only while the vendored tarball is older // business_growth_v1 / migration_hub_v1 await contracts catalogue add
+export const PENDING_CONTRACT_FLAG_KEYS: readonly string[] = ["telehealth.video", "clinic.session_plans", "clinic.pay_collections", "clinic.radiology_referral_handoff", "clinic.kiorly_pay_gateway", "clinic.workflow_automation", "clinic.enterprise_org", "clinic.enterprise_mpi", "clinic.enterprise_interop", "clinic.prearrival_checkin", "clinic.queue_display_v2", "clinic.agency_requests", "clinic.health_twin_marks", "clinic.ops_depth_v4", "clinic.patient_crm_v1", "clinic.business_growth_v1", "clinic.migration_hub_v1", "clinic.overpayment_policy_v1", "clinic.free_forever_v1", "clinic.period_adjustments_v1", "clinic.terminal_dispatch_guard_v1", "platform.i18n_fr", "platform.i18n_es", "clinic.passport_portal_v1", "clinic.passport_identity_v1", "clinic.passport_signin_v1", "clinic.passport_consent_v1", "clinic.passport_v2_commerce_v1", "clinic.passport_v2_g2", "kuxf.deep_links", "kuxf.barcode", "kuxf.offline", "kuxf.wallet", "kuxf.nfc"]; // identity patients.* and dental.* flags are in contracts 1.20.0 and 1.21.0; radiology_referral_handoff awaits a contracts release (other stream) // dental.* are in contracts 1.20.0 (sibling repo); pending only while the vendored tarball is older // business_growth_v1 / migration_hub_v1 await contracts catalogue add
 
 function listTs(dir: string, out: string[] = []): string[] {
   for (const n of readdirSync(dir)) {
@@ -92,6 +92,19 @@ describe("FF01 flag registry", () => {
       const gateIds = (f as { gateIds?: string[] }).gateIds ?? [];
       for (const g of gateIds) assert.ok(d.gate?.includes(g) ?? false, `${f.key} gate text names ${g}`);
     }
+  });
+
+  it("Q-440 G3: clinic.direct_site_api_v1 is a contracts key, launch-locked with gate W104-DSITE only, no longer pending", () => {
+    const key = "clinic.direct_site_api_v1";
+    assert.equal(PENDING_CONTRACT_FLAG_KEYS.includes(key), false);
+    const p = join(dirname(createRequire(join(process.cwd(), "package.json")).resolve("@kiorly/contracts/package.json")), "flags", "catalogue.json");
+    const f = (JSON.parse(readFileSync(p, "utf8")) as { flags: { key: string; launchLocked: boolean; gateIds?: string[]; whenOff: string }[] }).flags.find((x) => x.key === key);
+    assert.ok(f, "the pinned contracts catalogue carries the key");
+    assert.equal(f.launchLocked, true);
+    assert.deepEqual(f.gateIds, ["W104-DSITE"]);
+    const d = getFlagDefinition(key)!;
+    assert.equal(d.whenOffEn, f.whenOff);
+    assert.ok(d.gate?.includes("W104-DSITE"), "the Clinic gate text names W104-DSITE");
   });
 
   it("unknown flag key referenced in code fails CI", () => {
