@@ -87,6 +87,14 @@ test('one run dir: a document on_exit hook runs before the run dir is removed an
   const r = run(null, { body: 'on_exit() { [ -d "$WORK" ] && echo hook_saw_run_dir=yes; return 0; }; f="$(mkt)"; exit 5' });
   assert.equal(r.status, 5, r.out); assert.match(r.out, /hook_saw_run_dir=yes/); clean(r, 'hook');
 });
+test('one run dir: a failing on_exit hook turns a success into exit 9 and keeps a failure code; the run dir is still removed', () => {
+  const ok = run(null, { body: 'on_exit() { return 1; }; f="$(mkt)"; exit 0' });
+  assert.equal(ok.status, 9, ok.out); assert.match(ok.out, /cleanup_failed=yes/); clean(ok, 'failed hook on success');
+  const bad = run(null, { body: 'on_exit() { return 1; }; f="$(mkt)"; exit 5' });
+  assert.equal(bad.status, 5, bad.out); clean(bad, 'failed hook on failure');
+  const noErrexit = run(null, { body: 'set +e; on_exit() { return 1; }; f="$(mkt)"; exit 0' });
+  assert.equal(noErrexit.status, 9, `a document under set +e still gets exit 9: ${noErrexit.out}`); clean(noErrexit, 'failed hook under set +e');
+});
 
 // write-env and preflight: the helper file, the flag probe env file and the Pay pair env file are all made by mkt inside `$(...)`
 const HELPER = '#!/bin/bash\necho "DATABASE_URL KIORLY_FLAGS_SECRET KIORLY_FLAGS_PRODUCT_KEY"\n';
