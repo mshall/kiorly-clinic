@@ -9,7 +9,7 @@ Window numbering (coordinator ruling, ORDER `20261227T2346Z` item D5, `_docs/age
 
 | Provider | Marketplace B3 | Difference |
 |---|---|---|
-| `providersplit-switch2-lib.sh` | `marketplacesplit-switch-lib.sh` | container `platform-marketplace`, state dir `/var/lib/kx-marketplace-switch`, env file `marketplace-database.env`, catalog-driven watermark |
+| `providersplit-switch2-lib.sh` | `marketplacesplit-switch-lib.sh` | container `platform-marketplace`, state dir `/var/lib/kx-marketplace-switch`, env file `/opt/kx/env/marketplace-split.env` (the required `env_file` of the workspace compose service `platform-marketplace`; Q-421, guarded by `scripts/separation/marketplacesplit-switch-envfile.test.mjs`), catalog-driven watermark |
 | `-freeze.sh` | `marketplacesplit-switch-freeze.sh` | does not stop the Pay owner; proves the shared copy is quiet instead (section 3) |
 | `-write-env.sh` | `marketplacesplit-switch-write-env.sh` | no embedded helper; runtime role of `kiorly_marketplace`, port 4010, jobs off, Pay owner remote |
 | `-remove-env.sh` | `marketplacesplit-switch-remove-env.sh` | adds the dump-hash check |
