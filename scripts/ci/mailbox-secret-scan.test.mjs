@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, chmodSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, chmodSync, rmSync, existsSync, symlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -392,4 +392,72 @@ test('F5: pure rename of a key-bearing file into the mailbox is scanned', (t) =>
   git(work, ['commit', '-q', '-m', 'rename']);
   const r = runScanner(['--diff', mid, 'HEAD', '--root', work]);
   assert.equal(r.status, 1, r.out);
+});
+
+function runHook(work, bare, input, env = process.env) {
+  const r = spawnSync('bash', [join(work, '.githooks/pre-push'), 'origin', bare], { cwd: work, encoding: 'utf8', input, env });
+  return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
+}
+
+test('Q-095 note 2: an operational scanner error (exit 2) refuses the push without claiming a key hit', (t) => {
+  const { bare, work } = initRepo(t);
+  const lsha = git(work, ['rev-parse', 'HEAD']);
+  const unknownRemote = '1'.repeat(40);
+  const r = runHook(work, bare, `refs/heads/topic ${lsha} refs/heads/topic ${unknownRemote}\n`);
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /mailbox-secret-scan: git cat-file failed/);
+  assert.match(r.out, /pre-push REFUSED: mailbox key scan could not run \(scanner exit 2\)/);
+  assert.doesNotMatch(r.out, /provider-key-shaped value/);
+});
+
+test('Q-095 note 2: node missing from PATH refuses the push as an operational error, not a key hit', (t) => {
+  const { bare, work } = initRepo(t);
+  const bin = tempDir(t, 'q095-bin-');
+  for (const tool of ['git', 'mktemp', 'cat', 'rm', 'bash']) {
+    const p = spawnSync('bash', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).stdout.trim();
+    assert.ok(p, `${tool} not found`);
+    symlinkSync(p, join(bin, tool));
+  }
+  const lsha = git(work, ['rev-parse', 'HEAD']);
+  const r = runHook(work, bare, `refs/heads/topic ${lsha} refs/heads/topic ${ZERO}\n`, { ...process.env, PATH: bin });
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /pre-push REFUSED: mailbox key scan could not run \(scanner exit 127\)/);
+  assert.doesNotMatch(r.out, /provider-key-shaped value/);
+});
+
+test('Q-095 note 2: a real key hit still prints the key-shaped refusal', (t) => {
+  const { bare, work, baseSha } = initRepo(t);
+  writeFileSync(join(work, '_docs/agent-mailbox/k.md'), `${projKey()}\n`);
+  git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'k']);
+  const lsha = git(work, ['rev-parse', 'HEAD']);
+  const r = runHook(work, bare, `refs/heads/topic ${lsha} refs/heads/topic ${baseSha}\n`);
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /provider-key-shaped value/);
+  assert.doesNotMatch(r.out, /could not run/);
+});
+
+const quotedNames = process.platform === 'win32' ? [] : ['quo"te.md', 'back\\slash.md', 'tab\tname.md', 'new\nline.md'];
+
+test('Q-095 note 3: mailbox files whose names git C-quotes are still scanned (diff and real push)', (t) => {
+  for (const name of quotedNames) {
+    const { bare, work, baseSha } = initRepo(t);
+    git(work, ['checkout', '-q', '-b', 'topic']);
+    writeFileSync(join(work, '_docs/agent-mailbox', name), `intro\n${projKey()}\n`);
+    git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'k']);
+    const r = runScanner(['--diff', baseSha, 'HEAD', '--root', work]);
+    assert.equal(r.status, 1, `${JSON.stringify(name)}: ${r.out}`);
+    assert.ok(r.out.includes(`_docs/agent-mailbox/${name}:2`), `${JSON.stringify(name)}: ${r.out}`);
+    const p = spawnSync('git', ['push', '-u', 'origin', 'topic'], { cwd: work, encoding: 'utf8' });
+    assert.notEqual(p.status, 0, `${JSON.stringify(name)}: ${p.stdout}${p.stderr}`);
+    assert.equal(git(bare, ['for-each-ref', '--format=%(refname)', 'refs/heads/topic']), '');
+  }
+});
+
+test('Q-095 note 3: quoted diff headers with escapes and octal bytes resolve to the real path', async () => {
+  const { parseAddedLines } = await import(SCANNER);
+  const diff = (header) => ['diff --git x y', '--- /dev/null', header, '@@ -0,0 +1 @@', '+line'].join('\n');
+  assert.deepEqual(parseAddedLines(diff('+++ "b/_docs/agent-mailbox/q\\"t\\\\b\\tc.md"')).map((r) => r.file), ['_docs/agent-mailbox/q"t\\b\tc.md']);
+  assert.deepEqual(parseAddedLines(diff('+++ "b/_docs/agent-queue/\\303\\274.md"')).map((r) => r.file), ['_docs/agent-queue/\u00fc.md']);
+  assert.deepEqual(parseAddedLines(diff('+++ b/_docs/agent-mailbox/sp ace.md\t')).map((r) => r.file), ['_docs/agent-mailbox/sp ace.md']);
+  assert.deepEqual(parseAddedLines(diff('+++ "b/outside/\\"x.md"')), []);
 });
