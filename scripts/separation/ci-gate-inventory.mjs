@@ -37,6 +37,13 @@
 // Negative controls (intended shape): a control is a workflow_dispatch run of the declared workflow executed AT THE CANDIDATE MAIN
 // HEAD that must FAIL in the declared job. A control run on a PR branch or at another sha never matches (headSha must equal
 // the candidate head), so the declared file must describe a dispatch control at that sha.
+// Q-121: `--collect` reads every declared control itself (ci-negative-control-reader.mjs: check runs of the declared job at the
+// repo's candidate head, by the declared checkAppId, linked to the declared workflow/event), so no run id is supplied by hand.
+// `--controls` (explicit run ids) stays as an override and is then the only source; only an absent flag selects the reader, and
+// a present file that is not a JSON array (null included) is incomplete data, exit 3, as before. A control with no run is simply not
+// recorded, so computeMetrics() counts it not red (unchanged rule). A READER FAILURE (gh error, unreadable reply) is incomplete
+// data, exit 3 with no evidence: the control is one of the four metric inputs, so a failed read is an unknown value, and the
+// tool never writes an unknown as a measured count (unlike the informational G8 listing below, which never touches the evidence).
 //
 // Provenance: only `--collect` output is labelled environment LOCAL (usable by the evaluator). `--input` output is labelled
 // FIXTURE, which the evaluator rejects (ENV_NOT_ALLOWED), so a hand-written observed file can never become criterion evidence.
@@ -50,7 +57,7 @@
 // stdout); with `--declared` every requested repo must declare an integer checkAppId, else exit 2.
 //
 // Usage: node ci-gate-inventory.mjs --collect --declared declared.json --heads heads.json --starts starts.json
-//             --controls controls.json [--now ISO] [--out evidence.json]
+//             [--controls controls.json] [--now ISO] [--out evidence.json]
 //        node ci-gate-inventory.mjs --input observed.json --declared declared.json [--now ISO] [--out evidence.json]   (FIXTURE)
 //        node ci-gate-inventory.mjs --merged-prs --heads heads.json --starts starts.json [--repo clinic] [--declared declared.json]
 // Exit: 0 all four metrics 0, 1 measured but nonzero (evidence still written), 2 bad input, 3 incomplete data (no evidence).
@@ -60,6 +67,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { classify as classifyDocs } from '../ci/docs-only/allowlist.mjs';
+import { readNegativeControl } from './ci-negative-control-reader.mjs';
 
 export const TOOL_VERSION = 'ci-gate-inventory/0.2.0';
 export const REPO_KEYS = ['clinic', 'marketplace', 'provider-services', 'backend-components'];
@@ -507,10 +515,33 @@ export function collectMergedPrs(spec, run, checkName = MERGED_PR_CHECK) {
   return { sha: spec.sha, startCommit: spec.startCommit, complete: true, mergedPrs };
 }
 
+/** Q-121: read every declared negative control at its repo's candidate head. Returns the run records for computeMetrics() (a
+ * control with no run adds none, so it counts not red) and one read note per control. Any reader throw is IncompleteData. */
+export function collectDeclaredControlRuns(declared, heads, run) {
+  const nc = declared?.negativeControls;
+  if (!Array.isArray(nc) || nc.length === 0) throw new IncompleteData(['declared.negativeControls must be a non-empty array']);
+  const runs = []; const reads = [];
+  for (const c of nc) {
+    const appId = declared?.repos?.[c?.repo]?.checkAppId;
+    if (!Number.isInteger(appId)) throw new IncompleteData([`negative control ${c?.id}: declared.repos.${c?.repo}.checkAppId must be an integer`]);
+    let r;
+    try { r = readNegativeControl({ control: c, sha: heads?.[c.repo], appId }, run); } catch (e) {
+      throw new IncompleteData([`negative control ${c.id}: reader failed: ${String(e?.message ?? e).split('\n')[0]}`]);
+    }
+    if (r.run) runs.push(r.run);
+    reads.push({ id: c.id, repo: c.repo, sha: heads[c.repo], red: r.red, why: r.why });
+  }
+  return { runs, reads };
+}
+
 export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false }, run) {
   const repos = {};
   for (const k of REPO_KEYS) repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], reviewed: declared?.repos?.[k]?.reviewedWorkflows ?? [] }, run);
-  const observed = { collectedAtUtc: iso(new Date(now)), source: 'collect', repos, negativeControlRuns: collectControlRuns(controls, run) };
+  // only an ABSENT --controls selects the reader; a present one is the explicit source whatever it parses to (null included)
+  if (controls !== undefined && !Array.isArray(controls)) throw new IncompleteData(['--controls must be a JSON array of {id, repo, runId}']);
+  const fromReader = controls === undefined ? collectDeclaredControlRuns(declared, heads, run) : null;
+  const observed = { collectedAtUtc: iso(new Date(now)), source: 'collect', repos, negativeControlRuns: fromReader ? fromReader.runs : collectControlRuns(controls, run) };
+  if (fromReader) observed.negativeControlReads = fromReader.reads;
   if (mergedPrs) observed.mergedPrs = collectMergedPrSection(heads, starts, run);
   return observed;
 }
@@ -531,7 +562,10 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
     const now = new Date(arg('--now', argv) ?? Date.now());
     let observed; let environment; let listing = null;
     if (argv.includes('--collect')) {
-      const heads = readJson(arg('--heads', argv)); const starts = readJson(arg('--starts', argv)); const controls = readJson(arg('--controls', argv));
+      const heads = readJson(arg('--heads', argv)); const starts = readJson(arg('--starts', argv));
+      const controlsPath = arg('--controls', argv);
+      if (argv.includes('--controls') && !isStr(controlsPath)) { console.error('--controls needs a path (omit it to read the declared controls at the heads)'); return 2; }
+      const controls = controlsPath === undefined ? undefined : readJson(controlsPath);
       for (const k of REPO_KEYS) if (!HEX40.test(heads[k] ?? '') || !isStr(starts[k])) { console.error(`heads/starts need ${k}`); return 2; }
       try { observed = collect({ heads, starts, controls, declared, now: new Date() }, io.run); } catch (e) { console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3; }
       environment = 'LOCAL';
@@ -546,6 +580,10 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
     const text = `${JSON.stringify(evidence, null, 2)}\n`;
     const out = arg('--out', argv);
     if (out) writeFileSync(out, text); else io.out(text);
+    // what the reader saw per declared control (the evidence and exit code are already decided by measure())
+    if (argv.includes('--collect') && Array.isArray(observed.negativeControlReads)) {
+      err(observed.negativeControlReads.map((r) => `negative control ${r.id} at ${r.sha.slice(0, 9)}: ${r.red ? 'red' : 'NOT RED'} (${r.why})\n`).join(''));
+    }
     // G8 runs only after the evidence is out and in its own try: a listing failure is a stderr note, never an evidence or exit change
     if (listing) {
       try { err(mergedPrBlock(mergedPrCiRequired(listing(), { checkAppIds: declaredAppIds(declared) }))); } catch (e) { err(`merged-pr listing unavailable: ${String(e.message).split('\n')[0]}\n`); }
