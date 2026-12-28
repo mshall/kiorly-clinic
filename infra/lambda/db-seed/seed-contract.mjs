@@ -242,6 +242,109 @@ export const FIXTURE_OPERATIONS = {
   },
 };
 
+/**
+ * Q-440 G5: TEST-only issuer of one synthetic DIRECT_SITE client (apps/api/prisma/direct-site-synth.seed.ts). Defined here so every runtime shares one
+ * contract, but NOT part of FIXTURE_OPERATIONS: only the Demo seed handler registers it, and no function lists it in SEED_ALLOWED_OPERATIONS yet.
+ * The secret never crosses this contract: no argument carries it, the child creates it in memory, and only sanitizeDirectSiteSynthResult() output leaves the handler.
+ */
+export const DIRECT_SITE_SYNTH_OPERATION = "fixture.direct-site-synth";
+export const DIRECT_SITE_SYNTH_ACTIONS = Object.freeze(["ensure", "verify-pre", "verify-post", "retire", "describe"]);
+export const DIRECT_SITE_SYNTH_TEST_ENVIRONMENTS = Object.freeze(["test", "demo", "kx-test"]);
+/** The live pilot Clinic (clinic-platform-cell); same list in apps/api/prisma/direct-site-synth.seed.ts (a test pins both). */
+export const DIRECT_SITE_SYNTH_PILOT_HOSTS = Object.freeze(["clinics.test.kiorly.com", "d92iz83i79c05.cloudfront.net"]);
+export const DIRECT_SITE_SYNTH_RESULT_PREFIX = "DIRECT_SITE_SYNTH_RESULT ";
+const DIRECT_SITE_SYNTH_PROBES = Object.freeze([
+  "P1-slots-A1", "N1-slots-B1-org-off", "N2-slots-C-not-allowlisted", "N3-bad-signature", "N4-replayed-nonce", "N5-stale-timestamp", "N6-missing-headers", "N7-marketplace-route",
+]);
+const isVerify = (action) => action === "verify-pre" || action === "verify-post";
+
+/** https only, no credentials, never a pilot host, never a production-labelled host. The value is never echoed in the error. */
+const directSiteSynthBaseUrl = (v, key) => {
+  const bad = () => fail("MALFORMED_ARGUMENT", `args.${key} must be the https base URL of a TEST host (never the pilot Clinic, no credentials)`);
+  if (typeof v !== "string" || !v.trim()) return bad();
+  let u;
+  try {
+    u = new URL(v.trim());
+  } catch {
+    return bad();
+  }
+  const host = u.hostname.toLowerCase().replace(/\.$/, "");
+  if (u.protocol !== "https:" || u.username || u.password || DIRECT_SITE_SYNTH_PILOT_HOSTS.includes(host)) return bad();
+  if (host.split(/[.-]/).some((label) => isProductionClass(label) || label.includes("huawei"))) return bad();
+  return v.trim();
+};
+
+export const DIRECT_SITE_SYNTH_OPERATIONS = {
+  [DIRECT_SITE_SYNTH_OPERATION]: {
+    kind: "fixture",
+    writes: true,
+    args: { action: { required: true, validate: arg.enumOf([...DIRECT_SITE_SYNTH_ACTIONS]) }, baseUrl: { validate: directSiteSynthBaseUrl } },
+    refine: (a) => {
+      if (isVerify(a.action) && a.baseUrl === undefined) fail("MISSING_ARGUMENT", "args.baseUrl is required for actions verify-pre and verify-post");
+      if ((a.action === "ensure" || a.action === "retire") && a.baseUrl !== undefined) fail("UNKNOWN_ARGUMENT", "args.baseUrl is accepted only for verify-pre, verify-post and describe");
+    },
+    steps: (a) => [{ name: `fixture-direct-site-synth:${a.action}`, writes: a.action !== "describe", effect: "synthetic [TEST] DIRECT_SITE client and tenant B only; status codes only" }],
+  },
+};
+
+/** On top of the generic fixture rule (no production-class name): every declaring variable must name a TEST environment. */
+export function assertDirectSiteSynthTestEnvironment(env) {
+  const names = ["SEED_TARGET_ENV", "KIORLY_ENV", "ENV_TAG"].map((k) => normaliseEnvName(env[k])).filter(Boolean);
+  if (names.some(isProductionClass)) fail("ENV_PRODUCTION_FIXTURE", "synthetic fixtures are refused in a production environment");
+  if (!names.length) fail("ENV_UNDECLARED", "the function does not declare its environment: refusing");
+  if (names.some((n) => !DIRECT_SITE_SYNTH_TEST_ENVIRONMENTS.includes(n))) fail("ENV_NOT_TEST", "the DIRECT_SITE synthetic issuer runs only in a declared TEST environment");
+}
+
+/** The child's result line (last one wins), or null. */
+export function parseDirectSiteSynthResult(stdout) {
+  const line = String(stdout ?? "").split("\n").filter((l) => l.startsWith(DIRECT_SITE_SYNTH_RESULT_PREFIX)).pop();
+  if (!line) return null;
+  try {
+    const v = JSON.parse(line.slice(DIRECT_SITE_SYNTH_RESULT_PREFIX.length));
+    return isPlainObject(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+const SAFE_TOKEN = /^[A-Za-z0-9._-]{1,80}$/;
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+const count = (v) => (Number.isInteger(v) && v >= 0 ? v : undefined);
+const boolOrNull = (v) => (typeof v === "boolean" ? v : null);
+
+/** Allowlist projection of a result: declared fields with checked types only (counts, booleans, status codes, version, build ids). Anything else is dropped. */
+export function sanitizeDirectSiteSynthResult(raw) {
+  if (!isPlainObject(raw) || !DIRECT_SITE_SYNTH_ACTIONS.includes(raw.action)) return null;
+  const out = { action: raw.action, ok: raw.ok === true };
+  if (typeof raw.code === "string" && /^[A-Z_]{1,64}$/.test(raw.code)) out.code = raw.code;
+  for (const k of ["activeDirectSiteClients", "deactivated", "tenantBOrgOffRemoved"]) if (count(raw[k]) !== undefined) out[k] = raw[k];
+  for (const k of ["syntheticClientActive", "tenantBOrgOff"]) if (typeof raw[k] === "boolean") out[k] = raw[k];
+  if (isVerify(raw.action)) {
+    if (raw.phase === "pre" || raw.phase === "post") out.phase = raw.phase;
+    if (typeof raw.pass === "boolean") out.pass = raw.pass;
+    if (Array.isArray(raw.probes)) {
+      out.probes = raw.probes
+        .filter((p) => isPlainObject(p) && DIRECT_SITE_SYNTH_PROBES.includes(p.probe) && Number.isInteger(p.status) && p.status >= 0 && p.status <= 599 && typeof p.ok === "boolean")
+        .map((p) => ({ probe: p.probe, status: p.status, ok: p.ok }));
+    }
+  }
+  if (raw.action === "describe") {
+    const s = raw.snapshot;
+    if (isPlainObject(s)) {
+      const k = isPlainObject(s.key) ? s.key : {};
+      out.snapshot = {
+        present: s.present === true,
+        version: Number.isInteger(s.version) ? s.version : null,
+        fetchedAt: typeof s.fetchedAt === "string" && ISO_TIME.test(s.fetchedAt) ? s.fetchedAt : null,
+        key: { present: k.present === true, launchLocked: boolOrNull(k.launchLocked), gateSatisfied: boolOrNull(k.gateSatisfied), globalOff: boolOrNull(k.globalOff) },
+      };
+    }
+    // an integration client key (ic_...) is never a build id
+    for (const f of ["servedBuildId", "seedArtifactVersion"]) if (f in raw) out[f] = typeof raw[f] === "string" && SAFE_TOKEN.test(raw[f]) && !raw[f].startsWith("ic_") ? raw[f] : null;
+  }
+  return out;
+}
+
 /** The two documented legacy fixture shapes. Exact key sets only; anything else (including a full-seed request) is not mapped. */
 export function legacyFixtureMapping(event) {
   const keys = Object.keys(event).sort().join(",");

@@ -171,7 +171,9 @@ for (const [name, repl] of [...MUTANTS, ...SKIP_MUTANTS.map((n) => [n, ''])]) {
     const dir = mkdtempSync(join(tmpdir(), 'w644-mut-'));
     try {
       const file = join(dir, `mut-${name}.mjs`);
-      writeFileSync(file, src.replace(re, repl));
+      // the mutant lives in a temp dir: point its sibling imports (class table, registration chain) at the real files
+      const base = pathToFileURL(`${HERE}/`).href;
+      writeFileSync(file, src.replace(re, repl).replace(/from '\.\/([^']+)'/g, (_m, f) => `from '${base}${f}'`));
       const mod = await import(pathToFileURL(file).href);
       const results = await runBattery(mod);
       assert.ok(results.some((r) => !r.ok), `mutant ${name} survived`);

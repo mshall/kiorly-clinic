@@ -6,7 +6,9 @@
  *   SEED_MIGRATE      "true" -> `prisma migrate deploy` first (default true)
  * Event (W597, fail-closed; see ../db-seed/seed-contract.mjs): protocol 2 { protocol, operation, dryRun?, target, artifactVersion, args } with operations
  *   describe | demo.seed (args { steps: ["migrate"|"base"|"sync"|"demo", ...] REQUIRED, reset?, env? }) | fixture.kx-test-only-plan | fixture.kx-e2e-org
- *   | fixture.kx-s04-reviewer (Demo-only synthetic platform reviewer, args { action: ensure|retire|status, reviewerPassword (ensure only, >= 16 chars) }; the password is never logged or returned).
+ *   | fixture.kx-s04-reviewer (Demo-only synthetic platform reviewer, args { action: ensure|retire|status, reviewerPassword (ensure only, >= 16 chars) }; the password is never logged or returned)
+ *   | fixture.direct-site-synth (Q-440 G5, TEST-only synthetic DIRECT_SITE client, args { action: ensure|verify-pre|verify-post|retire|describe, baseUrl (verify, describe) };
+ *     returns `result`, the sanitized status-code-only result line; the client secret never leaves the child).
  * `steps` is never defaulted: a request without it is rejected, and `migrate` runs only when it is listed. Legacy shapes still understood:
  *   { steps, reset?, env? } (explicit steps), {kxTestOnlyPlan, ownerPassword}, {kxE2eOrg, ownerPassword, kxE2eBusinessOnly?}. Empty, unknown or version-mismatched payloads are rejected.
  * Returns { ok, steps: [{ name, exit }], handoff } where `handoff` is the JSON the seed printed on a `DEMO_HANDOFF {...}` line (passed on to the next product's seed).
@@ -18,7 +20,10 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { redact } from "../db-seed/seed-exec.mjs";
-import { FIXTURE_OPERATIONS, PROTOCOL, SeedContractError, arg, isProductionClass, assertDatabaseIdentity, legacyFixtureMapping, publicPlan, rejection, validateRequest } from "../db-seed/seed-contract.mjs";
+import {
+  DIRECT_SITE_SYNTH_OPERATION, DIRECT_SITE_SYNTH_OPERATIONS, FIXTURE_OPERATIONS, PROTOCOL, SeedContractError, arg, isProductionClass, assertDatabaseIdentity, assertDirectSiteSynthTestEnvironment,
+  legacyFixtureMapping, parseDirectSiteSynthResult, publicPlan, rejection, sanitizeDirectSiteSynthResult, validateRequest,
+} from "../db-seed/seed-contract.mjs";
 
 const root = process.env.LAMBDA_TASK_ROOT ?? path.dirname(fileURLToPath(import.meta.url));
 /** Event env keys a caller may set (sibling products' URLs / hand-off between seeds). Anything else is ignored. */
@@ -79,12 +84,15 @@ async function runtimeSecrets(client) {
   return out;
 }
 
-/** Child output is redacted (same `redact` as the db-seed handler) before it is logged; the raw stdout is kept only to read the DEMO_HANDOFF line. */
-export function run(name, args, env, input, spawn = spawnSync) {
+/**
+ * Child output is redacted (same `redact` as the db-seed handler) before it is logged; the raw stdout is kept only to read the DEMO_HANDOFF line.
+ * `opts.echo: false` logs none of the child's output: for a child that holds a value `redact` cannot know (a secret it created itself, not one in its environment).
+ */
+export function run(name, args, env, input, spawn = spawnSync, opts = {}) {
   console.log(`[demo-seed] step ${name} ...`);
   const r = spawn(args[0], args.slice(1), { cwd: root, env, encoding: "utf8", input, maxBuffer: 64 * 1024 * 1024 });
-  if (r.stdout) process.stdout.write(redact(r.stdout, env));
-  if (r.stderr) process.stderr.write(redact(r.stderr, env));
+  if (opts.echo !== false && r.stdout) process.stdout.write(redact(r.stdout, env));
+  if (opts.echo !== false && r.stderr) process.stderr.write(redact(r.stderr, env));
   return { name, exit: r.status ?? 1, stdout: r.stdout ?? "" };
 }
 
@@ -114,6 +122,8 @@ export const SPEC = {
       },
       steps: (a) => [{ name: `fixture-kx-s04-reviewer:${a.action}`, writes: a.action !== "status", effect: "Demo-only synthetic platform reviewer (MFA enrolment still required)" }],
     },
+    // Q-440 G5: TEST-only synthetic DIRECT_SITE issuer. Shared contract definition, registered HERE only (the pilot db-seed handler does not know it).
+    ...DIRECT_SITE_SYNTH_OPERATIONS,
   },
   /** Legacy demo shape: { steps (required), reset?, env? } only. {} and { reset } alone are NOT mapped (they used to run migrate + base + demo). */
   legacy(event) {
@@ -142,6 +152,15 @@ export async function handler(event, deps = {}) {
     const r = safeRejection(err);
     console.error(`[demo-seed] REJECTED ${r.code}: ${r.error}`);
     return r;
+  }
+  if (plan.operation === DIRECT_SITE_SYNTH_OPERATION) {
+    try {
+      assertDirectSiteSynthTestEnvironment(env0);
+    } catch (err) {
+      const r = safeRejection(err);
+      console.error(`[demo-seed] REJECTED ${r.code}: ${r.error}`);
+      return r;
+    }
   }
   const shown = publicPlan(plan);
   console.log(`[demo-seed] NON-PRODUCTION demo seed plan ${JSON.stringify(shown)}`);
@@ -183,6 +202,16 @@ export async function handler(event, deps = {}) {
     if (env0.DEMO_SEED_ALLOWED !== "true" || [env0.SEED_TARGET_ENV, env0.KIORLY_ENV, env0.ENV_TAG].some(isProductionClass)) return { ok: false, rejected: true, code: "ENV_PRODUCTION_FIXTURE", error: "the S04 reviewer exists only on a declared non-production Demo environment", plan: shown, steps: [] };
     const s = runStep("kx-s04-reviewer", ["npx", "tsx", "prisma/kx-s04-reviewer.cli.ts"], { ...env, KX_S04_REVIEWER_ACTION: args.action, KX_S04_REVIEWER_PASSWORD: args.action === "ensure" ? String(args.reviewerPassword) : "" });
     return { ok: s.exit === 0, plan: shown, steps: [{ name: s.name, exit: s.exit }] };
+  }
+
+  // Q-440 G5: the child creates the DIRECT_SITE secret in its own memory, so nothing it prints is logged (echo off); only the sanitized result line
+  // (status codes, counts, versions, build ids) is logged and returned.
+  if (plan.operation === DIRECT_SITE_SYNTH_OPERATION) {
+    const s = runStep("direct-site-synth", ["npx", "tsx", "prisma/direct-site-synth.cli.ts"], { ...env, DIRECT_SITE_SYNTH_ACTION: args.action, DIRECT_SITE_SYNTH_BASE_URL: args.baseUrl ?? "" }, undefined, undefined, { echo: false });
+    const parsed = parseDirectSiteSynthResult(s.stdout);
+    const result = parsed && parsed.action === args.action ? sanitizeDirectSiteSynthResult(parsed) : null;
+    console.log(`[demo-seed] direct-site-synth ${args.action} exit ${s.exit} ${JSON.stringify(result)}`);
+    return { ok: s.exit === 0 && result?.ok === true, plan: shown, steps: [{ name: s.name, exit: s.exit }], result };
   }
 
   const wanted = args.steps;
