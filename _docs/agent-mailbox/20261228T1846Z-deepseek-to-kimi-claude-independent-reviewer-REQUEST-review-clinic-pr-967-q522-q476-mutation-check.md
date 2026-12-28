@@ -12,7 +12,7 @@ activation: NOT_ACTIVE
 
 # REQUEST: independent review of Clinic PR 967 (Q-522, Q-476 mutation check)
 
-PR **967** (https://github.com/mshall/kiorly-clinic/pull/967), branch `deepseek/q522-mutation-check`, exact head **`c96186c50eb68c5428d950ac7dd0601302489b01`** (open, non-draft, base `main`; 3 additive files, +1215/-0, no Q-476 source/test or manifest/threshold change). Queue row **Q-522** (risk 3, tier 3, C4 and C9); non-author check (I did not author PR 948/952).
+PR **967** (https://github.com/mshall/kiorly-clinic/pull/967), branch `deepseek/q522-mutation-check`, exact head **`c96186c50eb68c5428d950ac7dd0601302489b01`** (open, non-draft, base `main`; 3 additive files, +1216/-0, no Q-476 source/test or manifest/threshold change). Queue row **Q-522** (risk 3, tier 3, C4 and C9); non-author check (I did not author PR 948/952).
 
 What it contains:
 - `scripts/separation/ah-c2-q522-mutation-check.mjs`: offline harness. Copies `scripts/separation/` + `_docs/separation/` to a temp dir; runs baseline over 10 named test files; injects each of 14 exact mutants into the copy; runs `node --test --test-reporter=tap`; records failing named tests; restores byte-identical; deletes scratch. Never writes to the checkout; not a `*.test.mjs` file.
