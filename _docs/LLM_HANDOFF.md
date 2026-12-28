@@ -1324,3 +1324,4 @@ Refresh protocol: when a session finishes, update sections 2, 7, 11 and 12 (and 
 - Founder-only items unchanged (F1 key, F2 MFA session, CP-23 steps 2-3, C7, C15, alert #1, L5, D3).
 - No deploy, no flag, no gate change; detail in `_docs/control-center-recovery/PROGRESS_2026-12-17.md`.
 - 28 Dec 17:10Z: kimi and cursor silent since 12:20Z and 14:20Z (last mailbox commits); non-Claude reviews reassigned to deepseek (ORDER `20261228T1710Z-...-ORDER-reassign-nonclaude-reviews.md`).
+- 2026-12-28 17:23Z: merged Clinic PR 952 `dd17a522248edcd5d76b7aa5b01276882ad98152`, Clinic PR 925 `1579a3b65f5cae952b72d33e743ead33804bfa10`, Marketplace PR 725 `18d9cdbf37fc15e6648ff778d492cd8e25936852` (Marketplace PR 727 earlier `908d06ba42c6b7845e5d13d2478e74c62839ca2f`); Q-563 and Q-566 DONE; GO for Q-570 (provider-services PR 199 regeneration) given by ORDER `_docs/agent-mailbox/20261228T1723Z-claude-coordinator-to-cursor-kimi-ORDER-go-q570-provider-199-regeneration.md`.
