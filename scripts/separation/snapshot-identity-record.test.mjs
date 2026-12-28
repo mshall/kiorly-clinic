@@ -85,7 +85,7 @@ test('malformed identity fields refuse with fixed error codes and never echo raw
     (x) => { x.tables.PaymentIntent = 1.5; },
     (x) => { x.tables.PaymentIntent = '1200'; },
     (x) => { x.tables = {}; },
-    (x) => { x.tables['__proto__'] = 3; },
+    (x) => { Object.defineProperty(x.tables, '__proto__', { value: 5, enumerable: true }); },
     (x) => { x.tables['bad name;drop'] = 5; },
     (x) => { x.capturedAtUtc = 'not-a-date'; },
     (x) => { x.schemaVersion = canary + ' with spaces'; },
@@ -168,8 +168,6 @@ test('validateSnapshotIdentityRecord refuses hand-tampered totals, digest, resto
     (x) => { x.evidenceLabel = 'TEST_VERIFIED'; },
   ]) {
     const m = clone(rec); mut(m);
-    // for the check mutation where restoreReady matches but details/check consistency broken, validator must reject
-    if (m.checks.length === 3 && m.checks[0] && m.checks[0].ok === false) m.checks[0].details.okHint = false;
     assert.equal(validateSnapshotIdentityRecord(m), false);
   }
 });
