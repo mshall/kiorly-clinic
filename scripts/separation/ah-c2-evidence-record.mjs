@@ -75,6 +75,7 @@ export function validateEvidenceClass(ev) {
   const has = (k) => Object.hasOwn(ev, k);
   if (!has('evidenceClass')) {
     for (const k of CLASS_FIELDS) if (has(k)) errs.push(`${k} requires evidenceClass (${Object.keys(EVIDENCE_CLASSES).join('|')}); a half-classed record is refused`);
+    if (ev.environment === EVIDENCE_CLASSES.TEST_SNAPSHOT_VERIFIED.environment) errs.push(`environment ${ev.environment} is reserved for evidenceClass TEST_SNAPSHOT_VERIFIED`);
     return errs;
   }
   const cls = ev.evidenceClass;
