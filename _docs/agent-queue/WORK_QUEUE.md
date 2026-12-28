@@ -39,8 +39,8 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 ## Local-first AI adoption
 | ID | row | who | local-ok | status |
 |---|---|---|---|---|
-| Q-101 | Acknowledge host contract v2026-12-27.4 (explicit statement + evidence) | kimi, deepseek, cursor | n/a | OPEN |
-| Q-102 | First real eligible task through the gateway (project kiorly), reviewed, measured | kimi, deepseek, cursor | yes | OPEN |
+| Q-101 | Acknowledge host contract v2026-12-27.4 (explicit statement + evidence) | kimi, deepseek, cursor | n/a | OPEN |; cursor DONE 2026-12-28T00:12Z (mailbox 20261228T0013Z ACK)
+| Q-102 | First real eligible task through the gateway (project kiorly), reviewed, measured | kimi, deepseek, cursor | yes | OPEN |; cursor CLAIMED 2026-12-28T00:12Z (job_8b9ff9ca queued, resource-blocked)
 
 ## Housekeeping
 | ID | row | who | local-ok | status |
