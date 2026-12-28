@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
-import { CONFIGS, MUTATIONS, sweepSql, grantDryRun, parseCreateTables, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, summarise, verdict } from './rolecheck-matrix.mjs';
+import { CONFIGS, MUTATIONS, sweepSql, grantDryRun, parseCreateTables, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, scratchDoc, summarise, verdict } from './rolecheck-matrix.mjs';
 
 const others = (n) => Array.from({ length: n }, (_, i) => `o${i}`);
 
@@ -39,6 +39,17 @@ test('money tables add runtime-write, runtime-delete and guard-trigger denials',
   assert.equal(m.filter((x) => x.id.startsWith('m-') && x.id !== 'm-override').length, 14);
   assert.equal(m.filter((x) => x.id.startsWith('mt-') && x.expect === 'P0001').length, 14);
   assert.ok(buildMatrix(CONFIGS[1], []).every((x) => !x.id.startsWith('m-')));
+});
+
+test('Q-368: the scratch sets the money guard default on money databases only, before the grant document; mt-* stay migrator P0001 denials', () => {
+  const src = scratchDoc.toString();
+  const guard = "if (cfg.money.length) su('postgres', `alter database ${cfg.db} set kiorly.pay_ledger_guard = 'deny';`);";
+  assert.equal(src.split(guard).length, 2, 'exactly one guard statement, gated on money tables');
+  assert.ok(src.indexOf(guard) < src.indexOf('su(cfg.db, doc, vars)'), 'set before the grant document runs');
+  assert.deepEqual(CONFIGS.map((c) => c.money.length > 0), [true, false, false]);
+  const mt = buildMatrix(CONFIGS[0], []).filter((x) => x.id.startsWith('mt-'));
+  assert.ok(mt.every((x) => x.kind === 'deny' && x.expect === 'P0001' && x.role === 'migrator'));
+  assert.equal(runMatrix(mt, () => '23502').failures, mt.length, 'a NOT NULL failure is not accepted as the guard refusal');
 });
 
 test('classify maps psql stderr the way the embedded script does', () => {
