@@ -85,7 +85,10 @@ test('remove-env (rollback): refuses running container, mismatched dump hash and
   assert.match(r, /replay_needed/);
   assert.match(r, /exit "\$code"|exit 8|8\)/);
   assert.match(r, /rm -f "\$ENVF" "\$SW\/write-env\.pass"/);
-  assert.doesNotMatch(r, /pgq|psql|pg_dump/);
+  // Q-228 (G8): never writes to a database; the only database access is one read-only data dump into a pipe, for the container-absent case
+  assert.doesNotMatch(r, /pgq|psql|pg_restore|DROP|TRUNCATE|DELETE|INSERT|UPDATE/);
+  assert.equal((r.match(/pg_dump/g) ?? []).length, 1);
+  assert.match(r, /pg_dump -U postgres -d "\$DB" --data-only --no-owner \| strip_restrict \| sha256sum/);
 });
 
 test('snapshot: dump, three hashes, verify mode, disk guard, shared database only read', () => {
@@ -125,11 +128,12 @@ t=re.sub(r"\\.[0-9]+","",t).replace("Z","").replace("T"," ")
 d=datetime.datetime.strptime(t,"%Y-%m-%d %H:%M:%S").replace(tzinfo=datetime.timezone.utc)
 print(int(d.timestamp()))' "$3" 2>/dev/null || exit 1; exit 0; fi
 exec /bin/date "$@"`;
-function runSwitch(script, { dockerBody, state = {}, files = {}, envFile = false, body: scriptBody }) {
+function runSwitch(script, { dockerBody, state = {}, files = {}, envFile = false, body: scriptBody, shims = {} }) {
   const root = mkdtempSync(join(tmpdir(), 'mpb3-'));
   const bin = join(root, 'bin'); mkdirSync(bin); mkdirSync(join(root, 'run')); mkdirSync(join(root, 'sw')); mkdirSync(join(root, 'tmp'));
   const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
   put('flock', 'exit 0'); put('sleep', 'exit 0'); put('date', DATE_SHIM);
+  for (const [n, b] of Object.entries(shims)) put(n, b);
   put('docker', `echo "$@" >> "${root}/docker.log"\n${dockerBody}`);
   writeFileSync(join(root, 'kxlib.sh'), 'KX_ENV=test; KX_DB_MODE=host\n');
   for (const [n, v] of Object.entries(state)) writeFileSync(join(root, 'sw', n), v);
@@ -307,4 +311,69 @@ test('one run dir: the freeze document leaves no run dir or temp file on PASS an
   const refused = runSwitch('freeze', { dockerBody: freezeDocker('echo "psql: connection refused" >&2; exit 1'), state: freshSnapshot() });
   assert.notEqual(refused.status, 0, refused.out);
   assert.deepEqual(refused.runLeft, []); assert.deepEqual(refused.tmpLeft, []);
+});
+
+// ---- Q-228: defects found by the Q-147 scratch dry-run (G5 df, G6 restrict token, G8 absent container) ----
+// GNU df (coreutils 9) rejects -P together with --output; this shim behaves like it, and like GNU stat for `stat -c %s FILE`.
+const GNU_DF = `case " $* " in *" --output"*) case " $* " in *" -P "*|*" -Pk "*) echo "df: options -P and --output are mutually exclusive" >&2; exit 1;; esac;; esac\nprintf 'Filesystem 1024-blocks Used Available Capacity Mounted\\n/dev/x 999999999 1 999999990 1%% /\\n'`;
+const GNU_STAT = `if [ "$1" = -c ] && [ "$2" = %s ]; then wc -c < "$3" | tr -d ' '; exit 0; fi\nexec /usr/bin/stat "$@"`;
+// pg_dump stub: a random \restrict token on the first and last line, as pg_dump 16.x plain output has, the same data in between
+const dumpDocker = `if [[ "$*" == *pg_dump* ]]; then t="$RANDOM$RANDOM$RANDOM"; printf '\\\\restrict %s\\nCOPY t FROM stdin;\\n1\\n\\\\.\\n\\\\unrestrict %s\\n' "$t" "$t"; exit 0; fi\n[ "$1" = inspect ] && { echo "Error: No such object: kx" >&2; exit 1; }\necho 1`;
+const CLEAN_DUMP_SHA = createHash('sha256').update('COPY t FROM stdin;\n1\n\\.\n').digest('hex');
+
+test('G5 snapshot: no `df -P --output` pair (GNU df refuses it); dry and verify run against a GNU-like df', () => {
+  assert.doesNotMatch(code(S.snapshot), /df [^\n]*--output/);
+  const r = runSwitch('snapshot', { dockerBody: dumpDocker, shims: { df: GNU_DF, stat: GNU_STAT }, body: S.snapshot.replace('{{mode}}', 'dry') });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /switch_snapshot=DRY_READY/);
+  assert.doesNotMatch(r.out, /mutually exclusive|syntax error/);
+});
+test('G5 snapshot: an unreadable df answer is a refusal (exit 8), not an arithmetic error', () => {
+  const r = runSwitch('snapshot', { dockerBody: dumpDocker, shims: { df: 'echo garbage' }, body: S.snapshot.replace('{{mode}}', 'dry') });
+  assert.equal(r.status, 8, r.out);
+  assert.match(r.out, /free disk could not be read/);
+});
+test('G6 snapshot: the data-only and schema hashes ignore the random pg_dump restrict token (two runs, equal hashes, equal to the hash of the clean content)', () => {
+  const hashes = [0, 1].map(() => {
+    const r = runSwitch('snapshot', { dockerBody: dumpDocker, shims: { df: GNU_DF, stat: GNU_STAT }, body: S.snapshot.replace('{{mode}}', 'apply') });
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /switch_snapshot=APPLIED/);
+    return r.out.match(/data_only_sha256=([0-9a-f]{64}) source_schema_sha256=([0-9a-f]{64})/).slice(1);
+  });
+  assert.deepEqual(hashes[0], hashes[1]);
+  assert.deepEqual(hashes[0], [CLEAN_DUMP_SHA, CLEAN_DUMP_SHA]);
+});
+test('G6 library: strip_restrict removes exactly the restrict and unrestrict lines and nothing else', () => {
+  const r = runSwitch('lib', { dockerBody: 'exit 0', body: `printf '%s\\n' '\\restrict abc' 'COPY \\restrict_x' 'restrictive row' '\\unrestrict abc' '\\.' | strip_restrict` });
+  assert.equal(r.status, 0, r.out);
+  assert.equal(r.out.trim(), 'COPY \\restrict_x\nrestrictive row\n\\.');
+});
+
+const absentRemove = (stateExtra, dockerBody = dumpDocker) => {
+  const root = mkdtempSync(join(tmpdir(), 'mpb3a-')); const dumpPath = join(root, 'dump.sql'); writeFileSync(dumpPath, 'dump-bytes');
+  const sha = createHash('sha256').update('dump-bytes').digest('hex');
+  const r = runSwitch('remove-env', { envFile: true, dockerBody, state: { 'env.state': 'written_utc=2026-12-28 08:00:00\n', 'snapshot.ok': `file=${dumpPath}\ndump_sha256=${sha}\nverified_utc=2026-12-28 07:00:00\n${stateExtra}` } });
+  rmSync(root, { recursive: true, force: true });
+  return r;
+};
+test('G8 remove-env: an absent container is removed when the data of kiorly_marketplace still equals the pre-switch hash (nothing written, nothing to replay)', () => {
+  const r = absentRemove(`data_only_sha256=${CLEAN_DUMP_SHA}\n`);
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /check replay_needed: PASS \(the container is absent and the data/);
+  assert.match(r.out, /switch_remove_env=APPLIED/);
+  assert.equal(r.envExists, false);
+});
+test('G8 remove-env: an absent container with changed data, no recorded hash or an unreadable dump still refuses (exit 11) and keeps the env file', () => {
+  for (const [label, extra, docker] of [['changed data', `data_only_sha256=${'0'.repeat(64)}\n`, dumpDocker], ['no recorded hash', '', dumpDocker], ['unreadable dump', `data_only_sha256=${CLEAN_DUMP_SHA}\n`, `if [[ "$*" == *pg_dump* ]]; then echo "pg_dump: error" >&2; exit 1; fi\n[ "$1" = inspect ] && { echo "Error: No such object: kx" >&2; exit 1; }\nexit 0`]]) {
+    const r = absentRemove(extra, docker);
+    assert.equal(r.status, 11, `${label}: ${r.out}`);
+    assert.match(r.out, /check replay_needed: REFUSED/);
+    assert.doesNotMatch(r.out, /switch_remove_env=APPLIED/);
+    assert.equal(r.envExists, true, label);
+  }
+});
+test('G8 remove-env: an unreadable container state (not "no such object") is still a refusal even when the data hash matches', () => {
+  const r = absentRemove(`data_only_sha256=${CLEAN_DUMP_SHA}\n`, `if [ "$1" = inspect ]; then echo "Cannot connect to the Docker daemon" >&2; exit 1; fi\nif [[ "$*" == *pg_dump* ]]; then echo data; fi\nexit 0`);
+  assert.notEqual(r.status, 0, r.out);
+  assert.equal(r.envExists, true);
 });

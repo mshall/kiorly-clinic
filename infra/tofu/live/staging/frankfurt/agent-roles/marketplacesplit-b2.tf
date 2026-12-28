@@ -4,7 +4,7 @@
 # Three fixed SSM documents under the T-11 prefix (whether the private role policy covers `kiorly-test-marketplace-split-*` is UNVERIFIED and checked in the founder SSO window, same open point as B1 and B3):
 #   b2-install  action=status|dry|apply|cleanup  tag=<8 hex>-marketplace-migrate. The A3 pair on the empty database as the MIGRATOR role; refuses unless the database is empty; proves the result from the catalog (two ledger entries, table set = list + replicated six).
 #               The install tool path and sha256 inside the image are UNVERIFIED: the constant below is all zero, so dry and apply refuse (exit 6) until a reviewer sets it.
-#   b2-copy     action=dry|apply|outbox-types. One consistent data-only snapshot of the 301 listed tables restored in one transaction; refuses unless every listed target table is empty; reads the shared database only.
+#   b2-copy     action=dry|apply|outbox-types. One consistent data-only snapshot of the 308 listed tables restored in one transaction; refuses unless every listed target table is empty; reads the shared database only.
 #   b2-verify   view=catalog|counts|fk|roles|restore|all. Read-only proofs; `restore` is the per-database restore drill into the one fixed scratch database.
 # The role rerun (marketplacesplit-roles.tf, action=apply) and the rolecheck (view=all, skipped_table_absent=0) are the existing B1 documents, unchanged. The table list is the repository file marketplacesplit-b2-tables.txt, embedded with its sha256 and count.
 

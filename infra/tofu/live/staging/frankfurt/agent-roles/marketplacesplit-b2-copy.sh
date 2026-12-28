@@ -14,7 +14,7 @@ echo "mode=$A target_db=$DB source_db=$SRC listed_tables=$LISTED"
 n="$(dbn "$DB")" || exit 8; [ "$n" = 1 ] || { echo "refused: database $DB does not exist"; exit 3; }
 n="$(dbn "$SRC")" || exit 8; [ "$n" = 1 ] || { echo "refused: database $SRC does not exist"; exit 3; }
 if [ "$A" = outbox-types ]; then
-  out="$(pgq_ro "$SRC" "select \"aggregateType\" || '|' || count(*) from public.\"OutboxEvent\" where \"sentAt\" is null group by 1 order by 1")" || { echo "refused: the open outbox rows cannot be read"; exit 8; }
+  out="$(pgq_ro "$SRC" "select \"aggregateType\" || '|' || count(*) from public.\"OutboxEvent\" where \"sentAt\" is null group by "aggregateType" order by "aggregateType"")" || { echo "refused: the open outbox rows cannot be read"; exit 8; }
   echo "open_outbox_aggregate_types (type|rows; open = sentAt is null, UNVERIFIED definition):"; printf '%s\n' "$out"
   echo "b2_copy_outbox_types=LISTED"; exit 0
 fi

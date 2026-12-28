@@ -24,8 +24,8 @@ const all = [tf, lib, ...Object.values(S)].join('\n');
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 const REPL = ['InboxEvent', 'KvState', 'OutboxEvent', 'OwnerAccessIntent', 'RefundDestinationChoice', 'ReplicaRecord'];
 const PAY = ['LedgerEntry', 'LedgerTx', 'Payout', 'PaymentIntent', 'PaymentAttempt', 'PaymentDispute', 'PaymentMethodToken', 'Refund', 'PayLink', 'PayLinkIssue', 'PayRoutingDecision', 'PayWebhookInbox', 'PspSettlementFile', 'PspSettlementLine', 'PspSetting', 'PayKillSwitch', 'PayMatchSignal', 'PayOrgProviderPref', 'PayFraudAssessment'];
-// the ownership manifest (table-database-map.json at Marketplace main 7d37e0f9) assigns 301 tables to MARKETPLACE, 6 are replicated kernel tables, the committed baseline creates 307 tables
-const MANIFEST_MARKETPLACE = 301;
+// the ownership manifest (table-database-map.json at Marketplace main b755cff6) assigns 308 tables to MARKETPLACE, 6 are replicated kernel tables, the committed baseline creates 314 tables
+const MANIFEST_MARKETPLACE = 308;
 
 const render = (script, { listSha, listCount } = {}) => {
   const l = lib.replace('@@TABLES@@', () => tablesRaw.replace(/\n$/, '')).replace('@@TABLES_SHA@@', listSha ?? sha(tablesRaw)).replace('@@TABLES_COUNT@@', String(listCount ?? tables.length));
@@ -366,7 +366,7 @@ test('verify counts: equal passes, source ahead is DRIFT (exit 20), target ahead
   const st = { 'copy.state': `target_counts_sha256=${stateSha}\n` };
   const eq = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcRows(0), tgtRows(0)]), state: st });
   assert.equal(eq.status, 0, eq.out);
-  assert.match(eq.out, /tables_equal=301 source_ahead=0 target_ahead=0/);
+  assert.match(eq.out, /tables_equal=308 source_ahead=0 target_ahead=0/);
   assert.match(eq.out, /target_unchanged_since_copy=yes/);
   const drift = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcRows(2), tgtRows(0)]), state: st });
   assert.equal(drift.status, 20, drift.out);
@@ -507,4 +507,94 @@ test('N2: a deploy-lock probe that cannot run is exit 8; a held lock is exit 75 
   assert.equal(v.status, 8, v.out);
   const vh = harness(S.verify, { view: 'restore' }, { rules: verBase([{ m: "where datname='kx_b2_restore_scratch'", out: '0' }, dbExists]), flock: 'exit 75' });
   assert.equal(vh.status, 75, vh.out);
+});
+
+// ---- Q-228: defects found by the Q-147 scratch dry-run (G1 list, G2 migrator CREATE, G3 status, G4 outbox-types) ----
+test('G1 table list: the seven Assistant tables of the Marketplace manifest are listed and the committed baseline count is 308 plus the six replicated', () => {
+  for (const t of ['AssistantConfirmation', 'AssistantCostDimDaily', 'AssistantEscalation', 'AssistantLink', 'AssistantSession', 'AssistantToolCall', 'AssistantTurn']) assert.ok(tables.includes(t), t);
+  assert.equal(tables.length + REPL.length, 314);
+});
+
+const installRules = (extra = []) => [
+  ...extra,
+  { m: 'inspect -f', out: '', err: 'Error: No such object: kx-test-platform-marketplace-1', rc: 1 },
+  { m: 'count(*) from pg_database where datname', out: '1' },
+  { m: "to_regclass('public._prisma_migrations') is not null", out: 'f' },
+  { m: 'from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in', out: '0' },
+  { m: 'from pg_type t join pg_namespace', out: '0' },
+  { m: 'from pg_proc p join pg_namespace', out: '0' },
+  { m: 'from pg_extension', out: '0' },
+  { m: 'pg_largeobject_metadata', out: '0' },
+  { m: 'count(*) from pg_stat_activity', out: '0' },
+  { m: 'sha256sum scripts/marketplace-baseline-install.mjs', out: `${'0'.repeat(64)}  scripts/marketplace-baseline-install.mjs` },
+  { m: 'network ls', out: 'kx-test_default' },
+  { m: 'finished_at is not null', out: '2' },
+  { m: 'count(*) from public._prisma_migrations', out: '2' },
+  { m: 'c.relname from pg_class c join pg_namespace n', out: expectTables },
+];
+const TAG = 'a1b2c3d4-marketplace-migrate';
+
+test('G3 install status: the empty B1 database prints ledger_rows=absent (the ledger table is probed first, never counted in the same query)', () => {
+  const r = harness(S.install, { action: 'status', tag: '' }, { rules: installRules() });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /ledger_rows=absent/);
+  assert.match(r.out, /user_tables=\d+/);
+  assert.doesNotMatch(r.log, /select count\(\*\) from public\._prisma_migrations/, 'no count when the table is absent');
+  assert.doesNotMatch(code(S.install), /case when to_regclass/);
+});
+test('G3 install status: an existing ledger is counted', () => {
+  const r = harness(S.install, { action: 'status', tag: '' }, { rules: installRules([{ m: "to_regclass('public._prisma_migrations') is not null", out: 't' }]) });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /ledger_rows=2/);
+});
+test('G3 install status: a failing or odd ledger probe is a refusal (exit 8)', () => {
+  const bad = harness(S.install, { action: 'status', tag: '' }, { rules: installRules([{ m: "to_regclass('public._prisma_migrations') is not null", out: '', err: 'psql: error', rc: 2 }]) });
+  assert.equal(bad.status, 8, bad.out);
+  const odd = harness(S.install, { action: 'status', tag: '' }, { rules: installRules([{ m: "to_regclass('public._prisma_migrations') is not null", out: 'maybe' }]) });
+  assert.equal(odd.status, 8, odd.out);
+  assert.doesNotMatch(odd.out, /ledger_rows=/);
+});
+
+test('G4 copy outbox-types: groups by the column (an aggregate cannot be a GROUP BY position) and lists the types', () => {
+  assert.doesNotMatch(code(S.copy), /group by 1\b/);
+  assert.match(code(S.copy), /group by "aggregateType" order by "aggregateType"/);
+  const r = harness(S.copy, { action: 'outbox-types' }, { rules: base([{ m: 'from public."OutboxEvent"', out: 'order|2' }]) });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /order\|2/);
+  assert.match(r.out, /b2_copy_outbox_types=LISTED/);
+  assert.doesNotMatch(r.log, /pg_dump|pg_restore/);
+});
+
+test('G2 install apply: CREATE on the one database is granted to the migrator only for the install and revoked right after the tool exits, before the catalog proof', () => {
+  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'marketplace-baseline-install.mjs --apply', out: 'applied' }]) });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /migrator_database_create=granted_for_install/);
+  assert.match(r.out, /migrator_database_create=revoked/);
+  assert.match(r.out, /b2_install=APPLIED/);
+  const lines = r.log.split('\n');
+  const at = (re) => lines.findIndex((l) => re.test(l));
+  const g = at(/grant create on database "kiorly_marketplace" to kiorly_marketplace_migrator/), run = at(/marketplace-baseline-install\.mjs --apply/), rv = at(/revoke create on database "kiorly_marketplace" from kiorly_marketplace_migrator/);
+  assert.ok(g > 0 && run > g && rv > run, `grant ${g} < run ${run} < revoke ${rv}`);
+  assert.equal(lines.filter((l) => /grant create|revoke create/.test(l)).length, 2);
+});
+test('G2 install apply: a failing install tool still revokes the grant (exit 4)', () => {
+  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'marketplace-baseline-install.mjs --apply', out: 'boom', rc: 1 }]) });
+  assert.equal(r.status, 4, r.out);
+  assert.match(r.out, /migrator_database_create=revoked/);
+  assert.match(r.out, /b2_install=FAILED/);
+  assert.match(r.log, /revoke create on database "kiorly_marketplace" from kiorly_marketplace_migrator/);
+});
+test('G2 install dry and every refusal before the tool never grant anything', () => {
+  const dry = harness(S.install, { action: 'dry', tag: TAG }, { rules: installRules([{ m: 'node scripts/marketplace-baseline-install.mjs', out: 'dry ok' }]) });
+  assert.equal(dry.status, 0, dry.out);
+  assert.doesNotMatch(dry.log, /grant create|revoke create/);
+  const refused = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'sha256sum scripts/marketplace-baseline-install.mjs', out: `${'1'.repeat(64)}  x` }]) });
+  assert.equal(refused.status, 6, refused.out);
+  assert.doesNotMatch(refused.log, /grant create|revoke create/);
+});
+test('G2 the grant is scoped: one fixed database, one fixed role, no PUBLIC, no superuser, no role attribute change', () => {
+  const c = code(S.install);
+  assert.equal((c.match(/grant create on database/g) ?? []).length, 1);
+  assert.equal((c.match(/revoke create on database/g) ?? []).length, 1);
+  assert.doesNotMatch(c, /to public|superuser|alter role|createdb|createrole/i);
 });

@@ -6,14 +6,16 @@ if [ "$A" != "status" ]; then [[ "$T" =~ ^[0-9a-f]{8}-marketplace-migrate$ ]] ||
 # Guards before dry and apply (any refusal exits non-zero, nothing is changed): database exists; the database is EMPTY (no user relation of any kind, no user type, no user routine, no extension other than plpgsql, no large object,
 # no ledger table, no other session, no Marketplace container up or unreadable); the migrator password key exists; 5 GiB free; the install tool inside the image has the reviewed sha256.
 # After apply the document PROVES the result from the catalog, not from the tool's output: the ledger holds exactly the two committed entries, both finished and none rolled back, and the user tables of the database equal the
-# 301 listed Marketplace-owned tables plus the six replicated kernel tables EXACTLY (DR-1 item 3: the gate reads the manifest-derived list, not a number). A mismatch exits 4.
+# 308 listed Marketplace-owned tables plus the six replicated kernel tables EXACTLY (DR-1 item 3: the gate reads the manifest-derived list, not a number). A mismatch exits 4.
 # FAIL-CLOSED PIN: the install tool path inside the image and its sha256 are UNVERIFIED (no Marketplace install image exists yet; the committed pair is applied by plain `prisma migrate deploy`, the in-image wrapper is a PROPOSAL).
 # Until a reviewer sets the constant to the reviewed sha256 it is the all-zero value, which no file can have, so dry and apply refuse with exit 6. Refusals: 2 bad word, 3 database or image prerequisite, 4 post-install proof failed,
 # 5 password key missing, 6 pin, 7 database not empty or in use, 8 a probe could not run, 75 a deploy holds the host lock.
 echo "mode=$A target_db=$DB"
 n="$(dbn "$DB")" || exit 8; [ "$n" = 1 ] || { echo "refused: database $DB does not exist"; exit 3; }
 if [ "$A" = status ]; then
-  rows="$(pgq "$DB" "select case when to_regclass('public._prisma_migrations') is null then 'absent' else (select count(*)::text from public._prisma_migrations) end")"
+  # Q-228 (G3): the ledger table is probed first and counted only when it exists; one query with a CASE fails at parse time on an empty database (relation does not exist)
+  has="$(pgq "$DB" "select to_regclass('public._prisma_migrations') is not null")" || { echo "refused: the ledger probe could not run"; exit 8; }
+  case "$has" in t) rows="$(pgq "$DB" "select count(*) from public._prisma_migrations")" || { echo "refused: the ledger count could not run"; exit 8; };; f) rows=absent;; *) echo "refused: the ledger probe returned an unexpected value"; exit 8;; esac
   echo "ledger_rows=$rows"
   ut="$(mkt)"; user_tables "$DB" > "$ut" || { echo "refused: the table list cannot be read"; exit 8; }
   echo "user_tables=$(wc -l < "$ut" | tr -d ' ')"
@@ -54,8 +56,12 @@ net="$("$DK" network ls --format '{''{.Name}''}' | awk '$1=="kx-test_default"{pr
 E="$(mkt)"; O="$(mkt)"
 printf 'KX_ENV=test\nDATABASE_URL=%s\n' "postgresql://kiorly_marketplace_migrator:$pwm@postgres:5432/$DB?schema=public" > "$E"
 flag=""; [ "$A" = apply ] && flag="--apply"
+# Q-228 (G2): B1 gives the migrator CONNECT only, but the committed baseline pair starts with `CREATE SCHEMA IF NOT EXISTS public` and two `CREATE EXTENSION` lines (btree_gist, pg_trgm, both trusted), which need CREATE on the database.
+# For apply only, the superuser grants CREATE on this one database to the migrator for the duration of the install and revokes it again as soon as the tool has exited, whatever its exit code (B1 stays as reviewed, least privilege is restored).
+if [ "$A" = apply ]; then pgq postgres "grant create on database \"$DB\" to kiorly_marketplace_migrator" >/dev/null || { echo "refused: the temporary migrator grant could not be made"; exit 8; }; echo "migrator_database_create=granted_for_install"; fi
 rc=0
 "$DK" run --rm --network "$net" --env-file "$E" "$image" node scripts/marketplace-baseline-install.mjs $flag >"$O" 2>&1 || rc=$?
+if [ "$A" = apply ]; then pgq postgres "revoke create on database \"$DB\" from kiorly_marketplace_migrator" >/dev/null || { echo "b2_install=FAILED (the temporary migrator grant could not be revoked: revoke CREATE on $DB from the migrator by hand before anything else)"; exit 4; }; echo "migrator_database_create=revoked"; fi
 sed -E 's/[0-9]{12}/<A>/g; s#postgres(ql)?://[^ ]*#<url>#g' "$O" | cut -c1-2000 | awk 'NR<=200'
 echo "action=$A tool_exit=$rc"
 [ "$rc" = 0 ] || { echo "b2_install=FAILED (the install tool exited non-zero)"; exit 4; }

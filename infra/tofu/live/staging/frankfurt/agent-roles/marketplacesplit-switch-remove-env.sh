@@ -1,7 +1,7 @@
 M="{{mode}}"
 case "$M" in dry|apply) ;; *) echo "refused: unknown mode"; exit 2;; esac
 # B3 switch step `remove-env` (the ROLLBACK step): deletes /opt/kx/env/marketplace-database.env so the container no longer points at kiorly_marketplace. DRAFT, INERT, TEST only.
-# It never touches a database, never starts anything, never drops the dump. The shared copy in `platform` is never deleted, so the rollback is the pointer.
+# It never writes to a database (its one database access is a READ-ONLY pg_dump --data-only into a pipe when the container is absent, Q-228), never starts anything, never drops the dump. The shared copy in `platform` is never deleted, so the rollback is the pointer.
 # Refusals: 8 the container is running (stop it first), 11 the container ran on kiorly_marketplace after the file was written and no VERIFIED replay of its writes into the shared copy exists after it stopped (those rows would be lost),
 # 9 the stored pre-switch dump no longer matches its recorded hash, 75 deploy running. Absent file = success ("nothing to remove"). dry = checks and plan.
 echo "mode=$M marketplace_container=$(ctr_status) env_file=$([ -e "$ENVF" ] && echo present || echo absent)"
@@ -27,6 +27,16 @@ else
         if [ -n "$rv" ] && [ "$re" -ge "$fe" ]; then chk replay_needed PASS "(ran after the write; replay verified at $rv, after it stopped)"
         else chk replay_needed REFUSED "(it ran on kiorly_marketplace after the file was written: replay and verify first; its rows would be lost)" 11; fi
       else chk replay_needed PASS "(the container has not started since the file was written)"; fi;;
+    absent)
+      # Q-228 (G8): a dormant profile whose container was never created (or was removed) cannot show its history from docker. The data itself can: a READ-ONLY plain data dump of kiorly_marketplace, hashed with the \restrict lines removed,
+      # equal to the hash recorded in snapshot.ok means nothing was written after the snapshot, so no row can be lost by removing the pointer. Anything else (no hash, an unreadable dump, a different hash) stays a refusal (exit 11).
+      want="$(st_get snapshot.ok data_only_sha256)"
+      if [ -z "$want" ]; then chk replay_needed REFUSED "(the container is absent and snapshot.ok has no data_only_sha256: it cannot be shown that nothing was written; owner decision needed)" 11
+      else
+        got="$("$DK" exec -i "$PGC" pg_dump -U postgres -d "$DB" --data-only --no-owner | strip_restrict | sha256sum | awk '{print $1}')" || got=""
+        if [ -n "$got" ] && [ "$got" = "$want" ]; then chk replay_needed PASS "(the container is absent and the data of $DB equals the pre-switch data hash: nothing was written, nothing to replay)"
+        else chk replay_needed REFUSED "(the container is absent and the data of $DB differs from the pre-switch hash or cannot be read: replay needed or owner decision)" 11; fi
+      fi;;
     *) chk replay_needed REFUSED "(the container state is unknown or missing: it cannot be shown that it never ran on the file)" 11;;
   esac
 fi
