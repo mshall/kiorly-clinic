@@ -139,12 +139,13 @@ export function foreignLoginRoles(cfg, configs = CONFIGS) {
 
 /** tables = names of the public tables read from the catalog. Returns { denials, grants }, both sorted by id, ids unique. */
 export function buildTableSweep(cfg, tables, configs = CONFIGS) {
-  const T = [...new Set(tables)].sort(); const r = rolesOf(cfg); const jobsOnly = new Set(cfg.jobs);
+  const T = [...new Set(tables)].sort(); const r = rolesOf(cfg);
   const deny = []; const grant = [];
   const D = (role, table, priv, rule) => deny.push({ id: `t:${role}:${table}:${priv}`, kind: 'deny', role, table, priv, rule, db: cfg.db, expect: 'f' });
   const G = (role, table, priv, rule) => grant.push({ id: `t:${role}:${table}:${priv}`, kind: 'grant', role, table, priv, rule, db: cfg.db, expect: 't' });
   for (const role of foreignLoginRoles(cfg, configs)) for (const t of T) D(role, t, 'SELECT', 'A');
-  for (const t of T) if (!jobsOnly.has(t)) D(r.jobs, t, 'SELECT', 'B');
+  const jobsReads = new Set([...cfg.jobs, ...(cfg.inboxWriteDenied ? [cfg.inboxWriteDenied] : [])]); // deliberately readable by jobs (matrix cells j01, j09)
+  for (const t of T) if (!jobsReads.has(t)) D(r.jobs, t, 'SELECT', 'B');
   if (cfg.inboxWriteDenied && T.includes(cfg.inboxWriteDenied)) D(r.jobs, cfg.inboxWriteDenied, 'INSERT', 'B');
   for (const t of T) D(r.runtime, t, 'TRUNCATE', 'C');
   if (T.includes(LEDGER)) D(r.runtime, LEDGER, 'SELECT', 'C');

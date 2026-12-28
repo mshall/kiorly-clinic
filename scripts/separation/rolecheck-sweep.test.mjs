@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { CONFIGS, LEDGER, MUTATIONS, SWEEP_ALLOW_PRIVS, buildTableSweep, foreignLoginRoles, judgeSweep, parseSweepRows, rolesOf, summarise, sweepCellsSql, sweepPlan, verdict, DEFAULT_MIN_DENIALS, TABLES_SQL } from './rolecheck-matrix.mjs';
+import { CONFIGS, LEDGER, buildMatrix, MUTATIONS, SWEEP_ALLOW_PRIVS, buildTableSweep, foreignLoginRoles, judgeSweep, parseSweepRows, rolesOf, summarise, sweepCellsSql, sweepPlan, verdict, DEFAULT_MIN_DENIALS, TABLES_SQL } from './rolecheck-matrix.mjs';
 
 const [PROV, MKT, PLAT] = CONFIGS;
 const tablesN = (n) => [LEDGER, 'OutboxEvent', 'InboxEvent', ...Array.from({ length: n }, (_, i) => `Tbl${String(i).padStart(3, '0')}`)];
@@ -119,4 +119,23 @@ test('sweepPlan counts the ledger and every CREATE TABLE of a fixture baseline',
 test('the foreign_reads_sample mutation grants exactly one foreign runtime role on one table (class A catches it)', () => {
   const sql = MUTATIONS.foreign_reads_sample(PROV, MKT); assert.equal(sql, `grant select on public."Provider" to kiorly_marketplace_runtime;`);
   assert.ok(buildTableSweep(PROV, T).denials.some((x) => x.role === 'kiorly_marketplace_runtime' && x.priv === 'SELECT'));
+});
+
+// Regression (review of 24e7de157): the sweep must never deny a cell the existing matrix deliberately allows.
+const VERB = { select: 'SELECT', update: 'UPDATE', delete: 'DELETE', insert: 'INSERT', truncate: 'TRUNCATE' };
+const allowedByMatrix = (cfg) => buildMatrix(cfg, []).filter((c) => c.kind === 'allow' && c.role !== 'migrator').map((c) => {
+  const m = /^(select|update|delete|insert|truncate)\b.*?public\."([^"]+)"/i.exec(c.sql); return m ? `${rolesOf(cfg)[c.role]}|${m[2]}|${VERB[m[1].toLowerCase()]}` : null;
+}).filter(Boolean);
+test('the allow-list is derived from the existing matrix and is not empty', () => { for (const c of CONFIGS) assert.ok(allowedByMatrix(c).length >= 4, c.key); });
+test('the sweep never denies a cell the existing matrix allows (all three databases)', () => {
+  for (const c of CONFIGS) {
+    const tables = [...new Set([...T, ...c.sample, ...c.jobs, ...c.money, ...(c.inboxWriteDenied ? [c.inboxWriteDenied] : [])])];
+    const denied = new Set(buildTableSweep(c, tables).denials.map((d) => `${d.role}|${d.table}|${d.priv}`));
+    for (const a of allowedByMatrix(c)) assert.ok(!denied.has(a), `${c.key}: ${a}`);
+  }
+});
+test('provider jobs keeps SELECT on PayWebhookInbox: no denial and no regression of j09', () => {
+  const s = buildTableSweep(PROV, [...T, 'PayWebhookInbox']);
+  assert.ok(!s.denials.some((d) => d.role === 'kiorly_provider_jobs' && d.table === 'PayWebhookInbox' && d.priv === 'SELECT'));
+  assert.ok(s.denials.some((d) => d.role === 'kiorly_provider_jobs' && d.table === 'PayWebhookInbox' && d.priv === 'INSERT'));
 });
