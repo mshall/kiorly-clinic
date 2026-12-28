@@ -10,8 +10,9 @@ if [ "$A" != "status" ]; then [[ "$T" =~ ^[0-9a-f]{8}-platform-migrate$ ]] || { 
 exec 9>"${KX_LOCK:-/var/lock/kx-deploy.lock}"
 flock -n 9 || { echo "refused: a deploy is running (host lock held)"; exit 75; }
 C="${KX_PG_CONTAINER:-kx-test-postgres-1}"
-# kernel database name (O-1): `platform`; the old name stays accepted, anything else is refused (never interpolated unchecked)
-DB="${KX_PLATFORM_DB:-platform}"
+# target database: REQUIRED, no default (coordinator ruling on PR 904): a run against the populated kernel database `platform` must be explicit. Allowlist: platform | kiorly_platform.
+DB="${KX_PLATFORM_DB:-}"
+[ -n "$DB" ] || { echo "refused: KX_PLATFORM_DB is required (platform or kiorly_platform); there is no default"; exit 2; }
 case "$DB" in platform|kiorly_platform) ;; *) echo "refused: database name not in the allowlist"; exit 2;; esac
 P() { docker exec -i "$C" psql -U postgres -d "$1" -X -A -t -F '|' -v ON_ERROR_STOP=1 -c "$2"; }
 [ "$(P postgres "select count(*) from pg_database where datname='$DB'")" = 1 ] || { echo "refused: database $DB does not exist"; exit 3; }

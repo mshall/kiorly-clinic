@@ -42,7 +42,7 @@ test('guards: TEST host only, host-mode db, deploy lock, disk floor, fixed datab
   assert.match(sh, /flock -n 9/);
   assert.match(sh, /exit 75/);
   assert.match(sh, /5242880/);
-  assert.match(sh, /^DB="\$\{KX_PLATFORM_DB:-platform\}"$/m);
+  assert.match(sh, /^DB="\$\{KX_PLATFORM_DB:-\}"$/m);
   assert.match(sh, /case "\$DB" in platform\|kiorly_platform\) ;; \*\) echo "refused: database name not in the allowlist"; exit 2;; esac/);
   assert.match(sh, /kiorly_platform_migrator/);
   assert.doesNotMatch(sh, /DATABASE_URL=[^\n]*\/platform\b/);
@@ -92,7 +92,7 @@ function runWrapper(action, lines, rc, tag = 'abcd1234-platform-migrate') {
     writeFileSync(join(root, 'run.sh'), script);
     const r = spawnSync('/bin/bash', [join(root, 'run.sh')], {
       encoding: 'utf8', maxBuffer: 1 << 24,
-      env: { PATH: `${bin}:/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin`, KX_LIB: join(root, 'lib.sh'), KX_LOCK: join(root, 'lock'), KX_RUN: join(root, 'run') },
+      env: { PATH: `${bin}:/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin`, KX_LIB: join(root, 'lib.sh'), KX_LOCK: join(root, 'lock'), KX_RUN: join(root, 'run'), KX_PLATFORM_DB: 'platform' },
     });
     return r;
   } finally { rmSync(root, { recursive: true, force: true }); }

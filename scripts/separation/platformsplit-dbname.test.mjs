@@ -37,8 +37,11 @@ test('S2 default is platform, accepted names are exactly platform and kiorly_pla
 });
 
 test('S3 the wrappers default to platform and refuse every other name before any docker call', () => {
+  assert.match(MIGRATE, /^DB="\$\{KX_PLATFORM_DB:-\}"$/m);
+  assert.match(MIGRATE, /KX_PLATFORM_DB is required/);
+  assert.doesNotMatch(MIGRATE, /KX_PLATFORM_DB:-platform/);
   for (const w of [SPLIT, MIGRATE]) {
-    assert.match(w, /^DB="\$\{KX_PLATFORM_DB:-platform\}"$/m);
+    if (w === SPLIT) assert.match(w, /^DB="\$\{KX_PLATFORM_DB:-platform\}"$/m);
     assert.match(w, /case "\$DB" in platform\|kiorly_platform\) ;; \*\) echo "refused: database name not in the allowlist"; exit 2;; esac/);
     assert.ok(w.indexOf('allowlist') < w.indexOf('docker'), 'allowlist before the first docker call');
     assert.doesNotMatch(w, /^DB=kiorly_platform$/m);
@@ -91,13 +94,33 @@ test('W3 roles-split refuses nonsense names with exit 2 and no docker call', () 
   }
 });
 
-test('W4 migrate wrapper builds its connection URL for platform by default and refuses nonsense', () => {
-  const ok = runWrapper(MIGRATE, { '{{action}}': 'status', '{{tag}}': '', '@@MIGRATE_SHA@@': 'a'.repeat(64) }, {});
-  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
-  assert.match(ok.log, /-d platform /);
-  const bad = runWrapper(MIGRATE, { '{{action}}': 'status', '{{tag}}': '', '@@MIGRATE_SHA@@': 'a'.repeat(64) }, { KX_PLATFORM_DB: 'kiorly_provider' });
-  assert.equal(bad.status, 2);
-  assert.equal(bad.log, '');
+test('W4 migrate wrapper REQUIRES KX_PLATFORM_DB: unset or empty is refused (exit 2, no docker call)', () => {
+  const R = { '{{action}}': 'status', '{{tag}}': '', '@@MIGRATE_SHA@@': 'a'.repeat(64) };
+  for (const env of [{}, { KX_PLATFORM_DB: '' }]) {
+    const r = runWrapper(MIGRATE, R, env);
+    assert.equal(r.status, 2);
+    assert.match(r.stdout, /refused: KX_PLATFORM_DB is required/);
+    assert.equal(r.log, '');
+  }
+});
+
+test('W5 migrate wrapper accepts explicit platform and kiorly_platform and uses that database', () => {
+  const R = { '{{action}}': 'status', '{{tag}}': '', '@@MIGRATE_SHA@@': 'a'.repeat(64) };
+  for (const db of ['platform', 'kiorly_platform']) {
+    const r = runWrapper(MIGRATE, R, { KX_PLATFORM_DB: db });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.log, new RegExp(`-d ${db} `));
+  }
+});
+
+test('W6 migrate wrapper refuses every other name with exit 2 and no docker call', () => {
+  const R = { '{{action}}': 'dry', '{{tag}}': 'abcd1234-platform-migrate', '@@MIGRATE_SHA@@': 'a'.repeat(64) };
+  for (const bad of ['postgres', 'kiorly_provider', 'Platform', 'platform ', 'platform;drop']) {
+    const r = runWrapper(MIGRATE, R, { KX_PLATFORM_DB: bad });
+    assert.equal(r.status, 2, bad);
+    assert.match(r.stdout, /refused: database name not in the allowlist/);
+    assert.equal(r.log, '');
+  }
 });
 
 // ---------- scratch postgres:16 ----------
