@@ -49,7 +49,7 @@ if [ "$V" = catalog ] || [ "$V" = all ]; then
   CA c10 g 0 "select count(*) filter (where not (has_table_privilege('$R_RUN', c.oid, 'SELECT') and has_table_privilege('$R_RUN', c.oid, 'INSERT') and has_table_privilege('$R_RUN', c.oid, 'UPDATE') and has_table_privilege('$R_RUN', c.oid, 'DELETE'))) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and c.relname <> '_prisma_migrations' and c.relname not in ($MONEYQ)"
   CA c11 d 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and (has_table_privilege('$R_RUN', c.oid, 'TRUNCATE') or has_table_privilege('$R_RUN', c.oid, 'TRIGGER') or has_table_privilege('$R_RUN', c.oid, 'REFERENCES'))"
   CA c12 d 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relname='_prisma_migrations' and (has_table_privilege('$R_RUN', c.oid, 'SELECT') or has_table_privilege('$R_RUN', c.oid, 'INSERT') or has_table_privilege('$R_RUN', c.oid, 'UPDATE') or has_table_privilege('$R_RUN', c.oid, 'DELETE'))"
-  CA c13 d 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and c.relname not in ('OutboxEvent','InboundEventInbox','InboxEvent','PayWebhookInbox') and (has_table_privilege('$R_JOB', c.oid, 'SELECT') or has_table_privilege('$R_JOB', c.oid, 'INSERT') or has_table_privilege('$R_JOB', c.oid, 'UPDATE') or has_table_privilege('$R_JOB', c.oid, 'DELETE'))"
+  CA c13 d 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and c.relname not in ('OutboxEvent','InboxEvent') and (has_table_privilege('$R_JOB', c.oid, 'SELECT') or has_table_privilege('$R_JOB', c.oid, 'INSERT') or has_table_privilege('$R_JOB', c.oid, 'UPDATE') or has_table_privilege('$R_JOB', c.oid, 'DELETE'))"
   CA c14 g 0 "select count(*) filter (where not has_table_privilege('$R_JOB', c.oid, 'SELECT')) from pg_class c where c.relnamespace='public'::regnamespace and c.relname in ('OutboxEvent','InboxEvent')"
   CA c15 d 0 "select count(*) from pg_database d, unnest(array['$R_MIG','$R_RUN','$R_JOB','$R_OLD']) r where not d.datistemplate and d.datname not in ('$DB','postgres') and has_database_privilege(r, d.datname, 'CONNECT')" postgres
   CA c16 d 0 "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')" postgres
@@ -73,6 +73,7 @@ if [ "$V" = negative ] || [ "$V" = all ]; then
   T r04 allow $R_RUN "$pwr" $DB ok 'delete from public."Provider" where false'
   T r05 allow $R_RUN "$pwr" $DB ok "select similarity('a','b')"
   T r06 allow $R_RUN "$pwr" $DB ok 'select count(*) from public."KvState"'
+  T r29 allow $R_RUN "$pwr" $DB ok 'select count(*) from public."PayWebhookInbox"'
   # RUNTIME: denied (own database: ledger, DDL, TRUNCATE, ownership, escalation)
   T r10 deny $R_RUN "$pwr" $DB 42501 'select count(*) from public._prisma_migrations'
   T r11 deny $R_RUN "$pwr" $DB 42501 'create table public.w553_probe (x int)'
@@ -109,7 +110,7 @@ if [ "$V" = negative ] || [ "$V" = all ]; then
   T j06 deny $R_JOB "$pwj" $DB 42501 'create table public.w553_probe (x int)'
   T j07 deny $R_JOB "$pwj" $DB 42501 'truncate public."OutboxEvent"'
   T j08 deny $R_JOB "$pwj" $DB 42501 'insert into public."PayWebhookInbox" default values'
-  T j09 allow $R_JOB "$pwj" $DB ok 'select count(*) from public."PayWebhookInbox"'
+  T j09 deny $R_JOB "$pwj" $DB 42501 'select count(*) from public."PayWebhookInbox"'
   for d in $OTHERS; do T "x-job-$d" deny $R_JOB "$pwj" "$d" CONNECT_DENIED 'select 1'; done
   # MIGRATOR (DDL inside a rolled-back transaction) and the old login (bridge)
   T g01 allow $R_MIG "$pwm" $DB ok 'select count(*) from public._prisma_migrations'

@@ -31,7 +31,39 @@ test('matrix sizes are pinned: a silently shrunk matrix fails here', () => {
   const size = (c) => { const m = buildMatrix(c, others(9)); const k = buildCatalog(c); return [m.filter((x) => x.kind === 'allow').length, m.filter((x) => x.kind === 'deny').length + k.filter((x) => x.kind === 'deny').length]; };
   assert.deepEqual(size(CONFIGS[0]), [10, 106]);
   assert.deepEqual(size(CONFIGS[1]), [9, 60]);
-  assert.deepEqual(size(CONFIGS[2]), [9, 60]);
+  assert.deepEqual(size(CONFIGS[2]), [9, 61]);
+});
+
+test('Q-436: PayWebhookInbox is not jobs-readable: explicit jobs SELECT deny (provider, platform), runtime SELECT allowed (provider), c13 has no exception', () => {
+  for (const c of CONFIGS) {
+    assert.ok(!c.jobs.includes('PayWebhookInbox'), `${c.key}: PayWebhookInbox is not a jobs table`);
+    assert.ok(!Object.hasOwn(c, 'inboxWriteDenied'), `${c.key}: no inbox allowance flag remains`);
+    const c13 = buildCatalog(c).find((x) => x.id === 'c13');
+    assert.ok(!/PayWebhookInbox/.test(c13.sql), `${c.key}: c13 has no PayWebhookInbox exception`);
+    assert.match(c13.sql, /c\.relname not in \('OutboxEvent','InboxEvent'\)/, `${c.key}: c13 allows only the outbox/inbox pair`);
+  }
+  const p = buildMatrix(CONFIGS[0], []);
+  const j = p.find((x) => x.id === 'j08');
+  assert.deepEqual({ kind: j.kind, role: j.role, expect: j.expect, sql: j.sql }, { kind: 'deny', role: 'jobs', expect: '42501', sql: 'select count(*) from public."PayWebhookInbox"' });
+  assert.ok(!p.some((x) => x.role === 'jobs' && x.kind === 'allow' && x.sql.includes('PayWebhookInbox')), 'no jobs allowance on PayWebhookInbox');
+  assert.ok(!p.some((x) => x.id === 'j09'), 'the old jobs SELECT allowance cell is gone');
+  const r = p.find((x) => x.id === 'r27');
+  assert.deepEqual({ kind: r.kind, role: r.role, sql: r.sql }, { kind: 'allow', role: 'runtime', sql: 'select count(*) from public."PayWebhookInbox"' });
+  const pl = buildMatrix(CONFIGS[2], []);
+  assert.ok(pl.some((x) => x.id === 'j08' && x.kind === 'deny' && x.role === 'jobs' && x.expect === '42501' && x.sql.includes('"PayWebhookInbox"')), 'platform jobs SELECT on PayWebhookInbox is denied explicitly');
+  assert.ok(!buildMatrix(CONFIGS[1], []).some((x) => x.sql.includes('PayWebhookInbox')), 'marketplace baseline has no PayWebhookInbox cell');
+});
+
+test('Q-436 scratch schema grants jobs no privilege on PayWebhookInbox; provider runtime keeps SELECT on money tables', () => {
+  const st = setupSql(CONFIGS[0], { migrator: 'a', runtime: 'b', jobs: 'c' });
+  const schema = schemaSql(CONFIGS[0], st);
+  assert.ok(!/grant select on public\."PayWebhookInbox" to kiorly_provider_jobs/.test(schema));
+  assert.ok(!/grant select, insert, update, delete on [^\n]*public\."PayWebhookInbox"[^\n]* to kiorly_provider_jobs/.test(schema));
+  assert.ok(/grant select on public\."PaymentIntent"[^\n]* to kiorly_provider_runtime/.test(schema));
+  const pst = setupSql(CONFIGS[2], { migrator: 'a', runtime: 'b', jobs: 'c' });
+  assert.ok(pst.all.includes('PayWebhookInbox'), 'platform synthetic schema carries the pay inbox so the denial cell is executable');
+  const pschema = schemaSql(CONFIGS[2], pst);
+  assert.ok(!/grant [^\n]*public\."PayWebhookInbox"[^\n]*to kiorly_platform_jobs/.test(pschema));
 });
 
 test('money tables add runtime-write, runtime-delete and guard-trigger denials', () => {
