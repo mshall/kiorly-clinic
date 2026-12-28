@@ -115,8 +115,8 @@
       "title": "Credentials isolated",
       "risk": 4,
       "planState": "PARTIAL",
-      "knownGap": "Phase B; old login role retirement (N7) is founder-only",
-      "evidenceSource": "TEST window, read-only T-11 views: read each service env keys through the read-only view; role list per database",
+      "knownGap": "Phase B roles not applied on TEST; foreign-secret audit not written. N7 (old login retirement) is a separate founder action tracked outside this row.",
+      "evidenceSource": "static audit over the service manifests (A2) plus the T-11 role catalog",
       "threshold": {
         "text": "4 roles per database (12 total); 0 foreign secrets",
         "checks": [

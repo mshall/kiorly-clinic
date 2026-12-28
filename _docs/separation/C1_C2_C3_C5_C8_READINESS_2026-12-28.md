@@ -53,7 +53,7 @@ Threshold: `roles_total == 12` (4 per database) and `foreign_secrets == 0`; evid
 | 2.3 | Static foreign-secret audit, 0 foreign refs, with a negative control | no script exists (`ls scripts/separation` shows none; CODE-READ) | real, agent-doable, no window: new additive script plus fixture test |
 | 2.4 | Role catalog per database: no superuser, createdb, createrole, replication, bypassrls, 0 membership in `platform` | Provider part MEASURED (26 Dec); `marketplacesplit-roles-check.sh` exists | real: B1 run |
 | 2.5 | Old login retirement (N7): `rolcanlogin=false` for the 3 old logins | not done | FOUNDER-ONLY (N7; also G class, irreversible) |
-| 2.6 | Threshold wording: does C2 require N7? The metrics (12 roles, 0 foreign secrets) do not mention it, but `blocker` and `founderGate` do | the row text and the EVIDENCE doc disagree on what closes the row | coordinator ruling, or founder if it stays founder-gated; do not assign |
+| 2.6 | Threshold wording: does C2 require N7? The metrics (12 roles, 0 foreign secrets) do not mention it, but `blocker` and `founderGate` do | ruled (A7 item 5): the metrics close the row's metric checks; N7 is a separate founder gate and stays in `founderGate`; row `knownGap` and the EVIDENCE doc aligned by Q-316 (`blocker` and `founderGate` unchanged) | founder only if he reads C2 as requiring N7 for MET; do not assign |
 
 Window: B1 (roles) plus whichever window applies platform roles. Founder-only: 2.5, plus the SSO policy check if the private policy needs a change.
 
