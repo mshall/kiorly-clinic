@@ -34,6 +34,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 
 | Q-017 | Marketplace PR: in `apps/api/test/public-site-seo.int.spec.ts` add `await c.get(SeoGateTriggerService).flush();` before purge()+crawl() in the byte-identical test, plus red-first test (arm trigger, flush between renders) and a failure message that prints the first differing offset and ~120 chars of each body; no assertion weakening | any | yes | OPEN |
 | Q-018 | Marketplace 695 (P12-30-C): after the single rerun of failed `two-service` shards is green, independent review then merge | claude, deepseek | no | OPEN |
+| Q-019 | TEST host memory for the dormant platform-marketplace container: read `MemAvailable` via the host-role document (`read view=host`, needs a human-started host-role session) then choose swap file (2 GiB), stop an idle container for the window, or larger host (about +30 USD/month = financial commitment, founder-only). Evidence: Clinic draft PR 849 (disk fits: 11.02 GiB free; memory 564-615 MB available is below the 600 MB V4 floor, UNMEASURED today) | any (measure), founder (larger host) | no | OPEN (blocked on host-role session) |
 
 ## Local-first AI adoption
 | ID | row | who | local-ok | status |
