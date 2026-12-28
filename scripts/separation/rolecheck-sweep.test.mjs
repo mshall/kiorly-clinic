@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { CONFIGS, LEDGER, buildMatrix, MUTATIONS, SWEEP_ALLOW_PRIVS, buildTableSweep, foreignLoginRoles, judgeSweep, parseSweepRows, rolesOf, summarise, sweepCellsSql, sweepPlan, verdict, DEFAULT_MIN_DENIALS, TABLES_SQL } from './rolecheck-matrix.mjs';
+import * as RM from './rolecheck-matrix.mjs';
 
 const [PROV, MKT, PLAT] = CONFIGS;
 const tablesN = (n) => [LEDGER, 'OutboxEvent', 'InboxEvent', ...Array.from({ length: n }, (_, i) => `Tbl${String(i).padStart(3, '0')}`)];
@@ -119,6 +120,16 @@ test('sweepPlan counts the ledger and every CREATE TABLE of a fixture baseline',
 test('the foreign_reads_sample mutation grants exactly one foreign runtime role on one table (class A catches it)', () => {
   const sql = MUTATIONS.foreign_reads_sample(PROV, MKT); assert.equal(sql, `grant select on public."Provider" to kiorly_marketplace_runtime;`);
   assert.ok(buildTableSweep(PROV, T).denials.some((x) => x.role === 'kiorly_marketplace_runtime' && x.priv === 'SELECT'));
+});
+// Q-468: run for real (ROLECHECK_SCRATCH=1), `--scratch --mutate foreign_reads_sample` without `--sweep` printed SURVIVED: only class A sees it.
+test('a mutation only the sweep can see turns the sweep on (--scratch and --scratch-doc); other runs keep the --sweep flag as given', () => {
+  assert.equal(typeof RM.sweepWanted, 'function', 'rolecheck-matrix.mjs exports sweepWanted(argv)');
+  assert.equal(RM.sweepWanted(['--scratch', '--mutate', 'foreign_reads_sample']), true);
+  assert.equal(RM.sweepWanted(['--scratch-doc', '--db', 'platform', '--baseline-dir', 'b', '--grant-doc', 'g', '--mutate', 'foreign_reads_sample']), true);
+  assert.equal(RM.sweepWanted(['--scratch', '--sweep', '--mutate', 'foreign_reads_sample']), true);
+  for (const m of Object.keys(MUTATIONS).filter((x) => x !== 'foreign_reads_sample')) assert.equal(RM.sweepWanted(['--scratch', '--mutate', m]), false, m);
+  assert.equal(RM.sweepWanted(['--scratch']), false);
+  assert.equal(RM.sweepWanted(['--scratch', '--sweep']), true);
 });
 
 // Regression (review of 24e7de157): the sweep must never deny a cell the existing matrix deliberately allows.

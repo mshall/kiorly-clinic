@@ -1306,3 +1306,4 @@ Refresh protocol: when a session finishes, update sections 2, 7, 11 and 12 (and 
 - GitHub secondary rate limit hit on check-runs reads at 13:00Z (many parallel pollers): agents poll at most every 12 minutes; back off 8 minutes on 403/429.
 - Founder-only items remaining: F1 replacement API key plus console spend limit; F2 S04/S10/W104-DSITE MFA session (Q-440 steps 2 and 14); CP-23 steps 2-3; C7 option choice; C15 signature; alert #1 dismissal; L5; D3. Nothing actioned here.
 - No deploy, no flag, no gate change from this note.
+- 28 Dec 2026 ~18:30 Dubai milestone (docs only; MERGED, FIXTURE_TESTED, ESTIMATE, UNVERIFIED; no criterion MET): Clinic 924, 928, 931, 935, 937, 938 merged; R1 ruling APPROVE at `aa6b2bd3`; R9 ruling `7155fde46` and rows Q-496..Q-504; Q-476 recorder FIXTURE_TESTED locally (publication waits on rate limit); verifier still NO_GO metOf14 0; details in `_docs/control-center-recovery/PROGRESS_2026-12-17.md`.
