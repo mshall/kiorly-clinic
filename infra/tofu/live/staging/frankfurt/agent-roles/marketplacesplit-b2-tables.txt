@@ -1,5 +1,12 @@
 ActivationRedemption
 AnalyticsEvent
+AssistantConfirmation
+AssistantCostDimDaily
+AssistantEscalation
+AssistantLink
+AssistantSession
+AssistantToolCall
+AssistantTurn
 AssistantUsageDaily
 AvailabilityPolicyVersion
 BookingSponsoredDiscount

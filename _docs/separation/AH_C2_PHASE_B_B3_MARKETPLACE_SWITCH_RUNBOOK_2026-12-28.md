@@ -55,3 +55,13 @@ Window numbering (coordinator ruling, ORDER `20261227T2346Z` item D5, `_docs/age
 ## 6. Non-claims
 
 Nothing ran against TEST, LIVE or AWS, and no scratch database was used. Four statuses: implementation BUILT (draft); TEST NOT_RUN; LIVE NO; activation NOT_ACTIVE.
+
+## Q-228 changes after the Q-147 scratch dry-run (28 Dec 2026)
+
+| Finding | Change | Evidence |
+|---|---|---|
+| G5 `snapshot` used `df -P --output=avail`, which GNU df rejects | the free disk is read with `df -Pk /` (works on GNU and BSD); an unreadable answer is a refusal (exit 8) | `marketplacesplit-b3-docs.test.mjs` with a GNU-like `df` shim, FIXTURE_TESTED |
+| G6 `pg_dump` 16.x plain output carries a random `\restrict` token, so the data-only and schema hashes were not reproducible | new library function `strip_restrict` removes exactly the `\restrict` and `\unrestrict` lines before the hash; the custom-format dump hash is unchanged (not affected) | two snapshot runs give equal hashes (tested); real PostgreSQL 16 scratch: raw hashes differ, stripped hashes equal |
+| G8 `remove-env` refused with exit 11 when the container is absent | an absent container (`docker inspect` says no such object) is accepted only when a read-only `pg_dump --data-only` of `kiorly_marketplace`, hashed the same way, equals `data_only_sha256` of `snapshot.ok` (nothing written since the snapshot, so nothing to replay); no recorded hash, a different hash or an unreadable dump keeps exit 11; an unreadable container state stays a refusal. The replay and replay-verify documents are still not built (open) | stub tests incl. mutants (changed data, no hash, unreadable dump, daemon error) |
+
+The B4 post-checks procedure is `AH_C2_PHASE_B_B4_MARKETPLACE_POSTCHECKS_2026-12-28.md`; the data-only hash comparison there relies on G6.

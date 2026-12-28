@@ -5,7 +5,9 @@ case "$M" in dry|apply|verify) ;; *) echo "refused: unknown mode"; exit 2;; esac
 #         schema-only sha256 of the shared database `platform` (so the rollback can show the shared copy was never altered), table and row counts, UTC time. verify re-hashes the stored dump and prints MATCH or MISMATCH.
 # The shared database is only read (pg_dump --schema-only into a pipe, never stored). Nothing is dropped. The freeze refuses without a snapshot.ok younger than 4 hours. Refusals: 7 root disk under 8 GiB, 9 verify mismatch or no marker, 75 deploy running.
 echo "mode=$M target_db=$DB"
-free_gib=$(( $(df -P --output=avail / | tail -1) / 1048576 ))
+# Q-228 (G5): `df -P --output` is rejected by GNU df (the two options are mutually exclusive); POSIX `df -Pk` works on GNU and BSD
+kb="$(df -Pk / | awk 'NR==2{print $4}')"; [[ "$kb" =~ ^[0-9]+$ ]] || { echo "refused: free disk could not be read"; exit 8; }
+free_gib=$(( kb / 1048576 ))
 [ "$(pgq postgres "select count(*) from pg_database where datname='$DB'")" = 1 ] || { echo "refused: database $DB does not exist"; exit 2; }
 if [ "$M" = verify ]; then
   f="$(st_get snapshot.ok file)"; want="$(st_get snapshot.ok dump_sha256)"
@@ -25,8 +27,8 @@ mkdir -p "$SW/dumps"; chmod 700 "$SW" "$SW/dumps"
 ts="$(date -u +%Y%m%dT%H%M%SZ)"; f="$SW/dumps/$DB-$ts.dump"
 ( umask 077; "$DK" exec -i "$PGC" pg_dump -U postgres -d "$DB" -Fc --no-owner > "$f" )
 dsha="$(sha256sum "$f" | awk '{print $1}')"
-datasha="$("$DK" exec -i "$PGC" pg_dump -U postgres -d "$DB" --data-only --no-owner | sha256sum | awk '{print $1}')"
-srcschema="$("$DK" exec -i "$PGC" pg_dump -U postgres -d "$SRC" --schema-only --no-owner | sha256sum | awk '{print $1}')"
+datasha="$("$DK" exec -i "$PGC" pg_dump -U postgres -d "$DB" --data-only --no-owner | strip_restrict | sha256sum | awk '{print $1}')"
+srcschema="$("$DK" exec -i "$PGC" pg_dump -U postgres -d "$SRC" --schema-only --no-owner | strip_restrict | sha256sum | awk '{print $1}')"
 st_put snapshot.ok "verified_utc=$(date -u '+%Y-%m-%d %H:%M:%S')" "file=$f" "key=$f" "dump_sha256=$dsha" "data_only_sha256=$datasha" "source_schema_sha256=$srcschema" "target_tables=$tables" "approx_rows=$rows"
 echo "dump_bytes=$(stat -c %s "$f") dump_sha256=$dsha"
 echo "data_only_sha256=$datasha source_schema_sha256=$srcschema"
