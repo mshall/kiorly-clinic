@@ -1,0 +1,308 @@
+{
+ "$comment": "AH-C2 criterion 7 Clinic CHECK constraint baseline (closes the blind spot of `prisma migrate diff`, which does not model CHECKs). Measured on a fresh `prisma migrate deploy` of apps/api (315 migrations) on scratch Postgres 18.7, 28 Dec 2026. Golden copy, not an allowlist of differences: the gate compares the migrated database by exact table, name, definition and validated flag; any new, missing or changed CHECK fails until this file is edited in a reviewed change. notValid lists every NOT VALID constraint of any type (CHECK, FOREIGN KEY, NOT NULL) and must equal the database exactly.",
+ "count": 50,
+ "constraints": [
+  {
+   "table": "AccountingPeriod",
+   "name": "AccountingPeriod_kind_check",
+   "definition": "CHECK ((kind = ANY (ARRAY['DAILY_OPERATIONAL'::text, 'MONTH'::text, 'QUARTER'::text, 'FISCAL_YEAR'::text, 'CUSTOM'::text])))",
+   "validated": true
+  },
+  {
+   "table": "AccountingPeriod",
+   "name": "AccountingPeriod_span_check",
+   "definition": "CHECK (((\"startsAt\" < \"endsAt\") AND (\"localStart\" < \"localEnd\")))",
+   "validated": true
+  },
+  {
+   "table": "AccountingPeriod",
+   "name": "AccountingPeriod_state_check",
+   "definition": "CHECK ((state = ANY (ARRAY['OPEN'::text, 'SOFT_CLOSED'::text, 'UNDER_REVIEW'::text, 'HARD_CLOSED'::text, 'REOPEN_REQUESTED'::text, 'REOPENED'::text, 'RECLOSED'::text])))",
+   "validated": true
+  },
+  {
+   "table": "AccountingPolicy",
+   "name": "AccountingPolicy_guardMode_check",
+   "definition": "CHECK ((\"guardMode\" = ANY (ARRAY['SHADOW'::text, 'ENFORCE'::text])))",
+   "validated": true
+  },
+  {
+   "table": "BookingWidgetConfig",
+   "name": "BookingWidgetConfig_locale_check",
+   "definition": "CHECK ((locale = ANY (ARRAY['ar'::text, 'en'::text])))",
+   "validated": true
+  },
+  {
+   "table": "BookingWidgetConfig",
+   "name": "BookingWidgetConfig_origins_check",
+   "definition": "CHECK (growth_widget_origins_valid(\"allowedOrigins\"))",
+   "validated": true
+  },
+  {
+   "table": "ClaimRemittanceProposal",
+   "name": "ClaimRemittanceProposal_kind_check",
+   "definition": "CHECK ((kind = ANY (ARRAY['SETTLE'::text, 'REVERSE'::text])))",
+   "validated": true
+  },
+  {
+   "table": "ClaimRemittanceProposal",
+   "name": "ClaimRemittanceProposal_status_check",
+   "definition": "CHECK ((status = ANY (ARRAY['PROPOSED'::text, 'SUPERSEDED'::text, 'APPROVED'::text])))",
+   "validated": true
+  },
+  {
+   "table": "ClaimRemittanceReceipt",
+   "name": "ClaimRemittanceReceipt_amount_nonneg",
+   "definition": "CHECK ((\"amountMinor\" >= 0))",
+   "validated": true
+  },
+  {
+   "table": "ClaimSettlementEntry",
+   "name": "ClaimSettlementEntry_sign_check",
+   "definition": "CHECK ((((kind = 'APPLY'::text) AND (\"amountMinor\" >= 0) AND (\"reversesEntryId\" IS NULL)) OR ((kind = 'REVERSAL'::text) AND (\"amountMinor\" <= 0) AND (\"reversesEntryId\" IS NOT NULL))))",
+   "validated": true
+  },
+  {
+   "table": "ClinicPayLink",
+   "name": "ClinicPayLink_amount_pos",
+   "definition": "CHECK ((amount > (0)::numeric))",
+   "validated": true
+  },
+  {
+   "table": "ClinicPayMatch",
+   "name": "ClinicPayMatch_amount_pos",
+   "definition": "CHECK ((amount > (0)::numeric))",
+   "validated": true
+  },
+  {
+   "table": "CountryAccountingPolicy",
+   "name": "CountryAccountingPolicy_status_check",
+   "definition": "CHECK ((status = ANY (ARRAY['UNVALIDATED'::text, 'VALIDATED'::text])))",
+   "validated": true
+  },
+  {
+   "table": "CreditReservation",
+   "name": "CreditReservation_amount_check",
+   "definition": "CHECK ((amount > (0)::numeric))",
+   "validated": true
+  },
+  {
+   "table": "ExternalLabOrder",
+   "name": "ExternalLabOrder_always_unverified",
+   "definition": "CHECK ((verification = 'UNVERIFIED'::text))",
+   "validated": true
+  },
+  {
+   "table": "KiorexCommissionDecision",
+   "name": "KiorexCommissionDecision_charge_amount_check",
+   "definition": "CHECK ((((decision <> 'CHARGE'::\"CommissionDecisionKind\") OR ((amount IS NOT NULL) AND ((\"rateId\" IS NOT NULL) OR (\"rateSource\" IS NOT NULL)))) AND ((decision <> 'NO_CHARGE'::\"CommissionDecisionKind\") OR (amount IS NULL))))",
+   "validated": true
+  },
+  {
+   "table": "KiorexCommissionDecision",
+   "name": "KiorexCommissionDecision_hash_check",
+   "definition": "CHECK ((\"inputsHash\" ~ '^[0-9a-f]{64}$'::text))",
+   "validated": true
+  },
+  {
+   "table": "KiorexCommissionDecision",
+   "name": "KiorexCommissionDecision_provider_led_check",
+   "definition": "CHECK (((origin <> 'PROVIDER_LED'::\"AcquisitionOrigin\") OR (decision <> 'CHARGE'::\"CommissionDecisionKind\")))",
+   "validated": true
+  },
+  {
+   "table": "KiorlyCommissionEvidence",
+   "name": "KiorlyCommissionEvidence_hash_check",
+   "definition": "CHECK ((\"evidenceHash\" ~ '^[0-9a-f]{64}$'::text))",
+   "validated": true
+  },
+  {
+   "table": "KiorlyPaymentRefund",
+   "name": "KiorlyPaymentRefund_amount_positive",
+   "definition": "CHECK ((amount > (0)::numeric))",
+   "validated": true
+  },
+  {
+   "table": "PeriodReopenRequest",
+   "name": "PeriodReopenRequest_window_check",
+   "definition": "CHECK ((\"windowEnd\" > \"windowStart\"))",
+   "validated": true
+  },
+  {
+   "table": "PeriodTransition",
+   "name": "PeriodTransition_actorId_check",
+   "definition": "CHECK ((length(btrim(\"actorId\")) > 0))",
+   "validated": true
+  },
+  {
+   "table": "PeriodTransition",
+   "name": "PeriodTransition_decision_check",
+   "definition": "CHECK ((decision = ANY (ARRAY['ALLOWED'::text, 'REFUSED'::text, 'WOULD_REFUSE'::text])))",
+   "validated": true
+  },
+  {
+   "table": "PromotionBudgetEntry",
+   "name": "PromotionBudgetEntry_amount_check",
+   "definition": "CHECK ((\"amountMinor\" > 0))",
+   "validated": true
+  },
+  {
+   "table": "PromotionComplianceReview",
+   "name": "PromotionComplianceReview_decided_check",
+   "definition": "CHECK (((\"decidedBy\" IS NULL) = (decision IS NULL)))",
+   "validated": true
+  },
+  {
+   "table": "PromotionComplianceReview",
+   "name": "PromotionComplianceReview_maker_checker_check",
+   "definition": "CHECK (((\"decidedBy\" IS NULL) OR (\"decidedBy\" <> \"requestedBy\")))",
+   "validated": true
+  },
+  {
+   "table": "PromotionReservation",
+   "name": "PromotionReservation_amount_check",
+   "definition": "CHECK (((\"amountMinor\" > 0) AND ((\"debitedMinor\" IS NULL) OR (\"debitedMinor\" >= 0)) AND ((\"shortfallMinor\" IS NULL) OR (\"shortfallMinor\" >= 0))))",
+   "validated": true
+  },
+  {
+   "table": "PromotionReservation",
+   "name": "PromotionReservation_care_check",
+   "definition": "CHECK ((\"careType\" = ANY (ARRAY['IN_CLINIC'::text, 'VIDEO'::text, 'HOME_VISIT'::text])))",
+   "validated": true
+  },
+  {
+   "table": "ProviderB2BReferral",
+   "name": "ProviderB2BReferral_status_check",
+   "definition": "CHECK (((status = 'SUBMITTED'::text) AND (\"sizeBucket\" = ANY (ARRAY['1_49'::text, '50_199'::text, '200_999'::text, '1000_PLUS'::text, 'UNKNOWN'::text])) AND ((length(\"companyName\") >= 2) AND (length(\"companyName\") <= 120))))",
+   "validated": true
+  },
+  {
+   "table": "ProviderReferralLink",
+   "name": "ProviderReferralLink_code_format_check",
+   "definition": "CHECK ((code ~ '^[0-9A-HJKMNP-TV-Z]{8}$'::text))",
+   "validated": true
+  },
+  {
+   "table": "ProviderReferralLink",
+   "name": "ProviderReferralLink_label_check",
+   "definition": "CHECK (((length(btrim(label)) >= 1) AND (length(btrim(label)) <= 80)))",
+   "validated": true
+  },
+  {
+   "table": "ProviderReferralLink",
+   "name": "ProviderReferralLink_revoked_check",
+   "definition": "CHECK (((status = 'REVOKED'::\"ReferralLinkStatus\") = (\"revokedAt\" IS NOT NULL)))",
+   "validated": true
+  },
+  {
+   "table": "ProviderReferralLink",
+   "name": "ProviderReferralLink_scope_target_check",
+   "definition": "CHECK ((((\"ownerScope\" <> 'DOCTOR'::\"ReferralLinkOwnerScope\") OR (\"clinicianId\" IS NOT NULL)) AND ((\"ownerScope\" <> 'BRANCH'::\"ReferralLinkOwnerScope\") OR (\"branchRef\" IS NOT NULL)) AND ((\"ownerScope\" <> 'DESK'::\"ReferralLinkOwnerScope\") OR (\"deskLabel\" IS NOT NULL))))",
+   "validated": true
+  },
+  {
+   "table": "ProviderReferralLinkDaily",
+   "name": "ProviderReferralLinkDaily_counts_check",
+   "definition": "CHECK (((visits >= 0) AND (bookings >= 0) AND (attended >= 0)))",
+   "validated": true
+  },
+  {
+   "table": "RxSigningSession",
+   "name": "RxSigningSession_confirmed_needs_evidence",
+   "definition": "CHECK (((status <> 'CONFIRMED'::\"RxSigningSessionStatus\") OR ((\"confirmedAt\" IS NOT NULL) AND (\"providerTransactionId\" IS NOT NULL) AND (evidence IS NOT NULL))))",
+   "validated": true
+  },
+  {
+   "table": "RxSigningSession",
+   "name": "RxSigningSession_hashes_hex",
+   "definition": "CHECK (((\"documentSha256\" ~ '^[a-f0-9]{64}$'::text) AND (\"contentSha256\" ~ '^[a-f0-9]{64}$'::text)))",
+   "validated": true
+  },
+  {
+   "table": "SponsoredPromotionVersion",
+   "name": "SponsoredPromotionVersion_percent_check",
+   "definition": "CHECK (((\"discountKind\" <> 'PERCENT_BP'::\"PromotionDiscountKind\") OR (\"discountValue\" <= 10000)))",
+   "validated": true
+  },
+  {
+   "table": "SponsoredPromotionVersion",
+   "name": "SponsoredPromotionVersion_values_check",
+   "definition": "CHECK (((version >= 1) AND (\"discountValue\" >= 1) AND (\"budgetCapMinor\" >= 1) AND (\"perPatientLimit\" >= 1) AND (\"referencePriceMinor\" >= 0) AND (\"endsAt\" > \"startsAt\") AND ((\"perDayLimit\" IS NULL) OR (\"perDayLimit\" >= 1)) AND ((\"maxPerBookingMinor\" IS NULL) OR (\"maxPerBookingMinor\" >= 1))))",
+   "validated": true
+  },
+  {
+   "table": "SupplierBill",
+   "name": "SupplierBill_due_not_before_bill",
+   "definition": "CHECK (((\"dueDate\" IS NULL) OR (\"dueDate\" >= \"billDate\")))",
+   "validated": true
+  },
+  {
+   "table": "SupplierBill",
+   "name": "SupplierBill_paid_within_total",
+   "definition": "CHECK (((\"paidAmount\" >= (0)::numeric) AND (\"paidAmount\" <= \"totalAmount\")))",
+   "validated": true
+  },
+  {
+   "table": "SupplierBill",
+   "name": "SupplierBill_status_known",
+   "definition": "CHECK ((status = ANY (ARRAY['OPEN'::text, 'PARTLY_PAID'::text, 'PAID'::text, 'VOID'::text])))",
+   "validated": true
+  },
+  {
+   "table": "SupplierBill",
+   "name": "SupplierBill_total_positive",
+   "definition": "CHECK ((\"totalAmount\" > (0)::numeric))",
+   "validated": true
+  },
+  {
+   "table": "SupplierBill",
+   "name": "SupplierBill_void_has_no_payments",
+   "definition": "CHECK (((status <> 'VOID'::text) OR (\"paidAmount\" = (0)::numeric)))",
+   "validated": true
+  },
+  {
+   "table": "SupplierBillPayment",
+   "name": "SupplierBillPayment_amount_positive",
+   "definition": "CHECK ((amount > (0)::numeric))",
+   "validated": true
+  },
+  {
+   "table": "SupplierPaymentReversal",
+   "name": "SupplierPaymentReversal_amount_negative",
+   "definition": "CHECK ((amount < (0)::numeric))",
+   "validated": true
+  },
+  {
+   "table": "SupplierPaymentReversal",
+   "name": "SupplierPaymentReversal_reason_known",
+   "definition": "CHECK ((\"reasonCode\" = ANY (ARRAY['ENTERED_IN_ERROR'::text, 'DUPLICATE_PAYMENT'::text, 'WRONG_BILL'::text, 'AMOUNT_ERROR'::text])))",
+   "validated": true
+  },
+  {
+   "table": "fi_action",
+   "name": "fi_action_maker_checker",
+   "definition": "CHECK (((approver_id IS NULL) OR (approver_id IS DISTINCT FROM recommender_id)))",
+   "validated": true
+  },
+  {
+   "table": "fi_action",
+   "name": "fi_action_realised_only_verified",
+   "definition": "CHECK (((realised_minor IS NULL) OR (status = 'VERIFIED'::text)))",
+   "validated": true
+  },
+  {
+   "table": "fi_action",
+   "name": "fi_action_version_check",
+   "definition": "CHECK ((version > 0))",
+   "validated": true
+  },
+  {
+   "table": "provider_settings",
+   "name": "provider_settings_mode_check",
+   "definition": "CHECK ((mode = ANY (ARRAY['simulated'::text, 'sandbox'::text, 'live'::text])))",
+   "validated": true
+  }
+ ],
+ "notValidCount": 0,
+ "notValid": []
+}
