@@ -124,6 +124,7 @@ test('the tool has no target option: only --list or --scratch, otherwise usage e
 test('scratch: the real roles pass and every mutation is killed', { skip: process.env.ROLECHECK_SCRATCH !== '1' }, () => {
   const f = fileURLToPath(new URL('./rolecheck-matrix.mjs', import.meta.url));
   assert.equal(spawnSync('node', [f, '--scratch'], { encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('node', [f, '--scratch', '--sweep'], { encoding: 'utf8' }).status, 0, 'the sweep baseline is green, so a sweep kill is the mutation');
   for (const m of Object.keys(MUTATIONS)) {
     const r = spawnSync('node', [f, '--scratch', '--mutate', m], { encoding: 'utf8' });
     assert.equal(r.status, 0, `${m}: ${r.stdout.split('\n').slice(-3).join(' ')}`);
