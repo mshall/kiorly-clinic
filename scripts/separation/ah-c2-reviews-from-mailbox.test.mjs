@@ -107,3 +107,38 @@ test('CLI: --dir output is deterministic, labelled local-dir, and reads nothing 
     assert.equal(spawnSync(process.execPath, [script, '--dir', d, '--expect-head', 'zz'], { encoding: 'utf8' }).status, 2);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
+
+// ---------------------------------------------------------------- B1: --source label (additive; default stays the --ref value)
+import { execFileSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+function gitRepoWithAnswer() {
+  const d = mkdtempSync(join(tmpdir(), 'q476-src-'));
+  const g = (...a) => execFileSync('git', ['-C', d, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' }).trim();
+  g('init', '-q', '-b', 'main'); mkdirSync(join(d, '_docs/agent-mailbox'), { recursive: true });
+  writeFileSync(join(d, '_docs/agent-mailbox/20261228T1100Z-a.md'), fm(base));
+  g('add', '-A'); g('commit', '-q', '-m', 'a');
+  return { d, sha: g('rev-parse', 'HEAD') };
+}
+const RSCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'ah-c2-reviews-from-mailbox.mjs');
+test('CLI --ref <sha> --source origin/main labels records origin/main (B1)', () => {
+  const { d, sha } = gitRepoWithAnswer();
+  try {
+    const o = spawnSync(process.execPath, [RSCRIPT, '--ref', sha, '--source', 'origin/main', '--repo-root', d], { encoding: 'utf8' });
+    assert.equal(o.status, 0, o.stderr); assert.equal(JSON.parse(o.stdout).records[0].source, 'origin/main');
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+test('CLI --ref <sha> without --source keeps the ref as the label (existing behaviour)', () => {
+  const { d, sha } = gitRepoWithAnswer();
+  try {
+    const o = spawnSync(process.execPath, [RSCRIPT, '--ref', sha, '--repo-root', d], { encoding: 'utf8' });
+    assert.equal(o.status, 0, o.stderr); assert.equal(JSON.parse(o.stdout).records[0].source, sha);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+test('a pinned sha labelled by the default is UNTRUSTED to the verifier, --source origin/main is trusted', () => {
+  const c = buildPositive();
+  const toFile = (r) => ({ file: r.file ?? `20261228T1100Z-${r['review-reviewer']}-${r.criterion}.md`, text: fm({ from: r['review-reviewer'], type: 'ANSWER', criterion: r.criterion, 'review-repo': r['review-repo'], 'review-verdict': r['review-verdict'], 'bound-head': r['review-head'], 'review-session': r['review-session'] }) });
+  const files = c.reviews.map(toFile);
+  const run1 = (source) => verifier.evaluate(c.manifest, { now: c.now, reviews: buildRecords(files, { source }).records, remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
+  assert.ok(run1('a'.repeat(40)).rows.some((r) => r.reasons.some((x) => x.code === 'UNTRUSTED_REVIEW_SOURCE')));
+  assert.ok(!run1('origin/main').rows.some((r) => r.reasons.some((x) => x.code === 'UNTRUSTED_REVIEW_SOURCE')));
+});

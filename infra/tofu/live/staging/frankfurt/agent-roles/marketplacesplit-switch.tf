@@ -3,7 +3,7 @@
 # Public-safe: no secret, account id, host id, URL or row value; every document prints names, counts, words and UTC times only.
 #   switch-snapshot   mode=dry|apply|verify. Pre-switch restore point: custom-format dump of kiorly_marketplace plus sha256 of the dump, of the data-only dump and of the schema of the shared database; verify re-hashes it.
 #   switch-freeze     mode=dry|apply. Stops the dormant Marketplace container if up, proves the shared copy is quiet (watermark unchanged across two reads), records freeze time. Refuses without a snapshot younger than 4 h.
-#   switch-write-env  mode=dry|apply. Creates marketplace-database.env (runtime role of kiorly_marketplace, SERVICE_ROLE=marketplace, port 4010, JOBS_ENABLED=false, PAY_OWNER_PORT_REMOTE=true), atomically, 0600. Does not start anything.
+#   switch-write-env  mode=dry|apply. Creates marketplace-split.env (runtime role of kiorly_marketplace, SERVICE_ROLE=marketplace, port 4010, JOBS_ENABLED=false, PAY_OWNER_PORT_REMOTE=true), atomically, 0600. Does not start anything.
 #   switch-remove-env mode=dry|apply. ROLLBACK step: deletes the file. Refuses while the container runs, without a matching pre-switch dump hash, and when it ran on the new database without a verified replay.
 #   switch-verify     READ ONLY. Database and role NAME each container really runs on, health, readiness, switch state.
 # Markers (state directory /var/lib/kx-marketplace-switch, 0700, written by the documents, never by hand): snapshot.ok, freeze.state, env.state, write-env.pass, replay-verify.pass, rollback.state.
@@ -63,7 +63,7 @@ resource "aws_ssm_document" "marketplace_split_switch_write_env" {
   tags            = { Purpose = "T-11" }
   content = jsonencode({
     schemaVersion = "2.2"
-    description   = "AH-C2 Phase B B3 TEST: create marketplace-database.env (runtime role of kiorly_marketplace, port 4010, jobs off, Pay owner remote) atomically, 0600. Refuses without a freeze and a snapshot of this window, without tables in the new database, or when the runtime role cannot log in."
+    description   = "AH-C2 Phase B B3 TEST: create marketplace-split.env (runtime role of kiorly_marketplace, port 4010, jobs off, Pay owner remote) atomically, 0600. Refuses without a freeze and a snapshot of this window, without tables in the new database, or when the runtime role cannot log in."
     parameters = {
       mode = { type = "String", description = "dry | apply", allowedPattern = "^(dry|apply)$", default = "dry" }
     }
@@ -82,7 +82,7 @@ resource "aws_ssm_document" "marketplace_split_switch_remove_env" {
   tags            = { Purpose = "T-11" }
   content = jsonencode({
     schemaVersion = "2.2"
-    description   = "AH-C2 Phase B B3 TEST rollback step: delete marketplace-database.env. Refuses while the container runs, when the pre-switch dump hash no longer matches, and when it ran on the new database without a verified replay."
+    description   = "AH-C2 Phase B B3 TEST rollback step: delete marketplace-split.env. Refuses while the container runs, when the pre-switch dump hash no longer matches, and when it ran on the new database without a verified replay."
     parameters = {
       mode = { type = "String", description = "dry | apply", allowedPattern = "^(dry|apply)$", default = "dry" }
     }

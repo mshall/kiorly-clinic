@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { CONFIGS, LEDGER, buildMatrix, MUTATIONS, SWEEP_ALLOW_PRIVS, buildTableSweep, foreignLoginRoles, judgeSweep, parseSweepRows, rolesOf, summarise, sweepCellsSql, sweepPlan, verdict, DEFAULT_MIN_DENIALS, TABLES_SQL } from './rolecheck-matrix.mjs';
+import * as RM from './rolecheck-matrix.mjs';
 
 const [PROV, MKT, PLAT] = CONFIGS;
 const tablesN = (n) => [LEDGER, 'OutboxEvent', 'InboxEvent', ...Array.from({ length: n }, (_, i) => `Tbl${String(i).padStart(3, '0')}`)];
@@ -35,10 +36,14 @@ test('denial count formula: 6N foreign + (N - jobs pair) + N truncate + 1 ledger
   const N = T.length; const s = buildTableSweep(MKT, T);
   assert.equal(s.denials.length, 6 * N + (N - 2) + N + 1);
 });
-test('provider adds exactly one inbox-insert denial when the inbox table exists', () => {
+test('Q-436: provider adds one own-jobs inbox-select denial and six foreign SELECT denials; no jobs write allowance on the pay inbox', () => {
   const withInbox = buildTableSweep(PROV, [...T, 'PayWebhookInbox']); const without = buildTableSweep(PROV, T);
-  assert.equal(withInbox.denials.filter((x) => x.priv === 'INSERT').length, 1);
-  assert.equal(without.denials.filter((x) => x.priv === 'INSERT').length, 0);
+  const old = new Set(without.denials.map((x) => x.id));
+  const added = withInbox.denials.filter((d) => !old.has(d.id));
+  assert.deepEqual(added.filter((x) => x.role === rolesOf(PROV).jobs).map((x) => [x.table, x.priv, x.rule]), [['PayWebhookInbox', 'SELECT', 'B']]);
+  assert.equal(added.length, 8, 'six foreign login roles plus the own jobs role are denied SELECT on PayWebhookInbox; the own runtime loses TRUNCATE (class C)');
+  assert.deepEqual(added.filter((x) => x.priv !== 'SELECT').map((x) => [x.role, x.priv, x.rule]), [[rolesOf(PROV).runtime, 'TRUNCATE', 'C']]);
+  assert.ok(!withInbox.denials.some((x) => x.role === rolesOf(PROV).jobs && x.table === 'PayWebhookInbox' && x.priv !== 'SELECT'), 'no jobs write allowance cell remains');
 });
 test('real-size table lists clear 123 on their own, without the 60 behavioural cells', () => {
   assert.ok(buildTableSweep(MKT, tablesN(304)).denials.length >= DEFAULT_MIN_DENIALS);
@@ -120,6 +125,16 @@ test('the foreign_reads_sample mutation grants exactly one foreign runtime role 
   const sql = MUTATIONS.foreign_reads_sample(PROV, MKT); assert.equal(sql, `grant select on public."Provider" to kiorly_marketplace_runtime;`);
   assert.ok(buildTableSweep(PROV, T).denials.some((x) => x.role === 'kiorly_marketplace_runtime' && x.priv === 'SELECT'));
 });
+// Q-468: run for real (ROLECHECK_SCRATCH=1), `--scratch --mutate foreign_reads_sample` without `--sweep` printed SURVIVED: only class A sees it.
+test('a mutation only the sweep can see turns the sweep on (--scratch and --scratch-doc); other runs keep the --sweep flag as given', () => {
+  assert.equal(typeof RM.sweepWanted, 'function', 'rolecheck-matrix.mjs exports sweepWanted(argv)');
+  assert.equal(RM.sweepWanted(['--scratch', '--mutate', 'foreign_reads_sample']), true);
+  assert.equal(RM.sweepWanted(['--scratch-doc', '--db', 'platform', '--baseline-dir', 'b', '--grant-doc', 'g', '--mutate', 'foreign_reads_sample']), true);
+  assert.equal(RM.sweepWanted(['--scratch', '--sweep', '--mutate', 'foreign_reads_sample']), true);
+  for (const m of Object.keys(MUTATIONS).filter((x) => x !== 'foreign_reads_sample')) assert.equal(RM.sweepWanted(['--scratch', '--mutate', m]), false, m);
+  assert.equal(RM.sweepWanted(['--scratch']), false);
+  assert.equal(RM.sweepWanted(['--scratch', '--sweep']), true);
+});
 
 // Regression (review of 24e7de157): the sweep must never deny a cell the existing matrix deliberately allows.
 const VERB = { select: 'SELECT', update: 'UPDATE', delete: 'DELETE', insert: 'INSERT', truncate: 'TRUNCATE' };
@@ -129,13 +144,21 @@ const allowedByMatrix = (cfg) => buildMatrix(cfg, []).filter((c) => c.kind === '
 test('the allow-list is derived from the existing matrix and is not empty', () => { for (const c of CONFIGS) assert.ok(allowedByMatrix(c).length >= 4, c.key); });
 test('the sweep never denies a cell the existing matrix allows (all three databases)', () => {
   for (const c of CONFIGS) {
-    const tables = [...new Set([...T, ...c.sample, ...c.jobs, ...c.money, ...(c.inboxWriteDenied ? [c.inboxWriteDenied] : [])])];
+    const tables = [...new Set([...T, ...c.sample, ...c.jobs, ...c.money, ...(c.jobsReadDenied ?? []), ...(c.runtimeReadAllowed ?? [])])];
     const denied = new Set(buildTableSweep(c, tables).denials.map((d) => `${d.role}|${d.table}|${d.priv}`));
     for (const a of allowedByMatrix(c)) assert.ok(!denied.has(a), `${c.key}: ${a}`);
   }
 });
-test('provider jobs keeps SELECT on PayWebhookInbox: no denial and no regression of j09', () => {
-  const s = buildTableSweep(PROV, [...T, 'PayWebhookInbox']);
-  assert.ok(!s.denials.some((d) => d.role === 'kiorly_provider_jobs' && d.table === 'PayWebhookInbox' && d.priv === 'SELECT'));
-  assert.ok(s.denials.some((d) => d.role === 'kiorly_provider_jobs' && d.table === 'PayWebhookInbox' && d.priv === 'INSERT'));
+test('Q-436: provider jobs is denied SELECT on PayWebhookInbox; runtime keeps SELECT and a re-grant turns the sweep red', () => {
+  const tables = [...T, 'PayWebhookInbox'];
+  const s = buildTableSweep(PROV, tables);
+  const id = 't:kiorly_provider_jobs:PayWebhookInbox:SELECT';
+  assert.ok(s.denials.some((d) => d.id === id && d.rule === 'B'));
+  assert.ok(s.grants.some((g) => g.role === rolesOf(PROV).runtime && g.table === 'PayWebhookInbox' && g.priv === 'SELECT'));
+  const rows = rowsFor(s.denials.map((d) => ({ ...d, expect: 'f' })));
+  assert.equal(rows.get(id), 'f');
+  rows.set(id, 't');
+  assert.deepEqual(judgeSweep(s.denials.filter((d) => d.priv === 'SELECT' || d.priv === 'INSERT'), rows).filter((x) => !x.pass).map((x) => x.id), [id]);
+  const p = buildTableSweep(PLAT, tables);
+  assert.ok(p.denials.some((d) => d.role === rolesOf(PLAT).jobs && d.table === 'PayWebhookInbox' && d.priv === 'SELECT'));
 });

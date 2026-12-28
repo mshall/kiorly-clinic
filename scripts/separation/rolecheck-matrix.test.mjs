@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
-import { CONFIGS, MUTATIONS, sweepSql, grantDryRun, parseCreateTables, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, summarise, verdict, guardedTables, setupSql, schemaSql } from './rolecheck-matrix.mjs';
+import { CONFIGS, MUTATIONS, sweepSql, grantDryRun, parseCreateTables, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, scratchDoc, summarise, verdict, guardedTables, setupSql, schemaSql } from './rolecheck-matrix.mjs';
 
 const others = (n) => Array.from({ length: n }, (_, i) => `o${i}`);
 
@@ -31,7 +31,39 @@ test('matrix sizes are pinned: a silently shrunk matrix fails here', () => {
   const size = (c) => { const m = buildMatrix(c, others(9)); const k = buildCatalog(c); return [m.filter((x) => x.kind === 'allow').length, m.filter((x) => x.kind === 'deny').length + k.filter((x) => x.kind === 'deny').length]; };
   assert.deepEqual(size(CONFIGS[0]), [10, 106]);
   assert.deepEqual(size(CONFIGS[1]), [9, 60]);
-  assert.deepEqual(size(CONFIGS[2]), [9, 60]);
+  assert.deepEqual(size(CONFIGS[2]), [9, 61]);
+});
+
+test('Q-436: PayWebhookInbox is not jobs-readable: explicit jobs SELECT deny (provider, platform), runtime SELECT allowed (provider), c13 has no exception', () => {
+  for (const c of CONFIGS) {
+    assert.ok(!c.jobs.includes('PayWebhookInbox'), `${c.key}: PayWebhookInbox is not a jobs table`);
+    assert.ok(!Object.hasOwn(c, 'inboxWriteDenied'), `${c.key}: no inbox allowance flag remains`);
+    const c13 = buildCatalog(c).find((x) => x.id === 'c13');
+    assert.ok(!/PayWebhookInbox/.test(c13.sql), `${c.key}: c13 has no PayWebhookInbox exception`);
+    assert.match(c13.sql, /c\.relname not in \('OutboxEvent','InboxEvent'\)/, `${c.key}: c13 allows only the outbox/inbox pair`);
+  }
+  const p = buildMatrix(CONFIGS[0], []);
+  const j = p.find((x) => x.id === 'j08');
+  assert.deepEqual({ kind: j.kind, role: j.role, expect: j.expect, sql: j.sql }, { kind: 'deny', role: 'jobs', expect: '42501', sql: 'select count(*) from public."PayWebhookInbox"' });
+  assert.ok(!p.some((x) => x.role === 'jobs' && x.kind === 'allow' && x.sql.includes('PayWebhookInbox')), 'no jobs allowance on PayWebhookInbox');
+  assert.ok(!p.some((x) => x.id === 'j09'), 'the old jobs SELECT allowance cell is gone');
+  const r = p.find((x) => x.id === 'r27');
+  assert.deepEqual({ kind: r.kind, role: r.role, sql: r.sql }, { kind: 'allow', role: 'runtime', sql: 'select count(*) from public."PayWebhookInbox"' });
+  const pl = buildMatrix(CONFIGS[2], []);
+  assert.ok(pl.some((x) => x.id === 'j08' && x.kind === 'deny' && x.role === 'jobs' && x.expect === '42501' && x.sql.includes('"PayWebhookInbox"')), 'platform jobs SELECT on PayWebhookInbox is denied explicitly');
+  assert.ok(!buildMatrix(CONFIGS[1], []).some((x) => x.sql.includes('PayWebhookInbox')), 'marketplace baseline has no PayWebhookInbox cell');
+});
+
+test('Q-436 scratch schema grants jobs no privilege on PayWebhookInbox; provider runtime keeps SELECT on money tables', () => {
+  const st = setupSql(CONFIGS[0], { migrator: 'a', runtime: 'b', jobs: 'c' });
+  const schema = schemaSql(CONFIGS[0], st);
+  assert.ok(!/grant select on public\."PayWebhookInbox" to kiorly_provider_jobs/.test(schema));
+  assert.ok(!/grant select, insert, update, delete on [^\n]*public\."PayWebhookInbox"[^\n]* to kiorly_provider_jobs/.test(schema));
+  assert.ok(/grant select on public\."PaymentIntent"[^\n]* to kiorly_provider_runtime/.test(schema));
+  const pst = setupSql(CONFIGS[2], { migrator: 'a', runtime: 'b', jobs: 'c' });
+  assert.ok(pst.all.includes('PayWebhookInbox'), 'platform synthetic schema carries the pay inbox so the denial cell is executable');
+  const pschema = schemaSql(CONFIGS[2], pst);
+  assert.ok(!/grant [^\n]*public\."PayWebhookInbox"[^\n]*to kiorly_platform_jobs/.test(pschema));
 });
 
 test('money tables add runtime-write, runtime-delete and guard-trigger denials', () => {
@@ -39,6 +71,23 @@ test('money tables add runtime-write, runtime-delete and guard-trigger denials',
   assert.equal(m.filter((x) => x.id.startsWith('m-') && x.id !== 'm-override').length, 14);
   assert.equal(m.filter((x) => x.id.startsWith('mt-') && x.expect === 'P0001').length, 15);
   assert.ok(buildMatrix(CONFIGS[1], []).every((x) => !x.id.startsWith('m-')));
+});
+
+test('Q-368: the scratch sets the money guard default on money databases only, before the grant document; mt-* stay migrator P0001 denials', () => {
+  const src = scratchDoc.toString();
+  const guard = "if (cfg.money.length) su('postgres', `alter database ${cfg.db} set kiorly.pay_ledger_guard = 'deny';`);";
+  assert.equal(src.split(guard).length, 2, 'exactly one guard statement, gated on money tables');
+  assert.ok(src.indexOf(guard) < src.indexOf('su(cfg.db, doc, vars)'), 'set before the grant document runs');
+  assert.deepEqual(CONFIGS.map((c) => c.money.length > 0), [true, false, false]);
+  const mt = buildMatrix(CONFIGS[0], []).filter((x) => x.id.startsWith('mt-'));
+  assert.ok(mt.every((x) => x.kind === 'deny' && x.expect === 'P0001' && x.role === 'migrator'));
+  assert.equal(runMatrix(mt, () => '23502').failures, mt.length, 'a NOT NULL failure is not accepted as the guard refusal');
+});
+
+test('Q-368: scratch containers are removed with their anonymous volumes (docker rm -fv)', () => {
+  const src = readFileSync(new URL('./rolecheck-matrix.mjs', import.meta.url), 'utf8');
+  assert.equal((src.match(/sh\(\['rm', '-fv', name\]\)/g) ?? []).length, 2);
+  assert.doesNotMatch(src, /sh\(\['rm', '-f', name\]\)/);
 });
 
 test('Q-409: the guard probes cover the 15 Provider guarded tables; RefundDestinationChoice is guard-only (runtime keeps DML in grant document 6b)', () => {
@@ -124,6 +173,7 @@ test('the tool has no target option: only --list or --scratch, otherwise usage e
 test('scratch: the real roles pass and every mutation is killed', { skip: process.env.ROLECHECK_SCRATCH !== '1' }, () => {
   const f = fileURLToPath(new URL('./rolecheck-matrix.mjs', import.meta.url));
   assert.equal(spawnSync('node', [f, '--scratch'], { encoding: 'utf8' }).status, 0);
+  assert.equal(spawnSync('node', [f, '--scratch', '--sweep'], { encoding: 'utf8' }).status, 0, 'the sweep baseline is green, so a sweep kill is the mutation');
   for (const m of Object.keys(MUTATIONS)) {
     const r = spawnSync('node', [f, '--scratch', '--mutate', m], { encoding: 'utf8' });
     assert.equal(r.status, 0, `${m}: ${r.stdout.split('\n').slice(-3).join(' ')}`);

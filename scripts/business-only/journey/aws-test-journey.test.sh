@@ -84,4 +84,107 @@ grep -q $'^S0\tGET' "$FI_EVIDENCE_DIR/r3/requests.tsv" && ok "requests.tsv recor
 ! grep -q "synthetic" "$FI_EVIDENCE_DIR/r3/requests.tsv" && ok "requests.tsv holds no token" || bad "token in requests.tsv"
 # a published site is unpublished again when a later step dies
 BO_STEPS=edge BO_DIRECT_BASE_URL= run3 >"$T/out" 2>&1; grep -q "\[cleanup\]" "$T/out" || grep -q "S10" "$T/out" && ok "edge phase ran" || bad "edge phase"
+
+# Q-440 G6 (condition C-G6): S11 is green only for the signed P1-P4 sequence (slots 200, hold 201 twice with one id, confirm 201 twice with one appointment, read 200)
+# plus the N0 (before the gate: 403 FEATURE_DISABLED scope global, recorded earlier in the same run) and N1 (tenant B org OFF: 403 FEATURE_DISABLED scope org) shapes.
+# An unsigned call, and a 401, 403, 404 or any other 4xx answer, is FAIL. The double below plays the direct-site API: route first (unknown route 404, as Nest does),
+# then the DirectSiteAuthGuard checks (all five headers, key, secret, skew, nonce, base64url HMAC-SHA256 over the canonical string), then the service rules.
+DKEY="ic_dsite_synthetic_s11"; DSEC="synthetic-placeholder-not-a-real-secret-s11"; DSRV=0
+trap 'kill $SRV $E1 $E2 $DSRV 2>/dev/null; rm -rf "$T"' EXIT
+cat > "$T/direct.mjs" <<'JS'
+import { createServer } from "node:http"; import { createHash, createHmac } from "node:crypto"; import { appendFileSync, writeFileSync } from "node:fs";
+const [, , portFile, logFile] = process.argv; const { STUB_MODE = "strict", STUB_GATE = "on", STUB_FAULT = "", STUB_KEY, STUB_SECRET } = process.env;
+const A = "clinic-a1", B = "clinic-b1", P = "/api/v1/direct/v1"; const nonces = new Set(), holds = new Map(), bookings = new Map(); let seq = 0;
+const send = (res, code, body) => { res.statusCode = code; res.setHeader("content-type", "application/json"); res.end(JSON.stringify(body)); };
+const off = (scope) => ({ statusCode: 403, code: "FEATURE_DISABLED", key: "clinic.direct_site_api_v1", scope, message: "This capability is temporarily unavailable.", messageAr: "x" });
+const ROUTES = [["GET", /^\/api\/v1\/direct\/v1\/clinics\/([^/]+)\/slots$/, "slots"], ["POST", /^\/api\/v1\/direct\/v1\/holds$/, "hold"], ["POST", /^\/api\/v1\/direct\/v1\/bookings$/, "confirm"],
+  ["GET", /^\/api\/v1\/direct\/v1\/bookings\/([^/]+)$/, "read"], ["POST", /^\/api\/v1\/direct\/v1\/bookings\/([^/]+)\/cancel$/, "cancel"]];
+createServer((req, res) => { const chunks = []; req.on("data", (c) => chunks.push(c)); req.on("end", () => {
+  const raw = Buffer.concat(chunks); const path = req.url.split("?")[0]; const h = (n) => req.headers[n];
+  const signed = ["x-kiorly-client-key", "x-kiorly-client-secret", "x-kiorly-timestamp", "x-kiorly-nonce", "x-kiorly-signature"].every((n) => Boolean(h(n)));
+  let valid = false;
+  if (signed) {
+    const canonical = `${h("x-kiorly-timestamp")}\n${h("x-kiorly-nonce")}\n${req.method}\n${path}\n${createHash("sha256").update(raw).digest("hex")}`;
+    valid = h("x-kiorly-client-key") === STUB_KEY && h("x-kiorly-client-secret") === STUB_SECRET && Math.abs(Date.now() - Number(h("x-kiorly-timestamp"))) <= 300000
+      && !nonces.has(h("x-kiorly-nonce")) && createHmac("sha256", STUB_SECRET).update(canonical).digest("base64url") === h("x-kiorly-signature");
+    nonces.add(h("x-kiorly-nonce"));
+  }
+  appendFileSync(logFile, JSON.stringify({ method: req.method, path, signed, valid, idem: h("idempotency-key") ?? null }) + "\n");
+  if (STUB_MODE.startsWith("force:")) { const c = Number(STUB_MODE.slice(6)); return send(res, c, { statusCode: c, code: "STUB_FORCED" }); }
+  let m = null, kind = null; for (const [meth, re, k] of ROUTES) { const x = req.method === meth && path.match(re); if (x) { m = x; kind = k; break; } }
+  if (!kind) return send(res, 404, { statusCode: 404, message: `Cannot ${req.method} ${path}`, error: "Not Found" });
+  if (!valid) return send(res, 401, { statusCode: 401, message: "Missing direct-site auth headers", error: "Unauthorized" });
+  const body = raw.length ? JSON.parse(String(raw)) : {}; const key = h("idempotency-key");
+  if (kind === "slots") {
+    if ((m[1] !== A && m[1] !== B) || (m[1] === B && STUB_FAULT === "n1-not-allowed")) return send(res, 403, { statusCode: 403, code: "DIRECT_SITE_CLINIC_NOT_ALLOWED" });
+    if (STUB_GATE !== "on") return send(res, 403, off("global"));
+    if (m[1] === B) return send(res, 403, off(STUB_FAULT === "n1-scope-global" ? "global" : "org"));
+    return send(res, 200, { clinicId: A, channel: STUB_FAULT === "slots-marketplace" ? "MARKETPLACE" : "DIRECT", slots: [{ startsAt: "2027-01-04T07:00:00.000Z", endsAt: "2027-01-04T07:30:00.000Z" }] });
+  }
+  if (STUB_GATE !== "on") return send(res, 403, off("global"));
+  if (kind === "hold") { if (!holds.has(key) || STUB_FAULT === "hold-new-id") holds.set(key, `hold-${++seq}`); return send(res, 201, { id: holds.get(key), externalRef: key, clinicId: body.clinicId, startsAt: body.startsAt }); }
+  if (kind === "confirm") {
+    if (!bookings.has(key) || STUB_FAULT === "booking-new-id") bookings.set(key, `appt-${++seq}`);
+    return send(res, STUB_FAULT === "confirm-200" ? 200 : 201, { appointmentId: bookings.get(key), externalReference: key, bookingSource: STUB_FAULT === "source-marketplace" ? "KIORLY_MARKETPLACE" : "CLINIC_LINK", status: "CONFIRMED" });
+  }
+  const ref = decodeURIComponent(m[1]); const id = bookings.get(ref);
+  if (!id) return send(res, 404, { statusCode: 404, message: "Booking not found" });
+  if (kind === "read") return send(res, 200, { appointmentId: STUB_FAULT === "p4-other" ? "appt-other" : id, externalReference: ref, bookingSource: "CLINIC_LINK", status: "CONFIRMED" });
+  return send(res, 200, { appointmentId: id, externalReference: ref, bookingSource: "CLINIC_LINK", status: "CANCELLED" });
+}); }).listen(0, "127.0.0.1", function () { writeFileSync(portFile, String(this.address().port)); });
+JS
+dstub() { # dstub <mode strict|force:NNN> <gate on|off> [fault]: (re)starts the direct-site double with an empty request log
+  [ "$DSRV" = 0 ] || { kill "$DSRV" 2>/dev/null; wait "$DSRV" 2>/dev/null; }; rm -f "$T/dport"; : > "$T/dlog"
+  STUB_MODE="$1" STUB_GATE="$2" STUB_FAULT="${3:-}" STUB_KEY="$DKEY" STUB_SECRET="$DSEC" node "$T/direct.mjs" "$T/dport" "$T/dlog" & DSRV=$!
+  for _ in $(seq 1 50); do [ -s "$T/dport" ] && break; sleep 0.1; done; DPORT=$(cat "$T/dport"); }
+g6run() { # g6run <run-id> <phase n0|booking> [VAR=value ...]: one edge invocation with the S11 inputs pointed at the double
+  local id="$1" phase="$2"; shift 2; echo "kind=none run=fi-$id" > "$T/m-$id"
+  env BO_LOCK_KIND=none BO_STEPS=edge BO_PROVIDER_BASE_URL="http://127.0.0.1:$PORT" BO_EDGE_BASE_URL="http://127.0.0.1:$PORT" BO_SITE_HOST=bo-synth-a.test.example \
+    BO_DIRECT_BASE_URL="http://127.0.0.1:$DPORT/api/v1" BO_DIRECT_CLIENT_KEY="$DKEY" BO_DIRECT_CLIENT_SECRET="$DSEC" BO_DIRECT_PHASE="$phase" \
+    BO_DIRECT_CLINIC_A=clinic-a1 BO_DIRECT_CLINICIAN_A=doc-a1 BO_DIRECT_TYPE_A=type-a1 BO_DIRECT_CLINIC_B=clinic-b1 BO_DIRECT_PATIENT_PHONE=+10000000000 \
+    "$@" bash "$S" --execute --run-id "$id" --lock-file "$T/m-$id" >"$T/out" 2>&1; }
+s11_is() { grep -q "^S11 $1" "$T/out"; }
+unsigned_count() { grep -c '"signed":false' "$T/dlog" || true; }
+
+# an unsigned or refused answer is never green: 401, 403, 404 and every other 4xx make S11 FAIL
+for c in 401 403 404 400 409 422 429; do
+  dstub "force:$c" on; g6run "g6f$c" booking
+  s11_is FAIL && ok "S11 FAIL when the direct API answers $c" || { bad "S11 must FAIL on $c"; grep "^S11" "$T/out" | sed 's/^/     /'; }
+done
+# the old false green: an unsigned GET of the non-route /direct/v1/slots answers 404 (no such route) and must not count
+dstub strict on; g6run g6old booking
+grep -q '"path":"/api/v1/direct/v1/slots"' "$T/dlog" && bad "S11 still calls the non-route /direct/v1/slots" || ok "S11 never calls the non-route /direct/v1/slots"
+# booking phase without N0 recorded for this run id: FAIL even though P1-P4 and N1 succeed
+s11_is FAIL && grep "^S11 FAIL" "$T/out" | grep -q "N0" && ok "S11 FAIL without N0 recorded earlier in the same run" || { bad "S11 must FAIL without N0"; grep "^S11" "$T/out" | sed 's/^/     /'; }
+# the full sequence: N0 before the gate, then P1-P4 and N1 after it, same run id
+dstub strict off; g6run g6ok n0
+grep -q "^S11-N0 PASS" "$T/out" && ok "N0: signed slots before the gate = 403 FEATURE_DISABLED scope global gives S11-N0 PASS" || { bad "N0 should PASS"; grep "^S11" "$T/out" | sed 's/^/     /'; }
+! s11_is PASS && ok "the N0 phase alone never prints S11 PASS" || bad "N0 phase printed S11 PASS"
+[ "$(unsigned_count)" = 0 ] && [ -s "$T/dlog" ] && ! grep -q '"valid":false' "$T/dlog" && ok "N0 call is signed and verifies (0 unsigned)" || bad "N0 call unsigned or invalid"
+dstub strict on; g6run g6ok booking
+s11_is PASS && ok "S11 PASS for N0 + signed P1-P4 + N1" || { bad "S11 should PASS"; grep "^S11" "$T/out" | sed 's/^/     /'; }
+grep -q "^S11c PASS" "$T/out" && ok "the synthetic booking is cancelled afterwards (200)" || bad "S11c cancel"
+[ "$(unsigned_count)" = 0 ] && ! grep -q '"valid":false' "$T/dlog" && ok "every S11 call is signed and verifies (0 unsigned, 0 invalid)" || bad "unsigned or invalid S11 call: $(unsigned_count) unsigned"
+seqd="$(node -e 'const l=require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n").map(JSON.parse);console.log(l.map(x=>x.method+" "+x.path.replace(/clinics\/[^/]+/,"clinics/:c").replace(/bookings\/[^/]+/,"bookings/:r")).join(","))' "$T/dlog")"
+[ "$seqd" = "GET /api/v1/direct/v1/clinics/:c/slots,POST /api/v1/direct/v1/holds,POST /api/v1/direct/v1/holds,POST /api/v1/direct/v1/bookings,POST /api/v1/direct/v1/bookings,GET /api/v1/direct/v1/bookings/:r,GET /api/v1/direct/v1/clinics/:c/slots,POST /api/v1/direct/v1/bookings/:r/cancel" ] \
+  && ok "call order: slots, hold x2, confirm x2, read by ref, N1 slots, cancel" || bad "call order: $seqd"
+node -e 'const l=require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n").map(JSON.parse);const k=l.filter(x=>x.method==="POST"&&!x.path.endsWith("/cancel")).map(x=>x.idem);const r=l.find(x=>x.method==="GET"&&x.path.includes("/bookings/"));process.exit(k.length===4&&new Set(k).size===1&&k[0]&&r&&r.path.endsWith("/"+encodeURIComponent(k[0]))?0:1)' "$T/dlog" \
+  && ok "one Idempotency-Key for both holds and both confirms; the read uses the same ref (never a new key)" || bad "idempotency key handling"
+! grep -rq "$DSEC" "$T/out" "$FI_EVIDENCE_DIR/g6ok" && ok "the client secret never appears in output or evidence" || bad "secret leaked"
+grep -q $'^S11\tGET\t/api/v1/direct/v1/clinics/:clinicId/slots\t200' "$FI_EVIDENCE_DIR/g6ok/requests.tsv" && ! grep -q "clinic-a1" "$FI_EVIDENCE_DIR/g6ok/requests.tsv" \
+  && ok "requests.tsv records route templates and codes, no ids" || bad "requests.tsv S11 rows"
+# a wrong shape or code anywhere in the sequence is FAIL (N0 is recorded first each time)
+for f in n1-scope-global n1-not-allowed slots-marketplace hold-new-id booking-new-id confirm-200 source-marketplace p4-other; do
+  dstub strict off; g6run "g6x-$f" n0; dstub strict on "$f"; g6run "g6x-$f" booking
+  s11_is FAIL && ok "S11 FAIL on fault $f" || { bad "S11 must FAIL on fault $f"; grep "^S11" "$T/out" | sed 's/^/     /'; }
+done
+# N0 that answers 200 (gate already open) is not the N0 shape, and the later booking phase is then FAIL
+dstub strict on; g6run g6n0open n0
+grep -q "^S11-N0 FAIL" "$T/out" && ok "N0 FAIL when slots answer 200 before the gate" || bad "N0 should FAIL on 200"
+g6run g6n0open booking; s11_is FAIL && ok "S11 FAIL after a failed N0" || bad "S11 after failed N0"
+# inputs: a prod-looking direct URL is refused before any call; missing synthetic inputs are BLOCKED, never green
+dstub strict on; g6run g6prod booking BO_DIRECT_BASE_URL=https://api.prod.example.invalid/api/v1; r=$?
+[ "$r" = 3 ] && [ ! -s "$T/dlog" ] && ok "a prod-looking BO_DIRECT_BASE_URL is refused (rc=3, 0 calls)" || bad "prod direct URL (rc=$r)"
+dstub strict on; g6run g6nophone booking BO_DIRECT_PATIENT_PHONE=
+grep -q "^S11 BLOCKED" "$T/out" && ok "S11 BLOCKED (not green) without the synthetic patient phone" || { bad "S11 should be BLOCKED without inputs"; grep "^S11" "$T/out" | sed 's/^/     /'; }
 echo "---- $PASS passed, $FAILN failed"; [ "$FAILN" = 0 ]
