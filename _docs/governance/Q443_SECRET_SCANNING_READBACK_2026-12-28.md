@@ -17,7 +17,7 @@ One GitHub API call at a time, at least 3.5 s apart. No 403, 429 or secondary-ra
 
 ## Repo set
 
-28 Kiorly repos owned by `mshall`: 17 public, 11 private. Skipped: 0 archived, 0 forks.
+28 Kiorly repos owned by `mshall`: 16 public, 12 private (live recount 12:26Z; an earlier draft said 17 and 11). Skipped: 0 archived, 0 forks.
 
 ## Per-repo table
 
@@ -61,14 +61,14 @@ Columns: before and after are "secret scanning / push protection". `n/a` means G
 | Public, both settings already enabled before this row | 5 |
 | Public, both settings enabled by this row | 11 |
 | Public, both settings enabled after readback 2 | 16 |
-| Private, not available on plan (no action, no workaround) | 11 |
+| Private, not available on plan (no action, no workaround) | 12 |
 | Needs founder F4 (owner login) | 0 |
 
 ## Founder F4
 
 No repo needs the owner login. The agent token has admin on every Kiorly repo, and every repo where the feature is free (all 16 public repos) now reads back enabled for both settings.
 
-The 11 private repos are blocked by the plan, not by permissions: on a GitHub Free personal account, secret scanning on private repos needs a paid product. D9 approves no-extra-cost scanning only, so nothing was attempted and nothing is asked. Turning scanning on for private repos would be a new financial commitment and a separate founder decision. It isn't requested here.
+The 12 private repos are blocked by the plan, not by permissions: on a GitHub Free personal account, secret scanning on private repos needs a paid product. D9 approves no-extra-cost scanning only, so nothing was attempted and nothing is asked. Turning scanning on for private repos would be a new financial commitment and a separate founder decision. It isn't requested here.
 
 Click path, for reference only, if the founder ever needs to change a repo by hand (for example after a token permission change):
 
