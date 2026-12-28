@@ -1,6 +1,6 @@
-import test from 'node:test';
+import nodeTest from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, statSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, statSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -9,6 +9,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LINT = join(HERE, 'mailbox-verdict-lint.mjs');
 const PARSER = join(HERE, '..', 'separation', 'ah-c2-reviews-from-mailbox.mjs');
+const SPARSE_OK = existsSync(PARSER);
+const test = (name, fn) => nodeTest(name, { skip: !SPARSE_OK && 'parser outside sparse scripts/ci checkout' }, fn);
 const HEAD = '0123456789abcdef'.repeat(3).slice(0, 40);
 const NOW = '20261228T1300Z';
 const BASE = {
