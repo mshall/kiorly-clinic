@@ -8,7 +8,7 @@ Red-first test PRs (draft, review requested by the coordinator, not by this note
 
 | Repo | PR | Branch | Head | Content |
 |---|---|---|---|---|
-| backend-components | [#240](https://github.com/mshall/kiorly-backend-components/pull/240) | `cursor/q091-p12-16-owner-ops` | `1997dc3300d798605b7a8a28c1e71cd2418e467a` | `src/pay/pay-reads-n6-n7.unit.spec.ts` (8 `it.failing`), `own.json` row |
+| backend-components | [#240](https://github.com/mshall/kiorly-backend-components/pull/240) | `cursor/q091-p12-16-owner-ops` | `2298b9de668e06de2acc272b3c0e9ef54057b5bd` (merge of main after `1997dc33`) | `src/pay/pay-reads-n6-n7.unit.spec.ts` (8 `it.failing`), `own.json` row |
 | Marketplace | [#706](https://github.com/mshall/kiorly-marketplace/pull/706) | `cursor/q091-p12-16-owner-ops` | `280a226b3a25f2dd87cfd57ce786b5eaf9f61c58` | `apps/api/src/service-profile/commissions-s5.unit.spec.ts` (1 `it` guard, 4 `it.failing`) |
 
 Code references are at backend-components `origin/main` `8b46300` (0.83.0) and Marketplace `origin/main` `bc2f8d0a`, read with `git show` / `git grep` (CODE-READ) unless labelled MEASURED.
@@ -123,6 +123,7 @@ Proposed slot `service-exclusions/commissions.ts`, flag `SERVICE_EXCLUSIONS_COMM
 - Flag ON or declared view: one entry `{ module: 'CommissionsModule', servedBy: 'platform', reason: 'P12-16 S5: ...' }`; `CommissionPolicyGovernanceModule` is added to the service extras so the 4 governance routes stay on the Marketplace (Slice A modules are mutually exclusive: never both).
 - D-2 must be resolved first: `FinanceDocumentsModule` imports `CommissionsModule` (section 2.3), and the platform's compose-time validation refuses excluding a root that a mounted module still imports (MEASURED: "root exclusion refused: CommissionsModule is still imported by FinanceDocumentsModule").
 - D-1 coupling (fail closed): a served slot ON while `PayModule` stays local is refused at composition, because the local Pay engine would lose commission netting silently (`pay-payouts.service.ts:101`) and, in mock mode, the payout route gate (`pay.service.ts:817`).
+- Ordering: PR-4 lands after backend-components PR 241 (Q-043 pay-admin owner port, approved at `b8f39628`) merges, because once `CommissionsModule` leaves the Marketplace the commission-rule reads go through that PR's client and owner modules. Both PRs also bump the package version and add `CHANGELOG.md` and `own.json` lines, so the merge queue orders them.
 - Edge: the commission runtime routes (P12-17 counted 5 controllers, about 45 routes; ESTIMATE, the exact list comes from the declared-view OpenAPI diff) leave the declared OpenAPI view; the edge must route them to the owner (`kernelOwnerRules` rows, P12-08 mechanism) before the flag can be ON. Which process hosts them depends on T3 (UNVERIFIED).
 
 ### 4.2 Owner process
@@ -135,7 +136,7 @@ Proposed slot `service-exclusions/commissions.ts`, flag `SERVICE_EXCLUSIONS_COMM
 
 ### 4.3 Version and pin
 
-Marketplace pin `0.81.0` must move to the backend-components version that carries PR-3 (at least 0.84.0 if PR-3 is the next minor after 0.83.0), with OpenAPI regenerated (`npm run openapi:export -w apps/api`) when the declared view changes.
+Marketplace pin `0.81.0` must move to the backend-components version that carries PR-3 (backend-components main is 0.85.0 after bc 239 and bc 241, so at least 0.86.0 if PR-3 is the next minor), with OpenAPI regenerated (`npm run openapi:export -w apps/api`) when the declared view changes.
 
 ## 5. Flags
 
