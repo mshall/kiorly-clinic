@@ -1,0 +1,7 @@
+env_file=absent mode=-
+container=platform-marketplace-1 state=missing health=none restarts=- started=- 
+container=platform-api-1 state=running health=healthy restarts=0 started=2026-12-28T08:00:00.000000000Z role=kiorly_platform_runtime database=platform
+container=platform-jobs-1 state=running health=healthy restarts=0 started=2026-12-28T08:00:05.000000000Z role=kiorly_platform_jobs database=platform
+row_counts_target_tables=314
+switch_state: snapshot=absent freeze=none write_env=absent env_state=absent replay_verified=no
+switch_verify=DONE

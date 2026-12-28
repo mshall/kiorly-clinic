@@ -295,7 +295,7 @@
       "title": "Zero authoritative copies",
       "risk": 3,
       "planState": "PARTIAL",
-      "knownGap": "P5a re-run (window name TBD by coordinator; the earlier label \"window 5\" is not defined in the B1 to B4 scheme, number UNVERIFIED) and Phase B catalog diff; P5b drop is founder-only",
+      "knownGap": "P5a re-run in closure-plan window 5 (P5a, `AH_C2_CLOSURE_PLAN_2026-12-27.md` section 3) and Phase B catalog diff; P5b drop is founder-only",
       "evidenceSource": "TEST window: catalog-ownership-diff.mjs against the ownership manifest, per database (three reports: kiorly_provider, kiorly_marketplace, platform); nonowned_tables_undocumented is derived, no tool emits it: sum over the three reports of nonOwnedUnexcusedCount plus unmappedCount",
       "threshold": {
         "text": "non-owned tables 0 or documented (nonowned_tables_undocumented is derived from the three per-database reports: non-owned unexcused plus unmapped, so unmappedCount is part of it); quarantined rows 9,663 and hash 2c91ba79 equal before and after",
@@ -349,7 +349,7 @@
       "reducedIndependence": false,
       "evidence": [],
       "verifiers": [],
-      "blocker": "P5a re-run (window name TBD by coordinator; the earlier label \"window 5\" is not defined in the B1 to B4 scheme, number UNVERIFIED) and Phase B catalog diff; P5b drop is founder-only",
+      "blocker": "P5a re-run in closure-plan window 5 (P5a, `AH_C2_CLOSURE_PLAN_2026-12-27.md` section 3) and Phase B catalog diff; P5b drop is founder-only",
       "founderGate": true
     },
     {
@@ -413,7 +413,16 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
+      "verifiers": [
+        {
+          "agent": "claude-independent-reviewer",
+          "session": "claude-independent-reviewer-718",
+          "reviewRepo": "marketplace",
+          "reviewPr": 718,
+          "reviewHead": "04023ec2ff89669f2a7c38ccd3117b917a68ff68",
+          "reviewRecordFile": "_docs/agent-mailbox/20261228T0846Z-claude-independent-reviewer-to-claude-coordinator-ANSWER-marketplace-718-record-fields.md"
+        }
+      ],
       "blocker": "open finding not_valid_constraints=1; Marketplace and platform ledgers after split",
       "founderGate": false
     },
@@ -588,7 +597,24 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
+      "verifiers": [
+        {
+          "agent": "claude-independent-reviewer",
+          "session": "claude-independent-reviewer-899",
+          "reviewRepo": "clinic",
+          "reviewPr": 899,
+          "reviewHead": "9d20f7ecbf3922c8e60e76da32139245a3042892",
+          "reviewRecordFile": "_docs/agent-mailbox/20261228T0845Z-claude-independent-reviewer-to-claude-coordinator-ANSWER-899-record-fields.md"
+        },
+        {
+          "agent": "kimi",
+          "session": "kimi-review-clinic-899-9d20f7ec-20261228",
+          "reviewRepo": "clinic",
+          "reviewPr": 899,
+          "reviewHead": "9d20f7ecbf3922c8e60e76da32139245a3042892",
+          "reviewRecordFile": "_docs/agent-mailbox/20261228T0844Z-kimi-to-claude-ANSWER-delta-review-clinic-pr-899-9d20f7ec-APPROVE.md"
+        }
+      ],
       "blocker": "harness PR not opened; FIXTURE_TESTED only",
       "founderGate": false
     },

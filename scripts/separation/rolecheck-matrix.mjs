@@ -28,7 +28,9 @@ export const DEFAULT_MIN_DENIALS = 123; // Provider TEST measure (closure plan, 
 export const CONFIGS = [
   { key: 'provider', db: 'kiorly_provider', prefix: 'kiorly_provider', sample: ['Provider', 'BookingIntent'],
     jobs: ['OutboxEvent', 'InboxEvent'], inboxWriteDenied: 'PayWebhookInbox',
-    money: ['PaymentIntent', 'PaymentAttempt', 'PaymentDispute', 'PaymentMethodToken', 'Refund', 'Payout', 'LedgerTx', 'LedgerEntry', 'PayLink', 'PayLinkIssue', 'PayRoutingDecision', 'PayWebhookInbox', 'PspSettlementFile', 'PspSettlementLine'] },
+    money: ['PaymentIntent', 'PaymentAttempt', 'PaymentDispute', 'PaymentMethodToken', 'Refund', 'Payout', 'LedgerTx', 'LedgerEntry', 'PayLink', 'PayLinkIssue', 'PayRoutingDecision', 'PayWebhookInbox', 'PspSettlementFile', 'PspSettlementLine'],
+    // guarded by the Provider row trigger (migration 20271228900001) but not read-only for runtime in grant document 6b: only the migrator guard probe applies
+    guardOnly: ['RefundDestinationChoice'] },
   // Marketplace is a NEW database (no old login role, no bridge membership); `sample` are two tables of the real split baseline that carry an `id` column (Q-148: `Order`/`Listing` do not exist there).
   { key: 'marketplace', db: 'kiorly_marketplace', prefix: 'kiorly_marketplace', sample: ['ActivationRedemption', 'LabPatientMerge'], newDatabase: true,
     jobs: ['OutboxEvent', 'InboxEvent'], inboxWriteDenied: null, money: [] },
@@ -41,6 +43,8 @@ export const rolesOf = (cfg) => ({
   owner: `${cfg.prefix}_owner`, migrator: `${cfg.prefix}_migrator`,
   runtime: `${cfg.prefix}_runtime`, jobs: `${cfg.prefix}_jobs`,
 });
+/** Tables carrying the Provider money row guard trigger: the read-only money tables plus the guard-only ones. */
+export const guardedTables = (cfg) => [...cfg.money, ...(cfg.guardOnly ?? [])];
 const q = (id) => `public."${id}"`;
 
 /**
@@ -76,8 +80,8 @@ export function buildMatrix(cfg, foreign) {
   for (const t of cfg.money) {
     D(`m-${t}`, 'runtime', '42501', `insert into ${q(t)} default values`);
     D(`mu-${t}`, 'runtime', '42501', `delete from ${q(t)} where false`);
-    D(`mt-${t}`, 'migrator', 'P0001', `insert into ${q(t)} default values`); // row guard trigger, proven as the schema role
   }
+  for (const t of guardedTables(cfg)) D(`mt-${t}`, 'migrator', 'P0001', `insert into ${q(t)} default values`); // row guard trigger, proven as the schema role
   if (cfg.money.length) {
     D('m-override', 'runtime', '42501', `set kiorly.pay_ledger_guard = 'allow'; insert into ${q(cfg.money[0])} default values`);
   }
@@ -435,7 +439,7 @@ const sh = (args, input) => spawnSync('docker', args, { input, encoding: 'utf8',
 
 export function setupSql(cfg, pw, foreignAll) {
   const r = rolesOf(cfg); const [t1, t2] = cfg.sample; const [outbox, inbox] = cfg.jobs;
-  const all = [...new Set([...cfg.sample, ...cfg.jobs, ...cfg.money, ...(cfg.inboxWriteDenied ? [cfg.inboxWriteDenied] : [])])];
+  const all = [...new Set([...cfg.sample, ...cfg.jobs, ...guardedTables(cfg), ...(cfg.inboxWriteDenied ? [cfg.inboxWriteDenied] : [])])];
   const s = [];
   s.push(`create role ${r.owner} nologin; create role ${r.migrator} login password '${pw.migrator}'; create role ${r.runtime} login password '${pw.runtime}'; create role ${r.jobs} login password '${pw.jobs}';`);
   s.push(`create database ${cfg.db} owner ${r.owner}; revoke all on database ${cfg.db} from public; grant connect on database ${cfg.db} to ${r.migrator}, ${r.runtime}, ${r.jobs};`);
@@ -448,9 +452,9 @@ export function schemaSql(cfg, setup) {
   s.push('set role ' + r.migrator + ';');
   s.push('create table public._prisma_migrations (id text);');
   for (const t of all) s.push(`create table ${q(t)} (id serial primary key);`);
-  if (cfg.money.length) {
+  if (guardedTables(cfg).length) {
     s.push("create function public.rc_guard() returns trigger language plpgsql as $f$ begin raise exception 'guard' using errcode='P0001'; end $f$;");
-    for (const t of cfg.money) s.push(`create trigger rc_guard_${t.toLowerCase()} before insert on ${q(t)} for each row execute function public.rc_guard();`);
+    for (const t of guardedTables(cfg)) s.push(`create trigger rc_guard_${t.toLowerCase()} before insert on ${q(t)} for each row execute function public.rc_guard();`);
   }
   s.push('reset role;');
   // runtime: DML on everything except the money tables (read only there)
@@ -503,6 +507,12 @@ export const MUTATIONS = {
   foreign_reads_sample: (cfg, other) => `grant select on ${q(cfg.sample[0])} to ${rolesOf(other).runtime};`, // sweep cell class A must catch it
   runtime_connects_foreign: (cfg, other) => `grant connect on database ${other.db} to ${rolesOf(cfg).runtime};`,
 };
+/** No behavioural or catalog cell names a foreign role: without the per-table sweep these mutations always "survive". */
+export const SWEEP_ONLY_MUTATIONS = ['foreign_reads_sample'];
+export function sweepWanted(argv) {
+  const i = argv.indexOf('--mutate');
+  return argv.includes('--sweep') || (i >= 0 && SWEEP_ONLY_MUTATIONS.includes(argv[i + 1]));
+}
 
 function scratch({ mutate, others, minDenials, log, sweep }) {
   const name = `${SCRATCH_PREFIX}${randomBytes(4).toString('hex')}`;
@@ -557,6 +567,9 @@ export function scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mut
     if (sweep) for (const role of foreignLoginRoles(cfg)) su('postgres', `create role ${role} login nosuperuser;`); // the other services' logins exist cluster-wide on TEST; here they hold no grant
     for (const t of texts) su(cfg.db, t);
     su(cfg.db, 'create table if not exists public._prisma_migrations (id text);'); // Prisma creates the ledger; the baselines do not
+    // C3 provider probe fix: the money row guard (migration 20271225900001) raises P0001 only when the database default kiorly.pay_ledger_guard is 'deny' (what `provider-migrate --apply` sets on an own database; unset = allowed by design).
+    // Without it the migrator probe `insert ... default values` is not refused by the guard and hits a NOT NULL column (23502). Set as superuser, exactly as the PROVIDER_MIGRATE runbook prescribes; the guard itself is untouched.
+    if (cfg.money.length) su('postgres', `alter database ${cfg.db} set kiorly.pay_ledger_guard = 'deny';`);
     const vars = [`pw_mig=${pw.migrator}`, `pw_run=${pw.runtime}`, `pw_jobs=${pw.jobs}`];
     const acl = () => su(cfg.db, "select md5(string_agg(c.relname||':'||pg_get_userbyid(c.relowner)||':'||coalesce(c.relacl::text,''), ';' order by c.relname)) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p','S')");
     su(cfg.db, doc, vars); const acl1 = acl(); su(cfg.db, doc, vars); const acl2 = acl();
@@ -603,7 +616,7 @@ export function main(argv) {
     const mutate = val('--mutate', null);
     if (mutate && !MUTATIONS[mutate]) { console.error(`unknown mutation; one of ${Object.keys(MUTATIONS).join(', ')}`); return 2; }
     let res;
-    try { res = scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mutate, image: val('--image', 'postgres:18'), detail: has('--detail'), sweep: has('--sweep'), log: (l) => console.log(l) }); } catch (e) { console.error(`scratch-doc failed: ${String(e.message).slice(0, 200)}`); return 2; }
+    try { res = scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mutate, image: val('--image', 'postgres:18'), detail: has('--detail'), sweep: sweepWanted(argv), log: (l) => console.log(l) }); } catch (e) { console.error(`scratch-doc failed: ${String(e.message).slice(0, 200)}`); return 2; }
     const ok = res.pass && res.idempotent;
     if (mutate) { console.log(ok ? `MUTATION ${mutate} SURVIVED (the matrix did not catch it)` : `MUTATION ${mutate} KILLED`); return ok ? 1 : 0; }
     console.log(ok ? 'RESULT PASS (scratch with the real baseline and grant document, MEASURED-SCRATCH; no criterion is marked MET)' : 'RESULT FAIL');
@@ -612,7 +625,7 @@ export function main(argv) {
   if (!has('--scratch')) { console.error('usage: rolecheck-matrix.mjs --list | --scratch-doc ... | --grant-diff --baseline-dir <dir> --grant-doc <sql> [--db key] | --scratch [--mutate <name>] [--min-denials N] [--others N]'); return 2; }
   const mutate = val('--mutate', null);
   if (mutate && !MUTATIONS[mutate]) { console.error(`unknown mutation; one of ${Object.keys(MUTATIONS).join(', ')}`); return 2; }
-  const report = scratch({ mutate, others, minDenials, sweep: has('--sweep'), log: (l) => console.log(l) });
+  const report = scratch({ mutate, others, minDenials, sweep: sweepWanted(argv), log: (l) => console.log(l) });
   const allPass = report.every((x) => x.pass);
   if (mutate) { console.log(allPass ? `MUTATION ${mutate} SURVIVED (the matrix did not catch it)` : `MUTATION ${mutate} KILLED`); return allPass ? 1 : 0; }
   console.log(allPass ? 'RESULT PASS (scratch, FIXTURE_TESTED; no criterion is marked MET)' : 'RESULT FAIL');

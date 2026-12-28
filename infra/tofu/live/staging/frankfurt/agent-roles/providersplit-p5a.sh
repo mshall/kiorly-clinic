@@ -104,7 +104,24 @@ provider_db="$(eff_db "$PROVIDER" | sed -n 's/.*database=\([^ ]*\).*/\1/p')"
 if [ -n "$provider_db" ] && [ "$provider_db" != "$DBM" ]; then row provider_not_on_marketplace_db PASS "provider_database=$provider_db marketplace_database=${market_db:-unknown}"
 else row provider_not_on_marketplace_db FAIL "provider_database=${provider_db:-unknown} (the table is the owner's table when the Provider runs on $DBM, or the Provider is not running: it must run on another database)"; fi
 [ "$provider_db" = "$DBO" ] && row provider_on_owner_database PASS "$DBO" || row provider_on_owner_database FAIL "provider_database=${provider_db:-unknown} want $DBO"
-[ "${market_db:-$DBM}" = "$DBM" ] && row marketplace_on_target_database PASS "${market_db:-unknown}" || row marketplace_on_target_database FAIL "marketplace_database=$market_db"
+# C5 R8 (Q-410): the database derived from the running Marketplace container must equal the typed confirmTarget, and a read-only session on it must answer with the same name
+# within a hard timeout (TERM after SEEN_S seconds, KILL 2 seconds later). Empty, error, timeout or another name is FAIL unknown, never PASS; confirmTarget=none is INFO (not counted).
+# A FAIL is counted: plan is NOT_READY and apply, seed and unseed are REFUSED (exit 3, nothing changed); reverse and verify show it as information (the reset below).
+SEEN_S=8
+target_row() { # words only: the session answer is compared, never printed
+  local seen="" rc=0 why=""
+  if [ -n "$market_db" ]; then seen="$(timeout -k 2 "$SEEN_S" "$DK" exec "$PGC" psql -U postgres -d "$DBM" -X -A -t -v ON_ERROR_STOP=1 -c 'select current_database()' </dev/null 2>/dev/null)"; rc=$?; fi
+  if [ -z "$market_db" ]; then why=derived-empty
+  elif [ "$rc" = 124 ] || [ "$rc" = 137 ]; then why=timeout
+  elif [ "$rc" != 0 ]; then why=session-error
+  elif [ -z "$seen" ]; then why=session-empty
+  elif [ "$seen" != "$market_db" ]; then why=session-mismatch; fi
+  if [ -n "$why" ]; then row marketplace_on_target_database FAIL "unknown want=$C reason=$why"
+  elif [ "$C" = none ]; then row marketplace_on_target_database INFO "unconfirmed $market_db"
+  elif [ "$market_db" = "$C" ]; then row marketplace_on_target_database PASS "$market_db"
+  else row marketplace_on_target_database FAIL "$market_db want=$C reason=wrong-database"; fi
+}
+target_row
 owner_cols="$(qo "select count(*) from information_schema.columns where table_schema = 'public' and table_name = '$TA'")"
 owner_rows="$(qo "select count(*) from public.\"$TA\"" 2>/dev/null)"
 if [ "$owner_cols" = 20 ] && [ -n "$owner_rows" ]; then row owner_table_present PASS "$DBO columns=20 rows=$owner_rows"; else row owner_table_present FAIL "$DBO columns=${owner_cols:-0} rows=${owner_rows:-none}"; fi

@@ -28,8 +28,10 @@ Preconditions for a real run (all are checked before the first call):
   4. BO_PROVIDER_TOKEN      synthetic provider owner token (environment only, never a flag); BO_SITE_ID the synthetic site id; BO_API_PREFIX if not /api/v1
   5. BO_EDGE_BASE_URL       the TEST edge that signs the x-kiorly-edge-* headers and forwards to the renderer
   6. BO_MARKETPLACE_HOSTS   space-separated Marketplace hosts that must be STOPPED (every one must refuse before any step runs)
-  7. S11 only: BO_DIRECT_BASE_URL, BO_DIRECT_CLIENT_KEY, BO_DIRECT_CLIENT_SECRET (DIRECT_SITE credential) and the Clinic flag clinic.direct_site_api_v1 enabled
-     on TEST by the founder gate; W154 (direct channel without a Marketplace listing) merged and deployed. Without it S11 is reported BLOCKED, never green.
+  7. S11 only: BO_DIRECT_BASE_URL (Clinic API TEST origin including /api/v1), BO_DIRECT_CLIENT_KEY, BO_DIRECT_CLIENT_SECRET (synthetic DIRECT_SITE credential,
+     environment only, never printed), BO_DIRECT_CLINIC_A, BO_DIRECT_CLINICIAN_A, BO_DIRECT_TYPE_A ([TEST] tenant A, allowlisted), BO_DIRECT_CLINIC_B ([TEST]
+     tenant B, allowlisted, org OFF), BO_DIRECT_PATIENT_PHONE (reserved synthetic phone), @kiorly/contracts installed (npm ci). BO_DIRECT_PHASE=n0 BEFORE the
+     founder gate on clinic.direct_site_api_v1 (row S11-N0), then BO_DIRECT_PHASE=booking after it with the same run id. Missing inputs: BLOCKED, never green.
   8. S19/S20 TEST variants: BO_RELEASE_CMD and BO_ROLLBACK_CMD (operator-supplied, run only inside the lock), BO_READY_URL
   9. BO_RELEASE_ENV_FILE (optional): the APPLIED release.env of the TEST host; needed when the Marketplace hosts answer only the edge's 5xx (S0 accepts refusal, or a 5xx while the hold
      KX_MARKETPLACE_SCALE=0 is recorded there; see kiorly-workspace infra/tofu/docs/MARKETPLACE_HOLD_S0.md)
@@ -38,7 +40,7 @@ TXT
 STEPS=(
   "S0  precondition: every Marketplace host in BO_MARKETPLACE_HOSTS refuses (curl fails) before the journey starts"
   "S10 publish: synthetic site host answers 200 only after publish through BO_EDGE_BASE_URL; unknown host 404; unpublish returns 404 (unsigned-request 421 and the PROVIDER_SITES_ENABLED-off 404 stay in the S4 ingress acceptance, not here)"
-  "S11 direct booking: /direct/v1 slots -> hold -> confirm -> read, source CLINIC_LINK, with the Marketplace stopped; double confirm returns the same booking"
+  "S11 direct booking (s11-direct.mjs, every call signed): N0 before the gate 403 FEATURE_DISABLED scope global; then slots 200 -> hold 201 x2 (same hold) -> confirm 201 x2 (one CLINIC_LINK booking) -> read by ref 200, N1 tenant B 403 scope org, cancel 200; any other answer FAIL"
   "S19 upgrade (TEST variant): BO_RELEASE_CMD replaces only the Clinic API image; BO_READY_URL ready; smoke read passes"
   "S20 rollback (TEST variant): BO_ROLLBACK_CMD restores the previous image; BO_READY_URL ready; nothing to repair"
 )
@@ -53,7 +55,7 @@ fi_guard "$BO_LOCK_KIND"
 [ -n "${BO_APPROVAL_FILE:-}" ] && [ -f "$BO_APPROVAL_FILE" ] || die "BO_APPROVAL_FILE (the coordinator approval mailbox file) is required"
 grep -qi '^approved-by: *coordinator' "$BO_APPROVAL_FILE" || die "the approval file has no 'approved-by: coordinator' line"
 for v in BO_PROVIDER_BASE_URL BO_SITE_HOST BO_PROVIDER_TOKEN BO_EDGE_BASE_URL BO_MARKETPLACE_HOSTS; do [ -n "${!v:-}" ] || die "$v is required"; done
-for u in "$BO_PROVIDER_BASE_URL" "$BO_EDGE_BASE_URL"; do
+for u in "$BO_PROVIDER_BASE_URL" "$BO_EDGE_BASE_URL" ${BO_DIRECT_BASE_URL:+"$BO_DIRECT_BASE_URL"}; do
   case "$u" in https://*.test.*|http://127.0.0.1:*) ;; *) bo_extra_test_host "$u" || die "$u is not a TEST origin" ;; esac
   echo "$u" | grep -Eqi '(prod|huawei|live|pilot)' && die "$u looks like a non-TEST environment"
 done
@@ -114,12 +116,16 @@ if want edge; then
   gone=$(code -H "Host: $BO_SITE_HOST" "$BO_EDGE_BASE_URL/")
   if [ "$gone" = 404 ]; then row S10b PASS "unpublished site 404 (unpublish=$unp)"; else row S10b FAIL "after unpublish site=$gone"; fail=1; fi
 
+  # S11 (Q-440 G6): the signed direct-site sequence in s11-direct.mjs; an unsigned call is never made and no 4xx other than the N0/N1 403 shapes counts as green.
   STEP=S11
   if [ -z "${BO_DIRECT_BASE_URL:-}" ] || [ -z "${BO_DIRECT_CLIENT_KEY:-}" ] || [ -z "${BO_DIRECT_CLIENT_SECRET:-}" ]; then
     row S11 BLOCKED "no DIRECT_SITE credential/flag on TEST (W154 and the founder flag gate); not green"
   else
-    s=$(code -H "x-kiorly-client-key: $BO_DIRECT_CLIENT_KEY" "$BO_DIRECT_BASE_URL/direct/v1/slots")
-    case "$s" in 2??|4??) row S11 PASS "direct API reachable ($s); full slot->hold->confirm needs the signed client, run the Clinic direct-site contract suite with the same credential" ;; *) row S11 FAIL "direct API $s"; fail=1 ;; esac
+    s11out="$(FI_RUN_ID="$FI_RUN_ID" node "$D/s11-direct.mjs" || true)"; s11rows=0
+    while IFS=$'\t' read -r tag sid sst sdetail; do
+      [ "$tag" = ROW ] || continue; s11rows=$((s11rows+1)); row "$sid" "$sst" "$sdetail"; [ "$sst" != FAIL ] || fail=1
+    done <<< "$s11out"
+    [ "$s11rows" -gt 0 ] || { row S11 FAIL "s11-direct.mjs returned no verdict"; fail=1; }
   fi
 fi
 
