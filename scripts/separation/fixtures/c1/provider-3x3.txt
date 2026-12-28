@@ -1,0 +1,10 @@
+env_file=present mode=600
+container=platform-provider-1 state=running health=healthy restarts=0 started=2026-12-28T09:00:00.000000000Z role=kiorly_provider_runtime database=kiorly_provider
+container=platform-api-1 state=running health=healthy restarts=0 started=2026-12-28T08:00:00.000000000Z role=kiorly_platform_runtime database=platform
+container=platform-jobs-1 state=running health=healthy restarts=0 started=2026-12-28T08:00:05.000000000Z role=kiorly_platform_jobs database=platform
+provider_ready_http=200
+provider_flag_snapshot cacheState=FRESH
+provider_pay_owner_port_remote=true
+marketplace_ready_http=200
+switch_state: freeze=2026-12-28T08:55:00Z delta_marker=present env_state=present replay_verified=yes restore_point=present
+switch_verify=DONE

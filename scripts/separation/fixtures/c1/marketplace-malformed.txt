@@ -1,0 +1,6 @@
+env_file=present mode=600
+container=platform-marketplace-1 state=running health=healthy restarts=0 started=2026-12-28T09:10:00.000000000Z database=kiorly_marketplace
+container=platform-api-1 state=running health=healthy restarts=0 started=2026-12-28T08:00:00.000000000Z role=kiorly_platform_runtime database=platform
+container=platform-jobs-1 state=running health=healthy restarts=0 started=2026-12-28T08:00:05.000000000Z role=kiorly_platform_jobs database=platform
+marketplace_ready_http=200
+switch_verify=DONE
