@@ -37,6 +37,10 @@ COPY apps/api/src/feature-flags/synthetic-test-tenant.ts ${LAMBDA_TASK_ROOT}/src
 COPY apps/api/src/subscriptions ${LAMBDA_TASK_ROOT}/src/subscriptions
 COPY apps/api/src/staging ${LAMBDA_TASK_ROOT}/src/staging
 COPY apps/api/src/nurse/nurse-services.ts ${LAMBDA_TASK_ROOT}/src/nurse/nurse-services.ts
+COPY apps/api/src/direct-site/direct-site.constants.ts ${LAMBDA_TASK_ROOT}/src/direct-site/direct-site.constants.ts
+COPY apps/api/src/integrations/integration-token.contract.ts ${LAMBDA_TASK_ROOT}/src/integrations/integration-token.contract.ts
+COPY apps/api/src/integrations/integration-token.ts ${LAMBDA_TASK_ROOT}/src/integrations/integration-token.ts
+COPY apps/api/src/integrations/integration.types.ts ${LAMBDA_TASK_ROOT}/src/integrations/integration.types.ts
 COPY apps/api/prisma/pilot-tenants.seed.ts ${LAMBDA_TASK_ROOT}/prisma/pilot-tenants.seed.ts
 # W597: handlers mirror the repo layout so the shared strict contract resolves identically here and in tests; the root files are one-line shims
 COPY infra/lambda/db-seed ${LAMBDA_TASK_ROOT}/infra/lambda/db-seed

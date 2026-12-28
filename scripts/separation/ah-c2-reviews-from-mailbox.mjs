@@ -3,7 +3,7 @@
 // scripts/separation/ah-c2-verify.mjs. It only reads: `git ls-tree` / `git show` on a ref (default origin/main), or a plain
 // directory for tests. No network, no writes, no gate or manifest change, nothing is marked MET here; the verifier decides.
 //
-// Usage: node ah-c2-reviews-from-mailbox.mjs [--ref origin/main | --dir path --source label] [--expect-head <40hex>] [--repo-root path]
+// Usage: node ah-c2-reviews-from-mailbox.mjs [--ref origin/main [--source label] | --dir path --source label] [--expect-head <40hex>] [--repo-root path]
 // Output (stdout): {"records":[...]} deterministic (sorted by at, then file), plus a one-line skip summary on stderr.
 // Record: { criterion, 'review-repo', 'review-head', 'review-verdict', 'review-reviewer', 'review-session', source, at, file }
 //
@@ -119,7 +119,7 @@ function main(argv) {
   let files, source;
   try {
     if (dir) { files = readDir(dir); source = arg('--source') ?? 'local-dir'; }
-    else { files = readGit(ref, arg('--repo-root') ?? process.cwd()); source = ref; }
+    else { files = readGit(ref, arg('--repo-root') ?? process.cwd()); source = arg('--source') ?? ref; } // --source (B1): label only; the verifier's trusted-source rule is unchanged
   } catch (e) { console.error(`cannot read mailbox: ${e.message}`); return 2; }
   const { records, skipped } = buildRecords(files, { source, expectHead });
   process.stdout.write(`${JSON.stringify({ records }, null, 2)}\n`);

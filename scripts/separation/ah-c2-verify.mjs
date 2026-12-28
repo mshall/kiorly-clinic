@@ -13,13 +13,17 @@
 // Row state is COMPUTED (MET | NOT_MET | BLOCKED | STALE | NOT_RUN); a typed status key in the manifest is invalid.
 // Criterion 15 can never be MET: its best result is ELIGIBLE_FOR_FOUNDER_SIGNATURE and only the founder signs.
 //
-// Usage: node ah-c2-verify.mjs [--manifest path] [--reviews file.json] [--remote-heads file.json] [--now ISO]
+// Usage: node ah-c2-verify.mjs [--manifest path] [--reviews file.json] [--remote-heads file.json] [--registration-chain file.json] [--now ISO]
 //                              [--json | --quiet] | --self-test
 // Exit: 0 ELIGIBLE_FOR_FOUNDER_SIGNATURE, 1 NO_GO, 2 INVALID_MANIFEST or bad input.
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve, isAbsolute, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { EVIDENCE_CLASSES, validateEvidenceClass } from './ah-c2-evidence-class.mjs';
+import { clinicDescendantAccepted } from './ah-c2-registration-chain.mjs';
+
+export { validateEvidenceClass };
 
 export const TOOL_VERSION = 'ah-c2-verify/0.1.0-skeleton';
 export const VERDICT_ELIGIBLE = 'ELIGIBLE_FOR_FOUNDER_SIGNATURE';
@@ -34,6 +38,9 @@ const ROW_KEYS = new Set(['id', 'title', 'risk', 'planState', 'knownGap', 'evide
   'allowedEnvironments', 'applicableRepos', 'authors', 'rowAuthor', 'docEditors', 'verifierRequirement', 'reducedIndependence',
   'evidence', 'verifiers', 'blocker', 'founderGate']);
 const OPS = { '==': (a, b) => a === b, '>=': (a, b) => a >= b, '<=': (a, b) => a <= b };
+// Rows whose evidence must carry an evidenceClass (C9 ledger and C10 identity, loopback restore, Q-476 / ruling R7). A hand-written
+// unclassed record is refused there; on every other row a class is optional but, when present, must validate.
+const CLASS_REQUIRED_ROWS = new Set([9, 10]);
 const HEX40 = /^[0-9a-f]{40}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 
@@ -157,6 +164,13 @@ export function evaluateRow(row, ctx) {
     if (ev.mockOnly === true || ev.kind === 'MOCK') /*mut:mockOnly:begin*/ add('BLOCKED', 'MOCK_ONLY', 'mock-only evidence cannot support a real-world claim'); /*mut:mockOnly:end*/
     else if (!row.requiredEvidenceKinds.includes(ev.kind)) add('BLOCKED', 'KIND_NOT_ACCEPTED', `evidence kind ${ev.kind} not accepted (needs ${row.requiredEvidenceKinds.join('|')})`);
     if (!row.allowedEnvironments.includes(ev.environment)) add('NOT_MET', 'ENV_NOT_ALLOWED', `environment ${ev.environment} not allowed (${row.allowedEnvironments.join('|')})`);
+    // evidence class (shared table, one module): required on rows 9 and 10, validated wherever present
+    if (CLASS_REQUIRED_ROWS.has(row.id) && !Object.hasOwn(ev, 'evidenceClass')) add('NOT_MET', 'EVIDENCE_CLASS_MISSING', `row ${row.id} evidence needs an evidenceClass (${Object.keys(EVIDENCE_CLASSES).join('|')}); a hand-written unclassed record is refused`);
+    else {
+      const classErrs = validateEvidenceClass(ev);
+      if (classErrs.length > 0) add('NOT_MET', 'EVIDENCE_CLASS_INVALID', classErrs.join('; '));
+      else if (Object.hasOwn(ev, 'evidenceClass') && !EVIDENCE_CLASSES[ev.evidenceClass].criterionEvidence) add('NOT_MET', 'EVIDENCE_CLASS_NOT_CRITERION', `evidenceClass ${ev.evidenceClass} is never criterion evidence`);
+    }
     if (!Number.isInteger(ev.skipped) || ev.skipped < 0) add('NOT_MET', 'SKIPPED_UNKNOWN', 'skipped count missing');
     else if (/*mut:skipped:begin*/ ev.skipped > 0 /*mut:skipped:end*/) add('NOT_MET', 'SKIPPED', `${ev.skipped} skipped step(s); skipped evidence does not count`);
     if (!isStr(ev.command)) add('NOT_MET', 'NO_COMMAND', 'evidence names no command');
@@ -177,7 +191,14 @@ export function evaluateRow(row, ctx) {
       else if (!have) add('STALE', 'STALE_HEAD', `evidence has no sha for ${repo}`);
       else if (/*mut:staleHead:begin*/ have !== want /*mut:staleHead:end*/) add('STALE', 'STALE_HEAD', `evidence sha for ${repo} differs from the candidate`);
       if (ctx.remoteHeads === null || ctx.remoteHeads === undefined || !ctx.remoteHeads[repo]) add('STALE', 'REMOTE_HEAD_UNCHECKED', `no current remote head supplied for ${repo}; offline tool cannot prove it has not moved`);
-      else if (/*mut:movedRemote:begin*/ want && ctx.remoteHeads[repo] !== want /*mut:movedRemote:end*/) add('STALE', 'MOVED_REMOTE', `remote head of ${repo} moved after the candidate was fixed`);
+      else if (/*mut:movedRemote:begin*/ want && ctx.remoteHeads[repo] !== want /*mut:movedRemote:end*/) {
+        // R1 (Q-476): only the Clinic head may be a registration-only descendant of the candidate, proved by a chain file.
+        // The three other repos and STALE_HEAD stay strict equality.
+        const desc = repo === 'clinic' && ctx.registrationChain
+          ? clinicDescendantAccepted({ chain: ctx.registrationChain, candidateSha: want, remoteHead: ctx.remoteHeads[repo], manifest: ctx.manifest })
+          : { ok: false, message: '' };
+        if (!desc.ok) add('STALE', 'MOVED_REMOTE', `remote head of ${repo} moved after the candidate was fixed${desc.message ? ` (registration chain refused: ${desc.message})` : ''}`);
+      }
     }
 
     // time (the clock is injected, no real waiting)
@@ -259,7 +280,7 @@ export function evaluate(manifest, opts = {}) {
   const now = new Date(opts.now ?? Date.now());
   if (Number.isNaN(now.getTime())) return { ...base, verdict: VERDICT_INVALID, exitCode: 2, errors: ['--now is not a valid timestamp'], rows: [], summary: null };
   const ctx = {
-    candidate: manifest.candidate, policy: manifest.policy, now,
+    manifest, candidate: manifest.candidate, policy: manifest.policy, now, registrationChain: opts.registrationChain ?? null,
     readEvidence: opts.readEvidence ?? (() => null),
     reviews: opts.reviews ?? [], remoteHeads: opts.remoteHeads ?? null,
   };
@@ -304,7 +325,7 @@ export async function main(argv = process.argv.slice(2)) {
     return bad.length === 0 ? 0 : 1;
   }
   const manifestPath = resolve(arg('--manifest', argv) ?? DEFAULT_MANIFEST);
-  let manifest, manifestBytes, reviews = [], remoteHeads = null;
+  let manifest, manifestBytes, reviews = [], remoteHeads = null, registrationChain = null;
   try {
     manifestBytes = readFileSync(manifestPath);
     manifest = JSON.parse(String(manifestBytes));
@@ -316,6 +337,8 @@ export async function main(argv = process.argv.slice(2)) {
     }
     const hf = arg('--remote-heads', argv);
     if (hf) remoteHeads = readJson(resolve(hf), 'remote heads file');
+    const cf = arg('--registration-chain', argv);
+    if (cf) registrationChain = readJson(resolve(cf), 'registration chain file');
   } catch (e) {
     console.error(`${VERDICT_INVALID}: ${e.message}`);
     return 2;
@@ -326,7 +349,7 @@ export async function main(argv = process.argv.slice(2)) {
     if (!(p === dir || p.startsWith(dir + sep)) || !existsSync(p)) return null;
     return readFileSync(p);
   };
-  const report = evaluate(manifest, { now: arg('--now', argv), readEvidence, reviews, remoteHeads, manifestSha256: sha256Hex(manifestBytes) });
+  const report = evaluate(manifest, { now: arg('--now', argv), readEvidence, reviews, remoteHeads, registrationChain, manifestSha256: sha256Hex(manifestBytes) });
   if (report.verdict === VERDICT_INVALID) {
     console.error(`${VERDICT_INVALID}: ${report.errors.join('; ')}`);
     return 2;

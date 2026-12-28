@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { MUTATIONS, buildReport, fixtureInput } from './payment-ledger-baseline.mjs';
+import { createHash } from 'node:crypto';
+import { MUTATIONS, TABLE_NAMES, buildReport, canonical, fixtureInput } from './payment-ledger-baseline.mjs';
 import { validateRecord, checkAgainstRow } from './ah-c2-evidence-record.mjs';
 import { convert, reportMetrics } from './payment-ledger-evidence.mjs';
 
@@ -17,6 +18,7 @@ const NOW = new Date('2026-12-28T10:00:00Z');
 const rep = (label, mut) => { const i = fixtureInput(); if (mut) MUTATIONS[mut](i); return buildReport(i, { label }); };
 const good = (over = {}) => ({ before: rep('before'), after: rep('after'), testRestore: true, windowRef: WREF, shaSet: SHAS, now: NOW, ...over });
 const refused = (over) => { const r = convert(good(over)); assert.equal(r.ok, false); assert.equal(r.record, null); return r; };
+const reseal = (r) => { r.digest = createHash('sha256').update(canonical({ tables: r.tables, double_entry: r.double_entry })).digest('hex'); return r; };
 
 test('equal harness output converts to a strict valid record', () => {
   const r = convert(good());
@@ -96,6 +98,40 @@ test('missing columns in a table are refused', () => {
   const i = fixtureInput(); i.PaymentIntent.columns = i.PaymentIntent.columns.filter((c) => c !== 'feeMinor');
   const r = refused({ before: buildReport(i, { label: 'before' }), after: buildReport(i, { label: 'after' }) });
   assert.ok(r.errors.some((e) => /missing columns/.test(e)));
+});
+test('a single absent money table is refused on either or both sides, never skipped', () => {
+  for (const absent of TABLE_NAMES) {
+    const i = fixtureInput(); delete i[absent];
+    const b = buildReport(clone(i), { label: 'before' });
+    const a = buildReport(clone(i), { label: 'after' });
+    assert.equal(b.tables[absent].present, false, absent);
+    assert.ok(reportMetrics(b).errors.some((e) => new RegExp(`${absent}.*absent|absent.*${absent}`).test(e)), `${absent}: reportMetrics must name the absent table`);
+    for (const [side, before, after] of [['both', b, a], ['before', b, rep('after')], ['after', rep('before'), a]]) {
+      const r = refused({ before, after });
+      assert.ok(r.errors.some((e) => /absent/.test(e) && e.includes(absent)), `${absent} absent on ${side}: ${JSON.stringify(r.errors)}`);
+    }
+  }
+});
+test('two absent money tables including Refund are refused even when the remaining reports are equal', () => {
+  const i = fixtureInput(); delete i.Refund; delete i.PaymentDispute;
+  const r = refused({ before: buildReport(clone(i), { label: 'before' }), after: buildReport(clone(i), { label: 'after' }) });
+  assert.ok(r.errors.some((e) => /absent/.test(e) && e.includes('Refund')) && r.errors.some((e) => /absent/.test(e) && e.includes('PaymentDispute')));
+  // Only the ledger pair keeps rows and double entry measurable: still no record.
+  const j = fixtureInput(); for (const k of Object.keys(j)) if (!['LedgerTx', 'LedgerEntry'].includes(k)) delete j[k];
+  const sealed = refused({ before: buildReport(clone(j), { label: 'before' }), after: buildReport(clone(j), { label: 'after' }) });
+  assert.equal(sealed.record, null);
+});
+test('an unknown table in both resealed reports is refused', () => {
+  const b = rep('before'); b.tables.ExtraMoney = { present: true, count: 1, missing_columns: [], groups: [] }; reseal(b);
+  const a = rep('after'); a.tables.ExtraMoney = { present: true, count: 1, missing_columns: [], groups: [] }; reseal(a);
+  const r = refused({ before: b, after: a });
+  assert.ok(r.errors.some((e) => /unknown table ExtraMoney/.test(e)), JSON.stringify(r.errors));
+});
+test('a present table without its idempotency block in both resealed reports is refused', () => {
+  const b = rep('before'); delete b.tables.Refund.idempotency; reseal(b);
+  const a = rep('after'); delete a.tables.Refund.idempotency; reseal(a);
+  const r = refused({ before: b, after: a });
+  assert.ok(r.errors.some((e) => /Refund.*idempotency|idempotency.*Refund/.test(e)), JSON.stringify(r.errors));
 });
 test('malformed inputs are refused: null, {}, array, string, undefined', () => {
   for (const v of [null, {}, [], 'x', undefined, 5]) { refused({ before: v }); refused({ after: v }); }
