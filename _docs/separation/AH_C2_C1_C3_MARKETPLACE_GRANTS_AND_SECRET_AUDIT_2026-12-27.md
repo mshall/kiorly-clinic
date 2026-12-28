@@ -46,7 +46,7 @@ Not part of this PR (stays as Phase B work, needs the coordinator window B1): an
 
 ## 2. (c) Matrix re-run on scratch (MEASURED, FIXTURE_TESTED)
 
-Load before the run 20 to 35 (limit 60), disk free 151 GiB at the end (limit 150; the run itself freed everything it created). One throwaway container per run, no published port, name prefix `scratch-rolecheck-`, removed afterwards (`docker ps -a` showed none left). Generator: `scripts/separation/rolecheck-matrix.mjs` unchanged, sha256 `12e69e29c5fdcaaf3721aa229c576bea9216c4da86fd3eb2c0345ac1785ffa36`; its `marketplace` config is used as is (`jobs: ['OutboxEvent','InboxEvent']`, `inboxWriteDenied: null`, `money: []`). Samples `ActivationRedemption`, `LabPatientMerge`. 9 foreign databases (the Provider and platform databases plus 7 others, PUBLIC revoked).
+Load before the run 20 to 35 (limit 60), disk free 151 GiB at the end (limit 150; the run itself freed everything it created). One throwaway container per run, no published port, name prefix `scratch-rolecheck-`, removed afterwards (`docker ps -a` showed none left). Generator at Clinic `40f7de06a` (the run commit; later main changes to the generator and samples are not covered, so the 13 allow / 60 deny counts are bound to that revision, not to this head): `scripts/separation/rolecheck-matrix.mjs` unchanged, sha256 `12e69e29c5fdcaaf3721aa229c576bea9216c4da86fd3eb2c0345ac1785ffa36`; its `marketplace` config is used as is (`jobs: ['OutboxEvent','InboxEvent']`, `inboxWriteDenied: null`, `money: []`). Samples `ActivationRedemption`, `LabPatientMerge`. 9 foreign databases (the Provider and platform databases plus 7 others, PUBLIC revoked).
 
 Sequence per run: dry run in a rolled-back transaction (0 roles left) → apply on the empty database (B1) → load the two baseline migrations as the superuser (B2 restore) → apply again → apply a third time (idempotency) → matrix → three mutation controls → reverse → apply again.
 
@@ -135,4 +135,5 @@ Everything above needs the coordinator's window; none of it was started. The app
 - The 60 versus 123 denial gap is a recorded open point (section 2), not closed.
 - The platform document has the same unconditional ledger revoke; not edited here.
 - M16 is partly unread (25 of 29 matching lines). The host-side audit (H2) cannot say which container the running Provider reads without a TEST read.
-- Reviewer: one non-author, plus the security checklist of `_docs/governance/SPECIALIST_REVIEW_POLICY.md` (privilege narrowing, secret handling).
+- Reviewers (risk 4, V22.0): two qualified non-author reviewers, at least one non-Claude, plus the security checklist of `_docs/governance/SPECIALIST_REVIEW_POLICY.md` (privilege narrowing, secret handling) and negative-path and recovery checks; every verdict is bound to the exact head and any head move voids it.
+- Open decision, not made here: whether the `jobs` grant gains `OwnerAccessIntent` (Q-148 F1 note, `AH_C2_Q148_F1_JOBS_GRANT_DECISION_NOTE_2026-12-28.md`). This document and the SQL on main keep `jobs` on `OutboxEvent` and `InboxEvent` only.
