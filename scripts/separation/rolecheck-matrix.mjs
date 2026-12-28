@@ -509,7 +509,7 @@ function scratch({ mutate, others, minDenials, log, sweep }) {
   const adminPw = randomBytes(12).toString('hex');
   const created = sh(['run', '-d', '--rm', ...labelArgs(scratchLabels('rolecheck-matrix', 1)), '--tmpfs', '/var/lib/postgresql', '--name', name, '-e', `POSTGRES_PASSWORD=${adminPw}`, '-e', 'POSTGRES_HOST_AUTH_METHOD=scram-sha-256', 'postgres:18']);
   if (created.status !== 0) throw new Error(`docker run failed: ${String(created.stderr).slice(0, 200)}`);
-  const stop = () => sh(['rm', '-f', name]);
+  const stop = () => sh(['rm', '-fv', name]);
   try {
     for (let i = 0; i < 60; i++) { if (sh(['exec', name, 'pg_isready', '-U', 'postgres', '-h', '127.0.0.1']).status === 0 && sh(['exec', name, 'psql', '-U', 'postgres', '-tAc', 'select 1']).status === 0) break; spawnSync('sleep', ['1']); }
     const su = (db, sql) => { const x = sh(['exec', '-i', name, 'psql', '-U', 'postgres', '-d', db, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1'], sql); if (x.status !== 0) throw new Error(`setup SQL failed (${db}): ${String(x.stderr).split('\n')[0].slice(0, 160)}`); return x.stdout.trim(); };
@@ -545,7 +545,7 @@ export function scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mut
   const name = `${SCRATCH_PREFIX}${randomBytes(4).toString('hex')}`; const adminPw = randomBytes(12).toString('hex');
   const created = sh(['run', '-d', '--rm', ...labelArgs(scratchLabels('rolecheck-matrix-doc', 1)), '--tmpfs', '/var/lib/postgresql', '--name', name, '-e', `POSTGRES_PASSWORD=${adminPw}`, '-e', 'POSTGRES_HOST_AUTH_METHOD=scram-sha-256', image]);
   if (created.status !== 0) throw new Error(`docker run failed: ${String(created.stderr).slice(0, 200)}`);
-  const stop = () => sh(['rm', '-f', name]);
+  const stop = () => sh(['rm', '-fv', name]); // images up to postgres:17 declare VOLUME /var/lib/postgresql/data below the tmpfs: without -v that anonymous volume is left dangling
   try {
     for (let i = 0; i < 60; i++) { if (sh(['exec', name, 'pg_isready', '-U', 'postgres', '-h', '127.0.0.1']).status === 0 && sh(['exec', name, 'psql', '-U', 'postgres', '-tAc', 'select 1']).status === 0) break; spawnSync('sleep', ['1']); }
     const pw = { migrator: randomBytes(10).toString('hex'), runtime: randomBytes(10).toString('hex'), jobs: randomBytes(10).toString('hex') };

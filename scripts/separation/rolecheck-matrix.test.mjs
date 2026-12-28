@@ -52,6 +52,12 @@ test('Q-368: the scratch sets the money guard default on money databases only, b
   assert.equal(runMatrix(mt, () => '23502').failures, mt.length, 'a NOT NULL failure is not accepted as the guard refusal');
 });
 
+test('Q-368: scratch containers are removed with their anonymous volumes (docker rm -fv)', () => {
+  const src = readFileSync(new URL('./rolecheck-matrix.mjs', import.meta.url), 'utf8');
+  assert.equal((src.match(/sh\(\['rm', '-fv', name\]\)/g) ?? []).length, 2);
+  assert.doesNotMatch(src, /sh\(\['rm', '-f', name\]\)/);
+});
+
 test('classify maps psql stderr the way the embedded script does', () => {
   assert.equal(classify(''), 'ok');
   assert.equal(classify('ERROR:  42501'), '42501');
