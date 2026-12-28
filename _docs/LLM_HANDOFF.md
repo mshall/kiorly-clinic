@@ -1311,3 +1311,14 @@ Refresh protocol: when a session finishes, update sections 2, 7, 11 and 12 (and 
 - 28 Dec 2026 ~18:30 Dubai milestone (docs only; MERGED, FIXTURE_TESTED, ESTIMATE, UNVERIFIED; no criterion MET): Clinic 924, 928, 931, 935, 937, 938 merged; R1 ruling APPROVE at `aa6b2bd3`; R9 ruling `7155fde46` and rows Q-496..Q-504; Q-476 recorder FIXTURE_TESTED locally (publication waits on rate limit); verifier still NO_GO metOf14 0; details in `_docs/control-center-recovery/PROGRESS_2026-12-17.md`.
 - 28 Dec 2026 ~19:00 Dubai milestone (docs only; MERGED, FIXTURE_TESTED, ESTIMATE, UNVERIFIED; no criterion MET): Clinic 933, 936, 939, 942, Marketplace 722, radiology 93, workspace 647 merged since `9482e416c`; Clinic 941 independent APPROVE withdrawn (real-schema probe, B1); Q-476 is PR 948 (independent review CHANGES_REQUESTED, fixes in progress); ruling R10 (S0 invalidation); Q-465 ruling; rows Q-518..Q-526; closure estimate unchanged (best 1 Jan, likely 3-6 Jan); details in `_docs/control-center-recovery/PROGRESS_2026-12-17.md`.
 - 28 Dec 2026: commercial platform programme registered (docs only, PLANNED, no criterion MET): `_docs/commercial-platform/` (registration, Wave A plan, audit outputs); queue rows Q-547..Q-556; Marketplace separation stays first; the private local-only product is written `P-PRIV` everywhere.
+
+## Milestone update 2026-12-28 evening ~20:00 Dubai (docs only; labels: MERGED, CODE_READ, MEASURED, ESTIMATE, UNVERIFIED; no criterion claimed MET)
+
+- MERGED on Clinic `main` since 19:00: 946 (`dead98950`), 947 (`5fbc0f87a`), 950 (`3dd3eae96`); earlier merges are in the blocks above and in `_docs/control-center-recovery/PROGRESS_2026-12-17.md`.
+- Q-476 = Clinic PR 948: deepseek APPROVE at head `42579bc1`, `ci-required` success and CLEAN per the mailbox (MEASURED 15:05Z by the reviewer, not re-read here); awaits the independent re-review; a new push voids it.
+- R7 manifest PR is staged locally (`claude/r7-manifest-prep`), not pushed; applies after 948 merges and before H0.
+- Commercial-platform programme registered in `_docs/commercial-platform/` (registration, Wave A plan, CP-A7, CP-A8); rows Q-547..Q-556; code stays local-only until SEPARATION_CLOSED; private local-only product = `P-PRIV`.
+- Local-model gateway gates closed (load) at 15:31Z; trial rows Q-557..Q-559 are assigned to cursor and start only when `gatesOpen` lists the model.
+- Verifier last MEASURED 13:13Z: NO_GO, 0 of 14 met (UNVERIFIED since); closure estimate best 1 Jan, likely 3-6 Jan, slow 8-12 Jan (ESTIMATE).
+- Founder-only items unchanged (F1 key, F2 MFA session, CP-23 steps 2-3, C7, C15, alert #1, L5, D3).
+- No deploy, no flag, no gate change; detail in `_docs/control-center-recovery/PROGRESS_2026-12-17.md`.
