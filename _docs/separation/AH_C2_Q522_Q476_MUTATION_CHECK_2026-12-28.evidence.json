@@ -1,11 +1,11 @@
 {
   "tool": "ah-c2-q522-mutation-check/1",
-  "generatedAtUtc": "2026-12-28T18:45:33.565Z",
+  "generatedAtUtc": "2026-12-28T20:03:09.981Z",
   "node": "v24.15.0",
   "repo": "mshall/kiorly-clinic",
   "root": "/Users/shall/Documents/Peraonal/Work/_worktrees/kiorly-clinic/deepseek-q522-mutation-check",
   "base": {
-    "head": "adddb35222c2c01b32c30b7a088fa82c6484e009",
+    "head": "f077b618f929e9c7591be2d78d9f40f2c42030d9",
     "branch": "deepseek/q522-mutation-check",
     "q476Merge": "7f679c79311bed659419f65ebb47d8c6b92f9b09",
     "r7FollowUp": "dd17a522248edcd5d76b7aa5b01276882ad98152"
@@ -48,7 +48,7 @@
     "tests": 290,
     "pass": 290,
     "fail": 0,
-    "wallMs": 26202,
+    "wallMs": 14546,
     "failedTests": []
   },
   "mutants": [
@@ -92,7 +92,7 @@
       "passCount": 279,
       "tests": 290,
       "status": 1,
-      "wallMs": 33071,
+      "wallMs": 14335,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -124,7 +124,7 @@
       "passCount": 287,
       "tests": 290,
       "status": 1,
-      "wallMs": 27780,
+      "wallMs": 14318,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -203,7 +203,7 @@
       "passCount": 240,
       "tests": 290,
       "status": 1,
-      "wallMs": 26785,
+      "wallMs": 11968,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -240,7 +240,7 @@
       "passCount": 282,
       "tests": 290,
       "status": 1,
-      "wallMs": 30168,
+      "wallMs": 13939,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -282,7 +282,7 @@
       "passCount": 286,
       "tests": 290,
       "status": 1,
-      "wallMs": 29807,
+      "wallMs": 14364,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -313,7 +313,7 @@
       "passCount": 288,
       "tests": 290,
       "status": 1,
-      "wallMs": 25140,
+      "wallMs": 15909,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -383,7 +383,7 @@
       "passCount": 249,
       "tests": 290,
       "status": 1,
-      "wallMs": 20826,
+      "wallMs": 14326,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -415,7 +415,7 @@
       "passCount": 288,
       "tests": 290,
       "status": 1,
-      "wallMs": 24605,
+      "wallMs": 15900,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -445,7 +445,7 @@
       "passCount": 289,
       "tests": 290,
       "status": 1,
-      "wallMs": 24412,
+      "wallMs": 15625,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -477,7 +477,7 @@
       "passCount": 287,
       "tests": 290,
       "status": 1,
-      "wallMs": 25470,
+      "wallMs": 13860,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -507,7 +507,7 @@
       "passCount": 289,
       "tests": 290,
       "status": 1,
-      "wallMs": 24244,
+      "wallMs": 21224,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -562,7 +562,7 @@
       "passCount": 264,
       "tests": 290,
       "status": 1,
-      "wallMs": 27046,
+      "wallMs": 23958,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -592,7 +592,7 @@
       "passCount": 289,
       "tests": 290,
       "status": 1,
-      "wallMs": 25824,
+      "wallMs": 25638,
       "scratchRestoredByteIdentical": true
     },
     {
@@ -622,7 +622,7 @@
       "passCount": 289,
       "tests": 290,
       "status": 1,
-      "wallMs": 26491,
+      "wallMs": 31862,
       "scratchRestoredByteIdentical": true
     }
   ],
@@ -632,11 +632,15 @@
     "killed": 14,
     "expectedNamedTestFailed": 14,
     "survived": [],
+    "partial": false,
+    "fullScope": true,
+    "allRequiredSelected": true,
     "allScratchRestored": true,
     "manifestUnchangedInScratch": true,
     "rootFilesUnchanged": true,
     "allRequiredMutantsKilled": true,
     "ok": true
   },
-  "setupError": null
+  "setupError": null,
+  "baselineFailure": null
 }

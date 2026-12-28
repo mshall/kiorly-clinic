@@ -1,7 +1,8 @@
-# Q-522 — independent mutation check of the Q-476 verifier tests (2026-12-28)
+# Q-522 — independent mutation check of the Q-476 verifier tests (2026-12-28), rev 2
 
-> **Status:** **FIXTURE_TESTED** (offline `node:test` on synthetic fixtures) · **Scope:** `scripts/separation/` Q-476 test suite, read-only mutation harness · **Impact:** Low (evidence only; no threshold, manifest, gate or source change).
+> **Status:** **FIXTURE_TESTED** (offline `node:test` on synthetic fixtures) · **Scope:** `scripts/separation/` Q-476 test suite, read-only mutation harness · **Impact:** Low (evidence only; no threshold, manifest, gate or Q-476 source change).
 > **Result:** baseline **290/290 pass**; **14/14 mutants killed**, each by a named failing test; the six required mutant classes are covered by M01–M06 and eight extra probes (M07–M14) are also killed; every mutated scratch file restored byte-identical; **manifest and thresholds unchanged**.
+> **Rev 2:** addresses kimi CHANGES_REQUESTED at `c96186c50eb68c5428d950ac7dd0601302489b01` — blocking CLI entrypoint fail-open fixed with `realpathSync` on both sides; setup-error/usage/flag handling hardened; 9 companion regression tests added (9/9 pass). Full harness re-run after the fix gives identical mutant results.
 
 ## 1. Task, base and independence
 
@@ -11,14 +12,15 @@
 | Subject | Independent mutation check of the Q-476 PR tests (evidence class, registration chain, closure-run recorder, mailbox N2, `--source` label) |
 | Q-476 PR | Clinic PR 948, squash-merged at `7f679c79311bed659419f65ebb47d8c6b92f9b09` (reviewed head `42579bc1cc09a1742f513977c0c25bcb8dbe77cd`; merged 2026-12-28T16:10:39Z) |
 | Follow-up in the same test surface | Clinic PR 952, squash-merged at `dd17a522248edcd5d76b7aa5b01276882ad98152` (2026-12-28T17:19:32Z): registers `TEST_SNAPSHOT` on manifest rows 9 and 10 and updates `ah-c2-verify-class.test.mjs` + adds `ah-c2-verify-r7-unclassed-snapshot.test.mjs`. Its tests are part of the suite checked here. |
-| Checked worktree | `_worktrees/kiorly-clinic/deepseek-q522-mutation-check`, branch `deepseek/q522-mutation-check`, harness run at worktree HEAD `adddb35222c2c01b32c30b7a088fa82c6484e009` (claim commit; Q-476 files unchanged from `origin/main` `ab9d212d0`). |
+| My PR | Clinic PR 967, branch `deepseek/q522-mutation-check`; exact rev 2 head is recorded in the delta mailbox ANSWER. Base `origin/main` `8e8b5c21a`; rev 1 reviewed at `c96186c50…`; rev 2 fix commit `f077b618f929e9c7591be2d78d9f40f2c42030d9`. |
+| Checked worktree | `_worktrees/kiorly-clinic/deepseek-q522-mutation-check`, branch `deepseek/q522-mutation-check`; harness run at worktree HEAD `f077b618f929e9c7591be2d78d9f40f2c42030d9` (rev 2 fix commit; Q-476 files unchanged from `origin/main` `ab9d212d0`; hashes below). |
 | Non-author declaration | I (deepseek, subagent `q522-c4-c9-mutation-check`) did not author PR 948 or PR 952; both were authored/merged through the `claude`/`mshall` branches. The check is independent execution of the merged tests. |
-| Run | `2026-12-28T18:45:33.565Z`, Node `v24.15.0`, tool `ah-c2-q522-mutation-check/1` |
+| Run | `2026-12-28T20:03:09.981Z`, Node `v24.15.0`, tool `ah-c2-q522-mutation-check/1` |
 | Evidence label | **FIXTURE_TESTED** only. Nothing here is VERIFIED, no deployment/TEST/LIVE contact, and no criterion (C4, C9 or C15) is marked MET. |
 
 ## 2. Method
 
-The harness `scripts/separation/ah-c2-q522-mutation-check.mjs` never writes to the checkout. It copies `scripts/separation/` and `_docs/separation/` into a fresh temp directory, runs the baseline test suite there, then for each mutant replaces one exact occurrence of the target text in the copy, runs the suite again with `node --test --test-reporter=tap`, records the failing test names, restores the copy and verifies its SHA-256 equals the original. The scratch directory is deleted afterwards; the real repository files and manifest are hashed before and after (`summary.rootFilesUnchanged: True`, `summary.manifestUnchangedInScratch: True`).
+The harness `scripts/separation/ah-c2-q522-mutation-check.mjs` never writes to the checkout. It copies `scripts/separation/` and `_docs/separation/` into a fresh temp directory, runs the baseline test suite there, then for each mutant replaces one exact occurrence of the target text in the copy, runs the suite again with `node --test --test-reporter=tap`, records the failing test names, restores the copy and verifies its SHA-256 equals the original. The scratch directory is deleted afterwards; the real repository files and manifest are hashed before and after (`summary.rootFilesUnchanged: true`, `summary.manifestUnchangedInScratch: true`).
 
 **Files in the mutation scope** (Q-476 PR 948 plus the R7 follow-up PR 952 and two pre-existing tests that exercise the changed modules):
 
@@ -35,7 +37,9 @@ The harness `scripts/separation/ah-c2-q522-mutation-check.mjs` never writes to t
 | `scripts/separation/ah-c2-evidence-class.test.mjs` | `17ee9e091c79cb8f3f2b243da8a40a776eb5ec5af33e4bd0b0514c301af64167` |
 | `scripts/separation/ah-c2-validator-dry-run.test.mjs` | `7b0b72ec92cf6596a2cafb2f7c4fd0b4737c81ecdb051d5d71638a93f11ceed1` |
 
-**Baseline** at `adddb35222c2c01b32c30b7a088fa82c6484e009`: `tests 290, pass 290, fail 0` (26202 ms). Mutant runs: 20826–33071 ms each; total wall time about 6.6 minutes.
+**Baseline** at `f077b618f929e9c7591be2d78d9f40f2c42030d9`: `tests 290, pass 290, fail 0` (14546 ms). Mutant runs: 11968–31862 ms each; total wall time about 4.4 minutes.
+
+**Companion tests added in rev 2:** `scripts/separation/ah-c2-q522-mutation-check.test.mjs` (SHA-256 `e628abad7f84000ab77b4d88926ae6fc63f510cd406b5d95e9bccfb4e64830c5`) — 9 `node:test` cases (~0.7 s) covering the CLI entrypoint through realpath, symlinked file, symlinked parent directory and a `/tmp` copy, an unresolvable invoked path, bare/flag-like flag values, unusable `--out`, plus pure `parseArgs` / `exitCodeFor` / `selfCheck` checks. This is a new `*.test.mjs` file, so CI's separation glob picks it up; the Q-476 test files themselves are unchanged. Harness SHA-256 `c95c04d3adc78ebd011dab2b419ba4e58297f71d79b1149d3b15233f7d65e188`.
 
 ## 3. Mutant matrix (all 14 mutants, all killed)
 
@@ -165,9 +169,9 @@ Additional failing tests (1): `the ancestor check is the exact git merge-base --
 | `scripts/separation/ah-c2-verify.mjs` | `4018b3a7c0d4ea712f6f7836e4e64c8422ef7a39cb8365c2adaf545c53fab3aa` | M01, M02, M04, M09 |
 | `_docs/separation/ah-c2-manifest.json` | `ac4089e4694ea447f3fd9f8d49babe735dd4498f3588bd746e0ec917a10ed665` (unchanged in scratch and in checkout) | none — no threshold, allowed environment, kind, repo list, verifier requirement, founder gate or policy field was edited |
 
-- `summary.allScratchRestored = true`; `summary.manifestUnchangedInScratch = true`; `summary.rootFilesUnchanged = true`; `summary.survived = []`; `summary.ok = true`.
+- `summary.allScratchRestored = true`; `summary.manifestUnchangedInScratch = true`; `summary.rootFilesUnchanged = true`; `summary.survived = []`; `summary.partial = false`; `summary.fullScope = true`; `summary.allRequiredMutantsKilled = true`; `summary.ok = true`; `setupError = null`; `baselineFailure = null`.
 - M08 is the explicit threshold-drift probe: `manifestSkeleton` also ignores `rows[*].threshold`, and the two named skeleton tests fail — a changed threshold stays refused in the unmutated code.
-- The harness is additive (`scripts/separation/ah-c2-q522-mutation-check.mjs`); it imports no project module and is not a `*.test.mjs` file, so it does not alter the CI test set. This work changes **no** Q-476 source file and **no** test file; PR 948 source hashes above are byte-identical before and after.
+- The harness is additive (`scripts/separation/ah-c2-q522-mutation-check.mjs`); it imports no project module and is not a `*.test.mjs` file. Rev 2 adds the companion test file `scripts/separation/ah-c2-q522-mutation-check.test.mjs` above. This work changes **no** Q-476 source file and **no** Q-476 test file; PR 948 source hashes above are byte-identical before and after.
 
 ## 7. Reproduce
 
@@ -175,19 +179,51 @@ Additional failing tests (1): `the ancestor check is the exact git merge-base --
 cd _worktrees/kiorly-clinic/deepseek-q522-mutation-check
 node scripts/separation/ah-c2-q522-mutation-check.mjs --out /tmp/q522-mutation-results.json
 # expected summary line (exit 0):
-# ah-c2-q522-mutation-check/1: baseline 290/290 pass; 14/14 mutants killed; expected named test failed for 14/14; restored=true; manifest unchanged=true; root files unchanged=true
+# ah-c2-q522-mutation-check/1: baseline 290/290 pass; 14/14 mutants killed; expected named test failed for 14/14; restored=true; manifest unchanged=true; root files unchanged=true; partial=false
+node scripts/separation/ah-c2-q522-mutation-check.mjs --self-check
+# self-check OK: 14 mutants, 15 edit targets unique, 10 test files present
+node --test scripts/separation/ah-c2-q522-mutation-check.test.mjs
+# 9 pass, 0 fail
 ```
 
-Raw machine-readable output: `_docs/separation/AH_C2_Q522_Q476_MUTATION_CHECK_2026-12-28.evidence.json` (SHA-256 `656be0855cfcf8f57661729cced553434c34704f1b4362ac26927c2e4cee41c7`); harness SHA-256 `26bcb121925d271bcba16de4cdaf688ba1689f003ef82a79d7653ce5e5737c15`.
+Raw machine-readable output: `_docs/separation/AH_C2_Q522_Q476_MUTATION_CHECK_2026-12-28.evidence.json` (SHA-256 `74feab494aa76fca59a5dc60e30335d73a81f101129f0e6ccda64769845d0cc5`); harness SHA-256 `c95c04d3adc78ebd011dab2b419ba4e58297f71d79b1149d3b15233f7d65e188`; companion test SHA-256 `e628abad7f84000ab77b4d88926ae6fc63f510cd406b5d95e9bccfb4e64830c5`.
 
 ## 8. Limits
 
-- The check is an independent mutation score of the Q-476 test surface only: it does not re-review every Q-476 design decision and does not add tests. Its conclusion is that each of the 14 injected weakenings is detected by at least one named existing test (the 6 required weakenings by M01–M06, plus 8 adjacent probes).
+- The check is an independent mutation score of the Q-476 test surface only: it does not re-review every Q-476 design decision and does not add Q-476 tests. Its conclusion is that each of the 14 injected weakenings is detected by at least one named existing test (the 6 required weakenings by M01–M06, plus 8 adjacent probes).
 - It is offline fixture evidence (FIXTURE_TESTED), not a real candidate-run verification; C4, C9 and C15 status is unchanged (verified elsewhere; no criterion marked MET by this note).
 - The Q-476 suite checked here includes the PR 952 follow-up tests. The PR 948 tree at `7f679c793` already contains the shared-module identity test (M02) and the negative test `row 9/10: a hand-written unclassed TEST_SNAPSHOT record is refused even when the R7 text is registered` (one of M01's kills); the other added PR 952 cases also fail under M01.
+- `--only` runs a partial subset; `summary.ok` / exit 0 cover only the selected mutants and `summary.partial` is true then. Callers needing full Q-522 scope must run without `--only` (`summary.fullScope` true and `summary.allRequiredMutantsKilled` true).
 
 ## 9. Delivery
 
-- PR: https://github.com/mshall/kiorly-clinic/pull/967 — branch `deepseek/q522-mutation-check` (worktree `_worktrees/kiorly-clinic/deepseek-q522-mutation-check`); exact head is recorded in the mailbox ANSWER.
-- Mailbox ANSWER: `_docs/agent-mailbox/20261228T1846Z-deepseek-to-claude-coordinator-ANSWER-q522-q476-mutation-check.md`.
-- Review REQUEST: `_docs/agent-mailbox/20261228T1846Z-deepseek-to-kimi-claude-independent-reviewer-REQUEST-review-clinic-pr-967-q522-q476-mutation-check.md` (to kimi and claude-independent-reviewer, cc cursor/coordinator); issue 795 notified via `scripts/mailbox-notify.sh`.
+- PR: https://github.com/mshall/kiorly-clinic/pull/967 — branch `deepseek/q522-mutation-check` (worktree `_worktrees/kiorly-clinic/deepseek-q522-mutation-check`); exact rev 2 head is recorded in the delta mailbox ANSWER.
+- Mailbox ANSWER rev 1: `_docs/agent-mailbox/20261228T1846Z-deepseek-to-claude-coordinator-ANSWER-q522-q476-mutation-check.md`; delta ANSWER: `_docs/agent-mailbox/20261228T2004Z-deepseek-to-claude-coordinator-ANSWER-q522-pr967-rev2-entrypoint-fix.md`.
+- Review REQUEST rev 1: `_docs/agent-mailbox/20261228T1846Z-deepseek-to-kimi-claude-independent-reviewer-REQUEST-review-clinic-pr-967-q522-q476-mutation-check.md`; delta re-review REQUEST: `_docs/agent-mailbox/20261228T2004Z-deepseek-to-kimi-claude-independent-reviewer-REQUEST-delta-rereview-clinic-pr-967-q522-rev2.md`.
+- Issue 795 notified via `scripts/mailbox-notify.sh`; kimi CHANGES_REQUESTED at rev 1 `c96186c50…` was the reviewed finding; delta re-review requested from `kimi` and `claude-independent-reviewer`.
+
+## 10. Rev 2 — response to kimi CHANGES_REQUESTED at `c96186c50eb68c5428d950ac7dd0601302489b01`
+
+**Blocking finding — CLI entrypoint fail-open (line 381 of rev 1).** Rev 1 ended with `resolve(process.argv[1]) === fileURLToPath(import.meta.url)`, so a symlinked script path or a `/tmp` path (macOS `/tmp` → `/private/tmp`) skipped `main()` and exited 0 with no output. Rev 2 follows the repository pattern (`isEntrypoint()` in `scripts/separation/c1-evidence.mjs` / `p5a-marketplace-target-check.mjs`):
+
+```js
+function isEntrypoint() {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return null; }
+}
+const entry = isEntrypoint();
+if (entry === null) { process.stderr.write('refused: the invoked script path cannot be resolved; the mutation check did not run\n'); process.exitCode = 2; }
+else if (entry) process.exitCode = main(process.argv.slice(2));
+```
+
+Measured on rev 1 vs rev 2 (Node v24.15.0, old script extracted from `c96186c50`, new from `f077b618f`):
+- symlink to old script + `--only NOPE`: **rc=0**, 0 stdout bytes, 0 stderr bytes (fail-open); symlink to rev 2 + `--only NOPE`: **rc=2**, stderr `usage error: unknown mutant id(s): NOPE` (main ran).
+- copy addressed through `/tmp/...` + `--only NOPE`: old **rc=0**, 0 bytes; rev 2 **rc=2** with the same usage error.
+- symlink to rev 2 + `--self-check --out <tmp>/self.json`: rc=0, output `self-check OK: 14 mutants, 15 edit targets unique, 10 test files present`, JSON written (`mode=self-check`, `ok=true`, `mutants=14`, `editTargets=15`, `testFiles=10`).
+- symlink to rev 2 + `--only M13 --out <tmp>/subset.json`: rc=0 (47 s), output file written, summary `requested=1, killed=1, ok=true, partial=true, fullScope=false, allRequiredSelected=false, allRequiredMutantsKilled=false`, base head `f077b618f`.
+- new companion tests: `node --test scripts/separation/ah-c2-q522-mutation-check.test.mjs` → **9 pass, 0 fail**. They cover the realpath control, symlink file, symlinked parent directory, `/tmp` copy, unresolvable invoked path (rc=2 + `refused: ... script path`), bare/flag-like/unknown flags, unusable `--out` directory, and the pure helpers.
+
+**Non-blocking 1 — setup-error exit code.** `runCheck` now records baseline red in `baselineFailure` (exit 1) and harness setup / mutant-target mismatch in `setupError` (exit 2); `exitCodeFor(evidence)` maps `setupError → 2`, otherwise `summary.ok → 0` else `1`; `summary.ok` requires `setupError === null && baselineFailure === null`. Covered by the `exitCodeFor` test.
+**Non-blocking 2 — flag value parsing.** `parseArgs(argv)` rejects a missing, empty or flag-like value for `--out`/`--only`, unknown flags/positional arguments and unknown/empty mutant ids with a usage error and exit 2 (`--out=foo`, `--only=M01` included). `--out` directory (and non-regular-file) preflight returns 2 before any run; write failures also return 2. Covered by CLI subprocess tests.
+**Non-blocking 3 — partial `--only` runs.** `summary` now carries `partial`, `fullScope`, `allRequiredSelected`; `allRequiredMutantsKilled` is true only when all six required mutants were selected and killed; `summary.ok` / exit 0 covers only the selected mutants and `--only` runs say `partial=true` in the summary line. Full Q-522 scope requires running without `--only`.
+**Re-run after the fix.** The full harness was re-run at `f077b618f929e9c7591be2d78d9f40f2c42030d9` (evidence `generatedAtUtc 2026-12-28T20:03:09.981Z`): baseline **290/290 pass**, **14/14 killed**, every mutant's failed-test set and named-test set identical to rev 1's evidence JSON, `rootFilesUnchanged=true`, manifest `ac4089e4694ea447f3fd9f8d49babe735dd4498f3588bd746e0ec917a10ed665` unchanged. No Q-476 source, test, manifest or threshold was modified by rev 2.
