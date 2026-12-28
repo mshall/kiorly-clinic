@@ -39,7 +39,8 @@
 // the candidate head), so the declared file must describe a dispatch control at that sha.
 // Q-121: `--collect` reads every declared control itself (ci-negative-control-reader.mjs: check runs of the declared job at the
 // repo's candidate head, by the declared checkAppId, linked to the declared workflow/event), so no run id is supplied by hand.
-// `--controls` (explicit run ids) stays as an override and is then the only source. A control with no run is simply not
+// `--controls` (explicit run ids) stays as an override and is then the only source; only an absent flag selects the reader, and
+// a present file that is not a JSON array (null included) is incomplete data, exit 3, as before. A control with no run is simply not
 // recorded, so computeMetrics() counts it not red (unchanged rule). A READER FAILURE (gh error, unreadable reply) is incomplete
 // data, exit 3 with no evidence: the control is one of the four metric inputs, so a failed read is an unknown value, and the
 // tool never writes an unknown as a measured count (unlike the informational G8 listing below, which never touches the evidence).
@@ -536,7 +537,9 @@ export function collectDeclaredControlRuns(declared, heads, run) {
 export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false }, run) {
   const repos = {};
   for (const k of REPO_KEYS) repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], reviewed: declared?.repos?.[k]?.reviewedWorkflows ?? [] }, run);
-  const fromReader = controls === undefined || controls === null ? collectDeclaredControlRuns(declared, heads, run) : null;
+  // only an ABSENT --controls selects the reader; a present one is the explicit source whatever it parses to (null included)
+  if (controls !== undefined && !Array.isArray(controls)) throw new IncompleteData(['--controls must be a JSON array of {id, repo, runId}']);
+  const fromReader = controls === undefined ? collectDeclaredControlRuns(declared, heads, run) : null;
   const observed = { collectedAtUtc: iso(new Date(now)), source: 'collect', repos, negativeControlRuns: fromReader ? fromReader.runs : collectControlRuns(controls, run) };
   if (fromReader) observed.negativeControlReads = fromReader.reads;
   if (mergedPrs) observed.mergedPrs = collectMergedPrSection(heads, starts, run);
