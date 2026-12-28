@@ -13,6 +13,7 @@
 //   node scripts/separation/rolecheck-matrix.mjs --list
 //   node scripts/separation/rolecheck-matrix.mjs --grant-diff --baseline-dir <dir> --grant-doc <sql> [--db platform]   (offline dry run, no database)
 //   node scripts/separation/rolecheck-matrix.mjs --scratch [--mutate] [--min-denials 123] [--others 9]
+//   node scripts/separation/rolecheck-matrix.mjs --scratch-doc --db marketplace|platform --baseline-dir <dir> --grant-doc <sql> [--mutate <name>] [--image postgres:16] [--detail]   (real baseline + real grant document, scratch container)
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -28,7 +29,8 @@ export const CONFIGS = [
   { key: 'provider', db: 'kiorly_provider', prefix: 'kiorly_provider', sample: ['Provider', 'BookingIntent'],
     jobs: ['OutboxEvent', 'InboxEvent'], inboxWriteDenied: 'PayWebhookInbox',
     money: ['PaymentIntent', 'PaymentAttempt', 'PaymentDispute', 'PaymentMethodToken', 'Refund', 'Payout', 'LedgerTx', 'LedgerEntry', 'PayLink', 'PayLinkIssue', 'PayRoutingDecision', 'PayWebhookInbox', 'PspSettlementFile', 'PspSettlementLine'] },
-  { key: 'marketplace', db: 'kiorly_marketplace', prefix: 'kiorly_marketplace', sample: ['Order', 'Listing'],
+  // Marketplace is a NEW database (no old login role, no bridge membership); `sample` are two tables of the real split baseline that carry an `id` column (Q-148: `Order`/`Listing` do not exist there).
+  { key: 'marketplace', db: 'kiorly_marketplace', prefix: 'kiorly_marketplace', sample: ['ActivationRedemption', 'LabPatientMerge'], newDatabase: true,
     jobs: ['OutboxEvent', 'InboxEvent'], inboxWriteDenied: null, money: [] },
   { key: 'platform', db: 'kiorly_platform', prefix: 'kiorly_platform', sample: ['PatientProfile', 'FlagValue'],
     jobs: ['OutboxEvent', 'InboxEvent'], inboxWriteDenied: null, money: [] },
@@ -267,17 +269,27 @@ export function expectedEntries(cfg) {
   e(`REVOKE|${db}|PUBLIC`, 'ALL'); for (const x of [r.migrator, r.runtime, r.jobs]) { e(`REVOKE|${db}|${x}`, 'ALL'); e(`GRANT|${db}|${x}`, 'CONNECT'); }
   e('REVOKE|schema:public|PUBLIC', 'ALL'); e(`GRANT|schema:public|${r.migrator}`, 'CREATE,USAGE'); e(`GRANT|schema:public|${r.runtime}`, 'USAGE'); e(`GRANT|schema:public|${r.jobs}`, 'USAGE');
   e(`OWNER|database|${r.owner}`, 'OWNER'); e(`OWNER|schema|${r.owner}`, 'OWNER'); for (const k of ['table', 'sequence', 'type', 'function']) e(`OWNER|${k}|${r.migrator}`, 'OWNER');
-  e(`MEMBER|${r.migrator}|${cfg.prefix}`, 'MEMBER');
+  if (!cfg.newDatabase) e(`MEMBER|${r.migrator}|${cfg.prefix}`, 'MEMBER');
   e(`GRANT|tables:*@public|${r.runtime}`, DML); e(`GRANT|sequences:*@public|${r.runtime}`, 'SELECT,USAGE'); e(`REVOKE|table:_prisma_migrations|${r.runtime}`, 'ALL');
   for (const t of cfg.jobs) e(`GRANT|table:${t}|${r.jobs}`, DML);
-  e(`GRANT|sequences:*@public|${r.jobs}`, 'SELECT,USAGE');
+  // new database: jobs gets only the sequences its two tables own (granted per sequence in a loop), not every sequence
+  if (cfg.newDatabase) e('GRANT|sequence:%s|' + r.jobs, 'SELECT,USAGE'); else e(`GRANT|sequences:*@public|${r.jobs}`, 'SELECT,USAGE');
   e('REVOKE|functions:*@public|PUBLIC', 'EXECUTE'); for (const x of [r.runtime, r.jobs, r.migrator]) e(`GRANT|function:each|${x}`, 'EXECUTE');
-  for (const f of [r.migrator, cfg.prefix]) {
+  // new database: only the migrator creates objects, so default privileges are written for it alone and the document sets no default function privileges (recorded in NEW_DATABASE_DEVIATIONS)
+  for (const f of (cfg.newDatabase ? [r.migrator] : [r.migrator, cfg.prefix])) {
     e(`DEFGRANT|for=${f}|schema=public|tables|${r.runtime}`, DML); e(`DEFGRANT|for=${f}|schema=public|sequences|${r.runtime}`, 'SELECT,USAGE');
+    if (cfg.newDatabase) continue;
     e(`DEFREVOKE|for=${f}|schema=*|functions|PUBLIC`, 'EXECUTE'); for (const x of [r.runtime, r.jobs]) e(`DEFGRANT|for=${f}|schema=public|functions|${x}`, 'EXECUTE');
   }
   return m;
 }
+
+/** Documented, deliberate differences of a new-database grant document from the platform-shaped matrix. Reported in the plan so they are not silent. */
+export const NEW_DATABASE_DEVIATIONS = [
+  'no old login role and no bridge membership (new database)',
+  'jobs holds USAGE and SELECT only on the sequences owned by its two tables, not on every sequence',
+  'no default function privileges: functions created later by the migrator stay executable by PUBLIC (the document says so; only the own logins can connect)',
+];
 
 /** missing, extra and altered entries of an actual matrix against an expected one. */
 export function diffEntries(actual, expected) {
@@ -344,6 +356,7 @@ export function grantDryRun(cfg, baselineSqlTexts, grantDocSql) {
     jobs: { dmlTables: tableOf(r.jobs).filter((x) => tables.includes(x)), dmlTablesNote: 'taken from the statements and the FOREACH array; loop and IF predicates are not evaluated (g16 fails closed on other conditions)', allOtherTables: wideTables(r.jobs) ? 'privilege on all tables' : 'no privilege', truncate: has(r.jobs, 'table', 'TRUNCATE') ? 'granted' : 'none' },
     migrator: { ownership: { table: ownKind('table'), sequence: ownKind('sequence'), type: ownKind('type'), function: ownKind('function') }, coverage: 'ownership statements found; per-object coverage inside the loops is not proven (loop predicates are not evaluated)' },
     moneyNamedTablesPresent: money.length, moneyRevokeInDocument: doc.moneyRevoke,
+    deviations: cfg.newDatabase ? NEW_DATABASE_DEVIATIONS : [],
     matrix: { expected: expectedEntries(cfg).size, found: doc.entries.size, missing: diff.missing.length, extra: diff.extra.length, altered: diff.altered.length },
   };
   return { tables, findings: f, plan, ok: f.length === 0 };
@@ -387,6 +400,33 @@ export function schemaSql(cfg, setup) {
   return s.join('\n');
 }
 
+/** Run the behavioural and catalog matrix of one config against the scratch container. Returns the summary row plus every check (id, kind, role, db, expected, got, pass). */
+export function evaluate({ cfg, dbs, ip, name, pw, su, minDenials, log }) {
+  const foreign = dbs.filter((d) => d !== cfg.db); const roles = rolesOf(cfg);
+  const exec = (c) => {
+    const password = c.wrongPassword ? `wrong-${pw[c.role]}` : pw[c.role];
+    const x = sh(['exec', '-i', '-e', `PGPASSWORD=${password}`, '-e', 'PGCONNECT_TIMEOUT=8', name, 'psql', '-h', ip, '-U', roles[c.role], '-d', c.db, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=sqlstate'], `BEGIN;\n${c.sql};\nROLLBACK;\n`);
+    return classify(x.stderr);
+  };
+  const beh = runMatrix(buildMatrix(cfg, foreign), exec);
+  const cat = buildCatalog(cfg).map((c) => { let got = ''; try { got = su(c.db, c.sql).split('\n')[0]; } catch (e) { got = 'ERR'; } return { id: c.id, kind: c.kind, role: 'catalog', db: c.db, expect: c.exp, code: got, pass: got === c.exp }; });
+  const catS = summarise(cat);
+  const total = { grants: beh.grants + catS.grants, denials: beh.denials + catS.denials, failures: beh.failures + catS.failures, failed: [...beh.failed, ...catS.failed] };
+  const report = { db: cfg.key, foreign: foreign.length, ...total, pass: verdict(total, minDenials) };
+  log(`${cfg.key}: foreign_databases=${foreign.length} grants=${total.grants} denials=${total.denials} failures=${total.failures}${total.failed.length ? ' failed=' + total.failed.join(',') : ''} ${report.pass ? 'PASS' : 'FAIL'}`);
+  return { report, checks: [...beh.results, ...cat] };
+}
+
+/** Table-wide privilege sweep (superuser, read only): per role and privilege, how many public tables and which names when at most 5. */
+export const SWEEP_PRIVS = ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'TRIGGER', 'REFERENCES'];
+export function sweepSql(cfg) {
+  const r = rolesOf(cfg); const out = [];
+  for (const role of [r.runtime, r.jobs, r.migrator]) for (const p of SWEEP_PRIVS) {
+    out.push(`select '${role}|${p}|' || count(*) || '|' || coalesce((select string_agg(relname, ',' order by relname) from pg_class c2 where c2.relnamespace='public'::regnamespace and c2.relkind in ('r','p') and has_table_privilege('${role}', c2.oid, '${p}') and (select count(*) from pg_class c3 where c3.relnamespace='public'::regnamespace and c3.relkind in ('r','p') and has_table_privilege('${role}', c3.oid, '${p}')) <= 5), '') from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and has_table_privilege('${role}', c.oid, '${p}')`);
+  }
+  return out;
+}
+
 /** A deliberate weakening per mutation, applied to the first config; every one must turn the matrix red. */
 export const MUTATIONS = {
   runtime_truncate: (cfg) => `grant truncate on ${q(cfg.sample[0])} to ${rolesOf(cfg).runtime};`,
@@ -416,22 +456,48 @@ function scratch({ mutate, others, minDenials, log }) {
     const dbs = su('postgres', "select datname from pg_database where not datistemplate and datname<>'postgres' order by datname").split('\n').filter(Boolean);
     const ip = sh(['inspect', '-f', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}', name]).stdout.trim(); // non-loopback, so pg_hba demands scram
     const report = [];
-    for (const cfg of CONFIGS) {
-      const foreign = dbs.filter((d) => d !== cfg.db);
-      const pw = pws[cfg.key]; const roles = rolesOf(cfg);
-      const exec = (c) => {
-        const password = c.wrongPassword ? `wrong-${pw[c.role]}` : pw[c.role];
-        const x = sh(['exec', '-i', '-e', `PGPASSWORD=${password}`, '-e', 'PGCONNECT_TIMEOUT=8', name, 'psql', '-h', ip, '-U', roles[c.role], '-d', c.db, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=sqlstate'], `BEGIN;\n${c.sql};\nROLLBACK;\n`);
-        return classify(x.stderr);
-      };
-      const beh = runMatrix(buildMatrix(cfg, foreign), exec);
-      const cat = buildCatalog(cfg).map((c) => { let got = ''; try { got = su(c.db, c.sql).split('\n')[0]; } catch (e) { got = 'ERR'; } return { id: c.id, kind: c.kind, expect: c.exp, code: got, pass: got === c.exp }; });
-      const catS = summarise(cat);
-      const total = { grants: beh.grants + catS.grants, denials: beh.denials + catS.denials, failures: beh.failures + catS.failures, failed: [...beh.failed, ...catS.failed] };
-      report.push({ db: cfg.key, foreign: foreign.length, ...total, pass: verdict(total, minDenials) });
-      log(`${cfg.key}: foreign_databases=${foreign.length} grants=${total.grants} denials=${total.denials} failures=${total.failures}${total.failed.length ? ' failed=' + total.failed.join(',') : ''} ${verdict(total, minDenials) ? 'PASS' : 'FAIL'}`);
-    }
+    for (const cfg of CONFIGS) report.push(evaluate({ cfg, dbs, ip, name, pw: pws[cfg.key], su, minDenials, log }).report);
     return report;
+  } finally { stop(); }
+}
+
+/**
+ * Q-148: the same matrix against the REAL split baseline and the REAL grant document of one database, in a throwaway container.
+ * Baseline migrations are applied as superuser, the grant document is applied twice (B1 then B2 shape; the ACL digest must not change),
+ * then the matrix runs as the real roles over scram. Output: counts, check ids, SQLSTATE codes; no password, no row, no host.
+ */
+export function scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mutate, image, detail, log }) {
+  const cfg = CONFIGS.find((c) => c.key === key);
+  if (!cfg) throw new Error('unknown --db');
+  const texts = readSqlDir(baselineDir); const tables = new Set(texts.flatMap(parseCreateTables));
+  const missing = [...cfg.sample, ...cfg.jobs].filter((t) => !tables.has(t));
+  if (missing.length) throw new Error(`tables absent from the baseline: ${missing.join(',')}`);
+  const doc = readFileSync(grantDoc, 'utf8');
+  const name = `${SCRATCH_PREFIX}${randomBytes(4).toString('hex')}`; const adminPw = randomBytes(12).toString('hex');
+  const created = sh(['run', '-d', '--rm', ...labelArgs(scratchLabels('rolecheck-matrix-doc', 1)), '--tmpfs', '/var/lib/postgresql', '--name', name, '-e', `POSTGRES_PASSWORD=${adminPw}`, '-e', 'POSTGRES_HOST_AUTH_METHOD=scram-sha-256', image]);
+  if (created.status !== 0) throw new Error(`docker run failed: ${String(created.stderr).slice(0, 200)}`);
+  const stop = () => sh(['rm', '-f', name]);
+  try {
+    for (let i = 0; i < 60; i++) { if (sh(['exec', name, 'pg_isready', '-U', 'postgres', '-h', '127.0.0.1']).status === 0 && sh(['exec', name, 'psql', '-U', 'postgres', '-tAc', 'select 1']).status === 0) break; spawnSync('sleep', ['1']); }
+    const pw = { migrator: randomBytes(10).toString('hex'), runtime: randomBytes(10).toString('hex'), jobs: randomBytes(10).toString('hex') };
+    const su = (db, sql, vars = []) => { const a = ['exec', '-i', name, 'psql', '-U', 'postgres', '-d', db, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1']; for (const v of vars) a.push('-v', v); const x = sh(a, sql); if (x.status !== 0) throw new Error(`SQL failed (${db}): ${String(x.stderr).split('\n')[0].slice(0, 160)}`); return x.stdout.trim(); };
+    const version = su('postgres', 'show server_version');
+    for (const c of CONFIGS) su('postgres', `create database ${c.db}; revoke all on database ${c.db} from public;`);
+    for (let i = 0; i < Math.max(0, others - (CONFIGS.length - 1)); i++) su('postgres', `create database scratch_other_${i}; revoke all on database scratch_other_${i} from public;`);
+    if (!cfg.newDatabase) su('postgres', `create role ${cfg.prefix} login nosuperuser;`); // today's login of an existing database (bridge target of the document)
+    for (const t of texts) su(cfg.db, t);
+    su(cfg.db, 'create table if not exists public._prisma_migrations (id text);'); // Prisma creates the ledger; the baselines do not
+    const vars = [`pw_mig=${pw.migrator}`, `pw_run=${pw.runtime}`, `pw_jobs=${pw.jobs}`];
+    const acl = () => su(cfg.db, "select md5(string_agg(c.relname||':'||pg_get_userbyid(c.relowner)||':'||coalesce(c.relacl::text,''), ';' order by c.relname)) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p','S')");
+    su(cfg.db, doc, vars); const acl1 = acl(); su(cfg.db, doc, vars); const acl2 = acl();
+    log(`${cfg.key}: server=${version} baseline_tables=${tables.size} doc_applied_twice acl_digest_equal=${acl1 === acl2}`);
+    if (mutate) { const other = CONFIGS.find((c) => c !== cfg); su(mutate === 'runtime_connects_foreign' ? 'postgres' : cfg.db, MUTATIONS[mutate](cfg, other)); }
+    const dbs = su('postgres', "select datname from pg_database where not datistemplate and datname<>'postgres' order by datname").split('\n').filter(Boolean);
+    const ip = sh(['inspect', '-f', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}', name]).stdout.trim();
+    const { report, checks } = evaluate({ cfg, dbs, ip, name, pw, su, minDenials, log });
+    const sweep = sweepSql(cfg).map((q) => su(cfg.db, q).split('\n')[0]).filter(Boolean);
+    if (detail) { for (const c of checks) log(`check|${c.id}|${c.kind}|${c.role}|${c.db}|expected=${c.kind === 'allow' ? 'ok' : c.expect}|measured=${c.code}|${c.pass ? 'pass' : 'FAIL'}`); for (const l of sweep) log(`sweep|${l}`); }
+    return { ...report, idempotent: acl1 === acl2, sweep, checks };
   } finally { stop(); }
 }
 
@@ -456,7 +522,19 @@ export function main(argv) {
     console.log(JSON.stringify({ mode: 'grant-dry-run', label: 'FIXTURE_TESTED static privilege-matrix comparison (set based, statement order not simulated), nothing executed', plan: res.plan, findings: res.findings, ok: res.ok }, null, 2));
     return res.ok ? 0 : 1;
   }
-  if (!has('--scratch')) { console.error('usage: rolecheck-matrix.mjs --list | --grant-diff --baseline-dir <dir> --grant-doc <sql> [--db key] | --scratch [--mutate <name>] [--min-denials N] [--others N]'); return 2; }
+  if (has('--scratch-doc')) {
+    const baselineDir = val('--baseline-dir', null); const grantDoc = val('--grant-doc', null); const key = val('--db', null);
+    if (!key || !baselineDir || !grantDoc) { console.error('usage: rolecheck-matrix.mjs --scratch-doc --db marketplace|platform --baseline-dir <dir> --grant-doc <sql> [--mutate <name>] [--min-denials N] [--others N] [--image postgres:16] [--detail]'); return 2; }
+    const mutate = val('--mutate', null);
+    if (mutate && !MUTATIONS[mutate]) { console.error(`unknown mutation; one of ${Object.keys(MUTATIONS).join(', ')}`); return 2; }
+    let res;
+    try { res = scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mutate, image: val('--image', 'postgres:18'), detail: has('--detail'), log: (l) => console.log(l) }); } catch (e) { console.error(`scratch-doc failed: ${String(e.message).slice(0, 200)}`); return 2; }
+    const ok = res.pass && res.idempotent;
+    if (mutate) { console.log(ok ? `MUTATION ${mutate} SURVIVED (the matrix did not catch it)` : `MUTATION ${mutate} KILLED`); return ok ? 1 : 0; }
+    console.log(ok ? 'RESULT PASS (scratch with the real baseline and grant document, MEASURED-SCRATCH; no criterion is marked MET)' : 'RESULT FAIL');
+    return ok ? 0 : 1;
+  }
+  if (!has('--scratch')) { console.error('usage: rolecheck-matrix.mjs --list | --scratch-doc ... | --grant-diff --baseline-dir <dir> --grant-doc <sql> [--db key] | --scratch [--mutate <name>] [--min-denials N] [--others N]'); return 2; }
   const mutate = val('--mutate', null);
   if (mutate && !MUTATIONS[mutate]) { console.error(`unknown mutation; one of ${Object.keys(MUTATIONS).join(', ')}`); return 2; }
   const report = scratch({ mutate, others, minDenials, log: (l) => console.log(l) });
