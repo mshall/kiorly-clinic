@@ -75,7 +75,7 @@ drop_scratch() { "$DK" exec -i "$PGC" psql -U postgres -d postgres -X -q -v ON_E
 v_restore() {
   echo "restore_scratch_database=$SCR"
   n="$(dbn "$SCR")" || exit 8; [ "$n" = 0 ] || { echo "refused: scratch database $SCR already exists (never dropped by this document; remove it by hand after review)"; exit 7; }
-  lock_free || { echo "refused: a deploy is running (host lock held)"; exit 75; }
+  need_lock_free
   local free; free="$(free_gib)" || { echo "refused: free disk could not be read"; exit 8; }
   [ "$free" -ge 8 ] || { echo "refused: root disk free ${free} GiB, need 8"; exit 7; }
   take_lock

@@ -164,11 +164,11 @@ test('runbook: window numbering, run sheet, rolecheck gate, open points, non-cla
 });
 
 // ---------------- behavioural, stub docker ----------------
-function harness(script, params, { rules, render: rr = render, state = {}, kx = {} } = {}) {
+function harness(script, params, { rules, render: rr = render, state = {}, kx = {}, flock = 'exit 0' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'mpb2-'));
   const bin = join(root, 'bin'); mkdirSync(bin); mkdirSync(join(root, 'run')); mkdirSync(join(root, 'state'), { recursive: true });
   const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
-  put('flock', 'exit 0');
+  put('flock', flock);
   const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
   const cases = rules.map((r) => `if [[ "$args" == *${q(r.m)}* ]]; then ${r.in ? 'cat >/dev/null; ' : ''}${r.out !== undefined ? `printf '%s\\n' ${q(r.out)}; ` : ''}${r.err ? `printf '%s\\n' ${q(r.err)} >&2; ` : ''}exit ${r.rc ?? 0}; fi`).join('\n');
   put('docker', `args="$*"\necho "$args" >> "${root}/docker.log"\n${cases}\nexit 0`);
@@ -448,4 +448,63 @@ test('F4/F5: a failing database probe is exit 8, a docker failure on image clean
   const a = harness(S.install, { action: 'cleanup', tag: 'abcdef12-marketplace-migrate' }, { rules: [{ m: 'count(*) from pg_database where datname', out: '1' }, { m: 'image inspect', err: 'Error: No such image: x', rc: 1 }] });
   assert.equal(a.status, 0, a.out);
   assert.match(a.out, /image not present/);
+});
+
+// ---------------- review F1 (independent review of afde7c6c): no temp file, dump or env file may survive a run ----------------
+test('F1: the run directory is empty after copy apply, verify restore, install apply (env file written) and after failing runs', () => {
+  const okCopy = harness(S.copy, { action: 'apply' }, { rules: base() });
+  assert.equal(okCopy.status, 0, okCopy.out);
+  assert.match(okCopy.log, /pg_dump/);
+  assert.deepEqual(okCopy.runLeft, [], 'copy apply left files in the run dir');
+  const badCopy = harness(S.copy, { action: 'apply' }, { rules: base([{ m: 'pg_restore', in: true, err: 'pg_restore: error: simulated failure', rc: 1 }]) });
+  assert.notEqual(badCopy.status, 0);
+  assert.deepEqual(badCopy.runLeft, [], 'failing copy left files in the run dir');
+  const refused = harness(S.copy, { action: 'apply' }, { rules: base(), state: { 'copy.state': 'x=1\n' } });
+  assert.equal(refused.status, 7);
+  assert.deepEqual(refused.runLeft, [], 'refused copy left files in the run dir');
+
+  const rows = { m: `select '${tables[0]}' as t`, out: countsOut() };
+  const vr = [{ m: 'from public._prisma_migrations', out: '2' }, { m: "where datname='kx_b2_restore_scratch'", out: '0' }, dbExists, rows, { m: 'pg_dump', out: 'DUMP' }, { m: 'pg_restore', in: true, out: '' }, { m: 'create database', out: '' }, { m: 'DROP DATABASE', out: '' }];
+  const okV = harness(S.verify, { view: 'restore' }, { rules: verBase(vr) });
+  assert.equal(okV.status, 0, okV.out);
+  assert.deepEqual(okV.runLeft, [], 'restore drill left its dump in the run dir');
+  const badV = harness(S.verify, { view: 'restore' }, { rules: verBase([{ m: 'pg_restore', in: true, err: 'pg_restore: error: simulated', rc: 1 }, ...vr]) });
+  assert.notEqual(badV.status, 0);
+  assert.deepEqual(badV.runLeft, [], 'failing restore drill left files in the run dir');
+
+  // install apply with a render whose pin matches, so the env file holding the migrator password is really written
+  const pinned = (script) => render(script).replace(`0`.repeat(64), 'a'.repeat(64));
+  const inst = harness(S.install, { action: 'apply', tag: 'abcdef12-marketplace-migrate' }, { render: pinned, rules: [...instBase(), { m: 'sha256sum scripts/marketplace-baseline-install.mjs', out: 'a'.repeat(64) + '  x' }, { m: 'network ls', out: 'kx-test_default' }, { m: 'inspect -f', out: '', err: 'Error: No such object: kx-test-platform-marketplace-1', rc: 1 }] });
+  assert.match(inst.log, /--env-file/, `env file was never created: ${inst.out}`);
+  assert.deepEqual(inst.runLeft, [], 'install left the env file (migrator password) in the run dir');
+});
+
+test('F1: temp files are created below ONE 0700 run directory, no list kept in a subshell', () => {
+  assert.match(lib, /WORK="\$\(mktemp -d "\$RUNDIR\/kx-b2\.XXXXXX"\)"/);
+  assert.match(lib, /rm -rf "\$WORK"/);
+  assert.doesNotMatch(lib, /TMPS/);
+});
+
+test('F1 disk guard counts the filesystem of the run directory too', () => {
+  assert.match(lib, /df -Pk "\$WORK"/);
+});
+
+test('N1: install status with a failing table probe is exit 8, never user_tables=0 with exit 0', () => {
+  const r = harness(S.install, { action: 'status', tag: '' }, { rules: [{ m: 'count(*) from pg_database where datname', out: '1' }, { m: 'select case when to_regclass', out: 'absent' }, { m: 'c.relname from pg_class c join pg_namespace n', err: 'ERROR: boom', rc: 1 }] });
+  assert.equal(r.status, 8, r.out);
+  assert.doesNotMatch(r.out, /user_tables=0/);
+});
+
+test('N2: a deploy-lock probe that cannot run is exit 8; a held lock is exit 75 (copy dry, verify restore, install)', () => {
+  const heldRules = base();
+  const c = harness(S.copy, { action: 'dry' }, { rules: heldRules, flock: 'exit 3' });
+  assert.equal(c.status, 8, c.out);
+  assert.match(c.out, /guard deploy_lock_free value=PROBE_FAILED/);
+  const held = harness(S.copy, { action: 'dry' }, { rules: heldRules, flock: 'exit 75' });
+  assert.equal(held.status, 7, held.out);
+  assert.match(held.out, /guard deploy_lock_free value=no/);
+  const v = harness(S.verify, { view: 'restore' }, { rules: verBase([{ m: "where datname='kx_b2_restore_scratch'", out: '0' }, dbExists]), flock: 'exit 3' });
+  assert.equal(v.status, 8, v.out);
+  const vh = harness(S.verify, { view: 'restore' }, { rules: verBase([{ m: "where datname='kx_b2_restore_scratch'", out: '0' }, dbExists]), flock: 'exit 75' });
+  assert.equal(vh.status, 75, vh.out);
 });

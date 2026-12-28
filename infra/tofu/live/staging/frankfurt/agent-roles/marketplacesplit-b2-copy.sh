@@ -3,7 +3,7 @@ case "$A" in dry|apply|outbox-types) ;; *) echo "refused: unknown action"; exit 
 # B2 step `copy`: copy of the Marketplace-owned tables from the shared database `platform` into the empty, A3-installed `kiorly_marketplace`. DRAFT, INERT, TEST only.
 # dry          every guard, plus exact source row counts of the listed tables (names and counts only). Writes nothing.
 # apply        ONE consistent snapshot of the listed tables (pg_dump --data-only --serializable-deferrable, listed tables only) restored in ONE transaction (pg_restore --single-transaction --exit-on-error --disable-triggers,
-#              as the superuser; triggers are re-enabled by the restore itself and PROVEN enabled afterwards), then sequences realigned, then counts and a counts hash recorded in copy.state. The dump file is 0600 and removed on exit; only its sha256 stays.
+#              as the superuser; triggers are re-enabled by the restore itself and PROVEN enabled afterwards), then sequences realigned, then counts and a counts hash recorded in copy.state. The dump lives in the 0700 per-run directory, removed with it on every exit (success or failure); only its sha256 stays.
 # outbox-types read only: the distinct aggregate types and counts of the open rows (no sentAt) of the replicated OutboxEvent in the shared database, so the coordinator can decide the open-row copy (runbook section 6). Copies nothing.
 # `platform` is only READ: no statement of this file writes to it; there is no DROP, DELETE or TRUNCATE anywhere. The replicated kernel tables (OutboxEvent, InboxEvent and four more) are NOT copied by B2.
 # Guards (any refusal changes nothing): the list pin (lib, exit 6); the target exists; the A3 ledger holds exactly the two committed entries; the installed table set equals list plus replicated six; every listed table exists in the source;
@@ -34,7 +34,7 @@ case "$st" in absent|exited|created) cr=no;; unreadable) cr="";; *) cr=yes;; esa
 gv marketplace_container_running "$cr" no
 gv earlier_copy_state "$([ -e "$SW/copy.state" ] && echo present || echo absent)" absent
 free="$(free_gib)" || free=""; gv free_gib_at_least_8 "$([ -n "$free" ] && [ "$free" -ge 8 ] && echo yes || { [ -n "$free" ] && echo "no($free)"; })" yes
-gv deploy_lock_free "$(lock_free && echo yes || echo no)" yes
+gv deploy_lock_free "$(lock_word)" yes
 if [ "$PBAD" != 0 ]; then echo "b2_copy=REFUSED (a guard probe could not run)"; exit 8; fi
 if [ "$BAD" != 0 ]; then echo "b2_copy=REFUSED (a guard failed; nothing was copied)"; exit 7; fi
 srcc="$(mkt)"; { pgq_ro "$SRC" "$(counts_sql "$LIST")" | sort > "$srcc"; } || { echo "refused: the source counts cannot be read"; exit 8; }

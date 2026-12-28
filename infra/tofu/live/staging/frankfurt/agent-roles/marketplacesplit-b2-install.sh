@@ -15,7 +15,8 @@ n="$(dbn "$DB")" || exit 8; [ "$n" = 1 ] || { echo "refused: database $DB does n
 if [ "$A" = status ]; then
   rows="$(pgq "$DB" "select case when to_regclass('public._prisma_migrations') is null then 'absent' else (select count(*)::text from public._prisma_migrations) end")"
   echo "ledger_rows=$rows"
-  echo "user_tables=$(user_tables "$DB" | wc -l | tr -d ' ')"
+  ut="$(mkt)"; user_tables "$DB" > "$ut" || { echo "refused: the table list cannot be read"; exit 8; }
+  echo "user_tables=$(wc -l < "$ut" | tr -d ' ')"
   exit 0
 fi
 image="${KX_REGISTRY_URL:-registry.invalid}/marketplace:$T"
@@ -27,7 +28,7 @@ if [ "$A" = cleanup ]; then
 fi
 free="$(free_gib)" || { echo "refused: free disk could not be read"; exit 8; }
 [ "$free" -ge 5 ] || { echo "refused: root disk free ${free} GiB, need 5"; exit 3; }
-lock_free || { echo "refused: a deploy is running (host lock held)"; exit 75; }
+need_lock_free
 st="$(ctr_status)"; echo "marketplace_container=$st"
 case "$st" in absent|exited|created) ;; unreadable) echo "refused: the Marketplace container state cannot be read"; exit 8;; *) echo "refused: the Marketplace container is up"; exit 7;; esac
 # emptiness: every kind of object counted from the catalogs (a materialized view, an enum, a function or an extension is invisible to information_schema.tables)
