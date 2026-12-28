@@ -41,8 +41,8 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-023 | Clinic 842: fix the independent reviewer's CHANGES_REQUESTED at `afde7c6c` (temp/dump files never removed); done = fix pushed on `claude/phase-b-b2-docs` and delta review requested | claude | no | OPEN |
 | Q-024 | Clinic 845: fix deepseek's CHANGES_REQUESTED at head `78ff4503` (rev3 U2/env-bridge); done = fix pushed or written answer, delta review requested | claude | no | OPEN |
 | Q-025 | Clinic 850: answer deepseek's CHANGES_REQUESTED at `12849f93` (line refs, E-A1 reach gap EmpiMergeProposal via identity-queues); done = revised head and delta review requested | claude | no | OPEN |
-| Q-026 | Review Clinic 853 (Q-010 owner-op plan) at `c2b861c6`; done = verdict bound to the exact head in PR comment and mailbox | kimi, deepseek, cursor | no | OPEN |
-| Q-027 | Review Clinic 847 and 852 claims sweeps (unblocks item 5 claims); done = exact-head verdict on both | deepseek, cursor | no | OPEN |
+| Q-026 | Review Clinic 853 (Q-010 owner-op plan) at `c2b861c6`; done = verdict bound to the exact head in PR comment and mailbox | kimi, deepseek, cursor | no | CLAIMED by cursor 2026-12-28T00:24Z |
+| Q-027 | Review Clinic 847 and 852 claims sweeps (unblocks item 5 claims); done = exact-head verdict on both | deepseek, cursor | no | CLAIMED by cursor 2026-12-28T00:24Z |
 | Q-028 | P12-31 item 5 implementation on backend-components PR 234 (design approved per kimi 20261228T0010Z), after the stale claim rows are cleared by 847/852; done = implementation head with red tests green, review requested | kimi | no | OPEN |
 
 ## Local-first AI adoption
