@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assertNoRowValues, buildStatements, main, parseRows, snapshotFromDatabase } from './identity-consent-db-snapshot.mjs';
@@ -72,44 +71,5 @@ test('scratch DB: CLI writes a file with no subject id', { skip: !process.env.W7
     writeFileSync(sf, JSON.stringify(buildFixtureSql().scope));
     assert.equal(main(['snapshot', '--url-env', 'W772_SCRATCH_URL', '--scope-file', sf, '--out', out], io().io, process.env), 0);
     assert.ok(!/syn-sub-/.test(readFileSync(out, 'utf8')));
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-});
-
-test('scratch DB: Q-503 tenant exclusion records proof only, keeps strict default and voids a zero-row filter', { skip: !process.env.W772_SCRATCH_URL }, () => {
-  const dir = mkdtempSync(join(tmpdir(), 'w772-q503-'));
-  try {
-    const ef = join(dir, 'tenant-exclusion.json');
-    const bytes = Buffer.from(`${JSON.stringify({ tenantIds: ['ten-0'] })}\n`);
-    writeFileSync(ef, bytes, { mode: 0o600 });
-    const sf = join(dir, 'scope.json');
-    writeFileSync(sf, JSON.stringify(buildFixtureSql().scope));
-    const out = join(dir, 'before.json');
-    assert.equal(main(['snapshot', '--url-env', 'W772_SCRATCH_URL', '--label', 'before', '--scope-file', sf, '--exclude-tenants-file', ef, '--out', out], io().io, process.env), 0);
-    const text = readFileSync(out, 'utf8');
-    const snap = JSON.parse(text);
-    assert.equal(snap.exclusion.method, 'tenant-exclusion/v1');
-    assert.equal(snap.exclusion.scopeFileSha256, createHash('sha256').update(bytes).digest('hex'));
-    assert.ok(snap.exclusion.excludedRows > 0);
-    assert.ok(snap.exclusion.tables.PatientProfile.excludedCount > 0);
-    assert.ok(snap.exclusion.tables.AuthSession.excludedCount > 0, 'subject-linked bucket rows are excluded too');
-    assert.ok(!/ten-[0-2]|syn-sub-|Synthetic Person|Synthetic Dependant|\+999-000-/.test(text));
-    assert.ok(Object.keys(snap.tables.PatientProfile.partitions).every((p) => /^t:[0-9a-f]{16}$/.test(p)));
-    assert.ok(!text.includes(ef));
-
-    // R9.4 strict mode stays the default: the deliberately partial fixture fails P5 without --scope-file (exit 1, file written).
-    const strictOut = join(dir, 'strict.json');
-    assert.equal(main(['snapshot', '--url-env', 'W772_SCRATCH_URL', '--label', 'strict', '--exclude-tenants-file', ef, '--out', strictOut], io().io, process.env), 1);
-    const strictSnap = JSON.parse(readFileSync(strictOut, 'utf8'));
-    assert.ok(strictSnap.checks.p5.sourceWithoutReplica > 0);
-    assert.equal(strictSnap.exclusion.excludedRows, snap.exclusion.excludedRows);
-
-    // R9.2 negative control: a filter that removes 0 rows is void: exit 2, nothing written.
-    const absent = join(dir, 'absent.json');
-    writeFileSync(absent, JSON.stringify(['tenant-absent-0001']), { mode: 0o600 });
-    const voidOut = join(dir, 'void.json');
-    const a = io();
-    assert.equal(main(['snapshot', '--url-env', 'W772_SCRATCH_URL', '--exclude-tenants-file', absent, '--out', voidOut], a.io, process.env), 2);
-    assert.match(a.o.err, /void/);
-    assert.equal(existsSync(voidOut), false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -148,7 +148,9 @@ test('B1 red: real-schema fixture excludes the protected organisation across dec
   assert.equal(snap.exclusion.method, 'tenant-exclusion/v1');
   assert.equal(snap.exclusion.scopeFileSha256, SHA);
   assert.equal(snap.exclusion.keptRowsLinkedToExcluded, 0);
+  assert.deepEqual(Object.keys(snap.exclusion).sort(), ['excludedRows', 'keptRowsLinkedToExcluded', 'method', 'scopeFileSha256', 'tables']);
   assert.ok(snap.exclusion.excludedRows > 0);
+  for (const e of Object.values(snap.exclusion.tables)) assert.deepEqual(Object.keys(e).sort(), ['excludedCount', 'excludedDigest']);
   const counts = {
     PatientProfile: 1, ConsentRecord: 1, Dependant: 1, AuthSession: 1, CareFamilyGrant: 1, FamilyAuthority: 1,
     PassportApproval: 1, PassportShareEvent: 1, PassportShareGrant: 1, PassportTokenIssue: 1, KiorlyPatientLink: 1,
@@ -174,6 +176,19 @@ test('B1 red: real-schema fixture excludes the protected organisation across dec
     assert.match(snap.exclusion.tables[name].excludedDigest, /^[0-9a-f]{64}$/);
   }
   assert.equal(Object.values(snap.exclusion.tables).reduce((a, t) => a + t.excludedCount, 0), snap.exclusion.excludedRows);
+});
+
+test('R9.2 negative control: a tenant id that matches no row is a void proof (exit 2 material, no values echoed)', () => {
+  assert.throws(
+    () => snapshotTool.snapshotFromTables(realSchemaDataset(), { tenantExclusion: { tenantIds: ['tenant-absent-9999'], sha256: SHA } }),
+    (e) => {
+      assert.match(e.message, /void|removed 0 rows/);
+      assert.ok(!e.message.includes(PROTECTED_ORG));
+      assert.ok(!e.message.includes('tenant-absent-9999'));
+      assert.ok(!e.message.includes(PROTECTED_SUB));
+      return true;
+    },
+  );
 });
 
 test('B1 map: declared per-table link map covers every manifest table and the real schema columns', () => {

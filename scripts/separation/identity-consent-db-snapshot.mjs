@@ -9,14 +9,17 @@
 //
 // Usage:
 //   node scripts/separation/identity-consent-db-snapshot.mjs snapshot --url-env NAME [--label L] [--scope-file f]
-//        [--exclude-tenants-file F] [--out file]   NAME holds a local scratch URL
+//        [--exclude-tenants-file F] [--out file]   NAME holds an environment variable holding a local scratch URL
 //   node scripts/separation/identity-consent-db-snapshot.mjs plan                                  print the SQL (no database touched)
 //   node scripts/separation/identity-consent-reconcile.mjs compare before.json after.json           exit 0 equal, 1 differences, 2 usage
 // --scope-file {Model:[ids]} limits the 'source without replica' count to those ids; the default is STRICT (every replicated source row needs a replica).
-// --exclude-tenants-file F (ruling R9.1/R9.2, Q-503): F is kept OUTSIDE every git repository and holds a JSON list of tenant ids
+// --exclude-tenants-file F (ruling R9.1/R9.2/R9.4, Q-503, B1): F is kept OUTSIDE every git repository and holds a JSON list of tenant/org ids
 //   (or {"tenantIds":[...]}). It is never copied into the output. Only its sha256 and per-table excluded row counts and digests are recorded
-//   (numbers and hex only; no id, name or path). Rows are excluded by tenantId, and rows of the excluded tenants' subjects are excluded
-//   from bucket-partitioned tables and replicas as well. If the filter removes 0 rows the proof is VOID (exit 2, nothing written).
+//   (numbers and hex only; no id, name or path). Rows are matched only through TABLE_LINK_MAP, the declared per-table org/tenant and subject
+//   link map derived from the real platform schema at Marketplace head 2ca9684c. No tenantId or subject field name is assumed outside that map.
+//   Fail closed (exit 2, nothing written, no value echoed): a row with none of its table's declared link columns present; no declared
+//   org-to-subject path for subject-holding tables; no row linking the excluded tenant/org ids to any subject; a zero-row filter (void proof);
+//   or a kept row linked to an excluded tenant/org id or excluded subject (keptRowsLinkedToExcluded must be 0).
 //   R9.4: the C10 BEFORE scope is the platform restore only; run in STRICT replica mode (omit --scope-file) until the coordinator table-list DOC.
 // Exit: 0 snapshot written and every in-snapshot check clean, 1 snapshot written but a check failed (orphans, replica drift, duplicate pk), 2 usage, refused URL or missing model.
 import { createHash } from 'node:crypto';
@@ -29,12 +32,65 @@ import { runReadOnlyPsql } from './scratch-db-guard.mjs';
 
 export const DB_TOOL_VERSION = '1.1.0-w772';
 export const EXCLUSION_METHOD = 'tenant-exclusion/v1';
+export const LINK_MAP_SOURCE_PIN = '2ca9684c';
 const IDENT = /^[A-Za-z][A-Za-z0-9_]*$/;
-const PRIMARY_SUBJECT_FIELDS = Object.freeze(['sub', 'subject', 'subjectId', 'patientId', 'patientProfileId', 'userId']);
-const SECONDARY_SUBJECT_FIELDS = Object.freeze(['relatedSub', 'grantee']);
-const SENSITIVE_ROW_FIELDS = new Set(['id', 'sub', 'subject', 'subjectId', 'patientId', 'patientProfileId', 'userId', 'relatedSub', 'grantee', 'sourceId', 'phone', 'email', 'name', 'displayName', 'externalRef']);
+const SENSITIVE_ROW_FIELDS = new Set(['id', 'sub', 'subject', 'subjectId', 'patientId', 'patientProfileId', 'userId', 'relatedSub', 'grantee', 'sourceId', 'phone', 'email', 'name', 'nameEn', 'nameAr', 'displayName', 'externalRef']);
 const MAX_SCOPE_TENANTS = 10000;
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+// Declared per-table link map (B1/R9.4), read from the real platform schema:
+// mshall/kiorly-marketplace apps/api/prisma/schema.prisma at head 2ca9684c (repository contract; not read at runtime).
+// orgColumns: tenant/organisation link columns; subjectColumns: subject link columns. A column is declared once, per table.
+// ReplicaRecord is the payload-limited replica table: its source is identified by model + sourceIdColumns and its payload may carry sub fields.
+const RAW_LINK_MAP = {
+  AuthSession: { orgColumns: [], subjectColumns: ['sub'] },
+  CareFamilyGrant: { orgColumns: [], subjectColumns: ['ownerSub', 'memberSub'] },
+  ConsentRecord: { orgColumns: [], subjectColumns: ['sub'] },
+  Dependant: { orgColumns: [], subjectColumns: ['guardianSub'] },
+  FamilyAuthority: { orgColumns: [], subjectColumns: ['ownerSub', 'holderSub'] },
+  IdentityAccountClaim: { orgColumns: ['facilityId'], subjectColumns: ['intendedSub', 'claimedBy'] },
+  IdentityAccountDispute: { orgColumns: [], subjectColumns: ['practitionerId', 'raisedBy'] },
+  IdentityChangeEvent: { orgColumns: [], subjectColumns: ['subjectId', 'actor'] },
+  IdentityCredential: { orgColumns: [], subjectColumns: ['subjectId'] },
+  IdentityDispute: { orgColumns: [], subjectColumns: ['entityId', 'openedBy'] },
+  IdentityDuplicateCandidate: { orgColumns: [], subjectColumns: ['aId', 'bId'] },
+  IdentityMapping: { orgColumns: ['sourceOrgRef'], subjectColumns: ['canonicalId', 'originalCanonicalId', 'localId'] },
+  IdentityMergeRecord: { orgColumns: [], subjectColumns: ['sourceId', 'targetId', 'undoneBy'] },
+  IdentityMigrationItem: { orgColumns: ['sourceOrgRef'], subjectColumns: ['localId'] },
+  IdentityMigrationRun: { orgColumns: [], subjectColumns: ['createdBy'] },
+  IdentityNotice: { orgColumns: [], subjectColumns: ['recipientId'] },
+  IdentityOrgUnit: { orgColumns: ['organizationId'], subjectColumns: [] },
+  IdentityProposal: { orgColumns: [], subjectColumns: ['proposedBy', 'decidedBy'] },
+  IdentityRelationship: { orgColumns: ['branchId'], subjectColumns: ['sourceId', 'targetId', 'requestedBy', 'decidedBy'] },
+  IdentityReviewItem: { orgColumns: [], subjectColumns: ['subjectId', 'resolvedBy'] },
+  NotificationPreference: { orgColumns: [], subjectColumns: ['sub'] },
+  PassportApproval: { orgColumns: ['providerOrgId'], subjectColumns: ['subjectSub'] },
+  PassportShareEvent: { orgColumns: ['providerOrgId'], subjectColumns: ['subjectSub'] },
+  PassportShareGrant: { orgColumns: ['providerOrgId'], subjectColumns: ['subjectSub'] },
+  PassportTokenIssue: { orgColumns: ['redeemedByOrgId'], subjectColumns: ['subjectSub'] },
+  PassportV2HubDelivery: { orgColumns: ['costCentre'], subjectColumns: [] },
+  PassportV2HubEvent: { orgColumns: ['orgRef'], subjectColumns: ['recipientRef', 'entityRef'] },
+  PatientProfile: { orgColumns: [], subjectColumns: ['sub'] },
+  ProviderOtp: { orgColumns: ['tenantId'], subjectColumns: [] },
+  WorkforceIdentity: { orgColumns: [], subjectColumns: ['accountSub'] },
+  RecordShareConsent: { orgColumns: [], subjectColumns: ['sub'] },
+  GrowthVisitorConsent: { orgColumns: [], subjectColumns: ['id'] },
+  Pv2PublicationConsent: { orgColumns: ['facilityId'], subjectColumns: ['practitionerId'] },
+  PatientNoticePreference: { orgColumns: [], subjectColumns: ['sub'] },
+  ReferralIdentitySignal: { orgColumns: [], subjectColumns: ['sub'] },
+  IdentityRegistration: { orgColumns: [], subjectColumns: ['entityId', 'createdBy'] },
+  KiorlyPatientLink: { orgColumns: ['clinicId'], subjectColumns: ['sub'] },
+  PatientAddress: { orgColumns: [], subjectColumns: ['sub'] },
+  ReplicaRecord: { orgColumns: [], subjectColumns: [], sourceModelColumn: 'model', sourceIdColumns: ['recordId', 'sourceId'], payloadSubjectColumns: ['sub', 'subjectSub', 'guardianSub', 'ownerSub', 'memberSub', 'holderSub', 'intendedSub', 'accountSub'] },
+};
+const freezeEntry = (e) => Object.freeze({
+  ...e,
+  orgColumns: Object.freeze(e.orgColumns),
+  subjectColumns: Object.freeze(e.subjectColumns),
+  ...(e.sourceIdColumns ? { sourceIdColumns: Object.freeze(e.sourceIdColumns) } : {}),
+  ...(e.payloadSubjectColumns ? { payloadSubjectColumns: Object.freeze(e.payloadSubjectColumns) } : {}),
+});
+export const TABLE_LINK_MAP = Object.freeze(Object.fromEntries(Object.entries(RAW_LINK_MAP).map(([name, e]) => [name, freezeEntry(e)])));
 
 /** Statements for every model name plus the replica table. A table that does not exist emits nothing (reported as missing, exit 2). */
 export function buildStatements(models = loadModels()) {
@@ -66,7 +122,7 @@ function insideGitRepo(realFile) {
   }
 }
 
-/** Load the private tenant-id scope file (R9.1). Returns {tenantIds, sha256} only; never records the path or echoes an id. */
+/** Load the private tenant/org-id scope file (R9.1). Returns {tenantIds, sha256} only; never records the path or echoes an id. */
 export function loadTenantExclusionFile(filePath) {
   if (typeof filePath !== 'string' || filePath.length === 0) throw new Error('tenant exclusion file path missing');
   let real; let st;
@@ -93,83 +149,165 @@ export function loadTenantExclusionFile(filePath) {
   return { tenantIds: [...list], sha256: createHash('sha256').update(bytes).digest('hex') };
 }
 
+const tableNames = (models) => [...models.models.map((m) => m.name), models.replicaTable.name];
+
+/** Validate the declared link map against the model manifest; fail closed when a subject-holding table has no org-to-subject path. */
+export function validateDeclaredLinkMap(models = loadModels(), linkMap = TABLE_LINK_MAP) {
+  if (!linkMap || typeof linkMap !== 'object') throw new Error('tenant exclusion refused: declared link map missing');
+  const names = tableNames(models).sort();
+  const keys = Object.keys(linkMap).sort();
+  if (keys.length !== names.length || keys.some((k, i) => k !== names[i])) throw new Error('tenant exclusion refused: declared link map does not match the model manifest');
+  const subjectTables = []; const linkTables = [];
+  for (const name of names) {
+    const e = linkMap[name];
+    if (!e || !Array.isArray(e.orgColumns) || !Array.isArray(e.subjectColumns)) throw new Error(`tenant exclusion refused: table ${name} has an invalid declared link map`);
+    if (e.orgColumns.some((c) => typeof c !== 'string' || !c) || e.subjectColumns.some((c) => typeof c !== 'string' || !c)) throw new Error(`tenant exclusion refused: table ${name} has an invalid declared link map`);
+    if (e.subjectColumns.length) subjectTables.push(name);
+    if (e.orgColumns.length && e.subjectColumns.length) linkTables.push(name);
+  }
+  if (subjectTables.length && linkTables.length === 0) throw new Error('tenant exclusion refused: no subject-to-tenant path is declared for tables holding subjects');
+  return { subjectTables, linkTables };
+}
+
+function flattened(value) {
+  if (typeof value === 'string') return value.length ? [value] : [];
+  if (Array.isArray(value)) return value.flatMap(flattened);
+  return [];
+}
+
+function columnValues(row, columns) {
+  const out = [];
+  if (!row || typeof row !== 'object') return out;
+  for (const c of columns) if (Object.hasOwn(row, c)) out.push(...flattened(row[c]));
+  return out;
+}
+
+function linkColumns(name, entry, replicaName) {
+  const cols = [...(entry.orgColumns ?? []), ...(entry.subjectColumns ?? [])];
+  if (name === replicaName) {
+    for (const c of entry.sourceIdColumns ?? []) cols.push(c);
+    if ((entry.payloadSubjectColumns ?? []).length) cols.push('payload');
+  }
+  return cols;
+}
+
+/** Rows of a table with data must carry at least one declared link column key (schema drift / wrong table fails closed). */
+function assertRowsDeclareLinks(tables, linkMap, models) {
+  const replicaName = models.replicaTable.name;
+  for (const [name, rows] of Object.entries(tables)) {
+    const entry = linkMap[name];
+    if (!entry) throw new Error(`tenant exclusion refused: table ${name} is not in the declared link map`);
+    if (!Array.isArray(rows)) throw new Error(`tenant exclusion refused: table ${name} rows are malformed`);
+    const cols = linkColumns(name, entry, replicaName);
+    for (const row of rows) {
+      if (!row || typeof row !== 'object') throw new Error(`tenant exclusion refused: table ${name} has a malformed row`);
+      if (!cols.some((c) => Object.hasOwn(row, c))) throw new Error(`tenant exclusion refused: table ${name} has rows but none of its declared link columns are present`);
+    }
+  }
+}
+
 /**
- * Pure tenant-exclusion filter (R9.1/R9.2). A row is excluded when its tenantId is in the scope list, or when it is linked
- * (primary or secondary subject reference, bucket partition key, or replica source/payload) to a subject of an excluded tenant.
- * Returns {kept, excluded, totals} with all row arrays; no identifier is serialized by the proof builder below.
+ * Pure declared-map tenant exclusion (B1). A row is matched only through the declared org/subject columns of its table:
+ * a tenant/org id matched anywhere declares the row excluded and seeds the excluded-subject set from that row's declared
+ * subject columns; every row carrying an excluded tenant/org id or excluded subject in a declared link column is removed;
+ * replica rows follow their excluded source record or payload subject. No column name is hard-coded here.
  */
-export function applyTenantExclusion(tables, tenantIds, models = loadModels()) {
+export function applyTenantExclusion(tables, tenantIds, models = loadModels(), linkMap = TABLE_LINK_MAP) {
   const tenantSet = new Set(Array.isArray(tenantIds) ? tenantIds : []);
   const names = Object.keys(tables);
-  const modelByName = new Map(models.models.map((m) => [m.name, m]));
   const replicaName = models.replicaTable.name;
-  const excluded = {}; const kept = {};
+  const { subjectTables } = validateDeclaredLinkMap(models, linkMap);
+  assertRowsDeclareLinks(tables, linkMap, models);
   const excludedSubjects = new Set();
-  const excludedRows = new Set();
-  const add = (name, row) => { excluded[name].push(row); excludedRows.add(row); };
-  for (const name of names) {
-    if (!Array.isArray(tables[name])) throw new Error('tenant exclusion expects an array of rows per table');
-    excluded[name] = []; kept[name] = [];
-  }
-  // Pass 1: direct tenant matches are excluded. The authoritative subject-to-tenant link is PatientProfile:
-  // its rows seed the excluded-subject set, so a cross-tenant link row never pulls another tenant's whole profile in.
-  // A primary subject of a directly excluded row is seeded only when no PatientProfile owns it (orphan subject).
-  const profileTenant = new Map();
-  for (const p of tables.PatientProfile ?? []) if (p && typeof p === 'object' && typeof p.id === 'string') profileTenant.set(p.id, p.tenantId);
+  let anyTenantMatch = false;
   for (const name of names) {
     if (name === replicaName) continue;
-    for (const row of tables[name]) {
-      if (row && typeof row === 'object' && tenantSet.has(row.tenantId)) {
-        add(name, row);
-        if (name === 'PatientProfile') {
-          if (typeof row.id === 'string' && row.id.length) excludedSubjects.add(row.id);
-          for (const f of PRIMARY_SUBJECT_FIELDS) if (typeof row[f] === 'string' && row[f].length) excludedSubjects.add(row[f]);
-        } else {
-          for (const f of PRIMARY_SUBJECT_FIELDS) {
-            const v = row[f];
-            if (typeof v === 'string' && v.length && !profileTenant.has(v)) excludedSubjects.add(v);
-          }
-        }
+    const entry = linkMap[name];
+    const subjectCols = entry.subjectColumns ?? [];
+    for (const row of tables[name] ?? []) {
+      const vals = columnValues(row, [...(entry.orgColumns ?? []), ...subjectCols]);
+      if (vals.some((v) => tenantSet.has(v))) {
+        anyTenantMatch = true;
+        for (const s of columnValues(row, subjectCols)) if (!tenantSet.has(s)) excludedSubjects.add(s);
       }
     }
   }
-  // Pass 2: rows linked to an excluded tenant's subject (bucket-partitioned tables, other tenants' references to that
-  // subject, and PatientProfile itself if only its subject id matched). Secondary references exclude the referencing row
-  // only; they never expand the excluded-subject set into another tenant.
+  const anySubjectRows = subjectTables.some((name) => (tables[name] ?? []).length > 0);
+  if (anyTenantMatch && anySubjectRows && excludedSubjects.size === 0) throw new Error('tenant exclusion refused: no table links the excluded tenant ids to any subject');
+  const excluded = {}; const kept = {};
+  const excludedRows = new Set();
+  for (const name of names) { excluded[name] = []; kept[name] = []; }
+  const add = (name, row) => { excluded[name].push(row); excludedRows.add(row); };
+  const matches = (v) => tenantSet.has(v) || excludedSubjects.has(v);
+  // Non-replica tables: exclude any row carrying an excluded tenant/org id or an excluded subject in a declared link column.
   for (const name of names) {
     if (name === replicaName) continue;
-    const model = modelByName.get(name);
-    for (const row of tables[name]) {
-      if (excludedRows.has(row) || !row || typeof row !== 'object') continue;
-      let hit = false;
-      for (const f of PRIMARY_SUBJECT_FIELDS) if (excludedSubjects.has(row[f])) { hit = true; break; }
-      if (!hit) for (const f of SECONDARY_SUBJECT_FIELDS) if (excludedSubjects.has(row[f])) { hit = true; break; }
-      if (!hit && model && model.partition === 'bucket' && excludedSubjects.has(row.sub ?? row.id)) hit = true;
-      if (!hit && name === 'PatientProfile' && excludedSubjects.has(row.id)) hit = true;
-      if (hit) add(name, row);
+    const entry = linkMap[name];
+    const cols = [...(entry.orgColumns ?? []), ...(entry.subjectColumns ?? [])];
+    for (const row of tables[name] ?? []) {
+      if (columnValues(row, cols).some(matches)) add(name, row); else kept[name].push(row);
     }
   }
-  // Pass 3: replicas of excluded source rows, and replicas whose payload references an excluded subject.
   const excludedSourceIds = new Map();
   for (const name of names) {
     if (name === replicaName) continue;
-    if (excluded[name].length) excludedSourceIds.set(name, new Set(excluded[name].map((r) => r.id)));
+    const ids = new Set(excluded[name].map((r) => r?.id).filter((v) => typeof v === 'string' && v.length));
+    if (ids.size) excludedSourceIds.set(name, ids);
   }
+  // Replicas: excluded when their source record is excluded, or when their top-level/payload declared columns match.
+  const rep = linkMap[replicaName];
+  const modelCol = rep.sourceModelColumn ?? 'model';
+  const sourceIdCols = rep.sourceIdColumns ?? [];
+  const payloadSubCols = rep.payloadSubjectColumns ?? [];
   for (const row of tables[replicaName] ?? []) {
-    if (excludedRows.has(row) || !row || typeof row !== 'object') continue;
-    let hit = tenantSet.has(row.tenantId);
-    if (!hit && excludedSourceIds.get(row.model)?.has(row.sourceId)) hit = true;
-    const payload = row.payload;
-    if (!hit && payload && typeof payload === 'object') {
-      for (const f of PRIMARY_SUBJECT_FIELDS) if (excludedSubjects.has(payload[f])) { hit = true; break; }
-      if (!hit && row.model === 'PatientProfile' && (excludedSubjects.has(payload.id) || excludedSubjects.has(payload.sub))) hit = true;
+    let hit = false;
+    const srcIds = excludedSourceIds.get(row?.[modelCol]);
+    if (srcIds) for (const c of sourceIdCols) { const v = row[c]; if (typeof v === 'string' && srcIds.has(v)) { hit = true; break; } }
+    if (!hit && row?.payload && typeof row.payload === 'object') {
+      for (const c of payloadSubCols) { const v = row.payload[c]; if (typeof v === 'string' && matches(v)) { hit = true; break; } }
     }
-    if (hit) add(replicaName, row);
+    if (!hit) hit = columnValues(row, [...(rep.orgColumns ?? []), ...(rep.subjectColumns ?? [])]).some(matches);
+    if (hit) add(replicaName, row); else kept[replicaName].push(row);
   }
-  for (const name of names) for (const row of tables[name]) if (!excludedRows.has(row)) kept[name].push(row);
-  const inputRows = names.reduce((a, n) => a + tables[n].length, 0);
+  const inputRows = names.reduce((a, n) => a + (tables[n] ?? []).length, 0);
   const excludedCount = names.reduce((a, n) => a + excluded[n].length, 0);
-  return { kept, excluded, totals: { inputRows, excludedRows: excludedCount, remainingRows: inputRows - excludedCount } };
+  return { kept, excluded, excludedSubjects, excludedSourceIds, totals: { inputRows, excludedRows: excludedCount, remainingRows: inputRows - excludedCount } };
+}
+
+/** Runtime post-check (B1 request 4): count kept rows still carrying an excluded tenant/org id or subject in a declared link column. */
+export function countKeptRowsLinkedToExcluded(keptTables, excludedTenantIds, excludedSubjects, excludedSourceIds = new Map(), models = loadModels(), linkMap = TABLE_LINK_MAP) {
+  const tenantSet = new Set(Array.isArray(excludedTenantIds) ? excludedTenantIds : []);
+  const subjectSet = excludedSubjects instanceof Set ? excludedSubjects : new Set(excludedSubjects ?? []);
+  const replicaName = models.replicaTable.name;
+  const matches = (v) => tenantSet.has(v) || subjectSet.has(v);
+  let count = 0;
+  for (const [name, rows] of Object.entries(keptTables)) {
+    if (!Array.isArray(rows)) continue;
+    const entry = linkMap[name];
+    if (!entry) continue;
+    if (name === replicaName) {
+      const modelCol = entry.sourceModelColumn ?? 'model';
+      for (const row of rows) {
+        let hit = false;
+        const srcIds = excludedSourceIds instanceof Map ? excludedSourceIds.get(row?.[modelCol]) : undefined;
+        if (srcIds) for (const c of entry.sourceIdColumns ?? []) { const v = row[c]; if (typeof v === 'string' && srcIds.has(v)) { hit = true; break; } }
+        if (!hit && row?.payload && typeof row.payload === 'object') {
+          for (const c of entry.payloadSubjectColumns ?? []) { const v = row.payload[c]; if (typeof v === 'string' && matches(v)) { hit = true; break; } }
+        }
+        if (!hit) hit = columnValues(row, [...(entry.orgColumns ?? []), ...(entry.subjectColumns ?? [])]).some(matches);
+        if (hit) count++;
+      }
+    } else {
+      const cols = [...(entry.orgColumns ?? []), ...(entry.subjectColumns ?? [])];
+      for (const row of rows) if (columnValues(row, cols).some(matches)) count++;
+    }
+  }
+  return count;
+}
+
+/** Nonzero post-check is a refusal: exit 2, nothing written, the number only (no id/name echoed). */
+export function assertExclusionPostCheck(count) {
+  if (count !== 0) throw new Error(`tenant exclusion post-check failed: keptRowsLinkedToExcluded=${Number(count)}`);
 }
 
 const digestRows = (rows) => sha256hex([...rows].sort((a, b) => cmp(String(a?.id), String(b?.id))).map((r) => sha256hex(canonical(r))).join(''));
@@ -177,7 +315,7 @@ const digestRows = (rows) => sha256hex([...rows].sort((a, b) => cmp(String(a?.id
 /** R9.2 proof: per table, the excluded set's row count and ordered digest. Numbers and hex only; no id, name or path. */
 export function buildExclusionProof(allTables, keptTables, scopeFileSha256, models = loadModels()) {
   if (typeof scopeFileSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(scopeFileSha256)) throw new Error('tenant exclusion proof needs the private scope file sha256');
-  const names = [...models.models.map((m) => m.name), models.replicaTable.name].filter((n) => Array.isArray(allTables[n]));
+  const names = tableNames(models).filter((n) => Array.isArray(allTables[n]));
   const tables = {};
   let total = 0;
   for (const name of names) {
@@ -190,13 +328,16 @@ export function buildExclusionProof(allTables, keptTables, scopeFileSha256, mode
 }
 
 /** Build the snapshot from already parsed rows (pure; used by the DB path and by offline tests). */
-export function snapshotFromTables(allTables, { label = 'scratch', models = loadModels(), scope = undefined, tenantExclusion = undefined } = {}) {
+export function snapshotFromTables(allTables, { label = 'scratch', models = loadModels(), scope = undefined, tenantExclusion = undefined, linkMap = TABLE_LINK_MAP } = {}) {
   let tables = allTables;
   let proof;
   if (tenantExclusion) {
-    const applied = applyTenantExclusion(allTables, tenantExclusion.tenantIds, models);
+    const applied = applyTenantExclusion(allTables, tenantExclusion.tenantIds, models, linkMap);
     tables = applied.kept;
     proof = buildExclusionProof(allTables, tables, tenantExclusion.sha256, models);
+    const keptLinked = countKeptRowsLinkedToExcluded(tables, tenantExclusion.tenantIds, applied.excludedSubjects, applied.excludedSourceIds, models, linkMap);
+    proof.keptRowsLinkedToExcluded = keptLinked;
+    assertExclusionPostCheck(keptLinked);
     if (proof.excludedRows === 0) throw new Error('tenant exclusion proof is void: the filter removed 0 rows');
   }
   const snap = snapshot({ tables, meta: { seed: null, replicationScope: scope } }, { models });
@@ -211,8 +352,17 @@ export function snapshotFromDatabase(url, { label = 'scratch', models = loadMode
   return snapshotFromTables(allTables, { label, models, scope, tenantExclusion });
 }
 
+function declaredSensitiveKeys() {
+  const keys = new Set(SENSITIVE_ROW_FIELDS);
+  for (const e of Object.values(TABLE_LINK_MAP)) {
+    for (const c of [...e.orgColumns, ...e.subjectColumns, ...(e.sourceIdColumns ?? []), ...(e.payloadSubjectColumns ?? [])]) keys.add(c);
+  }
+  return keys;
+}
+const SENSITIVE_KEYS = declaredSensitiveKeys();
+
 function collectSensitive(value, key, out) {
-  if (typeof value === 'string') { if (SENSITIVE_ROW_FIELDS.has(key) && value.length >= 4) out.push(value); return; }
+  if (typeof value === 'string') { if (SENSITIVE_KEYS.has(key) && value.length >= 4) out.push(value); return; }
   if (Array.isArray(value)) { for (const v of value) collectSensitive(v, key, out); return; }
   if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) collectSensitive(v, k, out);
 }
