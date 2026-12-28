@@ -182,6 +182,15 @@ function exclusionFixtureInput() {
   input.Refund.rows.push({ id: `${CANARY_ID_PREFIX}RF1`, paymentId: `${CANARY_ID_PREFIX}PAY1`, amountMinor: 100, status: 'SETTLED', idempotencyKey: 'rfidem_canary_unique' });
   input.Payout.rows.push({ id: `${CANARY_ID_PREFIX}PO1`, clinicId: CANARY_TENANT, amountMinor: 200, commissionDeductedMinor: 0, status: 'PENDING', currency: 'EGP' });
   input.PayLink.rows.push({ id: `${CANARY_ID_PREFIX}PL1`, clinicId: CANARY_TENANT, status: 'OPEN', currency: 'EGP' });
+  for (const n of TABLE_NAMES) {
+    const e = BL.C9_LINK_MAP[n];
+    const need = new Set([...e.orgCols, ...e.arrayLinks.map((l) => l[0])]);
+    for (const r of e.ownerRules) { need.add(r.kindCol); need.add(r.refCol); }
+    for (const l of e.links) need.add(l[0]);
+    for (const e2 of Object.values(BL.C9_LINK_MAP)) for (const l of [...e2.links, ...e2.arrayLinks]) if (l[1] === n) need.add(l[2]);
+    input[n].columns = [...new Set([...input[n].columns, ...need])];
+    for (const row of input[n].rows) for (const c of need) if (!(c in row)) row[c] = null;
+  }
   return input;
 }
 
@@ -541,7 +550,7 @@ test('Q-502 rev2 B1: real-schema-shaped fixture cascades ALL children/links so N
   assert.equal(rep.tables.Refund.count, 1);
   assert.equal(rep.tables.PspSettlementLine.count, 1, 'only kept settlement line (linked to kept pspRef) remains');
   assert.equal(rep.exclusion.keptRowsLinkedToExcluded, 0);
-  assert.equal(rep.exclusion.excludedRows, rep.exclusion.rowDeltas.PaymentAttempt !== undefined ? -Object.values(rep.exclusion.rowDeltas).reduce((a, b) => a + b, 0) : 0);
+  assert.equal(rep.exclusion.excludedRows, -Object.values(rep.exclusion.rowDeltas).reduce((a, b) => a + b, 0));
   assert.ok(!JSON.stringify(rep).includes(PILOT), 'pilot tenant id never in output');
 });
 
@@ -567,13 +576,6 @@ test('Q-502 rev2 B1 post-check: buildExclusionProof catches EVERY declared link 
 });
 
 test('Q-502 rev2 B2: non-empty table missing ANY declared link/org/parent-required column refuses with fixed message and NO value echo', () => {
-  const cases = [
-    (x) => { x.Payout.columns = x.Payout.columns.filter((c) => c !== 'clinicId'); },
-    (x) => { x.PaymentAttempt.columns = x.PaymentAttempt.columns.filter((c) => c !== 'paymentId'); },
-    (x) => { x.PayLinkIssue.columns = x.PayLinkIssue.columns.filter((c) => c !== 'organisationId'); },
-    (x) => { x.PaymentMethodToken.columns = x.PaymentMethodToken.columns.filter((c) => c !== 'ownerKind' || c !== 'ownerRef'); }, // check below
-  ];
-  // use explicit single-column removals (avoid || filter trap above)
   const muts = [
     (x) => { x.Payout.columns = x.Payout.columns.filter((c) => c !== 'clinicId'); },
     (x) => { x.PaymentAttempt.columns = x.PaymentAttempt.columns.filter((c) => c !== 'paymentId'); },
@@ -582,7 +584,6 @@ test('Q-502 rev2 B2: non-empty table missing ANY declared link/org/parent-requir
     (x) => { x.PaymentMethodToken.columns = x.PaymentMethodToken.columns.filter((c) => c !== 'ownerRef'); },
     (x) => { x.PspSettlementLine.columns = x.PspSettlementLine.columns.filter((c) => c !== 'pspRef'); },
   ];
-  void cases;
   for (const m of muts) {
     const inp = realSchemaFixture(); m(inp);
     let threw = null;
