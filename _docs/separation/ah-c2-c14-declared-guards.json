@@ -66,7 +66,7 @@
       "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
       "requiredInCiRequired": false,
       "reviewLine": "Read: workflow_dispatch plus a path-filtered pull_request (inline paths list); same-PR-only cancellation; throwaway Postgres and a private local stack with synthetic accounts against the real pinned provider build; Firefox and WebKit. The audit/journeys step is blocking (--max-failures=1, 25 min). A second step, payment and vertical journeys, carries continue-on-error: true (12 min cap) with a comment that the pay and verticals journeys still fail in every browser (cause UNVERIFIED): that is a real non-blocking allowance, not a clean pass, and the exit condition must retire it. Outside ci-required by design; the inline paths: list is why the scanner throws.",
-      "exitCondition": "Remove when cross-browser joins ci-required's needs (or is retired); manual dispatch + path-filtered PR only today; any edit re-opens the acknowledgement (blob sha pin).",
+      "exitCondition": "Remove when cross-browser joins ci-required's needs (or is retired); manual dispatch + path-filtered PR only today; any edit re-opens the acknowledgement (blob sha pin); the continue-on-error step (payment and vertical journeys) must also be retired or made blocking before this is closed.",
       "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
     },
     {
@@ -95,7 +95,7 @@
       "blobSha": "3a47b6442234fe48f05465b95e54e26a5982fe9e",
       "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
       "requiredInCiRequired": false,
-      "reviewLine": "Read: push to main and pull_request on apps/site-renderer/**, libs.lock.json and itself; contents: read; arm64 runner; builds the image (typecheck, unit tests and server build inside the build), then container checks (non-root, arm64, health, switch off by default) and a fixture smoke with the upstream unreachable. No continue-on-error. Separate from ci on purpose and not in ci-required; the inline paths: list is why the scanner throws. Main always builds.",
+      "reviewLine": "Read: push to main and pull_request on apps/site-renderer/**, libs.lock.json and itself; contents: read; arm64 runner; builds the image (typecheck, unit tests and server build inside the build), then container checks (non-root, arm64, health, switch off by default) and a fixture smoke with the upstream unreachable. No continue-on-error. Separate from ci on purpose and not in ci-required; the inline paths: list is why the scanner throws. Both triggers are path-filtered: the push-to-main block carries the same paths (apps/site-renderer/**, libs.lock.json, the workflow file) as the pull_request block, so a main commit that touches none of them does not run it. For C14 that means this workflow is not a per-commit gate on main, and its absence from a main commit is expected, not a skipped check.",
       "exitCondition": "Remove when site-renderer joins ci-required's needs or is retired; any edit re-opens the acknowledgement (blob sha pin).",
       "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
     },
