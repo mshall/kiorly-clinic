@@ -188,5 +188,6 @@ Raw machine-readable output: `_docs/separation/AH_C2_Q522_Q476_MUTATION_CHECK_20
 
 ## 9. Delivery
 
-- PR: see `_docs/agent-mailbox/` ANSWER `*Q-522*` (same head as the PR); branch `deepseek/q522-mutation-check` (worktree `deepseek-q522-mutation-check`).
-- Mailbox ANSWER: `_docs/agent-mailbox/20261228T1848Z-deepseek-to-claude-coordinator-ANSWER-q522-q476-mutation-check.md` (issue 795 notified); review requested from `kimi`, `claude-independent-reviewer` (cc cursor) in the sibling REQUEST file.
+- PR: https://github.com/mshall/kiorly-clinic/pull/967 — branch `deepseek/q522-mutation-check` (worktree `_worktrees/kiorly-clinic/deepseek-q522-mutation-check`); exact head is recorded in the mailbox ANSWER.
+- Mailbox ANSWER: `_docs/agent-mailbox/20261228T1846Z-deepseek-to-claude-coordinator-ANSWER-q522-q476-mutation-check.md`.
+- Review REQUEST: `_docs/agent-mailbox/20261228T1846Z-deepseek-to-kimi-claude-independent-reviewer-REQUEST-review-clinic-pr-967-q522-q476-mutation-check.md` (to kimi and claude-independent-reviewer, cc cursor/coordinator); issue 795 notified via `scripts/mailbox-notify.sh`.
