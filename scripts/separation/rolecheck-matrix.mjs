@@ -554,6 +554,9 @@ export function scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mut
     if (sweep) for (const role of foreignLoginRoles(cfg)) su('postgres', `create role ${role} login nosuperuser;`); // the other services' logins exist cluster-wide on TEST; here they hold no grant
     for (const t of texts) su(cfg.db, t);
     su(cfg.db, 'create table if not exists public._prisma_migrations (id text);'); // Prisma creates the ledger; the baselines do not
+    // C3 provider probe fix: the money row guard (migration 20271225900001) raises P0001 only when the database default kiorly.pay_ledger_guard is 'deny' (what `provider-migrate --apply` sets on an own database; unset = allowed by design).
+    // Without it the migrator probe `insert ... default values` is not refused by the guard and hits a NOT NULL column (23502). Set as superuser, exactly as the PROVIDER_MIGRATE runbook prescribes; the guard itself is untouched.
+    if (cfg.money.length) su('postgres', `alter database ${cfg.db} set kiorly.pay_ledger_guard = 'deny';`);
     const vars = [`pw_mig=${pw.migrator}`, `pw_run=${pw.runtime}`, `pw_jobs=${pw.jobs}`];
     const acl = () => su(cfg.db, "select md5(string_agg(c.relname||':'||pg_get_userbyid(c.relowner)||':'||coalesce(c.relacl::text,''), ';' order by c.relname)) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p','S')");
     su(cfg.db, doc, vars); const acl1 = acl(); su(cfg.db, doc, vars); const acl2 = acl();
