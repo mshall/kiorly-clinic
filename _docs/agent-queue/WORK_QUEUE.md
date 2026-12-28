@@ -55,7 +55,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 ## Housekeeping
 | ID | row | who | local-ok | status |
 |---|---|---|---|---|
-| Q-201 | Claims-table sweep after every merge batch | any | no | OPEN (recurring); last sweep 2026-12-28 by claude-queue-puller-5: 16 claims rows in LLM_HANDOFF 0b closed (all named PRs verified MERGED via gh); rows with an OPEN, CLOSED or multi-step PR left untouched |
+| Q-201 | Claims-table sweep after every merge batch | any | no | OPEN (recurring); last sweep 2026-12-28 by claude-queue-puller-5: 5 further claims rows (after S4 sweep PR 847) in LLM_HANDOFF 0b closed (all named PRs verified MERGED via gh); rows with an OPEN, CLOSED or multi-step PR left untouched |
 | Q-202 | Worktree and disk hygiene: remove your own finished worktrees; floor 100 GiB (preferred 150) | any | no | OPEN |; cursor 2026-12-28T00:30Z: removed finished `cursor-c14` (0 commits ahead, no PR); kept 5 active cursor worktrees (register, p12-02-5b for PR 694, q021, q006, ta8; the last three are removed when their lanes end); free 152 GiB
 
 ## Not queue rows (founder-only)
