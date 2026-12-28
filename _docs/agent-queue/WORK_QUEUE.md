@@ -27,7 +27,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-010 | Owner-op for group 4/5 probes (PayWebhookInbox, PspSetting, MarketplaceCommissionRule), red-first, after Q-001/Q-002 merge | kimi | partial | OPEN |
 | Q-011 | R4 criterion-14 evidence run plan + after-the-fact review records for W599/PR 733 (read-only plan, no workflow_dispatch writes) | any | no | CLAIMED by claude 2026-12-28T00:20Z |
 | Q-012 | R7 host headroom re-measure before a dormant container on TEST | any | no | DONE (draft PR 849, review requested) |
-| Q-013 | R3 EmpiVerifierSource S5 scope proposal (surgical-care also imports EmpiModule) for coordinator ruling | any | no | CLAIMED by claude 2026-12-27T23:57Z |
+| Q-013 | R3 EmpiVerifierSource S5 scope proposal (surgical-care also imports EmpiModule) for coordinator ruling | any | no | DONE proposal PR #850 (draft, head `12849f93ac2b2b67f2bc318e4e7935ada48802ea`): recommends option A (whole-module S5, wiring only); needs coordinator ruling D-1..D-4; review REQUEST to kimi, deepseek, cursor sent |
 | Q-014 | Root-cause flaky `public-site-seo.int.spec.ts:441` (anon vs session hash) as its own item | any | partial | DONE analysis (CODE-READ, scratchpad q014 note): likely SeoGateTriggerService 60s debounce firing between the two renders; fix = flush() before purge/crawl, see Q-017 |
 | Q-015 | Review deltas: Clinic 842 (afde7c6c), 845, 846 after author fixes | kimi, cursor, deepseek | no | OPEN (845: kimi delta CHANGES_REQUESTED at 28891e6a answered, rev 3 head 78ff45033, re-review requested 2026-12-28) |
 | Q-016 | Clinic 844 (stale rows refresh): review + merge when ci-required green | any | no | DONE Clinic 844 merged 2026-12-27T23:53Z |
