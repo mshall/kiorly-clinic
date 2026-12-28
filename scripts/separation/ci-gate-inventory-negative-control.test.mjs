@@ -94,6 +94,14 @@ test('reader rejects: the workflow run behind the check run is at a different sh
 test('reader rejects: a different job name failed', () => {
   const r = read({ checkRuns: [checkRun({ name: 'some-other-job' })], workflowRuns: [wfRun()] });
   assert.equal(r.red, false); assert.match(r.why, /no check run/);
+  // the pure classifier does not trust the API's check_name filter
+  const { queriedSha, ...other } = checkRun({ name: 'some-other-job' });
+  assert.equal(classifyNegativeControl({ control, sha: HEAD, appId: APP, checkRuns: [other], workflowRuns: [wfRun()] }).red, false);
+});
+
+test('reader rejects: the job failed but the workflow run did not conclude failure (cancelled)', () => {
+  const r = read({ checkRuns: [checkRun()], workflowRuns: [wfRun({ conclusion: 'cancelled' })] });
+  assert.equal(r.red, false); assert.match(r.why, /cancelled/);
 });
 
 test('reader rejects: missing run', () => {
