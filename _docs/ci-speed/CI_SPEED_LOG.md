@@ -269,3 +269,67 @@ Nothing to workflows. ci.yml has active V22.2 / V22.3 lanes.
 2. Provider-services `integration` (17.5 min P50 main): run its 4 shards as parallel jobs behind the same aggregate, about 7.6 to 4.6 min integration wall (V22.2 Workstream B design; owner: provider).
 3. SEO audit + Lighthouse: split with the same pages and assertions, 3 to 5 min off marketplace main.
 4. Add two-service to `ci-required` after coordinator sign-off (quality, not speed).
+
+## 2026-12-28T00:40Z - daily review 6 - Phase A (formal), Phase C recorder collecting
+
+`SEPARATION VERIFIED on TEST | evidence` is still not posted, so the formal phase stays A. No workflow changed by this review. MEASURED with gh unless marked ESTIMATE. `[creative-tools]` not applicable: no UI/UX or design work.
+
+### CI wall minutes, primary workflow (success + failure; main = push up to 20, PR up to 10; before = review 5)
+| Repo | main P50 | main P95 | PR P50 | PR P95 | runner min P50 main / PR | new main/PR | merge ready P50 / P95 (n) |
+|---|---|---|---|---|---|---|---|
+| marketplace | 25.5 > 23.7 | 45.9 > 68.0 | 11.1 > 15.7 | 15.3 > 31.8 | 127.1 / 111.1 | 20/10 | 76.6 / 318.6 (59) |
+| provider-services | 19.6 > 19.6 | 29.4 > 25.5 | 19.4 > 17.4 | 24.6 > 26.0 | 28.9 / 29.6 | 12/10 | 61.6 / 230.9 (10) |
+| clinic (CI test) | no push runs | n/a | 10.2 > 12.0 | 14.9 > 16.9 | n/a / 34.5 | 0/10 | 28.8 / 326.8 (54) |
+| account | 12.9 > 12.7 | 27.3 > 27.3 | 10.6 > 10.6 | 13.0 > 13.6 | 15.3 / 15.0 | 1/1 | n=1 |
+| pharmacy | 13.9 > 13.3 | 20.5 > 20.0 | 12.2 > 11.4 | 14.7 > 14.6 | 16.0 / 17.9 | 1/1 | n=1 |
+| lab | 13.8 > 14.1 | 29.6 > 29.6 | 12.1 > 12.1 | 19.5 > 16.8 | 19.2 / 19.4 | 1/1 | n=1 |
+| radiology | 10.9 > 10.9 | 26.8 > 26.8 | 11.4 > 11.4 | 13.9 > 13.9 | 7.0 / 7.7 | 0/0 | n=0 |
+| dental | 9.5 > 9.5 | 23.1 > 23.1 | 9.2 > 9.2 | 11.5 > 11.5 | 6.2 / 5.5 | 0/0 | n=0 |
+| workspace (architecture) | 2.0 > 2.2 | 3.9 > 5.4 | 2.7 > 3.5 | 4.6 > 4.6 | 1.9 / 1.7 | 20/10 | 50.5 / 4405 (8) |
+| backend-components | 5.9 > 8.3 | 12.3 > 11.0 | 4.6 > 7.9 | 8.1 > 15.0 | 9.7 / 9.2 | 20/10 | 32.0 / 129.0 (32) |
+| ui-components | 7.8 > 7.8 | 26.3 > 26.3 | 6.9 > 6.9 | 11.6 > 11.6 | 2.1 / 2.0 | 0/0 | n=0 |
+
+- "new" = sample runs created after review 5; 0 or 1 means the window did not move.
+- Marketplace PR and merge-ready got worse. Merge-ready includes review waiting, so it is not CI time. PR sample had 2 failed and 2 rerun runs.
+- Target "normal PR P95 <= 8 min" NOT met: marketplace 31.8, provider 26.0, clinic 16.9, backend-components 15.0.
+
+### Three earlier recommendations are now merged (successful main runs, up to 10 before and after merge)
+| Change | Longest affected job (min, median) | Wall (min, median) | Runner min (median) |
+|---|---|---|---|
+| provider PR 193, integration in 4 shards | 17.6 > 6.5 (after n=7) | 21.6 > 13.6 | 27.1 > 30.3 |
+| marketplace PR 675, Lighthouse in 4 slices | 10.3 > 4.8 (after n=10) | 20.4 > 31.1 (not attributable) | 117.1 > 130.2 |
+| marketplace PR 678, `two-service` in `ci-required` | verified in the `needs` list on main | n/a | n/a |
+
+Marketplace wall after PR 675 is dominated by runner waiting, not by job time: in runs 52191837899, 52187178660 and 52177609094 the last two-service shards waited 7 to 12.5 min for a runner and ran 4.5 to 6 min (41 jobs per run; earlier sample 37 jobs).
+
+### Two-service watch (marketplace)
+- Ran on 20 of 20 main runs and 7 of 10 PR runs. Shard max P50 / P95: main 5.6 / 6.2, PR 6.3 / 6.6 (main was 5.9 / 6.2). Shard imbalance P50 2.2 main, 2.6 PR (was 1.2 / 1.3): worse, rebalance candidate.
+- `two-service` is now required by `ci-required`. It is on the critical path of the traced runs through queue time.
+
+### Phase C (stats.mjs from main, ledger from phase-c-ledger)
+2.72 of 7 days; 93 PRs recorded, 71 narrowed, 59 of 30 compared (6 shadow, 53 main reused); class minimums met; missed 0 confirmed, 4 open candidates (594, 593, 648, 673); false-positive selections 2; accuracy 0.932 (was 0.962); not ready for coordinator review.
+- 594, 593, 648: triaged as unrelated failures in mailbox `20261227T1701Z` (none confirmed); no triage event is in the ledger, pending coordinator acceptance.
+- 673 (new): PR changed only `deploy-kx-test.yml`; the full main run 52128023756 failed on the growth-performance budget test. Unrelated (INFERRED).
+- PR 680 (ambiguous runs get full scope) merged.
+- Shadow runs added 709 runner minutes so far (MEASURED by the recorder). Mean PR run 91.5 runner-min against 118.0 full (saving about 26.5 per PR, ESTIMATE).
+
+### Failures and flaky suspects
+- Marketplace main 1 of 20 failed (52128023756, growth-performance, FL-11 again; review 5: 4 of 20). PR 2 of 10 failed (52175593390 api + typecheck + two-service; 52173577093 also gitleaks); logs not classified.
+- backend-components PR 7 of 10 failed: the 4 runs inspected are draft specs that are deliberately red ("RED until built", kimi design branches), not flaky.
+- provider-services 0 of 20 main, 0 of 10 PR.
+
+### Item 12
+- Full-suite execution: two-service on 7 of 10 marketplace PR runs, 20 of 20 main. Legitimately skipped: 71 of 93 recorded PRs narrowed something.
+- Missed regressions: 0 confirmed. Contract failures: none seen (no consumer contract suite).
+- Not measured: cache hit rate, provider preparation, dependency install, Prisma, DB init, provider restarts, jest time per suite, artifact handling, agent waiting and blocked time, job timeout audit (R2).
+- Open PRs: clinic 12 (at or above the 10 PR backlog rule), marketplace 7, backend-components 4, radiology 2, others 1 or 0.
+- Collector: 17 rows added for 28 Dec, dashboard updated, no error seen.
+
+### Applied this run
+Nothing to workflows. ci.yml has active lanes (V22.4, superseded-run order to cursor).
+
+### Remaining improvements (ESTIMATE)
+1. Cut concurrent jobs per marketplace run (benchmark two-service 8 shards against 10 before choosing, Option E item 8): less queue, possibly 3 to 8 min.
+2. Rebalance two-service shards by duration: about 1 to 2 min.
+3. growth-performance p95 test: move to a less noisy lane without changing the threshold.
+4. Phase C: record triage verdicts and add the base-run comparison proposed in `20261227T1701Z`, so pre-existing main failures are not counted as candidates.
