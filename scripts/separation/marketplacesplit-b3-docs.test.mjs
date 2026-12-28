@@ -138,7 +138,7 @@ function runSwitch(script, { dockerBody, state = {}, files = {}, envFile = false
   writeFileSync(join(root, 'kxlib.sh'), 'KX_ENV=test; KX_DB_MODE=host\n');
   for (const [n, v] of Object.entries(state)) writeFileSync(join(root, 'sw', n), v);
   for (const [n, v] of Object.entries(files)) writeFileSync(join(root, n), v);
-  const envPath = join(root, 'marketplace-database.env');
+  const envPath = join(root, 'marketplace-split.env');
   if (envFile) writeFileSync(envPath, 'DATABASE_URL=stub\n');
   const body = `${S.lib}\n${scriptBody ?? S[script]}`.replace(/\{\{mode\}\}/g, 'apply');
   writeFileSync(join(root, 'run.sh'), body);

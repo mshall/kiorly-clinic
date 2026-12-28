@@ -17,17 +17,22 @@
 // snapshot identity/checksum against the Q-382 snapshot record and the TEST dump object. A loopback run can never carry
 // TEST_VERIFIED or TEST_RUNTIME_VERIFIED; TEST_RUNTIME_VERIFIED is not emittable by this offline snapshot converter.
 //
+// Classed record (Q-387, optional): with --schema-version/--migration-version the record carries the class fields checked by
+// ah-c2-evidence-record.mjs validateEvidenceClass (all six required, environment derived from the class, so a
+// TEST_SNAPSHOT_VERIFIED record says TEST_SNAPSHOT, which a row accepts only after the coordinator registers it). Without
+// them the record is the legacy shape, unchanged.
+//
 // Usage: node identity-consent-evidence.mjs convert --before before.json --after after.json
 //          --evidence-class TEST_SNAPSHOT_VERIFIED --source-environment TEST --execution-environment LOCAL_LOOPBACK
 //          --snapshot-id ID --snapshot-sha256 HEX64 --window-ref <mailbox file name of the coordinator TEST window grant>
 //          --sha clinic=<40hex> --sha marketplace=<40hex> --sha provider-services=<40hex>
-//          [--run-id ID] [--now ISO] [--out record.json]
+//          [--run-id ID] [--now ISO] [--out record.json] [--schema-version <db>=<v> --migration-version <db>=<v>]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { HARNESS_VERSION, compare } from './identity-consent-reconcile.mjs';
 import { DB_TOOL_VERSION } from './identity-consent-db-snapshot.mjs';
 import { canonical, loadModels, sha256hex } from './identity-consent-seed.mjs';
-import { RECORD_VERSION, validateRecord } from './ah-c2-evidence-record.mjs';
+import { RECORD_VERSION, CLASS_FIELDS, EVIDENCE_CLASSES as CLASS_SPECS, validateEvidenceClass, validateRecord } from './ah-c2-evidence-record.mjs';
 
 export const REQUIRED_REPOS = Object.freeze(['clinic', 'marketplace', 'provider-services']);
 export const VALIDITY_HOURS = 72;
@@ -190,15 +195,28 @@ const snapshotContentDigest = (s) => sha256hex(canonical({
 
 /**
  * Pure converter. input: { before, after, evidenceClass, sourceEnvironment, executionEnvironment, snapshotId,
- * snapshotSha256, windowRef, shaSet, runId?, now? } -> { ok, errors, metrics, record, meta }.
+ * snapshotSha256, windowRef, shaSet, runId?, now?, schemaVersions?, migrationVersions? } -> { ok, errors, metrics, record, meta }.
  * ok is true only when the record is emitted (all four metrics are 0, every integrity check is clean and validateRecord passes).
  */
 export function convert({
   before, after, evidenceClass, sourceEnvironment, executionEnvironment, snapshotId, snapshotSha256,
-  windowRef, shaSet, runId, now = new Date(),
+  windowRef, shaSet, runId, now = new Date(), ...rest
 } = {}) {
   const refuse = (errors, metrics = null) => ({ ok: false, errors, metrics, record: null, meta: null });
   if (!(now instanceof Date) || !Number.isFinite(now.getTime())) return refuse(['now must be a valid Date']);
+  const unknownInput = Object.keys(rest).filter((k) => !['schemaVersions', 'migrationVersions'].includes(k));
+  if (unknownInput.length) return refuse([`unknown input ${unknownInput.join(', ')}`]);
+
+  // Classed record: the shared record check decides class/environment agreement before the converter's own guards.
+  let classSpec = null; let classInput = null;
+  if (rest.schemaVersions !== undefined || rest.migrationVersions !== undefined) {
+    const given = { evidenceClass, sourceEnvironment, executionEnvironment, snapshotId, snapshotSha256, ...rest };
+    classInput = Object.fromEntries(CLASS_FIELDS.filter((k) => given[k] !== undefined).map((k) => [k, given[k]]));
+    classSpec = typeof evidenceClass === 'string' && Object.hasOwn(CLASS_SPECS, evidenceClass) ? CLASS_SPECS[evidenceClass] : null;
+    const cErrs = validateEvidenceClass({ ...classInput, environment: classSpec?.environment });
+    if (cErrs.length) return refuse(cErrs.map((e) => `evidence class: ${e}`));
+    if (!classSpec.criterionEvidence) return refuse([`evidence class: ${evidenceClass} is never criterion evidence; this converter emits criterion 10 records only`]);
+  }
 
   // Evidence class: the class must be known, must not be a scratch/synthetic rehearsal, and must agree with the environment.
   if (!EVIDENCE_CLASSES.includes(evidenceClass)) return refuse([`evidenceClass must be one of ${EVIDENCE_CLASSES.join('|')}`]);
@@ -250,7 +268,8 @@ export function convert({
   const record = {
     criterion: 10,
     kind: 'MEASURED',
-    environment: 'TEST',
+    environment: classSpec ? classSpec.environment : 'TEST',
+    ...(classSpec ? Object.fromEntries(CLASS_FIELDS.map((k) => [k, classInput[k]])) : {}),
     command: 'node scripts/separation/identity-consent-reconcile.mjs compare before.json after.json; node scripts/separation/identity-consent-evidence.mjs convert',
     expected: metricsText(zeroMetrics),
     actual: metricsText(metrics),
@@ -274,16 +293,19 @@ export function convert({
 
 function cli(argv) {
   const [cmd, ...rest] = argv;
-  const usage = 'usage: convert --before f --after f --evidence-class TEST_SNAPSHOT_VERIFIED|TEST_VERIFIED --source-environment TEST --execution-environment LOCAL_LOOPBACK --snapshot-id ID --snapshot-sha256 HEX64 --window-ref FILE.md --sha clinic=H --sha marketplace=H --sha provider-services=H [--run-id ID] [--now ISO] [--out file]';
+  const usage = 'usage: convert --before f --after f --evidence-class TEST_SNAPSHOT_VERIFIED|TEST_VERIFIED --source-environment TEST --execution-environment LOCAL_LOOPBACK --snapshot-id ID --snapshot-sha256 HEX64 --window-ref FILE.md --sha clinic=H --sha marketplace=H --sha provider-services=H [--run-id ID] [--now ISO] [--out file] [--schema-version db=V --migration-version db=V]';
   if (cmd !== 'convert') { console.error(usage); return 2; }
   const o = { sha: {} };
+  const vers = { 'schema-version': [], 'migration-version': [] };
   const valueFlags = ['--before', '--after', '--run-id', '--now', '--out', '--sha', '--window-ref', '--evidence-class',
-    '--source-environment', '--execution-environment', '--snapshot-id', '--snapshot-sha256'];
+    '--source-environment', '--execution-environment', '--snapshot-id', '--snapshot-sha256', '--schema-version', '--migration-version'];
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (valueFlags.includes(a) && i + 1 < rest.length && !rest[i + 1].startsWith('--')) {
       const v = rest[++i];
-      if (a !== '--sha' && a.slice(2) in o) { console.error(`repeated option ${a}`); return 2; }
+      const key = a.slice(2);
+      if (key in vers) { const m = /^([^=]+)=(.*)$/.exec(v); if (!m || vers[key].some(([db]) => db === m[1])) { console.error(`bad or repeated ${a}`); return 2; } vers[key].push([m[1], m[2]]); continue; }
+      if (a !== '--sha' && key in o) { console.error(`repeated option ${a}`); return 2; }
       if (a === '--sha') { const m = /^([a-z-]+)=(.*)$/.exec(v); if (!m || m[1] in o.sha) { console.error(`bad or repeated --sha ${a}`); return 2; } o.sha[m[1]] = m[2]; } else o[a.slice(2)] = v;
     } else { console.error(`unknown or incomplete option ${a}; ${usage}`); return 2; }
   }
@@ -296,6 +318,8 @@ function cli(argv) {
     evidenceClass: o['evidence-class'], sourceEnvironment: o['source-environment'], executionEnvironment: o['execution-environment'],
     snapshotId: o['snapshot-id'], snapshotSha256: o['snapshot-sha256'], windowRef: o['window-ref'], shaSet: o.sha,
     runId: o['run-id'], now: o.now ? new Date(o.now) : new Date(),
+    ...(vers['schema-version'].length ? { schemaVersions: Object.fromEntries(vers['schema-version']) } : {}),
+    ...(vers['migration-version'].length ? { migrationVersions: Object.fromEntries(vers['migration-version']) } : {}),
   });
   if (!res.ok) {
     for (const e of res.errors) console.error(`REFUSED: ${e}`);

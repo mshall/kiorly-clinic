@@ -395,3 +395,174 @@ describe("demo seed Lambda: fixture.kx-s04-reviewer (W642 gate 3)", () => {
     assert.ok(!here("../db-seed/seed-contract.mjs").includes("kx-s04-reviewer"), "the shared contract does not register it");
   });
 });
+
+// Q-440 G5: operation fixture.direct-site-synth (TEST-only DIRECT_SITE issuer). Defined in the shared db-seed contract, registered in the Demo handler only.
+// The DIRECT_SITE secret is created in the child's memory: it is never an argument, an environment value, a result field or a log line.
+import * as contract from "../db-seed/seed-contract.mjs";
+import { handler as pilotHandler } from "../db-seed/run.mjs";
+
+describe("demo seed Lambda: fixture.direct-site-synth (Q-440 G5)", () => {
+  const OP = "fixture.direct-site-synth";
+  const HOST = "https://d1ah2uwlpk1js0.cloudfront.net";
+  const FAKE_SECRET = "Zt0pS3cretValue_q440g5_abcdefghijklmnopqrstu";
+  const FAKE_KEY = "ic_dsite_q440g5fakeclientkey";
+  const ENV = {
+    DEMO_SEED_ALLOWED: "true", KIORLY_ENV: "demo", SEED_TARGET_ENV: "demo", SEED_EXPECTED_DB_NAME: "clinic", SEED_ARTIFACT_VERSION: "v-1",
+    SEED_ALLOWED_OPERATIONS: `demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org,${OP}`,
+  };
+  const target = { environment: "demo", database: "clinic" };
+  const v2 = (args, extra = {}) => ({ protocol: 2, operation: OP, target, artifactVersion: "v-1", args, ...extra });
+  const VERIFY_LINE = `DIRECT_SITE_SYNTH_RESULT ${JSON.stringify({
+    action: "verify-pre", ok: true, phase: "pre", pass: true, secret: FAKE_SECRET, clientKey: FAKE_KEY, body: { code: "FEATURE_DISABLED" },
+    probes: [{ probe: "P1-slots-A1", status: 403, ok: true, headers: { "x-kiorly-client-secret": FAKE_SECRET } }, { probe: "N3-bad-signature", status: 401, ok: true }, { probe: "made-up", status: 200, ok: true }, { probe: "N6-missing-headers", status: "401", ok: true }],
+  })}`;
+  const capture = async (f) => {
+    const out = [];
+    const keep = { log: console.log, error: console.error, warn: console.warn, info: console.info, so: process.stdout.write, se: process.stderr.write };
+    const sink = (...a) => { out.push(a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ")); };
+    console.log = console.error = console.warn = console.info = sink;
+    // binary chunks are the test runner's own result frames: record them and pass them on
+    const tap = (stream, original) => (c, ...rest) => { out.push(typeof c === "string" ? c : Buffer.from(c).toString("utf8")); return typeof c === "string" ? true : original.call(stream, c, ...rest); };
+    process.stdout.write = tap(process.stdout, keep.so);
+    process.stderr.write = tap(process.stderr, keep.se);
+    try { return { result: await f(), out }; } finally { Object.assign(console, { log: keep.log, error: keep.error, warn: keep.warn, info: keep.info }); process.stdout.write = keep.so; process.stderr.write = keep.se; }
+  };
+  /** The child prints the secret and the client key on stdout and stderr (as a careless script would) next to its result line. */
+  const rig = (env = ENV, { exit = 0, line = VERIFY_LINE } = {}) => {
+    const calls = [];
+    const spawn = (file, args, opts) => {
+      calls.push({ file, args, env: opts.env, input: opts.input });
+      return { status: exit, stdout: `leak ${FAKE_SECRET} ${FAKE_KEY}\n${line}\n`, stderr: `leak ${FAKE_SECRET} ${FAKE_KEY}\n` };
+    };
+    return {
+      calls,
+      run: (event, db = "clinic") => capture(() => handler(event, {
+        env,
+        sm: async () => ({}),
+        databaseUrl: async () => ({ databaseName: db, url: "postgresql://u:dbpass-123456@h/db" }),
+        runtimeSecrets: async () => ({}),
+        run: (name, args, e, input, _spawn, opts) => runChild(name, args, e, input, spawn, opts),
+      })),
+    };
+  };
+  const leaks = (x) => [FAKE_SECRET, FAKE_KEY, "ic_dsite_"].some((v) => x.includes(v));
+
+  it("is defined in the shared db-seed contract, registered in the Demo handler as a writing synthetic fixture, and unknown to the pilot db-seed handler", async () => {
+    assert.equal(contract.DIRECT_SITE_SYNTH_OPERATION, OP);
+    assert.ok(Object.hasOwn(contract.DIRECT_SITE_SYNTH_OPERATIONS, OP));
+    assert.ok(!Object.hasOwn(contract.FIXTURE_OPERATIONS, OP), "not in the shared fixture set every handler spreads");
+    assert.equal(SPEC.operations[OP].kind, "fixture");
+    assert.equal(SPEC.operations[OP].writes, true);
+    const pilotEnv = { SEED_TARGET_ENV: "clinic-platform-cell", SEED_EXPECTED_DB_NAME: "clinic", SEED_ARTIFACT_VERSION: "v-1", SEED_ALLOWED_OPERATIONS: `migrate,seed,${OP}` };
+    const { result } = await capture(() => pilotHandler({ ...v2({ action: "ensure" }), target: { environment: "clinic-platform-cell", database: "clinic" } }, { env: pilotEnv, loadDatabase: async () => { throw new Error("credentials read"); } }));
+    assert.equal(result.ok, false);
+    assert.equal(result.code, "UNKNOWN_OPERATION");
+  });
+
+  it("arguments: five actions; verify needs an https TEST base URL; ensure and retire take none; pilot hosts, plain http and credentials are refused", async () => {
+    for (const action of ["ensure", "retire", "describe"]) assert.equal(contract.validateRequest(v2({ action }), ENV, SPEC).operation, OP);
+    for (const action of ["verify-pre", "verify-post", "describe"]) assert.equal(contract.validateRequest(v2({ action, baseUrl: HOST }), ENV, SPEC).args.baseUrl, HOST);
+    const bad = [
+      [{ action: "wipe" }, "MALFORMED_ARGUMENT"],
+      [{}, "MISSING_ARGUMENT"],
+      [{ action: "verify-pre" }, "MISSING_ARGUMENT"],
+      [{ action: "verify-post" }, "MISSING_ARGUMENT"],
+      [{ action: "ensure", baseUrl: HOST }, "UNKNOWN_ARGUMENT"],
+      [{ action: "retire", baseUrl: HOST }, "UNKNOWN_ARGUMENT"],
+      [{ action: "verify-pre", baseUrl: "https://clinics.test.kiorly.com" }, "MALFORMED_ARGUMENT"],
+      [{ action: "verify-pre", baseUrl: "https://d92iz83i79c05.cloudfront.net/" }, "MALFORMED_ARGUMENT"],
+      [{ action: "verify-pre", baseUrl: "http://d1ah2uwlpk1js0.cloudfront.net" }, "MALFORMED_ARGUMENT"],
+      [{ action: "verify-pre", baseUrl: "https://u:p@d1ah2uwlpk1js0.cloudfront.net" }, "MALFORMED_ARGUMENT"],
+      [{ action: "verify-pre", baseUrl: "https://api.prod.kiorly.com" }, "MALFORMED_ARGUMENT"],
+      [{ action: "verify-pre", baseUrl: 42 }, "MALFORMED_ARGUMENT"],
+      [{ action: "ensure", secret: FAKE_SECRET }, "UNKNOWN_ARGUMENT"],
+      [{ action: "ensure", clientKey: FAKE_KEY }, "UNKNOWN_ARGUMENT"],
+    ];
+    for (const [args, code] of bad) {
+      const r = rig();
+      const { result, out } = await r.run(v2(args));
+      assert.equal(result.ok, false, JSON.stringify(args));
+      assert.equal(result.code, code, JSON.stringify(args));
+      assert.equal(r.calls.length, 0, "nothing runs");
+      assert.ok(!leaks(JSON.stringify(result)) && !leaks(out.join("\n")));
+    }
+  });
+
+  it("refuses production-class, pilot and undeclared environments, and any name that is not a TEST environment; nothing runs", async () => {
+    for (const name of ["prod", "production", "live", "pilot", "pilot1", "prod-eu"]) {
+      for (const key of ["SEED_TARGET_ENV", "KIORLY_ENV", "ENV_TAG"]) {
+        const r = rig({ ...ENV, [key]: name });
+        let res;
+        try { res = (await r.run(v2({ action: "ensure" }))).result; } catch (e) { res = { ok: false, thrown: String(e.message) }; }
+        assert.equal(res.ok, false, `${key}=${name}`);
+        assert.equal(r.calls.length, 0);
+      }
+    }
+    await assert.rejects(rig({ ...ENV, KIORLY_ENV: "", SEED_TARGET_ENV: "" }).run(v2({ action: "ensure" })), /not declared/);
+    for (const name of ["staging", "clinic-platform-cell", "dev"]) {
+      const r = rig({ ...ENV, KIORLY_ENV: name, SEED_TARGET_ENV: name });
+      const { result } = await r.run({ ...v2({ action: "ensure" }), target: { environment: name, database: "clinic" } });
+      assert.equal(result.ok, false, name);
+      assert.equal(result.code, "ENV_NOT_TEST", name);
+      assert.equal(r.calls.length, 0, name);
+    }
+    assert.deepEqual([...contract.DIRECT_SITE_SYNTH_TEST_ENVIRONMENTS].sort(), ["demo", "kx-test", "test"]);
+  });
+
+  it("runs only the synthetic CLI, with the action and base URL in the child environment; never migrates or seeds", async () => {
+    for (const [args, url] of [[{ action: "ensure" }, ""], [{ action: "verify-pre", baseUrl: HOST }, HOST], [{ action: "verify-post", baseUrl: HOST }, HOST], [{ action: "retire" }, ""], [{ action: "describe", baseUrl: HOST }, HOST]]) {
+      const r = rig();
+      await r.run(v2(args));
+      assert.equal(r.calls.length, 1);
+      assert.deepEqual([r.calls[0].file, ...r.calls[0].args], ["npx", "tsx", "prisma/direct-site-synth.cli.ts"]);
+      assert.equal(r.calls[0].env.DIRECT_SITE_SYNTH_ACTION, args.action);
+      assert.equal(r.calls[0].env.DIRECT_SITE_SYNTH_BASE_URL, url);
+      assert.equal(r.calls[0].input, undefined);
+      assert.ok(!/migrate|seed-demo|prisma\/seed/.test(JSON.stringify(r.calls.map((c) => c.args))));
+    }
+  });
+
+  it("verify returns status codes only: the result line is reduced to known probes with integer statuses; unknown keys are dropped", async () => {
+    const r = rig();
+    const { result } = await r.run(v2({ action: "verify-pre", baseUrl: HOST }));
+    assert.equal(result.ok, true, JSON.stringify(result));
+    assert.deepEqual(result.steps, [{ name: "direct-site-synth", exit: 0 }]);
+    assert.deepEqual(result.result, { action: "verify-pre", ok: true, phase: "pre", pass: true, probes: [{ probe: "P1-slots-A1", status: 403, ok: true }, { probe: "N3-bad-signature", status: 401, ok: true }] });
+  });
+
+  it("the secret and the client key never reach the result or a log line, even when the child prints them (grep)", async () => {
+    for (const exit of [0, 1]) {
+      const r = rig(ENV, { exit });
+      const { result, out } = await r.run(v2({ action: "verify-post", baseUrl: HOST }));
+      assert.deepEqual(result.steps, [{ name: "direct-site-synth", exit }], "the child ran (the check is not vacuous)");
+      assert.ok(out.length > 0, "something was logged");
+      assert.ok(!leaks(JSON.stringify(result)), "result");
+      for (const line of out) assert.ok(!leaks(line), `log line leaks: ${line.slice(0, 80)}`);
+      assert.ok(!out.join("\n").includes("dbpass-123456"));
+      if (exit) assert.equal(result.ok, false);
+    }
+  });
+
+  it("describe keeps only the declared fields (counts, snapshot version and key state, build ids)", () => {
+    const raw = {
+      action: "describe", ok: true, activeDirectSiteClients: 1, syntheticClientActive: true, tenantBOrgOff: true,
+      snapshot: { present: true, version: 7, fetchedAt: "2026-12-28T12:00:00.000Z", key: { present: true, launchLocked: true, gateSatisfied: false, globalOff: false, values: { orgs: {} } }, payload: { flags: [] } },
+      servedBuildId: "985860bd5664f4000f040fb4691050192206d8d8", seedArtifactVersion: "v-1", clientKey: FAKE_KEY, clinics: ["x"],
+    };
+    assert.deepEqual(contract.sanitizeDirectSiteSynthResult(raw), {
+      action: "describe", ok: true, activeDirectSiteClients: 1, syntheticClientActive: true, tenantBOrgOff: true,
+      snapshot: { present: true, version: 7, fetchedAt: "2026-12-28T12:00:00.000Z", key: { present: true, launchLocked: true, gateSatisfied: false, globalOff: false } },
+      servedBuildId: "985860bd5664f4000f040fb4691050192206d8d8", seedArtifactVersion: "v-1",
+    });
+    assert.equal(contract.parseDirectSiteSynthResult("no result line here"), null);
+    assert.equal(contract.parseDirectSiteSynthResult("DIRECT_SITE_SYNTH_RESULT {not json"), null);
+  });
+
+  it("adds no infrastructure: no seed function allows the operation yet (the transport is a founder item)", () => {
+    const here = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
+    assert.ok(!here("../../src/kiorly-clinics-management-stack.ts").includes(OP), "CDK stack (Demo and pilot) unchanged");
+    assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP));
+    assert.ok(!here("../../tofu/modules/product-stack/seed.tf").includes(OP));
+    assert.ok(!here("../db-seed/run.mjs").includes("direct-site-synth"), "the pilot db-seed handler does not register it");
+  });
+});

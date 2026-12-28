@@ -1,6 +1,6 @@
 M="{{mode}}"
 case "$M" in dry|apply) ;; *) echo "refused: unknown mode"; exit 2;; esac
-# B3 switch step `write-env`: creates /opt/kx/env/marketplace-database.env, the env file of the dormant `platform-marketplace` container (compose profile marketplace-split, port 4010). DRAFT, INERT, TEST only.
+# B3 switch step `write-env`: creates /opt/kx/env/marketplace-split.env, the env file of the dormant `platform-marketplace` container (compose profile marketplace-split, port 4010). DRAFT, INERT, TEST only.
 # Content (names only here, values are built on the host): DATABASE_URL of the RUNTIME role of kiorly_marketplace (never the host-created login, never the migrator or owner), SERVICE_ROLE=marketplace, PORT=4010,
 # JOBS_ENABLED=false, PAY_OWNER_PORT_REMOTE=true. The pair secret already sits in platform.env and is never copied. The password comes from the postgres bag key kiorly_marketplace_runtime_password and is never printed.
 # Written atomically (temp file then rename), mode 0600. It does NOT start the container (the release does, with `--profile marketplace-split`).
@@ -8,7 +8,7 @@ case "$M" in dry|apply) ;; *) echo "refused: unknown mode"; exit 2;; esac
 fails=""; code=0
 chk() { if [ "$2" = PASS ]; then echo "check $1: PASS $3"; else echo "check $1: REFUSED $3"; fails="$fails $1"; [ "$code" != 0 ] || code="$4"; fi; }
 echo "mode=$M marketplace_container=$(ctr_status)"
-if [ -e "$ENVF" ]; then chk env_file_absent REFUSED "(marketplace-database.env already exists: remove-env first)" 7; else chk env_file_absent PASS ""; fi
+if [ -e "$ENVF" ]; then chk env_file_absent REFUSED "(marketplace-split.env already exists: remove-env first)" 7; else chk env_file_absent PASS ""; fi
 if ctr_up; then chk marketplace_stopped REFUSED "(the container is running)" 8
 elif [ "$(ctr_status)" = unreadable ]; then chk marketplace_stopped REFUSED "(the container state cannot be read: it cannot be shown to be stopped)" 8
 else chk marketplace_stopped PASS "(status=$(ctr_status))"; fi

@@ -9,7 +9,7 @@ set -euo pipefail
 [ "$KX_DB_MODE" = "host" ] || { echo "refused: not a host-mode database"; exit 2; }
 DK="${KX_DOCKER:-docker}"
 PGC="${KX_PG_CONTAINER:-kx-test-postgres-1}"
-ENVF="${KX_MARKETPLACE_ENV_FILE:-/opt/kx/env/marketplace-database.env}"
+ENVF="${KX_MARKETPLACE_ENV_FILE:-/opt/kx/env/marketplace-split.env}"
 SW="${KX_MARKETPLACE_SWITCH_STATE:-/var/lib/kx-marketplace-switch}"
 LOCKF="${KX_LOCK:-/var/lock/kx-deploy.lock}"
 RUNDIR="${KX_RUN:-/run}"

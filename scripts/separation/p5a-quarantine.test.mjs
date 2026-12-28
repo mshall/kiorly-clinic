@@ -90,27 +90,30 @@ test('plan: read only, READY on the clean fixture, prints the exact statement it
   const r = run(fx, 'plan'); assert.equal(r.rc, 0, r.out);
   has(r.out, /p5a_plan=READY rows=\d+ failed=0/); has(r.out, /would_run_apply: .*ALTER TABLE public\."VerticalBooking" RENAME TO "VerticalBooking_p5_retired"/);
   has(r.out, /provider_not_on_marketplace_db\s+PASS/); has(r.out, /owner_table_present\s+PASS/);
+  has(r.out, /marketplace_on_target_database\s+INFO\s+unconfirmed platform/);
+  const p = app(fx, 'plan'); assert.equal(p.rc, 0, p.out); has(p.out, /marketplace_on_target_database\s+PASS\s+platform\n/); has(p.out, /p5a_plan=READY rows=\d+ failed=0/);
   assert.equal(tableState(), 'A-'); assert.equal(hashOf('platform', 'VerticalBooking'), before);
   assert.doesNotMatch(r.out, /\bpw\b|role:pw|postgresql:\/\//, 'no credential or URL in the output');
   rmSync(fx, { recursive: true });
 });
 
-test('Q-322: after B3 the Marketplace target follows the dedicated Marketplace container (kiorly_marketplace), not the kernel platform database', { skip }, () => {
+test('Q-322 + Q-410 option A: after B3 the target follows the dedicated Marketplace container (kiorly_marketplace), so with confirmTarget=platform seed, apply and unseed are REFUSED and both databases stay unchanged; verify stays open', { skip }, () => {
   const fx = reset('kiorly_marketplace');
-  let r = run(fx, 'plan'); assert.equal(r.rc, 0, r.out);
-  has(r.out, /p5a_plan=READY rows=\d+ failed=0/);
-  has(r.out, /marketplace_on_target_database\s+PASS\s+kiorly_marketplace/);
-  assert.equal(q('platform', `select to_regclass('public."VerticalBooking"') is not null`), 't', 'the kernel platform table is not the target');
-  r = app(fx, 'seed', 10); assert.equal(r.rc, 0, r.out);
-  assert.equal(q('kiorly_marketplace', `select count(*) from "VerticalBooking"`), '10');
-  assert.equal(q('platform', `select count(*) from "VerticalBooking"`), '0');
-  r = app(fx, 'apply'); assert.equal(r.rc, 0, r.out);
-  has(r.out, /p5a_apply=PASS rows=\d+ failed=0/); has(r.out, /equal_count_and_hash_after\s+PASS/);
-  assert.equal(q('kiorly_marketplace', `select to_regclass('public."VerticalBooking_p5_retired"') is not null`), 't');
-  assert.equal(q('platform', `select to_regclass('public."VerticalBooking_p5_retired"') is not null`), 'f');
-  r = app(fx, 'reverse'); assert.equal(r.rc, 0, r.out); has(r.out, /p5a_reverse=PASS/);
-  r = app(fx, 'unseed'); assert.equal(r.rc, 0, r.out); has(r.out, /p5a_unseed=PASS/);
-  assert.equal(q('kiorly_marketplace', `select count(*) from "VerticalBooking"`), '0');
+  const hm = hashOf('kiorly_marketplace', 'VerticalBooking'); const hp = hashOf('platform', 'VerticalBooking');
+  let r = app(fx, 'plan'); assert.equal(r.rc, 0, r.out);
+  has(r.out, /marketplace_on_target_database\s+FAIL\s+kiorly_marketplace want=platform reason=wrong-database/);
+  has(r.out, /p5a_plan=NOT_READY rows=\d+ failed=1 blockers= marketplace_on_target_database/);
+  for (const [mode, rows] of [['seed', 10], ['apply'], ['unseed']]) {
+    r = app(fx, mode, rows); assert.equal(r.rc, 3, `${mode}: ${r.out}`);
+    has(r.out, new RegExp(`p5a_${mode}=REFUSED rows=\\d+ failed=\\d+ blockers=.*marketplace_on_target_database.*\\(nothing changed\\)`));
+  }
+  r = run(fx, 'verify'); assert.equal(r.rc, 0, r.out); has(r.out, /p5a_verify=PASS/);
+  for (const db of ['kiorly_marketplace', 'platform']) {
+    assert.equal(q(db, `select to_regclass('public."VerticalBooking"') is not null`), 't', `${db}: still ACTIVE`);
+    assert.equal(q(db, `select to_regclass('public."VerticalBooking_p5_retired"') is not null`), 'f', `${db}: nothing quarantined`);
+  }
+  assert.equal(hashOf('kiorly_marketplace', 'VerticalBooking'), hm); assert.equal(hashOf('platform', 'VerticalBooking'), hp);
+  assert.equal(q('kiorly_provider', `select count(*) from "VerticalBooking"`), '0', 'no seed row reached the owner database');
   rmSync(fx, { recursive: true });
 });
 

@@ -15,14 +15,17 @@ import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, isAbsolute, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateManifest, sha256Hex } from './ah-c2-verify.mjs';
+import { CLASS_FIELDS, EVIDENCE_CLASSES, validateEvidenceClass } from './ah-c2-evidence-class.mjs';
+export { CLASS_FIELDS, SOURCE_ENVIRONMENTS, EXECUTION_ENVIRONMENTS, EVIDENCE_CLASSES, validateEvidenceClass } from './ah-c2-evidence-class.mjs';
 
 export const RECORD_VERSION = 'ah-c2-evidence-record/1';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_MANIFEST = join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json');
-const KEYS = new Set(['criterion', 'kind', 'environment', 'command', 'expected', 'actual', 'skipped', 'measured', 'shaSet', 'executedAtUtc', 'validUntilUtc', 'mockOnly', 'runId', 'notes']);
+const KEYS = new Set(['criterion', 'kind', 'environment', 'command', 'expected', 'actual', 'skipped', 'measured', 'shaSet', 'executedAtUtc', 'validUntilUtc', 'mockOnly', 'runId', 'notes', ...CLASS_FIELDS]);
 const REQUIRED = ['criterion', 'kind', 'environment', 'command', 'expected', 'actual', 'skipped', 'measured', 'shaSet', 'executedAtUtc', 'validUntilUtc'];
 const KINDS = new Set(['MEASURED', 'FIXTURE_TESTED', 'MOCK', 'CODE-READ', 'UNVERIFIED', 'DEPLOYED']);
 const HEX40 = /^[0-9a-f]{40}$/;
+const HEX64 = /^[0-9a-f]{64}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 // Values that look like credentials never belong in an evidence record (digests and counts only).
 const SECRET = new RegExp([
@@ -51,6 +54,7 @@ function strictIso(v) {
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+
 export function validateRecord(ev) {
   const errs = [];
   if (!isObj(ev)) return ['record must be a JSON object'];
@@ -72,6 +76,7 @@ export function validateRecord(ev) {
   if ('mockOnly' in ev && typeof ev.mockOnly !== 'boolean') errs.push('mockOnly must be boolean');
   if (ev.mockOnly === true || ev.kind === 'MOCK') errs.push('mock-only evidence cannot support a real-world claim');
   for (const k of ['runId', 'notes']) if (k in ev && typeof ev[k] !== 'string') errs.push(`${k} must be a string`);
+  errs.push(...validateEvidenceClass(ev));
   if (looksSecret(JSON.stringify(ev).split('\\"').join('"'))) errs.push('record contains a credential-looking value; store digests and counts only');
   return errs;
 }
@@ -84,6 +89,7 @@ export function checkAgainstRow(ev, manifest, now = new Date()) {
   if (!row) return { row: null, errs: [`manifest has no row ${ev.criterion}`] };
   if (!row.requiredEvidenceKinds.includes(ev.kind)) errs.push(`kind ${ev.kind} not accepted by row ${row.id} (needs ${row.requiredEvidenceKinds.join('|')})`);
   if (!row.allowedEnvironments.includes(ev.environment)) errs.push(`environment ${ev.environment} not allowed by row ${row.id} (${row.allowedEnvironments.join('|')}); a TEST criterion needs TEST output`);
+  if (typeof ev.evidenceClass === 'string' && Object.hasOwn(EVIDENCE_CLASSES, ev.evidenceClass) && !EVIDENCE_CLASSES[ev.evidenceClass].criterionEvidence) errs.push(`evidenceClass ${ev.evidenceClass} is never criterion evidence (rehearsal and tool tests only)`);
   for (const c of row.threshold.checks) {
     const v = ev.measured?.[c.metric];
     if (typeof v !== 'number') errs.push(`row ${row.id} metric ${c.metric} missing from measured`);

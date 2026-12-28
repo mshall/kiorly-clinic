@@ -76,6 +76,7 @@ const REVIEWED_TEXT_ONLY = {
   '_docs/agent-onboarding': 'sparse-checkout argument and prompt text in the kimi-mailbox runner, no test reads the files',
   '_docs/agent-onboarding/00-START-HERE.md': 'prompt text in scripts/kimi-mailbox/lib.mjs',
   '_docs/agent-onboarding/kimi-founder-visibility.md': 'text only in scripts/kimi-mailbox (see above)',
+  '_docs/architecture-hardening/AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1-2026-12-27.md': 'R1 verifier-input path NAME in scripts/separation/ah-c2-registration-chain.mjs INPUT_EXACT: compared by path only, never read (the chain reads only the manifest and its evidence records from git); a change to it refuses registration (R1_INPUT_PATH_CHANGED). Its test names it as a tmp-dir fixture path',
   '_docs/agent-knowledge/x.md': 'literal analyzer input in scripts/ci/semantic-change-analyzer.test.mjs (marketplace docs policy does not trust a _docs path); never read from disk',
 };
 const isComment = (l) => /^\s*(\/\/|\/\*|\*|#|<!--)/.test(l);

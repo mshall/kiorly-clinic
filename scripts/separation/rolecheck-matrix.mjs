@@ -507,13 +507,19 @@ export const MUTATIONS = {
   foreign_reads_sample: (cfg, other) => `grant select on ${q(cfg.sample[0])} to ${rolesOf(other).runtime};`, // sweep cell class A must catch it
   runtime_connects_foreign: (cfg, other) => `grant connect on database ${other.db} to ${rolesOf(cfg).runtime};`,
 };
+/** No behavioural or catalog cell names a foreign role: without the per-table sweep these mutations always "survive". */
+export const SWEEP_ONLY_MUTATIONS = ['foreign_reads_sample'];
+export function sweepWanted(argv) {
+  const i = argv.indexOf('--mutate');
+  return argv.includes('--sweep') || (i >= 0 && SWEEP_ONLY_MUTATIONS.includes(argv[i + 1]));
+}
 
 function scratch({ mutate, others, minDenials, log, sweep }) {
   const name = `${SCRATCH_PREFIX}${randomBytes(4).toString('hex')}`;
   const adminPw = randomBytes(12).toString('hex');
   const created = sh(['run', '-d', '--rm', ...labelArgs(scratchLabels('rolecheck-matrix', 1)), '--tmpfs', '/var/lib/postgresql', '--name', name, '-e', `POSTGRES_PASSWORD=${adminPw}`, '-e', 'POSTGRES_HOST_AUTH_METHOD=scram-sha-256', 'postgres:18']);
   if (created.status !== 0) throw new Error(`docker run failed: ${String(created.stderr).slice(0, 200)}`);
-  const stop = () => sh(['rm', '-f', name]);
+  const stop = () => sh(['rm', '-fv', name]);
   try {
     for (let i = 0; i < 60; i++) { if (sh(['exec', name, 'pg_isready', '-U', 'postgres', '-h', '127.0.0.1']).status === 0 && sh(['exec', name, 'psql', '-U', 'postgres', '-tAc', 'select 1']).status === 0) break; spawnSync('sleep', ['1']); }
     const su = (db, sql) => { const x = sh(['exec', '-i', name, 'psql', '-U', 'postgres', '-d', db, '-X', '-q', '-t', '-A', '-v', 'ON_ERROR_STOP=1'], sql); if (x.status !== 0) throw new Error(`setup SQL failed (${db}): ${String(x.stderr).split('\n')[0].slice(0, 160)}`); return x.stdout.trim(); };
@@ -549,7 +555,7 @@ export function scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mut
   const name = `${SCRATCH_PREFIX}${randomBytes(4).toString('hex')}`; const adminPw = randomBytes(12).toString('hex');
   const created = sh(['run', '-d', '--rm', ...labelArgs(scratchLabels('rolecheck-matrix-doc', 1)), '--tmpfs', '/var/lib/postgresql', '--name', name, '-e', `POSTGRES_PASSWORD=${adminPw}`, '-e', 'POSTGRES_HOST_AUTH_METHOD=scram-sha-256', image]);
   if (created.status !== 0) throw new Error(`docker run failed: ${String(created.stderr).slice(0, 200)}`);
-  const stop = () => sh(['rm', '-f', name]);
+  const stop = () => sh(['rm', '-fv', name]); // images up to postgres:17 declare VOLUME /var/lib/postgresql/data below the tmpfs: without -v that anonymous volume is left dangling
   try {
     for (let i = 0; i < 60; i++) { if (sh(['exec', name, 'pg_isready', '-U', 'postgres', '-h', '127.0.0.1']).status === 0 && sh(['exec', name, 'psql', '-U', 'postgres', '-tAc', 'select 1']).status === 0) break; spawnSync('sleep', ['1']); }
     const pw = { migrator: randomBytes(10).toString('hex'), runtime: randomBytes(10).toString('hex'), jobs: randomBytes(10).toString('hex') };
@@ -610,7 +616,7 @@ export function main(argv) {
     const mutate = val('--mutate', null);
     if (mutate && !MUTATIONS[mutate]) { console.error(`unknown mutation; one of ${Object.keys(MUTATIONS).join(', ')}`); return 2; }
     let res;
-    try { res = scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mutate, image: val('--image', 'postgres:18'), detail: has('--detail'), sweep: has('--sweep'), log: (l) => console.log(l) }); } catch (e) { console.error(`scratch-doc failed: ${String(e.message).slice(0, 200)}`); return 2; }
+    try { res = scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mutate, image: val('--image', 'postgres:18'), detail: has('--detail'), sweep: sweepWanted(argv), log: (l) => console.log(l) }); } catch (e) { console.error(`scratch-doc failed: ${String(e.message).slice(0, 200)}`); return 2; }
     const ok = res.pass && res.idempotent;
     if (mutate) { console.log(ok ? `MUTATION ${mutate} SURVIVED (the matrix did not catch it)` : `MUTATION ${mutate} KILLED`); return ok ? 1 : 0; }
     console.log(ok ? 'RESULT PASS (scratch with the real baseline and grant document, MEASURED-SCRATCH; no criterion is marked MET)' : 'RESULT FAIL');
@@ -619,7 +625,7 @@ export function main(argv) {
   if (!has('--scratch')) { console.error('usage: rolecheck-matrix.mjs --list | --scratch-doc ... | --grant-diff --baseline-dir <dir> --grant-doc <sql> [--db key] | --scratch [--mutate <name>] [--min-denials N] [--others N]'); return 2; }
   const mutate = val('--mutate', null);
   if (mutate && !MUTATIONS[mutate]) { console.error(`unknown mutation; one of ${Object.keys(MUTATIONS).join(', ')}`); return 2; }
-  const report = scratch({ mutate, others, minDenials, sweep: has('--sweep'), log: (l) => console.log(l) });
+  const report = scratch({ mutate, others, minDenials, sweep: sweepWanted(argv), log: (l) => console.log(l) });
   const allPass = report.every((x) => x.pass);
   if (mutate) { console.log(allPass ? `MUTATION ${mutate} SURVIVED (the matrix did not catch it)` : `MUTATION ${mutate} KILLED`); return allPass ? 1 : 0; }
   console.log(allPass ? 'RESULT PASS (scratch, FIXTURE_TESTED; no criterion is marked MET)' : 'RESULT FAIL');
