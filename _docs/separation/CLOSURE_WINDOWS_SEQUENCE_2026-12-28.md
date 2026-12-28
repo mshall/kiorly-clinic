@@ -129,8 +129,8 @@ Common to every row: status is **NOT MET** (verifier `NOT_RUN`, `NO_EVIDENCE`; C
 | Field | Value |
 |---|---|
 | Status | NOT MET. Harness BUILT (Clinic `scripts/separation/payment-ledger-baseline.mjs` selftest/snapshot/compare, PR 758) and FIXTURE_TESTED. Stale text in manifest ("harness PR not opened"). Evidence converter not written (plan step S3) |
-| Commands | BEFORE: restore the TEST `platform` dump to a loopback copy, `phase-b-baseline.mjs snapshot --label before` (commands in the CP-17 mailbox file); AFTER on the same class of copy after B3: `snapshot --label after`, `compare` exit 0 EQUAL; converter emits the record |
-| Environment | TEST only (a loopback restore of TEST data needs a coordinator reading on environment semantics, plan gap 1) |
+| Commands | Rows Q-381 to Q-391 of the work queue. BEFORE: restore the TEST `platform` dump to a loopback copy, `phase-b-baseline.mjs snapshot --label before` (commands in the CP-17 mailbox file); AFTER on the same class of copy after B3: `snapshot --label after`, `compare` exit 0 EQUAL; converter emits the record |
+| Environment | TEST. Founder decision 28 Dec 2026: a restored TEST snapshot in a local isolated loopback environment is approved for the data reconciliation measurement and carries evidence class `TEST_SNAPSHOT_VERIFIED` (classes: `LOCAL_VERIFIED`, `TEST_SNAPSHOT_VERIFIED`, `TEST_VERIFIED`, `TEST_RUNTIME_VERIFIED`); runtime behaviour finishes on AWS TEST; a loopback restore is never presented as AWS TEST runtime; manifest acceptance of the class is registered by the coordinator (Q-387) |
 | Open prerequisite PRs | converter script (new Clinic PR, tier 4, not opened); Clinic 907 |
 | Prerequisite windows | BEFORE snapshot **must precede B3** (a window or earlier, quiesced copy, disk headroom for the psql output cap); AFTER after B3 inside B4; Pay owner on its own side |
 | Founder-only | none |
@@ -143,7 +143,7 @@ Common to every row: status is **NOT MET** (verifier `NOT_RUN`, `NO_EVIDENCE`; C
 |---|---|
 | Status | NOT MET, **NO_EVIDENCE**. Snapshot tool `identity-consent-db-snapshot.mjs` exists (34 tests pass, 2 skipped, FIXTURE_TESTED); 62 Marketplace-zone call sites and 3 direct kernel writes still to classify; T-A8 owned-only boot reached 8 non-owned relations and 3 of 19 probe routes returned 500 |
 | Commands | S1 BEFORE snapshot on a restored copy (pseudonymous only), S4 dry split and AFTER, then on TEST through the T-11 views after B3 (`compare` exit 0 on `tenant_hash_diffs`, `rows_lost`, `rows_duplicated`, `replica_diffs` all 0, mutation suite 8 of 8 red) |
-| Environment | TEST only (scratch results stay MEASURED-SCRATCH) |
+| Environment | TEST. Founder decision 28 Dec 2026: restored TEST snapshot on loopback is approved for the identity and consent reconciliation, class `TEST_SNAPSHOT_VERIFIED`; deployed-runtime items (T-11 views after B3, owner-port behaviour) finish on AWS TEST; synthetic scratch results stay `LOCAL_VERIFIED` (MEASURED-SCRATCH) and are never criterion evidence; privacy-preserving output only, protected provider datasets excluded |
 | Open prerequisite PRs | Marketplace DRAFTS 720, 717, 715, 714, 713, 712, 707 (owner-port and probe work), backend-components 234, 235, 240 DRAFTS (designs), plus classification PRs C10-S3a..c (not opened, risk 4, non-Claude approval) |
 | Prerequisite windows | BEFORE snapshot before B3; AFTER in B4 (the only step that yields MEASURED) |
 | Founder-only | **EMPI owner flag ON** is a founder item and is not an input of this row; consent wording and extra replicated fields are class F |
@@ -228,7 +228,7 @@ Hard orderings (each from a cited runbook, CODE-READ):
 | D5 | **Roles on all 3 databases precede the C3 re-measure and the C2 count** | the matrix needs the roles to exist |
 | D6 | Provider evidence gate (closure plan windows 1 to 5: V4 case 2 re-run, V4 6 to 9, V9 restore half, V7 9b rollback, **P5a**) precedes B3 | closure plan section 3; Marketplace 581 merges only after P5a passes |
 | D7 | **P5a (re-run) precedes B3**, and the C5 diff plus a second P5a cycle follow B3 in the read slot | `providersplit-p5a.sh` now derives the Marketplace database (Clinic 914), so the second cycle can target `kiorly_marketplace`. Whether the coordinator runs one P5a cycle or two is UNVERIFIED and is the coordinator's call |
-| D8 | BEFORE snapshots for C9 and C10 precede B3 | the "after" side does not exist before the switch |
+| D8 | BEFORE snapshots for C9 and C10 precede B3 | the "after" side does not exist before the switch; the candidate head set (Q-383) is recorded first and each record carries its evidence class |
 | D9 | B1 precedes B2 precedes B3 precedes B4 | B1 database and roles; B2 install, copy, verify; B3 dormant container profile and switch; B4 post-checks (ORDER `20261227T2346Z` item D5) |
 | D10 | B3 precedes C1, C8, C9/C10 AFTER, the C13 Marketplace restore and rollback rehearsal | they read the switched state |
 | D11 | B4 precedes C12 and the C11 revoke test | Marketplace database must be revoked |
