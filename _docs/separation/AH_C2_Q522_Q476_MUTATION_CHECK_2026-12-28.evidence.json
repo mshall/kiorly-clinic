@@ -1,0 +1,642 @@
+{
+  "tool": "ah-c2-q522-mutation-check/1",
+  "generatedAtUtc": "2026-12-28T18:45:33.565Z",
+  "node": "v24.15.0",
+  "repo": "mshall/kiorly-clinic",
+  "root": "/Users/shall/Documents/Peraonal/Work/_worktrees/kiorly-clinic/deepseek-q522-mutation-check",
+  "base": {
+    "head": "adddb35222c2c01b32c30b7a088fa82c6484e009",
+    "branch": "deepseek/q522-mutation-check",
+    "q476Merge": "7f679c79311bed659419f65ebb47d8c6b92f9b09",
+    "r7FollowUp": "dd17a522248edcd5d76b7aa5b01276882ad98152"
+  },
+  "scope": {
+    "testFiles": [
+      "scripts/separation/ah-c2-verify-class.test.mjs",
+      "scripts/separation/ah-c2-verify-r7-unclassed-snapshot.test.mjs",
+      "scripts/separation/ah-c2-q476-mailbox-n2-fixtures.test.mjs",
+      "scripts/separation/ah-c2-registration-chain.test.mjs",
+      "scripts/separation/ah-c2-reviews-from-mailbox.test.mjs",
+      "scripts/separation/ah-c2-closure-run.test.mjs",
+      "scripts/separation/ah-c2-verify.test.mjs",
+      "scripts/separation/ah-c2-evidence-record.test.mjs",
+      "scripts/separation/ah-c2-evidence-class.test.mjs",
+      "scripts/separation/ah-c2-validator-dry-run.test.mjs"
+    ],
+    "manifestSha256": "ac4089e4694ea447f3fd9f8d49babe735dd4498f3588bd746e0ec917a10ed665",
+    "editedFiles": [
+      {
+        "file": "scripts/separation/ah-c2-closure-run.mjs",
+        "sha256": "1d5a912064031aef6c967f377c0da14929bddb9322567f288dca3020bd0f28f4"
+      },
+      {
+        "file": "scripts/separation/ah-c2-registration-chain.mjs",
+        "sha256": "72a7f1b07c97385fa69a55c8905f7f99241c21170d283da7f547b6dc8c30e6af"
+      },
+      {
+        "file": "scripts/separation/ah-c2-reviews-from-mailbox.mjs",
+        "sha256": "6e92751de988e3bf602c1dcb259bdd5a9bed8c092d2bf4ff04f4eb1454cc5956"
+      },
+      {
+        "file": "scripts/separation/ah-c2-verify.mjs",
+        "sha256": "4018b3a7c0d4ea712f6f7836e4e64c8422ef7a39cb8365c2adaf545c53fab3aa"
+      }
+    ]
+  },
+  "baseline": {
+    "status": 0,
+    "tests": 290,
+    "pass": 290,
+    "fail": 0,
+    "wallMs": 26202,
+    "failedTests": []
+  },
+  "mutants": [
+    {
+      "id": "M01",
+      "requirement": "required-1",
+      "category": "unclassed TEST_SNAPSHOT accepted",
+      "summary": "The rows 9/10 missing-class gate is removed and validateEvidenceClass runs only when evidenceClass is present, so an unclassed TEST_SNAPSHOT record (and an unclassed TEST record) on rows 9/10 is accepted.",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-verify.mjs",
+          "beforeBytes": 644,
+          "afterBytes": 381,
+          "beforeSha256": "4a39317bc8dbb567901c36655354814c252bb47d5aed323f9cff3797db3b0d76",
+          "afterSha256": "5be39eeaf637bf8f116d7930d7f507fc41fb3ba496bbcd2e2305fefdc1b1f1d6"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/unclassed TEST_SNAPSHOT record is still refused|TEST_SNAPSHOT record with NO evidenceClass/",
+      "namedTests": [
+        "row 9: with the committed (R7) manifest an unclassed TEST_SNAPSHOT record is still refused",
+        "row 10: with the committed (R7) manifest an unclassed TEST_SNAPSHOT record is still refused",
+        "row 9: TEST_SNAPSHOT record with NO evidenceClass is NOT_MET with EVIDENCE_CLASS_MISSING",
+        "row 10: TEST_SNAPSHOT record with NO evidenceClass is NOT_MET with EVIDENCE_CLASS_MISSING"
+      ],
+      "failedTests": [
+        "row 9: with the committed (R7) manifest an unclassed TEST_SNAPSHOT record is still refused",
+        "row 10: with the committed (R7) manifest an unclassed TEST_SNAPSHOT record is still refused",
+        "row 9: a hand-written unclassed TEST record is refused (EVIDENCE_CLASS_MISSING)",
+        "row 9: a hand-written unclassed TEST_SNAPSHOT record is refused even when the R7 text is registered",
+        "row 9: a half-classed record (class field without evidenceClass) is refused",
+        "row 10: a hand-written unclassed TEST record is refused (EVIDENCE_CLASS_MISSING)",
+        "row 10: a hand-written unclassed TEST_SNAPSHOT record is refused even when the R7 text is registered",
+        "row 10: a half-classed record (class field without evidenceClass) is refused",
+        "on any row a present but inconsistent class is refused, and TEST_SNAPSHOT without a class is refused",
+        "row 9: TEST_SNAPSHOT record with NO evidenceClass is NOT_MET with EVIDENCE_CLASS_MISSING",
+        "row 10: TEST_SNAPSHOT record with NO evidenceClass is NOT_MET with EVIDENCE_CLASS_MISSING"
+      ],
+      "failCount": 11,
+      "passCount": 279,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 33071,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M02",
+      "requirement": "required-2",
+      "category": "class table drift between ah-c2-verify.mjs and ah-c2-evidence-record.mjs",
+      "summary": "The verifier keeps its own drifted copy of the class table (LOCAL_VERIFIED is marked criterionEvidence) and a local validator wrapper, while the record tool imports the shared frozen module.",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-verify.mjs",
+          "beforeBytes": 85,
+          "afterBytes": 332,
+          "beforeSha256": "516984c1e7dc3d3ad77278517154d177ed346ef795d74d46b66f2cf9dc5d63d8",
+          "afterSha256": "76fe7f87fc40a034eb3baeebde7426b7ed8e2fe2b85274f9b3a21221087d3cd4"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/the class table lives in one module that the record tool and the verifier share/",
+      "namedTests": [
+        "the class table lives in one module that the record tool and the verifier share"
+      ],
+      "failedTests": [
+        "the class table lives in one module that the record tool and the verifier share",
+        "row 9: LOCAL_VERIFIED never satisfies the row (EVIDENCE_CLASS_NOT_CRITERION)",
+        "row 10: LOCAL_VERIFIED never satisfies the row (EVIDENCE_CLASS_NOT_CRITERION)"
+      ],
+      "failCount": 3,
+      "passCount": 287,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 27780,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M03",
+      "requirement": "required-3",
+      "category": "ancestor rule inverted",
+      "summary": "chainOk accepts a chain only when ancestor is not true (the H0-is-an-ancestor requirement is inverted).",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-registration-chain.mjs",
+          "beforeBytes": 78,
+          "afterBytes": 78,
+          "beforeSha256": "794ee6a1ef940603af69e4923461a24deb891aac54bf6f71dd0efaa4f329b605",
+          "afterSha256": "98f7242f11d1da6b5f27690d07e7717b22817139f5f024bbe16636664b8fe8f7"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/verifier accepts a registration-only clinic descendant with a valid chain/",
+      "namedTests": [
+        "verifier accepts a registration-only clinic descendant with a valid chain (no MOVED_REMOTE, 14 of 14 MET)"
+      ],
+      "failedTests": [
+        "N2 (1): rename+edit of an existing mailbox record shows as D + A with --no-renames; chain and closure run both refuse (D)",
+        "N2 (1): an R entry (three NUL fields) in the diff is refused by the closure run and by the chain",
+        "N2 (2): a type change (file to symlink) of an existing mailbox record is T, refused by chain and closure run",
+        "N2 (3): add-then-modify of a NEW mailbox file within H0..T nets to A; accepted, and T sha + reviews sha256 pin the T-tree content",
+        "docs-only descendant that only registers shas and evidence: chain ok",
+        "descendant with a scripts/ diff stays refused",
+        "descendant with a changed threshold stays refused (skeleton differs)",
+        "non-ancestor head (sibling branch) stays refused",
+        "head equal to h0 is an ancestor of itself and accepted with no changed paths",
+        "CLI writes the chain to stdout, exits 0 when the rule holds and 1 when it does not",
+        "CLI --verify re-derives a chain file and refuses a doctored one",
+        "verifier accepts a registration-only clinic descendant with a valid chain (no MOVED_REMOTE, 14 of 14 MET)",
+        "verifier keeps MOVED_REMOTE for a clinic descendant: not ancestor",
+        "verifier keeps MOVED_REMOTE for a clinic descendant: ancestor not boolean true",
+        "a threshold change in the manifest in use refuses the chain (its skeleton no longer equals the chain skeleton)",
+        "R1 input set: a tools script edit refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a NEW non-script file under tools (extension agnostic) refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .sh under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .js under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .cjs under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .ts under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .mjs under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: the C14 declared file refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: the C14 declared guards file refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: the candidate head set doc refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: the C4 claimed table refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a criteria remeasure record refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: an existing evidence file (H0 manifest reference) refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a doc named by an evidence command refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a doc named by an evidence inputs field refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: deleting a tools file or a named doc refuses too",
+        "R1 input set: rename of a tools file into another _docs folder refuses (both sides listed)",
+        "R1 input set: registration-only changes still pass (manifest sha+evidence fields, other docs, new mailbox file, new evidence file)",
+        "R1 input set: a modified mailbox file named by an evidence record refuses, an unnamed new one does not",
+        "R1 input set: a doctored chain that hides the input path is caught offline and by --verify",
+        "R1 input set: a chain without the input facts fails closed",
+        "R1 input set: CLI exits non-zero and names the reason code, facts still printed",
+        "R1 input set: the verifier keeps MOVED_REMOTE when the chain touches an input path",
+        "R1 N2: modifying an existing mailbox file refuses with R1_MAILBOX_RECORD_MUTATED",
+        "R1 N2: deleting an existing mailbox file refuses with R1_MAILBOX_RECORD_MUTATED",
+        "R1 N2: adding a new mailbox file is still allowed",
+        "R1 N2: a doctored chain that relabels M as A is caught by --verify re-derivation; offline chainOk refuses M and D entries",
+        "R1 N2: the CLI exits non-zero and names the reason code",
+        "R1 catch-all: a changed _docs/separation/random.md refuses with R1_INPUT_PATH_CHANGED",
+        "R1 catch-all: a changed _docs/separation/x.json refuses with R1_INPUT_PATH_CHANGED",
+        "R1 catch-all: a new nested _docs/separation/sub/dir/file.txt refuses with R1_INPUT_PATH_CHANGED",
+        "R1 catch-all: mailbox-only addition and a runbooks docs file stay accepted; the manifest is still governed by 2(c)",
+        "R1 catch-all: a NEW unreferenced file under _docs/separation/evidence refuses (only a head-manifest-referenced new evidence file is allowed)",
+        "N4 end to end: recorder with the chain function refuses a T that changed _docs/separation/random.md, accepts a registration-only T",
+        "R1 narrowing: a script-extension file under a _docs folder OUTSIDE _docs/separation (and not named by evidence) no longer refuses by extension"
+      ],
+      "failCount": 50,
+      "passCount": 240,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 26785,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M04",
+      "requirement": "required-4",
+      "category": "moved head accepted",
+      "summary": "A moved remote head without a registration chain (or for a repo other than clinic) is accepted because the refusal fallback returns ok: true instead of ok: false.",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-verify.mjs",
+          "beforeBytes": 189,
+          "afterBytes": 188,
+          "beforeSha256": "e79f3503b6989a7ffaa61c28c732b17b60d33f5e9f6ef203849e64188c9fd72b",
+          "afterSha256": "89ee9ad042419a736f4a7cd49fb0d3832ae42ed2486a5c429f69fd7fe8705e59"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/verifier baseline: a moved clinic head without a chain is MOVED_REMOTE/",
+      "namedTests": [
+        "verifier baseline: a moved clinic head without a chain is MOVED_REMOTE on the clinic rows"
+      ],
+      "failedTests": [
+        "verifier baseline: a moved clinic head without a chain is MOVED_REMOTE on the clinic rows",
+        "verifier keeps MOVED_REMOTE for a clinic descendant: no chain",
+        "verifier keeps MOVED_REMOTE for a clinic descendant: null chain",
+        "the three other repos stay strict even with a valid clinic chain",
+        "a chain naming another repo as descendant does not loosen that repo",
+        "negative fixture moved_remote_head: red with MOVED_REMOTE on criterion 11",
+        "self-test flag runs the battery and exits 0",
+        "battery: every check passes on the unmutated verifier"
+      ],
+      "failCount": 8,
+      "passCount": 282,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 30168,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M05",
+      "requirement": "required-5",
+      "category": "mailbox N2 rule loosened to M/D only",
+      "summary": "Both N2 mailboxes checks (offline chainOk and closure-run recorder) flag only M and D, so renames (R), copies (C) and type changes (T) of existing mailbox records pass.",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-registration-chain.mjs",
+          "beforeBytes": 109,
+          "afterBytes": 122,
+          "beforeSha256": "4a0e1f71dd4a49cfdbfca94735fad292c4198d42f01f4f8479b2d223a81ff1de",
+          "afterSha256": "ba56a41f990f1d1d471558624b25df3c89627ef9b5bb09cc72e97a0824e610b9"
+        },
+        {
+          "file": "scripts/separation/ah-c2-closure-run.mjs",
+          "beforeBytes": 97,
+          "afterBytes": 110,
+          "beforeSha256": "76f974e5e908aeec586f0ec00413485a4aac2d6186a5e9cb3600064edbb12f9c",
+          "afterSha256": "64e7eee7c39f5b9d48584fdbb5244aa6eb4460452fc3d2a2579db2f6eeaba395"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/N2 \\(1\\): an R entry \\(three NUL fields\\)|N2 \\(2\\): a type change|doctored chain that relabels M as A/",
+      "namedTests": [
+        "N2 (1): an R entry (three NUL fields) in the diff is refused by the closure run and by the chain",
+        "N2 (2): a type change (file to symlink) of an existing mailbox record is T, refused by chain and closure run",
+        "R1 N2: a doctored chain that relabels M as A is caught by --verify re-derivation; offline chainOk refuses M and D entries"
+      ],
+      "failedTests": [
+        "N2: an M or D under _docs/agent-mailbox/ between H0 and T makes the run INVALID; A is allowed",
+        "N2 (1): an R entry (three NUL fields) in the diff is refused by the closure run and by the chain",
+        "N2 (2): a type change (file to symlink) of an existing mailbox record is T, refused by chain and closure run",
+        "R1 N2: a doctored chain that relabels M as A is caught by --verify re-derivation; offline chainOk refuses M and D entries"
+      ],
+      "failCount": 4,
+      "passCount": 286,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 29807,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M06",
+      "requirement": "required-6",
+      "category": "--source label trusted without origin/main",
+      "summary": "The closure-run recorder trusts the --source origin/main label and skips git merge-base --is-ancestor <T> origin/main, so a pinned T outside origin/main is recorded as a valid trusted run.",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-closure-run.mjs",
+          "beforeBytes": 272,
+          "afterBytes": 101,
+          "beforeSha256": "647d2ad66b43977f802acc6b9f0ca3eb5276e0e2efc9f1f2b35d8951c4275b2e",
+          "afterSha256": "afb8ec5ee291ff858d0ab1712d2072969e441543e124fd2e3956f5c895a7f5ac"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/ref not an ancestor of origin\\/main: INVALID with R1_REF_NOT_ANCESTOR/",
+      "namedTests": [
+        "ref not an ancestor of origin/main: INVALID with R1_REF_NOT_ANCESTOR"
+      ],
+      "failedTests": [
+        "ref not an ancestor of origin/main: INVALID with R1_REF_NOT_ANCESTOR",
+        "the ancestor check is the exact git merge-base --is-ancestor <T> origin/main call"
+      ],
+      "failCount": 2,
+      "passCount": 288,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 25140,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M07",
+      "requirement": "extra",
+      "category": "ancestor rule inverted in git half",
+      "summary": "buildChain asks git merge-base --is-ancestor with the two shas swapped (head H0 instead of H0 head), so a real docs-only descendant is reported as a non-ancestor.",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-registration-chain.mjs",
+          "beforeBytes": 105,
+          "afterBytes": 105,
+          "beforeSha256": "6a101ef35597692ae2a3864f26140c5573baa38acab535046d2dfb5348a6a906",
+          "afterSha256": "94e392e8b385e964471c90b1ff7171f863367352ab96343954eb54fb34019131"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/docs-only descendant that only registers shas and evidence: chain ok/",
+      "namedTests": [
+        "docs-only descendant that only registers shas and evidence: chain ok"
+      ],
+      "failedTests": [
+        "N2 (1): rename+edit of an existing mailbox record shows as D + A with --no-renames; chain and closure run both refuse (D)",
+        "N2 (2): a type change (file to symlink) of an existing mailbox record is T, refused by chain and closure run",
+        "N2 (3): add-then-modify of a NEW mailbox file within H0..T nets to A; accepted, and T sha + reviews sha256 pin the T-tree content",
+        "docs-only descendant that only registers shas and evidence: chain ok",
+        "descendant with a scripts/ diff stays refused",
+        "descendant with a changed threshold stays refused (skeleton differs)",
+        "CLI writes the chain to stdout, exits 0 when the rule holds and 1 when it does not",
+        "CLI --verify re-derives a chain file and refuses a doctored one",
+        "R1 input set: a tools script edit refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a NEW non-script file under tools (extension agnostic) refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .sh under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .js under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .cjs under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .ts under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .mjs under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: the C14 declared file refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: the C14 declared guards file refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: the candidate head set doc refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: the C4 claimed table refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a criteria remeasure record refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: an existing evidence file (H0 manifest reference) refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a doc named by an evidence command refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a doc named by an evidence inputs field refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: deleting a tools file or a named doc refuses too",
+        "R1 input set: rename of a tools file into another _docs folder refuses (both sides listed)",
+        "R1 input set: registration-only changes still pass (manifest sha+evidence fields, other docs, new mailbox file, new evidence file)",
+        "R1 input set: a modified mailbox file named by an evidence record refuses, an unnamed new one does not",
+        "R1 input set: a doctored chain that hides the input path is caught offline and by --verify",
+        "R1 input set: CLI exits non-zero and names the reason code, facts still printed",
+        "R1 input set: the verifier keeps MOVED_REMOTE when the chain touches an input path",
+        "R1 N2: modifying an existing mailbox file refuses with R1_MAILBOX_RECORD_MUTATED",
+        "R1 N2: deleting an existing mailbox file refuses with R1_MAILBOX_RECORD_MUTATED",
+        "R1 N2: adding a new mailbox file is still allowed",
+        "R1 N2: the CLI exits non-zero and names the reason code",
+        "R1 catch-all: a changed _docs/separation/random.md refuses with R1_INPUT_PATH_CHANGED",
+        "R1 catch-all: a changed _docs/separation/x.json refuses with R1_INPUT_PATH_CHANGED",
+        "R1 catch-all: a new nested _docs/separation/sub/dir/file.txt refuses with R1_INPUT_PATH_CHANGED",
+        "R1 catch-all: mailbox-only addition and a runbooks docs file stay accepted; the manifest is still governed by 2(c)",
+        "R1 catch-all: a NEW unreferenced file under _docs/separation/evidence refuses (only a head-manifest-referenced new evidence file is allowed)",
+        "N4 end to end: recorder with the chain function refuses a T that changed _docs/separation/random.md, accepts a registration-only T",
+        "R1 narrowing: a script-extension file under a _docs folder OUTSIDE _docs/separation (and not named by evidence) no longer refuses by extension"
+      ],
+      "failCount": 41,
+      "passCount": 249,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 20826,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M08",
+      "requirement": "extra",
+      "category": "changed threshold ignored by the skeleton hash",
+      "summary": "manifestSkeleton also deletes rows[*].threshold before canonical hashing, so a descendant that changes a threshold is no longer refused by the skeleton equality check.",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-registration-chain.mjs",
+          "beforeBytes": 91,
+          "afterBytes": 117,
+          "beforeSha256": "3109e9f10e36aaaaa90cc4564fffa71a7e496deb00b9f5a44fe8b37422a042da",
+          "afterSha256": "80872a6d57df93a3447e097b4aa13dad10fbf4b5009d5061f9e0995bcc6a88b0"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/skeleton hash changes with a threshold, kind, environment|descendant with a changed threshold stays refused/",
+      "namedTests": [
+        "skeleton hash changes with a threshold, kind, environment, repo list, verifier requirement, founder gate or policy",
+        "descendant with a changed threshold stays refused (skeleton differs)"
+      ],
+      "failedTests": [
+        "skeleton hash changes with a threshold, kind, environment, repo list, verifier requirement, founder gate or policy",
+        "descendant with a changed threshold stays refused (skeleton differs)"
+      ],
+      "failCount": 2,
+      "passCount": 288,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 24605,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M09",
+      "requirement": "extra",
+      "category": "STALE_HEAD loosened to accept evidence bound to the live remote head",
+      "summary": "The evidence-vs-candidate sha check is skipped when the evidence sha equals the supplied remote head, so descendant-bound evidence passes even with a chain.",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-verify.mjs",
+          "beforeBytes": 158,
+          "afterBytes": 214,
+          "beforeSha256": "7d72045cac7ce56f7e69b16a55ec1ac64ecd148de87aa23f16016138441d12ef",
+          "afterSha256": "8743a48d2039c53f31c0bc6ce8cb9b59b513deed08a349ca17a73d0290f14906"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/STALE_HEAD stays strict/",
+      "namedTests": [
+        "STALE_HEAD stays strict: evidence bound to the descendant instead of the candidate is refused even with a chain"
+      ],
+      "failedTests": [
+        "STALE_HEAD stays strict: evidence bound to the descendant instead of the candidate is refused even with a chain"
+      ],
+      "failCount": 1,
+      "passCount": 289,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 24412,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M10",
+      "requirement": "extra",
+      "category": "N4 registration-chain check skipped for T != H0",
+      "summary": "The closure-run recorder skips the registration-chain check when T differs from H0, so a T that fails R1 point 2(b)-(d) is not refused there.",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-closure-run.mjs",
+          "beforeBytes": 19,
+          "afterBytes": 28,
+          "beforeSha256": "9ad22fa105ec6b2bc87e6119526c5c365e50e4b6ac751d313dade382ce92230d",
+          "afterSha256": "e05d5a554fec48a8956f8c84a3e02a0a7701d2496fd7574a7df8da88ee7fc27c"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/N4: T != H0 must pass the registration-chain check/",
+      "namedTests": [
+        "N4: T != H0 must pass the registration-chain check; its reason code is passed through; missing check fails closed"
+      ],
+      "failedTests": [
+        "N4: T != H0 must pass the registration-chain check; its reason code is passed through; missing check fails closed",
+        "N4 end to end: recorder with the chain function refuses a T that changed _docs/separation/random.md, accepts a registration-only T",
+        "N4 deepseek probe: T changes a script, raises a manifest threshold and adds a mailbox file -> recorder refuses (real git)"
+      ],
+      "failCount": 3,
+      "passCount": 287,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 25470,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M11",
+      "requirement": "extra",
+      "category": "untrusted --source label accepted",
+      "summary": "The closure-run recorder no longer refuses a source label other than origin/main; any label is returned as a valid trusted run.",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-closure-run.mjs",
+          "beforeBytes": 157,
+          "afterBytes": 58,
+          "beforeSha256": "3829f56133394b8ac1bed7238e5f95cf99612ce02ce4bd678e6d6f69ff64f697",
+          "afterSha256": "c93c0458e97df8ea1bb77bce690d7a66a8fc1c55b736d18956ebc8f12caa4c44"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/a source label other than origin\\/main is recorded as NOT trusted/",
+      "namedTests": [
+        "a source label other than origin/main is recorded as NOT trusted: valid false, R1_SOURCE_UNTRUSTED"
+      ],
+      "failedTests": [
+        "a source label other than origin/main is recorded as NOT trusted: valid false, R1_SOURCE_UNTRUSTED"
+      ],
+      "failCount": 1,
+      "passCount": 289,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 24244,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M12",
+      "requirement": "extra",
+      "category": "R1 verifier input-path set ignored",
+      "summary": "chainOk ignores inputPathHits, so a docs-only descendant that changes a verifier input (tools file, declared file, named evidence input) is accepted.",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-registration-chain.mjs",
+          "beforeBytes": 36,
+          "afterBytes": 64,
+          "beforeSha256": "e6a462201712a480d4516b355a128ec35343d0d364ef9afae7a0c5d431cf4e88",
+          "afterSha256": "19de223e5ddeb7f138d386e5705176fdb8ed21e11d61c8484ca3cac0d7cc9100"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/R1 input set: a tools script edit refuses with R1_INPUT_PATH_CHANGED/",
+      "namedTests": [
+        "R1 input set: a tools script edit refuses with R1_INPUT_PATH_CHANGED"
+      ],
+      "failedTests": [
+        "R1 input set: a tools script edit refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a NEW non-script file under tools (extension agnostic) refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .sh under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .js under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .cjs under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .ts under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a new .mjs under _docs/separation refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: the C14 declared file refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: the C14 declared guards file refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: the candidate head set doc refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: the C4 claimed table refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a criteria remeasure record refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: an existing evidence file (H0 manifest reference) refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a doc named by an evidence command refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: a doc named by an evidence inputs field refuses with R1_INPUT_PATH_CHANGED",
+        "R1 input set: deleting a tools file or a named doc refuses too",
+        "R1 input set: rename of a tools file into another _docs folder refuses (both sides listed)",
+        "R1 input set: a modified mailbox file named by an evidence record refuses, an unnamed new one does not",
+        "R1 input set: a doctored chain that hides the input path is caught offline and by --verify",
+        "R1 input set: CLI exits non-zero and names the reason code, facts still printed",
+        "R1 input set: the verifier keeps MOVED_REMOTE when the chain touches an input path",
+        "R1 catch-all: a changed _docs/separation/random.md refuses with R1_INPUT_PATH_CHANGED",
+        "R1 catch-all: a changed _docs/separation/x.json refuses with R1_INPUT_PATH_CHANGED",
+        "R1 catch-all: a new nested _docs/separation/sub/dir/file.txt refuses with R1_INPUT_PATH_CHANGED",
+        "R1 catch-all: a NEW unreferenced file under _docs/separation/evidence refuses (only a head-manifest-referenced new evidence file is allowed)",
+        "N4 end to end: recorder with the chain function refuses a T that changed _docs/separation/random.md, accepts a registration-only T"
+      ],
+      "failCount": 26,
+      "passCount": 264,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 27046,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M13",
+      "requirement": "extra",
+      "category": "collector --source default becomes origin/main",
+      "summary": "ah-c2-reviews-from-mailbox.mjs labels a --ref read origin/main when --source is omitted (the default no longer equals the ref).",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-reviews-from-mailbox.mjs",
+          "beforeBytes": 32,
+          "afterBytes": 42,
+          "beforeSha256": "d7174e6a16d006872823b43e45767fe5e1fd9868f15f4a9c9ade6dc600ae6c10",
+          "afterSha256": "83d5d32efc3c5e32f5fe4b4565b5fe79125f3230b2b9017ef02c54dcf8f84d25"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/CLI --ref <sha> without --source keeps the ref as the label/",
+      "namedTests": [
+        "CLI --ref <sha> without --source keeps the ref as the label (existing behaviour)"
+      ],
+      "failedTests": [
+        "CLI --ref <sha> without --source keeps the ref as the label (existing behaviour)"
+      ],
+      "failCount": 1,
+      "passCount": 289,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 25824,
+      "scratchRestoredByteIdentical": true
+    },
+    {
+      "id": "M14",
+      "requirement": "extra",
+      "category": "collector --source option ignored",
+      "summary": "ah-c2-reviews-from-mailbox.mjs ignores --source and always labels records with the ref, so --ref <sha> --source origin/main is not labelled origin/main.",
+      "edits": [
+        {
+          "file": "scripts/separation/ah-c2-reviews-from-mailbox.mjs",
+          "beforeBytes": 32,
+          "afterBytes": 13,
+          "beforeSha256": "d7174e6a16d006872823b43e45767fe5e1fd9868f15f4a9c9ade6dc600ae6c10",
+          "afterSha256": "2e2f37bc2e8b70575e9df5ad32907a9e333a08bb1a42eee504aa86438cbed9ea"
+        }
+      ],
+      "killed": true,
+      "expectedNamedTestFailed": true,
+      "requiredNamedTest": "/CLI --ref <sha> --source origin\\/main labels records origin\\/main/",
+      "namedTests": [
+        "CLI --ref <sha> --source origin/main labels records origin/main (B1)"
+      ],
+      "failedTests": [
+        "CLI --ref <sha> --source origin/main labels records origin/main (B1)"
+      ],
+      "failCount": 1,
+      "passCount": 289,
+      "tests": 290,
+      "status": 1,
+      "wallMs": 26491,
+      "scratchRestoredByteIdentical": true
+    }
+  ],
+  "summary": {
+    "requested": 14,
+    "run": 14,
+    "killed": 14,
+    "expectedNamedTestFailed": 14,
+    "survived": [],
+    "allScratchRestored": true,
+    "manifestUnchangedInScratch": true,
+    "rootFilesUnchanged": true,
+    "allRequiredMutantsKilled": true,
+    "ok": true
+  },
+  "setupError": null
+}
