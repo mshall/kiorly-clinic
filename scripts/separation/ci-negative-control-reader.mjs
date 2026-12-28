@@ -3,9 +3,10 @@
 // of that commit, and classify it red or not. FIXTURE_TESTED only (fake gh in ci-gate-inventory-negative-control.test.mjs); it has
 // never read a live run, and no control has been dispatched (UNVERIFIED).
 //
-// Kept apart from ci-gate-inventory.mjs on purpose (that file is being changed by Q-094); `collectControlRuns()` there needs a run id
-// handed in, this reader finds the run from the sha. Its `run` result has the exact `observed.negativeControlRuns[]` shape that
-// computeMetrics() consumes, so wiring it into `collect()` is a follow-up once Q-094 has merged.
+// `collect()` in ci-gate-inventory.mjs calls readNegativeControl() for every declared control when no `--controls` run ids are
+// given (Q-121); `collectControlRuns()` there reads hand-supplied run ids. The `run` result has the exact
+// `observed.negativeControlRuns[]` shape that computeMetrics() consumes. The two modules import each other; only functions use
+// the imported bindings, so either can be the entry point.
 //
 // Red means ALL of: a check run named `control.failingJob` whose head_sha is the candidate sha, by the declared check app, linked
 // through its check suite to a workflow run of `control.workflow` with event `control.event` at the same sha, and the LATEST such
