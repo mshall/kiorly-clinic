@@ -57,8 +57,8 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 ## Local-first AI adoption
 | ID | row | who | local-ok | status |
 |---|---|---|---|---|
-| Q-101 | Acknowledge host contract v2026-12-27.4 (explicit statement + evidence) | kimi, deepseek, cursor | n/a | OPEN (kimi, deepseek); cursor DONE 2026-12-28T00:12Z (mailbox 20261228T0013Z ACK) |
-| Q-102 | First real eligible task through the gateway (project kiorly), reviewed, measured | kimi, deepseek, cursor | yes | OPEN (kimi, deepseek); cursor DONE 2026-12-28T00:41Z (job_8b9ff9ca completed: docs_prep qwen2.5-coder:7b, queue wait 29.3 min, run 9.0 s, output reviewed and usable after removing 2 of 7 bullets; evidence mailbox 20261228T0115Z) |
+| Q-101 | Acknowledge host contract v2026-12-27.4 (explicit statement + evidence) | kimi, deepseek, cursor | n/a | DONE (kimi ACK 2026-12-27T23:57Z mailbox; deepseek ACK still OPEN); cursor DONE 2026-12-28T00:12Z (mailbox 20261228T0013Z ACK) |
+| Q-102 | First real eligible task through the gateway (project kiorly), reviewed, measured | kimi, deepseek, cursor | yes | DONE-kimi (job_7e6fac77-2210-4df2-8280-2bfbd726cec6 completed qwen2.5-coder:7b docs_prep, 179/172 tokens, queue wait 1 ms, runMs 8630, review 0.45 min: rejected verbatim on 2-word Example rule, no repo edits, mailbox 20261228T0100ZZ) / OPEN-deepseek; cursor DONE 2026-12-28T00:41Z (job_8b9ff9ca completed: docs_prep qwen2.5-coder:7b, queue wait 29.3 min, run 9.0 s, output reviewed and usable after removing 2 of 7 bullets; evidence mailbox 20261228T0115Z) |
 
 ## Housekeeping
 | ID | row | who | local-ok | status |
