@@ -1,0 +1,113 @@
+{
+  "_meta": {
+    "document": "Written acknowledgement of the 10 reviewedWorkflows pins in ah-c2-c14-declared.json (AH-C2 criterion 14, gap G3a; C14-2 in C13_C14_READINESS_2026-12-28.md)",
+    "status": "AUTHORED, REVIEW PENDING: one review line per pinned blob, written from the blob contents by a Claude sub-agent; NOT an independent review, NOT accepted, NOT evidence; C14 stays NOT MET",
+    "ruling": "_docs/agent-mailbox/20261228T0800Z-claude-coordinator-to-cursor-deepseek-claude-independent-reviewer-ANSWER-c14-inputs-and-REQUEST-workspace-639-640.md section 1 (a file that cannot be reviewed stays unacknowledged)",
+    "method": "git show <blobSha> in the local checkout of each repo (read only); every blob sha below is the same sha pinned in ah-c2-c14-declared.json repos.<k>.reviewedWorkflows; the guard test fails when a pin and a line disagree",
+    "limits": "A line says what the workflow does and why the scanner throws on it. It does not claim the workflow ran green, is required, or is safe beyond what the file text shows. No gh call, no collect, no workflow_dispatch. The coordinator or a reviewer must confirm or amend each line; a pin change (any edit of the file) re-opens its line.",
+    "authoredBy": "claude sub-agent (c14 declared-guards), 2026-12-28",
+    "reviewConfirmations": []
+  },
+  "guards": [
+    {
+      "repo": "clinic",
+      "file": "business-only-journey.yml",
+      "blobSha": "c0de2aad892ceadae98faee99cd8ebc4558ed9a7",
+      "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
+      "requiredInCiRequired": false,
+      "reviewLine": "Read in full: triggers are pull_request on 6 business-only paths plus workflow_dispatch; permissions contents: read; a private Postgres service container and synthetic data; builds the API and runs the 20-step journey and a 127.0.0.1-only TEST-window runner stand-in; no AWS credentials, no deploy, no secrets. It is a real test, outside ci-required by design (header says additive, path-filtered); the paths: filter is why the scanner throws. It is not a skip, bypass or allow-failure.",
+      "exitCondition": "Remove when the workflow joins ci-required's needs (its journey gate then becomes a required check) or is retired; any edit re-opens the acknowledgement because it is pinned to this blob sha.",
+      "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
+    },
+    {
+      "repo": "clinic",
+      "file": "business-only-s04-review.yml",
+      "blobSha": "10c23d11e0feb1562cad291d7d7554a807e2e13d",
+      "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
+      "requiredInCiRequired": false,
+      "reviewLine": "Read in full: pull_request on 7 reviewer/journey paths plus workflow_dispatch; contents: read; private Postgres service; runs reviewer-seed unit tests, builds the API and runs the S04 review journey; synthetic data, no AWS credentials, no deploy. Real blocking steps (no continue-on-error), outside ci-required by design; the paths: filter is why the scanner throws.",
+      "exitCondition": "Remove when the workflow joins ci-required's needs or is retired; any edit re-opens the acknowledgement because it is pinned to this blob sha.",
+      "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
+    },
+    {
+      "repo": "clinic",
+      "file": "infra-plan.yml",
+      "blobSha": "2af137ebd6825bf44b9b91c5cdfe75c65434faff",
+      "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
+      "requiredInCiRequired": false,
+      "reviewLine": "Read in full: pull_request on infra/tofu/**, platform/** and itself; static job (tofu fmt, validate, tflint, trivy HIGH/CRITICAL with exit-code 1) then a plan job using the read-only OIDC role from vars.AWS_TOFU_PLAN_ROLE_ARN; plan output is posted as PR comments, nothing is applied. No continue-on-error. Outside ci-required by design; the paths: filter is why the scanner throws. Needs id-token: write and pull-requests: write (OIDC plan role, PR comments).",
+      "exitCondition": "Remove when infra-plan joins ci-required's aggregate or is retired, or the scanner's reviewed trigger list accepts a paths: filter; any edit re-opens the acknowledgement (blob sha pin).",
+      "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
+    },
+    {
+      "repo": "clinic",
+      "file": "launch-gates.yml",
+      "blobSha": "527878f8bfd5ce4b42c1669702780fada44ad0d3",
+      "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
+      "requiredInCiRequired": false,
+      "reviewLine": "Read in full: pull_request on launch-gates/**, deploy-failure scripts and the deploy workflows, plus workflow_dispatch; contents: read; runs the evaluator/guard tests with no skips, checks that each of the four deploy workflows has launch-guard.mjs before configure-aws-credentials (exits 1 otherwise), prints the verdict for information only (|| true, labelled in the step name) and runs the ledger check. No AWS credentials. Outside ci-required by design; the paths: filter is why the scanner throws. The informational verdict step is deliberately non-blocking; the tests and the guard-order check are blocking.",
+      "exitCondition": "Remove when launch-gates joins ci-required's needs or is retired; the tests themselves are blocking when the workflow runs; any edit re-opens the acknowledgement (blob sha pin).",
+      "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
+    },
+    {
+      "repo": "clinic",
+      "file": "pr-synth-build.yml",
+      "blobSha": "97fc657a34f7c18af118cf7ecc08fe703655f86e",
+      "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
+      "requiredInCiRequired": false,
+      "reviewLine": "Read in full: pull_request to main on apps/**, infra/**, package files, two scripts and .github/workflows/**; contents: read; CDK synth plus web build with no AWS credentials; no continue-on-error. Its comment says the full CI test is not repeated here because ci-test.yml runs it. Outside ci-required by design; the paths: filter is why the scanner throws.",
+      "exitCondition": "Remove when pr-synth-build joins ci-required's needs or is retired; any edit re-opens the acknowledgement (blob sha pin).",
+      "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
+    },
+    {
+      "repo": "marketplace",
+      "file": "cross-browser.yml",
+      "blobSha": "9411e8312877f7c965557d5b16df00952ffa010d",
+      "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
+      "requiredInCiRequired": false,
+      "reviewLine": "Read: workflow_dispatch plus a path-filtered pull_request (inline paths list); same-PR-only cancellation; throwaway Postgres and a private local stack with synthetic accounts against the real pinned provider build; Firefox and WebKit. The audit/journeys step is blocking (--max-failures=1, 25 min). A second step, payment and vertical journeys, carries continue-on-error: true (12 min cap) with a comment that the pay and verticals journeys still fail in every browser (cause UNVERIFIED): that is a real non-blocking allowance, not a clean pass, and the exit condition must retire it. Outside ci-required by design; the inline paths: list is why the scanner throws.",
+      "exitCondition": "Remove when cross-browser joins ci-required's needs (or is retired); manual dispatch + path-filtered PR only today; any edit re-opens the acknowledgement (blob sha pin).",
+      "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
+    },
+    {
+      "repo": "marketplace",
+      "file": "infra-plan.yml",
+      "blobSha": "ae9f704224245eab5e3d69feb76d1549b4e61c36",
+      "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
+      "requiredInCiRequired": false,
+      "reviewLine": "Read: pull_request on infra/tofu/**, platform/** and itself; fmt, validate, tflint, trivy then a read-only OIDC plan with PR comments; nothing applied. It differs from the Clinic copy (different blob): it adds a soft-skip step that, when vars.AWS_TOFU_PLAN_ROLE_ARN is empty, skips the live plan with a notice so infra PRs stay mergeable, and it lacks the tflint GITHUB_TOKEN env. The soft-skip means the plan job can pass without planning; that is a conditional bypass to record. Outside ci-required by design; the paths: filter is why the scanner throws.",
+      "exitCondition": "Remove when infra-plan joins ci-required's aggregate or is retired, or the scanner's reviewed trigger list accepts a paths: filter; any edit re-opens the acknowledgement (blob sha pin).",
+      "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
+    },
+    {
+      "repo": "provider-services",
+      "file": "independence.yml",
+      "blobSha": "2de48e171ada5b9f795f50f9be0e714a888a0ff5",
+      "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
+      "requiredInCiRequired": false,
+      "reviewLine": "Read: pull_request (opened, synchronize, reopened, ready_for_review, labeled) and push to main on API, prisma, Dockerfile, libs.lock.json and smoke-script paths, plus workflow_dispatch; contents: read; Postgres service; builds, applies migrations to its own database and runs the independence smoke with the Marketplace unreachable. Job-level if skips draft PRs unless labelled run-independence. Header says it is NOT part of ci-required in Phase 1 and is promoted after two green weeks. Real blocking steps; the draft skip and the paths: filter are the only conditionals; the scanner throws on the paths: filter.",
+      "exitCondition": "Remove when independence is promoted into ci-required per the workflow header's two-green-weeks condition or is retired; any edit re-opens the acknowledgement (blob sha pin).",
+      "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
+    },
+    {
+      "repo": "provider-services",
+      "file": "site-renderer.yml",
+      "blobSha": "3a47b6442234fe48f05465b95e54e26a5982fe9e",
+      "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
+      "requiredInCiRequired": false,
+      "reviewLine": "Read: push to main and pull_request on apps/site-renderer/**, libs.lock.json and itself; contents: read; arm64 runner; builds the image (typecheck, unit tests and server build inside the build), then container checks (non-root, arm64, health, switch off by default) and a fixture smoke with the upstream unreachable. No continue-on-error. Separate from ci on purpose and not in ci-required; the inline paths: list is why the scanner throws. Main always builds.",
+      "exitCondition": "Remove when site-renderer joins ci-required's needs or is retired; any edit re-opens the acknowledgement (blob sha pin).",
+      "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
+    },
+    {
+      "repo": "backend-components",
+      "file": "release-platform-artifact.yml",
+      "blobSha": "dd030be5cace28ca078c4baf392f9954c224e806",
+      "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
+      "requiredInCiRequired": false,
+      "reviewLine": "Read: workflow_dispatch (source_ref, mode build-only or release) and push of tags platform-v*; build job runs only from main or a platform-v tag and its guard step requires the source commit to be on origin/main and a ci-required success check run (exits 1 otherwise); a publish job (contents: write) runs only for a tag or mode release and refuses when the release already exists (immutable). This is a release workflow, not a test gate, outside ci-required by design; the tags: filter is why the scanner throws. The ci-required-green guard on the source commit is a real control, not a bypass.",
+      "exitCondition": "Remove when the release moves to workflow_dispatch-only or the scanner's reviewed trigger list accepts a tags: filter; the on-main/ci-required guard stays; any edit re-opens the acknowledgement (blob sha pin).",
+      "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
+    }
+  ]
+}
