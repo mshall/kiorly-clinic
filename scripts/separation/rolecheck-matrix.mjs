@@ -507,6 +507,12 @@ export const MUTATIONS = {
   foreign_reads_sample: (cfg, other) => `grant select on ${q(cfg.sample[0])} to ${rolesOf(other).runtime};`, // sweep cell class A must catch it
   runtime_connects_foreign: (cfg, other) => `grant connect on database ${other.db} to ${rolesOf(cfg).runtime};`,
 };
+/** No behavioural or catalog cell names a foreign role: without the per-table sweep these mutations always "survive". */
+export const SWEEP_ONLY_MUTATIONS = ['foreign_reads_sample'];
+export function sweepWanted(argv) {
+  const i = argv.indexOf('--mutate');
+  return argv.includes('--sweep') || (i >= 0 && SWEEP_ONLY_MUTATIONS.includes(argv[i + 1]));
+}
 
 function scratch({ mutate, others, minDenials, log, sweep }) {
   const name = `${SCRATCH_PREFIX}${randomBytes(4).toString('hex')}`;
@@ -610,7 +616,7 @@ export function main(argv) {
     const mutate = val('--mutate', null);
     if (mutate && !MUTATIONS[mutate]) { console.error(`unknown mutation; one of ${Object.keys(MUTATIONS).join(', ')}`); return 2; }
     let res;
-    try { res = scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mutate, image: val('--image', 'postgres:18'), detail: has('--detail'), sweep: has('--sweep'), log: (l) => console.log(l) }); } catch (e) { console.error(`scratch-doc failed: ${String(e.message).slice(0, 200)}`); return 2; }
+    try { res = scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mutate, image: val('--image', 'postgres:18'), detail: has('--detail'), sweep: sweepWanted(argv), log: (l) => console.log(l) }); } catch (e) { console.error(`scratch-doc failed: ${String(e.message).slice(0, 200)}`); return 2; }
     const ok = res.pass && res.idempotent;
     if (mutate) { console.log(ok ? `MUTATION ${mutate} SURVIVED (the matrix did not catch it)` : `MUTATION ${mutate} KILLED`); return ok ? 1 : 0; }
     console.log(ok ? 'RESULT PASS (scratch with the real baseline and grant document, MEASURED-SCRATCH; no criterion is marked MET)' : 'RESULT FAIL');
@@ -619,7 +625,7 @@ export function main(argv) {
   if (!has('--scratch')) { console.error('usage: rolecheck-matrix.mjs --list | --scratch-doc ... | --grant-diff --baseline-dir <dir> --grant-doc <sql> [--db key] | --scratch [--mutate <name>] [--min-denials N] [--others N]'); return 2; }
   const mutate = val('--mutate', null);
   if (mutate && !MUTATIONS[mutate]) { console.error(`unknown mutation; one of ${Object.keys(MUTATIONS).join(', ')}`); return 2; }
-  const report = scratch({ mutate, others, minDenials, sweep: has('--sweep'), log: (l) => console.log(l) });
+  const report = scratch({ mutate, others, minDenials, sweep: sweepWanted(argv), log: (l) => console.log(l) });
   const allPass = report.every((x) => x.pass);
   if (mutate) { console.log(allPass ? `MUTATION ${mutate} SURVIVED (the matrix did not catch it)` : `MUTATION ${mutate} KILLED`); return allPass ? 1 : 0; }
   console.log(allPass ? 'RESULT PASS (scratch, FIXTURE_TESTED; no criterion is marked MET)' : 'RESULT FAIL');
