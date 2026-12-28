@@ -377,3 +377,14 @@ test('G8 remove-env: an unreadable container state (not "no such object") is sti
   assert.notEqual(r.status, 0, r.out);
   assert.equal(r.envExists, true);
 });
+
+// Q-228 round 2: the restrict-token behaviour executed on a real pg_dump. Opt-in like the B1 and B2 tests: KX_TEST_PG_CONTAINER=<private scratch PostgreSQL container, psql as user postgres>.
+const pgC = process.env.KX_TEST_PG_CONTAINER;
+test('G6 on a real pg_dump: raw plain dumps differ between runs (random restrict token) and the stripped hashes are equal', { skip: !pgC && 'set KX_TEST_PG_CONTAINER to a private scratch PostgreSQL container' }, () => {
+  const real = spawnSync('bash', ['-c', 'command -v docker'], { encoding: 'utf8' }).stdout.trim();
+  const dump = `"${real}" exec -i ${pgC} pg_dump -U postgres -d postgres --schema-only --no-owner`;
+  const r = runSwitch('lib', { dockerBody: 'exit 0', body: `a="$(${dump} | sha256sum)"; b="$(${dump} | sha256sum)"; c="$(${dump} | strip_restrict | sha256sum)"; d="$(${dump} | strip_restrict | sha256sum)"; echo "raw_equal=$([ "$a" = "$b" ] && echo yes || echo no) stripped_equal=$([ "$c" = "$d" ] && echo yes || echo no)"` });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /stripped_equal=yes/);
+  assert.match(r.out, /raw_equal=no/, 'if this ever says yes the server stopped adding the token and the strip is harmless but unproven here');
+});

@@ -58,10 +58,15 @@ printf 'KX_ENV=test\nDATABASE_URL=%s\n' "postgresql://kiorly_marketplace_migrato
 flag=""; [ "$A" = apply ] && flag="--apply"
 # Q-228 (G2): B1 gives the migrator CONNECT only, but the committed baseline pair starts with `CREATE SCHEMA IF NOT EXISTS public` and two `CREATE EXTENSION` lines (btree_gist, pg_trgm, both trusted), which need CREATE on the database.
 # For apply only, the superuser grants CREATE on this one database to the migrator for the duration of the install and revokes it again as soon as the tool has exited, whatever its exit code (B1 stays as reviewed, least privilege is restored).
-if [ "$A" = apply ]; then pgq postgres "grant create on database \"$DB\" to kiorly_marketplace_migrator" >/dev/null || { echo "refused: the temporary migrator grant could not be made"; exit 8; }; echo "migrator_database_create=granted_for_install"; fi
+# The revoke also runs from on_exit (the library EXIT trap calls it), so an interrupt, an SSM timeout or any failure between the grant and the explicit revoke below still removes the grant. INT and TERM become exits so that the EXIT trap fires.
+GRANTED=0
+revoke_grant() { pgq postgres "revoke create on database \"$DB\" from kiorly_marketplace_migrator" >/dev/null && GRANTED=0; }
+on_exit() { [ "$GRANTED" = 1 ] || return 0; if revoke_grant; then echo "migrator_database_create=revoked_on_exit"; else echo "b2_install=FAILED (the temporary migrator grant could not be revoked on exit: revoke CREATE on $DB from the migrator by hand before anything else)"; return 1; fi; }
+trap 'exit 143' TERM; trap 'exit 130' INT; trap 'exit 129' HUP
+if [ "$A" = apply ]; then GRANTED=1; pgq postgres "grant create on database \"$DB\" to kiorly_marketplace_migrator" >/dev/null || { echo "refused: the temporary migrator grant could not be made"; exit 8; }; echo "migrator_database_create=granted_for_install"; fi
 rc=0
 "$DK" run --rm --network "$net" --env-file "$E" "$image" node scripts/marketplace-baseline-install.mjs $flag >"$O" 2>&1 || rc=$?
-if [ "$A" = apply ]; then pgq postgres "revoke create on database \"$DB\" from kiorly_marketplace_migrator" >/dev/null || { echo "b2_install=FAILED (the temporary migrator grant could not be revoked: revoke CREATE on $DB from the migrator by hand before anything else)"; exit 4; }; echo "migrator_database_create=revoked"; fi
+if [ "$A" = apply ]; then revoke_grant || { echo "b2_install=FAILED (the temporary migrator grant could not be revoked: revoke CREATE on $DB from the migrator by hand before anything else)"; exit 4; }; echo "migrator_database_create=revoked"; fi
 sed -E 's/[0-9]{12}/<A>/g; s#postgres(ql)?://[^ ]*#<url>#g' "$O" | cut -c1-2000 | awk 'NR<=200'
 echo "action=$A tool_exit=$rc"
 [ "$rc" = 0 ] || { echo "b2_install=FAILED (the install tool exited non-zero)"; exit 4; }

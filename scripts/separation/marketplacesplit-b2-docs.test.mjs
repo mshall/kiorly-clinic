@@ -164,14 +164,14 @@ test('runbook: window numbering, run sheet, rolecheck gate, open points, non-cla
 });
 
 // ---------------- behavioural, stub docker ----------------
-function harness(script, params, { rules, render: rr = render, state = {}, kx = {}, flock = 'exit 0' } = {}) {
+function harness(script, params, { rules, render: rr = render, state = {}, kx = {}, flock = 'exit 0', realExec = '' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'mpb2-'));
   const bin = join(root, 'bin'); mkdirSync(bin); mkdirSync(join(root, 'run')); mkdirSync(join(root, 'state'), { recursive: true });
   const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
   put('flock', flock);
   const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
-  const cases = rules.map((r) => `if [[ "$args" == *${q(r.m)}* ]]; then ${r.in ? 'cat >/dev/null; ' : ''}${r.out !== undefined ? `printf '%s\\n' ${q(r.out)}; ` : ''}${r.err ? `printf '%s\\n' ${q(r.err)} >&2; ` : ''}exit ${r.rc ?? 0}; fi`).join('\n');
-  put('docker', `args="$*"\necho "$args" >> "${root}/docker.log"\n${cases}\nexit 0`);
+  const cases = rules.map((r) => `if [[ "$args" == *${q(r.m)}* ]]; then ${r.sh ? `${r.sh}; ` : ''}${r.in ? 'cat >/dev/null; ' : ''}${r.out !== undefined ? `printf '%s\\n' ${q(r.out)}; ` : ''}${r.err ? `printf '%s\\n' ${q(r.err)} >&2; ` : ''}exit ${r.rc ?? 0}; fi`).join('\n');
+  put('docker', `args="$*"\necho "$args" >> "${root}/docker.log"\n${realExec ? `if [ "$1" = exec ]; then exec ${q(realExec)} "$@"; fi\n` : ''}${cases}\nexit 0`);
   writeFileSync(join(root, 'kxlib.sh'), `KX_ENV=test; KX_DB_MODE=host; KX_REGISTRY_URL=registry.invalid\nkx_secret_get() { printf '%s' '{"kiorly_marketplace_migrator_password":"x"}'; }\nkx_registry_login() { :; }\n`);
   for (const [f, body] of Object.entries(state)) writeFileSync(join(root, 'state', f), body);
   let t = rr(script);
@@ -557,12 +557,15 @@ test('G3 install status: a failing or odd ledger probe is a refusal (exit 8)', (
 
 test('G4 copy outbox-types: groups by the column (an aggregate cannot be a GROUP BY position) and lists the types', () => {
   assert.doesNotMatch(code(S.copy), /group by 1\b/);
-  assert.match(code(S.copy), /group by "aggregateType" order by "aggregateType"/);
+  assert.match(code(S.copy), /group by \\"aggregateType\\" order by \\"aggregateType\\"/, "inner quotes escaped inside the bash string");
   const r = harness(S.copy, { action: 'outbox-types' }, { rules: base([{ m: 'from public."OutboxEvent"', out: 'order|2' }]) });
   assert.equal(r.status, 0, r.out);
   assert.match(r.out, /order\|2/);
   assert.match(r.out, /b2_copy_outbox_types=LISTED/);
   assert.doesNotMatch(r.log, /pg_dump|pg_restore/);
+  // the SQL psql actually receives (after bash expansion) keeps the double quotes: an unquoted aggregateType folds to lower case and fails
+  assert.match(r.log, /group by "aggregateType" order by "aggregateType"/);
+  assert.doesNotMatch(r.log, /group by aggregateType/);
 });
 
 test('G2 install apply: CREATE on the one database is granted to the migrator only for the install and revoked right after the tool exits, before the catalog proof', () => {
@@ -598,3 +601,71 @@ test('G2 the grant is scoped: one fixed database, one fixed role, no PUBLIC, no 
   assert.equal((c.match(/revoke create on database/g) ?? []).length, 1);
   assert.doesNotMatch(c, /to public|superuser|alter role|createdb|createrole/i);
 });
+
+// ---- Q-228 round 2: interrupt safety of the temporary grant, and the behaviour executed on a real PostgreSQL ----
+test('G2 install apply: a TERM or INT between the grant and the explicit revoke still revokes (EXIT trap on_exit), exit 143 or 130, nothing left over', () => {
+  for (const [sig, code_] of [['TERM', 143], ['INT', 130]]) {
+    const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'marketplace-baseline-install.mjs --apply', sh: `kill -${sig} $PPID`, out: '' }]) });
+    assert.equal(r.status, code_, `${sig}: ${r.out}`);
+    assert.match(r.out, /migrator_database_create=revoked_on_exit/);
+    assert.equal(r.log.split('\n').filter((l) => /revoke create/.test(l)).length, 1, `${sig}: one revoke`);
+    assert.doesNotMatch(r.out, /b2_install=APPLIED/);
+    assert.deepEqual(r.runLeft, [], 'the run directory is removed too');
+  }
+});
+test('G2 install apply: a failing revoke on exit is reported (cleanup_failed, never a silent success)', () => {
+  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'revoke create', out: '', err: 'psql: error', rc: 1 }, { m: 'marketplace-baseline-install.mjs --apply', sh: 'kill -TERM $PPID', out: '' }]) });
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /could not be revoked/);
+  assert.match(r.out, /cleanup_failed=yes/);
+});
+test('G2 on_exit does nothing for status, dry or a refusal before the grant', () => {
+  assert.match(S.install, /^on_exit\(\)/m);
+  for (const a of ['status', 'dry']) {
+    const r = harness(S.install, { action: a, tag: a === 'dry' ? TAG : '' }, { rules: installRules([{ m: 'node scripts/marketplace-baseline-install.mjs', out: 'ok' }]) });
+    assert.equal(r.status, 0, r.out);
+    assert.doesNotMatch(r.log, /revoke create/);
+  }
+});
+
+// Real PostgreSQL, opt-in (as the B1 test): KX_TEST_PG_CONTAINER=<private scratch container, psql as user postgres>; synthetic objects only; databases and roles created and dropped here.
+const pgC = process.env.KX_TEST_PG_CONTAINER;
+const realPg = { skip: !pgC && 'set KX_TEST_PG_CONTAINER to a private scratch PostgreSQL container' };
+const sh = (cmd) => spawnSync('bash', ['-c', cmd], { encoding: 'utf8' });
+const psqlR = (db, sql) => { const r = spawnSync('docker', ['exec', '-i', pgC, 'psql', '-U', 'postgres', '-d', db, '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' }); assert.equal(r.status, 0, `${sql}: ${r.stderr}`); return r.stdout.trim(); };
+const dockerPath = () => sh('command -v docker').stdout.trim();
+function withScratchDbs(fn) {
+  for (const d of ['platform', 'kiorly_marketplace']) psqlR('postgres', `drop database if exists ${d} with (force)`);
+  psqlR('postgres', 'drop role if exists kiorly_marketplace_migrator'); psqlR('postgres', 'create role kiorly_marketplace_migrator login');
+  for (const d of ['platform', 'kiorly_marketplace']) psqlR('postgres', `create database ${d}`);
+  try { return fn(); } finally {
+    for (const d of ['platform', 'kiorly_marketplace']) psqlR('postgres', `drop database if exists ${d} with (force)`);
+    psqlR('postgres', 'drop role if exists kiorly_marketplace_migrator');
+  }
+}
+const realRules = (extra = []) => [...extra, { m: 'inspect -f', out: '', err: 'Error: No such object: kx-test-platform-marketplace-1', rc: 1 }];
+test('G4 on a real PostgreSQL: outbox-types executes the query and lists the open aggregate types', realPg, () => withScratchDbs(() => {
+  psqlR('platform', `create table public."OutboxEvent"("aggregateType" text, "sentAt" timestamptz); insert into public."OutboxEvent" values ('order',null),('order',null),('visit',null),('done',now())`);
+  const r = harness(S.copy, { action: 'outbox-types' }, { rules: realRules(), realExec: dockerPath(), kx: { KX_PG_CONTAINER: pgC } });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /^order\|2$/m);
+  assert.match(r.out, /^visit\|1$/m);
+  assert.doesNotMatch(r.out, /^done\|/m);
+  assert.match(r.out, /b2_copy_outbox_types=LISTED/);
+}));
+test('G3 on a real PostgreSQL: install status prints ledger_rows=absent on an empty database and the count once the ledger exists', realPg, () => withScratchDbs(() => {
+  const run = () => harness(S.install, { action: 'status', tag: '' }, { rules: realRules(), realExec: dockerPath(), kx: { KX_PG_CONTAINER: pgC } });
+  const a = run(); assert.equal(a.status, 0, a.out); assert.match(a.out, /ledger_rows=absent/);
+  psqlR('kiorly_marketplace', 'create table public._prisma_migrations(i int); insert into public._prisma_migrations values (1),(2)');
+  const b = run(); assert.equal(b.status, 0, b.out); assert.match(b.out, /ledger_rows=2/);
+}));
+test('G2 on a real PostgreSQL: after an interrupt in the middle of apply the migrator has no CREATE on the database, and the install tool ran with it', realPg, () => withScratchDbs(() => {
+  const has = () => psqlR('postgres', `select has_database_privilege('kiorly_marketplace_migrator','kiorly_marketplace','CREATE')`);
+  assert.equal(has(), 'f');
+  const probe = `echo "during_run_create=$(docker exec -i ${pgC} psql -U postgres -d postgres -X -A -t -c "select has_database_privilege('kiorly_marketplace_migrator','kiorly_marketplace','CREATE')")" >> "$(dirname "$0")/../docker.log"; kill -TERM $PPID`;
+  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'marketplace-baseline-install.mjs --apply', sh: probe, out: '' }, { m: 'c.relname from pg_class c join pg_namespace n', out: '' }]), realExec: dockerPath(), kx: { KX_PG_CONTAINER: pgC } });
+  assert.equal(r.status, 143, r.out);
+  assert.match(r.log, /during_run_create=t/, 'the grant really existed while the tool ran');
+  assert.match(r.out, /migrator_database_create=revoked_on_exit/);
+  assert.equal(has(), 'f', 'the grant is gone after the interrupt');
+}));
