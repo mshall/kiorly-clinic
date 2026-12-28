@@ -21,6 +21,8 @@ const NOW = new Date('2026-12-28T10:00:00Z');
 const manifest = () => JSON.parse(readFileSync(join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
 // The manifest text proposed to the coordinator for rows 9 and 10 (never written to the real manifest here).
 const proposed = () => { const m = manifest(); for (const r of m.rows) if (r.id === 9 || r.id === 10) r.allowedEnvironments = ['TEST', 'TEST_SNAPSHOT']; return m; };
+// Rows 9 and 10 before the coordinator registers TEST_SNAPSHOT, independent of the real manifest's current state.
+const preRegistration = () => { const m = manifest(); for (const r of m.rows) if (r.id === 9 || r.id === 10) r.allowedEnvironments = r.allowedEnvironments.filter((e) => e !== 'TEST_SNAPSHOT'); return m; };
 const bytes = (o) => Buffer.from(JSON.stringify(o));
 
 const SHAS = { clinic: 'a'.repeat(40), marketplace: 'b'.repeat(40), 'provider-services': 'c'.repeat(40) };
@@ -110,9 +112,9 @@ test('C10 classed: TEST_SNAPSHOT_VERIFIED emits the six class fields and environ
   assert.equal(r.record.environment, 'TEST_SNAPSHOT');
   assert.deepEqual(Object.keys(r.record), [...LEGACY_KEYS.slice(0, 3), ...CLASS_FIELDS, ...LEGACY_KEYS.slice(3)]);
   assert.deepEqual(validateRecord(r.record), []);
-  assert.ok(checkAgainstRow(r.record, manifest(), NOW).errs.some((e) => /environment TEST_SNAPSHOT not allowed by row 10/.test(e)));
+  assert.ok(checkAgainstRow(r.record, preRegistration(), NOW).errs.some((e) => /environment TEST_SNAPSHOT not allowed by row 10/.test(e)));
   assert.deepEqual(checkAgainstRow(r.record, proposed(), NOW).errs, []);
-  assert.equal(registerRecord({ manifest: manifest(), recordBytes: bytes(r.record), recordFile: 'evidence/c10-snap.json', now: NOW }).ok, false);
+  assert.equal(registerRecord({ manifest: preRegistration(), recordBytes: bytes(r.record), recordFile: 'evidence/c10-snap.json', now: NOW }).ok, false);
   assert.equal(registerRecord({ manifest: proposed(), recordBytes: bytes(r.record), recordFile: 'evidence/c10-snap.json', now: NOW }).ok, true);
 });
 
@@ -155,12 +157,12 @@ test('C10 converter acceptance matches the record check for every class, source 
   }
 });
 
-test('C10 CLI: class flags emit a classed record accepted by ah-c2-evidence-record.mjs check on the proposed manifest only', () => {
+test('C10 CLI: class flags emit a classed record accepted by ah-c2-evidence-record.mjs check on the proposed manifest, refused before registration', () => {
   const dir = mkdtempSync(join(tmpdir(), 'q387c10-'));
   try {
     const b = join(dir, 'b.json'); writeFileSync(b, JSON.stringify(BEFORE));
     const a = join(dir, 'a.json'); writeFileSync(a, JSON.stringify(AFTER));
-    const today = join(dir, 'today.json'); writeFileSync(today, JSON.stringify(manifest()));
+    const pre = join(dir, 'pre.json'); writeFileSync(pre, JSON.stringify(preRegistration()));
     const prop = join(dir, 'proposed.json'); writeFileSync(prop, JSON.stringify(proposed()));
     const args = (cls, exec) => ['convert', '--before', b, '--after', a, '--evidence-class', cls, '--source-environment', 'TEST', '--execution-environment', exec,
       '--snapshot-id', SNAP.snapshotId, '--snapshot-sha256', SNAP.snapshotSha256, '--window-ref', WREF, '--now', NOW.toISOString(),
@@ -175,7 +177,7 @@ test('C10 CLI: class flags emit a classed record accepted by ah-c2-evidence-reco
     assert.deepEqual(rec.schemaVersions, VERS.schemaVersions); assert.deepEqual(rec.migrationVersions, VERS.migrationVersions);
     const check = (m) => spawnSync(process.execPath, [CHECK, 'check', out, '--manifest', m, '--now', '2026-12-28T10:30:00Z'], { encoding: 'utf8' });
     const cp = check(prop); assert.equal(cp.status, 0, cp.stderr + cp.stdout); assert.match(cp.stdout, /ah-c2-evidence-record\/1 OK/);
-    const ct = check(today); assert.equal(ct.status, 2); assert.match(ct.stderr, /environment TEST_SNAPSHOT not allowed by row 10/);
+    const ct = check(pre); assert.equal(ct.status, 2); assert.match(ct.stderr, /environment TEST_SNAPSHOT not allowed by row 10/);
     const bad = run(args('TEST_VERIFIED', 'LOCAL_LOOPBACK'));
     assert.equal(bad.status, 2); assert.match(bad.stderr, /REFUSED: evidence class: .*cannot run on executionEnvironment LOCAL_LOOPBACK/);
     assert.equal(run([...args('TEST_SNAPSHOT_VERIFIED', 'LOCAL_LOOPBACK'), '--schema-version', 'kiorly_platform=other']).status, 2);

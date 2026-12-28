@@ -19,6 +19,8 @@ const NOW = new Date('2026-12-28T12:00:00Z');
 const manifest = () => JSON.parse(readFileSync(join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
 // The manifest text proposed to the coordinator for rows 9 and 10 (never written to the real manifest here).
 const proposed = () => { const m = manifest(); for (const r of m.rows) if (r.id === 9 || r.id === 10) r.allowedEnvironments = ['TEST', 'TEST_SNAPSHOT']; return m; };
+// Rows 9 and 10 before the coordinator registers TEST_SNAPSHOT, independent of the real manifest's current state.
+const preRegistration = () => { const m = manifest(); for (const r of m.rows) if (r.id === 9 || r.id === 10) r.allowedEnvironments = r.allowedEnvironments.filter((e) => e !== 'TEST_SNAPSHOT'); return m; };
 const bytes = (o) => Buffer.from(JSON.stringify(o));
 const CLASSES = ['LOCAL_VERIFIED', 'TEST_SNAPSHOT_VERIFIED', 'TEST_VERIFIED', 'TEST_RUNTIME_VERIFIED'];
 const SPEC = {
@@ -136,14 +138,14 @@ test('valid TEST_SNAPSHOT_VERIFIED validates; rows 9 and 10 accept it only after
   for (const id of [9, 10]) {
     const rec = classed('TEST_SNAPSHOT_VERIFIED', {}, id);
     assert.deepEqual(validateRecord(rec), []);
-    assert.ok(checkAgainstRow(rec, manifest(), NOW).errs.some((e) => new RegExp(`environment TEST_SNAPSHOT not allowed by row ${id}`).test(e)));
+    assert.ok(checkAgainstRow(rec, preRegistration(), NOW).errs.some((e) => new RegExp(`environment TEST_SNAPSHOT not allowed by row ${id}`).test(e)));
     assert.deepEqual(checkAgainstRow(rec, proposed(), NOW).errs, []);
     assert.equal(registerRecord({ manifest: proposed(), recordBytes: bytes(rec), recordFile: `evidence/c${id}-snap.json`, now: NOW }).ok, true);
   }
 });
 
-test('the verifier itself refuses a TEST_SNAPSHOT record on today\'s row 9 (no bypass around registration)', () => {
-  const m = manifest(); const rec = classed('TEST_SNAPSHOT_VERIFIED');
+test('the verifier itself refuses a TEST_SNAPSHOT record on a pre-registration row 9 (no bypass around registration)', () => {
+  const m = preRegistration(); const rec = classed('TEST_SNAPSHOT_VERIFIED');
   m.rows.find((r) => r.id === 9).evidence.push({ file: 'evidence/c09-snap.json', sha256: sha256Hex(bytes(rec)) });
   const row = evaluate(m, { now: NOW.toISOString(), readEvidence: () => bytes(rec) }).rows.find((r) => r.id === 9);
   assert.notEqual(row.state, 'MET');
@@ -193,7 +195,7 @@ test('converter: TEST_SNAPSHOT_VERIFIED emits the class fields and environment T
   for (const [k, v] of Object.entries(classFields('TEST_SNAPSHOT_VERIFIED'))) assert.deepEqual(r.record[k], v, k);
   assert.equal(r.record.environment, 'TEST_SNAPSHOT');
   assert.deepEqual(validateRecord(r.record), []);
-  assert.ok(checkAgainstRow(r.record, manifest(), NOW).errs.some((e) => /environment TEST_SNAPSHOT not allowed by row 9/.test(e)));
+  assert.ok(checkAgainstRow(r.record, preRegistration(), NOW).errs.some((e) => /environment TEST_SNAPSHOT not allowed by row 9/.test(e)));
   assert.deepEqual(checkAgainstRow(r.record, proposed(), NOW).errs, []);
 });
 
