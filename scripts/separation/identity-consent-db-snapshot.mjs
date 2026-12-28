@@ -22,7 +22,7 @@
 import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { snapshot, missingModels, checkFailures, HARNESS_VERSION } from './identity-consent-reconcile.mjs';
 import { canonical, loadModels, sha256hex } from './identity-consent-seed.mjs';
 import { runReadOnlyPsql } from './scratch-db-guard.mjs';
@@ -112,7 +112,10 @@ export function applyTenantExclusion(tables, tenantIds, models = loadModels()) {
     excluded[name] = []; kept[name] = [];
   }
   // Pass 1: direct tenant matches are excluded. The authoritative subject-to-tenant link is PatientProfile:
-  // only its rows seed the excluded-subject set, so a cross-tenant link row never pulls another tenant's whole profile in.
+  // its rows seed the excluded-subject set, so a cross-tenant link row never pulls another tenant's whole profile in.
+  // A primary subject of a directly excluded row is seeded only when no PatientProfile owns it (orphan subject).
+  const profileTenant = new Map();
+  for (const p of tables.PatientProfile ?? []) if (p && typeof p === 'object' && typeof p.id === 'string') profileTenant.set(p.id, p.tenantId);
   for (const name of names) {
     if (name === replicaName) continue;
     for (const row of tables[name]) {
@@ -121,6 +124,11 @@ export function applyTenantExclusion(tables, tenantIds, models = loadModels()) {
         if (name === 'PatientProfile') {
           if (typeof row.id === 'string' && row.id.length) excludedSubjects.add(row.id);
           for (const f of PRIMARY_SUBJECT_FIELDS) if (typeof row[f] === 'string' && row[f].length) excludedSubjects.add(row[f]);
+        } else {
+          for (const f of PRIMARY_SUBJECT_FIELDS) {
+            const v = row[f];
+            if (typeof v === 'string' && v.length && !profileTenant.has(v)) excludedSubjects.add(v);
+          }
         }
       }
     }
@@ -227,7 +235,7 @@ export function main(argv = process.argv.slice(2), io = { out: (s) => process.st
   if (cmd === 'snapshot') {
     const name = arg(argv, '--url-env');
     if (!name || !env[name]) { io.err('usage: snapshot --url-env NAME [--label L] [--scope-file f] [--exclude-tenants-file F] [--out file]  (NAME must be an environment variable holding a local scratch URL)\n'); return 2; }
-    let snap; let tables; let allTables;
+    let snap; let allTables;
     let scope;
     const sf = arg(argv, '--scope-file');
     if (sf) { try { scope = JSON.parse(readFileSync(sf, 'utf8')); } catch { io.err('usage error: cannot read or parse --scope-file\n'); return 2; } }
@@ -240,7 +248,7 @@ export function main(argv = process.argv.slice(2), io = { out: (s) => process.st
         tenantExclusion = { tenantIds: parsed.tenantIds, sha256: parsed.sha256 };
       } catch (e) { io.err(`${String(e.message)}\n`); return 2; }
     }
-    try { ({ snap, tables, allTables } = snapshotFromDatabase(env[name], { label: arg(argv, '--label') ?? 'scratch', scope, tenantExclusion })); } catch (e) { io.err(`${String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '<url>')}\n`); return 2; }
+    try { ({ snap, allTables } = snapshotFromDatabase(env[name], { label: arg(argv, '--label') ?? 'scratch', scope, tenantExclusion })); } catch (e) { io.err(`${String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '<url>')}\n`); return 2; }
     if (missingModels(snap).length) { io.err(`manifest model missing from the database: ${missingModels(snap).join(', ')}\n`); return 2; }
     const text = `${JSON.stringify(snap, null, 2)}\n`;
     try { assertNoRowValues(text, allTables, tenantExclusion?.tenantIds ?? []); } catch (e) { io.err(`${e.message}\n`); return 2; }
