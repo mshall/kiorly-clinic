@@ -10,7 +10,9 @@ if [ "$A" != "status" ]; then [[ "$T" =~ ^[0-9a-f]{8}-platform-migrate$ ]] || { 
 exec 9>"${KX_LOCK:-/var/lock/kx-deploy.lock}"
 flock -n 9 || { echo "refused: a deploy is running (host lock held)"; exit 75; }
 C="${KX_PG_CONTAINER:-kx-test-postgres-1}"
-DB=kiorly_platform
+# kernel database name (O-1): `platform`; the old name stays accepted, anything else is refused (never interpolated unchecked)
+DB="${KX_PLATFORM_DB:-platform}"
+case "$DB" in platform|kiorly_platform) ;; *) echo "refused: database name not in the allowlist"; exit 2;; esac
 P() { docker exec -i "$C" psql -U postgres -d "$1" -X -A -t -F '|' -v ON_ERROR_STOP=1 -c "$2"; }
 [ "$(P postgres "select count(*) from pg_database where datname='$DB'")" = 1 ] || { echo "refused: database $DB does not exist"; exit 3; }
 if [ "$A" = "status" ]; then
@@ -35,7 +37,7 @@ pwm="$(jq -r '.kiorly_platform_migrator_password // empty' <<<"$pg")"
 E="$(mktemp "${KX_RUN:-/run}/kx-cp23b1.XXXXXX")"; chmod 600 "$E"
 O="$(mktemp "${KX_RUN:-/run}/kx-cp23b1o.XXXXXX")"; chmod 600 "$O"
 trap 'rm -f "$E" "$O"' EXIT
-printf 'KX_ENV=test\nDATABASE_URL=%s\n' "postgresql://kiorly_platform_migrator:$pwm@postgres:5432/kiorly_platform?schema=public" > "$E"
+printf 'KX_ENV=test\nDATABASE_URL=%s\n' "postgresql://kiorly_platform_migrator:$pwm@postgres:5432/$DB?schema=public" > "$E"
 flag=""; [ "$A" = "apply" ] && flag="--apply"
 set +e
 docker run --rm --network "$net" --env-file "$E" "$image" node scripts/platform-migrate.mjs $flag >"$O" 2>&1

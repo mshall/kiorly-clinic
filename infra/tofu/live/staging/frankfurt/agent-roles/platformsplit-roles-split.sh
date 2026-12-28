@@ -8,7 +8,9 @@ case "$A" in dry|apply|reverse) ;; *) echo "refused: unknown action"; exit 2;; e
 exec 9>"${KX_LOCK:-/var/lock/kx-deploy.lock}"
 flock -n 9 || { echo "refused: a deploy is running (host lock held)"; exit 75; }
 C="${KX_PG_CONTAINER:-kx-test-postgres-1}"
-DB=kiorly_platform
+# kernel database name (O-1): `platform`; the old name stays accepted, anything else is refused (never interpolated unchecked)
+DB="${KX_PLATFORM_DB:-platform}"
+case "$DB" in platform|kiorly_platform) ;; *) echo "refused: database name not in the allowlist"; exit 2;; esac
 S="$(mktemp -d "${KX_RUN:-/run}/kx-ahc2b1.XXXXXX")"; chmod 700 "$S"; trap 'rm -rf "$S"' EXIT
 # the SQL travels inside this document; its sha256 must equal the constants recorded at review time (computed from the repository files when the document is planned)
 cat > "$S/apply.sql" <<'__AHC2B1_APPLY__'
@@ -27,7 +29,7 @@ echo "kiorly_platform_catalog_before=$(P "$DB" "select md5(string_agg(table_name
 gen() { openssl rand -base64 36 | tr -dc 'A-Za-z0-9' | head -c 40; }
 run_sql() { # file, mode(commit|rollback), then psql -v args
   f="$1"; m="$2"; shift 2
-  { echo "BEGIN;"; cat "$f"; if [ "$m" = commit ]; then echo "COMMIT;"; else echo "ROLLBACK;"; fi; } | docker exec -i "$C" psql -U postgres -d "$DB" -X -q -A -t -F '|' -v ON_ERROR_STOP=1 "$@" 2>&1 | sed -E 's/[0-9]{12}/<A>/g'
+  { echo "BEGIN;"; cat "$f"; if [ "$m" = commit ]; then echo "COMMIT;"; else echo "ROLLBACK;"; fi; } | docker exec -i "$C" psql -U postgres -d "$DB" -X -q -A -t -F '|' -v ON_ERROR_STOP=1 -v kdb="$DB" "$@" 2>&1 | sed -E 's/[0-9]{12}/<A>/g'
 }
 case "$A" in
   dry)

@@ -21,7 +21,7 @@
 // degenerate placeholder such as forty identical characters is never accepted. Unknown database names and extra shaSet repos are refused.
 //
 // DATABASE NAMES (coordinator ruling C5): the canonical results key stays `platform` (the key of `restore-gate.mjs` and of the evaluator).
-// `kiorly_platform` is only the PHYSICAL database name; there is NO alias map here and an entry named `kiorly_platform` is refused.
+// the kernel database is `platform` (ruling O-1); `kiorly_platform` is only a role prefix and the old name; there is NO alias map here and an entry named `kiorly_platform` is refused.
 //
 // Input: { databases: [{ name, objectRef, measuredAtUtc, ...gate fields }], rollback: {...}, meta: { environment: "TEST", shaSet: {<repo>: 40 hex}, command? } }
 // Usage: node scripts/separation/restore-evidence.mjs --results results.json --heads heads.json --out evidence/c13.json [--manifest m.json]

@@ -42,7 +42,8 @@ test('guards: TEST host only, host-mode db, deploy lock, disk floor, fixed datab
   assert.match(sh, /flock -n 9/);
   assert.match(sh, /exit 75/);
   assert.match(sh, /5242880/);
-  assert.match(sh, /^DB=kiorly_platform$/m);
+  assert.match(sh, /^DB="\$\{KX_PLATFORM_DB:-platform\}"$/m);
+  assert.match(sh, /case "\$DB" in platform\|kiorly_platform\) ;; \*\) echo "refused: database name not in the allowlist"; exit 2;; esac/);
   assert.match(sh, /kiorly_platform_migrator/);
   assert.doesNotMatch(sh, /DATABASE_URL=[^\n]*\/platform\b/);
   assert.doesNotMatch(sh, /kiorly_platform_(runtime|jobs)_password/);
@@ -64,7 +65,7 @@ test('the script is embedded by file(), with the output scrubbed of 12-digit ids
 });
 
 test('terraform interpolation is not accidentally used inside the shell script', () => {
-  assert.doesNotMatch(sh.replace(/\$\{KX_(LIB|LOCK|PG_CONTAINER|RUN):-[^}]*\}/g, ''), /\$\{/);
+  assert.doesNotMatch(sh.replace(/\$\{KX_(LIB|LOCK|PG_CONTAINER|RUN|PLATFORM_DB):-[^}]*\}/g, ''), /\$\{/);
 });
 
 // Behavioural: stubbed docker/flock/df on a temp PATH (no real docker, DB or host). Verified exit status must not be lost to SIGPIPE.

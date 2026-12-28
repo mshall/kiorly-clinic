@@ -32,7 +32,8 @@ export const CONFIGS = [
   // Marketplace is a NEW database (no old login role, no bridge membership); `sample` are two tables of the real split baseline that carry an `id` column (Q-148: `Order`/`Listing` do not exist there).
   { key: 'marketplace', db: 'kiorly_marketplace', prefix: 'kiorly_marketplace', sample: ['ActivationRedemption', 'LabPatientMerge'], newDatabase: true,
     jobs: ['OutboxEvent', 'InboxEvent'], inboxWriteDenied: null, money: [] },
-  { key: 'platform', db: 'kiorly_platform', prefix: 'kiorly_platform', sample: ['PatientProfile', 'FlagValue'],
+  { key: 'platform', db: 'platform', prefix: 'kiorly_platform', // O-1: the kernel DATABASE is `platform`; `kiorly_platform` is only the role prefix (and today's login role)
+    sample: ['PatientProfile', 'FlagValue'],
     jobs: ['OutboxEvent', 'InboxEvent'], inboxWriteDenied: null, money: [] },
 ];
 
@@ -301,7 +302,9 @@ export function diffEntries(actual, expected) {
 
 /** Facts read from a grant document (comments removed). */
 export function parseGrantDoc(sql) {
-  const t = stripSqlComments(sql);
+  // the platform documents take the database name as a psql variable (`:"kdb"`, default set by `\set kdb <name>`); resolve it to the default so the checks below see the real name
+  const kdbDefault = /^\\set\s+kdb\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/m.exec(String(sql))?.[1];
+  const t = stripSqlComments(sql).replace(/:"kdb"/g, kdbDefault ?? ':"kdb"');
   const roleNames = [...new Set([...t.matchAll(/\bkiorly_[a-z0-9_]+\b/g)].map((m) => m[0]))].sort();
   const dbNames = [...new Set([...t.matchAll(/(?:ALTER\s+DATABASE|ON\s+DATABASE)\s+([A-Za-z_][A-Za-z0-9_]*)/gi)].map((m) => m[1]))].sort();
   const jobsTables = [...t.matchAll(/FOREACH\s+\w+\s+IN\s+ARRAY\s+ARRAY\[([^\]]*)\]/gi)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1])).sort();

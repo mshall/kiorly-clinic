@@ -10,7 +10,7 @@ const others = (n) => Array.from({ length: n }, (_, i) => `o${i}`);
 test('roles and databases are parameters, nothing is shared between the three databases', () => {
   const names = CONFIGS.map((c) => Object.values(rolesOf(c)).join());
   assert.equal(new Set(names).size, 3);
-  assert.deepEqual(CONFIGS.map((c) => c.db), ['kiorly_provider', 'kiorly_marketplace', 'kiorly_platform']);
+  assert.deepEqual(CONFIGS.map((c) => c.db), ['kiorly_provider', 'kiorly_marketplace', 'platform']);
   for (const c of CONFIGS) {
     const m = buildMatrix(c, others(9));
     assert.ok(m.every((x) => x.db === c.db || others(9).includes(x.db)), 'only the own and the foreign databases are touched');
@@ -144,7 +144,7 @@ test('dry run catches a widened jobs list, a PUBLIC grant and a wrong database n
   const t = baseline(['PatientProfile', 'FlagValue', 'OutboxEvent', 'InboxEvent', 'InboundEventInbox']);
   assert.ok(grantDryRun(PLATFORM, t, DOC.replace("ARRAY['OutboxEvent','InboxEvent']", "ARRAY['OutboxEvent','InboxEvent','InboundEventInbox']")).findings.some((x) => x.id === 'g04'));
   assert.ok(grantDryRun(PLATFORM, t, `${DOC}\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO PUBLIC;`).findings.some((x) => x.id === 'g03'));
-  assert.ok(grantDryRun(PLATFORM, t, DOC.replace(/DATABASE kiorly_platform /g, 'DATABASE platform ')).findings.some((x) => x.id === 'g02'));
+  assert.ok(grantDryRun(PLATFORM, t, DOC.replace(/DATABASE :"kdb" /g, 'DATABASE kiorly_platform ')).findings.some((x) => x.id === 'g02'));
 });
 
 test('dry run is parameterised: the same document is refused for the marketplace config', () => {
@@ -169,7 +169,7 @@ test('matrix missing: sequence grant to runtime, ownership loop and REVOKE ALL F
   const noOwn = DOC.replace(/DO \$\$\nDECLARE r record;\nBEGIN\n  FOR r IN SELECT schemaname[\s\S]*?END \$\$;/, '');
   assert.notEqual(noOwn, DOC);
   assert.equal(ids(noOwn, 'g10').filter((x) => /OWNER\|(table|sequence|type|function)\|kiorly_platform_migrator/.test(x.msg)).length, 4);
-  assert.ok(ids(without(/REVOKE ALL ON DATABASE kiorly_platform FROM PUBLIC;/), 'g10').some((x) => /database:kiorly_platform\|PUBLIC/.test(x.msg)));
+  assert.ok(ids(without(/REVOKE ALL ON DATABASE :"kdb" FROM PUBLIC;/), 'g10').some((x) => /database:platform\|PUBLIC/.test(x.msg)));
 });
 
 test('matrix extra: an extra role, jobs widened outside the array, TRUNCATE to runtime and PUBLIC in a grantee list', () => {
