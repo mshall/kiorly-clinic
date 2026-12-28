@@ -27,17 +27,21 @@ const TABLE = `create table "VerticalBooking" ("id" text not null, "sub" text no
 create unique index "VerticalBooking_holdRef_key" on "VerticalBooking"("holdRef"); create index "VerticalBooking_sub_status_idx" on "VerticalBooking"("sub","status"); create index "VerticalBooking_product_orgRef_idx" on "VerticalBooking"("product","orgRef");`;
 const PREFIX = 'p5a-drill-';
 
-function reset() {
-  for (const db of ['platform', 'kiorly_provider']) {
+function reset(mktDb = 'platform') {
+  for (const db of [...new Set(['platform', 'kiorly_provider', mktDb])]) {
     assert.equal(psql('postgres', `drop database if exists ${db} with (force)`).status, 0);
     assert.equal(psql('postgres', `create database ${db}`).status, 0);
     assert.equal(psql(db, TABLE).status, 0);
   }
   psql('platform', 'create table "RegistryFacility" (id text primary key); create table "BookingIntent" (id text primary key)');
   const fx = mkdtempSync(join(tmpdir(), 'p5a-fx-'));
-  for (const d of ['ctr/kx-test-platform-provider-1', 'ctr/kx-test-platform-api-1', 'sw', 'run', 'state']) mkdirSync(join(fx, d), { recursive: true });
+  for (const d of ['ctr/kx-test-platform-provider-1', 'ctr/kx-test-platform-api-1', 'ctr/kx-test-platform-marketplace-1', 'sw', 'run', 'state']) mkdirSync(join(fx, d), { recursive: true });
   const ctr = (n, db, status = 'running') => { writeFileSync(join(fx, 'ctr', n, 'status'), status + '\n'); writeFileSync(join(fx, 'ctr', n, 'dburl'), `postgresql://role:pw@postgres:5432/${db}?schema=public\n`); };
-  ctr('kx-test-platform-provider-1', 'kiorly_provider'); ctr('kx-test-platform-api-1', 'platform');
+  ctr('kx-test-platform-provider-1', 'kiorly_provider');
+  // pre-B3: the Marketplace runs in the shared platform-api container on `platform`; post-B3: the platform-api container stays the Pay owner on `platform`
+  // and the dedicated `kx-test-platform-marketplace-1` container (marketplacesplit-switch-lib.sh: MP) runs the Marketplace on `kiorly_marketplace`.
+  ctr('kx-test-platform-api-1', 'platform');
+  if (mktDb !== 'platform') ctr('kx-test-platform-marketplace-1', mktDb);
   writeFileSync(join(fx, 'pg.log'), '');
   writeFileSync(join(fx, 'kx-lib.sh'), 'export KX_ENV=test KX_DB_MODE=host\nkx_log() { :; }\n');
   const stub = `#!/bin/bash
@@ -88,6 +92,33 @@ test('plan: read only, READY on the clean fixture, prints the exact statement it
   has(r.out, /provider_not_on_marketplace_db\s+PASS/); has(r.out, /owner_table_present\s+PASS/);
   assert.equal(tableState(), 'A-'); assert.equal(hashOf('platform', 'VerticalBooking'), before);
   assert.doesNotMatch(r.out, /\bpw\b|role:pw|postgresql:\/\//, 'no credential or URL in the output');
+  rmSync(fx, { recursive: true });
+});
+
+test('Q-322: after B3 the Marketplace target follows the dedicated Marketplace container (kiorly_marketplace), not the kernel platform database', { skip }, () => {
+  const fx = reset('kiorly_marketplace');
+  let r = run(fx, 'plan'); assert.equal(r.rc, 0, r.out);
+  has(r.out, /p5a_plan=READY rows=\d+ failed=0/);
+  has(r.out, /marketplace_on_target_database\s+PASS\s+kiorly_marketplace/);
+  assert.equal(q('platform', `select to_regclass('public."VerticalBooking"') is not null`), 't', 'the kernel platform table is not the target');
+  r = app(fx, 'seed', 10); assert.equal(r.rc, 0, r.out);
+  assert.equal(q('kiorly_marketplace', `select count(*) from "VerticalBooking"`), '10');
+  assert.equal(q('platform', `select count(*) from "VerticalBooking"`), '0');
+  r = app(fx, 'apply'); assert.equal(r.rc, 0, r.out);
+  has(r.out, /p5a_apply=PASS rows=\d+ failed=0/); has(r.out, /equal_count_and_hash_after\s+PASS/);
+  assert.equal(q('kiorly_marketplace', `select to_regclass('public."VerticalBooking_p5_retired"') is not null`), 't');
+  assert.equal(q('platform', `select to_regclass('public."VerticalBooking_p5_retired"') is not null`), 'f');
+  r = app(fx, 'reverse'); assert.equal(r.rc, 0, r.out); has(r.out, /p5a_reverse=PASS/);
+  r = app(fx, 'unseed'); assert.equal(r.rc, 0, r.out); has(r.out, /p5a_unseed=PASS/);
+  assert.equal(q('kiorly_marketplace', `select count(*) from "VerticalBooking"`), '0');
+  rmSync(fx, { recursive: true });
+});
+
+test('Q-322: no default Marketplace database - if the Marketplace API container is not running the document refuses (exit 3) and changes nothing', { skip }, () => {
+  const fx = reset(); assert.equal(app(fx, 'seed', 5).rc, 0); const before = hashOf('platform', 'VerticalBooking');
+  rmSync(join(fx, 'ctr/kx-test-platform-api-1/dburl'));
+  const r = app(fx, 'apply'); assert.equal(r.rc, 3, r.out); has(r.out, /p5a_apply=REFUSED marketplace_database=unknown/);
+  assert.equal(tableState(), 'A-'); assert.equal(hashOf('platform', 'VerticalBooking'), before);
   rmSync(fx, { recursive: true });
 });
 

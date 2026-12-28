@@ -69,7 +69,7 @@ END $$;
 DO $$
 DECLARE t text; done text := ''; skipped text := '';
 BEGIN
-  FOREACH t IN ARRAY ARRAY['OutboxEvent','InboundEventInbox','InboxEvent','PayWebhookInbox'] LOOP
+  FOREACH t IN ARRAY ARRAY['OutboxEvent','InboxEvent','PayWebhookInbox'] LOOP
     IF to_regclass(format('public.%I', t)) IS NOT NULL THEN
       EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO kiorly_provider_jobs', t); done := done || t || ' ';
     ELSE skipped := skipped || t || ' '; END IF;
@@ -77,6 +77,15 @@ BEGIN
   RAISE NOTICE 'jobs_granted=% jobs_table_absent=%', done, skipped;
 END $$;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO kiorly_provider_jobs;
+-- 6a. (C3 finding F1, Provider) jobs does NOT need InboundEventInbox: its writers run in the inbound webhook request (runtime role) and the ops dashboards only read it as runtime; no timer drains it as jobs (decision note AH_C2_C3_F1_JOBS_GRANT_DECISION_NOTE_2026-12-28, section 5).
+--     The grant above no longer lists it. A database that already carries the old grant loses it here (idempotent, absent table skipped). Inverse if a jobs drain is ever designed (class-gated, matrix config changes in the same PR):
+--     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public."InboundEventInbox" TO kiorly_provider_jobs;
+DO $$ BEGIN
+  IF to_regclass('public."InboundEventInbox"') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON TABLE public."InboundEventInbox" FROM kiorly_provider_jobs';
+    RAISE NOTICE 'jobs_inbound_event_inbox_revoked=true';
+  END IF;
+END $$;
 
 -- 6b. money tables: the 14 tables guarded by the row triggers of migration 20271225900001 (database setting kiorly.pay_ledger_guard=deny) are READ ONLY for runtime and jobs. A session can switch a custom setting off
 --     by itself (MEASURED in the W553 fixture: SET kiorly.pay_ledger_guard = 'allow' changes the runtime role's error from the guard to a NOT NULL check), so the trigger alone is not a boundary against the runtime role;

@@ -44,7 +44,7 @@
       "role": "Patient identity (EMPI) owner port",
       "repo": "kiorly-patient-identity",
       "databases": [
-        "kiorly_platform"
+        "platform"
       ],
       "peers": []
     },
@@ -53,7 +53,7 @@
       "role": "Pay (single owner is the provider service, ADR-215 proposed; stays a separate service id so the profile can move it)",
       "repo": "kiorly-provider-services",
       "databases": [
-        "kiorly_platform"
+        "platform"
       ],
       "peers": [],
       "embeddedIn": "provider-services"
@@ -101,7 +101,7 @@
         "kiorly_clinic",
         "kiorly_passport",
         "kiorly_provider",
-        "kiorly_platform"
+        "platform"
       ],
       "peers": []
     }

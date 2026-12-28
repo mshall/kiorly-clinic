@@ -1,6 +1,17 @@
 -- D1/D2 follow-up (AH-C2 B1): rollback of platformsplit-roles-apply.sql. Ownership returns to the old login role kiorly_platform (as AH-C2-WS3-ROLE-SQL-REVERSE-2026-12-25.sql), the new LOGIN roles
--- lose LOGIN (they are never dropped: no DROP in any document), the bridge membership ends. Run as the host superuser connected to kiorly_platform, in one transaction.
+-- lose LOGIN (they are never dropped: no DROP in any document), the bridge membership ends. Run as the host superuser connected to the kernel database (`platform`, parameter kdb), in one transaction.
 \set ON_ERROR_STOP on
+-- Database name (O-1, ruling of 28 Dec 2026): the kernel database stays `platform`. Parameter kdb (psql variable, -v kdb=...), default `platform`; `kiorly_platform` is still accepted so an old invocation keeps working; any other name is refused, and so is a name that differs from the connected database.
+\if :{?kdb}
+\else
+\set kdb platform
+\endif
+SELECT (:'kdb' IN ('platform', 'kiorly_platform') AND current_database() = :'kdb') AS kdb_ok \gset
+\if :kdb_ok
+\else
+\echo refused: kdb must be platform or kiorly_platform and equal the connected database
+SELECT 1/0 AS refused_database_name;
+\endif
 DO $$
 DECLARE r record;
 BEGIN
@@ -27,7 +38,7 @@ BEGIN
   END LOOP;
 END $$;
 ALTER SCHEMA public OWNER TO kiorly_platform;
-ALTER DATABASE kiorly_platform OWNER TO kiorly_platform;
+ALTER DATABASE :"kdb" OWNER TO kiorly_platform;
 -- D1 reverse (follow-up of the default-privileges fix): remove the function default privileges the apply file set; the built-in default (PUBLIC may execute) applies again. Safe when absent.
 ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_platform_migrator GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_platform GRANT EXECUTE ON FUNCTIONS TO PUBLIC;

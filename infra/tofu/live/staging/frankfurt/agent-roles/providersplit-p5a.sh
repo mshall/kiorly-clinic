@@ -3,7 +3,9 @@ case "$M" in plan|apply|reverse|verify|seed|unseed) ;; *) echo "refused: unknown
 case "$C" in platform|none) ;; *) echo "refused: unknown confirmTarget"; exit 2;; esac
 [[ "$N" =~ ^[0-9]{1,3}$ ]] && [ "$N" -ge 1 ] && [ "$N" -le 500 ] || { echo "refused: rows must be 1 to 500"; exit 2; }
 case "$M" in apply|reverse|seed|unseed) [ "$C" = platform ] || { echo "refused: $M needs confirmTarget=platform"; exit 2; };; esac
-# W566 `p5a` (P5, 26 Dec 2026, TEST only): the REVERSIBLE first step of the VerticalBooking contract in the MARKETPLACE database (`platform` on TEST), plus its checks and its reverse. It never drops, truncates, deletes or updates a
+# W566 `p5a` (P5, 26 Dec 2026, TEST only): the REVERSIBLE first step of the VerticalBooking contract in the MARKETPLACE database, plus its checks and its reverse. The target database is DERIVED from the running Marketplace
+# container (its DATABASE_URL): before B3 the Marketplace runs in the shared `kx-test-platform-api-1` container on `platform`; after B3 it runs in the dedicated `kx-test-platform-marketplace-1` container on `kiorly_marketplace`.
+# There is no hard-coded database name; if the dedicated container exists but has no usable database name, it never falls back to `platform`. It never drops, truncates, deletes or updates a
 # business row. The ONE structural statement is `ALTER TABLE public."VerticalBooking" RENAME TO "VerticalBooking_p5_retired"` (apply) and the exact opposite (reverse); both run in ONE transaction that also proves, before the commit,
 # that the row count and the row-content hash are equal before and after (otherwise the transaction rolls back and nothing changed). Indexes, the primary key, grants and the owner follow the table; their names are NOT changed.
 #   plan     READ ONLY. State (ACTIVE or QUARANTINED), the dependency checks (views, foreign keys both ways, triggers, policies, publications, inheritance, owned sequences, extended statistics, rules, functions and views whose text names the table),
@@ -14,11 +16,12 @@ case "$M" in apply|reverse|seed|unseed) [ "$C" = platform ] || { echo "refused: 
 #   seed     ACTIVE only. `rows` (1 to 500) identical SYNTHETIC rows, ids `p5a-drill-<n>`, into the Marketplace table AND the owner table (so parity is not vacuous); refuses when any `p5a-drill-` row exists. unseed removes exactly those ids from both
 #            (the only DELETE in this document) and proves the table is back to its pre-seed hash.
 # Nothing here reads or prints a row value: only names, counts, hashes (md5, 8 hex shown), words and seconds. Refusals: 2 bad input or not TEST, 3 a precondition failed, 5 not on the TEST host topology, 75 a deploy holds the host lock.
-# Test hooks (environment variables, defaults are the real TEST host values): KX_P5A_STATE KX_P5A_NOSLEEP (and the hooks of the library).
+# Test hooks (environment variables, defaults are the real TEST host values): KX_P5A_STATE KX_P5A_NOSLEEP (and the hooks of the library, which provide eff_db).
 set +e
-DBM=platform; DBO=kiorly_provider; TA='VerticalBooking'; TQ='VerticalBooking_p5_retired'; PFX='p5a-drill-'; MAXROWS=1000000
+DBO=kiorly_provider; TA='VerticalBooking'; TQ='VerticalBooking_p5_retired'; PFX='p5a-drill-'; MAXROWS=1000000
 STD="${KX_P5A_STATE:-/var/lib/kx-p5a}"; STF="$STD/p5a.state"
-MKT=kx-test-platform-api-1
+MKT_API=kx-test-platform-api-1
+MKT_NEW=kx-test-platform-marketplace-1
 q()  { pgq "$DBM" "$1"; }
 qo() { pgq "$DBO" "$1"; }
 pgs() { local db="$1"; shift; "$DK" exec -i "$PGC" psql -U postgres -d "$db" -X -A -t -v ON_ERROR_STOP=1 "$@" -f -; }
@@ -81,6 +84,16 @@ need0() { local key="$1" name="$2"; local v="${F[$key]:-missing}"; if [ "$v" = 0
 
 # ---------- the shared checks: state, topology, dependencies ----------
 LOCKING=no; case "$M" in apply|reverse|seed|unseed) LOCKING=yes; take_lock;; esac
+# Q-322 / C5 R2: DBM follows the Marketplace service, never a constant. Before B3 the Marketplace runs in the shared API container on platform; after B3 it runs in the dedicated
+# `platform-marketplace` container (marketplacesplit-switch-lib.sh: MP) on kiorly_marketplace. Prefer the dedicated container whenever it exists, so a stopped/broken post-B3 container is a refusal, never a silent fallback to platform.
+new_st="$("$DK" inspect -f "$GT.State.Status$GE" "$MKT_NEW" 2>/dev/null || true)"
+if [ -n "$new_st" ]; then MKT="$MKT_NEW"; else MKT="$MKT_API"; fi
+market_db="$(eff_db "$MKT" | sed -n 's/.*database=\([^ ]*\).*/\1/p')"
+if [ -z "$market_db" ]; then echo "p5a_$M=REFUSED marketplace_database=unknown (container $MKT is not running or has no DATABASE_URL; the target is derived from it, there is no default)"; exit 3; fi
+case "$market_db" in platform|kiorly_marketplace) ;; *) echo "p5a_$M=REFUSED marketplace_database=$market_db (not in the allowlist platform|kiorly_marketplace)"; exit 3;; esac
+if [ "$MKT" = "$MKT_NEW" ] && [ "$market_db" != "kiorly_marketplace" ]; then echo "p5a_$M=REFUSED marketplace_database=$market_db (the dedicated Marketplace container $MKT_NEW must target kiorly_marketplace)"; exit 3; fi
+if [ "$MKT" = "$MKT_API" ] && [ "$market_db" != "platform" ]; then echo "p5a_$M=REFUSED marketplace_database=$market_db (before B3 the shared API container $MKT_API must target platform)"; exit 3; fi
+DBM="$market_db"
 echo "p5a mode=$M provider=$(ctr_status) marketplace=$("$DK" inspect -f "$GT.State.Status$GE" "$MKT" 2>/dev/null || echo missing)"
 ST="$(state_of)"; REL="$(rel_of "$ST")"
 case "$ST" in ACTIVE|QUARANTINED) row table_state INFO "$ST ($REL)";; *) row table_state FAIL "$ST (exactly one of the two names must exist)";; esac
@@ -88,7 +101,6 @@ if [ -z "$REL" ]; then echo "p5a_$M=REFUSED rows=$NT failed=$NF blockers=$BLOCK 
 echo "state_before=$ST"
 
 provider_db="$(eff_db "$PROVIDER" | sed -n 's/.*database=\([^ ]*\).*/\1/p')"
-market_db="$(eff_db "$MKT" | sed -n 's/.*database=\([^ ]*\).*/\1/p')"
 if [ -n "$provider_db" ] && [ "$provider_db" != "$DBM" ]; then row provider_not_on_marketplace_db PASS "provider_database=$provider_db marketplace_database=${market_db:-unknown}"
 else row provider_not_on_marketplace_db FAIL "provider_database=${provider_db:-unknown} (the table is the owner's table when the Provider runs on $DBM, or the Provider is not running: it must run on another database)"; fi
 [ "$provider_db" = "$DBO" ] && row provider_on_owner_database PASS "$DBO" || row provider_on_owner_database FAIL "provider_database=${provider_db:-unknown} want $DBO"

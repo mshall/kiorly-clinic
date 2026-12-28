@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
-import { CONFIGS, MUTATIONS, grantDryRun, parseCreateTables, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, summarise, verdict } from './rolecheck-matrix.mjs';
+import { CONFIGS, MUTATIONS, sweepSql, grantDryRun, parseCreateTables, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, summarise, verdict } from './rolecheck-matrix.mjs';
 
 const others = (n) => Array.from({ length: n }, (_, i) => `o${i}`);
 
 test('roles and databases are parameters, nothing is shared between the three databases', () => {
   const names = CONFIGS.map((c) => Object.values(rolesOf(c)).join());
   assert.equal(new Set(names).size, 3);
-  assert.deepEqual(CONFIGS.map((c) => c.db), ['kiorly_provider', 'kiorly_marketplace', 'kiorly_platform']);
+  assert.deepEqual(CONFIGS.map((c) => c.db), ['kiorly_provider', 'kiorly_marketplace', 'platform']);
   for (const c of CONFIGS) {
     const m = buildMatrix(c, others(9));
     assert.ok(m.every((x) => x.db === c.db || others(9).includes(x.db)), 'only the own and the foreign databases are touched');
@@ -144,7 +144,7 @@ test('dry run catches a widened jobs list, a PUBLIC grant and a wrong database n
   const t = baseline(['PatientProfile', 'FlagValue', 'OutboxEvent', 'InboxEvent', 'InboundEventInbox']);
   assert.ok(grantDryRun(PLATFORM, t, DOC.replace("ARRAY['OutboxEvent','InboxEvent']", "ARRAY['OutboxEvent','InboxEvent','InboundEventInbox']")).findings.some((x) => x.id === 'g04'));
   assert.ok(grantDryRun(PLATFORM, t, `${DOC}\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO PUBLIC;`).findings.some((x) => x.id === 'g03'));
-  assert.ok(grantDryRun(PLATFORM, t, DOC.replace(/DATABASE kiorly_platform /g, 'DATABASE platform ')).findings.some((x) => x.id === 'g02'));
+  assert.ok(grantDryRun(PLATFORM, t, DOC.replace(/DATABASE :"kdb" /g, 'DATABASE kiorly_platform ')).findings.some((x) => x.id === 'g02'));
 });
 
 test('dry run is parameterised: the same document is refused for the marketplace config', () => {
@@ -169,7 +169,7 @@ test('matrix missing: sequence grant to runtime, ownership loop and REVOKE ALL F
   const noOwn = DOC.replace(/DO \$\$\nDECLARE r record;\nBEGIN\n  FOR r IN SELECT schemaname[\s\S]*?END \$\$;/, '');
   assert.notEqual(noOwn, DOC);
   assert.equal(ids(noOwn, 'g10').filter((x) => /OWNER\|(table|sequence|type|function)\|kiorly_platform_migrator/.test(x.msg)).length, 4);
-  assert.ok(ids(without(/REVOKE ALL ON DATABASE kiorly_platform FROM PUBLIC;/), 'g10').some((x) => /database:kiorly_platform\|PUBLIC/.test(x.msg)));
+  assert.ok(ids(without(/REVOKE ALL ON DATABASE :"kdb" FROM PUBLIC;/), 'g10').some((x) => /database:platform\|PUBLIC/.test(x.msg)));
 });
 
 test('matrix extra: an extra role, jobs widened outside the array, TRUNCATE to runtime and PUBLIC in a grantee list', () => {
@@ -252,4 +252,52 @@ test('F3: a narrowed ownership statement, a conditional grant and a granted ledg
 test('N2: comment stripping is string aware (a -- inside a literal does not truncate the statement)', () => {
   const doc = `${DOC}\nSELECT 'a -- b'; GRANT SELECT ON TABLE public."PatientProfile" TO kiorly_platform_jobs; -- trailing comment`;
   assert.ok(ids(doc, 'g11').some((x) => /table:PatientProfile\|kiorly_platform_jobs/.test(x.msg)));
+});
+
+// ---- Q-148: the Marketplace config matches the real split baseline and the committed Marketplace grant document
+const MARKETPLACE = CONFIGS.find((c) => c.key === 'marketplace');
+const MDOC = readFileSync(new URL('../../infra/tofu/live/staging/frankfurt/agent-roles/marketplacesplit-roles-apply.sql', import.meta.url), 'utf8');
+const MT = baseline(['ActivationRedemption', 'LabPatientMerge', 'OutboxEvent', 'InboxEvent']);
+const mids = (doc, id) => grantDryRun(MARKETPLACE, MT, doc).findings.filter((x) => x.id === id);
+
+test('Q-148: the Marketplace samples are tables of the real baseline, not Order and Listing', () => {
+  assert.deepEqual(MARKETPLACE.sample, ['ActivationRedemption', 'LabPatientMerge']);
+  assert.equal(grantDryRun(MARKETPLACE, baseline(['Order', 'Listing', 'OutboxEvent', 'InboxEvent']), MDOC).findings.some((x) => x.id === 'g06'), true, 'a baseline without the samples is reported (g06)');
+});
+
+test('Q-148: the committed Marketplace document matches the new-database matrix exactly, with the deviations named', () => {
+  const res = grantDryRun(MARKETPLACE, MT, MDOC);
+  assert.deepEqual(res.findings, []);
+  assert.equal(res.plan.matrix.missing + res.plan.matrix.extra + res.plan.matrix.altered, 0);
+  assert.equal(res.plan.deviations.length, 3);
+  assert.deepEqual(grantDryRun(PLATFORM, T4, DOC).plan.deviations, [], 'the platform matrix has no deviations');
+});
+
+test('Q-148: the new-database matrix still catches a bridge, a widened jobs grant and a jobs grant on every sequence', () => {
+  assert.ok(mids(`${MDOC}\nGRANT kiorly_marketplace_migrator TO kiorly_marketplace;`, 'g11').length >= 1, 'a bridge membership is extra');
+  assert.ok(mids(MDOC.replace("ARRAY['OutboxEvent','InboxEvent']", "ARRAY['OutboxEvent','InboxEvent','LabPatientMerge']"), 'g04').length === 1);
+  assert.ok(mids(`${MDOC}\nGRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO kiorly_marketplace_jobs;`, 'g11').length >= 1);
+  assert.ok(mids(`${MDOC}\nGRANT TRUNCATE ON TABLE public."LabPatientMerge" TO kiorly_marketplace_runtime;`, 'g11').length >= 1);
+  assert.ok(mids(MDOC.replace(/GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO kiorly_marketplace_runtime;/, ''), 'g10').length >= 1, 'a missing runtime sequence grant is reported');
+});
+
+test('Q-148: the platform document is still refused for the Marketplace config and the Marketplace document for platform', () => {
+  assert.ok(grantDryRun(MARKETPLACE, MT, DOC).findings.some((x) => x.id === 'g01'));
+  assert.ok(grantDryRun(PLATFORM, T4, MDOC).findings.some((x) => x.id === 'g01'));
+});
+
+test('Q-148: --scratch-doc needs --db, --baseline-dir and --grant-doc (usage exit 2) and refuses an unknown mutation', () => {
+  const f = fileURLToPath(new URL('./rolecheck-matrix.mjs', import.meta.url));
+  assert.equal(spawnSync('node', [f, '--scratch-doc'], { encoding: 'utf8' }).status, 2);
+  const r = spawnSync('node', [f, '--scratch-doc', '--db', 'platform', '--baseline-dir', '/x', '--grant-doc', '/y', '--mutate', 'nope'], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /unknown mutation/);
+  const bad = spawnSync('node', [f, '--scratch-doc', '--db', 'platform', '--baseline-dir', '/nonexistent-q148', '--grant-doc', '/nonexistent-q148.sql'], { encoding: 'utf8' });
+  assert.equal(bad.status, 2, 'unreadable input is a usage-class failure before any container is started');
+});
+
+test('Q-148: sweepSql covers three roles times seven privileges and carries no credential', () => {
+  const q = sweepSql(MARKETPLACE);
+  assert.equal(q.length, 21);
+  assert.ok(q.every((x) => /^select '/.test(x) && !/password/i.test(x)));
 });
