@@ -250,7 +250,7 @@ test('pre-push hook via real git push allows clean pushes and branch deletes and
   const badNewOut = `${badNew.stdout}\n${badNew.stderr}`;
   assert.match(badNewOut, /<REDACTED_KEY>/);
   assertNoLeak(badNewOut, secret1);
-  assert.equal(git(bare, ['ls-remote', 'refs/heads/kimi/dirty-new']), '');
+  assert.equal(git(bare, ['for-each-ref', '--format=%(refname)', 'refs/heads/kimi/dirty-new']), '');
 
   git(work, ['checkout', '-q', 'kimi/clean-push']);
   git(work, ['merge', '-q', 'kimi/dirty-new', '--no-ff', '-m', 'merge dirty']);
