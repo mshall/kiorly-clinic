@@ -399,7 +399,7 @@ const controllerRoutes = new Map(); // class name -> [{file, route}]
 for (const f of adminFiles) for (const c of f.classes.filter((x) => x.controller !== null)) {
   for (const r of f.routes.filter((x) => x.cls === c.name)) { if (!controllerRoutes.has(c.name)) controllerRoutes.set(c.name, []); controllerRoutes.get(c.name).push({ f, c, r }); }
 }
-for (const o of invOps) {
+for (const o of (ROUTE_INCLUSION_SCOPE.includeCommittedAdminRouteInventory ? invOps : [])) {
   const cands = (classIndex.get(o.controller) ?? []).filter((f) => f.classes.some((c) => c.name === o.controller && c.controller !== null));
   const src = cands.find((f) => f.repo === 'platform') ?? cands[0] ?? null;
   const comp = src ? compById.get(`be:${src.repo}:${src.path}`) : null;
@@ -427,7 +427,7 @@ const sourceAdminControllers = adminFiles.flatMap((f) => f.classes.filter((c) =>
 const controllersMissingFromInventory = sourceAdminControllers.filter((c) => !inventoryClasses.has(c.name)).map((c) => `${c.f.repo}:${c.f.path}:${c.name} (${c.prefix})`).sort();
 
 // source-only admin controllers (ops/... prefixes) that the committed route inventory does not list: synthesise their routes from source so nothing is silently dropped
-for (const { name, prefix, f } of sourceAdminControllers.filter((c) => !inventoryClasses.has(c.name))) {
+for (const { name, prefix, f } of (ROUTE_INCLUSION_SCOPE.includeSourceScanAdminControllers ? sourceAdminControllers.filter((c) => !inventoryClasses.has(c.name)) : [])) {
   const cls = f.classes.find((c) => c.name === name); const comp = compById.get(`be:${f.repo}:${f.path}`);
   for (const r of f.routes.filter((x) => x.cls === name)) {
     const route = [prefix, r.sub].filter(Boolean).join('/').replace(/\/+/g, '/');
@@ -633,7 +633,7 @@ for (const fp of walk(OPS, (p) => { const r = rel(OPS, p); return !r.startsWith(
 const publicDir = path.join(OPS, 'public'); const publicCount = walk(publicDir).length;
 
 // B3: routes that are not an admin API (patient audience) are tagged so they are not counted as Admin operations
-for (const r of routeComps) r.surface = /^me\//.test(r.route) ? 'NOT_ADMIN_SURFACE' : 'ADMIN_SURFACE';
+for (const r of routeComps) r.surface = ROUTE_INCLUSION_SCOPE.notAdminSurfaceRoutePrefixRe.test(r.route) ? 'NOT_ADMIN_SURFACE' : 'ADMIN_SURFACE';
 
 // ---------------------------------------------------------------- route inclusion scope (A0G-03, explicit and counted)
 const routeMapFile = path.join(MPR, 'apps/api/boundaries/service-route-map.json');
@@ -663,6 +663,9 @@ const routeScope = {
   ruleId: ROUTE_INCLUSION_SCOPE.id,
   rule: ROUTE_INCLUSION_SCOPE.rule,
   adminSurfaceControllerPrefixRe: String(ROUTE_INCLUSION_SCOPE.adminSurfaceControllerPrefixRe),
+  notAdminSurfaceRoutePrefixRe: String(ROUTE_INCLUSION_SCOPE.notAdminSurfaceRoutePrefixRe),
+  includeCommittedAdminRouteInventory: ROUTE_INCLUSION_SCOPE.includeCommittedAdminRouteInventory,
+  includeSourceScanAdminControllers: ROUTE_INCLUSION_SCOPE.includeSourceScanAdminControllers,
   included: { committedAdminRouteInventory: invOps.length, sourceScanAdminControllers: routeComps.filter((r) => r.source).length, total: routeComps.length },
   surfaces: { adminSurfaceOperations: adminSurfaceN, notAdminSurfaceOperations: notAdminSurfaceN, sum: adminSurfaceN + notAdminSurfaceN, equalsRouteRows: adminSurfaceN + notAdminSurfaceN === routeComps.length },
   kernelOwnerRules: {
