@@ -60,10 +60,10 @@
       "title": "Three databases",
       "risk": 3,
       "planState": "PARTIAL",
-      "knownGap": "Phase B PR not opened; Marketplace and platform still on the shared platform database",
-      "evidenceSource": "TEST window, read-only T-11 views: switch-verify per service plus each service database name",
+      "knownGap": "B1 to B4 not yet run on TEST; Marketplace and platform still on the shared `platform` database",
+      "evidenceSource": "TEST window, read-only T-11 views: two switch-verify documents, kiorly-test-provider-split-switch-verify (Provider) and kiorly-test-marketplace-split-switch-verify (Marketplace), each printing one container line with database=<name> (name parsed from DATABASE_URL, never the URL); there is no platform document (platform-api-1 is printed by both, rows must match) and no emitter of the two metrics; services_own_database and distinct_databases are derived from the two outputs per C1_WINDOW_RUNBOOK_2026-12-28.md section 5 (a service counts when running, healthy, on its expected database and alone on it; distinct = distinct databases of those services)",
       "threshold": {
-        "text": "3 of 3 services name their own database; 3 distinct",
+        "text": "3 of 3 services name their own database; 3 distinct. Services: Provider (platform-provider-1, kiorly_provider), Marketplace (platform-marketplace-1, kiorly_marketplace), platform kernel and Pay owner (platform-api-1, platform); databases kiorly_provider, kiorly_marketplace, platform (ruling A7 item 1)",
         "checks": [
           {
             "metric": "services_own_database",
@@ -107,7 +107,7 @@
       "reducedIndependence": false,
       "evidence": [],
       "verifiers": [],
-      "blocker": "Phase B PR not opened; Marketplace and platform still on the shared platform database",
+      "blocker": "B1 to B4 not yet run on TEST; Marketplace and platform still on the shared `platform` database",
       "founderGate": false
     },
     {
