@@ -75,3 +75,92 @@ test('default audits issue 795; --issue 418 still reads the old events issue', (
   const g = readFileSync(join(HERE, 'mailbox-verify.sh'), 'utf8');
   assert.match(g, /ISSUE=795/);
 });
+
+// Q-049 additive pre-push secret-scan tests (pure insertions; nothing above changed).
+const Q049_HOOK = join(HERE, '..', '.githooks', 'pre-push');
+const Q049_SCANNER = join(HERE, 'ci', 'mailbox-secret-scan.mjs');
+const Q049_ZERO = '0'.repeat(40);
+
+function q049Secret() {
+  return [['s', 'k'].join(''), '-proj-', 'Z3pQ9m'.repeat(5)].join('');
+}
+
+function q049Git(cwd, args) {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+  return r.stdout.trim();
+}
+
+function q049Repo(t, { withGuard = true } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'mbverify-q049-'));
+  t.after(async () => {
+    const { rmSync } = await import('node:fs');
+    rmSync(root, { recursive: true, force: true });
+  });
+  const work = join(root, 'work');
+  mkdirSync(join(work, 'scripts', 'ci'), { recursive: true });
+  mkdirSync(join(work, '_docs', 'agent-mailbox'), { recursive: true });
+  q049Git(root, ['init', '-q', '-b', 'agent/topic', work]);
+  q049Git(work, ['config', 'user.email', 'q049@example.test']);
+  q049Git(work, ['config', 'user.name', 'Q049 Hook Test']);
+  q049Git(work, ['config', 'commit.gpgsign', 'false']);
+  if (withGuard) copyFileSync(join(HERE, 'ci', 'main-push-guard.sh'), join(work, 'scripts', 'ci', 'main-push-guard.sh'));
+  if (existsSync(Q049_SCANNER)) copyFileSync(Q049_SCANNER, join(work, 'scripts', 'ci', 'mailbox-secret-scan.mjs'));
+  writeFileSync(join(work, '_docs', 'agent-mailbox', 'note.md'), 'clean note\n');
+  q049Git(work, ['add', '-A']);
+  q049Git(work, ['commit', '-q', '-m', 'clean base']);
+  const baseSha = q049Git(work, ['rev-parse', 'HEAD']);
+  const runHook = (stdin) => {
+    const r = spawnSync('bash', [Q049_HOOK], { cwd: work, input: stdin, encoding: 'utf8' });
+    return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
+  };
+  return { work, baseSha, runHook };
+}
+
+test('Q-049 pre-push runs main-push-guard first, feeds it stdin, and runs mailbox secret scan before local CI exits', () => {
+  const h = readFileSync(Q049_HOOK, 'utf8');
+  const guardIdx = h.indexOf('bash "$_guard" "$@"');
+  const scanIdx = h.indexOf('mailbox-secret-scan.mjs');
+  const skipIdx = h.indexOf('SKIP_CI_TEST');
+  assert.ok(guardIdx > 0, 'main-push-guard invocation must remain');
+  assert.ok(scanIdx > guardIdx, 'mailbox secret scan must run after main-push-guard');
+  assert.ok(scanIdx < skipIdx, 'mailbox secret scan must run before SKIP_CI_TEST early exit');
+  assert.ok(h.indexOf('cat >') > 0 && h.indexOf('cat >') < guardIdx, 'stdin must be staged before main-push-guard consumes it');
+});
+
+test('Q-049 pre-push stdin refs allow clean push and block newly added mailbox key without printing it', (t) => {
+  const { work, baseSha, runHook } = q049Repo(t);
+  const lref = 'refs/heads/agent/topic', rref = 'refs/heads/agent/topic';
+  const clean = runHook(`${lref} ${baseSha} ${rref} ${Q049_ZERO}\n`);
+  assert.equal(clean.status, 0, clean.out);
+
+  const secret = q049Secret();
+  writeFileSync(join(work, '_docs', 'agent-mailbox', 'leak.md'), `report key: ${secret}\n`);
+  q049Git(work, ['add', '-A']);
+  q049Git(work, ['commit', '-q', '-m', 'add synthetic key']);
+  const headSha = q049Git(work, ['rev-parse', 'HEAD']);
+  const blocked = runHook(`${lref} ${headSha} ${rref} ${baseSha}\n`);
+  assert.notEqual(blocked.status, 0, 'push carrying a provider-key shape must fail');
+  assert.match(blocked.out, /<REDACTED_KEY>/);
+  assert.ok(!blocked.out.includes(secret), 'hook output must never print raw secret');
+});
+
+test('Q-049 pre-push ignores branch deletes but blocks pushing the same key commit as an update', (t) => {
+  const { work, baseSha, runHook } = q049Repo(t);
+  const secret = q049Secret();
+  writeFileSync(join(work, '_docs', 'agent-mailbox', 'branch.md'), `${secret}\n`);
+  q049Git(work, ['add', '-A']);
+  q049Git(work, ['commit', '-q', '-m', 'branch key commit']);
+  const headSha = q049Git(work, ['rev-parse', 'HEAD']);
+  const del = runHook(`refs/heads/agent/gone ${Q049_ZERO} refs/heads/agent/gone ${headSha}\n`);
+  assert.equal(del.status, 0, del.out);
+  const upd = runHook(`refs/heads/agent/gone ${headSha} refs/heads/agent/gone ${baseSha}\n`);
+  assert.notEqual(upd.status, 0);
+});
+
+test('Q-049 pre-push still fails closed when main-push-guard.sh is missing', (t) => {
+  const { baseSha, runHook } = q049Repo(t, { withGuard: false });
+  const r = runHook(`refs/heads/agent/topic ${baseSha} refs/heads/agent/topic ${Q049_ZERO}\n`);
+  assert.notEqual(r.status, 0);
+  assert.match(r.out, /main-push-guard\.sh is missing/);
+});
