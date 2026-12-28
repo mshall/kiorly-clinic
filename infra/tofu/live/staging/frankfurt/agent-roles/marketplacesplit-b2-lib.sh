@@ -19,11 +19,13 @@ DB=kiorly_marketplace
 SRC=platform                          # the shared database the Marketplace-owned tables are copied FROM; only ever READ here
 SCR=kx_b2_restore_scratch             # the one scratch database of the restore drill; the only database this file family may ever drop
 GT='{''{'; GE='}''}'
-TMPS=""
-cleanup() { local rc=$?; if declare -F on_exit >/dev/null; then on_exit || { echo "cleanup_failed=yes"; [ "$rc" != 0 ] || rc=9; }; fi; for f in $TMPS; do rm -rf "$f"; done; return $rc; }
+# ONE run directory, created here in the parent shell (never inside a command substitution, whose subshell would lose the bookkeeping). mkt and mkd only make paths INSIDE it,
+# so the single `rm -rf` of cleanup removes every temp file, the env file and the dump, on success and on every failure exit.
+WORK="$(mktemp -d "$RUNDIR/kx-b2.XXXXXX")"; chmod 700 "$WORK"
+cleanup() { local rc=$?; if declare -F on_exit >/dev/null; then on_exit || { echo "cleanup_failed=yes"; [ "$rc" != 0 ] || rc=9; }; fi; rm -rf "$WORK"; return $rc; }
 trap cleanup EXIT
-mkt() { local f; f="$(mktemp "$RUNDIR/kx-b2.XXXXXX")"; chmod 600 "$f"; TMPS="$TMPS $f"; printf '%s' "$f"; }
-mkd() { local f; f="$(mktemp -d "$RUNDIR/kx-b2d.XXXXXX")"; chmod 700 "$f"; TMPS="$TMPS $f"; printf '%s' "$f"; }
+mkt() { local f; f="$(mktemp "$WORK/f.XXXXXX")"; chmod 600 "$f"; printf '%s' "$f"; }
+mkd() { local f; f="$(mktemp -d "$WORK/d.XXXXXX")"; chmod 700 "$f"; printf '%s' "$f"; }
 
 # The 301 tables the ownership manifest assigns to MARKETPLACE (table-database-map.json at Marketplace main 7d37e0f9, db MARKETPLACE), sorted, one per line.
 # The list is NOT trusted by itself: its sha256 and count must equal the constants computed from the repository file when the document is planned (exit 6), every name must match ^[A-Za-z0-9_]+$,

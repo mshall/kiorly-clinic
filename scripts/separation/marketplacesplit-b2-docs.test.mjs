@@ -3,7 +3,7 @@
 // Mirrors marketplacesplit-b1-docs.test.mjs. Every behavioural test pins a FAIL-CLOSED rule from the Clinic 838 review: a probe that cannot run refuses, never passes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, chmodSync, existsSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, mkdtempSync, mkdirSync, chmodSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -180,8 +180,9 @@ function harness(script, params, { rules, render: rr = render, state = {}, kx = 
   const r = spawnSync('bash', [join(root, 'run.sh')], { encoding: 'utf8', input: '', env: { PATH: `${bin}:${process.env.PATH}`, KX_LIB: join(root, 'kxlib.sh'), KX_LOCK: join(root, 'lock'), KX_RUN: join(root, 'run'), KX_MARKETPLACE_B2_STATE: join(root, 'state'), KX_PG_CONTAINER: 'stub', KX_DOCKER: join(bin, 'docker'), ...kx } });
   const log = existsSync(join(root, 'docker.log')) ? readFileSync(join(root, 'docker.log'), 'utf8') : '';
   const stateOut = {}; for (const f of ['copy.state', 'restore-verify.pass']) if (existsSync(join(root, 'state', f))) stateOut[f] = readFileSync(join(root, 'state', f), 'utf8');
+  const runLeft = readdirSync(join(root, 'run'));
   rmSync(root, { recursive: true, force: true });
-  return { status: r.status, out: `${r.stdout}${r.stderr}`, log, state: stateOut };
+  return { status: r.status, out: `${r.stdout}${r.stderr}`, log, state: stateOut, runLeft };
 }
 const expectTables = [...tables, ...REPL].sort().join('\n');
 const countsOut = (srcMore = 0) => tables.map((t) => `${t}|${t === tables[0] ? 3 + srcMore : 1}`).join('\n');
@@ -271,6 +272,7 @@ test('copy dry: ready, writes nothing', () => {
 test('copy apply: dumps exactly the listed tables (never a replicated or Pay table), one transaction, records state, dump file removed', () => {
   const r = harness(S.copy, { action: 'apply' }, { rules: base() });
   assert.equal(r.status, 0, r.out);
+  assert.deepEqual(r.runLeft, [], 'no dump or temp file left in the run directory');
   assert.match(r.out, /b2_copy=APPLIED/);
   const dumpLine = r.log.split('\n').find((l) => l.includes('pg_dump'));
   const ts = [...dumpLine.matchAll(/-t public\.\"([A-Za-z0-9_]+)\"/g)].map((m) => m[1]);
@@ -332,6 +334,7 @@ test('install: an empty database with the unreviewed (all-zero) pin refuses with
   const r = harness(S.install, { action: 'apply', tag: 'abcdef12-marketplace-migrate' }, { rules: [...instBase(), { m: 'sha256sum scripts/marketplace-baseline-install.mjs', out: 'a'.repeat(64) + '  scripts/marketplace-baseline-install.mjs' }] });
   assert.equal(r.status, 6, r.out);
   assert.doesNotMatch(r.log, /node scripts\/marketplace-baseline-install/);
+  assert.deepEqual(r.runLeft, [], 'the env file holding the migrator password is removed on a refusal too');
 });
 test('install: a bad image tag refuses; status is read only', () => {
   const t = harness(S.install, { action: 'apply', tag: 'latest' }, { rules: instBase() });
@@ -413,6 +416,7 @@ test('verify restore: happy path exits 0, drops the scratch it created, writes t
   assert.match(ok.out, /b2_verify_restore=PASS/);
   assert.match(ok.out, /b2_verify=PASS/);
   assert.ok(ok.state['restore-verify.pass'], 'marker file written');
+  assert.deepEqual(ok.runLeft, [], 'restore drill leaves no dump or temp file');
   assert.ok(ok.out.indexOf('scratch_dropped=yes') < ok.out.indexOf('restore_verify_marker=written'), 'drop before marker');
   assert.match(ok.log, /create database kx_b2_restore_scratch/);
   assert.match(ok.log, /DROP DATABASE IF EXISTS kx_b2_restore_scratch WITH \(FORCE\)/);
@@ -421,6 +425,7 @@ test('verify restore: happy path exits 0, drops the scratch it created, writes t
   assert.notEqual(bad.status, 0, bad.out);
   assert.match(bad.log, /DROP DATABASE IF EXISTS kx_b2_restore_scratch/);
   assert.deepEqual(bad.state, {});
+  assert.deepEqual(bad.runLeft, [], 'a failing restore drill leaves no dump or temp file');
 });
 test('verify restore (F1): a failed CREATE DATABASE never drops a scratch database this run did not create', () => {
   const r = harness(S.verify, { view: 'restore' }, { rules: verBase([{ m: 'create database', err: 'ERROR: database "kx_b2_restore_scratch" already exists', rc: 1 }, { m: "where datname='kx_b2_restore_scratch'", out: '0' }, dbExists, { m: `select '${tables[0]}' as t`, out: countsOut() }, { m: 'pg_dump', out: 'DUMP' }, { m: 'DROP DATABASE', out: '' }]) });
