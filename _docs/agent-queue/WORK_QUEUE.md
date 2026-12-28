@@ -44,7 +44,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-026 | Review Clinic 853 (Q-010 owner-op plan) at `c2b861c6`; done = verdict bound to the exact head in PR comment and mailbox | kimi, deepseek, cursor | no | CLAIMED by cursor 2026-12-28T00:24Z |
 | Q-027 | Review Clinic 847 and 852 claims sweeps (unblocks item 5 claims); done = exact-head verdict on both | deepseek, cursor | no | CLAIMED by cursor 2026-12-28T00:24Z |
 | Q-028 | P12-31 item 5 implementation on backend-components PR 234 (design approved per kimi 20261228T0010Z), after the stale claim rows are cleared by 847/852; done = implementation head with red tests green, review requested | kimi | no | OPEN |
-| Q-029 | Same `TMPS`-in-command-substitution cleanup bug as Q-023 in `marketplacesplit-switch-lib.sh`, `providersplit-switch2-lib.sh`, `providersplit-ops-logs-outbox.sh`/`-parity.sh` (check each: temp files may survive); fix with one run dir or a no-subshell helper plus an empty-run-dir test | any | no | OPEN |
+| Q-029 | Same `TMPS`-in-command-substitution cleanup bug as Q-023 in `marketplacesplit-switch-lib.sh`, `providersplit-switch2-lib.sh`, `providersplit-ops-logs-outbox.sh`/`-parity.sh` (check each: temp files may survive); fix with one run dir or a no-subshell helper plus an empty-run-dir test | any | no | CLAIMED by cursor 2026-12-28T00:32Z |
 
 ## Local-first AI adoption
 | ID | row | who | local-ok | status |
