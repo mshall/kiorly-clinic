@@ -20,11 +20,12 @@
 // STAMP: `--stamp YYYYMMDDTHHMMZ` names the file; without it the stamp is the real clock. `--now` is honoured only when the environment
 // variable KIORLY_C1_EVIDENCE_TEST=1 is set (tests), otherwise it is ignored with a warning. Same inputs and stamp give the same bytes.
 // Usage: node scripts/separation/c1-evidence.mjs --provider provider.txt --marketplace marketplace.txt [--stamp YYYYMMDDTHHMMZ] [--out-dir dir]
-// Exit: 0 derivation written (prints its sha256), 1 refused (nothing written), 2 usage (including a repeated flag) or unreadable input.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+// Exit: 0 derivation written (prints its sha256), 1 refused (nothing written), 2 usage (including a repeated or unknown flag), unreadable
+// input or an invoked script path that cannot be resolved.
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 export const CRITERION = 1;
 export const SCHEMA = 'kiorly-c1-derivation/1';
@@ -128,6 +129,7 @@ export function buildDerivation(providerBytes, marketplaceBytes, stamp) {
   };
 }
 
+const FLAGS = ['--provider', '--marketplace', '--stamp', '--out-dir', '--now'];
 function arg(name, argv) { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; }
 const stampOf = (d) => d.toISOString().replace(/[-:]/g, '').slice(0, 13) + 'Z';
 
@@ -137,6 +139,7 @@ export function main(argv = process.argv.slice(2), io = { out: (s) => process.st
   if (!pPath || !mPath) { io.err('usage: c1-evidence.mjs --provider provider.txt --marketplace marketplace.txt [--stamp YYYYMMDDTHHMMZ] [--out-dir dir]\n'); return 2; }
   const flags = argv.filter((a) => a.startsWith('--'));
   if (new Set(flags).size !== flags.length) { io.err('usage error: a flag is given more than once\n'); return 2; }
+  if (flags.some((f) => !FLAGS.includes(f))) { io.err(`usage error: unknown flag (known: ${FLAGS.join(' ')})\n`); return 2; }
   const nowArg = arg('--now', argv);
   const testClock = process.env.KIORLY_C1_EVIDENCE_TEST === '1';
   if (nowArg !== undefined && !testClock) io.err('warning: --now ignored outside tests\n');
@@ -160,4 +163,12 @@ export function main(argv = process.argv.slice(2), io = { out: (s) => process.st
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main();
+// Realpaths on both sides: Node resolves symlinks in import.meta.url but not in process.argv[1] (macOS /tmp, symlinked checkouts).
+// A path that cannot be resolved is exit 2, never a skipped run with exit 0.
+function isEntrypoint() {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return null; }
+}
+const entry = isEntrypoint();
+if (entry === null) { process.stderr.write('refused: the invoked script path cannot be resolved; the converter did not run\n'); process.exitCode = 2; }
+else if (entry) process.exitCode = main();
