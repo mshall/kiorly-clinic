@@ -148,6 +148,32 @@ test('--controls given without a path is bad input (exit 2), never a silent swit
   assert.equal(r.code, 2);
 });
 
+// ---------------------------------------------------------------- F1 (DeepSeek review of 33258d260): only an ABSENT --controls uses the reader
+// A present --controls file is the explicit source whatever it parses to. Expected results are the merge-base da2196221 behaviour
+// (MEASURED with the same fake gh): every non-array payload is refused with exit 3 and no evidence; [] is the explicit empty source.
+const rawWriter = () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'q121-f1-')); return (n, v) => { const p = path.join(dir, n); fs.writeFileSync(p, v); return p; }; };
+for (const [raw, code] of [['null', 3], ['false', 3], ['0', 3], ['""', 3], ['{}', 3], ['"abc"', 3], ['[null]', 3], ['[]', 1], ['', 2]]) {
+  test(`F1: --controls file ${raw === '' ? '(empty)' : raw} => exit ${code} as on the merge-base, never the reader`, async () => {
+    const run = fakeGh(); const rw = rawWriter();
+    const r = await cli(run, () => ['--controls', rw('c.json', raw)]);
+    assert.equal(r.code, code, r.err);
+    assert.ok(!run.calls.some((c) => /check_name=|check_suite_id=/.test(c.join(' '))), 'no reader call');
+    if (code === 1) assert.equal(r.evidence.measured.negative_controls_not_red, 4, 'explicit empty source: every control not red');
+    else assert.equal(r.text, '', 'no evidence emitted');
+    if (code === 3) assert.match(r.err, /collection failed, no evidence emitted: /);
+  });
+}
+
+test('F1: collect() uses the reader only when controls is undefined; null or any non-array is refused as incomplete data', () => {
+  for (const controls of [null, false, 0, '', {}, 'abc']) {
+    const run = fakeGh();
+    assert.throws(() => M.collect({ heads: HEAD, starts: STARTS, controls, declared: declared(), now: new Date() }, run), (e) => e instanceof M.IncompleteData && /controls must be a JSON array/.test(e.message), JSON.stringify(controls));
+    assert.ok(!run.calls.some((c) => /check_name=/.test(c.join(' '))), `no reader call for ${JSON.stringify(controls)}`);
+  }
+  const run = fakeGh();
+  assert.equal(M.collect({ heads: HEAD, starts: STARTS, controls: undefined, declared: declared(), now: new Date() }, run).negativeControlRuns.length, 4);
+});
+
 // ---------------------------------------------------------------- read-only proof
 test('read-only: every call is a gh api GET, or the graphql query; no dispatch, rerun or write', async () => {
   const run = fakeGh();
