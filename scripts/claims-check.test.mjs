@@ -113,3 +113,39 @@ test('recovery: exit codes separate overlap (1), stale only (3) and clean (0)', 
   assert.equal(cli(REC(['| W1 | a | `lib/a/**` | b | none | RUNNING 2026-12-23T11:00Z |']), base).status, 0);
   assert.equal(cli('no section here', [...base, 'x/y']).status, 2);
 });
+
+test('RELEASED-prefixed status rows are inactive (no overlap, no stale) and later active re-claim still wins', () => {
+  const doc = REC([
+    '| W501 | pay | `src/pay` | b | none | RELEASED 26 Dec 2026 (BUILT locally, HOLD-PR) |',
+    '| Wbold | bold | `lib/bold/**` | b | none | **RELEASED 2026-12-27** |',
+    '| Wlow | low | `lib/low/**` | b | none | released 2026-12-26 |',
+    '| Active | live | `lib/live/**` | b | none | IN PROGRESS 2026-12-27T11:00Z |',
+  ]);
+  const rows = parseClaims(doc);
+  const released = rows.filter((r) => r.agent.startsWith('W') && r.agent !== 'W2');
+  assert.equal(released.length, 3);
+  for (const r of released) assert.equal(r.active, false, r.agent);
+  assert.deepEqual(check(rows, ['src/pay/x.ts', 'lib/bold/a.ts', 'lib/low/a.ts'], NOW), { overlaps: [], stale: [] });
+  // An owner that re-claims the SAME agent+paths key after RELEASED with a fresh active status must still block (W450 rule).
+  const reclaimed = REC([
+    '| W501 | pay | `src/pay` | b | none | RELEASED 26 Dec 2026 |',
+    '| W501 | pay | `src/pay` | b | none | IN PROGRESS 2026-12-27T11:00Z |',
+  ]);
+  const rr = check(parseClaims(reclaimed), ['src/pay/x.ts'], NOW);
+  assert.deepEqual(rr.overlaps.map((o) => o.agent), ['W501']);
+  assert.equal(rr.stale.length, 0);
+});
+
+test('CLI exit code on RELEASED-only path is 0 (no overlap, exit not 3 for old released dates), active overlap stays exit 1', () => {
+  const doc = REC([
+    '| W501 | pay | `src/pay` | b | none | RELEASED 26 Dec 2026 (BUILT locally, HOLD-PR) |',
+    '| Live | live | `lib/live/**` | b | none | RUNNING 2026-12-20T08:00Z |',
+  ]);
+  const base = ['--now', '2026-12-28T00:00Z'];
+  const rel = cli(doc, [...base, 'src/pay/a.ts']);
+  assert.equal(rel.status, 0, rel.stdout + rel.stderr);
+  assert.match(rel.stdout, /CLEAN: no overlap, no stale claim/);
+  assert.match(rel.stdout, /2 claim rows \(1 active\)/);
+  assert.equal(cli(doc, [...base, 'lib/live/a.ts']).status, 1);
+  assert.equal(cli(doc, [...base]).status, 0, 'stale check ignores RELEASED rows so undated/old released row never forces exit 3');
+});
