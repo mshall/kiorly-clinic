@@ -106,7 +106,7 @@ test('Q-360: name=platform, kiorly_provider and kiorly_platform reach the tables
   for (const name of ['evil', 'platform;drop', '']) {
     const r = runRead('tables', name);
     assert.equal(r.status, 2, `${name}: must be refused before any docker call`);
-    assert.match(r.stderr, /refused: name not in the allowlist/);
+    assert.match(r.stdout, /refused: name not in the allowlist/);
     assert.equal(r.log, '', 'no psql/docker exec call for a refused name');
   }
 });
