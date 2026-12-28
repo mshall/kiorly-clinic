@@ -69,7 +69,7 @@ Preconditions (stop if any fails):
 | R3 | The provider-services script and `pg` are present on the window host from the reviewed image (`<tag>-provider-migrate`); the two script hashes match the reviewed constants | host/image wrapper is **UNVERIFIED** here; the coordinator names it |
 | R4 | The ownership map file for `--map` is the one at the recorded marketplace SHA | sha256 recorded |
 | R5 | Read-only connection strings for each database are set only in the process environment, never printed or written to the evidence | `SYNC_SOURCE_URL`, `SYNC_TARGET_URL` |
-| R6 | Disk floor 100 GiB on the executing host; nothing is installed on a shared host | `df -g` |
+| R6 | Disk floor 100 GiB on the executing host; nothing is installed on a shared host (host OS stays whichever the coordinator names) | Run `df -Pk /` (POSIX; header line then one data line; column 4 of line 2 is the available space in 1024-byte KB blocks; apply `awk 'NR==2{print $4}'` to read it). Gate: available KB >= 104857600 (100 GiB); otherwise stop. Record the host's actual available KB (and the raw line) as R6 evidence |
 
 Commands (M = the `--map` file; run from the provider-services checkout; `KX_ENV` is not needed because nothing writes):
 

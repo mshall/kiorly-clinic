@@ -7,8 +7,8 @@
 # Every embedded file is base64 inside the document and its sha256 is checked on the host before use (reviewed constants below; a plan fails if a file changes without a new review).
 
 locals {
-  # sha256 of the files embedded below: scripts/separation/vertical-booking-p5-parity.mjs (W531, main 6a8d4d19), the psql stand-in and the route checker of this change
-  ops_p5_sha     = "0c81897011df2f31664829d2201afb73b49248a47ce786bef8ff964497eed2ed"
+  # sha256 of the files embedded below: scripts/separation/vertical-booking-p5-parity.mjs (W531, main 6a8d4d19; re-pinned for the Q-361 missing-env CLI error path: exit 2, one error line, no stack), the psql stand-in and the route checker of this change
+  ops_p5_sha     = "5894a33951d954b968982f1f99babfa787ed060b068c0b56113573396e5a8c02"
   ops_shim_sha   = "b6d69d084e82f496dfbf64dd93e31b239ae5a8e5033791f4a68a17de62342460"
   ops_routes_sha = "fc3b1848348edfb0a9c35fa9c82970a9b0772ac5e93cb77b1959f1908ef70de1"
 

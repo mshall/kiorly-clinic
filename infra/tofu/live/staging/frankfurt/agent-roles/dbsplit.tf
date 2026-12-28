@@ -5,10 +5,13 @@
 #   append-host-list  add the same allowlisted name to KX_DATABASES and KX_PRODUCTS in /etc/kx/host.env (one timestamped backup first). Idempotent. Refuses an unexpected file form.
 #   read              read-only verification views (catalog rows, privileges, emptiness, secret key presence as a boolean, backup membership, dump size, schema hash of `platform`).
 #                     W543 adds three views, still read-only and value-free: `flagenv` (env-file and secret-bag KEY NAMES with a flag prefix, counts, never a value), `registration` (ProductRegistration: product, active, fetched version, age in seconds, push-error boolean; never a key id or secret), `provsnap` (Provider container env NAMES, its database NAME only, and the PHI-free flagSnapshot meta of its own health route).
+#                     Q-360 adds `tables` (read-only: public table names, one per line, headerless, ordered by name; the `catalog-ownership-diff.mjs --tables` input). The READ document's name allowlist also accepts the kernel database name `platform`; `create-db` and `append-host-list` keep the original three-name allowlist.
 # There is no DROP, no DELETE, no arbitrary shell and no free-text parameter in any of them. The host list and the three names are the only inputs.
 
 locals {
   split_names_pattern = "^(kiorly_provider|kiorly_marketplace|kiorly_platform)$"
+  # Q-360: read-only views only; `platform` is the kernel database name ruled for the three-database set (O-1). Write documents never use this pattern.
+  split_read_names_pattern = "^(kiorly_provider|kiorly_marketplace|kiorly_platform|platform)$"
 
   split_prelude = <<-SH
     #!/bin/bash
@@ -55,12 +58,13 @@ locals {
     #!/bin/bash
     set -eu
     N="{{name}}"
-    case "$N" in kiorly_provider|kiorly_marketplace|kiorly_platform) ;; *) echo "refused: name not in the allowlist"; exit 2;; esac
+    case "$N" in kiorly_provider|kiorly_marketplace|kiorly_platform|platform) ;; *) echo "refused: name not in the allowlist"; exit 2;; esac
     export PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=20000'
     c="$(docker ps | awk 'NR>1 && $NF ~ /^kx-test-postgres-1$/{print $NF}')"; [ -n "$c" ] || { echo "no postgres container"; exit 3; }
     P() { docker exec -i -e PGOPTIONS "$c" psql -U postgres -d "$1" -X -A -t -F '|' -c "$2"; }
     case "{{view}}" in
       dbs) P postgres "select datname from pg_database where not datistemplate order by 1";;
+      tables) P "$N" "select tablename from pg_tables where schemaname='public' order by 1";;
       hostlist) grep -E '^KX_(DATABASES|PRODUCTS|DB_MODE|ENV)=' /etc/kx/host.env;;
       catalog) P postgres "select datname, pg_get_userbyid(datdba), coalesce(datacl::text,'default') from pg_database where datname='$N'"; P postgres "select rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole from pg_roles where rolname='$N'";;
       privs) P postgres "select 'public_grants', count(*) from pg_database d, aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) a where d.datname='$N' and a.grantee=0"; P postgres "select r.rolname||'->$N connect', has_database_privilege(r.rolname, '$N', 'CONNECT') from pg_roles r where r.rolname in ('platform','passport','pharmacy','lab','radiology','dental','postgres') order by 1"; P postgres "select '$N->'||d.datname||' connect', has_database_privilege('$N', d.datname, 'CONNECT') from pg_database d where d.datname in ('platform','passport','pharmacy','lab','radiology','dental','postgres','split_marketplace','split_provider','split_platform') order by 1";;
@@ -134,8 +138,8 @@ resource "aws_ssm_document" "db_split_read" {
     schemaVersion = "2.2"
     description   = "W536 TEST: read-only verification of the split databases (catalog rows, privileges, emptiness, secret key presence, backup membership, schema hash). Never selects data or a secret value."
     parameters = {
-      view = { type = "String", description = "dbs | hostlist | catalog | privs | empty | secretkey | scripts | backup | dumpcheck | platformhash | flagenv | registration | provsnap | growthcheck", allowedPattern = "^(dbs|hostlist|catalog|privs|empty|secretkey|scripts|backup|dumpcheck|platformhash|flagenv|registration|provsnap|growthcheck)$", default = "dbs" }
-      name = { type = "String", description = "kiorly_provider | kiorly_marketplace | kiorly_platform", allowedPattern = local.split_names_pattern, default = "kiorly_provider" }
+      view = { type = "String", description = "dbs | hostlist | catalog | privs | empty | secretkey | scripts | backup | dumpcheck | platformhash | flagenv | registration | provsnap | growthcheck | tables (Q-360: public table names, one per line, headerless)", allowedPattern = "^(dbs|hostlist|catalog|privs|empty|secretkey|scripts|backup|dumpcheck|platformhash|flagenv|registration|provsnap|growthcheck|tables)$", default = "dbs" }
+      name = { type = "String", description = "kiorly_provider | kiorly_marketplace | kiorly_platform | platform (read-only views only)", allowedPattern = local.split_read_names_pattern, default = "kiorly_provider" }
     }
     mainSteps = [{
       action = "aws:runShellScript"
