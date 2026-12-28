@@ -16,7 +16,7 @@ import {
   DEFAULT_SEED, bucket16, canonical, cloneDataset, generateDataset, loadModels, mergeDatabases, projectReplica, sha256hex, splitDataset,
 } from './identity-consent-seed.mjs';
 
-export const HARNESS_VERSION = '1.0.0-t1';
+export const HARNESS_VERSION = '1.1.0-t1';
 export const MUTATIONS = Object.freeze([
   'delete-consent-row', 'duplicate-mapping-row', 'flip-latest-granted', 'move-row-tenant',
   'remove-replica', 'change-replica-payload', 'swap-tie-ids', 'resurrect-older-grant',
@@ -40,7 +40,10 @@ export function effectiveConsent(rows, { tieBreak = true } = {}) {
   return [...latest.values()].map(({ row }) => ({ sub: row.sub, purpose: row.purpose, granted: row.granted === true, version: row.version ?? null }));
 }
 
-const partitionLabel = (model, row) => (model.partition === 'tenant' ? `t:${row.tenantId ?? 'none'}` : `b:${pad2(bucket16(row.sub ?? row.id))}`);
+// Tenant partition labels are pseudonymous (salted-free digest of the tenant id, as in the C9 baseline):
+// the snapshot output must never carry a raw tenant id, row id, subject id or name.
+const tenantLabel = (v) => (v === null || v === undefined ? 't:none' : `t:${sha256hex(`tenant\u0000${v}`).slice(0, 16)}`);
+const partitionLabel = (model, row) => (model.partition === 'tenant' ? tenantLabel(row.tenantId) : `b:${pad2(bucket16(row.sub ?? row.id))}`);
 const pad2 = (n) => String(n).padStart(2, '0');
 const rowDigest = (row) => sha256hex(canonical(row));
 const groupDigest = (rows) => sha256hex(rows.map(rowDigest).join(''));
