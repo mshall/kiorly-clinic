@@ -119,12 +119,13 @@ function fakeGh(over = {}) {
   const f = (cmd, args) => {
     calls.push({ cmd, args: [...args] }); const a = args.join(' ');
     if (cmd !== 'gh') throw new Error(`unexpected command ${cmd}`);
+    if (over.fail && over.fail(a, calls)) throw new Error('gh: HTTP 502 (fake transient failure)');
     const slug = a.match(/repos\/([^/]+\/[^/?]+)/)?.[1]; const k = Object.keys(M.GITHUB_REPOS).find((x) => M.GITHUB_REPOS[x] === slug);
     if (a.endsWith('/commits/main --jq .sha')) return `${HEAD[k]}\n`;
     if (a.includes('/check-runs')) {
       const at = a.match(/commits\/([0-9a-f]{40})\/check-runs/)[1];
       if (at === SHA('6')) return over.pr202 ?? `${JSON.stringify(ok(at, { conclusion: 'failure' }))}\n`;
-      return `${JSON.stringify(ok(at))}\n`;
+      return `${JSON.stringify(ok(at, over.appId ? { appId: over.appId } : {}))}\n`;
     }
     if (a.includes('contents/.github/workflows?ref')) return 'ci.yml\n';
     if (a.includes('contents/.github/workflows/ci.yml')) return 'on: push\njobs:\n  x:\n    steps:\n      - run: npm test\n';
@@ -135,7 +136,7 @@ function fakeGh(over = {}) {
     }
     if (/commits\/[0-9a-f]{40} --jq/.test(a)) return JSON.stringify({ files: [{ f: 'src/x.ts' }] });
     if (a.includes('/jobs')) return '["ci-required"]';
-    if (a.includes('/actions/runs/')) return JSON.stringify({ headSha: HEAD.clinic, conclusion: 'failure', path: '.github/workflows/nc.yml', event: 'workflow_dispatch' });
+    if (a.includes('/actions/runs/')) return JSON.stringify({ headSha: HEAD[k], conclusion: 'failure', path: '.github/workflows/nc.yml', event: 'workflow_dispatch' });
     throw new Error(`unexpected call ${a}`);
   };
   f.calls = calls; return f;
@@ -238,3 +239,87 @@ test('G8 CLI: --merged-prs lists one result per merged PR for the chosen repo, e
       { run: fakeGh({ nodes: { [SHA('1')]: [{ ...PR_NODES[SHA('1')][0], headRefOid: null }] } }), out: () => {}, err: () => {} }), 3);
   } finally { console.error = errs; }
 });
+
+// ---------------------------------------------------------------- F1 (DeepSeek review of a747baa3b): the G8 listing is isolated
+// An all-zero four-metric collection. Whatever happens in the G8 listing, --collect must emit the same evidence and exit code as
+// the unchanged collect() + measure() path, and report a listing failure on stderr only.
+const writer = () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c14-g8-')); return (n, v) => { const p = path.join(dir, n); fs.writeFileSync(p, JSON.stringify(v)); return p; }; };
+const zeroDeclared = () => ({
+  repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { requiredChecks: ['ci-required'], checkAppId: APP,
+    acceptedDirectPushes: [SHA('3'), SHA('4')].map((sha) => ({ sha, ruling: 'fixture ruling' })) }])),
+  negativeControls: M.REPO_KEYS.map((k) => ({ id: `nc-${k}`, repo: k, command: 'x', workflow: 'nc.yml', event: 'workflow_dispatch', failingJob: 'ci-required' })),
+});
+const zeroControls = M.REPO_KEYS.map((k, i) => ({ id: `nc-${k}`, repo: k, runId: 100 + i }));
+const stable = (s) => s.replace(/"(executedAtUtc|validUntilUtc)": "[^"]+"/g, '"$1": "<t>"');
+async function runCollect(over = {}) {
+  const w = writer(); const declared = zeroDeclared(); const declaredPath = w('d.json', declared);
+  const out = []; const err = []; const errs = console.error; const logged = []; console.error = (m) => logged.push(String(m));
+  try {
+    const code = await M.main(['--collect', '--declared', declaredPath, '--heads', w('h.json', HEAD), '--starts', w('s.json', STARTS), '--controls', w('c.json', zeroControls)],
+      { run: fakeGh(over), out: (s) => out.push(s), err: (s) => err.push(s) });
+    const base = M.measure({ declared, observed: M.collect({ heads: HEAD, starts: STARTS, controls: zeroControls, declared, now: new Date() }, fakeGh()), now: new Date(), environment: 'LOCAL', command: `node scripts/separation/ci-gate-inventory.mjs --collect --declared ${declaredPath}` });
+    return { code, out: out.join(''), err: err.join('') + logged.join('\n'), base: `${JSON.stringify(base.evidence, null, 2)}\n`, baseOk: base.ok };
+  } finally { console.error = errs; }
+}
+const compareCount = (calls) => calls.filter((c) => c.args.join(' ').includes('/compare/')).length;
+
+test('F1 baseline: an all-zero --collect exits 0 with the base evidence, even when the listing reports misses', async () => {
+  const r = await runCollect();
+  assert.equal(r.baseOk, true); assert.equal(r.code, 0);
+  assert.equal(stable(r.out), stable(r.base));
+  assert.match(r.err, /8 merged PRs, 4 without a PR-head ci-required success/);
+});
+
+for (const [name, over, reason] of [
+  ['merged PR with a null headRefOid', { nodes: { ...PR_NODES, [SHA('1')]: [{ ...PR_NODES[SHA('1')][0], headRefOid: null }] } }, /merged PR 201 has no head sha/],
+  ['gh failure on the G8 compare call', { fail: (a, calls) => a.includes('/compare/') && compareCount(calls) > M.REPO_KEYS.length }, /HTTP 502/],
+  ['gh failure on the G8 graphql call', { fail: (a) => a.includes('graphql') && a.includes('headRefOid') }, /HTTP 502/],
+  ['gh failure on a G8 PR-head check-runs call', { fail: (a) => a.includes('check_name=') }, /HTTP 502/],
+]) {
+  test(`F1: ${name} leaves --collect exit code and evidence bytes as on base; stderr notes the listing is unavailable`, async () => {
+    const r = await runCollect(over);
+    assert.equal(r.code, 0, r.err);
+    assert.ok(r.out.length > 0, 'evidence emitted');
+    assert.equal(stable(r.out), stable(r.base));
+    assert.match(r.err, /merged-pr listing unavailable: /); assert.match(r.err, reason);
+  });
+}
+
+test('F1: --input with a malformed mergedPrs section still emits the evidence and its exit code', async () => {
+  const w = writer(); const declared = zeroDeclared();
+  const observed = M.collect({ heads: HEAD, starts: STARTS, controls: zeroControls, declared, now: new Date() }, fakeGh());
+  const plain = []; const withBad = []; const err = [];
+  assert.equal(await M.main(['--declared', w('d.json', declared), '--input', w('o.json', observed)], { out: (s) => plain.push(s), err: () => {} }), 0);
+  assert.equal(await M.main(['--declared', w('d.json', declared), '--input', w('o2.json', { ...observed, mergedPrs: { repos: { clinic: { complete: false } } } })], { out: (s) => withBad.push(s), err: (s) => err.push(s) }), 0);
+  assert.equal(stable(withBad.join('')), stable(plain.join('')));
+  assert.match(err.join(''), /merged-pr listing unavailable: .*not marked complete/);
+});
+
+// ---------------------------------------------------------------- F2: --merged-prs --declared is validated, never silently dropped
+async function mergedPrsCli(extra, over = {}) {
+  const w = writer(); const out = []; const run = fakeGh(over); const errs = console.error; const logged = []; console.error = (m) => logged.push(String(m));
+  try {
+    const code = await M.main(['--merged-prs', '--heads', w('h.json', HEAD), '--starts', w('s.json', STARTS), ...extra(w)], { run, out: (s) => out.push(s), err: () => {} });
+    return { code, out: out.join(''), logged: logged.join('\n'), calls: run.calls };
+  } finally { console.error = errs; }
+}
+const declaredWith = (clinic) => ({ repos: { clinic } });
+
+test('F2: --merged-prs --declared enforces the app id: a success posted by another app is reported missing', async () => {
+  const r = await mergedPrsCli((w) => ['--repo', 'clinic', '--declared', w('d.json', declaredWith({ checkAppId: APP }))], { appId: 999, pr202: `${JSON.stringify(ok(SHA('6'), { appId: 999 }))}\n` });
+  assert.equal(r.code, 1);
+  const rep = JSON.parse(r.out);
+  assert.equal(rep.repos.clinic.appIdChecked, APP);
+  assert.deepEqual(rep.repos.clinic.prs.map((p) => p.result), ['missing', 'missing']);
+});
+for (const [name, extra] of [
+  ['string checkAppId', (w) => ['--repo', 'clinic', '--declared', w('d.json', declaredWith({ checkAppId: String(APP) }))]],
+  ['checkAppId missing for the requested repo', (w) => ['--repo', 'clinic', '--declared', w('d.json', { repos: { marketplace: { checkAppId: APP } } })]],
+  ['--declared without a value', () => ['--repo', 'clinic', '--declared']],
+  ['--repo without a value', () => ['--repo']],
+]) {
+  test(`F2: --merged-prs refuses ${name} with exit 2 and makes no gh call`, async () => {
+    const r = await mergedPrsCli(extra);
+    assert.equal(r.code, 2, r.logged); assert.equal(r.out, ''); assert.equal(r.calls.length, 0);
+  });
+}
