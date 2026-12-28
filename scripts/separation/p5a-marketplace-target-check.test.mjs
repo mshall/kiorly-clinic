@@ -5,10 +5,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, symlinkSync, copyFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { checkMarketplaceTarget, ROW, TARGETS } from './p5a-marketplace-target-check.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -170,6 +170,52 @@ test('CLI: exit 0 and one result line on PASS, exit 1 on FAIL, exit 2 without a 
     r = spawnSync(process.execPath, [CLI], { encoding: 'utf8' });
     assert.equal(r.status, 2);
   } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('CLI: bare --expect without a value is a usage error (exit 2), never a silent default', () => {
+  const d = mkdtempSync(join(tmpdir(), 'q410-'));
+  try {
+    const ok = join(d, 'ok.txt'); writeFileSync(ok, plan(fmt(ROW, 'PASS', 'platform')));
+    for (const args of [[ok, '--expect'], ['--expect', ok], ['--expect']]) {
+      const r = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
+      assert.equal(r.status, 2, JSON.stringify(args)); assert.equal(r.stdout, '', JSON.stringify(args)); assert.match(r.stderr, /usage/, JSON.stringify(args));
+    }
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+const cliThrough = (script, d) => {
+  const good = join(d, 'good.txt'); writeFileSync(good, plan(fmt(ROW, 'PASS', 'platform')));
+  const dup = join(d, 'dup.txt'); writeFileSync(dup, plan(fmt(ROW, 'PASS', 'platform'), fmt(ROW, 'PASS', 'platform')));
+  let r = spawnSync(process.execPath, [script, dup], { encoding: 'utf8' });
+  assert.equal(r.status, 1, `${script}: ${r.stderr}`); assert.equal(r.stdout, `${ROW}_check=FAIL none reason=duplicate\n`, script);
+  r = spawnSync(process.execPath, [script, good, '--expect', 'none'], { encoding: 'utf8' });
+  assert.equal(r.status, 1, `${script}: ${r.stderr}`); assert.equal(r.stdout, `${ROW}_check=FAIL none reason=bad-expect\n`, script);
+  r = spawnSync(process.execPath, [script, good], { encoding: 'utf8' });
+  assert.equal(r.status, 0, `${script}: ${r.stderr}`); assert.equal(r.stdout, `${ROW}_check=PASS platform reason=ok\n`, script);
+};
+
+test('CLI: a symlinked script path or a symlinked directory still runs the check (never a silent exit 0)', () => {
+  const d = mkdtempSync(join(tmpdir(), 'q410-link-'));
+  try {
+    const link = join(d, 'check.mjs'); symlinkSync(CLI, link);
+    cliThrough(link, d);
+    const dir = join(d, 'sep'); symlinkSync(here, dir, 'dir');
+    cliThrough(join(dir, 'p5a-marketplace-target-check.mjs'), d);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('CLI: a copy under /tmp (a symlink to /private/tmp on macOS) still runs the check', { skip: existsSync('/tmp') ? false : 'no /tmp' }, () => {
+  const d = mkdtempSync('/tmp/q410-copy-');
+  try {
+    const copy = join(d, 'p5a-marketplace-target-check.mjs'); copyFileSync(CLI, copy);
+    cliThrough(copy, d);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('CLI: an unresolvable invoked path fails closed with exit 2 and a message', () => {
+  const src = `process.argv[1] = ${JSON.stringify(join(tmpdir(), 'q410-no-such-dir', 'check.mjs'))}; await import(${JSON.stringify(pathToFileURL(CLI).href)});`;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', src], { encoding: 'utf8' });
+  assert.equal(r.status, 2, r.stderr); assert.equal(r.stdout, ''); assert.match(r.stderr, /refused: .*script path/);
 });
 
 test('proposal only: providersplit-p5a.sh still matches its reviewed sha256 pin and still has the line 107 row', () => {
