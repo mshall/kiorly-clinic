@@ -6,9 +6,13 @@
 // FIXTURE_TESTED only (Node's node:test runner on synthetic fixtures); no network, no AWS, no database, nothing VERIFIED.
 //
 // Usage: node scripts/separation/ah-c2-q522-mutation-check.mjs [--out results.json] [--only M01,M04] [--json]
+//        node scripts/separation/ah-c2-q522-mutation-check.mjs --self-check [--out self-check.json] [--json]
+//        node scripts/separation/ah-c2-q522-mutation-check.mjs --help
 // Exit: 0 every selected mutant was killed by a named test and restored; 1 baseline red, a surviving mutant, a missing
-// expected named-test failure or a restoration mismatch; 2 bad input / harness setup error.
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// expected named-test failure or a restoration mismatch; 2 bad input, harness setup error or an unresolvable script path.
+// --only runs a subset: summary.ok covers only the selected mutants and summary.partial is true; callers requiring the
+// full Q-522 scope must run without --only (summary.fullScope true, summary.allRequiredMutantsKilled true).
+import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -273,8 +277,9 @@ export function runCheck({ only = null, log = () => {} } = {}) {
     log(`baseline: tests=${baseline.tests} pass=${baseline.pass} fail=${baseline.fail} (${baseline.wallMs} ms)`);
     const results = [];
     let setupError = null;
+    let baselineFailure = null;
     if (baseline.fail !== 0 || baseline.status !== 0) {
-      setupError = `baseline is not green (status ${baseline.status}, failed ${baseline.fail}): ${baseline.failedTests.slice(0, 5).join(' | ')}`;
+      baselineFailure = `baseline is not green (status ${baseline.status}, failed ${baseline.fail}): ${baseline.failedTests.slice(0, 5).join(' | ')}`;
     } else {
       for (const m of selected) {
         const originals = new Map();
@@ -324,6 +329,8 @@ export function runCheck({ only = null, log = () => {} } = {}) {
     const rootAfter = Object.fromEntries(editedFiles.map((f) => [f, sha256(readFileSync(join(ROOT, f)))]));
     const rootManifestAfter = sha256(readFileSync(join(ROOT, '_docs', 'separation', 'ah-c2-manifest.json')));
     const allKilled = results.length === selected.length && results.every((r) => r.killed && r.expectedNamedTestFailed);
+    const requiredMutants = MUTANTS.filter((m) => m.requirement.startsWith('required'));
+    const allRequiredSelected = requiredMutants.every((m) => selected.some((s) => s.id === m.id));
     const evidence = {
       tool: TOOL, generatedAtUtc: new Date().toISOString(), node: process.version,
       repo: 'mshall/kiorly-clinic', root: ROOT,
@@ -338,13 +345,14 @@ export function runCheck({ only = null, log = () => {} } = {}) {
         requested: selected.length, run: results.length, killed: results.filter((r) => r.killed).length,
         expectedNamedTestFailed: results.filter((r) => r.expectedNamedTestFailed).length,
         survived: results.filter((r) => !r.killed).map((r) => r.id),
+        partial: selected.length !== MUTANTS.length, fullScope: selected.length === MUTANTS.length, allRequiredSelected,
         allScratchRestored, manifestUnchangedInScratch: manifestSha256 === manifestAfter,
         rootFilesUnchanged: editedFiles.every((f) => rootBefore[f] === rootAfter[f]) && rootManifestBefore === rootManifestAfter,
-        allRequiredMutantsKilled: MUTANTS.filter((m) => m.requirement.startsWith('required')).every((m) => results.some((r) => r.id === m.id && r.killed && r.expectedNamedTestFailed))
-          && (only ? true : selected.some((m) => m.requirement.startsWith('required'))),
-        ok: setupError === null && allScratchRestored && manifestSha256 === manifestAfter && allKilled && editedFiles.every((f) => rootBefore[f] === rootAfter[f]) && rootManifestBefore === rootManifestAfter,
+        allRequiredMutantsKilled: allRequiredSelected && requiredMutants.every((m) => results.some((r) => r.id === m.id && r.killed && r.expectedNamedTestFailed)),
+        ok: setupError === null && baselineFailure === null && allScratchRestored && manifestSha256 === manifestAfter && allKilled && editedFiles.every((f) => rootBefore[f] === rootAfter[f]) && rootManifestBefore === rootManifestAfter,
       },
       setupError,
+      baselineFailure,
     };
     return evidence;
   } finally {
@@ -352,30 +360,108 @@ export function runCheck({ only = null, log = () => {} } = {}) {
   }
 }
 
-function main(argv = process.argv.slice(2)) {
-  const arg = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
-  const onlyArg = arg('--only');
-  const only = onlyArg ? onlyArg.split(',').map((s) => s.trim()).filter(Boolean) : null;
-  if (only) {
-    const unknown = only.filter((id) => !MUTANTS.some((m) => m.id === id));
-    if (unknown.length) { console.error(`unknown mutant id(s): ${unknown.join(', ')}`); return 2; }
+const USAGE = 'usage: node scripts/separation/ah-c2-q522-mutation-check.mjs [--out results.json] [--only M01,M04] [--json] [--self-check] [--help]';
+
+// Strict argument parser: a flag value that is missing, empty or flag-like, an unknown flag or an unknown mutant id is
+// a usage refusal (exit 2); nothing is run and no --out file is written.
+export function parseArgs(argv) {
+  const out = { only: null, out: null, json: false, selfCheck: false, help: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (a === '--json') { out.json = true; continue; }
+    if (a === '--self-check') { out.selfCheck = true; continue; }
+    if (a === '--help' || a === '-h') { out.help = true; continue; }
+    if (a === '--out' || a === '--only') {
+      const v = argv[i + 1];
+      if (v === undefined || v === '' || v.startsWith('--')) return { ok: false, message: `missing value for ${a}` };
+      i += 1;
+      if (a === '--out') out.out = v;
+      else out.only = v.split(',').map((s) => s.trim()).filter(Boolean);
+      continue;
+    }
+    return { ok: false, message: `unknown argument: ${a}` };
   }
-  const out = arg('--out');
+  if (out.only !== null) {
+    if (out.only.length === 0) return { ok: false, message: '--only needs at least one mutant id' };
+    const unknown = out.only.filter((id) => !MUTANTS.some((m) => m.id === id));
+    if (unknown.length) return { ok: false, message: `unknown mutant id(s): ${unknown.join(', ')}` };
+  }
+  return { ok: true, ...out };
+}
+
+// Fast prerequisite check (no tests run): every test file exists and every mutant's `find` text occurs exactly once.
+export function selfCheck() {
+  const failures = [];
+  let editTargets = 0;
+  for (const f of TEST_FILES) if (!existsSync(join(ROOT, f))) failures.push(`missing test file: ${f}`);
+  for (const m of MUTANTS) for (const e of m.edits) {
+    editTargets += 1;
+    const p = join(ROOT, e.file);
+    if (!existsSync(p)) { failures.push(`${m.id}: missing mutated file ${e.file}`); continue; }
+    const count = readFileSync(p, 'utf8').split(e.find).length - 1;
+    if (count !== 1) failures.push(`${m.id}: target text must occur exactly once in ${e.file}, found ${count}`);
+  }
+  const manifest = join(ROOT, '_docs', 'separation', 'ah-c2-manifest.json');
+  if (!existsSync(manifest)) failures.push('missing _docs/separation/ah-c2-manifest.json');
+  return { ok: failures.length === 0, mutants: MUTANTS.length, editTargets, testFiles: TEST_FILES.length, failures, manifestSha256: existsSync(manifest) ? sha256(readFileSync(manifest)) : null };
+}
+
+// Exit code mapping: a recorded setupError (bad harness setup / mutant target mismatch) is 2; everything else that is
+// not ok (baseline red, surviving mutant, missing expected named-test failure, restoration mismatch) is 1.
+export function exitCodeFor(evidence) {
+  if (evidence?.setupError) return 2;
+  return evidence?.summary?.ok ? 0 : 1;
+}
+
+function writeOut(pathArg, payload) {
+  const outPath = resolve(pathArg);
+  if (!existsSync(dirname(outPath))) { console.error(`cannot write --out ${pathArg}: directory does not exist`); return false; }
+  try { writeFileSync(outPath, JSON.stringify(payload, null, 2) + '\n'); } catch (e) { console.error(`cannot write --out ${pathArg}: ${e.message}`); return false; }
+  return true;
+}
+
+export function main(argv = process.argv.slice(2)) {
+  const parsed = parseArgs(argv);
+  if (!parsed.ok) { console.error(`usage error: ${parsed.message}`); console.error(USAGE); return 2; }
+  if (parsed.help) { console.log(USAGE); return 0; }
+  if (parsed.selfCheck) {
+    const r = selfCheck();
+    const payload = { tool: TOOL, mode: 'self-check', ...r };
+    if (parsed.out && !writeOut(parsed.out, payload)) return 2;
+    if (!r.ok) { for (const f of r.failures) console.error(`self-check FAILED: ${f}`); return 2; }
+    if (parsed.json) process.stdout.write(JSON.stringify(payload, null, 2) + '\n');
+    else console.log(`self-check OK: ${r.mutants} mutants, ${r.editTargets} edit targets unique, ${r.testFiles} test files present`);
+    return 0;
+  }
+  if (parsed.out) {
+    const outPath = resolve(parsed.out);
+    if (!existsSync(dirname(outPath))) { console.error(`cannot write --out ${parsed.out}: directory does not exist`); return 2; }
+    try { if (existsSync(outPath) && !statSync(outPath).isFile()) { console.error(`cannot write --out ${parsed.out}: not a regular file`); return 2; } } catch { console.error(`cannot write --out ${parsed.out}: path is not usable`); return 2; }
+  }
   let evidence;
   try {
-    evidence = runCheck({ only, log: (s) => console.error(`[q522] ${s}`) });
+    evidence = runCheck({ only: parsed.only, log: (s) => console.error(`[q522] ${s}`) });
   } catch (e) {
     console.error(`q522 mutation check failed to set up: ${e.message}`);
     return 2;
   }
-  if (out) writeFileSync(resolve(out), JSON.stringify(evidence, null, 2) + '\n');
-  if (argv.includes('--json')) process.stdout.write(JSON.stringify(evidence, null, 2) + '\n');
+  if (parsed.out && !writeOut(parsed.out, evidence)) return 2;
+  if (parsed.json) process.stdout.write(JSON.stringify(evidence, null, 2) + '\n');
   else {
-    console.log(`${evidence.tool}: baseline ${evidence.baseline.pass}/${evidence.baseline.tests} pass; ${evidence.summary.killed}/${evidence.summary.requested} mutants killed; expected named test failed for ${evidence.summary.expectedNamedTestFailed}/${evidence.summary.requested}; restored=${evidence.summary.allScratchRestored}; manifest unchanged=${evidence.summary.manifestUnchangedInScratch}; root files unchanged=${evidence.summary.rootFilesUnchanged}`);
+    console.log(`${evidence.tool}: baseline ${evidence.baseline.pass}/${evidence.baseline.tests} pass; ${evidence.summary.killed}/${evidence.summary.requested} mutants killed; expected named test failed for ${evidence.summary.expectedNamedTestFailed}/${evidence.summary.requested}; restored=${evidence.summary.allScratchRestored}; manifest unchanged=${evidence.summary.manifestUnchangedInScratch}; root files unchanged=${evidence.summary.rootFilesUnchanged}; partial=${evidence.summary.partial}`);
     for (const r of evidence.mutants) console.log(`  ${r.id} ${r.killed && r.expectedNamedTestFailed ? 'KILLED' : 'SURVIVED/UNEXPECTED'} [${r.category}] fail=${r.failCount ?? '?'} named: ${(r.namedTests ?? []).slice(0, 2).join(' | ') || '(none)'}`);
     if (evidence.setupError) console.log(`  setupError: ${evidence.setupError}`);
+    if (evidence.baselineFailure) console.log(`  baselineFailure: ${evidence.baselineFailure}`);
   }
-  return evidence.summary.ok ? 0 : 1;
+  return exitCodeFor(evidence);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main();
+// Realpaths on both sides: Node resolves symlinks in import.meta.url but not in process.argv[1] (macOS /tmp, symlinked checkouts).
+// A path that cannot be resolved is exit 2, never a skipped run with exit 0.
+function isEntrypoint() {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return null; }
+}
+const entry = isEntrypoint();
+if (entry === null) { process.stderr.write('refused: the invoked script path cannot be resolved; the mutation check did not run\n'); process.exitCode = 2; }
+else if (entry) process.exitCode = main(process.argv.slice(2));
