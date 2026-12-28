@@ -1,6 +1,6 @@
 M="{{mode}}"
 case "$M" in dry|apply) ;; *) echo "refused: unknown mode"; exit 2;; esac
-# B3 switch step `remove-env` (the ROLLBACK step): deletes /opt/kx/env/marketplace-database.env so the container no longer points at kiorly_marketplace. DRAFT, INERT, TEST only.
+# B3 switch step `remove-env` (the ROLLBACK step): deletes /opt/kx/env/marketplace-split.env so the container no longer points at kiorly_marketplace. DRAFT, INERT, TEST only.
 # It never writes to a database (its one database access is a READ-ONLY pg_dump --data-only into a pipe when the container is absent, Q-228), never starts anything, never drops the dump. The shared copy in `platform` is never deleted, so the rollback is the pointer.
 # Refusals: 8 the container is running (stop it first), 11 the container ran on kiorly_marketplace after the file was written and no VERIFIED replay of its writes into the shared copy exists after it stopped (those rows would be lost),
 # 9 the stored pre-switch dump no longer matches its recorded hash, 75 deploy running. Absent file = success ("nothing to remove"). dry = checks and plan.
