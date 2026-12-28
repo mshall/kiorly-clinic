@@ -157,12 +157,10 @@ resource "aws_ssm_document" "db_split_read" {
   tags            = { Purpose = "T-08" }
   content = jsonencode({
     schemaVersion = "2.2"
-    description   = "W536 TEST: read-only verification of the split databases (catalog rows, privileges, emptiness, secret key presence, backup membership, schema hash). Never selects data or a secret value. Q-375 view uploads lists backup object metadata only (count and last upload time per database), never downloads."
+    description   = "W536 TEST: read-only verification of the split databases (catalog rows, privileges, emptiness, secret key presence, backup membership, schema hash). Never selects data or a secret value. Q-375 view uploads lists backup object metadata only (count and last upload time per database), never downloads. Q-360 view tables lists public table names only."
     parameters = {
-      view = { type = "String", description = "dbs | hostlist | catalog | privs | empty | secretkey | scripts | backup | dumpcheck | platformhash | flagenv | registration | provsnap | growthcheck | tables (Q-360: public table names, one per line, headerless)", allowedPattern = "^(dbs|hostlist|catalog|privs|empty|secretkey|scripts|backup|dumpcheck|platformhash|flagenv|registration|provsnap|growthcheck|tables)$", default = "dbs" }
+      view = { type = "String", description = "dbs | hostlist | catalog | privs | empty | secretkey | scripts | backup | dumpcheck | platformhash | flagenv | registration | provsnap | growthcheck | uploads | tables (Q-360: public table names, one per line, headerless)", allowedPattern = "^(dbs|hostlist|catalog|privs|empty|secretkey|scripts|backup|dumpcheck|platformhash|flagenv|registration|provsnap|growthcheck|uploads|tables)$", default = "dbs" }
       name = { type = "String", description = "kiorly_provider | kiorly_marketplace | kiorly_platform | platform (read-only views only)", allowedPattern = local.split_read_names_pattern, default = "kiorly_provider" }
-      view = { type = "String", description = "dbs | hostlist | catalog | privs | empty | secretkey | scripts | backup | dumpcheck | platformhash | flagenv | registration | provsnap | growthcheck | uploads", allowedPattern = "^(dbs|hostlist|catalog|privs|empty|secretkey|scripts|backup|dumpcheck|platformhash|flagenv|registration|provsnap|growthcheck|uploads)$", default = "dbs" }
-      name = { type = "String", description = "kiorly_provider | kiorly_marketplace | kiorly_platform", allowedPattern = local.split_names_pattern, default = "kiorly_provider" }
     }
     mainSteps = [{
       action = "aws:runShellScript"
