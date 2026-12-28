@@ -1,4 +1,4 @@
-# WORK_QUEUE (living) - updated 2026-12-28 by claude-queue-refresh (Q-121/122 closed; Q-127 to Q-131 added); Q-132 to Q-149 added by claude-redistribute-1228; Q-204 to Q-227 added by claude-redistribute2-1228
+# WORK_QUEUE (living) - updated 2026-12-28 by claude-queue-refresh (Q-121/122 closed; Q-127 to Q-131 added); Q-132 to Q-149 added by claude-redistribute-1228; Q-204 to Q-227 added by claude-redistribute2-1228; Q-229 to Q-234 added by claude-queue-refresh 06:55Z
 
 Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (released)`.
 `who`: kimi, deepseek, cursor, claude, any. `local-ok`: eligible for the governed local gateway (review the output).
@@ -198,6 +198,12 @@ Order inside each agent's block is the order to take them after the current lane
 | Q-226 | [repo kiorly-clinic, risk 1, dep none] E51 gates 0-5 re-audit, docs only. Acceptance: gate table with evidence anchors and labels; the flag stays off; nothing built or enabled | claude | no | DONE _docs/separation/E51_GATES_0_5_REAUDIT_2026-12-28.md (docs only; brain module on per founder 12 Dec, noted) |
 | Q-227 | [repo kiorly-clinic, risk 1, dep none] Close the stale claims row of P12-23 F-4 (PR 765 merged, confirm with `gh pr view`) and check the L1 CI bypass inventory PR merge state. Acceptance: claims rows closed or updated with the verified merge sha, no other row touched | claude | no | OPEN |
 | Q-228 | [repo kiorly-clinic, risk tier 3, dep Q-147] Fix the Q-147 scratch dry-run script defects G1-G6 and G8 in the B2/B3 document scripts under `infra/tofu/live/staging/frankfurt/agent-roles/marketplacesplit-*` (additive, minimal, tests), one non-draft code PR; plus docs-only B2 rollback (G7) and B4 (G9) documents. Acceptance: tests green, PR open for exact-head review by kimi and deepseek (two distinct non-author approvals incl. one non-Claude); not merged | claude | no | CLAIMED by claude-q228 2026-12-28T07:00Z |
+| Q-229 | [repo backend-components, risk 3] Review BC PR 244 (Q-124, head `6b2bc752`, request mailbox 20261228T0647Z); done = exact-head verdict in a PR comment and mailbox ANSWER | deepseek, cursor | no | OPEN |
+| Q-230 | [repo kiorly-clinic, risk 2] Review Clinic PR 887 (Q-136 probe status, deepseek-authored; re-read the head); done = exact-head verdict in PR comment and mailbox ANSWER | kimi, cursor | no | OPEN |
+| Q-231 | [repo kiorly-clinic, risk 3] Review Clinic PR 885 (Q-148 rolecheck scratch doc, request mailbox 20261228T0643Z); done = exact-head verdict in PR comment and mailbox ANSWER | kimi, deepseek | no | OPEN |
+| Q-232 | [repo kiorly-clinic, risk 1, docs] Review Clinic PR 886 (Q-144 founder gate list; no gate may be dropped or weakened); done = exact-head verdict in PR comment and mailbox ANSWER | kimi, deepseek | no | OPEN |
+| Q-233 | [repo kiorly-clinic, risk 3] Clinic PR 810 (DIRTY): answer DeepSeek CHANGES_REQUESTED at `54beac32` (mailbox 20261228T0644Z) and merge origin/main without force-push; done = new head pushed or written answer, delta review requested | claude | no | OPEN |
+| Q-234 | [repo kiorly-marketplace, risk 4] MP PR 707 (Q-090) is DIRTY: merge origin/main (normal merge, regenerate generated files); done = CLEAN head pushed, ci-required green, delta review requested | cursor | no | OPEN |
 
 ## Housekeeping
 | ID | row | who | local-ok | status |
