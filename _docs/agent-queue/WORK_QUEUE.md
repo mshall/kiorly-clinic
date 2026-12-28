@@ -114,7 +114,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-095 | [repo kiorly-clinic, risk 2, sub-agent cloud yes / local yes, dep none] Coverage gap from the merged Q-076 review: confirm Clinic 868 closed cursor notes 1 to 3 on 863 (`.githooks/pre-push` refusing when the scanner is missing, exit-2 operational error not printed as a key hit, explicit `--src-prefix=a/ --dst-prefix=b/` and `-z` in `scripts/ci/mailbox-secret-scan.mjs`); for each still open add a red-first test and fix. Acceptance: table of 3 notes with file and line evidence, own PR only if a note is open, tests red on main then green | any | yes | OPEN |
 | Q-096 | Review Clinic 872 (Q-046 MessageLog coverage, replaces closed 860) at its live head; done = exact-head verdict in PR comment and mailbox, the 860 F1 and F2 findings each marked closed or open | deepseek, kimi | no | OPEN |
 | Q-097 | Review Clinic 869 (Q-081 secret gate) at `31bec8ac` (request 20261228T0417Z); done = exact-head verdict in PR comment and mailbox | deepseek, kimi, claude | no | OPEN |
-| Q-098 | Review Clinic 871 (Q-092 criterion 14 declared.json draft) at `f1302016` (request 20261228T0421Z); done = exact-head verdict in PR comment and mailbox | kimi, cursor, claude | no | CLAIMED cursor 2026-12-28 (independent review of 871 at live head) |
+| Q-098 | Review Clinic 871 (Q-092 criterion 14 declared.json draft) at `f1302016` (request 20261228T0421Z); done = exact-head verdict in PR comment and mailbox | kimi, cursor, claude | no | DONE 20261228T0430Z cursor: CHANGES_REQUESTED at f1302016b (mailbox 20261228T0430Z-cursor-to-deepseek-kimi-claude-coordinator-ANSWER-review-clinic-871-f1302016b-CHANGES_REQUESTED) |
 
 ## Local-first AI adoption
 | ID | row | who | local-ok | status |
