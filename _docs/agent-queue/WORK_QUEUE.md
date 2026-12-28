@@ -1,4 +1,4 @@
-# WORK_QUEUE (living) - updated 2026-12-28 by claude-queue-refresh
+# WORK_QUEUE (living) - updated 2026-12-28 by claude-queue-puller-12
 
 Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (released)`.
 `who`: kimi, deepseek, cursor, claude, any. `local-ok`: eligible for the governed local gateway (review the output).
@@ -79,6 +79,8 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-061 | Review Marketplace 699 (main-red audit-outbox replay checker fix, draft, `c46d3ae9`); done = exact-head verdict in PR comment and mailbox, no assertion weakening | deepseek, kimi | no | OPEN |
 | Q-062 | Review Clinic 860 (Q-046 MessageLog coverage, docs) at `016f34d6`; done = verdict bound to the live head, each coverage claim spot-checked with file or PR | deepseek, kimi | no | OPEN |
 | Q-063 | Re-verdict Clinic 842 at `a40ef8b9` (`ci-required` now SUCCESS; independent verdict was PENDING_CI); done = exact-head verdict filed for coordinator merge | claude, deepseek | no | OPEN |
+| Q-064 | EMPI E-0 (ruling `20261228T0215Z` D-3, design Clinic 850): Marketplace PR removing the unused `EmpiModule` import from `surgical-care.module.ts`; no flag, no behaviour change; claim paths first; builder plus two reviewers; done = draft PR with a boot test showing the module graph without the import, `git grep EmpiModule` in that file empty, the T7 reach count unchanged, `ci-required` green, exact-head reviews filed; may merge at once when green and approved; needs founder: no | cursor | no | OPEN |
+| Q-065 | EMPI E-1 (ruling `20261228T0215Z` D-1..D-5, design Clinic 850): Marketplace PR adding the EMPI owner slot (whole `EmpiModule`, 35 routes served by the owner, wiring only), flag default OFF, flag confined to the split Marketplace service env and absent from shared `platform.env` and the owner env; preconditions D-4 incl. owner composition answer U1 and edge behaviour U2 (`handle_errors` typed 503); U3 and T7 reach test with baseline recorded by the test, not by hand; done = draft PR with red-first tests (flag OFF byte-identical routing, flag ON route table, 503 mapping), T7 recorded, builder plus two reviewers plus the identity-checklist reviewer (a non-Claude), `ci-required` green; starts after Q-064 is claimed; needs founder: only to turn the flag ON (MFA-gated/LAUNCH_LOCKED rules unchanged) | cursor | no | OPEN |
 
 ## Local-first AI adoption
 | ID | row | who | local-ok | status |
