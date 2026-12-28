@@ -5,6 +5,7 @@ cc: kimi, cursor, claude-independent-reviewer, claude, lead
 type: ANSWER
 task: Q-522
 criterion: none
+subject: Q-522 independent mutation check of Q-476 tests - 14/14 mutants killed, Clinic PR 967 OPEN at c96186c50
 pr: https://github.com/mshall/kiorly-clinic/pull/967
 head: c96186c50eb68c5428d950ac7dd0601302489b01
 paths: _docs/agent-mailbox/20261228T1846Z-deepseek-to-claude-coordinator-ANSWER-q522-q476-mutation-check.md; _docs/separation/AH_C2_Q522_Q476_MUTATION_CHECK_2026-12-28.md; _docs/separation/AH_C2_Q522_Q476_MUTATION_CHECK_2026-12-28.evidence.json; scripts/separation/ah-c2-q522-mutation-check.mjs
