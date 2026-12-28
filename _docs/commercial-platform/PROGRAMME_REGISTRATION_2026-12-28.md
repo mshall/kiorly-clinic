@@ -33,7 +33,44 @@ Each area is PLANNED. Wave A only discovers what already exists (see `WAVE_A_PLA
 | 11 | Admin Control Center integration | PLANNED |
 | 12 | Global readiness (countries, currencies, languages, tax and legal handled only by validated configuration, never invented here) | PLANNED |
 
-The exact section-to-area mapping above follows the order given to the coordinator; the section numbers are UNVERIFIED until checked against the directive text.
+### Directive section map (sections 1 to 17)
+
+This map is the reference for directive section numbers. Where the capability table above shows a different number for an area, this map governs. Status: DISCOVERED (section titles as relayed to the coordinator); no section is implemented.
+
+| Section | Topic |
+|---|---|
+| 1 | Product decisions |
+| 2 | Non-disruption and orchestration |
+| 3 | Discovery and reuse first |
+| 4 | Revenue platform, parts A to E: catalog, package composer, pricing engine, subscription lifecycle, entitlement engine |
+| 5 | `P-PRIV` commercial integration (four models) |
+| 6 | Usage metering and AI monetisation |
+| 7 | Commercial intelligence and CRM |
+| 8 | Product-led growth and conversion |
+| 9 | Partner and reseller platform |
+| 10 | Revenue intelligence and unit economics |
+| 11 | Admin Control Center integration |
+| 12 | Global commercial readiness |
+| 13 | Architecture and engineering requirements |
+| 14 | Acceptance scenarios |
+| 15 | Delivery waves A to D |
+| 16 | Execution authority |
+| 17 | Reporting and definition of done |
+
+### Initial-report checklist (directive section 17), to be filled by the CP-A6 deliverable
+
+| # | Item | CP-A6 content | Status |
+|---|---|---|---|
+| 1 | Current architecture | | PLANNED |
+| 2 | Reusable components | | PLANNED |
+| 3 | Missing capabilities | | PLANNED |
+| 4 | Ownership conflicts | | PLANNED |
+| 5 | Workstreams | | PLANNED |
+| 6 | Assigned agents | | PLANNED |
+| 7 | Parallel plan | | PLANNED |
+| 8 | Dependencies on separation and on `P-PRIV` | | PLANNED |
+| 9 | Critical launch requirements | | PLANNED |
+| 10 | Expected acceptance evidence | | PLANNED |
 
 ## 3. Engineering rules (directive section 13)
 
@@ -45,7 +82,35 @@ The exact section-to-area mapping above follows the order given to the coordinat
 
 ## 4. Acceptance scenarios (25)
 
-UNVERIFIED: the 25 scenario titles were not part of the text available to the coordinator when this page was written, and they are deliberately not invented here. The main orchestration session transcribes them verbatim into this section (one numbered line each) before Wave A closes; CP-A8 maps each scenario to a wave. Until then: scenarios = 25 (count only, UNVERIFIED), titles = PENDING.
+The 25 critical end-to-end acceptance scenarios (directive section 14). `P-PRIV` is the private local-only product. Status of every scenario: PLANNED; CP-A8 maps each to a wave.
+
+1. Standalone `P-PRIV` subscription without Business.
+2. Standalone `P-PRIV` without an active Marketplace.
+3. Existing Business customer adding `P-PRIV`.
+4. `P-PRIV` customer adopting Business.
+5. Package upgrade including `P-PRIV`.
+6. Package downgrade removing `P-PRIV`.
+7. Cancelling only one product in a bundle.
+8. Purchasing additional practitioner seats.
+9. Purchasing additional clinic locations.
+10. Trial conversion.
+11. Failed renewal and recovery.
+12. Duplicate payment notification.
+13. Duplicate usage events.
+14. Interrupted reconstruction and usage restoration.
+15. Country-specific catalog restrictions.
+16. Unauthorized organization or practitioner access.
+17. Disabled clinical capability despite paid entitlement.
+18. Product outage without unrelated service disruption.
+19. Commercial service outage with safe degradation.
+20. Price changes for existing versus new customers.
+21. Partner attribution and duplicate commission prevention.
+22. Refund and commission reversal.
+23. Cross-tenant isolation.
+24. Expired subscription and appropriate record access.
+25. Independent onboarding of a future sample product.
+
+Evidence rule: use real local databases and genuine integration tests where appropriate. Mocks, fixtures or screenshots alone are never proof of operational completion.
 
 ## 5. Delivery waves
 
