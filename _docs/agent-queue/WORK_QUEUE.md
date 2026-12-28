@@ -47,7 +47,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-029 | Same `TMPS`-in-command-substitution cleanup bug as Q-023 in `marketplacesplit-switch-lib.sh`, `providersplit-switch2-lib.sh`, `providersplit-ops-logs-outbox.sh`/`-parity.sh` (check each: temp files may survive); fix with one run dir or a no-subshell helper plus an empty-run-dir test | any | no | CLAIMED by cursor 2026-12-28T00:32Z |
 | Q-030 | Marketplace probe harness (`scripts/ah-c2/boot-on-owned-only-db.mjs`, `probe-set.json`): after 695 merges pin a 404 expectation for `admin-audit-integrity-verify`; add probes for `/admin/empi/queue` and `/identity/governance/queues`; count raw-SQL reach on unmanaged EMPI tables; fix the wrong runtime hint for EmpiVerifierSource (mailbox 20261228T0050Z) | deepseek, any | no | OPEN |
 | Q-031 | backend-components: owner-side op (or removal) for the `identity-queues.service.ts:80` raw EmpiMergeProposal count, so an EmpiModule cut reaches zero (Clinic 850 B1) | any | no | OPEN |
-| Q-032 | Marketplace `admin-growth-assistant-status`: owner read for `AssistantEscalation` counts (unmasked after PR 681 moved AssistantUsageDaily; T-A8 per-role 31 / per-role-reach 29 include it) | any | no | OPEN |
+| Q-032 | Marketplace `admin-growth-assistant-status`: owner read for `AssistantEscalation` counts (unmasked after PR 681 moved AssistantUsageDaily; T-A8 per-role 31 / per-role-reach 29 include it) | any | no | OPEN (needs coordinator ruling: AssistantEscalation has an FK cascade to PLATFORM AssistantSession, so it cannot move alone; options A cluster move / B owner op / C leave in mailbox 20261228T0055Z) |
 
 ## Local-first AI adoption
 | ID | row | who | local-ok | status |
