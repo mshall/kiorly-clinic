@@ -5,8 +5,8 @@
 // Reads text only: no database, no docker, no AWS. Prints names and words only.
 //   node scripts/separation/p5a-marketplace-target-check.mjs <plan-output.txt> [--expect platform|kiorly_marketplace]
 //   exit 0 PASS, 1 FAIL, 2 usage or unreadable file
-import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 export const ROW = 'marketplace_on_target_database';
 export const TARGETS = Object.freeze(['platform', 'kiorly_marketplace']);
@@ -40,7 +40,7 @@ function main(argv) {
   let expect;
   const i = args.indexOf('--expect');
   if (i !== -1) { expect = args[i + 1]; args.splice(i, 2); }
-  if (args.length !== 1) { process.stderr.write('usage: p5a-marketplace-target-check.mjs <plan-output.txt> [--expect platform|kiorly_marketplace]\n'); return 2; }
+  if (args.length !== 1 || (i !== -1 && expect === undefined)) { process.stderr.write('usage: p5a-marketplace-target-check.mjs <plan-output.txt> [--expect platform|kiorly_marketplace]\n'); return 2; }
   let text;
   try { text = readFileSync(args[0], 'utf8'); } catch { process.stderr.write('refused: the plan output file is not readable\n'); return 2; }
   const r = checkMarketplaceTarget(text, expect === undefined ? {} : { expect });
@@ -48,4 +48,12 @@ function main(argv) {
   return r.verdict === 'PASS' ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main(process.argv);
+// Realpaths on both sides: Node resolves symlinks in import.meta.url but not in process.argv[1] (macOS /tmp, symlinked checkouts).
+// A path that cannot be resolved is exit 2, never a skipped check with exit 0.
+function isEntrypoint() {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return null; }
+}
+const entry = isEntrypoint();
+if (entry === null) { process.stderr.write('refused: the invoked script path cannot be resolved; the check did not run\n'); process.exitCode = 2; }
+else if (entry) process.exitCode = main(process.argv);
