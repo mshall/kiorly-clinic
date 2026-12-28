@@ -198,12 +198,16 @@ test('CLI: a refusal exits 1 and writes NO file; usage errors exit 2', () => {
 test('C1: --now is ignored outside tests (real clock decides): data measured "in the future" of the real clock is refused', () => {
   const dir = mkdtempSync(join(tmpdir(), 'c13-'));
   try {
-    writeFileSync(join(dir, 'r.json'), JSON.stringify(good()));
-    writeFileSync(join(dir, 'h.json'), JSON.stringify(good().meta.shaSet));
+    // measured 2 h AFTER the real clock (relative, so the test never depends on the calendar date);
+    // a faked --now one hour later would make the data look valid, so it must not help
+    const input = good();
+    const future = Date.now() + 2 * 3_600_000;
+    input.databases.forEach((d) => { d.measuredAtUtc = new Date(future).toISOString(); });
+    writeFileSync(join(dir, 'r.json'), JSON.stringify(input));
+    writeFileSync(join(dir, 'h.json'), JSON.stringify(input.meta.shaSet));
     const o = join(dir, 'e.json');
     delete process.env.KIORLY_RESTORE_EVIDENCE_TEST;
-    // measuredAtUtc is 2026-12-28; faking the clock to that day must not help
-    const a = cli(['--results', join(dir, 'r.json'), '--heads', join(dir, 'h.json'), '--out', o, '--now', NOW.toISOString()]);
+    const a = cli(['--results', join(dir, 'r.json'), '--heads', join(dir, 'h.json'), '--out', o, '--now', new Date(future + 3_600_000).toISOString()]);
     assert.equal(a.code, 1);
     assert.ok(a.err.includes('--now ignored'));
     assert.equal(existsSync(o), false);
