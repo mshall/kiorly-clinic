@@ -1,0 +1,101 @@
+// Q-248 tests (written against the producer contract; FIXTURE_TESTED only, no network, no writes).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildRecords, parseFrontMatter } from './ah-c2-reviews-from-mailbox.mjs';
+import * as verifier from './ah-c2-verify.mjs';
+import { buildPositive } from './ah-c2-verify.fixtures.mjs';
+
+const H1 = 'a'.repeat(40), H2 = 'b'.repeat(40);
+const fm = (o) => `---\n${Object.entries(o).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n\nbody\n`;
+const base = { from: 'kimi', type: 'ANSWER', subject: 'x', criterion: '4', 'review-repo': 'mshall/kiorly-clinic', 'review-verdict': 'APPROVE', 'bound-head': H1, 'review-session': 'S1' };
+const f = (name, o) => ({ file: `20261228T1100Z-${name}.md`, text: fm({ ...base, ...o }) });
+const run = (files, opts = { source: 'origin/main' }) => buildRecords(files, opts);
+
+test('valid APPROVE becomes a record in the verifier schema', () => {
+  const { records } = run([f('kimi-to-claude-ANSWER-a', {})]);
+  assert.deepEqual(records, [{ criterion: 4, 'review-repo': 'mshall/kiorly-clinic', 'review-head': H1, 'review-verdict': 'APPROVE', 'review-reviewer': 'kimi', 'review-session': 'S1', source: 'origin/main', at: '2026-12-28T11:00:00Z', file: '20261228T1100Z-kimi-to-claude-ANSWER-a.md' }]);
+});
+test('review-head is accepted when bound-head is absent; reviewer falls back to from', () => {
+  const { records } = run([f('a', { 'bound-head': undefined, 'review-head': H2, 'review-reviewer': undefined })].map((x) => ({ ...x, text: x.text.replace(/^bound-head: undefined\n|^review-reviewer: undefined\n/gm, '').replace('review-session', `review-head: ${H2}\nreview-session`) })));
+  assert.equal(records[0]['review-head'], H2);
+  assert.equal(records[0]['review-reviewer'], 'kimi');
+});
+test('only APPROVE and CHANGES_REQUESTED verdicts are recorded', () => {
+  for (const v of ['CONDITIONAL', 'APPROVE-CONDITIONAL', 'REQUEST_CHANGES', 'PENDING_CI', 'approve', 'REJECT']) {
+    const r = run([f('a', { 'review-verdict': v })]);
+    assert.equal(r.records.length, 0, v); assert.equal(r.skipped[0].reason, 'VERDICT_NOT_RECORDED');
+  }
+  assert.equal(run([f('a', { 'review-verdict': 'CHANGES_REQUESTED' })]).records.length, 1);
+});
+test('malformed front matter is ignored, never thrown', () => {
+  const cases = ['', 'no front matter', '---\nfrom: kimi\ntype: ANSWER\n', '---\n: broken\n---\n', '---\r\nfrom: kimi\r\n---'];
+  const r = run(cases.map((text, i) => ({ file: `20261228T1100Z-m${i}.md`, text })));
+  assert.equal(r.records.length, 0);
+  assert.equal(parseFrontMatter('---\na: "q"\n---').a, 'q');
+});
+test('missing or invalid bound head is ignored', () => {
+  for (const h of ['', 'abc123', H1.toUpperCase().slice(1), `${H1}0`, 'g'.repeat(40)]) {
+    const r = run([f('a', { 'bound-head': h })]);
+    assert.equal(r.records.length, 0, h); assert.equal(r.skipped[0].reason, 'NO_VALID_BOUND_HEAD');
+  }
+});
+test('non-ANSWER types and files without a verdict are not records', () => {
+  assert.equal(run([f('a', { type: 'REQUEST' }), f('b', { 'review-verdict': undefined })].map((x) => ({ ...x, text: x.text.replace('review-verdict: undefined\n', '') }))).records.length, 0);
+});
+test('missing criterion, repo, session or reviewer is skipped with a reason', () => {
+  const r = run([f('a', { criterion: 'C4' }), f('b', { 'review-repo': '' }), f('c', { 'review-session': '' }), f('d', { from: '' })]);
+  assert.equal(r.records.length, 0);
+  assert.deepEqual(r.skipped.map((s) => s.reason).sort(), ['NO_CRITERION', 'NO_REPO', 'NO_REVIEWER', 'NO_SESSION']);
+});
+test('duplicate verdicts: exact duplicates collapse, a later different verdict is kept and sorted last', () => {
+  const a = { file: '20261228T1000Z-a.md', text: fm({ ...base }) };
+  const a2 = { file: '20261228T1000Z-b.md', text: fm({ ...base }) };
+  const later = { file: '20261228T1200Z-c.md', text: fm({ ...base, 'review-verdict': 'CHANGES_REQUESTED' }) };
+  const r = run([later, a2, a]); // input order must not matter
+  assert.equal(r.records.length, 2);
+  assert.equal(r.records[0].file, '20261228T1000Z-b.md');
+  assert.equal(r.records[1]['review-verdict'], 'CHANGES_REQUESTED');
+  assert.ok(r.skipped.some((s) => s.reason === 'DUPLICATE_SUPERSEDED'));
+  assert.deepEqual(run([a, a2, later]), r); // deterministic
+});
+test('head mismatch: --expect-head drops records bound to another head', () => {
+  const files = [f('a', { 'bound-head': H1 }), f('b', { 'bound-head': H2, 'review-session': 'S2' })];
+  const r = run(files, { source: 'origin/main', expectHead: H2.toUpperCase() });
+  assert.deepEqual(r.records.map((x) => x['review-head']), [H2]);
+  assert.equal(r.skipped[0].reason, 'HEAD_MISMATCH');
+});
+test('end to end: producer output makes the verifier agree with the hand-built reviews; old head and wrong source stay red', () => {
+  const c = buildPositive();
+  const toFile = (r, i) => ({ file: `20261228T11${String(i % 60).padStart(2, '0')}Z-r${i}.md`, text: fm({ from: r['review-reviewer'], type: 'ANSWER', criterion: r.criterion, 'review-repo': r['review-repo'], 'review-verdict': r['review-verdict'], 'bound-head': r['review-head'], 'review-session': r['review-session'] }) });
+  const mk = (reviews) => buildRecords(reviews.map(toFile), { source: c.manifest.policy.trustedReviewSource }).records;
+  const direct = verifier.evaluate(c.manifest, { now: c.now, reviews: c.reviews.map((r) => ({ ...r })), remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
+  const viaProducer = verifier.evaluate(c.manifest, { now: c.now, reviews: mk(c.reviews), remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
+  assert.deepEqual(viaProducer.rows.map((r) => [r.id, r.state]), direct.rows.map((r) => [r.id, r.state]));
+  assert.equal(viaProducer.summary.MET, direct.summary.MET);
+  assert.ok(viaProducer.summary.MET >= 14);
+  const old = c.reviews.map((r) => (r.criterion === 4 ? { ...r, 'review-head': 'c'.repeat(40) } : r));
+  const rOld = verifier.evaluate(c.manifest, { now: c.now, reviews: mk(old), remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
+  assert.ok(rOld.rows.find((r) => r.id === 4).reasons.some((x) => x.code === 'OLD_REVIEW_HEAD'));
+  const bad = buildRecords(c.reviews.map(toFile), { source: 'local-dir' }).records;
+  const rBad = verifier.evaluate(c.manifest, { now: c.now, reviews: bad, remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
+  assert.ok(rBad.rows.some((r) => r.reasons.some((x) => x.code === 'UNTRUSTED_REVIEW_SOURCE')));
+});
+test('CLI: --dir output is deterministic, labelled local-dir, and reads nothing but files', () => {
+  const d = mkdtempSync(join(tmpdir(), 'q248-'));
+  try {
+    writeFileSync(join(d, '20261228T1100Z-a.md'), fm(base));
+    writeFileSync(join(d, '20261228T1100Z-bad.md'), '---\nbroken');
+    const script = join(dirname(fileURLToPath(import.meta.url)), 'ah-c2-reviews-from-mailbox.mjs');
+    const o1 = spawnSync(process.execPath, [script, '--dir', d], { encoding: 'utf8' });
+    const o2 = spawnSync(process.execPath, [script, '--dir', d], { encoding: 'utf8' });
+    assert.equal(o1.status, 0); assert.equal(o1.stdout, o2.stdout);
+    const j = JSON.parse(o1.stdout); assert.equal(j.records.length, 1); assert.equal(j.records[0].source, 'local-dir');
+    assert.match(o1.stderr, /records 1, skipped 1/);
+    assert.equal(spawnSync(process.execPath, [script, '--dir', d, '--expect-head', 'zz'], { encoding: 'utf8' }).status, 2);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
