@@ -1,8 +1,19 @@
--- AH-C2 B1 (class A, risk 1): role split of the platform's own database kiorly_platform. Derived from providersplit-roles-apply.sql (W553 N6) and the C3-F1 decision note (_docs/separation/AH_C2_C3_F1_JOBS_GRANT_DECISION_NOTE_2026-12-28.md).
+-- AH-C2 B1 (class A, risk 1): role split of the platform's own (kernel) database, named `platform` per O-1 (parameter kdb, default platform). Derived from providersplit-roles-apply.sql (W553 N6) and the C3-F1 decision note (_docs/separation/AH_C2_C3_F1_JOBS_GRANT_DECISION_NOTE_2026-12-28.md).
 -- Differences from the Provider document: section 6 grants jobs DML on OutboxEvent and InboxEvent only (no InboundEventInbox, no PayWebhookInbox); the Provider section 6b money-table revoke is NOT copied (the platform is the Pay owner; its money-table write rule is a separate Phase B decision). Not applied to any real database by this file's commit.
--- Run as the host superuser connected to kiorly_platform, inside one transaction (the wrapper adds BEGIN and COMMIT, or ROLLBACK for the dry run). Idempotent. No DROP of anything.
+-- Run as the host superuser connected to the kernel database (`platform`), inside one transaction (the wrapper adds BEGIN and COMMIT, or ROLLBACK for the dry run). Idempotent. No DROP of anything.
 -- Variables (never printed): pw_mig, pw_run, pw_jobs. Old login role: kiorly_platform (stays the database login of today's tooling; it becomes a MEMBER of the migrator so every W547/W549 document keeps working).
 \set ON_ERROR_STOP on
+-- Database name (O-1, ruling of 28 Dec 2026): the kernel database stays `platform`. Parameter kdb (psql variable, -v kdb=...), default `platform`; `kiorly_platform` is still accepted so an old invocation keeps working; any other name is refused, and so is a name that differs from the connected database.
+\if :{?kdb}
+\else
+\set kdb platform
+\endif
+SELECT (:'kdb' IN ('platform', 'kiorly_platform') AND current_database() = :'kdb') AS kdb_ok \gset
+\if :kdb_ok
+\else
+\echo refused: kdb must be platform or kiorly_platform and equal the connected database
+SELECT 1/0 AS refused_database_name;
+\endif
 \echo before_owner_counts
 SELECT 'before' AS phase, c.relkind::text AS kind, pg_get_userbyid(c.relowner) AS owner, count(*) AS n
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','S','p') GROUP BY 2, 3 ORDER BY 2, 3;
@@ -17,10 +28,10 @@ ALTER ROLE kiorly_platform_jobs LOGIN PASSWORD :'pw_jobs';
 GRANT kiorly_platform_migrator TO kiorly_platform;
 
 -- 2. database privileges: no PUBLIC; only the three login identities (the old login through the migrator)
-ALTER DATABASE kiorly_platform OWNER TO kiorly_platform_owner;
-REVOKE ALL ON DATABASE kiorly_platform FROM PUBLIC;
-REVOKE ALL ON DATABASE kiorly_platform FROM kiorly_platform_migrator, kiorly_platform_runtime, kiorly_platform_jobs;
-GRANT CONNECT ON DATABASE kiorly_platform TO kiorly_platform_migrator, kiorly_platform_runtime, kiorly_platform_jobs;
+ALTER DATABASE :"kdb" OWNER TO kiorly_platform_owner;
+REVOKE ALL ON DATABASE :"kdb" FROM PUBLIC;
+REVOKE ALL ON DATABASE :"kdb" FROM kiorly_platform_migrator, kiorly_platform_runtime, kiorly_platform_jobs;
+GRANT CONNECT ON DATABASE :"kdb" TO kiorly_platform_migrator, kiorly_platform_runtime, kiorly_platform_jobs;
 
 -- 3. schema public
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
@@ -107,4 +118,4 @@ END $$;
 \echo after_owner_counts
 SELECT 'after' AS phase, c.relkind::text AS kind, pg_get_userbyid(c.relowner) AS owner, count(*) AS n
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','S','p') GROUP BY 2, 3 ORDER BY 2, 3;
-SELECT 'database_owner' AS k, pg_get_userbyid(datdba) AS v FROM pg_database WHERE datname = 'kiorly_platform';
+SELECT 'database_owner' AS k, pg_get_userbyid(datdba) AS v FROM pg_database WHERE datname = :'kdb';
