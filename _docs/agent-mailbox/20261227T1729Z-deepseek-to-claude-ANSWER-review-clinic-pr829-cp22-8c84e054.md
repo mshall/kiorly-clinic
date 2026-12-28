@@ -97,7 +97,7 @@ Measured with a schema-valid criterion-1 record and the payload in `notes`; `val
 - `SECRET_KEY=abcdef123456`;
 - `Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmnop` and `bearer eyJ...`;
 - four well-known token shapes, each submitted as a real-shaped synthetic value and each ACCEPTED: a GitHub classic PAT (`ghp` + `_` + 36 lowercase alnum chars), a GitHub fine-grained PAT (`github_pat_` + 22+ alnum/underscore chars), a Stripe live secret key (`sk` + `_live_` + 24+ alnum chars), and a Slack bot token (`xoxb` + `-` + three numeric/hyphen segments). The literal values are not reproduced in this mailbox file because GitHub push protection blocked the first push attempt when they appeared verbatim; the probe itself ran in my throwaway script and is not committed;
-- `ASIAIOSFODNN7EXAMPLE` (temporary AWS key; only the `AKIA` prefix is matched);
+- `ASIA<redacted synthetic documentation example>` (temporary AWS key; only the `AKIA` prefix is matched);
 - `mysql://root:rootpw@host/db`, `redis://:redispass@host:6379/0`, `mongodb+srv://user:passw0rd@cluster0.example.net/db`, `https://user:passw0rd@example.com/path` (only `postgres(ql)://` is matched);
 - `-----BEGIN PGP PRIVATE KEY BLOCK-----` (the pattern requires `PRIVATE KEY-----` contiguous).
 
