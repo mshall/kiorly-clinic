@@ -50,7 +50,7 @@ export function isDocsPath(p) {
   return parts[0] === '_docs' && parts.length >= 2;
 }
 
-// ---- R1 point 2(d): the verifier input set (extension agnostic after N1). Any changed path in it refuses the descendant,
+// ---- R1 point 2(d): the verifier input set (extension agnostic after N1; scripts outside `_docs/separation/` are no longer inputs by extension, ruling G-narrowing). Any changed path in it refuses the descendant,
 // except the manifest, which point 2(c) governs. Reason code R1_INPUT_PATH_CHANGED.
 export const R1_REASON = 'R1_INPUT_PATH_CHANGED';
 // ---- R1 note N2: an existing mailbox file may not be modified or deleted between H0 and T (additions only).
@@ -64,7 +64,6 @@ export const INPUT_EXACT = Object.freeze([
 ]);
 // R1 point 2(d) catch-all: every file under `_docs/separation/` (tools, declared, criteria, evidence area), extension agnostic.
 export const INPUT_PREFIXES = Object.freeze(['_docs/separation/']);
-const SCRIPT_EXT = /\.(mjs|js|cjs|ts|sh)$/;
 const DOCS_TOKEN = /_docs\/[^\s'"`,;:()<>|&=\\]+/g;
 const normDocs = (p) => (typeof p === 'string' ? p.replace(/^\.\//, '') : p);
 const evidenceDir = (manifestPath) => manifestPath.split('/').slice(0, -1).join('/');
@@ -92,7 +91,7 @@ export function inputPathHits(changedPaths, inputSet) {
   return changedPaths.filter((p) => {
     if (p === DEFAULT_MANIFEST_PATH) return false; // governed by point 2(c), the skeleton hash
     if (added.has(p)) return false; // ruling 2(d): a NEW evidence file the head manifest references from rows[*].evidence (added, not modified)
-    return INPUT_EXACT.includes(p) || INPUT_PREFIXES.some((x) => p.startsWith(x)) || SCRIPT_EXT.test(p) || ev.has(p) || named.has(p);
+    return INPUT_EXACT.includes(p) || INPUT_PREFIXES.some((x) => p.startsWith(x)) || ev.has(p) || named.has(p);
   });
 }
 

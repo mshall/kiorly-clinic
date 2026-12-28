@@ -347,11 +347,11 @@ const refused = (dir, h0, t) => { const c = derive(dir, h0, t); const r = chainM
 for (const [name, files] of Object.entries({
   'a tools script edit': { '_docs/separation/tools/a.mjs': 'v1\n' },
   'a NEW non-script file under tools (extension agnostic)': { '_docs/separation/tools/fixture.txt': 'x\n' },
-  'a new .sh under _docs': { '_docs/anything/run.sh': 'x\n' },
-  'a new .js under _docs': { '_docs/anything/a.js': 'x\n' },
-  'a new .cjs under _docs': { '_docs/anything/a.cjs': 'x\n' },
-  'a new .ts under _docs': { '_docs/anything/a.ts': 'x\n' },
-  'a new .mjs under _docs': { '_docs/anything/a.mjs': 'x\n' },
+  'a new .sh under _docs/separation': { '_docs/separation/anything/run.sh': 'x\n' },
+  'a new .js under _docs/separation': { '_docs/separation/anything/a.js': 'x\n' },
+  'a new .cjs under _docs/separation': { '_docs/separation/anything/a.cjs': 'x\n' },
+  'a new .ts under _docs/separation': { '_docs/separation/anything/a.ts': 'x\n' },
+  'a new .mjs under _docs/separation': { '_docs/separation/anything/a.mjs': 'x\n' },
   'the C14 declared file': { '_docs/separation/ah-c2-c14-declared.json': '{}\n' },
   'the C14 declared guards file': { '_docs/separation/ah-c2-c14-declared-guards.json': '{}\n' },
   'the candidate head set doc': { '_docs/separation/AH_C9_C10_CANDIDATE_HEAD_SET_2026-12-28.md': 'x\n' },
@@ -543,5 +543,24 @@ test('N4 end to end: recorder with the chain function refuses a T that changed _
     assert.equal(good.valid, true, good.message);
     const bad = run(commit(dir, { '_docs/separation/random.md': 'v1\n' }));
     assert.equal(bad.valid, false); assert.equal(bad.reasonCode, R1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('R1 narrowing: a script-extension file under a _docs folder OUTSIDE _docs/separation (and not named by evidence) no longer refuses by extension', () => {
+  const { dir, h0 } = makeRepoWithEvidence({ 'e1.json': rec });
+  try {
+    const { r } = refused(dir, h0, commit(dir, { '_docs/anything/run.sh': 'x\n', '_docs/anything/a.mjs': 'x\n' }));
+    assert.equal(r.ok, true, r.message);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('N4 deepseek probe: T changes a script, raises a manifest threshold and adds a mailbox file -> recorder refuses (real git)', () => {
+  const { dir, h0 } = makeRepoWithEvidence({ 'e1.json': rec });
+  try {
+    const gitRun = (args) => { try { return { status: 0, stdout: execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }) }; } catch { return { status: 1, stdout: '' }; } };
+    const t = commit(dir, { 'scripts/a.mjs': '// changed\n', [MANIFEST_PATH]: manifestWith((m) => { m.rows[0].threshold.checks[0].value += 1; }), '_docs/agent-mailbox/probe.md': 'x' });
+    git(dir, 'update-ref', 'refs/remotes/origin/main', t);
+    const r = recordClosureRun({ h0, ref: t, source: 'origin/main', reviewsText: '{}', headsText: '{}', now: '2026-12-28T12:00:00Z', git: gitRun,
+      chainCheck: (a, b) => chainMod.chainOk(chainMod.buildChain({ repoDir: dir, h0: a, head: b, manifestPath: MANIFEST_PATH })) });
+    assert.equal(r.valid, false); assert.ok(r.reasonCode);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
