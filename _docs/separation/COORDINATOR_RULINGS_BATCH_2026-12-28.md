@@ -22,6 +22,8 @@ Labels: **CODE-READ** (read from a file on Clinic `origin/main`, read 28 Dec 202
 ## R1. Head registration rule (before or after the manifest-registration commit)
 
 > Amended after independent review (CHANGES_REQUESTED at 7324ad20): F1, F2, F3
+>
+> Amended again after re-review (CHANGES_REQUESTED at 124d7b53): F2 input set completed
 
 **Question.** Registering evidence edits `_docs/separation/ah-c2-manifest.json` in a reviewed Clinic PR, which moves the Clinic head. `AH_C9_C10_CANDIDATE_HEAD_SET_2026-12-28.md` section 6 lists a diff to `ah-c2-manifest.json` as invalidating. The verifier compares each record's `shaSet` to `candidate.repos.*.sha` (`STALE_HEAD`) and the candidate to the remote head file (`MOVED_REMOTE`, `ah-c2-verify.mjs` lines 176 to 180, CODE-READ). Without a rule the sweep invalidates itself.
 
@@ -34,6 +36,10 @@ Labels: **CODE-READ** (read from a file on Clinic `origin/main`, read 28 Dec 202
    - `_docs/separation/ah-c2-c14-declared-guards.json`;
    - `_docs/separation/ah-c2-manifest.json` (only the fields excluded in (c) may differ);
    - `_docs/separation/AH_C9_C10_CANDIDATE_HEAD_SET_2026-12-28.md` (head table and invalidation rule);
+   - `_docs/architecture-hardening/AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1-2026-12-27.md` (the C4 `--claimed` table read by `scripts/separation/ah-c2-c4-independent.mjs`);
+   - `_docs/separation/tools/*.mjs` (executable scans: `ah-c2-p12-01-w1-callsites.mjs`, `ah-c2-p12-02-sends-scan.mjs`, `v21-ownership-matrix-scan.mjs`, and their tests);
+   - `_docs/separation/AH_C2_15_CRITERIA_*` (the remeasure and recheck records; the C4 foreign-record JSON is embedded there);
+   - **catch-all:** any `_docs/` file named in the `command` or `inputs` of a registered evidence record, and any `*.mjs` or `*.js` file under `_docs/`, is an input and refuses the descendant. Read-through of `scripts/separation/*.mjs` and the manifest found no other `_docs/` input: the verifier and C14 sweep read only the manifest, the two C14 declared files (by path), the evidence files the manifest references, and `_docs/agent-mailbox/` (covered below); the remaining C4 inputs (`schema.prisma`, `model-databases.json`, zones) live in other repos or under `apps/`, not under Clinic `_docs/`.
    - every evidence file that a manifest `rows[*].evidence[].file` entry already references at `H0` (the verifier re-hashes them; a changed byte is a mismatch). Adding a NEW evidence file is allowed only when the same registration commit references it from an excluded `rows[*].evidence` entry with its sha256.
    Mailbox review files under `_docs/agent-mailbox/` are read as review records (`ah-c2-reviews-from-mailbox.mjs`, trusted source `origin/main`); they are bound by their own `review-head` and `review-session` fields and are checked by the verifier, so adding them is allowed; editing or deleting an existing mailbox file that is part of a record is not (the record sha256 would no longer match).
    **Ordering.** Any edit of the manifest other than the excluded fields, including the R7 edit of `allowedEnvironments` for rows 9 and 10, must land BEFORE `H0` is chosen (the candidate set is frozen at `H0`). Such an edit is not an allowed post-`H0` change. `H0` must also be at or after the Q-476 merge (code path), so the check exists when the set is frozen.
