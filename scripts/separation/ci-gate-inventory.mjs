@@ -44,8 +44,10 @@
 //
 // G8 (per-merge CI): Clinic squash titles carry `[skip ci]`, so main has no push run and the proof that a merge passed CI is
 // the `ci-required` run at its PR head. `--collect` also lists every merged PR in start...head with that result
-// (mergedPrCiRequired, pure) and prints it to stderr as a separate block. It is informational: it never changes measure(),
-// the four metrics, the evidence file or the exit code. `--merged-prs` runs only that listing (JSON on stdout).
+// (mergedPrCiRequired, pure) and prints it to stderr as a separate block, collected only AFTER the evidence is written and in
+// its own try: a listing failure is the stderr note `merged-pr listing unavailable: <reason>`. It is informational: it never
+// changes measure(), the four metrics, the evidence file or the exit code. `--merged-prs` runs only that listing (JSON on
+// stdout); with `--declared` every requested repo must declare an integer checkAppId, else exit 2.
 //
 // Usage: node ci-gate-inventory.mjs --collect --declared declared.json --heads heads.json --starts starts.json
 //             --controls controls.json [--now ISO] [--out evidence.json]
@@ -509,9 +511,11 @@ export function collect({ heads, starts, controls, declared = null, now = new Da
   const repos = {};
   for (const k of REPO_KEYS) repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], reviewed: declared?.repos?.[k]?.reviewedWorkflows ?? [] }, run);
   const observed = { collectedAtUtc: iso(new Date(now)), source: 'collect', repos, negativeControlRuns: collectControlRuns(controls, run) };
-  if (mergedPrs) observed.mergedPrs = { repos: Object.fromEntries(REPO_KEYS.map((k) => [k, collectMergedPrs({ repo: k, sha: heads[k], startCommit: starts[k] }, run)])) };
+  if (mergedPrs) observed.mergedPrs = collectMergedPrSection(heads, starts, run);
   return observed;
 }
+
+export const collectMergedPrSection = (heads, starts, run, keys = REPO_KEYS) => ({ repos: Object.fromEntries(keys.map((k) => [k, collectMergedPrs({ repo: k, sha: heads[k], startCommit: starts[k] }, run)])) });
 
 // ---------------------------------------------------------------- CLI
 const arg = (name, argv) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
@@ -525,23 +529,27 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
     if (!declaredPath) { console.error('--declared is required'); return 2; }
     const declared = readJson(declaredPath);
     const now = new Date(arg('--now', argv) ?? Date.now());
-    let observed; let environment;
+    let observed; let environment; let listing = null;
     if (argv.includes('--collect')) {
       const heads = readJson(arg('--heads', argv)); const starts = readJson(arg('--starts', argv)); const controls = readJson(arg('--controls', argv));
       for (const k of REPO_KEYS) if (!HEX40.test(heads[k] ?? '') || !isStr(starts[k])) { console.error(`heads/starts need ${k}`); return 2; }
-      try { observed = collect({ heads, starts, controls, declared, now: new Date(), mergedPrs: true }, io.run); } catch (e) { console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3; }
+      try { observed = collect({ heads, starts, controls, declared, now: new Date() }, io.run); } catch (e) { console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3; }
       environment = 'LOCAL';
+      listing = () => collectMergedPrSection(heads, starts, io.run);
     } else {
       const inp = arg('--input', argv);
       if (!inp) { console.error('--input or --collect is required'); return 2; }
       observed = readJson(inp); environment = 'FIXTURE';
+      if (observed?.mergedPrs !== undefined) listing = () => observed.mergedPrs;
     }
     const { evidence, ok } = measure({ declared, observed, now, environment, command: `node scripts/separation/ci-gate-inventory.mjs ${argv.includes('--collect') ? '--collect ' : ''}--declared ${declaredPath}` });
-    const g8 = observed.mergedPrs ? mergedPrBlock(mergedPrCiRequired(observed.mergedPrs, { checkAppIds: declaredAppIds(declared) })) : null;
     const text = `${JSON.stringify(evidence, null, 2)}\n`;
     const out = arg('--out', argv);
     if (out) writeFileSync(out, text); else io.out(text);
-    if (g8) err(g8);
+    // G8 runs only after the evidence is out and in its own try: a listing failure is a stderr note, never an evidence or exit change
+    if (listing) {
+      try { err(mergedPrBlock(mergedPrCiRequired(listing(), { checkAppIds: declaredAppIds(declared) }))); } catch (e) { err(`merged-pr listing unavailable: ${String(e.message).split('\n')[0]}\n`); }
+    }
     return ok ? 0 : 1;
   } catch (e) {
     if (e instanceof IncompleteData) { console.error(e.message); return 3; }
@@ -550,13 +558,18 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
 }
 
 function mergedPrsMain(argv, io) {
-  const only = arg('--repo', argv); const keys = only ? [only] : REPO_KEYS;
-  if (!keys.every((k) => REPO_KEYS.includes(k))) { console.error(`--repo must be one of ${REPO_KEYS.join(', ')}`); return 2; }
+  const only = arg('--repo', argv);
+  if (argv.includes('--repo') && !REPO_KEYS.includes(only)) { console.error(`--repo must be one of ${REPO_KEYS.join(', ')}`); return 2; }
+  const keys = only ? [only] : REPO_KEYS;
+  const declaredPath = arg('--declared', argv);
+  if (argv.includes('--declared') && !isStr(declaredPath)) { console.error('--declared needs a file'); return 2; }
+  const declared = declaredPath ? readJson(declaredPath) : null;
+  // a declared file is either valid for every requested repo or refused; it never silently drops the app filter
+  if (declared) for (const k of keys) if (!Number.isInteger(declared?.repos?.[k]?.checkAppId)) { console.error(`${k}: declared.checkAppId (integer app id of the required checks) missing`); return 2; }
   const heads = readJson(arg('--heads', argv)); const starts = readJson(arg('--starts', argv));
   for (const k of keys) if (!HEX40.test(heads[k] ?? '') || !isStr(starts[k])) { console.error(`heads/starts need ${k}`); return 2; }
-  const declaredPath = arg('--declared', argv); const declared = declaredPath ? readJson(declaredPath) : null;
   let data;
-  try { data = { repos: Object.fromEntries(keys.map((k) => [k, collectMergedPrs({ repo: k, sha: heads[k], startCommit: starts[k] }, io.run)])) }; } catch (e) { console.error(`collection failed: ${String(e.message).split('\n')[0]}`); return 3; }
+  try { data = collectMergedPrSection(heads, starts, io.run, keys); } catch (e) { console.error(`collection failed: ${String(e.message).split('\n')[0]}`); return 3; }
   const report = { tool: TOOL_VERSION, scope: 'G8 informational: one ci-required result per merged PR at its PR head; not criterion 14 evidence', source: 'collect', collectedAtUtc: iso(new Date()), ...mergedPrCiRequired(data, { checkAppIds: declaredAppIds(declared) }) };
   io.out(`${JSON.stringify(report, null, 2)}\n`);
   return report.missing === 0 ? 0 : 1;
