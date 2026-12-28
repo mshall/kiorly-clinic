@@ -12,9 +12,10 @@ import { convert, reportMetrics } from './payment-ledger-evidence.mjs';
 const SCRIPT = fileURLToPath(new URL('./payment-ledger-evidence.mjs', import.meta.url));
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const SHAS = { clinic: 'a'.repeat(40), marketplace: 'b'.repeat(40), 'provider-services': 'c'.repeat(40) };
+const WREF = '20261228T0945Z-claude-coordinator-to-kimi-GRANT-test-window.md';
 const NOW = new Date('2026-12-28T10:00:00Z');
 const rep = (label, mut) => { const i = fixtureInput(); if (mut) MUTATIONS[mut](i); return buildReport(i, { label }); };
-const good = (over = {}) => ({ before: rep('before'), after: rep('after'), testRestore: true, shaSet: SHAS, now: NOW, ...over });
+const good = (over = {}) => ({ before: rep('before'), after: rep('after'), testRestore: true, windowRef: WREF, shaSet: SHAS, now: NOW, ...over });
 const refused = (over) => { const r = convert(good(over)); assert.equal(r.ok, false); assert.equal(r.record, null); return r; };
 
 test('equal harness output converts to a strict valid record', () => {
@@ -135,7 +136,7 @@ test('converter does not mutate its inputs', () => {
 const dir = mkdtempSync(join(tmpdir(), 'c9ev-'));
 const put = (n, v) => { const p = join(dir, n); writeFileSync(p, typeof v === 'string' ? v : JSON.stringify(v)); return p; };
 const run = (args) => spawnSync(process.execPath, [SCRIPT, 'convert', ...args], { encoding: 'utf8' });
-const base = (b, a) => ['--before', b, '--after', a, '--test-restore', '--now', '2026-12-28T10:00:00Z', ...Object.entries(SHAS).flatMap(([k, v]) => ['--sha', `${k}=${v}`])];
+const base = (b, a) => ['--before', b, '--after', a, '--test-restore', '--window-ref', WREF, '--now', '2026-12-28T10:00:00Z', ...Object.entries(SHAS).flatMap(([k, v]) => ['--sha', `${k}=${v}`])];
 test('CLI: equal reports write a 0600 record, exit 0, never print MET', () => {
   const b = put('b1.json', rep('before')); const a = put('a1.json', rep('after')); const out = join(dir, 'rec1.json');
   const r = run([...base(b, a), '--out', out]);
@@ -155,4 +156,20 @@ test('CLI: missing flag, bad file, bad JSON, bad option exit 2', () => {
   assert.equal(run([...base(b, a), '--bogus']).status, 2);
   assert.equal(run([...base(b, a), '--sha', 'clinic=' + 'd'.repeat(40)]).status, 2);
   assert.equal(spawnSync(process.execPath, [SCRIPT, 'other'], { encoding: 'utf8' }).status, 2);
+});
+
+test('windowRef is required, recorded in notes, and path-like or empty refs are rejected', () => {
+  refused({ windowRef: undefined }); refused({ windowRef: '' }); refused({ windowRef: '../20261228T0945Z-x.md' });
+  refused({ windowRef: '_docs/agent-mailbox/20261228T0945Z-x.md' }); refused({ windowRef: '20261228T0945Z-a\\b.md' });
+  refused({ windowRef: 'not-a-mailbox-file.md' }); refused({ windowRef: 42 }); refused({ windowRef: WREF + '\n' });
+  assert.ok(convert(good()).record.notes.includes(WREF));
+});
+test('CLI: missing --window-ref exits 2, ref recorded, traversal rejected, repeated --before/--after rejected', () => {
+  const b = put('bw.json', rep('before')); const a = put('aw.json', rep('after'));
+  const noRef = base(b, a); const i = noRef.indexOf('--window-ref'); noRef.splice(i, 2);
+  assert.equal(run(noRef).status, 2);
+  const ok = run(base(b, a)); assert.equal(ok.status, 0, ok.stderr); assert.ok(JSON.parse(ok.stdout).notes.includes(WREF));
+  const bad = base(b, a); bad[bad.indexOf('--window-ref') + 1] = '../x.md'; assert.equal(run(bad).status, 2);
+  assert.equal(run([...base(b, a), '--before', b]).status, 2);
+  assert.equal(run([...base(b, a), '--after', a]).status, 2);
 });

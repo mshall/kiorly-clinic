@@ -7,7 +7,7 @@
 // non-empty (real counts), with all three metrics exactly 0, an explicit TEST-restore declaration and three candidate SHAs.
 // Any difference, duplicate key or imbalance refuses (exit 1, metrics printed, nothing written). Unusable input exits 2.
 //
-// Usage: node payment-ledger-evidence.mjs convert --before before.json --after after.json --test-restore
+// Usage: node payment-ledger-evidence.mjs convert --before before.json --after after.json --test-restore --window-ref <mailbox file name of the coordinator TEST window grant>
 //          --sha clinic=<40hex> --sha marketplace=<40hex> --sha provider-services=<40hex> [--run-id ID] [--now ISO] [--out record.json]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -16,6 +16,7 @@ import { RECORD_VERSION, validateRecord } from './ah-c2-evidence-record.mjs';
 
 export const REQUIRED_REPOS = Object.freeze(['clinic', 'marketplace', 'provider-services']);
 export const VALIDITY_HOURS = 72;
+export const WINDOW_REF = /^\d{8}T\d{4}Z-[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.md$/;
 const HEX40 = /^[0-9a-f]{40}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -59,10 +60,11 @@ export function reportMetrics(r) {
  * Pure converter. input: { before, after, testRestore, shaSet, runId?, now? } -> { ok, errors, metrics, record }
  * ok is true only when the record is emitted (all three metrics are 0 and the record passes validateRecord).
  */
-export function convert({ before, after, testRestore, shaSet, runId, now = new Date() } = {}) {
+export function convert({ before, after, testRestore, windowRef, shaSet, runId, now = new Date() } = {}) {
   const refuse = (errors, metrics = null) => ({ ok: false, errors, metrics, record: null });
   if (!(now instanceof Date) || !Number.isFinite(now.getTime())) return refuse(['now must be a valid Date']);
   if (testRestore !== true) return refuse(['environment TEST is only declared with an explicit test-restore flag; scratch or unknown copies are not accepted for criterion 9']);
+  if (typeof windowRef !== 'string' || !WINDOW_REF.test(windowRef)) return refuse(['a coordinator TEST window grant is required: windowRef must be a mailbox file name like 20261228T0945Z-<from>-to-<to>-<slug>.md (no path, no traversal); a loopback restore alone is not TEST']);
   if (!validateReport(before)) return refuse(['before report is invalid or tampered (tool, digest, tables, double_entry)']);
   if (!validateReport(after)) return refuse(['after report is invalid or tampered (tool, digest, tables, double_entry)']);
   if (before.label !== 'before') return refuse([`before report label must be "before", got ${JSON.stringify(before.label)}`]);
@@ -105,7 +107,7 @@ export function convert({ before, after, testRestore, shaSet, runId, now = new D
     executedAtUtc,
     validUntilUtc,
     mockOnly: false,
-    notes: `${RECORD_VERSION}; before digest ${before.digest}; after digest ${after.digest}; rows before ${mb.totalRows} after ${ma.totalRows}; counts only, no row values`,
+    notes: `${RECORD_VERSION}; before digest ${before.digest}; after digest ${after.digest}; window grant ${windowRef}; rows before ${mb.totalRows} after ${ma.totalRows}; counts only, no row values`,
   };
   if (runId !== undefined) record.runId = runId;
   const rErrs = validateRecord(record);
@@ -115,14 +117,15 @@ export function convert({ before, after, testRestore, shaSet, runId, now = new D
 
 function cli(argv) {
   const [cmd, ...rest] = argv;
-  const usage = 'usage: convert --before f --after f --test-restore --sha clinic=H --sha marketplace=H --sha provider-services=H [--run-id ID] [--now ISO] [--out file]';
+  const usage = 'usage: convert --before f --after f --test-restore --window-ref FILE.md --sha clinic=H --sha marketplace=H --sha provider-services=H [--run-id ID] [--now ISO] [--out file]';
   if (cmd !== 'convert') { console.error(usage); return 2; }
   const o = { sha: {} }; let testRestore = false;
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
     if (a === '--test-restore') testRestore = true;
-    else if (['--before', '--after', '--run-id', '--now', '--out', '--sha'].includes(a) && i + 1 < rest.length && !rest[i + 1].startsWith('--')) {
+    else if (['--before', '--after', '--run-id', '--now', '--out', '--sha', '--window-ref'].includes(a) && i + 1 < rest.length && !rest[i + 1].startsWith('--')) {
       const v = rest[++i];
+      if (a !== '--sha' && a.slice(2) in o) { console.error(`repeated option ${a}`); return 2; }
       if (a === '--sha') { const m = /^([a-z-]+)=(.*)$/.exec(v); if (!m || m[1] in o.sha) { console.error(`bad or repeated --sha ${a}`); return 2; } o.sha[m[1]] = m[2]; } else o[a.slice(2)] = v;
     } else { console.error(`unknown or incomplete option ${a}; ${usage}`); return 2; }
   }
@@ -130,7 +133,7 @@ function cli(argv) {
   if (o.now !== undefined && !ISO.test(o.now)) { console.error('--now must be an ISO UTC timestamp ending in Z'); return 2; }
   let before; let after;
   try { before = JSON.parse(readFileSync(o.before, 'utf8')); after = JSON.parse(readFileSync(o.after, 'utf8')); } catch { console.error('before or after report unreadable or not JSON'); return 2; }
-  const res = convert({ before, after, testRestore, shaSet: o.sha, runId: o['run-id'], now: o.now ? new Date(o.now) : new Date() });
+  const res = convert({ before, after, testRestore, windowRef: o['window-ref'], shaSet: o.sha, runId: o['run-id'], now: o.now ? new Date(o.now) : new Date() });
   if (!res.ok) {
     for (const e of res.errors) console.error(`REFUSED: ${e}`);
     if (res.metrics) console.error(JSON.stringify(res.metrics));
