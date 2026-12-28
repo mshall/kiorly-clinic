@@ -1323,3 +1323,4 @@ Refresh protocol: when a session finishes, update sections 2, 7, 11 and 12 (and 
 - Verifier last MEASURED 13:13Z: NO_GO, 0 of 14 met (UNVERIFIED since); closure estimate best 1 Jan, likely 3-6 Jan, slow 8-12 Jan (ESTIMATE).
 - Founder-only items unchanged (F1 key, F2 MFA session, CP-23 steps 2-3, C7, C15, alert #1, L5, D3).
 - No deploy, no flag, no gate change; detail in `_docs/control-center-recovery/PROGRESS_2026-12-17.md`.
+- 28 Dec 17:10Z: kimi and cursor silent since 12:20Z and 14:20Z (last mailbox commits); non-Claude reviews reassigned to deepseek (ORDER `20261228T1710Z-...-ORDER-reassign-nonclaude-reviews.md`).
