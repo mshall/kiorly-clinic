@@ -2,7 +2,7 @@
 
 Queue row Q-409 (cursor; risk 2; SEPARATION-CRITERION C3). Evidence label: **FIXTURE_TESTED** (scratch `postgres:16-alpine`, server 16.13, synthetic data, no TEST, LIVE or AWS contact). C3 is **not** marked MET. Statuses: matrix change BUILT (this PR); `c20` change PROPOSED (not applied); TEST NOT_RUN; LIVE NO.
 
-Inputs: Clinic `origin/main` `b19389fcb` (branch rebased; replay run on the same file content before the rebase) (PR 916 merged as `8fb9f407`, so `scratchDoc` already sets `kiorly.pay_ledger_guard = 'deny'`); Provider `mshall/kiorly-provider-services` `origin/main` `c1063c65` (read only); grant document `providersplit-roles-apply.sql` sha256 `cde93448…cf378` (unchanged).
+Inputs: Clinic `origin/main` `590248da0` (branch rebased; replay run on identical file content before the rebase) (PR 916 merged as `8fb9f407`, so `scratchDoc` already sets `kiorly.pay_ledger_guard = 'deny'`); Provider `mshall/kiorly-provider-services` `origin/main` `c1063c65` (read only); grant document `providersplit-roles-apply.sql` sha256 `cde93448…cf378` (unchanged).
 
 ## 1. Code-read table (names only)
 
@@ -58,8 +58,8 @@ Pinned counts (test file `scripts/separation/rolecheck-matrix.test.mjs`):
 No gate, threshold or allowlist changes: `DEFAULT_MIN_DENIALS = 123`, `verdict`, the `scratchDoc` guard line, the grant document and the check script are all untouched.
 
 Red then green (`node --test scripts/separation/rolecheck-matrix.test.mjs scripts/separation/rolecheck-sweep.test.mjs`):
-- Red, commit `f41ee1702` (pins only): 3 failed, 32 passed, 1 skipped. The failures are the size pin, the `mt-` 14 → 15 pin and the new Q-409 test.
-- Green, commit `f298eb630`: 69 tests, 68 passed, 0 failed, 1 skipped (the existing docker-gated test). No other module imports `rolecheck-matrix.mjs`.
+- Red, commit `fdaa3bc77` (pins only): 3 failed, 32 passed, 1 skipped. The failures are the size pin, the `mt-` 14 → 15 pin and the new Q-409 test.
+- Green, commit `c62529cb7`: 69 tests, 68 passed, 0 failed, 1 skipped (the existing docker-gated test). No other module imports `rolecheck-matrix.mjs`.
 
 ## 3. Proposed, not applied: `c20` and the TEST check script
 
@@ -86,8 +86,8 @@ Method: an out-of-repo wrapper mirrors `scratchDoc` step by step and calls the e
 | Run | Module | Guard triggers (c20 query) | Checks | Denials | Failures | `mt-` pass | Digest (sha256/16 of sorted check lines) |
 |---|---|---|---|---|---|---|---|
 | before | `origin/main` | 15 | 3656 | 2488 | 0 | 14/14 | `d0b34fe1ab299182` |
-| after 1 | branch `f298eb63` | 15 | 3657 | 2489 | 0 | **15/15** | `3ee1a2c993c75e22` |
-| after 2 | branch `f298eb63` | 15 | 3657 | 2489 | 0 | 15/15 | `3ee1a2c993c75e22` (identical) |
+| after 1 | branch `c62529cb` | 15 | 3657 | 2489 | 0 | **15/15** | `3ee1a2c993c75e22` |
+| after 2 | branch `c62529cb` | 15 | 3657 | 2489 | 0 | 15/15 | `3ee1a2c993c75e22` (identical) |
 | **negative control** | branch + `ALTER TABLE "RefundDestinationChoice" DISABLE TRIGGER pay_ledger_guard_refunddestinationchoice` | 15 (14 enabled) | 3657 | 2489 | **1**: `mt-RefundDestinationChoice(23502)` | 14/15 | `a6b284911d748508` |
 | synthetic (`setupSql`/`schemaSql`, all 3 configs, sweep) | branch | n/a | n/a | provider 265 | 0 | 15/15 | n/a |
 
