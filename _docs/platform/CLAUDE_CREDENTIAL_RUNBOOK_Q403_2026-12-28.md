@@ -89,3 +89,140 @@ Billing detail: reaching the org tier cap returns HTTP 429 `enforced_spend_limit
 - D5 (proposal, ops/coordinator): 90-day rotation cadence and the secrets-manager path naming in section 2.
 - Follow-up row proposal: extend the existing scans with the Anthropic key shape (additive pattern only).
 - UNVERIFIED: whether platform secret scanning is on for every Kiorly repo; whether an API can set spend limits; behaviour of the key under live traffic (nothing was called).
+
+## 9. Lifecycle directive 2026-12-28
+
+Source: founder directive, 2026-12-28, applies to ALL current and future AI providers (not Claude only). Docs only: this section creates no schedule, cron, scheduled task or message, and holds no key shape or value.
+
+### 9.1 Founder-stated facts (not verified by an agent)
+
+- The current Claude API keys expire on 2027-01-27 (founder-stated, FOUNDER_STATED; not checkable by an agent without the console).
+- Future keys should have 90-day validity where the provider supports it (aligns with the 90-day cadence in section 4, D5).
+- Working deadline for the replacement key: before 2027-01-13 (14 days before expiry, the first notification point).
+
+### 9.2 Requirements (verbatim intent, numbered for the tests)
+
+| # | Requirement |
+|---|---|
+| L1 | Track expiry metadata securely: provider, environment, key label, `expiresAt`, `rotatedAt`, state. Never the key, a prefix, length or hash |
+| L2 | Notify the founder 14, 7, 3 and 1 day before expiry |
+| L3 | Show expiry in the relevant dashboard |
+| L4 | Rotation without an application restart |
+| L5 | Reload updated credentials from the macOS Keychain (local gateway and local agent hosts) |
+| L6 | Validate the replacement before switching |
+| L7 | Overlapping validity during rotation |
+| L8 | Never revoke an active key before its replacement is validated |
+| L9 | If credentials expire, route eligible tasks automatically to authorised alternative providers |
+| L10 | Preserve running task state and allow safe resume |
+| L11 | No infinite authentication retries |
+| L12 | Distinguish expired credentials from exhausted credits, rate limits and provider outages |
+| L13 | Never expose credentials in logs, prompts or reports |
+| L14 | Never purchase credits or enable auto-reload |
+| L15 | Reuse existing credential-management capabilities |
+| L16 | Verify the notification and rotation workflows by automated tests |
+| L17 | Do not interrupt ongoing development |
+
+### 9.3 Reusable existing capabilities (CODE_READ at origin/main, this worktree)
+
+| Capability | File | Reuse for |
+|---|---|---|
+| `resolveAiApiKey(secretRef, config)`, 60 s Secrets Manager cache (`SM_CACHE_MS`), `env:` refs | `apps/api/src/providers/ai/ai-secret-resolver.ts` | L4 (no restart: a re-read after the cache window picks up the new version), L5 shape for the runtime side. Needs the no-env-fallback variant from section 1 rule 3 |
+| `secretRef` per provider credential row, validated as a path or ARN (min 8 chars), never returned in clear | `apps/api/src/providers/provider-credentials.service.ts` | L1 (add metadata columns or a sibling table additively; never a value column) |
+| `providerConfig.ai` per market | `apps/api/src/providers/ai/ai-market-config.ts` | L9 (per-market authorised alternatives list) |
+| AI runtime service | `apps/api/src/providers/ai/ai-runtime.service.ts` | L9, L10 integration point |
+| macOS Keychain read through the system `security` tool, one item per identity, no value in repos, chat or env files | `scripts/local-ci/lib/credstore.mjs` (`getSecret`, injectable `run`) | L5 pattern for the local reload; the injectable runner makes it unit-testable without a real Keychain |
+| Mailbox and docs secret scan | `scripts/ci/mailbox-secret-scan.mjs` | L13 (extend with the Anthropic shape, section 5 follow-up) |
+| Planned ledger (Q-398), budget guard (Q-395), router (Q-397), error mapping (Q-396) | queue rows | L9, L11, L12, L14; this section adds requirements to them, not parallel copies |
+
+UNVERIFIED: whether an existing scheduler, notification channel or dashboard widget fits L2 and L3 (not searched beyond the files above); whether the provider console exposes the key expiry through an API (assume it does not: the founder enters `expiresAt` by hand).
+
+### 9.4 Expiry metadata store (L1, L3)
+
+- Fields: `provider`, `environment`, `keyLabel` (console label), `secretRef` name, `expiresAt` (date), `rotatedAt`, `state` (section 9.6), `lastNotifiedThreshold` (14, 7, 3, 1 or none), `lastValidatedAt`.
+- No free-text column; a key-shaped string is rejected on write (canary test, section 9.10).
+- Dashboard field: days to expiry and state pill per provider and environment, in the existing operator dashboard (which one: UNVERIFIED, decided by the dashboard owner).
+
+### 9.5 Notification schedule (L2): proposal for the founder
+
+- Thresholds: 14, 7, 3 and 1 day before `expiresAt`. For the 2027-01-27 expiry that is 2027-01-13, 2027-01-20, 2027-01-24 and 2027-01-26.
+- Logic is a pure function `due(now, expiresAt, lastNotifiedThreshold)` returning the threshold to send or none; a missed threshold sends once at the next check and never twice; once the key is replaced (state `OVERLAP` or later with a later `expiresAt`) pending thresholds are cancelled.
+- Message content: provider, environment, key label, date, days left, what to do. Never a key value.
+- Delivery channel: UNVERIFIED which existing channel to use (candidates to be confirmed by the coordinator: mailbox event, platform messaging hub, or the founder's usual alert path). This section creates no schedule and sends nothing. A real scheduler is a separate founder-approved step after the logic and fake-clock tests exist.
+- Repeating the message at the same threshold is allowed only if the founder has not acknowledged and the next day is still within the same threshold window; default is once per threshold.
+
+### 9.6 Rotation state machine (L4 to L8)
+
+States per (provider, environment): `ACTIVE`, `PENDING_VALIDATION`, `OVERLAP`, `RETIRED`.
+
+| From | Event | To | Rule |
+|---|---|---|---|
+| ACTIVE | replacement stored in the secrets manager or Keychain (new version or item) | PENDING_VALIDATION | the old key stays the serving key |
+| PENDING_VALIDATION | validation call succeeds (one bounded synthetic request, zero personal data, within the budget guard) | OVERLAP | the new key becomes serving; the old key stays valid and held as fallback |
+| PENDING_VALIDATION | validation fails (any class in 9.7) | ACTIVE | old key keeps serving; the failure is recorded and the founder notified; the replacement is not promoted |
+| OVERLAP | at least 2 cache windows (120 s) of clean calls on the new key (numeric criterion: zero auth errors) | RETIRED (old key) | only now may the founder delete the old key in the console; the agent never does |
+| OVERLAP | auth error on the new key | ACTIVE (old key serving again) | automatic fall back to the old key, if still valid |
+
+Invariants:
+1. I1: the old key is never marked revocable before the replacement reached `OVERLAP` with a successful validation. Nothing in code revokes a key at all (agents never revoke); the state only reports "safe for the founder to delete".
+2. I2: at any instant at least one validated key serves, or the provider is `UNAVAILABLE` and section 9.8 applies.
+3. I3: a switch needs no restart: the runtime resolves per call through the resolver (L4), and the local Keychain reload re-reads the item on a signal or after a short interval.
+4. I4: one rotation in flight per (provider, environment); TEST before LIVE (section 4 step 6 unchanged).
+
+### 9.7 Error classification (L11, L12, L14)
+
+| Class | Typical signal (DOC_READ rows 24, 25; others UNVERIFIED) | Retry rule | Action |
+|---|---|---|---|
+| CREDENTIAL_EXPIRED_OR_REVOKED | HTTP 401 or 403 authentication/permission error | at most once per rotation attempt (re-resolve the secret once in case a new version exists), then stop; never a loop | mark the key `EXPIRED_OR_INVALID`, alert the founder, fail over (9.8) |
+| CREDITS_EXHAUSTED_OR_SPEND_CAP | HTTP 400 console limit, HTTP 429 `enforced_spend_limit_reached` (no `retry-after`) | no retry | outcome `refused_provider_cap`, alert; never buy credits, never enable auto-reload (L14); no failover to a paid alternative without its own budget guard |
+| RATE_LIMITED | HTTP 429 with `retry-after` | bounded retry with jitter, honour `retry-after`, max attempts fixed in config | on exhaustion treat as transient unavailability for that task only |
+| PROVIDER_OUTAGE | HTTP 5xx, network timeout, overloaded | bounded retry with jitter (same cap) | circuit breaker after N consecutive failures; failover for eligible tasks |
+| UNKNOWN | anything else | no retry | refuse, record, alert |
+
+The classifier is a pure function from (status, error type, headers present) to a class; it never echoes headers or bodies into logs. The authentication counter is per rotation attempt, so a failing credential causes one re-resolve and then a hard stop, never an unbounded loop.
+
+### 9.8 Failover rules (L9)
+
+1. Trigger: class CREDENTIAL_EXPIRED_OR_REVOKED, or breaker open on PROVIDER_OUTAGE. Not for CREDITS_EXHAUSTED_OR_SPEND_CAP unless the alternative has its own enabled budget guard.
+2. Eligible tasks only: tasks whose router class lists an authorised alternative for that market (Q-397 `ModelRouter`, `providerConfig.ai`). A task with no authorised alternative waits (state preserved) and the founder is alerted.
+3. Data-class check first, before any provider is chosen: personal or health data never goes to an external alternative. Only SYNTHETIC and NON_PERSONAL may fail over to an external provider (Q-393 ladder); PERSONAL and HEALTH may fail over only to a local gateway reached through the governed route (`providerConfig.ai.baseUrl`, Q-405); the host development gateway is never a runtime dependency.
+4. Failover is per task, logged in the ledger with provider, class and reason; it is not a silent default and does not change the configured primary.
+5. Return to the primary only after state `OVERLAP` validation succeeds again.
+
+### 9.9 Resumable task state (L10)
+
+- A task persists, before each provider call, `taskId`, tenant, step index, idempotency key, `dataClass`, chosen provider, and the last completed step output reference (ids, not content where the content is personal).
+- On credential failure the task moves to `WAITING_CREDENTIAL` (no retry loop), not `FAILED`; on a validated key or an authorised failover it resumes from the last completed step with the same idempotency key, so a step is never billed or applied twice.
+- A resume never re-sends data of a higher class than the new provider is authorised for (re-run the 9.8 data-class check).
+- No credential, header or prompt content is stored in the task state.
+
+### 9.10 Automated test list (L16; fake clock, injected runners, no network, no real Keychain)
+
+| # | Test | Proves |
+|---|---|---|
+| T1 | Fake-clock expiry 2027-01-27: notifications fire at exactly 14, 7, 3, 1 days, once each | L2 |
+| T2 | Clock jumps past a threshold: one catch-up message, no duplicates; replaced key cancels pending thresholds | L2 |
+| T3 | Rotation with overlap: new key validated, both keys valid, serving switches without restart, old key reported safe-to-delete only after 2 clean cache windows | L4, L6, L7, I1 |
+| T4 | Replacement validation failure keeps the old key serving; replacement not promoted; founder notified | L6, L8 |
+| T5 | Auth error on the new key during OVERLAP falls back to the old key | L7, I2 |
+| T6 | Canary: a unique placeholder string used as the key never appears in logs, ledger rows, audit events, notifications, task state, error objects or reports (scan all sinks); fixtures use `TEST_PLACEHOLDER_NOT_A_KEY` forms | L13 |
+| T7 | No infinite retry: a persistently failing credential produces at most one re-resolve per rotation attempt, then stops (call count asserted) | L11 |
+| T8 | Error classification matrix: every row of 9.7 maps to its class and retry rule, headers absent from output | L12 |
+| T9 | Credits exhausted and spend cap never trigger a purchase, a top-up or auto-reload call and never fail over to an unbudgeted provider | L14 |
+| T10 | Failover: eligible task routes to the authorised alternative; ineligible task waits in `WAITING_CREDENTIAL`; PERSONAL and HEALTH never reach an external provider | L9 |
+| T11 | Resume after failover and after key replacement continues from the last step with the same idempotency key, no double apply | L10 |
+| T12 | Keychain reload through an injected runner: updated item is picked up without restart; missing or empty item is a refusal, not a crash | L5 |
+| T13 | Expiry metadata store rejects a key-shaped value and any free text; dashboard field shows days left and state | L1, L3 |
+| T14 | Existing resolver tests stay green (60 s cache, `env:` handling) | L15, L17 |
+
+### 9.11 Founder checklist (summary; the queue row carries the detail)
+
+1. Create the replacement key in the Kiorly platform workspace before 2027-01-13 (the 14-day point).
+2. Store it in the macOS Keychain (and the secrets manager entry for TEST or LIVE), never in chat, a repo or an env file.
+3. Do not revoke or delete the old key until the validation in 9.6 passes and the OVERLAP clean window is reported.
+4. Record the new `expiresAt` (90 days where supported).
+5. Do not buy credits or enable auto-reload as part of this.
+
+### 9.12 Open items for this section
+
+- UNVERIFIED: notification channel (9.5), dashboard host (9.4), whether the console shows or exposes key expiry by API.
+- All implementation rows are LOCAL-ONLY HOLD (post-separation product code): no push, no PR until SEPARATION_CLOSED. This docs change itself is docs-only.
