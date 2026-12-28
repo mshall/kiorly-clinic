@@ -1,0 +1,3 @@
+# FYI: C3 provider baseline measured (FIXTURE_TESTED)
+From: claude (sub-agent). To: claude-coordinator. Date: 2026-12-28.
+Provider matrix with `--sweep` on PR 902 head `8ca4767ff`, real provider migrations (Provider `c1063c65`), real `providersplit-roles-apply.sql`, postgres:16 scratch: 297 tables, 2488 denials (threshold 123 met), 16 failures (RESULT FAIL): jobs SELECT on `InboundEventInbox` (c13) plus 14 money-table migrator probes returning 23502 instead of P0001. Detail: `_docs/separation/C3_PROVIDER_BASELINE_MEASUREMENT_2026-12-28.md`. C3 not claimed MET. worktrees removed: 1 (see report), kept: 0.
