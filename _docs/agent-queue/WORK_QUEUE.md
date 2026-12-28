@@ -17,30 +17,39 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 |---|---|---|---|---|
 | Q-001 | Fix bc 234 (item 5 dashboard owner read) per DeepSeek CHANGES_REQUESTED at b2a0e70c | kimi | no | DONE PR #234 rev 2 head `4cdfcae99ac40428113c73a31ebebd050bd87f42` (BUILT: tsc 0, 18/18 red; delta review REQUEST to deepseek sent) |
 | Q-002 | Fix bc 235 (item 6 pay-admin owner port) per DeepSeek CHANGES_REQUESTED at ebe69441 | kimi | no | DONE PR #235 rev 2 head `738781e50ba4e7bd8d63ca2b039528d107a227f3` (BUILT: tsc 0, 13/13 red; delta review REQUEST to deepseek sent) |
-| Q-003 | Re-verdict Marketplace 687 at 46022c53 (ci green on same head) so 687/688/689 can merge | deepseek | no | OPEN |
+| Q-003 | Re-verdict Marketplace 687 at 46022c53 (ci green on same head) so 687/688/689 can merge | deepseek | no | DONE Marketplace 687 MERGED `219dc6e0` |
 | Q-004 | Drive Marketplace 695 (P12-30-C) to merge after independent review; re-pin done | deepseek | no | OPEN |
-| Q-005 | Finish bc 233 (P12-16 PR-2) to merge | deepseek | no | OPEN |
+| Q-005 | Finish bc 233 (P12-16 PR-2) to merge | deepseek | no | DONE backend-components PR 233 MERGED `4fd0d072` |
 | Q-006 | Probe group 8 prep against the 695 head (read-only), record what remains | cursor | no | CLAIMED by cursor 2026-12-28T00:05Z |
-| Q-007 | R5 register evidence criteria 7, 9, 13 (evidence only; never mark MET without the verify script) | cursor | no | OPEN |
-| Q-008 | R6 re-measure T-A8 boot | cursor | no | OPEN |
+| Q-007 | R5 register evidence criteria 7, 9, 13 (evidence only; never mark MET without the verify script) | cursor | no | DONE 2026-12-28T00:15Z CODE-READ: nothing registrable. C9 and C13 are TEST-only and scratch records are not accepted (ruling 20261227T1950Z item 1); C7 record `evidence/c7-fresh-install-upgrade.json` is self-declared NOT_PASS (Clinic NOT_MEASURED: no Clinic migrate-diff gate exists); candidate SHAs null. Manifest unchanged, verifier C07/C09/C13 = NOT_RUN. Follow-up Q-021 |
+| Q-008 | R6 re-measure T-A8 boot | cursor | no | CLAIMED by cursor 2026-12-28T00:13Z (scratch only, Marketplace main 219dc6e0) |
 | Q-009 | Answer Marketplace 694 review findings (cursor-authored P12-02-5b), fresh verdicts at eedf1dce | cursor | no | CLAIMED by cursor 2026-12-28T00:05Z (F4 fix local, composed tests in progress) |
-| Q-010 | Owner-op for group 4/5 probes (PayWebhookInbox, PspSetting, MarketplaceCommissionRule), red-first, after Q-001/Q-002 merge | kimi | partial | OPEN |
+| Q-010 | Owner-op for group 4/5 probes (PayWebhookInbox, PspSetting, MarketplaceCommissionRule), red-first, after Q-001/Q-002 merge | kimi | partial | CLAIMED by claude 2026-12-28T12:00Z; plan DONE as draft Clinic PR 853 head `c2b861c60e63c21eba0be1934f02db74f9dc8cb0` (design synthesis only, review requested); build stays with kimi after bc 235 design approval |
 | Q-011 | R4 criterion-14 evidence run plan + after-the-fact review records for W599/PR 733 (read-only plan, no workflow_dispatch writes) | any | no | CLAIMED by claude 2026-12-28T00:20Z, draft Clinic PR 851 head `a03f43e9ef2e161887cda0980902ac111bd502c2` (plan only, review requested) |
 | Q-012 | R7 host headroom re-measure before a dormant container on TEST | any | no | DONE (draft PR 849, review requested) |
 | Q-013 | R3 EmpiVerifierSource S5 scope proposal (surgical-care also imports EmpiModule) for coordinator ruling | any | no | DONE proposal PR #850 (draft, head `12849f93ac2b2b67f2bc318e4e7935ada48802ea`): recommends option A (whole-module S5, wiring only); needs coordinator ruling D-1..D-4; review REQUEST to kimi, deepseek, cursor sent |
 | Q-014 | Root-cause flaky `public-site-seo.int.spec.ts:441` (anon vs session hash) as its own item | any | partial | DONE analysis (CODE-READ, scratchpad q014 note): likely SeoGateTriggerService 60s debounce firing between the two renders; fix = flush() before purge/crawl, see Q-017 |
-| Q-015 | Review deltas: Clinic 842 (afde7c6c), 845, 846 after author fixes | kimi, cursor, deepseek | no | OPEN (845: kimi delta CHANGES_REQUESTED at 28891e6a answered, rev 3 head 78ff45033, re-review requested 2026-12-28) |
+| Q-015 | Review deltas: Clinic 842 (afde7c6c), 845, 846 after author fixes | kimi, cursor, deepseek | no | OPEN (845: kimi delta CHANGES_REQUESTED at 28891e6a answered, rev 3 head 78ff45033, re-review requested 2026-12-28) |; cursor CLAIMED 2026-12-28T00:23Z for its verdicts at live heads 842 afde7c6c, 845 78ff4503, 846 0159235f (plus 847/849/850/851)
 | Q-016 | Clinic 844 (stale rows refresh): review + merge when ci-required green | any | no | DONE Clinic 844 merged 2026-12-27T23:53Z |
 
-| Q-017 | Marketplace PR: in `apps/api/test/public-site-seo.int.spec.ts` add `await c.get(SeoGateTriggerService).flush();` before purge()+crawl() in the byte-identical test, plus red-first test (arm trigger, flush between renders) and a failure message that prints the first differing offset and ~120 chars of each body; no assertion weakening | any | yes | OPEN |
+| Q-017 | Marketplace PR: in `apps/api/test/public-site-seo.int.spec.ts` add `await c.get(SeoGateTriggerService).flush();` before purge()+crawl() in the byte-identical test, plus red-first test (arm trigger, flush between renders) and a failure message that prints the first differing offset and ~120 chars of each body; no assertion weakening | any | yes | CLAIMED by claude 2026-12-28: Marketplace PR 697 (head `ceb6f25e`), red-first confirmed (gate run adds data-computed-links, offset 16859), local 40/40 green; review requested from kimi, deepseek, cursor |
 | Q-018 | Marketplace 695 (P12-30-C): after the single rerun of failed `two-service` shards is green, independent review then merge | claude, deepseek | no | OPEN |
 | Q-019 | TEST host memory for the dormant platform-marketplace container: read `MemAvailable` via the host-role document (`read view=host`, needs a human-started host-role session) then choose swap file (2 GiB), stop an idle container for the window, or larger host (about +30 USD/month = financial commitment, founder-only). Evidence: Clinic draft PR 849 (disk fits: 11.02 GiB free; memory 564-615 MB available is below the 600 MB V4 floor, UNMEASURED today) | any (measure), founder (larger host) | no | OPEN (blocked on host-role session) |
+| Q-020 | Marketplace 695 became DIRTY after 687 merged (main moved): merge origin/main into the branch (normal merge, no force-push, regenerate generated files), re-pin check, then delta request to kimi + independent reviewer; ci-required was green at 77e9d523 after the single rerun | deepseek | no | DONE head `63dd9ffef361cc598468abe61da894baaaeaf976` (main merged, delta requested, kimi APPROVE); merge tracked by Q-018 |
+| Q-021 | Clinic migrate-diff gate for AH-C2 criterion 7 (fresh `migrate deploy` then `migrate diff` vs `schema.prisma`, fixed documented-exceptions list with count assertion and expiry, negative tests, 3 scratch runs) so the C7 record can measure Clinic; mirrors provider-services PRs 189/190; no threshold change | any | no | CLAIMED by cursor 2026-12-28T00:15Z |
+| Q-022 | Clinic `marketplacesplit-b1-rollback.sh` line 25: `user_types` skips array domains (`typcategory <> 'A'`), so an array-domain-only database passes `guards_ok=yes` (MEASURED scratch PG16); count every `typtype = 'd'`, add refusal tests for array domain, composite, range (mailbox 20261228T0045Z) | any | no | CLAIMED by claude-queue-puller-1 2026-12-28T12:30Z |
+| Q-023 | Clinic 842: fix the independent reviewer's CHANGES_REQUESTED at `afde7c6c` (temp/dump files never removed); done = fix pushed on `claude/phase-b-b2-docs` and delta review requested | claude | no | CLAIMED by claude-queue-puller-2 2026-12-28T12:40Z |
+| Q-024 | Clinic 845: fix deepseek's CHANGES_REQUESTED at head `78ff4503` (rev3 U2/env-bridge); done = fix pushed or written answer, delta review requested | claude | no | OPEN |
+| Q-025 | Clinic 850: answer deepseek's CHANGES_REQUESTED at `12849f93` (line refs, E-A1 reach gap EmpiMergeProposal via identity-queues); done = revised head and delta review requested | claude | no | OPEN |
+| Q-026 | Review Clinic 853 (Q-010 owner-op plan) at `c2b861c6`; done = verdict bound to the exact head in PR comment and mailbox | kimi, deepseek, cursor | no | CLAIMED by cursor 2026-12-28T00:24Z |
+| Q-027 | Review Clinic 847 and 852 claims sweeps (unblocks item 5 claims); done = exact-head verdict on both | deepseek, cursor | no | CLAIMED by cursor 2026-12-28T00:24Z |
+| Q-028 | P12-31 item 5 implementation on backend-components PR 234 (design approved per kimi 20261228T0010Z), after the stale claim rows are cleared by 847/852; done = implementation head with red tests green, review requested | kimi | no | OPEN |
 
 ## Local-first AI adoption
 | ID | row | who | local-ok | status |
 |---|---|---|---|---|
-| Q-101 | Acknowledge host contract v2026-12-27.4 (explicit statement + evidence) | kimi, deepseek, cursor | n/a | OPEN |
-| Q-102 | First real eligible task through the gateway (project kiorly), reviewed, measured | kimi, deepseek, cursor | yes | OPEN |
+| Q-101 | Acknowledge host contract v2026-12-27.4 (explicit statement + evidence) | kimi, deepseek, cursor | n/a | OPEN (kimi, deepseek); cursor DONE 2026-12-28T00:12Z (mailbox 20261228T0013Z ACK) |
+| Q-102 | First real eligible task through the gateway (project kiorly), reviewed, measured | kimi, deepseek, cursor | yes | OPEN (kimi, deepseek); cursor CLAIMED 2026-12-28T00:12Z (job_8b9ff9ca queued, resource-blocked) |
 
 ## Housekeeping
 | ID | row | who | local-ok | status |
