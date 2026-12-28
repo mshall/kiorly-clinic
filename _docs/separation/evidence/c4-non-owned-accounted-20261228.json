@@ -1,0 +1,25 @@
+{
+  "criterion": 4,
+  "kind": "MEASURED",
+  "environment": "LOCAL",
+  "mockOnly": false,
+  "skipped": 0,
+  "command": "node scripts/separation/ah-c2-c4-independent.mjs --schema <provider-services apps/api/prisma/schema.prisma @21da63f04cc8e7850adb0903ed58b0b6115f0a72 sha256 9941ec246d403141c43e58cb6ffc09d623763897e32809f7bd948cd68b17e665> --owners <backend-components src/model-databases.json @f036d5717a890e0250710fbbfdb4cec711bfe100 sha256 5679e34ef90f79cd34a8cb01a86a1a2cc5f31b127bf4b57fd0ef25be28183ca4> --claimed <clinic _docs/architecture-hardening/AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1-2026-12-27.md @df8ea3e5cd4f064b4cd0e0d3426b9d17f8c7b95f sha256 8504b4590ab6d230f6ac81e0f0c0f3b6fa578587130ef713edb855c84b04a550> --names",
+  "expected": "rc 0; schemaModels 282, owned 130, recomputed nonOwned 152, unmapped 0, digest fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a, claimed rows 152, claimedCount 152, rowsWithoutExpiry 0, diff common/recomputedOnly/claimedOnly 152/0/0, criterion4 AWAITING_FOREIGN_FAMILY_VERIFIER_RECORD",
+  "actual": "rc 0; schemaModels 282, owned 130, recomputed nonOwned 152, unmapped 0, digest fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a, claimed rows 152, claimedCount 152, rowsWithoutExpiry 0, diff common/recomputedOnly/claimedOnly 152/0/0, criterion4 AWAITING_FOREIGN_FAMILY_VERIFIER_RECORD",
+  "measured": {
+    "unowned_models": 0,
+    "transitional_without_expiry": 0,
+    "transitional_count": 149,
+    "contract_count": 3,
+    "non_owned_total": 152,
+    "schema_models": 282,
+    "owned_models": 130
+  },
+  "shaSet": {
+    "clinic": "df8ea3e5cd4f064b4cd0e0d3426b9d17f8c7b95f"
+  },
+  "executedAtUtc": "2026-12-28T22:30:11Z",
+  "validUntilUtc": "2026-12-31T22:30:11Z",
+  "notes": "Evidence for criterion 4 only, regenerated at the S1 frozen heads (coordinator ANSWER 20261228T2224Z). Labels: MEASURED re-run of a FIXTURE_TESTED tool on pinned frozen-head inputs; LOCAL scratch files only, no network call, AWS, database or fixture mutation. Input pins: provider-services 21da63f04cc8e7850adb0903ed58b0b6115f0a72 apps/api/prisma/schema.prisma sha256 9941ec246d403141c43e58cb6ffc09d623763897e32809f7bd948cd68b17e665; backend-components f036d5717a890e0250710fbbfdb4cec711bfe100 src/model-databases.json sha256 5679e34ef90f79cd34a8cb01a86a1a2cc5f31b127bf4b57fd0ef25be28183ca4 (598 entries); clinic df8ea3e5cd4f064b4cd0e0d3426b9d17f8c7b95f (H0) _docs/architecture-hardening/AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1-2026-12-27.md sha256 8504b4590ab6d230f6ac81e0f0c0f3b6fa578587130ef713edb855c84b04a550, table byte-identical to the previously pinned 0a764dbd. Measured: schemaModels 282, owned 130, nonOwned 152, unmapped 0, non-owned and claimed digests both fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a, claimed rows 152, rowsWithoutExpiry 0, diff 152/0/0, names.unmapped [] and names.recomputedOnly [] and names.claimedOnly []. Composition 152 = 149 transitional + 3 explicit contract representation (AuditLog, CareFamilyGrant, PatientProfile), unchanged from V3.1. Movement vs the superseded record at 423f19c9: schema_models 278 to 282 and owned_models 126 to 130 because provider-services schema adds the four CommercialOffer models (CommercialOffer, CommercialOfferDecision, CommercialOfferException, CommercialOfferIdempotency), each now mapped PROVIDER in the backend-components owner map at f036d571; non_owned_total 152, its digest and the claimed table/digest are unchanged, unmapped 0. Tool criterion4 output is AWAITING_FOREIGN_FAMILY_VERIFIER_RECORD (never MET) because no foreign-family verifier record was supplied; no candidate head is fixed in the manifest yet and no verifier is bound. C4 therefore stays NOT MET until ah-c2-verify.mjs prints MET. The old evidence file evidence/c4-non-owned-accounted.json is untouched; this NEW file is the only ref the head manifest rows[4].evidence keeps. Author deepseek is the C4 tool author and supplies evidence only, never the verifier."
+}
