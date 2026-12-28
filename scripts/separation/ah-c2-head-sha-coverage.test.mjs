@@ -9,12 +9,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  OWNER_APP_REPOS, VERDICT_COVERED, VERDICT_NOT_COVERED, checkHeadCoverage, main, renderReport,
+  OWNER_APP_REPOS, VERDICT_COVERED, VERDICT_NOT_COVERED, checkHeadCoverage, entrypointState, main, renderReport,
 } from './ah-c2-head-sha-coverage.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -235,6 +235,74 @@ test('input errors: unreadable/invalid manifest or heads JSON and bad argv are e
   assert.equal(main([], io), 2);
   assert.equal(main(['--bogus', 'x'], io), 2);
   assert.equal(main(['--manifest', '/no/such/file.json', '--heads', '/no/such/heads.json'], io), 2);
+});
+
+test('entrypoint guard: invoked through a symlink to the script, NOT_COVERED exits 1 with report, usage error exits 2', (t) => {
+  const dir = tempDir(t);
+  const manifestPath = join(dir, 'manifest.json');
+  const headsPath = join(dir, 'heads.json');
+  const link = join(dir, 'coverage-link.mjs');
+  symlinkSync(SCRIPT, link);
+  writeFileSync(headsPath, JSON.stringify(HEADS, null, 2));
+  const runLink = (args) => spawnSync(process.execPath, [link, ...args], { encoding: 'utf8' });
+
+  // NOT_COVERED through the symlink: must run the check and return 1, never a silent exit 0.
+  const gap = coveredManifest();
+  gap.candidate.repos.clinic.sha = null;
+  writeFileSync(manifestPath, JSON.stringify(gap, null, 2));
+  let r = runLink(['--manifest', manifestPath, '--heads', headsPath]);
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stdout, /Verdict: NOT_COVERED — 3 of 4 owner-app head SHAs covered/);
+  assert.match(r.stdout, /MISSING_SHA clinic/);
+  assert.equal(r.stderr, '');
+
+  // COVERED through the symlink: exit 0 AND the report is printed (the old guard printed nothing).
+  writeFileSync(manifestPath, JSON.stringify(coveredManifest(), null, 2));
+  r = runLink(['--manifest', manifestPath, '--heads', headsPath]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Verdict: COVERED — 4 of 4 owner-app head SHAs covered/);
+
+  // Usage error through the symlink: exit 2 and usage on stderr, no report.
+  r = runLink([]);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /usage error: --heads is required/);
+  assert.equal(r.stdout, '');
+
+  // Bad input through the symlink: exit 2, never exit 0.
+  writeFileSync(manifestPath, '{not json');
+  r = runLink(['--manifest', manifestPath, '--heads', headsPath]);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /input error: cannot read manifest JSON/);
+  assert.equal(r.stdout, '');
+});
+
+test('entrypoint guard: invoked through a symlinked parent directory exits 1 on NOT_COVERED', (t) => {
+  const dir = tempDir(t);
+  const linkDir = join(dir, 'linked-separation');
+  symlinkSync(HERE, linkDir, 'dir');
+  const manifestPath = join(dir, 'manifest.json');
+  const headsPath = join(dir, 'heads.json');
+  const gap = coveredManifest();
+  gap.candidate.repos.marketplace.sha = null;
+  writeFileSync(manifestPath, JSON.stringify(gap, null, 2));
+  writeFileSync(headsPath, JSON.stringify(HEADS, null, 2));
+  const r = spawnSync(process.execPath, [join(linkDir, 'ah-c2-head-sha-coverage.mjs'), '--manifest', manifestPath, '--heads', headsPath], { encoding: 'utf8' });
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stdout, /Verdict: NOT_COVERED — 3 of 4 owner-app head SHAs covered/);
+  assert.match(r.stdout, /MISSING_SHA marketplace/);
+  assert.equal(r.stderr, '');
+});
+
+test('entrypointState resolves both sides via realpath and returns null (exit 2, fail closed) for an unresolvable argv path', (t) => {
+  const self = pathToFileURL(SCRIPT).href;
+  assert.equal(entrypointState(SCRIPT, self), true);
+  assert.equal(entrypointState(join(HERE, 'ah-c2-verify.mjs'), self), false);
+  assert.equal(entrypointState(undefined, self), false);
+  assert.equal(entrypointState(join(HERE, 'no-such-ah-c2-head-sha-coverage.mjs'), self), null);
+  const dir = tempDir(t);
+  const link = join(dir, 'coverage-link.mjs');
+  symlinkSync(SCRIPT, link);
+  assert.equal(entrypointState(link, self), true);
 });
 
 test('read-only guarantee: module imports no write/spawn/network API and the CLI never touches input files', (t) => {
