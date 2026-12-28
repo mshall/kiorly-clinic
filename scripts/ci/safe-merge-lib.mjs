@@ -162,8 +162,10 @@ export function evaluateReviews({ records, repo, pr, head, risk, agent, authors 
   if (!agent) problems.push('invoking agent unknown');
   if (problems.length) return { ok: false, problems, approvals: [] };
   // W626 (PR 726 Low): review-repo is REQUIRED and must equal the PR's repository; a record without it is evidence for no repository (PR numbers repeat across repos).
-  const sameRepo = (r) => String(r.repo ?? '').trim() !== '' && String(r.repo).trim().toLowerCase() === String(repo ?? '').trim().toLowerCase();
-  const forPr = records.filter((r) => r.pr === pr && sameRepo(r));
+  const noRepo = (r) => String(r.repo ?? '').trim() === '';
+  const sameRepo = (r) => !noRepo(r) && String(r.repo).trim().toLowerCase() === String(repo ?? '').trim().toLowerCase();
+  // Q-119: the missing review-repo only voids approvals; a non-APPROVE record without it still blocks on its review-pr and review-head (fail closed).
+  const forPr = records.filter((r) => r.pr === pr && (sameRepo(r) || (noRepo(r) && r.verdict !== 'APPROVE')));
   const onHead = forPr.filter((r) => r.head === head);
   const stale = forPr.filter((r) => r.head !== head && r.verdict === 'APPROVE');
   const blocked = [agent, ...authors];
@@ -177,7 +179,7 @@ export function evaluateReviews({ records, repo, pr, head, risk, agent, authors 
   for (const r of byReviewer.values()) {
     if (isAuthorIdentity(r.reviewer, blocked) || isAuthorIdentity(r.session, blocked)) { problems.push(`${r.path}: reviewer ${r.reviewer} is the invoking agent or the PR author (self-review never counts)`); continue; }
     if (r.verdict === 'APPROVE') approvals.push(r);
-    else problems.push(`${r.path}: ${r.reviewer} latest verdict on this head is ${r.verdict || '(none)'}, not APPROVE`);
+    else problems.push(`${r.path}: ${r.reviewer} latest verdict on this head is ${r.verdict || '(none)'}, not APPROVE` + (noRepo(r) ? ' (record has no review-repo; a blocking verdict still counts)' : ''));
   }
   const need = requiredReviewCount(risk);
   if (approvals.length < need) {
