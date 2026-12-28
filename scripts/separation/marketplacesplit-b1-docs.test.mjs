@@ -162,3 +162,26 @@ for (const [name, marker, guard] of [['an enum-only database', 'from pg_type t j
     assert.doesNotMatch(r.log, /DROP DATABASE|DROP ROLE/);
   });
 }
+
+// Q-022: the user_types guard must count every domain (an array domain has typcategory 'A') and must keep ignoring only auto array types.
+const typesSql = rb.split('\n').find((l) => l.startsWith('g user_types ')).replace(/^g user_types "\$\(P "\$DB" "/, '').replace(/"\)" 0$/, '');
+test('rollback user_types predicate: every domain is counted without a category filter; only base-type arrays are skipped', () => {
+  assert.match(typesSql, /t\.typtype in \('d','e','r','m'\)/);
+  assert.match(typesSql, /t\.typtype = 'b' and t\.typcategory <> 'A'/);
+  assert.doesNotMatch(typesSql, /and t\.typcategory <> 'A' and \(/, 'a top-level array-category filter would hide array domains');
+  assert.match(typesSql, /t\.typtype = 'c' and exists \(select 1 from pg_class k where k\.oid = t\.typrelid and k\.relkind = 'c'\)/);
+});
+
+// Real PostgreSQL, opt-in: KX_TEST_PG_CONTAINER=<scratch container with psql as user postgres>; synthetic objects only, never a shared database.
+const pgC = process.env.KX_TEST_PG_CONTAINER;
+const pg = (db, sql, input) => spawnSync('docker', ['exec', '-i', pgC, 'psql', '-U', 'postgres', '-d', db, '-X', '-A', '-t', '-q', '-v', 'ON_ERROR_STOP=1', ...(sql ? ['-c', sql] : [])], { encoding: 'utf8', input });
+for (const [name, ddl, want] of [['empty', 'select 1', 0], ['array domain', 'create domain xs as integer[]', 1], ['scalar domain', 'create domain d1 as integer', 1], ['enum', "create type e as enum ('a')", 1], ['range', 'create type r as range (subtype=int4)', 2], ['standalone composite', 'create type cmp as (a int)', 1], ['table with its auto array type only', 'create table tb(a int)', 0]]) {
+  test(`rollback user_types on real PostgreSQL: ${name} counts ${want}`, { skip: !pgC && 'set KX_TEST_PG_CONTAINER to a scratch PostgreSQL container' }, () => {
+    pg('postgres', 'drop database if exists qp_q022'); pg('postgres', 'create database qp_q022');
+    try {
+      assert.equal(pg('qp_q022', ddl).status, 0);
+      const r = pg('qp_q022', null, typesSql);
+      assert.equal(r.stdout.trim(), String(want), r.stderr);
+    } finally { pg('postgres', 'drop database if exists qp_q022'); }
+  });
+}
