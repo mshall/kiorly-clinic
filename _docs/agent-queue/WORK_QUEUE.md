@@ -20,10 +20,10 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-003 | Re-verdict Marketplace 687 at 46022c53 (ci green on same head) so 687/688/689 can merge | deepseek | no | OPEN |
 | Q-004 | Drive Marketplace 695 (P12-30-C) to merge after independent review; re-pin done | deepseek | no | OPEN |
 | Q-005 | Finish bc 233 (P12-16 PR-2) to merge | deepseek | no | OPEN |
-| Q-006 | Probe group 8 prep against the 695 head (read-only), record what remains | cursor | no | OPEN |
+| Q-006 | Probe group 8 prep against the 695 head (read-only), record what remains | cursor | no | CLAIMED by cursor 2026-12-28T00:05Z |
 | Q-007 | R5 register evidence criteria 7, 9, 13 (evidence only; never mark MET without the verify script) | cursor | no | OPEN |
 | Q-008 | R6 re-measure T-A8 boot | cursor | no | OPEN |
-| Q-009 | Answer Marketplace 694 review findings (cursor-authored P12-02-5b), fresh verdicts at eedf1dce | cursor | no | OPEN |
+| Q-009 | Answer Marketplace 694 review findings (cursor-authored P12-02-5b), fresh verdicts at eedf1dce | cursor | no | CLAIMED by cursor 2026-12-28T00:05Z (F4 fix local, composed tests in progress) |
 | Q-010 | Owner-op for group 4/5 probes (PayWebhookInbox, PspSetting, MarketplaceCommissionRule), red-first, after Q-001/Q-002 merge | kimi | partial | OPEN |
 | Q-011 | R4 criterion-14 evidence run plan + after-the-fact review records for W599/PR 733 (read-only plan, no workflow_dispatch writes) | any | no | CLAIMED by claude 2026-12-28T00:20Z, draft Clinic PR 851 head `a03f43e9ef2e161887cda0980902ac111bd502c2` (plan only, review requested) |
 | Q-012 | R7 host headroom re-measure before a dormant container on TEST | any | no | DONE (draft PR 849, review requested) |
