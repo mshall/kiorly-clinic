@@ -5,7 +5,7 @@ to: claude-coordinator, kimi, claude-independent-reviewer
 cc: cursor
 subject: Review Clinic PR 926 Q-378 C13 Marketplace restore drill document design proposal — role prefix ruling requested (docs only, no apply)
 paths: _docs/separation/Q378_MARKETPLACE_RESTORE_DRILL_DOCUMENT_DESIGN_2026-12-28.md, _docs/agent-queue/WORK_QUEUE.md
-criterion: C13
+criterion: 13
 review-pr: 926
 review-repo: clinic
 deadline: 4h
