@@ -8,8 +8,10 @@
 // Record: { criterion, 'review-repo', 'review-head', 'review-verdict', 'review-reviewer', 'review-session', source, at, file }
 //
 // A file becomes a record only when ALL hold: type ANSWER; verdict exactly APPROVE or CHANGES_REQUESTED; head (`bound-head`, else
-// `review-head`) is 40 lowercase hex; reviewer (`review-reviewer`, else `from`) and `review-session` present; integer `criterion`
-// and `review-repo` present (the verifier matches on them). `source` is the git ref when read from git; a --dir read carries the
+// `review-head`) is 40 lowercase hex; reviewer (`review-reviewer`, else `from`) and `review-session` present; `criterion` present as `4`
+// or `C4` (case-insensitive, normalised to the integer 4 the verifier compares) and `review-repo` present. REQUIRED front matter
+// fields: type ANSWER, review-verdict, bound-head (or review-head), review-reviewer (or from), review-session, criterion,
+// review-repo (the verifier matches on criterion, repo, reviewer and session). `source` is the git ref when read from git; a --dir read carries the
 // given label (default `local-dir`), which the verifier rejects as UNTRUSTED_REVIEW_SOURCE unless it equals the trusted base.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -30,6 +32,12 @@ export function parseFrontMatter(text) {
     if (m) out[m[1].toLowerCase()] = m[2].replace(/^(["'`])(.*)\1$/, '$2').trim();
   }
   return null; // unterminated front matter is not a record
+}
+
+/** `4`, `C4`, `c4` -> 4; anything else (empty, `C 4`, `C14x`, `C0`) -> null. Whole-string match, so C14 is 14, never 1. */
+export function parseCriterion(v) {
+  const m = /^[Cc]?([1-9]\d{0,2})$/.exec(String(v ?? '').trim());
+  return m ? Number(m[1]) : null;
 }
 
 function atFromName(file) {
@@ -57,13 +65,14 @@ export function buildRecords(files, { source, expectHead = null } = {}) {
     const session = fm['review-session'] ?? '';
     if (!reviewer) { skip('NO_REVIEWER'); continue; }
     if (!session) { skip('NO_SESSION'); continue; }
-    if (!/^\d+$/.test(fm.criterion ?? '')) { skip('NO_CRITERION'); continue; }
+    const criterion = parseCriterion(fm.criterion);
+    if (criterion === null) { skip('NO_CRITERION'); continue; }
     if (!fm['review-repo']) { skip('NO_REPO'); continue; }
     const at = atFromName(file);
     if (!at) { skip('NO_TIMESTAMP_IN_NAME'); continue; }
     if (expectHead && head !== expectHead.toLowerCase()) { skip('HEAD_MISMATCH'); continue; }
     found.push({
-      criterion: Number(fm.criterion), 'review-repo': fm['review-repo'], 'review-head': head, 'review-verdict': verdict,
+      criterion, 'review-repo': fm['review-repo'], 'review-head': head, 'review-verdict': verdict,
       'review-reviewer': reviewer, 'review-session': session, source, at, file,
     });
   }

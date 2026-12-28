@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildRecords, parseFrontMatter } from './ah-c2-reviews-from-mailbox.mjs';
+import { buildRecords, parseFrontMatter, parseCriterion } from './ah-c2-reviews-from-mailbox.mjs';
 import * as verifier from './ah-c2-verify.mjs';
 import { buildPositive } from './ah-c2-verify.fixtures.mjs';
 
@@ -48,9 +48,17 @@ test('non-ANSWER types and files without a verdict are not records', () => {
   assert.equal(run([f('a', { type: 'REQUEST' }), f('b', { 'review-verdict': undefined })].map((x) => ({ ...x, text: x.text.replace('review-verdict: undefined\n', '') }))).records.length, 0);
 });
 test('missing criterion, repo, session or reviewer is skipped with a reason', () => {
-  const r = run([f('a', { criterion: 'C4' }), f('b', { 'review-repo': '' }), f('c', { 'review-session': '' }), f('d', { from: '' })]);
+  const r = run([f('b', { 'review-repo': '' }), f('c', { 'review-session': '' }), f('d', { from: '' })]);
   assert.equal(r.records.length, 0);
-  assert.deepEqual(r.skipped.map((s) => s.reason).sort(), ['NO_CRITERION', 'NO_REPO', 'NO_REVIEWER', 'NO_SESSION']);
+  assert.deepEqual(r.skipped.map((s) => s.reason).sort(), ['NO_REPO', 'NO_REVIEWER', 'NO_SESSION']);
+});
+test('criterion accepts 4, C4, c4; rejects "C 4", empty and garbage; C14 is not C1', () => {
+  assert.deepEqual(['4', 'C4', 'c4', ' C4 ', 'C14', 'c1', '14'].map(parseCriterion), [4, 4, 4, 4, 14, 1, 14]);
+  for (const bad of ['C 4', '', undefined, 'C', 'C4x', 'C0', '0', 'CC4', '-4', '4.0']) assert.equal(parseCriterion(bad), null, String(bad));
+  const r = run(['4', 'C4', 'c4', 'C 4', ''].map((c, i) => f(`n${i}`, { criterion: c, 'review-session': `S${i}` })));
+  assert.deepEqual(r.records.map((x) => x.criterion), [4, 4, 4]);
+  assert.equal(r.skipped.filter((s) => s.reason === 'NO_CRITERION').length, 2);
+  assert.equal(run([f('a', { criterion: 'C14' })]).records[0].criterion, 14);
 });
 test('duplicate verdicts: exact duplicates collapse, a later different verdict is kept and sorted last', () => {
   const a = { file: '20261228T1000Z-a.md', text: fm({ ...base }) };
