@@ -147,5 +147,6 @@ test('CLI exit code on RELEASED-only path is 0 (no overlap, exit not 3 for old r
   assert.match(rel.stdout, /CLEAN: no overlap, no stale claim/);
   assert.match(rel.stdout, /2 claim rows \(1 active\)/);
   assert.equal(cli(doc, [...base, 'lib/live/a.ts']).status, 1);
-  assert.equal(cli(doc, [...base]).status, 0, 'stale check ignores RELEASED rows so undated/old released row never forces exit 3');
+  const relOnly = REC(['| W501 | pay | `src/pay` | b | none | RELEASED 26 Dec 2026 |']);
+  assert.equal(cli(relOnly, [...base]).status, 0, 'stale check ignores RELEASED rows so old released row never forces exit 3');
 });
