@@ -100,6 +100,12 @@ test('the legacy environment field must agree with the class (a snapshot cannot 
   refusedWith(classed('TEST_RUNTIME_VERIFIED', { environment: 'TEST_SNAPSHOT' }), /TEST_RUNTIME_VERIFIED must carry environment TEST/);
 });
 
+test('environment TEST_SNAPSHOT is reserved for classed records (an unclassed record cannot use the proposed manifest value)', () => {
+  const rec = { ...legacy(manifest(), 9), environment: 'TEST_SNAPSHOT' };
+  refusedWith(rec, /environment TEST_SNAPSHOT is reserved for evidenceClass TEST_SNAPSHOT_VERIFIED/);
+  assert.equal(registerRecord({ manifest: proposed(), recordBytes: bytes(rec), recordFile: 'evidence/c09-unclassed.json', now: NOW }).ok, false);
+});
+
 test('snapshot identity is all or nothing, and only runtime classes may declare no snapshot', () => {
   refusedWith(classed('TEST_VERIFIED', { snapshotId: null }), /snapshotId and snapshotSha256 are both set or both null/);
   refusedWith(classed('TEST_VERIFIED', { snapshotSha256: null }), /snapshotId and snapshotSha256 are both set or both null/);
