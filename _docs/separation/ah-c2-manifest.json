@@ -295,10 +295,10 @@
       "title": "Zero authoritative copies",
       "risk": 3,
       "planState": "PARTIAL",
-      "knownGap": "P5a re-run (window 5) and Phase B catalog diff; P5b drop is founder-only",
-      "evidenceSource": "TEST window: catalog diff against the ownership manifest per database",
+      "knownGap": "P5a re-run (window name TBD by coordinator; the earlier label \"window 5\" is not defined in the B1 to B4 scheme, number UNVERIFIED) and Phase B catalog diff; P5b drop is founder-only",
+      "evidenceSource": "TEST window: catalog-ownership-diff.mjs against the ownership manifest, per database (three reports: kiorly_provider, kiorly_marketplace, platform); nonowned_tables_undocumented is derived, no tool emits it: sum over the three reports of nonOwnedUnexcusedCount plus unmappedCount",
       "threshold": {
-        "text": "non-owned tables 0 or documented; quarantined rows 9,663 and hash 2c91ba79 equal before and after",
+        "text": "non-owned tables 0 or documented (nonowned_tables_undocumented is derived from the three per-database reports: non-owned unexcused plus unmapped, so unmappedCount is part of it); quarantined rows 9,663 and hash 2c91ba79 equal before and after",
         "checks": [
           {
             "metric": "nonowned_tables_undocumented",
@@ -339,7 +339,9 @@
         }
       ],
       "rowAuthor": "claude-w644",
-      "docEditors": [],
+      "docEditors": [
+        "cursor"
+      ],
       "verifierRequirement": {
         "minVerifiers": 2,
         "minForeignFamily": 1
@@ -347,7 +349,7 @@
       "reducedIndependence": false,
       "evidence": [],
       "verifiers": [],
-      "blocker": "P5a re-run (window 5) and Phase B catalog diff; P5b drop is founder-only",
+      "blocker": "P5a re-run (window name TBD by coordinator; the earlier label \"window 5\" is not defined in the B1 to B4 scheme, number UNVERIFIED) and Phase B catalog diff; P5b drop is founder-only",
       "founderGate": true
     },
     {
