@@ -59,7 +59,7 @@ const STUB_AWS = [
   'esac',
   '',
 ].join('\n');
-const STUB_DOCKER = ['#!/usr/bin/env bash', 'echo "CONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES"', 'exit 0', ''].join('\n');
+const STUB_DOCKER = ['#!/usr/bin/env bash', 'echo "CONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES"', 'echo "abc123 image cmd now Up 1h 5432/tcp kx-test-postgres-1"', 'exit 0', ''].join('\n');
 
 const FIXTURES = {
   'provider.json': JSON.stringify({
@@ -126,7 +126,8 @@ test('read document text: allowedPattern accepts uploads and keeps every existin
   }
   for (const bad of ['get', 'download', 'uploads2', 'UPLOADS', '']) assert.equal(re.test(bad), false, `view ${bad} must be refused`);
   assert.match(block, /default = "dbs"/);
-  assert.match(block, /name = \{ type = "String"[^}]*allowedPattern = "\^\(kiorly_provider\|kiorly_marketplace\|kiorly_platform\)\$"/);
+  assert.match(block, /name = \{ type = "String"[^}]*allowedPattern = local\.split_names_pattern/);
+  assert.match(tf, /split_names_pattern = "\^\(kiorly_provider\|kiorly_marketplace\|kiorly_platform\)\$"/);
   assert.match(block, /runCommand = split\("\\n", trimspace\(local\.split_read_script\)\)/);
 });
 
