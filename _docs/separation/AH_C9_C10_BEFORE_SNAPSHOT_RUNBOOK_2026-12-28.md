@@ -75,7 +75,7 @@ Run on a loopback scratch or restored copy only. The URL lives in an environment
 cd <CL>
 node --test scripts/separation/payment-ledger-baseline.test.mjs scripts/separation/payment-ledger-db-fixture.test.mjs \
   scripts/separation/payment-ledger-evidence.test.mjs scripts/separation/identity-consent-reconcile.test.mjs \
-  scripts/separation/identity-consent-db-snapshot.test.mjs
+  scripts/separation/identity-consent-db-snapshot.test.mjs scripts/separation/identity-consent-evidence.test.mjs
 node scripts/separation/payment-ledger-baseline.mjs selftest            # exit 0
 cd <MP> && node --test scripts/ah-c2/phase-b-baseline.test.mjs
 ```
@@ -110,7 +110,16 @@ node <CL>/scripts/separation/payment-ledger-evidence.mjs convert --before <OUT>/
   --sha clinic=<40hex> --sha marketplace=<40hex> --sha provider-services=<40hex> --out <record.json>
 node <CL>/scripts/separation/ah-c2-evidence-record.mjs check <record.json>
 ```
-No C10 converter exists (UNVERIFIED that none is queued; `rg` finds none in `scripts/separation`), so the C10 record is still a missing step (closure plan S6).
+C10 record (Q-386 converter; only after a restored TEST snapshot BEFORE and an AFTER of the same class exist, with a coordinator window grant, frozen candidate heads and the Q-382 snapshot identity/checksum):
+```
+node <CL>/scripts/separation/identity-consent-evidence.mjs convert --before <OUT>/identity-before.json --after <OUT>/identity-after.json \
+  --evidence-class TEST_SNAPSHOT_VERIFIED --source-environment TEST --execution-environment LOCAL_LOOPBACK \
+  --snapshot-id <TEST snapshot object key> --snapshot-sha256 <sha256 of the TEST dump object> \
+  --window-ref <window grant mailbox file name> \
+  --sha clinic=<40hex> --sha marketplace=<40hex> --sha provider-services=<40hex> --out <record.json>
+node <CL>/scripts/separation/ah-c2-evidence-record.mjs check <record.json>
+```
+The converter fails closed: synthetic in-memory fixtures (seed, `FIXTURE_TESTED` label, no `harness.dbMode`) and the `LOCAL_VERIFIED` rehearsal class are refused; `TEST_SNAPSHOT_VERIFIED` requires execution environment `LOCAL_LOOPBACK`, a loopback run can never carry `TEST_VERIFIED` or `TEST_RUNTIME_VERIFIED`, and the source environment must be `TEST`. It emits only when `tenant_hash_diffs`, `rows_lost`, `rows_duplicated` and `replica_diffs` are all 0 and every harness check is clean (exit 0 record written 0600; exit 1 differences or failed checks, metrics printed, nothing written; exit 2 refused or unusable input). Source environment, execution environment, snapshot identity/checksum and the evidence class are carried in the record `notes` until Q-387 adds the top-level fields required by the founder decision; the evidence-class/execution-environment agreement is already enforced here. Provenance is an operator assertion re-derived by the independent reviewers from the Q-382 snapshot record and the TEST dump object.
 
 ### 5.3 Scratch rehearsal (what I ran, reproducible with no shared resource)
 
@@ -150,7 +159,7 @@ These are rehearsal numbers on synthetic data. They prove the tools run and dete
 - Which database holds each model set in TEST, and the dump or restore route (P4). Kimi's CP-17 mail (`20261227T1823Z-...cp17-prepared-restore-and-baseline-commands.md`) holds a prepared restore script; I did not run it and did not re-verify its flags.
 - Whether a Marketplace re-pin PR exists, and the state of Provider migrate-diff PRs 188 and 189 (not related to this step).
 - Whether the TEST restore counts as `environment: TEST` for the verifier (P2).
-- The C10 evidence converter, the owner-port classification work (62 Marketplace call sites, 3 kernel writes) and the T-A8 boot result (3 of 19 probe routes returned 500 at the last read): all outside this step and still open.
+- The owner-port classification work (62 Marketplace call sites, 3 kernel writes) and the T-A8 boot result (3 of 19 probe routes returned 500 at the last read): all outside this step and still open. The C10 evidence converter now exists (`identity-consent-evidence.mjs`, Q-386) but is FIXTURE_TESTED only: no real TEST snapshot has been converted.
 - The AFTER half: needs B3 done, Pay owner on its own side, frozen candidate heads, and a quiesced copy; `compare` EQUAL on the AFTER is the only way to a MEASURED label.
 
 ## 8. What needs a coordinator window or ruling
