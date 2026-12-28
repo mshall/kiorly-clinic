@@ -7,8 +7,9 @@
 # (a plan fails when the file changes without a new review). The permanent removal (P5b) is NOT here and is never run by an agent.
 
 locals {
-  # sha256 of providersplit-p5a.sh (W566, reviewed; mutation-tested and fixture-tested by scripts/separation/p5a-quarantine.test.mjs)
-  p5a_sha    = "99228bea60f76eced91d0830e28b62ceb8fc096376f6d0fe974567810b8ffa6c"
+  # sha256 of providersplit-p5a.sh (W566; Q-322 derives the Marketplace database from the running Marketplace container: platform in the shared API container before B3, kiorly_marketplace in the dedicated platform-marketplace container after B3;
+  # mutation-tested and fixture-tested by scripts/separation/p5a-quarantine.test.mjs and scripts/separation/q322-dbname-followups.test.mjs)
+  p5a_sha    = "594a8096a1bbadbf8b6357f14f0a9eb08af258919b4e9ba1ec33bf24c1fb08c9"
   p5a_script = file("${path.module}/providersplit-p5a.sh")
 }
 
