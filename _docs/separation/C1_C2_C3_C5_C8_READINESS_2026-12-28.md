@@ -30,15 +30,15 @@ Verifier requirements (CODE-READ manifest): C1, C5, C8 need 2 verifiers with at 
 
 ### 3.1 Criterion 1: three databases
 
-Threshold (CODE-READ): `services_own_database == 3` and `distinct_databases == 3`; evidence source: TEST read-only T-11 views, `switch-verify` per service plus each service's database name.
+Threshold (CODE-READ): `services_own_database == 3` and `distinct_databases == 3`; services Provider, Marketplace, platform kernel on databases `kiorly_provider`, `kiorly_marketplace`, `platform` (ruling A7 item 1); evidence source: TEST read-only T-11 views, two `switch-verify` documents (Provider, Marketplace), no platform document and no metric emitter, the two metrics derived per `C1_WINDOW_RUNBOOK_2026-12-28.md` section 5.
 
 | # | Missing evidence | Today | Real work or stale |
 |---|---|---|---|
 | 1.1 | `kiorly_marketplace` exists as its own database | does not exist on TEST (UNVERIFIED now; last measured 26 Dec: three empty `split_*` databases, Provider on `kiorly_provider`) | real: B1 |
-| 1.2 | Marketplace service on its own database | `platform-api` still on `platform`; dormant `platform-marketplace` container has not started | real: B3; also host headroom (C11 plan, Q-019 memory) |
+| 1.2 | Marketplace service on its own database | dormant `platform-marketplace` container has not started (the only gap); `platform-api` stays on `platform` by design (kernel and Pay owner, ruling A7 item 1), not a gap | real: B3; also host headroom (C11 plan, Q-019 memory) |
 | 1.3 | `switch-verify` rows `service db role` for 3 groups | `marketplacesplit-switch-verify.sh` exists on main (CODE-READ); not run | real: B3 and B4 |
 | 1.4 | Evidence JSON with `shaSet`, `command`, `expected == actual`, validity window, two verifiers | none | agent step after B3 |
-| 1.5 | Manifest `knownGap` and `blocker` "Phase B PR not opened" | the Phase B code is on main (scripts, runbooks, Clinic role documents) | STALE text; refresh is a manifest change (cursor PR, coordinator), do not edit here |
+| 1.5 | Manifest `knownGap` and `blocker` text | the Phase B code is on main (scripts, runbooks, Clinic role documents); text refreshed by Q-315 to "B1 to B4 not yet run on TEST; Marketplace and platform still on the shared `platform` database" | text fixed in the Q-315 manifest PR; no threshold, `founderGate` or status changed |
 
 Window: B1, B2, B3 (B3 is the proof), B4 re-verifies. Founder-only: none. Foreign-secret or role retirement belongs to C2.
 
