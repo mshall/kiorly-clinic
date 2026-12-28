@@ -20,9 +20,9 @@
 //
 // Usage: node scripts/separation/ah-c2-head-sha-coverage.mjs --heads <owner-app-heads.json> [--manifest <path>]
 // Exit: 0 COVERED, 1 NOT_COVERED (findings listed in the report), 2 usage error or bad input (nothing claimed).
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 export const SCHEMA = 'kiorly-ah-c2-head-sha-coverage/1';
 export const TOOL = 'ah-c2-head-sha-coverage/1.0.0';
@@ -210,4 +210,22 @@ export function main(argv = process.argv.slice(2), io = { out: (s) => process.st
   return result.covered ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main();
+// Realpaths on both sides: Node resolves symlinks in import.meta.url but not necessarily in process.argv[1]
+// (macOS /tmp -> /private/tmp, a symlink to the script, a symlinked parent directory). An unresolvable invoked
+// path is exit 2 (never a skipped check that exits 0, which would masquerade as COVERED).
+export function entrypointState(argv1 = process.argv[1], moduleUrl = import.meta.url) {
+  if (!argv1) return false;
+  try {
+    return realpathSync(argv1) === realpathSync(fileURLToPath(moduleUrl));
+  } catch {
+    return null;
+  }
+}
+
+const entry = entrypointState();
+if (entry === null) {
+  process.stderr.write('refused: the invoked script path cannot be resolved; the coverage check did not run\n');
+  process.exitCode = 2;
+} else if (entry) {
+  process.exitCode = main();
+}
