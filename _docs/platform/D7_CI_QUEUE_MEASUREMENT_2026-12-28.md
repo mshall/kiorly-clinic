@@ -7,13 +7,13 @@ Budget: 13 `gh` calls of 20 (no 403/429), no rerun, no dispatch, no write to any
 
 ## Correction 2026-12-28 (supersedes parts of sections 1, 5 and 8)
 
-Source: `_docs/platform/DEPLOY_DEDUPE_DESIGN_2026-12-28.md` section 1 (findings 1, 1b, 3). History below is kept; superseded text is marked SUPERSEDED.
+Source: `_docs/platform/DEPLOY_DEDUPE_DESIGN_2026-12-28.md` section 1 (findings 1, 1b, 3) and the Q-458 read-only measurement `_docs/platform/Q458_CLINIC_RETRY_TRIGGERS_2026-12-28.md` (trigger CONFIRMED; run-level deploy, CI and PR event ids; 2026-12-28 19:44Z to 19:56Z). History below is kept; superseded text is marked SUPERSEDED.
 
 | Item | Original claim | Correction | Label |
 |---|---|---|---|
 | Marketplace "2 shas deployed twice, about 27 min / 1,626 s wasted" | 2 redundant deploys | **SUPERSEDED.** Measurement artefact: grouping by `headSha`. For `workflow_run` runs `headSha` is the main tip at trigger time, not the built commit. One `headSha` (`43173168`) covers three runs that built three different commits, each deployed once. The roughly 27 minutes are real deploys of different main merges, run one after another | MEASURED (design doc) |
-| Real Marketplace duplicate | none named | A CI run that fails on attempt 1 and passes on attempt 2 fires `workflow_run` twice. The first starts a Deploy run that is skipped by the `conclusion == 'success'` gate (cost: seconds, seen at `bc2f8d0`: skipped 52226757759, success 52227900495). Wasted minutes: UNVERIFIED (the design doc gives none) | MEASURED; minutes UNVERIFIED |
-| Clinic 5 extra `CI test` runs on 4 shas | "redundant builds" | Same-head retries: every run is `run_attempt` 1, event `pull_request`, the earlier run failed and a later run on the same head sha passed 15 to 25 min later. Not queue duplication. Recommended action: `gh run rerun <run-id> --failed` (same run, attempt 2, only failed jobs and dependants), not a workflow edit. Exact trigger of the second run: UNVERIFIED (tracked in Q-458) | MEASURED + CODE_READ; trigger UNVERIFIED |
+| Real Marketplace duplicate trigger | none named | A CI run that fails on attempt 1 and passes on attempt 2 fires `workflow_run` completed twice. The first starts a Deploy run that is skipped by the `conclusion == 'success'` gate at no build cost: **two skipped Deploy runs came from attempt-1 failures**, each at most 1 s: 52226757759 (`bc2f8d0a`; CI 52223942794 attempt 1 failed 04:47:45Z, attempt 2 passed 04:57:33Z, deploy 52227900495 success 970 s) and 52183062570 (`7d37e0f9`, 27 Dec; CI 52179111446 attempt 1 failed 22:44:01Z, attempt 2 passed 23:17:54Z, deploy 52186994205 success 638 s). Another skipped run, 52220296740, followed a cancelled CI run (52219115757 on `1e507572`, cancelled 03:54:58Z; skipped 03:55:00Z), so skipped runs follow any non-success CI completion. Wasted deploy minutes: none in these runs (Q-458 MEASURED) | MEASURED |
+| Clinic 5 extra `CI test` runs on 4 shas | "redundant builds" | Same-head new runs, not queue duplication: every run is `run_attempt` 1, event `pull_request`; the earlier run failed and a later run on the same head sha passed. **Trigger CONFIRMED by Q-458: `reopened`.** All 5 follow-up `CI test` runs were created 1 to 3 s after a `reopened` event on their PR (5 reopen events on PRs 906, 907, 908, 911; actor `mshall`; run `triggering_actor` `mshall`); each reopen also started a fresh `pr-scope-guard` run (5 more). `closed` started nothing. Count correction: the API shows 5 follow-up `CI test` runs, not "8 second runs" (9 `CI test` runs in total on the 4 shas). Recommended action: `gh run rerun <run-id> --failed` (same run, attempt 2, only failed jobs and dependants), not close/reopen or an empty push and not a workflow edit. Guidance: `_docs/runbooks/CI_RETRY_GUIDANCE_2026-12-28.md` | MEASURED + CODE_READ |
 
 ## 1. Headline
 
@@ -75,17 +75,20 @@ Comparison with the 27 Dec baseline (`_docs/ci/CI_QUEUE_MEASUREMENT_2026-12-27.m
 
 The `needs` graph was not read for this document (CODE-READ pending), so a share of start delay may be intended serialization. UNVERIFIED split.
 
-## 5. Redundant builds and deploys (MEASURED)
+## 5. Redundant builds and deploys (MEASURED; corrected 2026-12-28 by Q-458)
 
 | Check | Marketplace | Clinic |
 |---|---|---|
-| Shas with more than one `ci` run (of 100) | 0 | 4 shas, 5 extra runs |
+| Shas with more than one `ci` run (of 100) | 0 | 4 shas, 5 extra `CI test` runs. All 5 are new runs (`run_attempt` 1, event `pull_request`) fired by `reopened` on the unchanged head; none is a rerun of the earlier failed run. Run ids per PR: 906: 52265618805 then 52269590532; 907: 52265693379 then 52276399504; 908: 52266976954, 52269615715, 52273934828; 911: 52267056805 then 52270834855 |
 | Cancelled `ci` runs (of 100) | 15 (superseded-run cancellation working) | 9 |
 | `Deploy to kx-test` (Marketplace, last 20 runs, all created in the window) | 11 success, 1 failure, 7 skipped, 1 queued; non-skipped duration median about 849 s, p90 about 977 s (n=12); trigger `workflow_run` | not applicable |
-| Deploys of the same sha | SUPERSEDED (see Correction): `bc2f8d0` and `4317316` each "ran 2 times" was a `headSha` artefact; each built commit deployed once. Real duplicate: a cheap skipped first deploy after a failed-then-passed CI attempt | none |
+| Deploys of the same sha | **No duplicate deploy.** `headSha` is the main tip at trigger time, not the built commit (the workflow comment says so; `run-name` / `display_title` carries the built commit). Run `head_sha` `43173168` covers three Deploy runs that built three different commits: 52220296740 (built `1e507572`, skipped), 52220589243 (built `87c9599f`, success, 776 s), 52222594721 (built `43173168`, success, 848 s). Each built commit was deployed once or skipped once; the three runs are real deploys of different merges, serialised | none |
+| Real duplicate trigger (skipped first run) | **2 skipped Deploy runs from attempt-1 CI failures**, each at most 1 s and no deploy: 52226757759 (`bc2f8d0a`; CI 52223942794 attempt 1 failed 04:47:45Z, attempt 2 passed 04:57:33Z, deploy 52227900495 success 970 s) and 52183062570 (`7d37e0f9`, 27 Dec; CI 52179111446 attempt 1 failed 22:44:01Z, attempt 2 passed 23:17:54Z, deploy 52186994205 success 638 s). Not all skipped runs are failures: 52220296740 was created 2 s after CI 52219115757 on `1e507572` was cancelled (03:54:58Z) | none |
 | Clinic `Deploy to AWS` | no run in the window; latest of 20 listed is 24 Dec 2026 (manual workflow_dispatch workflow) | no 24 h data |
 
 The `Deploy to kx-test` queue number is a run-level 0 s median with one outlier of 1,542 s (re-run, same reading as section 3, INFERRED). Deploy time is dominated by the work inside the job (image build/push, roll), not by waiting.
+
+Clinic trigger evidence: `gh api repos/mshall/kiorly-clinic/issues/<pr>/events` shows a `closed` then a `reopened` on PRs 906, 907, 908 (twice) and 911, 4 to 21 s apart; each `reopened` is followed 1 to 3 s later by a new `CI test` run and a new `pr-scope-guard` run. Every run's `triggering_actor` is `mshall`. Full table with timestamps and labels: `_docs/platform/Q458_CLINIC_RETRY_TRIGGERS_2026-12-28.md`. Retry guidance: `_docs/runbooks/CI_RETRY_GUIDANCE_2026-12-28.md`. No workflow edit, no rerun and no dispatch was made by Q-458; "deployed twice" is SUPERSEDED as waste.
 
 ## 6. Host versus CI: what the evidence supports
 
