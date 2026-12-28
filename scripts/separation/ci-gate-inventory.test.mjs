@@ -560,6 +560,35 @@ const PINNED_DIRECT_PUSHES = [
   'a727fe2e95aebf0b1fa715401f715e57c0ad9c32', // PR 733 rebased copy 3
 ];
 const PINNED_EXCLUSION_COUNTS = { clinic: 72, marketplace: 116, 'provider-services': 43, 'backend-components': 17 };
+// F1 (Cursor review 20261228T0430Z): the required check name and app id are pinned exactly, not only type-checked, so a
+// misspelled name or a wrong app id fails this test. The exclusion id list and the id -> exitCondition pairs are pinned
+// by sha256 so a typo in an id, a dropped/duplicated/renamed exclusion or a silent exitCondition edit is killed too.
+const PINNED_REQUIRED = {
+  clinic: { requiredChecks: ['ci-required'], checkAppId: 15368 },
+  marketplace: { requiredChecks: ['ci-required'], checkAppId: 15368 },
+  'provider-services': { requiredChecks: ['ci-required'], checkAppId: 15368 },
+  'backend-components': { requiredChecks: ['ci-required'], checkAppId: 15368 },
+};
+const PINNED_SCANNED_REFS = {
+  clinic: '0290b6e28f6553c7ee0cc084ed89c2c1e3f1833b',
+  marketplace: '431731685c430e551dee61b46642ac001a312669',
+  'provider-services': 'c1063c65bc7c768447a2b4a626d62176a2cecfae',
+  'backend-components': '8b463004f913adf9208d88029946c40c07f0da70',
+};
+// F2: real scan time (mtime of the offline scan output), before the head commit; never a later placeholder.
+const PINNED_SCANNED_AT_UTC = '2026-12-28T04:12:59Z';
+const PINNED_EXCLUSION_ID_SHA256 = {
+  clinic: 'f05e51c68c657af28008916c1e2bfa072501f58522b340806aba91cf01615233',
+  marketplace: '186b8ad59cd07b8185d11d6870b69d06c19e28fc030c1c61298e8a8f2ab6d52f',
+  'provider-services': '776037ee4ac284ffacc3a21a09f271f953f954d7c2f0537ec80a0a90e125a0ca',
+  'backend-components': '9e28350e16355b6a25e86f41ddb2308105f8b4105750e69e20b87bf4d6e5775e',
+};
+const PINNED_EXIT_CONDITION_SHA256 = {
+  clinic: '11bd5b339a0f692656478f4fedb14750bc650ff305feb6cec5a79c2e56cfae5d',
+  marketplace: '2240be953edce64ebb1aa952a794fe9bd42be9a18c55a5e6d48c6f8ece559eb0',
+  'provider-services': '1be9e8ef9ab2e43339dac9569309bb8a74338ed5eddf7a062b09e5069816aeb2',
+  'backend-components': 'b9443342b5f4c98711d8e404b41976380d18a2a229eb9912cd1e57df86e56247',
+};
 
 test('Q-092: declared.json draft validates against the tool schema and every exclusion has an exit condition', () => {
   const file = path.join(here, '..', '..', '_docs', 'separation', 'ah-c2-c14-declared.json');
@@ -571,7 +600,8 @@ test('Q-092: declared.json draft validates against the tool schema and every exc
   assert.equal(d._meta.provenance.ghCalls, 0);
   assert.equal(d._meta.provenance.workflowDispatchRuns, 0);
   assert.match(d._meta.flags.requiredChecks, /PROPOSAL/);
-  assert.equal(d._meta.provenance.scannedRefs.clinic, '0290b6e28f6553c7ee0cc084ed89c2c1e3f1833b');
+  assert.deepEqual(d._meta.provenance.scannedRefs, PINNED_SCANNED_REFS);
+  assert.equal(d._meta.provenance.scannedAtUtc, PINNED_SCANNED_AT_UTC);
   // The real tool validator accepts the declared half against a well-formed minimal observed half.
   const observed = {
     collectedAtUtc: COLLECTED, source: 'collect',
@@ -592,6 +622,7 @@ test('Q-092: declared.json draft validates against the tool schema and every exc
     // requiredChecks / checkAppId are PROPOSALS for the coordinator ruling, never a measured published list.
     assert.ok(Array.isArray(r.requiredChecks) && r.requiredChecks.length > 0, k);
     for (const n of r.requiredChecks) assert.ok(typeof n === 'string' && n.trim().length > 0, k);
+    assert.deepEqual({ requiredChecks: r.requiredChecks, checkAppId: r.checkAppId }, PINNED_REQUIRED[k], `${k} requiredChecks/checkAppId`);
     assert.equal(r.requiredChecksStatus, 'PROPOSAL', k);
     assert.equal(r.requiredChecksProposal, true, k);
     assert.match(r.requiredChecksNote, /PROPOSAL/, k);
@@ -609,6 +640,9 @@ test('Q-092: declared.json draft validates against the tool schema and every exc
       assert.ok(!seen.has(e.id), `duplicate exclusion id ${e.id}`);
       seen.add(e.id);
     }
+    assert.equal(sha256Hex(r.exclusions.map((e) => e.id).sort().join('\n')), PINNED_EXCLUSION_ID_SHA256[k], `${k} exclusion id digest`);
+    const pairs = [...r.exclusions].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((e) => `${e.id}\t${e.exitCondition}`).join('\n');
+    assert.equal(sha256Hex(pairs), PINNED_EXIT_CONDITION_SHA256[k], `${k} exclusion exitCondition digest`);
     // reviewedWorkflows: pinned by git blob sha of the exact content, each with a reason and an exit condition.
     const pins = Object.fromEntries((r.reviewedWorkflows ?? []).map((w) => [w.file, w.blobSha]));
     assert.deepEqual(pins, PINNED_REVIEWED[k], `${k} reviewedWorkflows pins`);
