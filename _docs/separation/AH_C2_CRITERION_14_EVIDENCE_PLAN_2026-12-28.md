@@ -108,13 +108,14 @@ Preconditions the executor checks first (read-only): `gh api rate_limit --jq .re
 #                   negativeControls[{id, repo, command, workflow, event, failingJob}]
 #   heads.json      current `main` SHA per repo at collect time, not frozen: {"clinic": "<40-hex>", "marketplace": "<40-hex>", "provider-services": "<40-hex>", "backend-components": "<40-hex>"}
 #   starts.json     per repo: last `main` commit before 2026-12-26T00:00:00Z (0800Z ruling); the five accepted direct pushes of 26 Dec are then listed in `acceptedDirectPushes`, not skipped by the start
-#   controls.json   [{id, repo, runId}]  runId of an existing FAILED run at the candidate head; none exists and none is authorised (G3), so the control stays UNVERIFIED
+#   controls.json   OPTIONAL since Q-121: omit it and --collect reads each declared negative control at its candidate head (ci-negative-control-reader.mjs);
+#                   if given, [{id, repo, runId}] is the only source (a non-array is exit 3). No control run exists and none is authorised (G3), so the control stays UNVERIFIED
 
 # NOT RUN. Step 1: offline self-test of the tool (no network; safe to run any time)
 node --test scripts/separation/ci-gate-inventory.test.mjs scripts/separation/ah-c2-evidence-record.test.mjs
 
 # NOT RUN. Step 2: live read-only collection (read-only gh: REST GETs plus one read-only GraphQL query for PR association, `ci-gate-inventory.mjs:377-423`; no mutation; budget 60 calls; GraphQL under the budget is a coordinator confirmation, F5; writes only the local `--out` file; exit 3 = incomplete, never zero)
-node scripts/separation/ci-gate-inventory.mjs --collect --declared declared.json --heads heads.json --starts starts.json --controls controls.json --out c14-evidence.json
+node scripts/separation/ci-gate-inventory.mjs --collect --declared declared.json --heads heads.json --starts starts.json --out c14-evidence.json
 #   exit 0 all four metrics 0 | 1 measured nonzero (evidence still written, record it as is) | 2 bad input | 3 incomplete, no evidence
 
 # NOT RUN. Step 3: dry-run registration (no --write); then the real one only after review
