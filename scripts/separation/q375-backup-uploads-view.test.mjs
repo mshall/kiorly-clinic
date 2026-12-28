@@ -126,7 +126,7 @@ test('read document text: allowedPattern accepts uploads and keeps every existin
   }
   for (const bad of ['get', 'download', 'uploads2', 'UPLOADS', '']) assert.equal(re.test(bad), false, `view ${bad} must be refused`);
   assert.match(block, /default = "dbs"/);
-  assert.match(block, /name = \{ type = "String"[^}]*allowedPattern = local\.split_names_pattern/);
+  assert.match(block, /name = \{ type = "String"[^}]*allowedPattern = local\.split_read_names_pattern/, "read name allowlist is split_read_names_pattern (Q-360 widened read allowlist; write docs keep split_names_pattern)");
   assert.match(tf, /split_names_pattern = "\^\(kiorly_provider\|kiorly_marketplace\|kiorly_platform\)\$"/);
   assert.match(block, /runCommand = split\("\\n", trimspace\(local\.split_read_script\)\)/);
 });
