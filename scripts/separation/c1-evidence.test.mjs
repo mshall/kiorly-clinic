@@ -2,10 +2,12 @@
 // in the exact format of the two switch-verify documents; no TEST host, no window, no AWS.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, readdirSync, rmSync, symlinkSync, copyFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateRecord } from './ah-c2-evidence-record.mjs';
 import { derive, main } from './c1-evidence.mjs';
 
@@ -223,4 +225,69 @@ test('--now is honoured only under KIORLY_C1_EVIDENCE_TEST=1 (stamp from the clo
     assert.match(only, /^c1-\d{8}T\d{4}Z\.json$/);
     assert.notEqual(only, 'c1-20200101T1507Z.json');
   } finally { rmSync(a, { recursive: true, force: true }); rmSync(b, { recursive: true, force: true }); }
+});
+
+// CLI subprocess tests: the entrypoint must run main() whatever path names the script (kimi review of Clinic PR 924 at e85e0993).
+const HERE = dirname(fileURLToPath(import.meta.url));
+const CLI = realpathSync(join(HERE, 'c1-evidence.mjs'));
+const spawn = (script, args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', env: { ...process.env, KIORLY_C1_EVIDENCE_TEST: '' } });
+const cliThrough = (script) => {
+  const d = tmp();
+  try {
+    let r = spawn(script, ['--provider', fx('provider-3x3.txt'), '--out-dir', d]);
+    assert.equal(r.status, 2, `${script} missing args: ${r.stderr}`); assert.match(r.stderr, /usage: c1-evidence\.mjs/, script); noFile(d);
+    r = spawn(script, ['--provider', fx('empty.txt'), '--marketplace', fx('marketplace-3x3.txt'), '--out-dir', d, '--stamp', STAMP]);
+    assert.equal(r.status, 1, `${script} empty provider: ${r.stderr}`); assert.match(r.stderr, /EMPTY_OUTPUT/, script); noFile(d);
+    r = spawn(script, ['--provider', fx('provider-3x3.txt'), '--marketplace', fx('marketplace-3x3.txt'), '--out-dir', d, '--stamp', STAMP]);
+    assert.equal(r.status, 0, `${script} valid: ${r.stderr}`);
+    assert.deepEqual(readdirSync(d), [`c1-${STAMP}.json`], script);
+    assert.ok(r.stdout.includes(`sha256 ${sha(readFileSync(join(d, `c1-${STAMP}.json`)))}`), r.stdout);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+};
+
+test('CLI control: the realpath of the script runs main() (usage exit 2, empty provider exit 1 no file, valid exit 0 file)', () => {
+  cliThrough(CLI);
+});
+
+test('CLI: a symlink file to the script still runs main() (never a silent exit 0)', () => {
+  const d = mkdtempSync(join(tmpdir(), 'c1-link-'));
+  try {
+    const link = join(d, 'c1.mjs'); symlinkSync(CLI, link);
+    cliThrough(link);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('CLI: the script through a symlinked parent directory still runs main()', () => {
+  const d = mkdtempSync(join(tmpdir(), 'c1-dirlink-'));
+  try {
+    const dir = join(d, 'sep'); symlinkSync(dirname(CLI), dir, 'dir');
+    cliThrough(join(dir, 'c1-evidence.mjs'));
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('CLI: a copy under /tmp (a symlink to /private/tmp on macOS) still runs main()', { skip: existsSync('/tmp') ? false : 'no /tmp' }, () => {
+  const d = mkdtempSync('/tmp/c1-copy-');
+  try {
+    const copy = join(d, 'c1-evidence.mjs'); copyFileSync(CLI, copy);
+    cliThrough(copy);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test('CLI: an unresolvable invoked path fails closed with exit 2 and a message', () => {
+  const src = `process.argv[1] = ${JSON.stringify(join(tmpdir(), 'c1-no-such-dir', 'c1.mjs'))}; await import(${JSON.stringify(pathToFileURL(CLI).href)});`;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', src], { encoding: 'utf8' });
+  assert.equal(r.status, 2, r.stderr); assert.equal(r.stdout, ''); assert.match(r.stderr, /refused: .*script path/);
+});
+
+test('unknown flag: exit 2 usage error and no file, documented flags unchanged', () => {
+  const d = tmp();
+  try {
+    const base = ['--provider', fx('provider-3x3.txt'), '--marketplace', fx('marketplace-3x3.txt'), '--out-dir', d, '--stamp', STAMP];
+    for (const extra of [['--before', fx('provider-3x3.txt')], ['--out', d], ['--verbose'], ['--provider=x']]) {
+      const r = run([...base, ...extra]);
+      assert.equal(r.code, 2, JSON.stringify(extra)); assert.match(r.err, /usage error: unknown flag/, JSON.stringify(extra)); noFile(d);
+      const s = spawn(CLI, [...base, ...extra]);
+      assert.equal(s.status, 2, JSON.stringify(extra)); assert.match(s.stderr, /usage error: unknown flag/, JSON.stringify(extra)); noFile(d);
+    }
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });
