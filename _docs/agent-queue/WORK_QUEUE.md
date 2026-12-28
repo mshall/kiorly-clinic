@@ -52,7 +52,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-034 | Clinic 850: fix or answer cursor CHANGES_REQUESTED at `2db5906d` (flag placement unconfined, N1); done = new head pushed or written answer, delta review requested | claude | no | OPEN |
 | Q-035 | Clinic 845: fix or answer cursor CHANGES_REQUESTED at `4864ed25` (mailbox 20261228T0110Z); done = new head pushed or written answer, delta review requested | claude | no | OPEN |
 | Q-036 | Clinic 852 and 855 claim sweeps: fix deepseek CHANGES_REQUESTED at `6ac84241` and `de24de04` (855 also cursor); done = new heads pushed, delta review requested | kimi | partial | OPEN |
-| Q-037 | backend-components 235: fix deepseek design CHANGES_REQUESTED at `738781e5` (r2, mailbox 20261228T0035Z); done = new head with red tests, delta review requested | kimi | no | OPEN |
+| Q-037 | backend-components 235: fix deepseek design CHANGES_REQUESTED at `738781e5` (r2, mailbox 20261228T0035Z); done = new head with red tests, delta review requested | kimi | no | DONE PR #235 rev 3 head `7de39df0c6995ef3e137e6f9b3a0cca8cac59177` pushed on ci-admission exit 0 (16/16 red tests, tsc exit 0, 0 prod lines, draft DO NOT MERGE); delta review REQUEST sent to DeepSeek (_docs/agent-mailbox/20261228T0112Z-kimi-to-deepseek-REQUEST-design-delta-review-bc-pr-235-r3.md) |
 
 ## Local-first AI adoption
 | ID | row | who | local-ok | status |
