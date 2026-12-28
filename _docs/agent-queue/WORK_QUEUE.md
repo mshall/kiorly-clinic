@@ -25,7 +25,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-008 | R6 re-measure T-A8 boot | cursor | no | OPEN |
 | Q-009 | Answer Marketplace 694 review findings (cursor-authored P12-02-5b), fresh verdicts at eedf1dce | cursor | no | OPEN |
 | Q-010 | Owner-op for group 4/5 probes (PayWebhookInbox, PspSetting, MarketplaceCommissionRule), red-first, after Q-001/Q-002 merge | kimi | partial | OPEN |
-| Q-011 | R4 criterion-14 evidence run plan + after-the-fact review records for W599/PR 733 (read-only plan, no workflow_dispatch writes) | any | no | OPEN |
+| Q-011 | R4 criterion-14 evidence run plan + after-the-fact review records for W599/PR 733 (read-only plan, no workflow_dispatch writes) | any | no | CLAIMED by claude 2026-12-28T00:20Z |
 | Q-012 | R7 host headroom re-measure before a dormant container on TEST | any | no | CLAIMED by claude 2026-12-28T00:05Z |
 | Q-013 | R3 EmpiVerifierSource S5 scope proposal (surgical-care also imports EmpiModule) for coordinator ruling | any | no | CLAIMED by claude 2026-12-27T23:57Z |
 | Q-014 | Root-cause flaky `public-site-seo.int.spec.ts:441` (anon vs session hash) as its own item | any | partial | DONE analysis (CODE-READ, scratchpad q014 note): likely SeoGateTriggerService 60s debounce firing between the two renders; fix = flush() before purge/crawl, see Q-017 |
