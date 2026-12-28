@@ -88,7 +88,7 @@ Status vocabulary: BUILT (code exists), FIXTURE_TESTED (code plus a test file in
 | `AiUsage` row (sub, purpose, provider, promptVersion, redactions, source; no text) | Marketplace gateway | BUILT | Privacy-safe row design | No tokens, no cost, no tenant |
 | Usage meter (monthly quota counters `AI_ASSISTANT_REQUESTS`, `AI_SCRIBE_MINUTES`, per plan; idempotent increments) | `apps/api/src/usage/usage-meter.service.ts`, `usage-limits.ts`, `UsageCounter` (Clinic) | BUILT | Plan quotas stay; add a cost dimension next to request counts | Counts requests, not tokens or money |
 | Plan entitlements for AI (`ai_assistant` Pro+, `ai_scribe` Clinic+) | `apps/api/src/entitlements/plans-matrix.ts`, `ai04-ai-plan-gates.node.test.ts` (Clinic) | FIXTURE_TESTED | Entitlement check stays the first gate | None |
-| Anthropic workspace spend limit (external backstop) | Anthropic console | UNVERIFIED (not checked; founder-only setting) | Second line of defence behind the local guard | Must be confirmed by the founder, not by an agent |
+| Anthropic workspace spend limit (external backstop) | Anthropic console | Console-only route confirmed (Q-392, DOC_READ 2026-12-28: org and per-workspace monthly spend limits at Console > Spend limits; reaching one returns HTTP 400 `invalid_request_error`, tier cap returns 429 `enforced_spend_limit_reached` without retry-after; see `_docs/platform/CLAUDE_API_FACTS_Q392_2026-12-28.md` rows 24 to 26). Setting it is founder-only and not yet done: UNVERIFIED that it is set | Second line of defence behind the local guard | Must be confirmed by the founder, not by an agent |
 
 ### 1.5 Feature flags for AI
 
@@ -135,7 +135,7 @@ Status vocabulary: BUILT (code exists), FIXTURE_TESTED (code plus a test file in
 3. The E42 policy engine (agent registry, `authorize`, PHI guard, injection screen) and the eval harness exist in the workspace but no product gateway calls them.
 4. Two gateway implementations (Clinic and Marketplace) already duplicate the concept. The shared-components rule says write once in the backend components repo and consume by pinned version; a third copy must not be created.
 5. Price data is absent everywhere (`costMinor` is 0). Cost accounting needs a versioned price table.
-6. No product code has a Claude adapter, and Claude API facts used below (model ids, caching rules, usage field names, pricing) are UNVERIFIED in this audit: the docs service was unavailable in this session, so queue row Q-392 verifies them against official documentation before any code depends on them.
+6. No product code has a Claude adapter, and Claude API facts used below (model ids, caching rules, usage field names, pricing) were UNVERIFIED in this audit and are now DOC_READ against the public Claude documentation (Q-392, 2026-12-28): see `_docs/platform/CLAUDE_API_FACTS_Q392_2026-12-28.md`. Live behaviour is still untested.
 
 ## 3. Smallest additive design: provider-independent AI interface with a Claude adapter
 
@@ -153,7 +153,7 @@ A shared module `ai` in backend-components exporting:
 
 ### 3.2 Adapters
 
-- `claude`: Anthropic Messages API adapter. Maps system parts, forwards cache hints, maps usage and error classes, bounded timeout, retries only on 429 and 5xx with jitter and a cap, never retries a refusal. Key via `resolveAiApiKey` with a dedicated secret ref, no env fallback. UNVERIFIED: request and usage field names until Q-392.
+- `claude`: Anthropic Messages API adapter. Maps system parts, forwards cache hints, maps usage and error classes, bounded timeout, retries only on 429 and 5xx with jitter and a cap, never retries a refusal. Key via `resolveAiApiKey` with a dedicated secret ref, no env fallback. Usage field names verified by Q-392 (DOC_READ): `input_tokens`, `output_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`, `cache_creation.ephemeral_5m_input_tokens`, `cache_creation.ephemeral_1h_input_tokens`; the spend-cap 429 (`enforced_spend_limit_reached`) is never retried.
 - `openai-compatible` (local and hosted): lift of the Clinic adapter plus usage mapping. This is the local-model path.
 - `mock` and `fixture`: from Marketplace; the default in CI, isolated mode and every environment without a flag.
 
@@ -163,20 +163,20 @@ A shared module `ai` in backend-components exporting:
 - Reservation amount is the worst case: `estimatedInputTokens * inputPrice + maxOutputTokens * outputPrice` (not a floor). After the call, settle to actual usage (refund the difference); on any failure or timeout, release. An abandoned reservation is bounded by a TTL sweep.
 - Dimensions: WORKSPACE (lifetime cap, the USD 30 slice), PRODUCT slice, TENANT, WORKFLOW. All dimensions reserve in a fixed order with compensation on partial failure (existing pattern).
 - Unit is integer micro-USD; no floating point; cap and prices come from a versioned config.
-- Defence in depth: the Anthropic workspace-level spend limit (founder-set, UNVERIFIED) is a second, external hard stop. The local guard fails closed: a store error means no call.
+- Defence in depth: the Anthropic workspace-level spend limit (founder-set; behaviour verified by Q-392 DOC_READ, whether it is set is UNVERIFIED) is a second, external hard stop. The local guard fails closed: a store error means no call.
 - Concurrency proof requirement: a real-database test with N parallel reservations against a cap that fits K, asserting exactly K succeed and the sum never exceeds the cap (the existing unit test only simulates this).
 - Because the USD 30 is shared across repos with separate databases, allocate fixed slices per product (sum at most 30) instead of building a cross-repo ledger service in the first slice.
 
 ### 3.4 Cost accounting per workflow (extends Marketplace `AssistantTurn` counters and Clinic `UsageCounter`)
 
-- Versioned `AiPriceTable` (per model, per token class: input, output, cache read, cache write), each entry carrying a source reference and an effective date; values UNVERIFIED until Q-392.
+- Versioned `AiPriceTable` (per model, per token class: input, output, cache read, cache write), each entry carrying a source reference and an effective date; values DOC_READ in Q-392 (proposed JSON, integer micro-USD per million tokens, in `_docs/platform/CLAUDE_API_FACTS_Q392_2026-12-28.md` section 4).
 - One additive table `AiCallLedger`: tenantId, country, workflow, adapter, modelId, promptId, promptVersion, promptSha256, token counts, costMicroUsd, outcome, latencyMs, requestId, createdAt. No prompt or response text, ever.
 - A daily rollup view by workflow and tenant feeds the existing cost alerts (warn at 80 percent, trip at 100 percent) through the messaging hub.
 
 ### 3.5 Prompt caching (extends the prompt assembler and the static-system-prompt discipline)
 
 - Prompt registry entry: `promptId`, `version`, sha256 of the static prefix, cacheable flag. Static prefix first, per-call data after it.
-- The Claude adapter places cache markers only on the static prefix; settle uses cache read and write token prices. Minimum cacheable length and TTL rules are UNVERIFIED (Q-392); the adapter must degrade to no marker when the prefix is shorter than the verified minimum.
+- The Claude adapter places cache markers only on the static prefix; settle uses cache read and write token prices. Minimum cacheable length (512 tokens on the four current models) and TTLs (5 minutes default, 1 hour opt-in) are DOC_READ in Q-392; the adapter must degrade to no marker when the prefix is shorter than the verified minimum (512).
 
 ### 3.6 Task-aware model selection (extends the E42 `AgentRegistry` and the Marketplace `FallbackChain`)
 
