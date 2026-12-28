@@ -63,7 +63,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 ## Housekeeping
 | ID | row | who | local-ok | status |
 |---|---|---|---|---|
-| Q-201 | Claims-table sweep after every merge batch | any | no | OPEN (recurring); last sweep 2026-12-28 by claude-queue-puller-5: 5 further claims rows (after S4 sweep PR 847) in LLM_HANDOFF 0b closed (all named PRs verified MERGED via gh); rows with an OPEN, CLOSED or multi-step PR left untouched |
+| Q-201 | Claims-table sweep after every merge batch | any | no | CLAIMED by claude-queue-puller-8 2026-12-28 (this pass; recurring row reopens after); last sweep 2026-12-28 by claude-queue-puller-5: 5 further claims rows (after S4 sweep PR 847) in LLM_HANDOFF 0b closed (all named PRs verified MERGED via gh); rows with an OPEN, CLOSED or multi-step PR left untouched |
 | Q-202 | Worktree and disk hygiene: remove your own finished worktrees; floor 100 GiB (preferred 150) | any | no | OPEN |; cursor 2026-12-28T00:30Z: removed finished `cursor-c14` (0 commits ahead, no PR); kept 5 active cursor worktrees (register, p12-02-5b for PR 694, q021, q006, ta8; the last three are removed when their lanes end); free 152 GiB
 | Q-203 | backend-components/Clinic scripts `claims-check.mjs` `INACTIVE` regex omits `RELEASED` so released rows count as active overlaps (W501 case; coordinator order 20261228T0045Z): add `RELEASED` to `INACTIVE` in `scripts/claims-check.mjs` plus test in `scripts/claims-check.test.mjs` (red-first), own small PR | kimi | no | DONE PR #857 head `77cd60a8b8e19e14d096629b1ba6c870d35e7678` (BUILT + FIXTURE_TESTED 12/12 local, red-green verified; review requested, coordinator merges) |
 
