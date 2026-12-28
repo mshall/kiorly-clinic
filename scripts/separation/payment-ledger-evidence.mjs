@@ -4,7 +4,8 @@
 // Pure, offline: no network, no database, no spawn. BUILT, FIXTURE_TESTED. Never prints MET (the verifier computes that).
 //
 // Fail closed: a record is emitted ONLY when both reports are valid, labelled before/after, from the same tool version,
-// non-empty (real counts), with all three metrics exactly 0, an explicit TEST-restore declaration and three candidate SHAs.
+// non-empty (real counts), measure all 14 known money tables with their idempotency blocks (an absent table is never
+// treated as empty), with all three metrics exactly 0, an explicit TEST-restore declaration and three candidate SHAs.
 // Any difference, duplicate key or imbalance refuses (exit 1, metrics printed, nothing written). Unusable input exits 2.
 //
 // Evidence class (Q-387, optional): with --evidence-class the record carries the class fields checked by
@@ -17,7 +18,7 @@
 //           (--snapshot-id ID --snapshot-sha256 <64hex> | --no-snapshot) --schema-version <db>=<v> --migration-version <db>=<v>]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { diffReports, validateReport } from './payment-ledger-baseline.mjs';
+import { MONEY_TABLES, TABLE_NAMES, diffReports, validateReport } from './payment-ledger-baseline.mjs';
 import { RECORD_VERSION, CLASS_FIELDS, EVIDENCE_CLASSES, validateEvidenceClass, validateRecord } from './ah-c2-evidence-record.mjs';
 
 export const REQUIRED_REPOS = Object.freeze(['clinic', 'marketplace', 'provider-services']);
@@ -33,16 +34,23 @@ export function reportMetrics(r) {
   const errors = [];
   let duplicateKeys = 0;
   let totalRows = 0;
-  for (const [name, t] of Object.entries(r.tables)) {
-    if (!isObj(t) || typeof t.present !== 'boolean') { errors.push(`table ${name} is malformed`); continue; }
-    if (!t.present) continue;
+  for (const name of Object.keys(r.tables)) {
+    if (!Object.hasOwn(MONEY_TABLES, name)) errors.push(`unknown table ${name} in the report; only the 14 money tables are expected`);
+  }
+  for (const name of TABLE_NAMES) {
+    const t = r.tables[name];
+    if (!isObj(t) || typeof t.present !== 'boolean') { errors.push(`table ${name} is malformed or absent from the report`); continue; }
+    if (!t.present) { errors.push(`table ${name} is absent from the database snapshot; all 14 money tables must be measured`); continue; }
     if (!nonNegInt(t.count)) { errors.push(`table ${name} has no valid row count`); continue; }
     totalRows += t.count;
     if (!Array.isArray(t.missing_columns)) errors.push(`table ${name} lacks missing_columns`);
     else if (t.missing_columns.length > 0) errors.push(`table ${name} has missing columns; the count is not trustworthy`);
+    const idemExpected = MONEY_TABLES[name].idem !== null;
     if (t.idempotency !== undefined) {
       if (!isObj(t.idempotency) || !nonNegInt(t.idempotency.duplicate_keys)) errors.push(`table ${name} idempotency block is malformed`);
       else duplicateKeys += t.idempotency.duplicate_keys;
+    } else if (idemExpected) {
+      errors.push(`table ${name} idempotency block is missing; its ${MONEY_TABLES[name].idem} duplicates cannot be counted`);
     }
   }
   const de = r.double_entry;
