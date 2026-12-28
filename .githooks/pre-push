@@ -25,8 +25,13 @@ _q049_scanner="${_q049_root}/scripts/ci/mailbox-secret-scan.mjs"
 # so deleting the scanner in a pushed commit or a partial checkout cannot silently disable the gate.
 # Minimal fixture repos without a root package.json keep the note-and-continue path.
 if [[ -f "$_q049_scanner" ]]; then
-  if ! node "$_q049_scanner" --stdin-refs --root "$_q049_root" < "$_q049_refs_file"; then
+  _q049_rc=0
+  node "$_q049_scanner" --stdin-refs --root "$_q049_root" < "$_q049_refs_file" || _q049_rc=$?
+  if [[ "$_q049_rc" -eq 1 ]]; then
     echo "pre-push REFUSED: provider-key-shaped value in pushed mailbox/queue lines. Redaction hint: replace with <REDACTED_KEY> and rotate if real; never commit or push raw keys." >&2
+    exit 1
+  elif [[ "$_q049_rc" -ne 0 ]]; then
+    echo "pre-push REFUSED: mailbox key scan could not run (scanner exit $_q049_rc); this is an operational error, not a key hit. Fix the cause printed above (for example git fetch, or put node on PATH) and push again." >&2
     exit 1
   fi
 elif [[ -e "$_q049_scanner" || -f "${_q049_root}/package.json" ]]; then
