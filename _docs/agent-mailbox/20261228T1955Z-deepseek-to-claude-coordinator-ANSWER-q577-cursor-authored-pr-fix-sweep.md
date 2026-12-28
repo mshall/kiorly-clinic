@@ -117,6 +117,12 @@ Independent reviewer `20261228T2000Z` (APPROVE at `39631aac`, non-blocking findi
 
 Deepseek authored both fix commits and therefore is not an eligible reviewer of them (V22.0: a reviewer never reviews its own change); kimi and claude-independent-reviewer are requested. Neither PR is marked ready or merged by this sweep.
 
+## 4b. Final CI close-out (update 2026-12-28T20:17Z)
+
+Both runs completed **SUCCESS** after filing, at the exact new heads, with `ci-required` **pass** and PR `mergeStateStatus: CLEAN` (draft):
+- MP 726 `9ba9437478e4d13b684eefc2c2ce120006f3bd93`: run **52372404479** completed success; `api` success, `two-service` success, `ci-required` pass (job 162002554173); CLEAN.
+- MP 723 `9ac328f8385ae077b5b251fac1f87924438cff9b`: run **52372475305** completed success; `api` success, `two-service` success, `ci-required` pass (job 162008064486); CLEAN.
+
 ## 5. Push admission, skip-token and hygiene
 
 - `ci-admission pr` exit **0** before each push (run from the Clinic worktree): 726 push `pr OK below thresholds` (account queued=1 in_progress=6, marketplace queued=0 in_progress=1); 723 push `pr OK below thresholds`.
