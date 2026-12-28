@@ -15,12 +15,13 @@
 //
 // Usage:
 //   node scripts/separation/payment-ledger-baseline.mjs selftest                          fixture run with 8 mutations (exit 0 only when every expectation holds)
-//   node scripts/separation/payment-ledger-baseline.mjs snapshot --url-env NAME [--out f] read-only snapshot of a LOCAL scratch database (host must be localhost, 127.0.0.1 or ::1)
+//   node scripts/separation/payment-ledger-baseline.mjs snapshot --url-env NAME [--out f] [--exclude-tenants-file f] read-only snapshot of a LOCAL scratch database (host must be localhost, 127.0.0.1 or ::1); R9.1/R9.2 optional tenant exclusion
 //   node scripts/separation/payment-ledger-baseline.mjs compare before.json after.json    exit 0 equal digest, 1 differences, 2 usage or unreadable input
 import { createHash } from 'node:crypto';
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { chmodSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runReadOnlyPsql } from './scratch-db-guard.mjs';
+import { loadTenantExclusionFile, EXCLUSION_METHOD } from './identity-consent-db-snapshot.mjs';
 
 export const TOOL_VERSION = '1.0.0-t9a';
 
@@ -135,10 +136,143 @@ export function doubleEntry(tx, entry) {
   };
 }
 
-export function buildReport(input, { label = 'unlabelled' } = {}) {
-  const body = aggregate(input);
-  const digest = sha256hex(canonical(body));
-  return { tool: 'payment-ledger-baseline', version: TOOL_VERSION, label, evidence: 'SNAPSHOT_COUNTS_AND_SUMS_ONLY', digest, ...body };
+const EXCLUSION_PROOF_KEYS = ['method', 'scopeFileSha256', 'excludedRows', 'keptRowsLinkedToExcluded', 'rowDeltas', 'tables'].sort();
+const DIRECT_PARENT_TABLES = ['PaymentIntent', 'LedgerTx'];
+
+/**
+ * Q-502 (R9.1) in-memory tenant exclusion on parsed snapshot rows — tenant ids are NEVER interpolated into SQL and never echoed.
+ * Filters declared `MONEY_TABLES[name].tenant` (clinicId on PaymentIntent, Payout, LedgerTx, PayLink), plus rows linked to an excluded
+ * parent row: `Refund.paymentId` -> excluded `PaymentIntent.id` and `LedgerEntry.txId` -> excluded `LedgerTx.id` so the kept double-entry
+ * set has no filter-induced orphan journal lines. Returns fresh `{ columns, rows }` arrays and never mutates `input`.
+ */
+export function applyTenantExclusion(input, tenantIds) {
+  if (!Array.isArray(tenantIds) || tenantIds.length === 0 || tenantIds.some((t) => typeof t !== 'string' || t.length === 0)) {
+    throw new Error('tenant exclusion needs a non-empty array of tenant id strings');
+  }
+  const tenantSet = new Set(tenantIds);
+  const kept = {};
+  for (const name of TABLE_NAMES) {
+    const t = input[name];
+    if (!t) { kept[name] = undefined; continue; }
+    const spec = MONEY_TABLES[name];
+    const hasTenant = Boolean(spec.tenant) && t.columns.includes(spec.tenant);
+    const rows = hasTenant ? t.rows.filter((r) => !tenantSet.has(r[spec.tenant])) : [...t.rows];
+    kept[name] = { columns: [...t.columns], rows };
+  }
+  const excludedPayIds = new Set((input.PaymentIntent?.rows ?? []).filter((r) => !kept.PaymentIntent?.rows.includes(r)).map((r) => r.id));
+  const excludedTxIds = new Set((input.LedgerTx?.rows ?? []).filter((r) => !kept.LedgerTx?.rows.includes(r)).map((r) => r.id));
+  if (kept.Refund) kept.Refund = { columns: kept.Refund.columns, rows: kept.Refund.rows.filter((r) => r.paymentId === undefined || r.paymentId === null || !excludedPayIds.has(r.paymentId)) };
+  if (kept.LedgerEntry) kept.LedgerEntry = { columns: kept.LedgerEntry.columns, rows: kept.LedgerEntry.rows.filter((r) => r.txId === undefined || r.txId === null || !excludedTxIds.has(r.txId)) };
+  return { kept };
+}
+
+const rowHash = (r) => sha256hex(canonical(r));
+
+/** Multiset difference all minus kept -> list of excluded rows (order-independent, handles duplicate content and cloned row objects). Throws if kept is not a subset of all. */
+function excludedRowsOf(allRows, keptRows) {
+  const counts = new Map();
+  for (const r of keptRows) { const h = rowHash(r); counts.set(h, (counts.get(h) ?? 0) + 1); }
+  const out = [];
+  for (const r of allRows) {
+    const h = rowHash(r);
+    const c = counts.get(h) ?? 0;
+    if (c > 0) counts.set(h, c - 1);
+    else out.push(r);
+  }
+  for (const c of counts.values()) if (c !== 0) throw new Error('tenant exclusion post-check failed: kept set is not a subset of source rows');
+  return out;
+}
+
+const digestExcluded = (rows) => sha256hex(rows.map(rowHash).sort(cmp).join(''));
+
+/**
+ * R9.2 proof over input-shaped { [table]: { columns, rows } | undefined } objects: only scope-file sha256, numeric counts/deltas and
+ * per-table digests of the excluded set — never ids, names, tenant buckets or scope path. Post-check refuses keptRowsLinkedToExcluded != 0
+ * (kept Refund/LedgerEntry pointing at an excluded parent id) and refuses a void exclusion that removed 0 rows.
+ */
+export function buildExclusionProof(allInput, keptInput, scopeFileSha256) {
+  if (typeof scopeFileSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(scopeFileSha256)) throw new Error('tenant exclusion proof needs the private scope file sha256');
+  const tables = {};
+  const rowDeltas = {};
+  let excludedRows = 0;
+  for (const name of TABLE_NAMES) {
+    const t = allInput[name];
+    if (!t) continue;
+    const keptRows = keptInput[name]?.rows ?? [];
+    const ex = excludedRowsOf(t.rows, keptRows);
+    const excludedCount = ex.length;
+    tables[name] = { excludedCount, excludedDigest: digestExcluded(ex) };
+    rowDeltas[name] = keptRows.length - t.rows.length;
+    excludedRows += excludedCount;
+  }
+  if (excludedRows === 0) throw new Error('tenant exclusion proof is void: the filter removed 0 rows');
+
+  const keptIds = (name) => new Set((keptInput[name]?.rows ?? []).map((r) => r.id));
+  const excludedParentIds = (name) => {
+    const kIds = keptIds(name);
+    return new Set((allInput[name]?.rows ?? []).filter((r) => !kIds.has(r.id)).map((r) => r.id));
+  };
+  const exPay = excludedParentIds('PaymentIntent');
+  const exTx = excludedParentIds('LedgerTx');
+  let keptLinked = 0;
+  for (const r of (keptInput.Refund?.rows ?? [])) if (r.paymentId !== undefined && r.paymentId !== null && exPay.has(r.paymentId)) keptLinked++;
+  for (const r of (keptInput.LedgerEntry?.rows ?? [])) if (r.txId !== undefined && r.txId !== null && exTx.has(r.txId)) keptLinked++;
+  if (keptLinked !== 0) throw new Error(`tenant exclusion post-check failed: keptRowsLinkedToExcluded=${keptLinked}`);
+
+  return { method: EXCLUSION_METHOD, scopeFileSha256, excludedRows, keptRowsLinkedToExcluded: keptLinked, rowDeltas, tables };
+}
+
+/** Strict shape check of the exclusion proof: exact keys (no room for tenantIds/paths), hex sha/digests, integer counts/deltas consistent, non-void. */
+export function validateExclusionProof(x) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return false;
+  let keys;
+  try { keys = Object.keys(x); } catch { return false; }
+  if (keys.length !== EXCLUSION_PROOF_KEYS.length || keys.some((k) => !EXCLUSION_PROOF_KEYS.includes(k))) return false;
+  if (x.method !== EXCLUSION_METHOD) return false;
+  if (typeof x.scopeFileSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(x.scopeFileSha256)) return false;
+  if (!Number.isSafeInteger(x.excludedRows) || x.excludedRows <= 0) return false;
+  if (x.keptRowsLinkedToExcluded !== 0) return false;
+  if (!x.tables || typeof x.tables !== 'object' || Array.isArray(x.tables) || !x.rowDeltas || typeof x.rowDeltas !== 'object' || Array.isArray(x.rowDeltas)) return false;
+  const tk = Object.keys(x.tables), rk = Object.keys(x.rowDeltas);
+  if (tk.length !== rk.length || tk.some((n) => !TABLE_NAMES.includes(n) || !rk.includes(n))) return false;
+  let sum = 0;
+  for (const n of tk) {
+    const e = x.tables[n];
+    if (!e || typeof e !== 'object' || Array.isArray(e)) return false;
+    const ek = Object.keys(e);
+    if (ek.length !== 2 || !ek.includes('excludedCount') || !ek.includes('excludedDigest')) return false;
+    if (!Number.isSafeInteger(e.excludedCount) || e.excludedCount < 0) return false;
+    if (typeof e.excludedDigest !== 'string' || !/^[0-9a-f]{64}$/.test(e.excludedDigest)) return false;
+    if (!Number.isSafeInteger(x.rowDeltas[n]) || x.rowDeltas[n] > 0 || x.rowDeltas[n] !== -e.excludedCount) return false;
+    sum += e.excludedCount;
+  }
+  return sum === x.excludedRows;
+}
+
+/** True when two reports are directly comparable for tenant exclusion: both omit exclusion, or both carry the same method and scope-file sha256. */
+export function sameExclusionScope(a, b) {
+  const ea = a?.exclusion, eb = b?.exclusion;
+  if (ea === undefined && eb === undefined) return true;
+  if (ea === undefined || eb === undefined || !ea || !eb) return false;
+  return ea.method === eb.method && ea.scopeFileSha256 === eb.scopeFileSha256;
+}
+
+const bodyDigest = (body, exclusion) => sha256hex(canonical(exclusion === undefined ? { tables: body.tables, double_entry: body.double_entry } : { tables: body.tables, double_entry: body.double_entry, exclusion }));
+
+export function buildReport(input, { label = 'unlabelled', tenantExclusion = undefined } = {}) {
+  if (tenantExclusion === undefined) {
+    const body = aggregate(input);
+    const digest = bodyDigest(body, undefined);
+    return { tool: 'payment-ledger-baseline', version: TOOL_VERSION, label, evidence: 'SNAPSHOT_COUNTS_AND_SUMS_ONLY', digest, ...body };
+  }
+  if (!tenantExclusion || typeof tenantExclusion !== 'object' || typeof tenantExclusion.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(tenantExclusion.sha256) || !Array.isArray(tenantExclusion.tenantIds)) {
+    throw new Error('tenantExclusion option needs { tenantIds, sha256 } from the private scope file');
+  }
+  const { kept } = applyTenantExclusion(input, tenantExclusion.tenantIds);
+  const proof = buildExclusionProof(input, kept, tenantExclusion.sha256);
+  const body = aggregate(kept);
+  const digest = bodyDigest(body, proof);
+  return { tool: 'payment-ledger-baseline', version: TOOL_VERSION, label, evidence: 'SNAPSHOT_COUNTS_AND_SUMS_ONLY', digest, ...body, exclusion: proof };
 }
 
 /** Differences between two reports as a list of short paths; empty list means equal. Never prints values of single rows (there are none). */
@@ -218,6 +352,14 @@ export function selftest() {
   const absent = clone(base); absent.Payout = undefined;
   const ra = buildReport(absent);
   results.push({ name: 'an absent table is reported absent, not as empty', ok: ra.tables.Payout.present === false && diffReports(r0, ra).some((p) => p.startsWith('tables.Payout')) });
+  {
+    const exIn = clone(base);
+    exIn.PaymentIntent.rows.push({ ...exIn.PaymentIntent.rows[0], id: 'pay_canary_excl', clinicId: 'clinic_excl_probe' });
+    const exRep = buildReport(exIn, { tenantExclusion: { tenantIds: ['clinic_excl_probe'], sha256: 'a'.repeat(64) } });
+    const voidRefused = (() => { try { buildReport(exIn, { tenantExclusion: { tenantIds: ['clinic_missing_probe'], sha256: 'a'.repeat(64) } }); return false; } catch { return true; } })();
+    results.push({ name: 'tenant exclusion removes the probe rows with 0 kept links and refuses a 0-row void exclusion without echoing ids',
+      ok: exRep.exclusion.excludedRows > 0 && exRep.exclusion.keptRowsLinkedToExcluded === 0 && validateReport(exRep) && !JSON.stringify(exRep).includes('clinic_excl_probe') && voidRefused });
+  }
   return { ok: results.every((r) => r.ok), results };
 }
 
@@ -250,7 +392,7 @@ export function buildStatements() {
   const lines = [];
   for (const name of TABLE_NAMES) {
     const spec = MONEY_TABLES[name];
-    const keys = [...new Set(['id', 'txId', 'account', spec.status, spec.currency, spec.tenant, spec.idem, ...spec.sums].filter(Boolean))].map((k) => `'${k}'`).join(',');
+    const keys = [...new Set(['id', 'txId', 'account', 'paymentId', spec.status, spec.currency, spec.tenant, spec.idem, ...spec.sums].filter(Boolean))].map((k) => `'${k}'`).join(',');
     lines.push(`SELECT 'C|${name}|' || coalesce((SELECT json_agg(column_name ORDER BY column_name) FROM information_schema.columns WHERE table_schema='public' AND table_name='${name}'),'[]')::text;`);
     // sums and every other column are selected as text (jsonb_each_text), so no value above 2^53 is rounded by JSON.parse
     lines.push(`SELECT format($q$SELECT 'R|%1$s|' || coalesce(json_agg(r),'[]')::text FROM (SELECT (SELECT json_object_agg(key, value) FROM jsonb_each_text(to_jsonb(t)) WHERE key IN (${keys})) AS r FROM public.%2$I t) q$q$, '${name}', '${name}') WHERE to_regclass('public."${name}"') IS NOT NULL \\gexec`);
@@ -271,7 +413,7 @@ export function snapshotFromDatabase(url, label, opts = {}) {
   }
   const input = {};
   for (const name of TABLE_NAMES) input[name] = cols[name] && cols[name].length ? { columns: cols[name], rows: (rows[name] ?? []).map((r) => r ?? {}) } : undefined;
-  return buildReport(input, { label });
+  return buildReport(input, { label, tenantExclusion: opts.tenantExclusion });
 }
 
 /** Strict report check used by compare: tool name, 64-hex digest, object tables, digest recomputed from the body. */
@@ -281,7 +423,8 @@ export function validateReport(r) {
   if (typeof r.digest !== 'string' || !/^[0-9a-f]{64}$/.test(r.digest)) return false;
   if (!r.tables || typeof r.tables !== 'object' || Array.isArray(r.tables)) return false;
   if (!r.double_entry || typeof r.double_entry !== 'object' || Array.isArray(r.double_entry)) return false;
-  return sha256hex(canonical({ tables: r.tables, double_entry: r.double_entry })) === r.digest;
+  if (r.exclusion !== undefined && !validateExclusionProof(r.exclusion)) return false;
+  return bodyDigest(r, r.exclusion) === r.digest;
 }
 
 // ---------------------------------------------------------------- CLI
@@ -296,11 +439,18 @@ function main(argv) {
   }
   if (cmd === 'snapshot') {
     const envName = arg('--url-env');
-    if (!envName || !process.env[envName]) { console.error('usage: snapshot --url-env NAME [--label L] [--out file]  (NAME must be an environment variable holding a local scratch URL)'); return 2; }
+    if (!envName || !process.env[envName]) { console.error('usage: snapshot --url-env NAME [--label L] [--out file] [--exclude-tenants-file F]  (NAME must be an environment variable holding a local scratch URL)'); return 2; }
     const outFile = arg('--out');
     if (outFile !== undefined && (!outFile || outFile.startsWith('-'))) { console.error('--out needs a file path'); return 2; }
+    const ef = arg('--exclude-tenants-file');
+    if (rest.includes('--exclude-tenants-file') && (!ef || ef.startsWith('-'))) { console.error('--exclude-tenants-file needs a private file path outside every repository'); return 2; }
+    let tenantExclusion;
+    if (ef) {
+      // R9.1 validated and loaded BEFORE any psql call: file outside every repo, sha256 of raw bytes; error text never contains path or tenant ids
+      try { tenantExclusion = loadTenantExclusionFile(ef); } catch (e) { console.error(String(e.message)); return 2; }
+    }
     let rep;
-    try { rep = snapshotFromDatabase(process.env[envName], arg('--label') ?? 'snapshot'); } catch (e) { console.error(String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '<url>')); return 2; }
+    try { rep = snapshotFromDatabase(process.env[envName], arg('--label') ?? 'snapshot', { tenantExclusion }); } catch (e) { console.error(String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '<url>')); return 2; }
     const text = `${JSON.stringify(rep, null, 2)}\n`;
     if (outFile) { writeFileSync(outFile, text, { mode: 0o600 }); chmodSync(outFile, 0o600); } else process.stdout.write(text);
     return 0;
@@ -311,12 +461,18 @@ function main(argv) {
     try { a = JSON.parse(readFileSync(rest[0], 'utf8')); b = JSON.parse(readFileSync(rest[1], 'utf8')); } catch { console.error('unreadable input'); return 2; }
     if (!validateReport(a) || !validateReport(b)) { console.error('invalid or tampered report (tool, digest, tables or digest recomputation)'); return 2; }
     if (a.version !== b.version) { console.error('reports come from different tool versions'); return 2; }
+    if (!sameExclusionScope(a, b)) { console.error('reports use different tenant exclusion scopes (both omit or share the same scope file sha256)'); return 2; }
     const d = diffReports(a, b);
     console.log(JSON.stringify({ equal: d.length === 0 && a.digest === b.digest, before_digest: a.digest, after_digest: b.digest, differences: d }, null, 2));
     return d.length === 0 && a.digest === b.digest ? 0 : 1;
   }
-  console.error('usage: selftest | snapshot --url-env NAME | compare before.json after.json');
+  console.error('usage: selftest | snapshot --url-env NAME [--exclude-tenants-file F] | compare before.json after.json');
   return 2;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) { process.exitCode = main(process.argv.slice(2)); } // exitCode, not exit(): lets a piped stdout drain
+// realpath both sides so symlink invocation still runs main() (never a silent exit 0 with no report); unresolved paths fall back to false
+function isDirectRun() {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]); } catch { return false; }
+}
+if (isDirectRun()) { process.exitCode = main(process.argv.slice(2)); } // exitCode, not exit(): lets a piped stdout drain

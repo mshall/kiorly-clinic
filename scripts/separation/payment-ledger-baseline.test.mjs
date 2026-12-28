@@ -233,7 +233,7 @@ test('Q-502 R9.1-R9.2: tenant exclusion filters declared tenant columns + linked
   assert.ok(rep.tables.LedgerEntry.count < base.tables.LedgerEntry.count, 'journal entries of excluded ledger tx removed');
   assert.equal(rep.double_entry.entries_without_transaction, 0, 'no orphan journal entries created by exclusion');
   assert.equal(rep.double_entry.unbalanced_groups, 0, 'remaining double entry still balanced');
-  assert.equal(rep.tables.PaymentIntent.count, base.tables.PaymentIntent.count - 5); // 4 clinic_0? fixture clinicId i%3===0 -> 4 intents + 1 canary = 5
+  assert.equal(rep.tables.PaymentIntent.count, base.tables.PaymentIntent.count - 1); // scope holds only CANARY_TENANT -> removes exactly the 1 added canary intent (13 -> 12)
 });
 
 test('Q-502 R9.2: exclusion proof has sha256, per-table excludedCount/excludedDigest and row-count deltas, with zero ids/names/paths leaked', () => {
