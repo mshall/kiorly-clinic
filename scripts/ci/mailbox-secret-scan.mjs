@@ -104,13 +104,29 @@ export function findInContent(file, content, onlyLines = null) {
   return hits;
 }
 
+const C_ESCAPES = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13 };
+
+// git C-quotes a diff header path containing `"`, `\` or control characters even with core.quotepath=false,
+// and `-z` does not change patch headers, so the quoted form is decoded back to the real path bytes.
+export function unquoteGitPath(p) {
+  if (!p.startsWith('"') || !p.endsWith('"') || p.length < 2) return p;
+  const bytes = [];
+  for (const m of p.slice(1, -1).matchAll(/\\([0-7]{3}|.)|[^\\]+/gsu)) {
+    if (m[1] === undefined) bytes.push(...Buffer.from(m[0], 'utf8'));
+    else if (/^[0-7]{3}$/.test(m[1])) bytes.push(parseInt(m[1], 8));
+    else if (m[1] in C_ESCAPES) bytes.push(C_ESCAPES[m[1]]);
+    else bytes.push(...Buffer.from(m[1], 'utf8'));
+  }
+  return Buffer.from(bytes).toString('utf8');
+}
+
 export function parseAddedLines(diffText) {
   const rows = [];
   let file = null, inHunk = false, newLine = 0;
   for (const raw of diffText.split('\n')) {
     if (raw.startsWith('diff --git ')) { file = null; inHunk = false; continue; }
     if (!inHunk && raw.startsWith('+++ ')) {
-      const p = raw.slice(4).split('\t')[0];
+      const p = unquoteGitPath(raw.slice(4).split('\t')[0]);
       file = p === '/dev/null' ? null : (p.startsWith('b/') ? p.slice(2) : p);
       continue;
     }
