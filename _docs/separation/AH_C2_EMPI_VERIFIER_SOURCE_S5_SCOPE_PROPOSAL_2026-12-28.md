@@ -4,6 +4,8 @@ Author `claude` (sub-agent of the coordinator lane), 28 Dec 2026. **Design only,
 
 Labels: `CODE-READ` (source read at the refs below), `PROPOSAL`, `ESTIMATE`, `UNVERIFIED` (not read or not run). Nothing here marks an AH-C2 criterion MET.
 
+Revision 2 (Q-025, answers deepseek CHANGES_REQUESTED at `12849f93` and cursor's F1/F2): all file:line refs are at the pins below; the Marketplace `app.module.ts` import is `:11,:108` at `5f749a1c` and `:112` at main `219dc6e0` (pin 0.79.0), other refs were not re-read at the newer main and are marked as at `5f749a1c`/`4fd0d072`. Also corrected: E-A1 wording in the D-1 amendment should read "not imported by any other mounted root; not active in the marketplace composition" (the Q pattern keeps the excluded root in `AppModule` imports), and the W3 link-assurance dependency is dropped only if D-2 moves the 11 routes. Revision 2 changes only this document.
+
 Refs read: Clinic `origin/main` `11e8d6ad5` (queue claim; docs base `327f9f376`); Marketplace `origin/main` `5f749a1c852e0ca8844895cf2b85f18c788efbf0` (`libs.lock.json` pins `@kiorly/platform` **0.76.0**); backend-components (`bc`) `origin/main` `4fd0d072c0e074717208fa806d3f61ae9c19aa25` (0.82.0); provider-services `origin/main` `c1063c65bc7c768447a2b4a626d62176a2cecfae`. Prior designs: `AH_C2_P12_28_QUALIFICATION_EMPI_OWNER_DESIGN_2026-12-27.md` (owner design), `AH_C2_P12_28_DESIGN_OR_REVIEW_2026-12-27.md`, `AH_C2_P12_28_E_ACCEPTANCE_2026-12-27.md` (E-A1 to E-A8).
 
 ## 1. The question and the short answer
@@ -35,8 +37,8 @@ Queue row R3 says P12-28-E (`EmpiVerifierSource` S5, admin `/admin/empi/sources`
 
 | Ref | What | Callers |
 |---|---|---|
-| `src/empi/empi.service.ts:107-114` | `identityDowngraded(db, sub)` delegates to `identityDowngradedForSubject` (`src/patient/identity-readiness-op.ts`) | none outside bc tests since MP 682; the port op `identityDowngraded` calls `identityDowngradedRead` |
-| `empi.service.ts:116-123` | `assessWith` delegates to `assessWithRead` (join `JOIN "EmpiVerifierSource"` at `src/patient/identity-readiness-op.ts:49`) | `assess`, `recordEvidence`, `downgrade`, `bindDocument`, `EmpiLinkService.identity` (`empi-link.service.ts:147`), `EmpiLinkService.decide` (`:170`, **inside the write transaction that claims the request and links the mapping**), `EmpiResolutionService` |
+| `src/empi/empi.service.ts:102-104` | `identityDowngraded(db, sub)` delegates to `identityDowngradedForSubject` (`src/patient/identity-readiness-op.ts`) | none outside bc tests since MP 682; the port op `identityDowngraded` calls `identityDowngradedRead` |
+| `empi.service.ts:106-109` | `assessWith` delegates to `assessWithRead` (join `JOIN "EmpiVerifierSource"` at `src/patient/identity-readiness-op.ts:49`) | `assess`, `recordEvidence`, `downgrade`, `bindDocument`, `EmpiLinkService.identity` (`empi-link.service.ts:147`), `EmpiLinkService.decide` (`:170`, **inside the write transaction that claims the request and links the mapping**), `EmpiResolutionService` |
 | `empi.service.ts:121,167,178,188,192,205,208` | direct `EmpiVerifierSource` SQL (read, insert, `FOR UPDATE`, approve, disable) | `EmpiController` handlers (`sources`, `registerSource`, `approveSource`, `disableSource`, `evidence`) |
 | `src/empi/empi-resolution.service.ts:22` | `SELECT ... FROM "EmpiVerifierSource" WHERE "status"='PENDING'` | `EmpiController.queue` only |
 | `src/service-ports/shared-port-handlers.ts:96` | owner handler for the port op `identityDowngraded` (`identityDowngradedRead(this.prisma, i)`) | in process while the port remote flag is OFF |
@@ -53,6 +55,10 @@ Queue row R3 says P12-28-E (`EmpiVerifierSource` S5, admin `/admin/empi/sources`
 
 Tests that touch the module (Marketplace `apps/api/test`): `empi-http`, `empi-integrity`, `empi-linking`, `empi-persistence`, `empi-service` int specs; unit spec `common/ports/identity-readiness-ops.unit.spec.ts:33` (fixture only).
 
+### 2.4 Reach outside `EmpiModule` (added after review, deepseek B1, CODE-READ by the reviewer at bc `4fd0d072` and pin 0.76.0)
+
+`EmpiMergeProposal` (one of the 11 `unmanagedTables`, all `PLATFORM`) is read by raw SQL in `src/organization-registry/identity-queues.service.ts:80` (`patientConflicts`, called from `queues(u)` `:34-36`, route `GET identity/governance/queues` via `identity.controller.ts:55`). `OrganizationRegistryModule` is a SHARED root imported by the Marketplace `app.module.ts` and is not in any exclusion slot, so unmounting `EmpiModule` leaves this statement in the mounted marketplace composition. Retiring it needs a bc change (owner-side queue count or removal from the shared module) or a deliberate, coordinator-visible narrowing of E-A1. This contradicts "no bc change" for full E-A1; Option A's no-bc-change claim holds only for the module-graph half.
+
 ## 3. What the S5 slot needs
 
 The established pattern is `apps/api/src/service-exclusions/qualification.ts` (P12-28-Q, merged MP 641): one slot file, flag default OFF (`slotActive`), a `RootExclusion {module, reason, servedBy:'platform'}`, one entry in `EXCLUSION_SLOTS` (`service-exclusions-public.ts:19`), edge rule in `KERNEL_OWNER_RULES` (`apps/api/scripts/gen-service-route-map.mjs:47`), regenerated route map and inventories, a spec `service-profile/qualification-s5.unit.spec.ts`. For EMPI the slot needs, in addition:
@@ -63,7 +69,7 @@ The established pattern is `apps/api/src/service-exclusions/qualification.ts` (P
 | N2 | a slot `empi.ts` with flag `SERVICE_EXCLUSIONS_EMPI_OWNER` (name from the R3 acceptance), default OFF, declared view forces it for the OpenAPI export | absent |
 | N3 | a replacement for each of the 35 routes: the kernel owner serves them, the edge sends them there (`admin/empi`, `partner/empi`, `me/identity`) | absent from `KERNEL_OWNER_RULES`; route map has no EMPI rule |
 | N4 | the readiness gate stays closed when the owner is unreachable | **done** (MP 682: typed 503 `OWNER_PORT_UNAVAILABLE`, `identity-readiness-ops.ts:17,40-50,59`) |
-| N5 | static reach of the 11 EMPI tables from mounted roots = 0 (E-A1) | 9 raw-SQL statements on `EmpiVerifierSource` today (8 in `empi.service.ts`, 1 in `empi-resolution.service.ts:22`) plus the port-fallback join (see 2.3) |
+| N5 | static reach of the 11 EMPI tables from mounted roots = 0 (E-A1) | 9 raw-SQL statements on `EmpiVerifierSource` today = 7 in `empi.service.ts` (lines 121, 167, 178, 188, 192, 205, 208) + 1 in `empi-resolution.service.ts:22` + 1 join in `src/patient/identity-readiness-op.ts:49` (the ninth, not an extra; reached from `EmpiLinkService.identity`/`decide` via `empi.service.ts:106-109`, and also from the in-process `patient-identity` handler `shared-port-handlers.ts:94-97` and the fallback `identity-readiness-ops.ts:58`). **Also reached outside `EmpiModule` (B1, section 2.4): `EmpiMergeProposal` via `organization-registry`.** Zero reach is conditional on U3 |
 | N6 | the owner actually mounts `EmpiModule` and what its routes need (step-up store, `PassportPartnerAuthService`, patient auth) | `UNVERIFIED` (owner composition is open item O-2; partner controller imports `PassportPartnerAuthService`, `empi-link.controller.ts:6`) |
 
 ## 4. Options
@@ -75,7 +81,7 @@ Common to all: the readiness gate is already a required port (N4). Each option's
 - **Change (Marketplace only, `PROPOSAL`):** E-0 remove `EmpiModule` from `SurgicalCareModule` imports (no flag, behaviour-neutral); E-1 add slot `empi.ts` (flag `SERVICE_EXCLUSIONS_EMPI_OWNER`, default OFF), register it, add three `KERNEL_OWNER_RULES` (`admin/empi`, `partner/empi`, `me/identity`), regenerate route map, module zones and OpenAPI with the repo generators, add the S5 spec, set manifest shape S5 for the 11 tables (E-A7). No bc change, no pin bump (exclusion mechanism is in 0.76.0: slot Q uses it).
 - **Fail closed:** owner down: surgical-care readiness approval and phase advance refuse with the typed 503 (exists); `/me/identity`, `partner/empi`, `admin/empi` are answered by the edge/owner, so a down owner yields the edge's upstream error, never a Marketplace answer from a local copy; no code path treats unreachable as "not downgraded". Flag OFF: composition and generated files byte-identical. Mis-order (module flag ON while the edge flag `KX_KERNEL_OWNER_ROUTE` is OFF): the 35 routes 404 on both; rule: edge flag first, module flag second, same as Q (rollback = module flag OFF).
 - **Blast radius:** Marketplace process (35 routes leave; E-0 is import-only); owner process (must mount `EmpiModule` and its auth deps, N6); edge config (3 prefixes). Provider, Clinic, other repos: none (M3, M4). bc: none. Data: none (the 11 tables already live in `PLATFORM`, no copy).
-- **Gives:** E-A1, E-A2, E-A3 (already), E-A4, E-A5, E-A7 in one cut; removes the need for a link-assurance read op and for any change to the in-transaction `decide` flow.
+- **Gives:** the module-graph half of E-A1 (after E-0 no mounted module imports `EmpiModule`; the slot excludes it under flag ON), plus E-A2, E-A3 (already), E-A4, E-A5 and the S5 manifest part of E-A7 (E-A7 also needs `unmanagedNote`, counts unchanged at 175, the task row kept PARTIAL until E lands and the W3 dependency names; those are coordinator-edited or added in E-1). **Zero static reach of all 11 tables is NOT given by wiring alone:** `EmpiMergeProposal` stays reached through the shared `organization-registry` module (section 2.4) and the readiness-shared sites stay reached unless the reach boundary U3 is ruled. It also removes the need for a link-assurance read op and for any change to the in-transaction `decide` flow.
 - **Costs / risk:** patient routes `me/identity` and `partner/empi` change process (latency, auth store, Q-2 of the review); risk 3, size M `ESTIMATE` for E-1, S for E-0.
 
 ### Option B: per-consumer adapter binding via an extension point (bc change)
@@ -96,7 +102,7 @@ Common to all: the readiness gate is already a required port (N4). Each option's
 
 | | A whole module, wiring | B adapter binding | C split module |
 |---|---|---|---|
-| Meets E-A1 (11 tables, reach 0) | yes | no (10 tables stay) | no |
+| Meets E-A1 (11 tables, reach 0) | module-graph half yes; zero reach conditional on U3 and on the `EmpiMergeProposal` ruling (D-5) | no (10 tables stay) | no |
 | bc change / pin bump | none | yes (token, op, release, pin) | yes (public surface) |
 | Affects other embedders | none found | yes via package | yes via package |
 | New wire field or op | none | one read op (derived level) | likely one |
@@ -113,7 +119,7 @@ Common to all: the readiness gate is already a required port (N4). Each option's
 2. **E-1** (M, flag default OFF): slot, `EXCLUSION_SLOTS` entry, three kernel-owner rules, regenerated route map / zones / OpenAPI, S5 spec, manifest S5 for the 11 tables, retarget the five `empi-*` int specs to the owner suite only when it exists (they stay unchanged and green while the flag is OFF).
 3. **Then** T-A8 re-measure (E-A8) with the flag ON on TEST, and the owner-composition check (N6) as a precondition for turning the flag ON, not for merging the PRs (flag default OFF).
 
-Also required before the flag is turned ON anywhere: the port remote flag for `patient-identity` must be ON in the Marketplace role (otherwise the in-process shared handler still runs the join SQL there, and on an owned-only database the missing table makes readiness approval fail closed, 2.3).
+Also required before the flag is turned ON anywhere: the port remote switch for `patient-identity` must be ON in the Marketplace role (`SEPARATION_PORT_PATIENT_IDENTITY_REMOTE=true`, or `KIORLY_PORT_TRANSPORT=http` with `KIORLY_SERVICE_ROLE=marketplace`; bc `src/common/ports/port-config.ts:29-35,51-54`, `src/service-ports/port-clients.ts:60-67`) (otherwise the in-process shared handler still runs the join SQL there, and on an owned-only database the missing table makes readiness approval fail closed, 2.3).
 
 ## 6. Red-first tests (all fail today, written before the code; `UNVERIFIED` until run)
 
@@ -123,14 +129,14 @@ Marketplace unit specs (pattern of `qualification-s5.unit.spec.ts`):
 |---|---|---|
 | T1 | `Reflect.getMetadata('imports', SurgicalCareModule)` does not contain `EmpiModule`; the module compiles in a Nest test and resolves `SurgicalCareService` | `surgical-care.module.ts:14` imports it |
 | T2 | `excludedRootReferences(mounted, [EmpiModule])` is empty for the marketplace role | M2 still imports it |
-| T3 | flag OFF: `empiExclusions(env)` is `[]`; `composeServiceModule('marketplace', env)` still mounts `EmpiModule`; generated route map, OpenAPI and zones unchanged (byte-identical) | slot absent |
+| T3 | flag OFF: `empiExclusions(env)` is `[]`; `composeServiceModule('marketplace', env)` still mounts `EmpiModule`; it equals today's module set. With the declared view or flag ON: marketplace has 0 of the 35 routes and does not import the module; OpenAPI, Docs, route map (three new kernel rules, so the route map changes even with the flag OFF) and zones are regenerated to the declared composition and generation is idempotent (the committed OpenAPI is the declared-view export, `service-exclusions-public.ts:29-33`, so a flag-OFF regeneration is not byte-identical to it) | slot absent |
 | T4 | flag ON or declared view: entry `{module:'EmpiModule', servedBy:'platform'}`; marketplace composition has 0 of the 35 EMPI routes and does not import the module; the owner role still has all 35 | slot absent |
 | T5 | `KERNEL_OWNER_RULES` contains `admin/empi`, `partner/empi`, `me/identity` with the exact regexes; `build()` throws on a deliberate overlap; no overlap with provider or admin rules today | rules absent (no EMPI rule in `service-route-map.json`) |
 | T6 | `EXCLUSION_SLOTS` names equal the files of `service-exclusions/` (existing spec) and include `empi` | file absent |
-| T7 | static reach of the 11 EMPI tables from mounted roots, flag ON = 0 statements (baseline 9 on `EmpiVerifierSource`); flag OFF unchanged | module mounted |
-| T8 | readiness: port throws, times out or answers a widened body: `approveMedicalReadiness` and `advanceProcedurePhase` return the typed 503 and write nothing; port answers `downgraded:true`: refused; `false`: proceeds | (exists for approve, `surgical-care-readiness-port.unit.spec.ts`; extend to `advanceProcedurePhase` if missing, `UNVERIFIED`) |
+| T7 | static reach of the 11 EMPI tables from mounted roots under an explicit boundary rule (U3: the shared port handler and port fallback count as owner code, or are otherwise excluded from the marketplace bundle; `EmpiMergeProposal` per D-5). Per-table baseline to be recorded by the test (`EmpiVerifierSource` 9; `EmpiEvidence`, `EmpiMaster`, `EmpiSubject` also at `identity-readiness-op.ts:49,62,65`; `EmpiMergeProposal` at `identity-queues.service.ts:80`; the others not yet counted, `UNVERIFIED`). Green only once the boundary ruling exists; flag OFF unchanged | module mounted; boundary rule absent |
+| T8 | (removed from the red-first list) existing green baseline, not red today: both entry points are pinned at Marketplace `5f749a1c` in `surgical-care-readiness-port.unit.spec.ts:133-190` (`approveMedicalReadiness`) and `:192-242` (`advanceProcedurePhase`), adapter widened/malformed answers at `identity-readiness-ops.unit.spec.ts:87-98` (CODE-READ by deepseek review). E-1 must keep them green | n/a |
 | T9 | flag order: with the module flag ON and the edge flag OFF the route-parity check reports the gap (docs/edge test), never a silent pass | no check exists |
-| T10 | probe `admin-empi-sources` and `admin-qualification`: 0 of 2 answer 5xx through the owner on a probe pair | owner not run (E-A8, MEASURED later) |
+| T10 | (moved out of the red-first list: a later MEASURED probe under E-A8/T-A8, section 5) probe `admin-empi-sources` and `admin-qualification`: 0 of 2 answer 5xx through the owner on a probe pair | n/a (owner not run) |
 
 For options B or C (if ruled): bc unit tests that the default binding equals today's answers on the evidence matrix of `patient-identity-readiness-op.unit.spec.ts`; adapter maps timeout, 5xx, circuit-open and malformed answers to the typed 503; `decide` approve with the owner down links nothing and claims nothing; a suspension between read and link is refused (time-of-check test).
 
@@ -140,7 +146,7 @@ For options B or C (if ruled): bc unit tests that the default binding equals tod
 |---|---|---|
 | U1 | Does the owner image mount `EmpiModule` together with `PassportPartnerAuthService`, patient auth and the step-up store for the 35 routes (O-2 owner composition, review Q-2)? | owner-composition holder (coordinator) |
 | U2 | What the edge returns when the owner is down for these prefixes (typed 503 or a proxy error)? The R3 acceptance wants a typed 503 on the admin sources route | workspace edge config owner |
-| U3 | Does the static-reach counter treat the shared port handler (`shared-port-handlers.ts:96`) and the port fallback (`identity-readiness-ops.ts:58`) as owner code, so reach goes 1 to 0? | author of the reach check (Phase B wave check) |
+| U3 | Does the static-reach counter treat the shared port handler (`shared-port-handlers.ts:96`) and the port fallback (`identity-readiness-ops.ts:58`) as owner code, so reach goes 1 to 0? Decisive: `src/patient/identity-readiness-op.ts` (dir `patient`, SHARED, stays mounted) touches `EmpiVerifierSource`, `EmpiEvidence`, `EmpiSubject`, `EmpiMaster`; the Q slot's reach test counts sites by owning module directory when that module is mounted, so without a boundary rule these count as reachable | author of the reach check (Phase B wave check) |
 | U4 | Any other consumer in repos without a checkout (M5), and whether the registry `runtime: ["marketplace","provider"]` entry is stale | each repo owner; a read-only sweep on a machine with all checkouts |
 | U5 | Time-of-check gap between the readiness read and the readiness write (review Q-5) | identity checklist reviewer (not decided here) |
 | U6 | Owner label of the qualification models (review Q-1) | identity checklist reviewer |
@@ -154,7 +160,8 @@ For options B or C (if ruled): bc unit tests that the default binding equals tod
 | D-1 | Scope of P12-28-E | **Option A**: the whole `EmpiModule` leaves the Marketplace by wiring only; owner serves all 35 routes; amend `AH_C2_P12_28_E_ACCEPTANCE` dependency "W3 link-assurance read op" to "not needed under A" (the readiness op is done) | B or C only with the raw-SQL-zero and 11-table clause explicitly moved out of E (earlier E2 deferral) and a bc owner named |
 | D-2 | The 11 patient/partner routes (`me/identity` 5, `partner/empi` 6) | move to the owner with the module, as one unit (they share the service and the `decide` transaction) | keep them on the Marketplace: then option B or C and a link-assurance read op are unavoidable |
 | D-3 | Delivery | E-0 (import removal, no flag) and E-1 (slot, flag default OFF) as two Marketplace PRs; builder and two reviewers plus the identity checklist reviewer named by the coordinator; claim the paths first | one PR (not advised: E-0 is independent and can merge at once) |
-| D-4 | Preconditions to turn the flag ON (not to merge) | owner composition answer U1, edge behaviour U2, port remote flag ON for `patient-identity`, then T-A8 re-measure | |
+| D-5 | `EmpiMergeProposal` reach via `organization-registry` (B1) and the reach boundary for shared readiness code (U3) | rule U3 explicitly (shared port handler and fallback count as owner code); for `EmpiMergeProposal` either a small bc change moving the queue count to the owner or an explicit E-A1 narrowing recorded in the D-1 amendment | E-A1 stays unmet and the S5 slot cannot claim it |
+| D-4 | Preconditions to turn the flag ON (not to merge) | owner composition answer U1, edge behaviour U2, port remote switch ON for `patient-identity` (name in section 5), the owner enforcing the same Passport partner auth, patient auth and step-up guards as today (if it cannot, the switch weakens a security control and becomes founder-only), then T-A8 re-measure | |
 
 Rollback for A: module flag OFF restores the previous composition without a revert; the edge switch is the existing `KX_KERNEL_OWNER_ROUTE` flag (default off). No data moved, no migration, no DDL.
 
