@@ -30,15 +30,15 @@ Verifier requirements (CODE-READ manifest): C1, C5, C8 need 2 verifiers with at 
 
 ### 3.1 Criterion 1: three databases
 
-Threshold (CODE-READ): `services_own_database == 3` and `distinct_databases == 3`; evidence source: TEST read-only T-11 views, `switch-verify` per service plus each service's database name.
+Threshold (CODE-READ): `services_own_database == 3` and `distinct_databases == 3`; services Provider, Marketplace, platform kernel on databases `kiorly_provider`, `kiorly_marketplace`, `platform` (ruling A7 item 1); evidence source: TEST read-only T-11 views, two `switch-verify` documents (Provider, Marketplace), no platform document and no metric emitter, the two metrics derived per `C1_WINDOW_RUNBOOK_2026-12-28.md` section 5.
 
 | # | Missing evidence | Today | Real work or stale |
 |---|---|---|---|
 | 1.1 | `kiorly_marketplace` exists as its own database | does not exist on TEST (UNVERIFIED now; last measured 26 Dec: three empty `split_*` databases, Provider on `kiorly_provider`) | real: B1 |
-| 1.2 | Marketplace service on its own database | `platform-api` still on `platform`; dormant `platform-marketplace` container has not started | real: B3; also host headroom (C11 plan, Q-019 memory) |
+| 1.2 | Marketplace service on its own database | dormant `platform-marketplace` container has not started (the only gap); `platform-api` stays on `platform` by design (kernel and Pay owner, ruling A7 item 1), not a gap | real: B3; also host headroom (C11 plan, Q-019 memory) |
 | 1.3 | `switch-verify` rows `service db role` for 3 groups | `marketplacesplit-switch-verify.sh` exists on main (CODE-READ); not run | real: B3 and B4 |
 | 1.4 | Evidence JSON with `shaSet`, `command`, `expected == actual`, validity window, two verifiers | none | agent step after B3 |
-| 1.5 | Manifest `knownGap` and `blocker` "Phase B PR not opened" | the Phase B code is on main (scripts, runbooks, Clinic role documents) | STALE text; refresh is a manifest change (cursor PR, coordinator), do not edit here |
+| 1.5 | Manifest `knownGap` and `blocker` text | the Phase B code is on main (scripts, runbooks, Clinic role documents); text refreshed by Q-315 to "B1 to B4 not yet run on TEST; Marketplace and platform still on the shared `platform` database" | text fixed in the Q-315 manifest PR; no threshold, `founderGate` or status changed |
 
 Window: B1, B2, B3 (B3 is the proof), B4 re-verifies. Founder-only: none. Foreign-secret or role retirement belongs to C2.
 
@@ -96,7 +96,7 @@ Threshold: `databases_checked == 3`, `bad_tables == 0`; evidence: scratch or win
 | 8.2 | Provider reconciliation | MEASURED twice, 123 tables, `bad=[]` | done as measurement; needs an evidence record bound to heads |
 | 8.3 | Marketplace reconciliation (299 owned tables) | never run; B2 copy table list had a known gap (301 vs 308, Q-147 G1, PR 892 CHANGES_REQUESTED) | real: after the table list fix, B2 `b2-verify` |
 | 8.4 | Platform (kernel plus 19 Pay tables) reconciliation | what "reconcile" means for a database that is not copied is not defined (O-1: kernel stays `platform`) | needs a coordinator definition (class A): likely a catalog/hash equal check before and after, same as C9 baseline |
-| 8.5 | Orphan check ("orphans = 0" in the closure plan) | no tool emits it (`grep orphan` empty); the manifest threshold lists only `bad_tables` | the manifest threshold does not demand it; add only if the coordinator wants it |
+| 8.5 | Orphan check ("orphans = 0" in the closure plan) | no tool emits it (`grep orphan` empty); the manifest threshold lists only `bad_tables` *[28 Dec 2026 correction (Q-318): stale; the `orphans` command exists in provider-services `scripts/provider-group-sync.mjs` (T8-a, header lines 12-13, scan at line 183, HEAD `c1063c65`), see `C8_WINDOW_RUNBOOK_2026-12-28.md` section 1; the manifest threshold text now says "orphans = 0 per database" and counts orphan child tables in `bad_tables`]* | the manifest threshold does not demand it; add only if the coordinator wants it |
 | 8.6 | Evidence emitter | none for the group-sync output (C13 has `restore-evidence.mjs`, C9 has a planned converter) | real, agent-doable: new additive converter with strict `ah-c2-evidence-record/1` shape |
 
 Window: Marketplace and platform rows need B2 (and B4 for a post-switch check). LOCAL scratch can give a record for tooling, but `databases_checked == 3` needs real databases or an explicit coordinator ruling that scratch counts (C9 precedent says no for TEST-only; C8 allows LOCAL, so a ruling is the open item). Founder-only: none.
