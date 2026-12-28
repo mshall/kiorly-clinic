@@ -1,0 +1,1742 @@
+{
+  "_meta": {
+    "document": "Draft declared inputs for scripts/separation/ci-gate-inventory.mjs (AH-C2 criterion 14, gap G1 / queue row Q-092)",
+    "status": "PROPOSAL — DRAFT for the coordinator ruling; NOT ACCEPTED, NOT EVIDENCE; no criterion state changes; C14 stays NOT MET",
+    "plan": "_docs/separation/AH_C2_CRITERION_14_EVIDENCE_PLAN_2026-12-28.md section 3 (G1) and section 5 step 0",
+    "toolVersion": "ci-gate-inventory/0.2.0",
+    "toolSchema": "validateInput() in scripts/separation/ci-gate-inventory.mjs: repos.<k>.requiredChecks non-empty string[], checkAppId integer, exclusions[{id, exitCondition}], reviewedWorkflows[{file, blobSha(40 hex), reason, exitCondition}], acceptedDirectPushes[{sha(40 hex), ruling}]; top-level negativeControls[{id, repo, command, workflow, event, failingJob}] with one per repo and unique ids; event in workflow_dispatch|pull_request|push|schedule",
+    "provenance": {
+      "collectedFromRemote": false,
+      "collectorRun": false,
+      "ghCalls": 0,
+      "workflowDispatchRuns": 0,
+      "method": "OFFLINE ONLY: local git (git ls-tree / git show of the four local origin/main refs) plus the pure exported scanWorkflowExclusions() of ci-gate-inventory.mjs. No gh call, no --collect, no workflow_dispatch, no mutation. Scanner output is MEASURED locally on those contents, not an inventory against live GitHub.",
+      "scannedAtUtc": "2026-12-28T04:12:59Z",
+      "scannedRefs": {
+        "clinic": "0290b6e28f6553c7ee0cc084ed89c2c1e3f1833b",
+        "marketplace": "431731685c430e551dee61b46642ac001a312669",
+        "provider-services": "c1063c65bc7c768447a2b4a626d62176a2cecfae",
+        "backend-components": "8b463004f913adf9208d88029946c40c07f0da70"
+      },
+      "freshness": "Local origin/main refs as read at scan time (git fetch origin main for the four repos immediately before the scan). These are NOT candidate heads and must not be used as heads.json: per the 20261228T0800Z ruling Cursor re-reads the four current main SHAs at collect time. If a head moved and a workflow file changed, its blobSha pin no longer matches and collect exits 3 until it is re-reviewed."
+    },
+    "flags": {
+      "requiredChecks": "PROPOSAL: all four requiredChecks lists are names proposed for the coordinator ruling (G4); GitHub publishes no required-check list on any of the four repos. Each repo object carries requiredChecksStatus=PROPOSAL and requiredChecksProposal=true.",
+      "checkAppId": "PROPOSAL: 15368 (github-actions). MEASURED by Cursor for ci-required on marketplace, provider-services and backend-components main heads; CODE-READ/UNVERIFIED for Clinic main. Each repo object carries checkAppIdStatus=PROPOSAL.",
+      "exclusions": "PROPOSAL: every exclusion the scanner observed at the scanned refs is listed once with a proposed exitCondition and proposal=true. This is NOT an accepted allowlist: the coordinator accepts, amends or rejects each entry. Declaring an exclusion here changes no workflow, gate, threshold or tool behaviour. An exclusion without a non-empty exitCondition counts as undeclared_exclusions in the tool, and a new observed id not listed here is counted (fail closed).",
+      "reviewedWorkflows": "PROPOSAL pins only: the 10 workflow files the scanner throws on at the scanned refs, each pinned to its git blob sha of the exact content. The 20261228T0800Z ruling assigns the honest one-line review and the written acknowledgement to Cursor in _docs/separation/ah-c2-c14-declared-guards.json; this draft supplies proposed file/blobSha/reason/exitCondition and stays UNVERIFIED as human-reviewed until that review lands. Any edit to a file re-opens it because the pin is the content hash.",
+      "acceptedDirectPushes": "PROPOSAL: the five known direct commits of 26 Dec 2026 in clinic only (W599 e933fe635 and revert 6713ca4e8; PR 733 rebased copies 51071a648, 30554d729, a727fe2e9) with coordinator ruling 20261227T2300Z item 1 as the ruling text; the 20261228T0800Z ruling sets the start commit and keeps these as accepted historical exceptions. Listing them accepts nothing by itself: the coordinator rules.",
+      "negativeControls": "PROPOSAL names only, for Q-093: per repo id nc-<repo>, workflow c14-negative-control.yml, event workflow_dispatch, failingJob c14-negative-control. No such control workflow exists today (G3) and NO workflow_dispatch is authorised (20261228T0800Z ruling; plan section 6 R1). No run id exists, so negative_controls_not_red will be nonzero and C14 stays NOT MET until the founder or a later ruling authorises a controlled failing run. The declared job name c14-negative-control is the contract Q-093 must give its failing job.",
+      "headsStartsControls": "NOT in this file: heads.json, starts.json and controls.json are separate inputs written by Cursor under the 20261228T0800Z ruling (G2). Nothing here is a candidate head, start commit or control run id."
+    },
+    "observedExclusionCounts": {
+      "clinic": 72,
+      "marketplace": 116,
+      "provider-services": 43,
+      "backend-components": 17
+    },
+    "observedExclusionTotal": 248,
+    "scannerThrowCounts": {
+      "clinic": 5,
+      "marketplace": 2,
+      "provider-services": 2,
+      "backend-components": 1
+    },
+    "scannerThrowTotal": 10,
+    "workflowFileCounts": {
+      "clinic": 17,
+      "marketplace": 14,
+      "provider-services": 9,
+      "backend-components": 5
+    },
+    "notes": [
+      "Generated by Q-092 (deepseek-q092-c14-declared-json) in worktree _worktrees/kiorly-clinic/deepseek-q092-c14-declared-json; docs/data-only draft.",
+      "Scanner classes are the tool 0.2.0 classes: if-unreviewed, if-event-narrowed, if-false, pull_request-only, trigger-narrowed, continue-on-error, run-or-fallback, run-exit-zero, reusable-workflow, shell-override. An exitCondition states what must change before the exclusion can be removed; none of those changes is made by this draft.",
+      "The four immutable no-copies migration artifacts (G02 option B, provider-services no-copies job) are guards inside the no-copies job, not an exclusion; the draft does not weaken them.",
+      "This draft makes no claim that any exclusion is justified or accepted, and no count of zero."
+    ]
+  },
+  "repos": {
+    "clinic": {
+      "requiredChecks": [
+        "ci-required"
+      ],
+      "requiredChecksStatus": "PROPOSAL",
+      "requiredChecksProposal": true,
+      "requiredChecksNote": "PROPOSAL — coordinator ruling required (G4). Cursor MEASURED (20261227T2140Z) that GitHub publishes no required-check list on any of the four repos (branches/main/protection 404, rulesets empty). Plan section 2 records `ci-required` SUCCESS on 9 of 9 Clinic PR heads checked on 27 Dec; `ci-required` is the aggregate job name in .github/workflows/ci-test.yml. Cursor's measurement at Clinic main dd822e86 saw only a `post` check and no `ci-required` run, so whether the declared name exists at the main candidate is UNVERIFIED until the live collect.",
+      "checkAppId": 15368,
+      "checkAppIdStatus": "PROPOSAL",
+      "checkAppIdNote": "PROPOSAL — coordinator ruling required. App id 15368 (github-actions) is Cursor's MEASURED app id for the `ci-required` check on the other three repos; for Clinic it is CODE-READ (the `ci-required` job of ci-test.yml is posted by GitHub Actions) and UNVERIFIED at the main candidate because no ci-required run existed at dd822e86.",
+      "exclusions": [
+        {
+          "id": "ci-test-reusable.yml#static:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when ci-test-reusable.yml stops taking per-job `inputs.run_*` booleans from the caller's docs-only classification (every job runs unconditionally and the aggregate records a skip explicitly) or the scanner's reviewed-atom list covers typed workflow_call inputs. These seven step gates (inputs.run_static, run_integration, run_web_unit, run_api_unit) exist only for the W401 docs-only fast path; the caller still computes the required check `ci-required` itself."
+        },
+        {
+          "id": "ci-test-reusable.yml#static:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when ci-test-reusable.yml stops taking per-job `inputs.run_*` booleans from the caller's docs-only classification (every job runs unconditionally and the aggregate records a skip explicitly) or the scanner's reviewed-atom list covers typed workflow_call inputs. These seven step gates (inputs.run_static, run_integration, run_web_unit, run_api_unit) exist only for the W401 docs-only fast path; the caller still computes the required check `ci-required` itself."
+        },
+        {
+          "id": "ci-test-reusable.yml#static:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when ci-test-reusable.yml stops taking per-job `inputs.run_*` booleans from the caller's docs-only classification (every job runs unconditionally and the aggregate records a skip explicitly) or the scanner's reviewed-atom list covers typed workflow_call inputs. These seven step gates (inputs.run_static, run_integration, run_web_unit, run_api_unit) exist only for the W401 docs-only fast path; the caller still computes the required check `ci-required` itself."
+        },
+        {
+          "id": "ci-test-reusable.yml#static:if-unreviewed#4",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when ci-test-reusable.yml stops taking per-job `inputs.run_*` booleans from the caller's docs-only classification (every job runs unconditionally and the aggregate records a skip explicitly) or the scanner's reviewed-atom list covers typed workflow_call inputs. These seven step gates (inputs.run_static, run_integration, run_web_unit, run_api_unit) exist only for the W401 docs-only fast path; the caller still computes the required check `ci-required` itself."
+        },
+        {
+          "id": "ci-test-reusable.yml#static:if-unreviewed#5",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when ci-test-reusable.yml stops taking per-job `inputs.run_*` booleans from the caller's docs-only classification (every job runs unconditionally and the aggregate records a skip explicitly) or the scanner's reviewed-atom list covers typed workflow_call inputs. These seven step gates (inputs.run_static, run_integration, run_web_unit, run_api_unit) exist only for the W401 docs-only fast path; the caller still computes the required check `ci-required` itself."
+        },
+        {
+          "id": "ci-test-reusable.yml#static:if-unreviewed#6",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when ci-test-reusable.yml stops taking per-job `inputs.run_*` booleans from the caller's docs-only classification (every job runs unconditionally and the aggregate records a skip explicitly) or the scanner's reviewed-atom list covers typed workflow_call inputs. These seven step gates (inputs.run_static, run_integration, run_web_unit, run_api_unit) exist only for the W401 docs-only fast path; the caller still computes the required check `ci-required` itself."
+        },
+        {
+          "id": "ci-test-reusable.yml#static:if-unreviewed#7",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when ci-test-reusable.yml stops taking per-job `inputs.run_*` booleans from the caller's docs-only classification (every job runs unconditionally and the aggregate records a skip explicitly) or the scanner's reviewed-atom list covers typed workflow_call inputs. These seven step gates (inputs.run_static, run_integration, run_web_unit, run_api_unit) exist only for the W401 docs-only fast path; the caller still computes the required check `ci-required` itself."
+        },
+        {
+          "id": "ci-test-reusable.yml#integration:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `integration` job no longer gates its steps on `inputs.run_integration`, i.e. when the docs-only fast path stops passing per-job booleans into this reusable workflow (or the scanner reviews workflow_call inputs). Same W401 docs-only skip as the static job; ci-required still evaluates the reusable jobs' result."
+        },
+        {
+          "id": "ci-test-reusable.yml#money:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `money` job no longer gates its steps on `inputs.run_integration`, i.e. when the docs-only fast path stops passing per-job booleans into this reusable workflow (or the scanner reviews workflow_call inputs). Same W401 docs-only skip as the static job; ci-required still evaluates the reusable jobs' result."
+        },
+        {
+          "id": "ci-test-reusable.yml#e2e:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `e2e` job no longer gates its steps on `inputs.run_e2e`, i.e. when the docs-only fast path stops passing per-job booleans into this reusable workflow (or the scanner reviews workflow_call inputs). Same W401 docs-only skip as the static job; ci-required still evaluates the reusable jobs' result."
+        },
+        {
+          "id": "ci-test.yml#changes:pull_request-only",
+          "kind": "pull_request-only",
+          "proposal": true,
+          "exitCondition": "Remove when the `changes` job runs its docs-only classifier on every trigger (drop `if: ${{ github.event_name == 'pull_request' }}`), or when the manual main record no longer needs the explicit full-suite branch; the step is deliberately PR-only because a dispatched main record always reports code=true and runs the full suite."
+        },
+        {
+          "id": "ci-test.yml#changes:if-event-narrowed",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the `changes` job runs its docs-only classifier on every trigger (drop `if: ${{ github.event_name == 'pull_request' }}`), or when the manual main record no longer needs the explicit full-suite branch; the step is deliberately PR-only because a dispatched main record always reports code=true and runs the full suite."
+        },
+        {
+          "id": "ci-test.yml#changes:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the `changes` job reports code=true for the non-PR event without an early `exit 0` in its run block (return through the normal end of the step); the exit only ends the manual-main-record branch and does not skip a check."
+        },
+        {
+          "id": "ci-test.yml#ci_test:reusable-workflow",
+          "kind": "reusable-workflow",
+          "proposal": true,
+          "exitCondition": "Remove when the `ci_test` caller is inlined into ci-test.yml or the scanner's review covers local reusable-workflow calls; the called ci-test-reusable.yml is at the same commit and `ci-required` still aggregates its result."
+        },
+        {
+          "id": "deploy-aws-demo.yml#deploy-demo:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the demo deploy stops passing `$(git rev-parse HEAD 2>/dev/null || echo unknown)` as the launch-guard SHA (use `${{ github.sha }}`); the fallback only feeds the launch guard, which stays fail closed."
+        },
+        {
+          "id": "deploy-aws.yml#ci_test:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `ci_test` job condition `needs.changes.outputs.deploy == 'true' && needs.changes.outputs.scope != 'web'` is expressed with reviewed atoms (or the scanner covers needs.*.outputs.* comparisons); the job is the full CI gate inside the manual Deploy to AWS workflow."
+        },
+        {
+          "id": "deploy-aws.yml#ci_test:reusable-workflow",
+          "kind": "reusable-workflow",
+          "proposal": true,
+          "exitCondition": "Remove when `ci_test` inlines the reusable CI workflow or the scanner's review covers this local reusable call; it calls ci-test-reusable.yml at the same commit."
+        },
+        {
+          "id": "deploy-aws.yml#ci_web:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `ci_web` condition `needs.changes.outputs.scope == 'web'` is a reviewed atom or the web/api scope split is retired; the job is the lighter release gate selected for the web-only scope."
+        },
+        {
+          "id": "deploy-aws.yml#deploy:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `deploy` job's multi-line needs/result block and its `needs.changes.outputs.scope != 'web'` / `steps.deploy.outcome != 'skipped'` step conditions are expressed with reviewed atoms; they gate the manual AWS deploy on the ci_test/ci_web results and the launch guard stays before credentials."
+        },
+        {
+          "id": "deploy-aws.yml#deploy:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the launch-guard step stops using `set +e` to capture `${PIPESTATUS[0]}` (move it to a helper script) and the post-deploy seed skip stops ending in an inline `exit 0`; both are status-capture idioms and the step still exits non-zero on a refused deploy."
+        },
+        {
+          "id": "deploy-aws.yml#deploy:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the launch-guard step passes `${{ github.sha }}` instead of the shell fallback `$(git rev-parse HEAD 2>/dev/null || echo unknown)`; the fallback only supplies the SHA argument of the launch guard."
+        },
+        {
+          "id": "deploy-aws.yml#deploy:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `deploy` job's multi-line needs/result block and its `needs.changes.outputs.scope != 'web'` / `steps.deploy.outcome != 'skipped'` step conditions are expressed with reviewed atoms; they gate the manual AWS deploy on the ci_test/ci_web results and the launch guard stays before credentials."
+        },
+        {
+          "id": "deploy-aws.yml#deploy:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `deploy` job's multi-line needs/result block and its `needs.changes.outputs.scope != 'web'` / `steps.deploy.outcome != 'skipped'` step conditions are expressed with reviewed atoms; they gate the manual AWS deploy on the ci_test/ci_web results and the launch guard stays before credentials."
+        },
+        {
+          "id": "deploy-aws.yml#deploy:run-exit-zero#2",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the launch-guard step stops using `set +e` to capture `${PIPESTATUS[0]}` (move it to a helper script) and the post-deploy seed skip stops ending in an inline `exit 0`; both are status-capture idioms and the step still exits non-zero on a refused deploy."
+        },
+        {
+          "id": "deploy-aws.yml#post_deploy_diagnostics:if-event-narrowed",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when failure diagnostics move out of the workflow or the scanner treats a job whose only gate is `needs.deploy.result == 'failure'` as non-gating; the job runs only after a failed deploy and cannot make a green run red."
+        },
+        {
+          "id": "deploy-aws.yml#post_deploy_diagnostics:continue-on-error",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the two best-effort artifact downloads in the post-failure diagnostics job no longer use `continue-on-error: true` (make them blocking or delete them); the job is post-failure diagnostics only and is not in ci-required."
+        },
+        {
+          "id": "deploy-aws.yml#post_deploy_diagnostics:continue-on-error#2",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the two best-effort artifact downloads in the post-failure diagnostics job no longer use `continue-on-error: true` (make them blocking or delete them); the job is post-failure diagnostics only and is not in ci-required."
+        },
+        {
+          "id": "deploy-aws.yml#post_deploy_diagnostics:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the failed-job log capture stops using `set +e` to keep the diagnostics job alive when `gh run view` fails; post-failure diagnostics only, not in ci-required."
+        },
+        {
+          "id": "deploy-aws.yml#post_deploy_diagnostics:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.deploy.outputs.launch_refused != 'true'` / `== 'true'` step conditions are reviewed atoms; they only decide whether AWS diagnostics run after a launch-guard refusal."
+        },
+        {
+          "id": "deploy-aws.yml#post_deploy_diagnostics:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.deploy.outputs.launch_refused != 'true'` / `== 'true'` step conditions are reviewed atoms; they only decide whether AWS diagnostics run after a launch-guard refusal."
+        },
+        {
+          "id": "deploy-aws.yml#post_deploy_diagnostics:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.deploy.outputs.launch_refused != 'true'` / `== 'true'` step conditions are reviewed atoms; they only decide whether AWS diagnostics run after a launch-guard refusal."
+        },
+        {
+          "id": "deploy-aws.yml#cursor_investigate_deploy:if-event-narrowed",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the cursor-investigate job moves out of the workflow or the scanner treats a job whose only gate is `needs.deploy.result == 'failure'` as non-gating; it runs only after a failed deploy."
+        },
+        {
+          "id": "deploy-aws.yml#cursor_investigate_deploy:continue-on-error",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the two best-effort steps in the post-failure investigation job no longer use `continue-on-error: true` (make them blocking or delete them); diagnostics only, not in ci-required."
+        },
+        {
+          "id": "deploy-aws.yml#cursor_investigate_deploy:continue-on-error#2",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the two best-effort steps in the post-failure investigation job no longer use `continue-on-error: true` (make them blocking or delete them); diagnostics only, not in ci-required."
+        },
+        {
+          "id": "deploy.yml#deploy:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no deploy gate is changed by this draft."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:run-or-fallback#2",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no deploy gate is changed by this draft."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed#4",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed#5",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:run-or-fallback#3",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no deploy gate is changed by this draft."
+        },
+        {
+          "id": "deploy.yml#deploy:run-or-fallback#4",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no deploy gate is changed by this draft."
+        },
+        {
+          "id": "deploy.yml#deploy:run-or-fallback#5",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no deploy gate is changed by this draft."
+        },
+        {
+          "id": "deploy.yml#deploy:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired (L1 B15) or the inline `exit 0` in the no-web-bucket early return and in the readiness wait loop are replaced by explicit step outcomes; neither skips a required check."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed#6",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:run-or-fallback#6",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no deploy gate is changed by this draft."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed#7",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:run-exit-zero#2",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired (L1 B15) or the inline `exit 0` in the no-web-bucket early return and in the readiness wait loop are replaced by explicit step outcomes; neither skips a required check."
+        },
+        {
+          "id": "drift.yml#drift:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the drift workflow replaces `set +e` with an explicit `|| code=$?` capture that still exits with tofu's code (2 = drift -> red); the workflow is manual-dispatch only today."
+        },
+        {
+          "id": "mailbox-event.yml#post:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the mailbox-event input validation and the best-effort SHA lookup move into a reviewed script or the scanner knows `|| { echo ...; exit 2; }` is fail-closed; four of the five `||` are fail-closed rejects and the fifth defaults the display SHA to empty/unknown, in a manual-dispatch helper that runs no tests."
+        },
+        {
+          "id": "mailbox-event.yml#post:run-or-fallback#2",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the mailbox-event input validation and the best-effort SHA lookup move into a reviewed script or the scanner knows `|| { echo ...; exit 2; }` is fail-closed; four of the five `||` are fail-closed rejects and the fifth defaults the display SHA to empty/unknown, in a manual-dispatch helper that runs no tests."
+        },
+        {
+          "id": "mailbox-event.yml#post:run-or-fallback#3",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the mailbox-event input validation and the best-effort SHA lookup move into a reviewed script or the scanner knows `|| { echo ...; exit 2; }` is fail-closed; four of the five `||` are fail-closed rejects and the fifth defaults the display SHA to empty/unknown, in a manual-dispatch helper that runs no tests."
+        },
+        {
+          "id": "mailbox-event.yml#post:run-or-fallback#4",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the mailbox-event input validation and the best-effort SHA lookup move into a reviewed script or the scanner knows `|| { echo ...; exit 2; }` is fail-closed; four of the five `||` are fail-closed rejects and the fifth defaults the display SHA to empty/unknown, in a manual-dispatch helper that runs no tests."
+        },
+        {
+          "id": "mailbox-event.yml#post:run-or-fallback#5",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the mailbox-event input validation and the best-effort SHA lookup move into a reviewed script or the scanner knows `|| { echo ...; exit 2; }` is fail-closed; four of the five `||` are fail-closed rejects and the fifth defaults the display SHA to empty/unknown, in a manual-dispatch helper that runs no tests."
+        },
+        {
+          "id": "pr-scope-guard.yml#on:trigger-narrowed",
+          "kind": "trigger-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the PR trigger uses the default `types` (drop `edited`) or the coordinator accepts the narrower branch/types list; `branches: [main]` plus `edited` is the intended scope of this advisory guard, which is not in ci-required today."
+        },
+        {
+          "id": "pr-scope-guard.yml#scope:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.have.outputs.present == 'true'` bootstrap conditions become reviewed atoms or the guard joins ci-required; the guard is not part of ci-required today (coordinator decision) and the condition only handles the bootstrap PR with no guard on its base."
+        },
+        {
+          "id": "pr-scope-guard.yml#scope:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.have.outputs.present == 'true'` bootstrap conditions become reviewed atoms or the guard joins ci-required; the guard is not part of ci-required today (coordinator decision) and the condition only handles the bootstrap PR with no guard on its base."
+        },
+        {
+          "id": "pr-scope-guard.yml#scope:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.have.outputs.present == 'true'` bootstrap conditions become reviewed atoms or the guard joins ci-required; the guard is not part of ci-required today (coordinator decision) and the condition only handles the bootstrap PR with no guard on its base."
+        },
+        {
+          "id": "release.yml#release:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu production release workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no release gate is changed by this draft."
+        },
+        {
+          "id": "release.yml#release:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu release workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "release.yml#release:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu release workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "release.yml#release:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu release workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "release.yml#release:if-unreviewed#4",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu release workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "release.yml#release:if-unreviewed#5",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu release workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "release.yml#release:run-or-fallback#2",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu production release workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no release gate is changed by this draft."
+        },
+        {
+          "id": "release.yml#release:run-or-fallback#3",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu production release workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no release gate is changed by this draft."
+        },
+        {
+          "id": "release.yml#release:run-or-fallback#4",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu production release workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no release gate is changed by this draft."
+        },
+        {
+          "id": "release.yml#release:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu release workflow is retired (L1 B15) or the inline `exit 0` in the no-web-bucket early return and in the readiness wait loop are replaced by explicit step outcomes; neither skips a required check."
+        },
+        {
+          "id": "release.yml#release:if-unreviewed#6",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu release workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "release.yml#release:run-exit-zero#2",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu release workflow is retired (L1 B15) or the inline `exit 0` in the no-web-bucket early return and in the readiness wait loop are replaced by explicit step outcomes; neither skips a required check."
+        },
+        {
+          "id": "security-scan.yml#scan:reusable-workflow",
+          "kind": "reusable-workflow",
+          "proposal": true,
+          "exitCondition": "Remove when the weekly security scan is inlined into this repo or the scanner's review covers pinned cross-repo reusable workflow calls; the called workflow is pinned by full commit SHA in kiorly-workspace and runs on schedule/dispatch only, not on PRs and not in ci-required."
+        }
+      ],
+      "reviewedWorkflows": [
+        {
+          "file": "business-only-journey.yml",
+          "blobSha": "c0de2aad892ceadae98faee99cd8ebc4558ed9a7",
+          "status": "PROPOSAL",
+          "reason": "Path-filtered pull_request + workflow_dispatch; runs the 20-step business-only journey on a throwaway Postgres; header says it is not part of ci-required. Scanner throws on the paths: filter.",
+          "exitCondition": "Remove when the workflow joins ci-required's needs (its journey gate then becomes a required check) or is retired; any edit re-opens the acknowledgement because it is pinned to this blob sha."
+        },
+        {
+          "file": "business-only-s04-review.yml",
+          "blobSha": "10c23d11e0feb1562cad291d7d7554a807e2e13d",
+          "status": "PROPOSAL",
+          "reason": "Path-filtered pull_request + workflow_dispatch; runs the S04 review journey on a throwaway Postgres; header says additive, not part of ci-required. Scanner throws on the paths: filter.",
+          "exitCondition": "Remove when the workflow joins ci-required's needs or is retired; any edit re-opens the acknowledgement because it is pinned to this blob sha."
+        },
+        {
+          "file": "infra-plan.yml",
+          "blobSha": "2af137ebd6825bf44b9b91c5cdfe75c65434faff",
+          "status": "PROPOSAL",
+          "reason": "OpenTofu PR validation (fmt, validate, tflint, trivy, read-only plan); pull_request paths infra/tofu/**, platform/** and the workflow file only; not part of ci-required. Scanner throws on the paths: filter.",
+          "exitCondition": "Remove when infra-plan joins ci-required's aggregate or is retired, or the scanner's reviewed trigger list accepts a paths: filter; any edit re-opens the acknowledgement (blob sha pin)."
+        },
+        {
+          "file": "launch-gates.yml",
+          "blobSha": "527878f8bfd5ce4b42c1669702780fada44ad0d3",
+          "status": "PROPOSAL",
+          "reason": "Launch-gate evaluator/guard negative tests on PR paths launch-gates/** and the deploy workflows, plus workflow_dispatch; not in ci-required. Scanner throws on the paths: filter.",
+          "exitCondition": "Remove when launch-gates joins ci-required's needs or is retired; the tests themselves are blocking when the workflow runs; any edit re-opens the acknowledgement (blob sha pin)."
+        },
+        {
+          "file": "pr-synth-build.yml",
+          "blobSha": "97fc657a34f7c18af118cf7ecc08fe703655f86e",
+          "status": "PROPOSAL",
+          "reason": "CDK synth and web build validation on PR paths apps/**, infra/**, package files and workflows; no AWS credentials; not in ci-required. Scanner throws on the paths: filter.",
+          "exitCondition": "Remove when pr-synth-build joins ci-required's needs or is retired; any edit re-opens the acknowledgement (blob sha pin)."
+        }
+      ],
+      "acceptedDirectPushes": [
+        {
+          "sha": "e933fe635ae78c0a99e22dd7fe40f41f0e3b43b6",
+          "ruling": "Coordinator ruling 20261227T2300Z (class A, criterion 14 item 1): \"Direct-push counting starts after the W599 and PR 733 direct pushes, which are recorded as accepted historical exceptions with their SHAs in the declared file; any later direct code push counts.\" Accepted historical exception: W599 direct push e933fe635ae78c0a99e22dd7fe40f41f0e3b43b6 and its revert 6713ca4e8377f2e241d4c7ed11ba0a79b0bccc2a; the pair has no net effect on launch-gates/_docs/launch-gates and the reviewed code landed through MERGED PR 720 (squash 9c45bbded4b79d8b1829f546b2bc1dd548bc06c5). The 20261228T0800Z ruling supersedes only the fixed-head wording (heads re-read at current main at collect time; start commit = last main commit before 2026-12-26T00:00:00Z) and keeps these accepted historical exceptions. PROPOSAL: this text and scope need the coordinator's confirmation in the declared file."
+        },
+        {
+          "sha": "6713ca4e8377f2e241d4c7ed11ba0a79b0bccc2a",
+          "ruling": "Coordinator ruling 20261227T2300Z (class A, criterion 14 item 1): \"Direct-push counting starts after the W599 and PR 733 direct pushes, which are recorded as accepted historical exceptions with their SHAs in the declared file; any later direct code push counts.\" Accepted historical exception: W599 direct push e933fe635ae78c0a99e22dd7fe40f41f0e3b43b6 and its revert 6713ca4e8377f2e241d4c7ed11ba0a79b0bccc2a; the pair has no net effect on launch-gates/_docs/launch-gates and the reviewed code landed through MERGED PR 720 (squash 9c45bbded4b79d8b1829f546b2bc1dd548bc06c5). The 20261228T0800Z ruling supersedes only the fixed-head wording (heads re-read at current main at collect time; start commit = last main commit before 2026-12-26T00:00:00Z) and keeps these accepted historical exceptions. PROPOSAL: this text and scope need the coordinator's confirmation in the declared file."
+        },
+        {
+          "sha": "51071a648229749ca15eb39929f5436d07840a12",
+          "ruling": "Coordinator ruling 20261227T2300Z (class A, criterion 14 item 1): \"Direct-push counting starts after the W599 and PR 733 direct pushes, which are recorded as accepted historical exceptions with their SHAs in the declared file; any later direct code push counts.\" Accepted historical exception: PR 733 direct rebased copies 51071a648229749ca15eb39929f5436d07840a12, 30554d729b9758ca526c6218dbaacc3443b13357, a727fe2e95aebf0b1fa715401f715e57c0ad9c32 (author W626; PR 733 head 3ab20a688757f1c16d9ba761619d67eb09d9ee4b closed unmerged) reached main directly; patch ids equal per commit per the evidence plan section 4.1. The 20261228T0800Z ruling supersedes only the fixed-head wording (heads re-read at current main at collect time; start commit = last main commit before 2026-12-26T00:00:00Z) and keeps these accepted historical exceptions. PROPOSAL: this text and scope need the coordinator's confirmation in the declared file."
+        },
+        {
+          "sha": "30554d729b9758ca526c6218dbaacc3443b13357",
+          "ruling": "Coordinator ruling 20261227T2300Z (class A, criterion 14 item 1): \"Direct-push counting starts after the W599 and PR 733 direct pushes, which are recorded as accepted historical exceptions with their SHAs in the declared file; any later direct code push counts.\" Accepted historical exception: PR 733 direct rebased copies 51071a648229749ca15eb39929f5436d07840a12, 30554d729b9758ca526c6218dbaacc3443b13357, a727fe2e95aebf0b1fa715401f715e57c0ad9c32 (author W626; PR 733 head 3ab20a688757f1c16d9ba761619d67eb09d9ee4b closed unmerged) reached main directly; patch ids equal per commit per the evidence plan section 4.1. The 20261228T0800Z ruling supersedes only the fixed-head wording (heads re-read at current main at collect time; start commit = last main commit before 2026-12-26T00:00:00Z) and keeps these accepted historical exceptions. PROPOSAL: this text and scope need the coordinator's confirmation in the declared file."
+        },
+        {
+          "sha": "a727fe2e95aebf0b1fa715401f715e57c0ad9c32",
+          "ruling": "Coordinator ruling 20261227T2300Z (class A, criterion 14 item 1): \"Direct-push counting starts after the W599 and PR 733 direct pushes, which are recorded as accepted historical exceptions with their SHAs in the declared file; any later direct code push counts.\" Accepted historical exception: PR 733 direct rebased copies 51071a648229749ca15eb39929f5436d07840a12, 30554d729b9758ca526c6218dbaacc3443b13357, a727fe2e95aebf0b1fa715401f715e57c0ad9c32 (author W626; PR 733 head 3ab20a688757f1c16d9ba761619d67eb09d9ee4b closed unmerged) reached main directly; patch ids equal per commit per the evidence plan section 4.1. The 20261228T0800Z ruling supersedes only the fixed-head wording (heads re-read at current main at collect time; start commit = last main commit before 2026-12-26T00:00:00Z) and keeps these accepted historical exceptions. PROPOSAL: this text and scope need the coordinator's confirmation in the declared file."
+        }
+      ]
+    },
+    "marketplace": {
+      "requiredChecks": [
+        "ci-required"
+      ],
+      "requiredChecksStatus": "PROPOSAL",
+      "requiredChecksProposal": true,
+      "requiredChecksNote": "PROPOSAL — coordinator ruling required (G4). GitHub publishes no required-check list (protection 404, rulesets empty; Cursor MEASURED 20261227T2140Z). Cursor MEASURED the check named `ci-required` with app id 15368 on Marketplace main 353b044a74bd99ef34a56403ada10c6557682214; `ci-required` is also the aggregate job name in .github/workflows/ci.yml. Proposed name: `ci-required`.",
+      "checkAppId": 15368,
+      "checkAppIdStatus": "PROPOSAL",
+      "checkAppIdNote": "PROPOSAL — coordinator ruling required. Cursor MEASURED app id 15368 (github-actions) for the check named `ci-required` at Marketplace main 353b044a74bd99ef34a56403ada10c6557682214 (20261227T2140Z).",
+      "exclusions": [
+        {
+          "id": "ci.yml#gate:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the `gate` supersede job returns its two successful early paths without inline `exit 0` (move the check into a reviewed script); both are pass paths of the abandon-superseded-CI gate, which is always-on in ci-required."
+        },
+        {
+          "id": "ci.yml#gate:run-exit-zero#2",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the `gate` supersede job returns its two successful early paths without inline `exit 0` (move the check into a reviewed script); both are pass paths of the abandon-superseded-CI gate, which is always-on in ci-required."
+        },
+        {
+          "id": "ci.yml#api:pull_request-only",
+          "kind": "pull_request-only",
+          "proposal": true,
+          "exitCondition": "Remove when the two PR-only steps in the `api` job (contract tests, flag-OFF contract tests) run on every event; on push to main the same suites run inside api-integration shards and `api` is always-on in ci-required. Step condition `if: github.event_name == 'pull_request'`."
+        },
+        {
+          "id": "ci.yml#api:if-event-narrowed",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the two PR-only steps in the `api` job (contract tests, flag-OFF contract tests) run on every event; on push to main the same suites run inside api-integration shards and `api` is always-on in ci-required. Step condition `if: github.event_name == 'pull_request'`."
+        },
+        {
+          "id": "ci.yml#api:pull_request-only#2",
+          "kind": "pull_request-only",
+          "proposal": true,
+          "exitCondition": "Remove when the two PR-only steps in the `api` job (contract tests, flag-OFF contract tests) run on every event; on push to main the same suites run inside api-integration shards and `api` is always-on in ci-required. Step condition `if: github.event_name == 'pull_request'`."
+        },
+        {
+          "id": "ci.yml#api:if-event-narrowed#2",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the two PR-only steps in the `api` job (contract tests, flag-OFF contract tests) run on every event; on push to main the same suites run inside api-integration shards and `api` is always-on in ci-required. Step condition `if: github.event_name == 'pull_request'`."
+        },
+        {
+          "id": "ci.yml#data-split-baseline-scratch:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the scratch-needed probe moves into a reviewed script so the non-PR `exit 0` after writing run=true disappears; the job is deliberately not in ci-required yet (L1 B18, joins after green twice on main)."
+        },
+        {
+          "id": "ci.yml#data-split-baseline-scratch:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when `steps.need.outputs.run == 'true'` is a reviewed atom or the scratch job joins ci-required; the three gated steps only skip scratch work on PRs whose paths cannot affect the baseline, and the job is deliberately not in ci-required yet (L1 B18)."
+        },
+        {
+          "id": "ci.yml#data-split-baseline-scratch:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when `steps.need.outputs.run == 'true'` is a reviewed atom or the scratch job joins ci-required; the three gated steps only skip scratch work on PRs whose paths cannot affect the baseline, and the job is deliberately not in ci-required yet (L1 B18)."
+        },
+        {
+          "id": "ci.yml#data-split-baseline-scratch:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when `steps.need.outputs.run == 'true'` is a reviewed atom or the scratch job joins ci-required; the three gated steps only skip scratch work on PRs whose paths cannot affect the baseline, and the job is deliberately not in ci-required yet (L1 B18)."
+        },
+        {
+          "id": "ci.yml#changes:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the best-effort `|| true` logging in the `f` step (grep/cp/printf of the selection) and the `|| true` retries in the V22.3 WS-D shadow base/head fetch move into a reviewed script or the shadow is retired; none changes a selection verdict (default is full, only the script removes work, only on pull_request)."
+        },
+        {
+          "id": "ci.yml#changes:run-or-fallback#2",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the best-effort `|| true` logging in the `f` step (grep/cp/printf of the selection) and the `|| true` retries in the V22.3 WS-D shadow base/head fetch move into a reviewed script or the shadow is retired; none changes a selection verdict (default is full, only the script removes work, only on pull_request)."
+        },
+        {
+          "id": "ci.yml#changes:run-or-fallback#3",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the best-effort `|| true` logging in the `f` step (grep/cp/printf of the selection) and the `|| true` retries in the V22.3 WS-D shadow base/head fetch move into a reviewed script or the shadow is retired; none changes a selection verdict (default is full, only the script removes work, only on pull_request)."
+        },
+        {
+          "id": "ci.yml#changes:pull_request-only",
+          "kind": "pull_request-only",
+          "proposal": true,
+          "exitCondition": "Remove when the Phase C selection-record step and its artifact upload run on every event or are retired; both are report-only (`continue-on-error: true`), read by no gate."
+        },
+        {
+          "id": "ci.yml#changes:if-event-narrowed",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the Phase C selection-record step and its artifact upload run on every event or are retired; both are report-only (`continue-on-error: true`), read by no gate."
+        },
+        {
+          "id": "ci.yml#changes:continue-on-error",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the Phase C recorder and the V22.3 WS-D semantic shadow steps become blocking or are removed; these six lines are declared report-only (`continue-on-error: true`), read by no gate, rollback variable CI_SEMANTIC_MODE=off."
+        },
+        {
+          "id": "ci.yml#changes:pull_request-only#2",
+          "kind": "pull_request-only",
+          "proposal": true,
+          "exitCondition": "Remove when the Phase C selection-record step and its artifact upload run on every event or are retired; both are report-only (`continue-on-error: true`), read by no gate."
+        },
+        {
+          "id": "ci.yml#changes:if-event-narrowed#2",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the Phase C selection-record step and its artifact upload run on every event or are retired; both are report-only (`continue-on-error: true`), read by no gate."
+        },
+        {
+          "id": "ci.yml#changes:continue-on-error#2",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the Phase C recorder and the V22.3 WS-D semantic shadow steps become blocking or are removed; these six lines are declared report-only (`continue-on-error: true`), read by no gate, rollback variable CI_SEMANTIC_MODE=off."
+        },
+        {
+          "id": "ci.yml#changes:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the four V22.3 WS-D semantic shadow conditions `github.event_name == 'pull_request' && vars.CI_SEMANTIC_MODE != 'off'` become reviewed atoms or the shadow is retired; report-only with continue-on-error."
+        },
+        {
+          "id": "ci.yml#changes:continue-on-error#3",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the Phase C recorder and the V22.3 WS-D semantic shadow steps become blocking or are removed; these six lines are declared report-only (`continue-on-error: true`), read by no gate, rollback variable CI_SEMANTIC_MODE=off."
+        },
+        {
+          "id": "ci.yml#changes:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the four V22.3 WS-D semantic shadow conditions `github.event_name == 'pull_request' && vars.CI_SEMANTIC_MODE != 'off'` become reviewed atoms or the shadow is retired; report-only with continue-on-error."
+        },
+        {
+          "id": "ci.yml#changes:continue-on-error#4",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the Phase C recorder and the V22.3 WS-D semantic shadow steps become blocking or are removed; these six lines are declared report-only (`continue-on-error: true`), read by no gate, rollback variable CI_SEMANTIC_MODE=off."
+        },
+        {
+          "id": "ci.yml#changes:run-or-fallback#4",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the best-effort `|| true` logging in the `f` step (grep/cp/printf of the selection) and the `|| true` retries in the V22.3 WS-D shadow base/head fetch move into a reviewed script or the shadow is retired; none changes a selection verdict (default is full, only the script removes work, only on pull_request)."
+        },
+        {
+          "id": "ci.yml#changes:run-or-fallback#5",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the best-effort `|| true` logging in the `f` step (grep/cp/printf of the selection) and the `|| true` retries in the V22.3 WS-D shadow base/head fetch move into a reviewed script or the shadow is retired; none changes a selection verdict (default is full, only the script removes work, only on pull_request)."
+        },
+        {
+          "id": "ci.yml#changes:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the four V22.3 WS-D semantic shadow conditions `github.event_name == 'pull_request' && vars.CI_SEMANTIC_MODE != 'off'` become reviewed atoms or the shadow is retired; report-only with continue-on-error."
+        },
+        {
+          "id": "ci.yml#changes:continue-on-error#5",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the Phase C recorder and the V22.3 WS-D semantic shadow steps become blocking or are removed; these six lines are declared report-only (`continue-on-error: true`), read by no gate, rollback variable CI_SEMANTIC_MODE=off."
+        },
+        {
+          "id": "ci.yml#changes:if-unreviewed#4",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the four V22.3 WS-D semantic shadow conditions `github.event_name == 'pull_request' && vars.CI_SEMANTIC_MODE != 'off'` become reviewed atoms or the shadow is retired; report-only with continue-on-error."
+        },
+        {
+          "id": "ci.yml#changes:continue-on-error#6",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the Phase C recorder and the V22.3 WS-D semantic shadow steps become blocking or are removed; these six lines are declared report-only (`continue-on-error: true`), read by no gate, rollback variable CI_SEMANTIC_MODE=off."
+        },
+        {
+          "id": "ci.yml#api-integration:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when `needs.changes.outputs.integration == 'true'` becomes a reviewed atom or the zone-aware selection is withdrawn (always full); main/push/dispatch always select everything and ci-required fails a selected-but-skipped job."
+        },
+        {
+          "id": "ci.yml#api-integration:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the zone-aware grep no longer uses `|| true` (write an explicit empty-file branch) and the wait-loop `[ \"$r\" = 0 ] || rc=1` moves where the scanner does not read it as a success fallback; the wait loop is fail-closed (sets rc=1) and the step ends with `exit $rc`."
+        },
+        {
+          "id": "ci.yml#api-integration:if-false",
+          "kind": "if-false",
+          "proposal": true,
+          "exitCondition": "Remove when the selection-count comparison `!= '0'` becomes a non-literal boolean output so the scanner no longer reads the string '0' as false-ish; the condition only skips a shard with zero selected suites."
+        },
+        {
+          "id": "ci.yml#api-integration:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the parallel-shard step stops using `set +e` to collect both jest processes' exit codes (move it into a reviewed script); it still exits `$rc`, so any failing process fails the shard."
+        },
+        {
+          "id": "ci.yml#api-integration:run-or-fallback#2",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the zone-aware grep no longer uses `|| true` (write an explicit empty-file branch) and the wait-loop `[ \"$r\" = 0 ] || rc=1` moves where the scanner does not read it as a success fallback; the wait loop is fail-closed (sets rc=1) and the step ends with `exit $rc`."
+        },
+        {
+          "id": "ci.yml#api-integration:if-event-narrowed",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the shard cache-save step condition `always() && github.event_name == 'push' && github.ref == 'refs/heads/main'` is expressed with reviewed atoms or the cache step is dropped; it only saves the jest cache after the tests."
+        },
+        {
+          "id": "ci.yml#two-service-prepare:if-false",
+          "kind": "if-false",
+          "proposal": true,
+          "exitCondition": "Remove when the `two_service` output is a real boolean or compared as `== 'true'` so the scanner stops reading `!= 'false'` as a false-ish condition; the fail-open default (empty or missing output runs the job) is deliberate per the workflow comment."
+        },
+        {
+          "id": "ci.yml#two-service-shard:if-false",
+          "kind": "if-false",
+          "proposal": true,
+          "exitCondition": "Remove when the `two_service` output is a real boolean or compared as `== 'true'` so the scanner stops reading `!= 'false'` as a false-ish condition; the fail-open default (empty or missing output runs the job) is deliberate per the workflow comment."
+        },
+        {
+          "id": "ci.yml#two-service-shard:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the fail-closed health check `curl ... || { cat log; exit 1; }` and the best-effort log tails `|| true` of provider.log/idp.log move into a reviewed script; none swallows a test failure (the health check exits 1 on failure)."
+        },
+        {
+          "id": "ci.yml#two-service-shard:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the two log truncations use `truncate -s 0` or a separate step instead of `; : >`; these are no-op truncation idioms, not swallowed exits."
+        },
+        {
+          "id": "ci.yml#two-service-shard:run-exit-zero#2",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the two log truncations use `truncate -s 0` or a separate step instead of `; : >`; these are no-op truncation idioms, not swallowed exits."
+        },
+        {
+          "id": "ci.yml#two-service-shard:run-or-fallback#2",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the fail-closed health check `curl ... || { cat log; exit 1; }` and the best-effort log tails `|| true` of provider.log/idp.log move into a reviewed script; none swallows a test failure (the health check exits 1 on failure)."
+        },
+        {
+          "id": "ci.yml#two-service-shard:run-or-fallback#3",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the fail-closed health check `curl ... || { cat log; exit 1; }` and the best-effort log tails `|| true` of provider.log/idp.log move into a reviewed script; none swallows a test failure (the health check exits 1 on failure)."
+        },
+        {
+          "id": "ci.yml#two-service:continue-on-error",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the best-effort fallback-artifact download in the `two-service` aggregate stops using `continue-on-error: true`; the aggregate job is in ci-required (since it was green twice on main) and its verdict comes from two-service-verdict.sh, not from the download."
+        },
+        {
+          "id": "ci.yml#workspaces:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the workspace argument loop is rewritten without the `[ \"$w\" = apps/api ] || args=...` shell OR (e.g. helper script); the `||` is a plain shell conditional, never a fallback."
+        },
+        {
+          "id": "ci.yml#mobile:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.mobile == 'true'` selection condition is a reviewed atom or the zone-aware selection is withdrawn; selected per changed paths (main selects everything) and ci-required's aggregate fails a selected-but-skipped job."
+        },
+        {
+          "id": "ci.yml#security-edge:pull_request-only",
+          "kind": "pull_request-only",
+          "proposal": true,
+          "exitCondition": "Remove when the security+edge integration specs run on every event instead of PR only; on main the same suites run in the full api-integration shards and the unit specs in this job run always. Step condition `if: github.event_name == 'pull_request'`."
+        },
+        {
+          "id": "ci.yml#security-edge:if-event-narrowed",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the security+edge integration specs run on every event instead of PR only; on main the same suites run in the full api-integration shards and the unit specs in this job run always. Step condition `if: github.event_name == 'pull_request'`."
+        },
+        {
+          "id": "ci.yml#web-apps:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.web == 'true'` selection condition is a reviewed atom or the zone-aware selection is withdrawn; selected per changed paths (main selects everything) and ci-required's aggregate fails a selected-but-skipped job."
+        },
+        {
+          "id": "ci.yml#playwright-hermetic:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.playwright == 'true'` selection condition is a reviewed atom or the zone-aware selection is withdrawn; selected per changed paths (main selects everything) and ci-required's aggregate fails a selected-but-skipped job."
+        },
+        {
+          "id": "ci.yml#playwright-hermetic:if-event-narrowed",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the Playwright trace upload step (`if: failure()`) moves to a separate non-gating job or is deleted; report-only artifact upload."
+        },
+        {
+          "id": "ci.yml#site-audit:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.site_audit == 'true'` selection condition is a reviewed atom or the zone-aware selection is withdrawn; selected per changed paths (main selects everything) and ci-required's aggregate fails a selected-but-skipped job."
+        },
+        {
+          "id": "ci.yml#site-audit:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the three local boot-wait loops (fake provider, flag owner, site) move into a reviewed script; each `exit 0` ends a successful wait loop and each loop has a fail path `exit 1` on timeout."
+        },
+        {
+          "id": "ci.yml#site-audit:run-exit-zero#2",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the three local boot-wait loops (fake provider, flag owner, site) move into a reviewed script; each `exit 0` ends a successful wait loop and each loop has a fail path `exit 1` on timeout."
+        },
+        {
+          "id": "ci.yml#site-audit:run-exit-zero#3",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the three local boot-wait loops (fake provider, flag owner, site) move into a reviewed script; each `exit 0` ends a successful wait loop and each loop has a fail path `exit 1` on timeout."
+        },
+        {
+          "id": "ci.yml#lighthouse:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `github.event_name != 'pull_request' && needs.changes.outputs.site_audit == 'true'` condition is a reviewed atom or the zone-aware selection is withdrawn; the job is in ci-required's SELECTABLE list for non-PR events."
+        },
+        {
+          "id": "ci.yml#lighthouse:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the three local boot-wait loops (fake provider, flag owner, site) move into a reviewed script; each `exit 0` ends a successful wait loop and each loop has a fail path `exit 1` on timeout."
+        },
+        {
+          "id": "ci.yml#lighthouse:run-exit-zero#2",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the three local boot-wait loops (fake provider, flag owner, site) move into a reviewed script; each `exit 0` ends a successful wait loop and each loop has a fail path `exit 1` on timeout."
+        },
+        {
+          "id": "ci.yml#lighthouse:run-exit-zero#3",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the three local boot-wait loops (fake provider, flag owner, site) move into a reviewed script; each `exit 0` ends a successful wait loop and each loop has a fail path `exit 1` on timeout."
+        },
+        {
+          "id": "ci.yml#openapi-compat:pull_request-only",
+          "kind": "pull_request-only",
+          "proposal": true,
+          "exitCondition": "Remove when the `openapi compat` job runs on main/push/dispatch too and joins ci-required's needs; today it is PR-only and explicitly not in ci-required yet (L1 B18, check name `openapi compat`). Job condition `if: github.event_name == 'pull_request'`."
+        },
+        {
+          "id": "ci.yml#openapi-compat:if-event-narrowed",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the `openapi compat` job runs on main/push/dispatch too and joins ci-required's needs; today it is PR-only and explicitly not in ci-required yet (L1 B18, check name `openapi compat`). Job condition `if: github.event_name == 'pull_request'`."
+        },
+        {
+          "id": "ci.yml#contract-route-ownership:continue-on-error",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the report-only Option E Phase B route-ownership job promotes to blocking (drop job-level and verify-step `continue-on-error: true`) and joins ci-required; the workflow comment declares it NOT in ci-required until Phase C proof."
+        },
+        {
+          "id": "ci.yml#contract-route-ownership:continue-on-error#2",
+          "kind": "continue-on-error",
+          "proposal": true,
+          "exitCondition": "Remove when the report-only Option E Phase B route-ownership job promotes to blocking (drop job-level and verify-step `continue-on-error: true`) and joins ci-required; the workflow comment declares it NOT in ci-required until Phase C proof."
+        },
+        {
+          "id": "ci.yml#contract-route-ownership:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the report-only warning step (`if: steps.verify.outcome == 'failure'`) is folded into the job or the job becomes blocking so the step is deleted; not in ci-required."
+        },
+        {
+          "id": "cutover-brand-test.yml#cutover:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `inputs.confirm == 'CUTOVER-TEST'` guard is a reviewed atom or the one-time manual cutover workflow is deleted after the TEST brand cutover; the condition is the typed-confirmation guard."
+        },
+        {
+          "id": "cutover-brand-test.yml#cutover:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the one-time manual cutover workflow is deleted or its launch-guard SHA fallback `$(git rev-parse HEAD 2>/dev/null || echo unknown)` is replaced with `${{ github.sha }}`; manual dispatch only, TEST scope."
+        },
+        {
+          "id": "cutover-brand-test.yml#cutover:if-event-narrowed",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the one-time manual cutover workflow is retired or the `if: failure()` rollback hint becomes a normal run step; manual TEST-only."
+        },
+        {
+          "id": "deploy-kx-test-services.yml#build-push:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the manual services deploy's input/output conditions (`!inputs.provider_svc`, `steps.base.outputs.present != 'true'`) become reviewed atoms or the manual workflow is retired; they only choose which image build runs (workflow_dispatch only, TEST scope)."
+        },
+        {
+          "id": "deploy-kx-test-services.yml#build-push:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the manual services deploy passes `${{ github.sha }}` instead of the launch-guard SHA fallback `$(git rev-parse HEAD 2>/dev/null || echo unknown)`; workflow_dispatch only, TEST scope."
+        },
+        {
+          "id": "deploy-kx-test-services.yml#build-push:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the manual services deploy's input/output conditions (`!inputs.provider_svc`, `steps.base.outputs.present != 'true'`) become reviewed atoms or the manual workflow is retired; they only choose which image build runs (workflow_dispatch only, TEST scope)."
+        },
+        {
+          "id": "deploy-kx-test-services.yml#release:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when `if: inputs.release` becomes a reviewed atom or the manual release job is retired; it calls the shared pinned kx-test-release workflow only when requested, workflow_dispatch only."
+        },
+        {
+          "id": "deploy-kx-test-services.yml#release:reusable-workflow",
+          "kind": "reusable-workflow",
+          "proposal": true,
+          "exitCondition": "Remove when the shared kx-test release call is inlined or the scanner's review covers pinned cross-repo reusable workflow calls; pinned to a full commit SHA and manual-only."
+        },
+        {
+          "id": "deploy-kx-test-services.yml#provider-svc-build:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `${{ inputs.provider_svc }}` selector becomes a reviewed atom or the manual provider build job is retired; workflow_dispatch only, TEST scope."
+        },
+        {
+          "id": "deploy-kx-test-services.yml#provider-svc-build:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the fail-closed provider_svc_sha hex check `grep ... || { echo ::error; exit 1; }` moves into a reviewed script; the `||` branch is fail-closed (exit 1)."
+        },
+        {
+          "id": "deploy-kx-test-services.yml#release-provider-svc:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `${{ inputs.provider_svc && inputs.release }}` condition becomes a reviewed atom or the manual release job is retired; workflow_dispatch only, TEST scope."
+        },
+        {
+          "id": "deploy-kx-test-services.yml#release-provider-svc:reusable-workflow",
+          "kind": "reusable-workflow",
+          "proposal": true,
+          "exitCondition": "Remove when the shared kx-test release call is inlined or the scanner's review covers pinned cross-repo reusable workflow calls; pinned to a full commit SHA and manual-only."
+        },
+        {
+          "id": "deploy-kx-test.yml#build-push:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the build-push job's multi-line workflow_run/dispatch condition is expressed with reviewed atoms or the TEST deploy workflow is retired; it gates the automatic TEST deploy on a green main `ci` run (or manual dispatch)."
+        },
+        {
+          "id": "deploy-kx-test.yml#build-push:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the launch-guard SHA uses `${{ github.sha }}` and the build-wrapper fallback `[ -x \"$BUILD\" ] || BUILD=scripts/build-frontends.sh` is dropped once every deployable commit carries scripts/build-kx-test-web.sh; manual/TEST only."
+        },
+        {
+          "id": "deploy-kx-test.yml#build-push:run-or-fallback#2",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the launch-guard SHA uses `${{ github.sha }}` and the build-wrapper fallback `[ -x \"$BUILD\" ] || BUILD=scripts/build-frontends.sh` is dropped once every deployable commit carries scripts/build-kx-test-web.sh; manual/TEST only."
+        },
+        {
+          "id": "deploy-kx-test.yml#release:reusable-workflow",
+          "kind": "reusable-workflow",
+          "proposal": true,
+          "exitCondition": "Remove when the shared kx-test release call is inlined or the scanner's review covers pinned cross-repo reusable workflow calls; pinned to a full commit SHA and manual/TEST only."
+        },
+        {
+          "id": "deploy.yml#deploy:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no deploy gate is changed by this draft."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:run-or-fallback#2",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no deploy gate is changed by this draft."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed#4",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed#5",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:run-or-fallback#3",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no deploy gate is changed by this draft."
+        },
+        {
+          "id": "deploy.yml#deploy:run-or-fallback#4",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no deploy gate is changed by this draft."
+        },
+        {
+          "id": "deploy.yml#deploy:run-or-fallback#5",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no deploy gate is changed by this draft."
+        },
+        {
+          "id": "deploy.yml#deploy:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired (L1 B15) or the inline `exit 0` in the no-web-bucket early return and in the readiness wait loop are replaced by explicit step outcomes; neither skips a required check."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed#6",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:run-or-fallback#6",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no deploy gate is changed by this draft."
+        },
+        {
+          "id": "deploy.yml#deploy:if-unreviewed#7",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "deploy.yml#deploy:run-exit-zero#2",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu workflow is retired (L1 B15) or the inline `exit 0` in the no-web-bucket early return and in the readiness wait loop are replaced by explicit step outcomes; neither skips a required check."
+        },
+        {
+          "id": "drain-superseded-ci.yml#drain:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the cancel-run fallback chain (`cancel || force-cancel || echo warn`) and the open-PR count `|| echo 0` default move into a reviewed script; the workflow only cancels superseded `ci` runs of closed PRs and never cancels main runs."
+        },
+        {
+          "id": "drain-superseded-ci.yml#drain:run-or-fallback#2",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the cancel-run fallback chain (`cancel || force-cancel || echo warn`) and the open-PR count `|| echo 0` default move into a reviewed script; the workflow only cancels superseded `ci` runs of closed PRs and never cancels main runs."
+        },
+        {
+          "id": "drain-superseded-ci.yml#drain:run-or-fallback#3",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the cancel-run fallback chain (`cancel || force-cancel || echo warn`) and the open-PR count `|| echo 0` default move into a reviewed script; the workflow only cancels superseded `ci` runs of closed PRs and never cancels main runs."
+        },
+        {
+          "id": "drift.yml#drift:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the drift workflow replaces `set +e` with an explicit `|| code=$?` capture that still exits with tofu's code (2 = drift -> red); the workflow is manual-dispatch only today."
+        },
+        {
+          "id": "release.yml#release:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu production release workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no release gate is changed by this draft."
+        },
+        {
+          "id": "release.yml#release:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu release workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "release.yml#release:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu release workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "release.yml#release:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu release workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "release.yml#release:if-unreviewed#4",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu release workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "release.yml#release:if-unreviewed#5",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu release workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "release.yml#release:run-or-fallback#2",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu production release workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no release gate is changed by this draft."
+        },
+        {
+          "id": "release.yml#release:run-or-fallback#3",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu production release workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no release gate is changed by this draft."
+        },
+        {
+          "id": "release.yml#release:run-or-fallback#4",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu production release workflow is retired after confirming the stack is unused (L1 B15) or its shell fallbacks are rewritten: the launch-guard SHA `|| echo unknown` becomes `${{ github.sha }}`, the `tofu output ... || true` reads follow the stack-enabled gate, and the `[ -z \"$WEB_BUCKET\" ] || [ \"$WEB_BUCKET\" = \"null\" ]` test becomes an explicit step outcome; no release gate is changed by this draft."
+        },
+        {
+          "id": "release.yml#release:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu release workflow is retired (L1 B15) or the inline `exit 0` in the no-web-bucket early return and in the readiness wait loop are replaced by explicit step outcomes; neither skips a required check."
+        },
+        {
+          "id": "release.yml#release:if-unreviewed#6",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.gate.outputs.enabled == 'true'` step conditions are reviewed atoms or the legacy OpenTofu release workflow is retired (L1 B15); the stack-enabled gate is the only skip decision."
+        },
+        {
+          "id": "release.yml#release:run-exit-zero#2",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the legacy OpenTofu release workflow is retired (L1 B15) or the inline `exit 0` in the no-web-bucket early return and in the readiness wait loop are replaced by explicit step outcomes; neither skips a required check."
+        },
+        {
+          "id": "security-scan.yml#npm-audit:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the npm-audit step stops using `set +e` to capture npm audit's exit status for the SARIF post-processing; it re-exits `$status`, and this is a weekly schedule/dispatch scan, not ci-required."
+        },
+        {
+          "id": "security-scan.yml#npm-audit:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the inline Node script that converts npm audit JSON to SARIF moves to a reviewed script file (its JavaScript `||` operators are not shell fallbacks); weekly schedule/dispatch scan only, not ci-required."
+        },
+        {
+          "id": "security-scan.yml#npm-audit:run-or-fallback#2",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the inline Node script that converts npm audit JSON to SARIF moves to a reviewed script file (its JavaScript `||` operators are not shell fallbacks); weekly schedule/dispatch scan only, not ci-required."
+        },
+        {
+          "id": "security-scan.yml#npm-audit:run-or-fallback#3",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the inline Node script that converts npm audit JSON to SARIF moves to a reviewed script file (its JavaScript `||` operators are not shell fallbacks); weekly schedule/dispatch scan only, not ci-required."
+        },
+        {
+          "id": "security-scan.yml#npm-audit:run-or-fallback#4",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the inline Node script that converts npm audit JSON to SARIF moves to a reviewed script file (its JavaScript `||` operators are not shell fallbacks); weekly schedule/dispatch scan only, not ci-required."
+        },
+        {
+          "id": "security-scan.yml#npm-audit:run-or-fallback#5",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the inline Node script that converts npm audit JSON to SARIF moves to a reviewed script file (its JavaScript `||` operators are not shell fallbacks); weekly schedule/dispatch scan only, not ci-required."
+        }
+      ],
+      "reviewedWorkflows": [
+        {
+          "file": "cross-browser.yml",
+          "blobSha": "9411e8312877f7c965557d5b16df00952ffa010d",
+          "status": "PROPOSAL",
+          "reason": "Signed-in patient pages in Firefox and WebKit on a throwaway synthetic stack against the real pinned provider; workflow_dispatch plus a path-filtered pull_request; not part of ci-required. Scanner throws on the inline paths: list.",
+          "exitCondition": "Remove when cross-browser joins ci-required's needs (or is retired); manual dispatch + path-filtered PR only today; any edit re-opens the acknowledgement (blob sha pin)."
+        },
+        {
+          "file": "infra-plan.yml",
+          "blobSha": "ae9f704224245eab5e3d69feb76d1549b4e61c36",
+          "status": "PROPOSAL",
+          "reason": "OpenTofu PR validation (fmt, validate, tflint, trivy, read-only plan); pull_request paths infra/tofu/**, platform/** and the workflow file only; not part of ci-required. Scanner throws on the paths: filter.",
+          "exitCondition": "Remove when infra-plan joins ci-required's aggregate or is retired, or the scanner's reviewed trigger list accepts a paths: filter; any edit re-opens the acknowledgement (blob sha pin)."
+        }
+      ],
+      "acceptedDirectPushes": []
+    },
+    "provider-services": {
+      "requiredChecks": [
+        "ci-required"
+      ],
+      "requiredChecksStatus": "PROPOSAL",
+      "requiredChecksProposal": true,
+      "requiredChecksNote": "PROPOSAL — coordinator ruling required (G4). GitHub publishes no required-check list (protection 404, rulesets empty; Cursor MEASURED 20261227T2140Z). Cursor MEASURED the check named `ci-required` with app id 15368 on Provider main d2f2962bf0ea307748fb57be8a24d97d5b74d610; `ci-required` is also the aggregate job name in .github/workflows/ci.yml. Proposed name: `ci-required`.",
+      "checkAppId": 15368,
+      "checkAppIdStatus": "PROPOSAL",
+      "checkAppIdNote": "PROPOSAL — coordinator ruling required. Cursor MEASURED app id 15368 (github-actions) for the check named `ci-required` at Provider main d2f2962bf0ea307748fb57be8a24d97d5b74d610 (20261227T2140Z).",
+      "exclusions": [
+        {
+          "id": "ci.yml#on:trigger-narrowed",
+          "kind": "trigger-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when `ready_for_review` is dropped from pull_request `types` (default three only) or the scanner's reviewed trigger list includes it; the extra type only widens when ci runs, it does not narrow events."
+        },
+        {
+          "id": "ci.yml#tree-gate:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` docs-only selection condition is a reviewed atom or the docs-only fast path is withdrawn; the job is in ci-required's needs and the aggregate action treats a docs-only skip as pass only when `changes` succeeded with code=false."
+        },
+        {
+          "id": "ci.yml#no-copies:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` selection condition is a reviewed atom or the docs-only fast path is withdrawn. Inside this job the ratchet no-copies gate and the G02 historical-artifacts guard for the four immutable migration artifacts also run and are not themselves an exclusion; declaring this condition does not acknowledge away those guards."
+        },
+        {
+          "id": "ci.yml#no-copies:pull_request-only",
+          "kind": "pull_request-only",
+          "proposal": true,
+          "exitCondition": "Remove when the ratchet base fetch runs on every event or moves into the ratchet script; on push to main the guard compares without a base ref and still fails closed. Step condition `if: github.event_name == 'pull_request'`."
+        },
+        {
+          "id": "ci.yml#no-copies:if-event-narrowed",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the ratchet base fetch runs on every event or moves into the ratchet script; on push to main the guard compares without a base ref and still fails closed. Step condition `if: github.event_name == 'pull_request'`."
+        },
+        {
+          "id": "ci.yml#typecheck:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` docs-only selection condition is a reviewed atom or the docs-only fast path is withdrawn; the job is in ci-required's needs."
+        },
+        {
+          "id": "ci.yml#unit:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` docs-only selection condition is a reviewed atom or the docs-only fast path is withdrawn; the job is in ci-required's needs."
+        },
+        {
+          "id": "ci.yml#build-and-boot-smoke:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` docs-only selection condition is a reviewed atom or the docs-only fast path is withdrawn; the job is in ci-required's needs and carries the criterion 7 migrate diff gate and boot smoke."
+        },
+        {
+          "id": "ci.yml#integration-shard:if-false",
+          "kind": "if-false",
+          "proposal": true,
+          "exitCondition": "Remove when the draft-PR guard `github.event.pull_request.draft == false` is rewritten as `!github.event.pull_request.draft` (same semantics) so the scanner no longer reads `== false` as false-ish; the guard is deliberate: HEAVY jobs are skipped on drafts and ci-required fails a draft with code."
+        },
+        {
+          "id": "ci.yml#integration-shard:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `matrix.shard == 1` step conditions become reviewed atoms or the five DB script suites move into the shard's jest invocation; they run once on leg 1 only and the aggregate `integration` verifies the union of all four legs."
+        },
+        {
+          "id": "ci.yml#integration-shard:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `matrix.shard == 1` step conditions become reviewed atoms or the five DB script suites move into the shard's jest invocation; they run once on leg 1 only and the aggregate `integration` verifies the union of all four legs."
+        },
+        {
+          "id": "ci.yml#integration-shard:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `matrix.shard == 1` step conditions become reviewed atoms or the five DB script suites move into the shard's jest invocation; they run once on leg 1 only and the aggregate `integration` verifies the union of all four legs."
+        },
+        {
+          "id": "ci.yml#integration-shard:if-unreviewed#4",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `matrix.shard == 1` step conditions become reviewed atoms or the five DB script suites move into the shard's jest invocation; they run once on leg 1 only and the aggregate `integration` verifies the union of all four legs."
+        },
+        {
+          "id": "ci.yml#integration-shard:if-unreviewed#5",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `matrix.shard == 1` step conditions become reviewed atoms or the five DB script suites move into the shard's jest invocation; they run once on leg 1 only and the aggregate `integration` verifies the union of all four legs."
+        },
+        {
+          "id": "ci.yml#integration:if-false",
+          "kind": "if-false",
+          "proposal": true,
+          "exitCondition": "Remove when the aggregate's draft-PR guard `github.event.pull_request.draft == false` is rewritten as `!github.event.pull_request.draft`; the guard keeps the aggregate red for a draft with code and ci-required depends on it."
+        },
+        {
+          "id": "ci.yml#widget-e2e:if-false",
+          "kind": "if-false",
+          "proposal": true,
+          "exitCondition": "Remove when the draft-PR guard `github.event.pull_request.draft == false` is rewritten as `!github.event.pull_request.draft` (same semantics) so the scanner no longer reads `== false` as false-ish; the guard keeps HEAVY widget-e2e skipped on drafts, and ci-required fails a draft with code."
+        },
+        {
+          "id": "ci.yml#widget-e2e:if-event-narrowed",
+          "kind": "if-event-narrowed",
+          "proposal": true,
+          "exitCondition": "Remove when the Playwright trace upload step (`if: failure()`) moves to a separate non-gating job or is deleted; report-only artifact upload."
+        },
+        {
+          "id": "ci.yml#gitleaks:reusable-workflow",
+          "kind": "reusable-workflow",
+          "proposal": true,
+          "exitCondition": "Remove when the local gitleaks reusable workflow call is inlined or the scanner's review covers it; the called gitleaks.yml is at the same commit and gitleaks is in ci-required's needs."
+        },
+        {
+          "id": "ci.yml#ci-required:pull_request-only",
+          "kind": "pull_request-only",
+          "proposal": true,
+          "exitCondition": "Remove when the draft-PR guard step is expressed inside the aggregate action or with reviewed atoms; it only fails a draft with code changes and never skips a required job (a docs-only draft still passes)."
+        },
+        {
+          "id": "ci.yml#ci-required:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the draft-PR guard condition `github.event_name == 'pull_request' && github.event.pull_request.draft == true && needs.changes.outputs.code == 'true'` is expressed inside the aggregate action or with reviewed atoms; it only fails a draft with code changes and never skips a required job."
+        },
+        {
+          "id": "deploy-kx-test-sites.yml#build:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the manual sites build passes `${{ github.sha }}` instead of the launch-guard SHA fallback `$(git rev-parse HEAD 2>/dev/null || echo unknown)`; workflow_dispatch only, TEST scope, no release job in this workflow."
+        },
+        {
+          "id": "deploy-kx-test-sites.yml#build:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `inputs.push` conditions become reviewed atoms or the manual sites build workflow is retired; build-only by default, push is opt-in, workflow_dispatch only and no release job exists."
+        },
+        {
+          "id": "deploy-kx-test-sites.yml#build:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `inputs.push` conditions become reviewed atoms or the manual sites build workflow is retired; build-only by default, push is opt-in, workflow_dispatch only and no release job exists."
+        },
+        {
+          "id": "deploy-kx-test.yml#build-push:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the manual TEST deploy passes `${{ github.sha }}` instead of the launch-guard SHA fallback `$(git rev-parse HEAD 2>/dev/null || echo unknown)`; workflow_dispatch only."
+        },
+        {
+          "id": "deploy-kx-test.yml#build-push:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `inputs.image_tag != ''` / `== ''` step conditions become reviewed atoms or the manual TEST deploy is retired; they only choose re-release of an existing pinned image versus a rebuild, workflow_dispatch only."
+        },
+        {
+          "id": "deploy-kx-test.yml#build-push:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `inputs.image_tag != ''` / `== ''` step conditions become reviewed atoms or the manual TEST deploy is retired; they only choose re-release of an existing pinned image versus a rebuild, workflow_dispatch only."
+        },
+        {
+          "id": "deploy-kx-test.yml#build-push:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `inputs.image_tag != ''` / `== ''` step conditions become reviewed atoms or the manual TEST deploy is retired; they only choose re-release of an existing pinned image versus a rebuild, workflow_dispatch only."
+        },
+        {
+          "id": "deploy-kx-test.yml#build-push:if-unreviewed#4",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `inputs.image_tag != ''` / `== ''` step conditions become reviewed atoms or the manual TEST deploy is retired; they only choose re-release of an existing pinned image versus a rebuild, workflow_dispatch only."
+        },
+        {
+          "id": "deploy-kx-test.yml#migrate:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `inputs.provider_migrate != 'off' && inputs.image_tag == ''` condition becomes a reviewed atom or the manual TEST migration job is retired; workflow_dispatch only, TEST scope."
+        },
+        {
+          "id": "deploy-kx-test.yml#migrate:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the manual TEST migration passes `${{ github.sha }}` instead of the launch-guard SHA fallback `$(git rev-parse HEAD 2>/dev/null || echo unknown)`; workflow_dispatch only, TEST scope."
+        },
+        {
+          "id": "deploy-kx-test.yml#release:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the release condition `inputs.release && always() && needs.build-push.result == 'success' && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped')` becomes reviewed atoms or the manual release job is retired; workflow_dispatch only, TEST scope."
+        },
+        {
+          "id": "deploy-kx-test.yml#release:reusable-workflow",
+          "kind": "reusable-workflow",
+          "proposal": true,
+          "exitCondition": "Remove when the shared kx-test release call is inlined or the scanner's review covers pinned cross-repo reusable workflow calls; pinned to a full commit SHA and manual-only."
+        },
+        {
+          "id": "gitleaks.yml#gitleaks:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the gitleaks checksum file is normalised to one filename form so the `--ignore-missing ... || awk ... | sha256sum -c -` fallback goes away; every branch still verifies a SHA-256 and fails closed."
+        },
+        {
+          "id": "guard-manifest-refresh.yml#refresh:run-exit-zero",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the weekly manifest refresh moves its verify and gate status captures (`set +e`) into a reviewed script; the trailing `exit 0` is deliberate after writing the guard/test exit codes to the step output for the PR body, and the authoritative gate runs in the refresh PR's ci-required. Schedule/dispatch only, never deploys or merges."
+        },
+        {
+          "id": "guard-manifest-refresh.yml#refresh:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `steps.verify.outputs.stale == 'true'` check is a reviewed atom or the refresh workflow moves into a script; schedule/dispatch only, never deploys or merges; it opens at most one manifest-only refresh PR."
+        },
+        {
+          "id": "guard-manifest-refresh.yml#refresh:if-false",
+          "kind": "if-false",
+          "proposal": true,
+          "exitCondition": "Remove when the open-PR count is compared as a number or exposed as a boolean output so the string '0' in `steps.open.outputs.open == '0'` no longer reads as false-ish; the condition only avoids opening a duplicate refresh PR."
+        },
+        {
+          "id": "guard-manifest-refresh.yml#refresh:if-false#2",
+          "kind": "if-false",
+          "proposal": true,
+          "exitCondition": "Remove when the open-PR count is compared as a number or exposed as a boolean output so the string '0' in `steps.open.outputs.open == '0'` no longer reads as false-ish; the condition only avoids opening a duplicate refresh PR."
+        },
+        {
+          "id": "guard-manifest-refresh.yml#refresh:if-false#3",
+          "kind": "if-false",
+          "proposal": true,
+          "exitCondition": "Remove when the open-PR count is compared as a number or exposed as a boolean output so the string '0' in `steps.open.outputs.open == '0'` no longer reads as false-ish; the condition only avoids opening a duplicate refresh PR."
+        },
+        {
+          "id": "guard-manifest-refresh.yml#refresh:run-exit-zero#2",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the weekly manifest refresh moves its verify and gate status captures (`set +e`) into a reviewed script; the trailing `exit 0` is deliberate after writing the guard/test exit codes to the step output for the PR body, and the authoritative gate runs in the refresh PR's ci-required. Schedule/dispatch only, never deploys or merges."
+        },
+        {
+          "id": "guard-manifest-refresh.yml#refresh:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the manifest-only scope check `git status ... && [ ... ] || { echo ::error; exit 1; }` moves into a reviewed script; the `||` branch is fail-closed (exit 1) and catches any change other than scripts/ratchet/marketplace-manifest.json."
+        },
+        {
+          "id": "guard-manifest-refresh.yml#refresh:run-exit-zero#3",
+          "kind": "run-exit-zero",
+          "proposal": true,
+          "exitCondition": "Remove when the weekly manifest refresh moves its verify and gate status captures (`set +e`) into a reviewed script; the trailing `exit 0` is deliberate after writing the guard/test exit codes to the step output for the PR body, and the authoritative gate runs in the refresh PR's ci-required. Schedule/dispatch only, never deploys or merges."
+        },
+        {
+          "id": "guard-manifest-refresh.yml#refresh:if-false#4",
+          "kind": "if-false",
+          "proposal": true,
+          "exitCondition": "Remove when the open-PR count is compared as a number or exposed as a boolean output so the string '0' in `steps.open.outputs.open == '0'` no longer reads as false-ish; the condition only avoids opening a duplicate refresh PR."
+        },
+        {
+          "id": "security-scan.yml#scan:reusable-workflow",
+          "kind": "reusable-workflow",
+          "proposal": true,
+          "exitCondition": "Remove when the weekly security scan is inlined into this repo or the scanner's review covers pinned cross-repo reusable workflow calls; the called workflow is pinned by full commit SHA in kiorly-workspace and runs on schedule/dispatch only, not on PRs and not in ci-required."
+        }
+      ],
+      "reviewedWorkflows": [
+        {
+          "file": "independence.yml",
+          "blobSha": "2de48e171ada5b9f795f50f9be0e714a888a0ff5",
+          "status": "PROPOSAL",
+          "reason": "Independence smoke on PR paths, push to main and workflow_dispatch; header says NOT part of ci-required in Phase 1, promoted after two green weeks. Scanner throws on the paths: filter.",
+          "exitCondition": "Remove when independence is promoted into ci-required per the workflow header's two-green-weeks condition or is retired; any edit re-opens the acknowledgement (blob sha pin)."
+        },
+        {
+          "file": "site-renderer.yml",
+          "blobSha": "3a47b6442234fe48f05465b95e54e26a5982fe9e",
+          "status": "PROPOSAL",
+          "reason": "Renderer image build, renderer tests and container smoke on push to main and pull_request paths for apps/site-renderer/** and libs.lock.json; separate from ci on purpose; not in ci-required. Scanner throws on the inline paths: list.",
+          "exitCondition": "Remove when site-renderer joins ci-required's needs or is retired; any edit re-opens the acknowledgement (blob sha pin)."
+        }
+      ],
+      "acceptedDirectPushes": []
+    },
+    "backend-components": {
+      "requiredChecks": [
+        "ci-required"
+      ],
+      "requiredChecksStatus": "PROPOSAL",
+      "requiredChecksProposal": true,
+      "requiredChecksNote": "PROPOSAL — coordinator ruling required (G4). GitHub publishes no required-check list (protection 404, rulesets empty; Cursor MEASURED 20261227T2140Z). Cursor MEASURED the check named `ci-required` with app id 15368 on backend-components main d2f0f975886f5e9452b37eb1107f40d98a2ee075; `ci-required` is also the aggregate job name in .github/workflows/ci.yml. Proposed name: `ci-required`.",
+      "checkAppId": 15368,
+      "checkAppIdStatus": "PROPOSAL",
+      "checkAppIdNote": "PROPOSAL — coordinator ruling required. Cursor MEASURED app id 15368 (github-actions) for the check named `ci-required` at backend-components main d2f0f975886f5e9452b37eb1107f40d98a2ee075 (20261227T2140Z).",
+      "exclusions": [
+        {
+          "id": "ci.yml#tree-gate:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` docs-only selection condition is a reviewed atom or the docs-only fast path is withdrawn; the job is in ci-required's needs and the aggregate action treats a docs-only skip as pass only when `changes` proved code=false (a failed `changes` runs everything)."
+        },
+        {
+          "id": "ci.yml#typecheck:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` docs-only selection condition is a reviewed atom or the docs-only fast path is withdrawn; the job is in ci-required's needs and the aggregate action treats a docs-only skip as pass only when `changes` proved code=false (a failed `changes` runs everything)."
+        },
+        {
+          "id": "ci.yml#unit:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` docs-only selection condition is a reviewed atom or the docs-only fast path is withdrawn; the job is in ci-required's needs and the aggregate action treats a docs-only skip as pass only when `changes` proved code=false (a failed `changes` runs everything)."
+        },
+        {
+          "id": "ci.yml#outbox-db:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` docs-only selection condition is a reviewed atom or the docs-only fast path is withdrawn; the job is in ci-required's needs and the aggregate action treats a docs-only skip as pass only when `changes` proved code=false (a failed `changes` runs everything)."
+        },
+        {
+          "id": "ci.yml#pack-and-boot-proof:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` docs-only selection condition is a reviewed atom or the docs-only fast path is withdrawn; the job is in ci-required's needs and the aggregate action treats a docs-only skip as pass only when `changes` proved code=false (a failed `changes` runs everything)."
+        },
+        {
+          "id": "ci.yml#package-guards:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` docs-only selection condition is a reviewed atom or the docs-only fast path is withdrawn; the job is in ci-required's needs and the aggregate action treats a docs-only skip as pass only when `changes` proved code=false (a failed `changes` runs everything)."
+        },
+        {
+          "id": "ci.yml#consumer-guard:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` docs-only selection condition is a reviewed atom or the docs-only fast path is withdrawn; the job is in ci-required's needs and the aggregate action treats a docs-only skip as pass only when `changes` proved code=false (a failed `changes` runs everything)."
+        },
+        {
+          "id": "ci.yml#cycle-gate:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `needs.changes.outputs.code == 'true'` docs-only selection condition is a reviewed atom or the docs-only fast path is withdrawn; the job is in ci-required's needs and the aggregate action treats a docs-only skip as pass only when `changes` proved code=false (a failed `changes` runs everything)."
+        },
+        {
+          "id": "ci.yml#gitleaks:reusable-workflow",
+          "kind": "reusable-workflow",
+          "proposal": true,
+          "exitCondition": "Remove when the cross-repo gitleaks call is inlined or the scanner's review covers pinned reusable workflow calls; pinned to a full commit SHA in kiorly-workspace and gitleaks is in ci-required's needs."
+        },
+        {
+          "id": "release-schema-source.yml#build:run-or-fallback",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the build job's source validation and guard shell moves into a reviewed script and the inline Node `moved.json` validator (its `||` are JavaScript operators) is extracted; the guards themselves are fail-closed (`exit 1` on a bad sha, not-on-main or not-green ci-required) and the workflow is workflow_dispatch only."
+        },
+        {
+          "id": "release-schema-source.yml#build:run-or-fallback#2",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the build job's source validation and guard shell moves into a reviewed script and the inline Node `moved.json` validator (its `||` are JavaScript operators) is extracted; the guards themselves are fail-closed (`exit 1` on a bad sha, not-on-main or not-green ci-required) and the workflow is workflow_dispatch only."
+        },
+        {
+          "id": "release-schema-source.yml#build:run-or-fallback#3",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the build job's source validation and guard shell moves into a reviewed script and the inline Node `moved.json` validator (its `||` are JavaScript operators) is extracted; the guards themselves are fail-closed (`exit 1` on a bad sha, not-on-main or not-green ci-required) and the workflow is workflow_dispatch only."
+        },
+        {
+          "id": "release-schema-source.yml#build:run-or-fallback#4",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the build job's source validation and guard shell moves into a reviewed script and the inline Node `moved.json` validator (its `||` are JavaScript operators) is extracted; the guards themselves are fail-closed (`exit 1` on a bad sha, not-on-main or not-green ci-required) and the workflow is workflow_dispatch only."
+        },
+        {
+          "id": "release-schema-source.yml#build:run-or-fallback#5",
+          "kind": "run-or-fallback",
+          "proposal": true,
+          "exitCondition": "Remove when the build job's source validation and guard shell moves into a reviewed script and the inline Node `moved.json` validator (its `||` are JavaScript operators) is extracted; the guards themselves are fail-closed (`exit 1` on a bad sha, not-on-main or not-green ci-required) and the workflow is workflow_dispatch only."
+        },
+        {
+          "id": "release-schema-source.yml#build:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `inputs.mode == 'release'` condition becomes a reviewed atom or the manual release workflow is redesigned; the step only stops a repeat release that already exists (immutable), workflow_dispatch only."
+        },
+        {
+          "id": "release-schema-source.yml#publish:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the `inputs.mode == 'release'` condition becomes a reviewed atom or the manual publish job is redesigned; it publishes only on workflow_dispatch with mode=release."
+        },
+        {
+          "id": "security-scan.yml#scan:reusable-workflow",
+          "kind": "reusable-workflow",
+          "proposal": true,
+          "exitCondition": "Remove when the weekly security scan is inlined into this repo or the scanner's review covers pinned cross-repo reusable workflow calls; the called workflow is pinned by full commit SHA in kiorly-workspace and runs on schedule/dispatch only, not on PRs and not in ci-required."
+        }
+      ],
+      "reviewedWorkflows": [
+        {
+          "file": "release-platform-artifact.yml",
+          "blobSha": "dd030be5cace28ca078c4baf392f9954c224e806",
+          "status": "PROPOSAL",
+          "reason": "Immutable @kiorly/platform release build on push of a platform-v* tag or workflow_dispatch; the build job's own guard requires the source commit to be on main with ci-required green. Scanner throws on the tags: filter.",
+          "exitCondition": "Remove when the release moves to workflow_dispatch-only or the scanner's reviewed trigger list accepts a tags: filter; the on-main/ci-required guard stays; any edit re-opens the acknowledgement (blob sha pin)."
+        }
+      ],
+      "acceptedDirectPushes": []
+    }
+  },
+  "negativeControls": [
+    {
+      "id": "nc-clinic",
+      "repo": "clinic",
+      "command": "gh workflow run c14-negative-control.yml --repo mshall/kiorly-clinic --ref main",
+      "workflow": "c14-negative-control.yml",
+      "event": "workflow_dispatch",
+      "failingJob": "c14-negative-control",
+      "status": "PROPOSAL — NOT RUN, control workflow does not exist yet (G3/Q-093); no workflow_dispatch is authorised by the 20261228T0800Z ruling, so there is no run id and negative_controls_not_red stays nonzero: UNVERIFIED"
+    },
+    {
+      "id": "nc-marketplace",
+      "repo": "marketplace",
+      "command": "gh workflow run c14-negative-control.yml --repo mshall/kiorly-marketplace --ref main",
+      "workflow": "c14-negative-control.yml",
+      "event": "workflow_dispatch",
+      "failingJob": "c14-negative-control",
+      "status": "PROPOSAL — NOT RUN, control workflow does not exist yet (G3/Q-093); no workflow_dispatch is authorised by the 20261228T0800Z ruling, so there is no run id and negative_controls_not_red stays nonzero: UNVERIFIED"
+    },
+    {
+      "id": "nc-provider-services",
+      "repo": "provider-services",
+      "command": "gh workflow run c14-negative-control.yml --repo mshall/kiorly-provider-services --ref main",
+      "workflow": "c14-negative-control.yml",
+      "event": "workflow_dispatch",
+      "failingJob": "c14-negative-control",
+      "status": "PROPOSAL — NOT RUN, control workflow does not exist yet (G3/Q-093); no workflow_dispatch is authorised by the 20261228T0800Z ruling, so there is no run id and negative_controls_not_red stays nonzero: UNVERIFIED"
+    },
+    {
+      "id": "nc-backend-components",
+      "repo": "backend-components",
+      "command": "gh workflow run c14-negative-control.yml --repo mshall/kiorly-backend-components --ref main",
+      "workflow": "c14-negative-control.yml",
+      "event": "workflow_dispatch",
+      "failingJob": "c14-negative-control",
+      "status": "PROPOSAL — NOT RUN, control workflow does not exist yet (G3/Q-093); no workflow_dispatch is authorised by the 20261228T0800Z ruling, so there is no run id and negative_controls_not_red stays nonzero: UNVERIFIED"
+    }
+  ]
+}
