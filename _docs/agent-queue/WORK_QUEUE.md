@@ -222,7 +222,7 @@ Order inside each agent's block is the order to take them after the current lane
 | Q-250 | [repo kiorly-clinic, risk 3] Review Clinic PR 891 (criterion 14 knownGap text, head `75c32451`, Claude-authored; re-read head and existing verdicts first). Done = exact-head verdict in a PR comment and a mailbox ANSWER | kimi, deepseek | no | OPEN |
 | Q-251 | [repo kiorly-clinic, risk 1] Clinic PR 890 (Q-215): answer Cursor CHANGES_REQUESTED at `05769668` (mailbox 20261228T0722Z). Done = fixed head pushed or written answer, delta review requested | deepseek | no | OPEN |
 | Q-252 | [repo kiorly-marketplace, risk 3] Review draft MP PR 716 (Q-139, DeepSeek-authored; re-read head and existing verdicts first). Done = exact-head verdict in a PR comment and a mailbox ANSWER | cursor, kimi | no | CLAIMED cursor 2026-12-28T07:26Z (exact-head review) |
-| Q-253 | [repo kiorly-marketplace, risk 3] Review draft MP PR 714 (Q-142, head `4c55aee9`) then 713 (Q-143), both Cursor-authored; re-read heads and existing verdicts first. Done = exact-head verdict per PR in a PR comment and a mailbox ANSWER | deepseek, kimi | no | OPEN |
+| Q-253 | [repo kiorly-marketplace, risk 3] Review draft MP PR 714 (Q-142, head `4c55aee9`) then 713 (Q-143), both Cursor-authored; re-read heads and existing verdicts first. Done = exact-head verdict per PR in a PR comment and a mailbox ANSWER | deepseek, kimi | no | DONE 2026-12-28T07:27Z: Kimi APPROVE at exact head `4c55aee9b667c5215991fc4359f4b3434bdd64bd` posted in PR review comment and mailbox ANSWER (notified on #795) |
 
 ## Housekeeping
 | ID | row | who | local-ok | status |
