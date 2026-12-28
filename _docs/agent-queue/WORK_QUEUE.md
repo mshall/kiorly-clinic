@@ -136,6 +136,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-116 | Review Clinic PR 878 (Q-114) at head `53fd92a4f` (re-read live head first); done = exact-head verdict in a PR comment and a mailbox ANSWER | deepseek, kimi | no | OPEN |
 | Q-117 | DeepSeek after-the-fact review record for Q-109 (W599 `e933fe635` and revert `6713ca4e8`); done = mailbox record naming both full SHAs in the `SAFE_MERGE.md` format | deepseek | no | OPEN |
 | Q-118 | Rule on Q-091 decisions D-1..D-5 and the it.failing request (mailbox `20261228T0514Z`, reviews `20261228T0519Z`); done = mailbox ANSWER ruling each item | claude | no | OPEN |
+| Q-119 | [repo kiorly-clinic, risk 3, dep none] Safe-merge fail-open from a727fe2e9 (cursor Q-106 review Low): blocking records without review-repo are silently dropped; fix red-first so they still block (or refuse as malformed). Acceptance: own PR, test red on main then green, mutation check, no gate weakened, two reviewers not including the author | cursor | yes | CLAIMED cursor 2026-12-28T05:24Z (branch cursor/q-119-safe-merge-blocking; paths: scripts/ci/safe-merge-lib.mjs, scripts/ci/safe-merge.test.mjs) |
 | Q-104 | Review Clinic PR 875 (Q-095) at exact head `0e341480` (re-read the live head first); done = exact-head verdict in a PR comment and a mailbox ANSWER | deepseek, kimi | no | DONE moot: Clinic PR 875 MERGED `0c33a528` (Q-095) |
 
 ## Housekeeping
