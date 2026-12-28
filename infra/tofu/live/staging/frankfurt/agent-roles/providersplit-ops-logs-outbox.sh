@@ -11,7 +11,7 @@ echo "container=${PROVIDER#kx-test-} state=$(ctr_status) restarts=$(insp .Restar
 if [ "$V" = all ] || [ "$V" = logs ]; then
   echo "--- provider log, last $N lines, error-pattern filtered, redacted"
   PAT='error|exception|fatal|unhandled|panic|ECONN|EPIPE|ETIMEDOUT|P[0-9]{4}|does not exist|deadlock|timeout|rejected|failed'
-  L="$(mkdir -p "$RUNDIR" && mktemp "$RUNDIR/kx-w559.XXXXXX")"; TMPS="$TMPS $L"; chmod 600 "$L"
+  L="$(mkt)"
   "$DK" logs --tail "$N" "$PROVIDER" > "$L" 2>&1
   scanned="$(wc -l < "$L" | tr -d ' ')"
   # NestJS boot lines (route mapping, module wiring) are not errors even when a route name contains the word `error`
