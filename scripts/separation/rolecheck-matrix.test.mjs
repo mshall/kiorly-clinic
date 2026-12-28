@@ -3,10 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
-import { CONFIGS, MUTATIONS, sweepSql, grantDryRun, parseCreateTables, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, summarise, verdict, setupSql, schemaSql } from './rolecheck-matrix.mjs';
-import * as M from './rolecheck-matrix.mjs';
-
-const guardedTables = (cfg) => (typeof M.guardedTables === 'function' ? M.guardedTables(cfg) : cfg.money);
+import { CONFIGS, MUTATIONS, sweepSql, grantDryRun, parseCreateTables, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, summarise, verdict, guardedTables, setupSql, schemaSql } from './rolecheck-matrix.mjs';
 
 const others = (n) => Array.from({ length: n }, (_, i) => `o${i}`);
 
