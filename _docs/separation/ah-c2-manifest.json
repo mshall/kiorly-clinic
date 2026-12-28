@@ -482,10 +482,10 @@
       "title": "Reconciliation",
       "risk": 3,
       "planState": "PARTIAL",
-      "knownGap": "Marketplace (299 tables) and platform not reconciled",
-      "evidenceSource": "scratch or window: restore-verify.mjs per database",
+      "knownGap": "Marketplace (measured ownership map: 308 MARKETPLACE tables plus 6 replicated kernel tables, 314 compared; the earlier 299 matches no measured number, and the B2 copy list gap 301 vs 308 (Q-147 G1) is closed at Marketplace b755cff6 by Q-228, Clinic PR 892) and platform not reconciled",
+      "evidenceSource": "window: provider-group-sync.mjs verify (equal per copied pair, covered into platform) and orphans per database (provider-services repo); restore-verify.mjs belongs to C7 and C13",
       "threshold": {
-        "text": "bad=[] per database",
+        "text": "bad=[] and orphans = 0 per database; databases_checked and bad_tables are derived (no tool emits them): databases_checked counts kiorly_provider, kiorly_marketplace and platform where every verify and orphans check exited 0, bad_tables counts distinct tables in any bad[] plus foreign-key child tables with orphans > 0",
         "checks": [
           {
             "metric": "databases_checked",
@@ -503,7 +503,6 @@
         "MEASURED"
       ],
       "allowedEnvironments": [
-        "LOCAL",
         "TEST"
       ],
       "applicableRepos": [
@@ -522,7 +521,9 @@
         }
       ],
       "rowAuthor": "claude-w644",
-      "docEditors": [],
+      "docEditors": [
+        "cursor"
+      ],
       "verifierRequirement": {
         "minVerifiers": 2,
         "minForeignFamily": 1
@@ -530,7 +531,7 @@
       "reducedIndependence": false,
       "evidence": [],
       "verifiers": [],
-      "blocker": "Marketplace (299 tables) and platform not reconciled",
+      "blocker": "Marketplace (measured ownership map: 308 MARKETPLACE tables plus 6 replicated kernel tables, 314 compared; the earlier 299 matches no measured number, and the B2 copy list gap 301 vs 308 (Q-147 G1) is closed at Marketplace b755cff6 by Q-228, Clinic PR 892) and platform not reconciled",
       "founderGate": false
     },
     {
