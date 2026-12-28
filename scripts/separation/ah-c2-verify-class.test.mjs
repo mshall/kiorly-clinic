@@ -1,7 +1,8 @@
 // Q-476 R7 (coordinator rulings batch 28 Dec 2026): the verifier itself requires and validates the evidence class on
 // rows 9 and 10, and a loopback or scratch record can never carry a runtime class. Written first (red).
-// FIXTURE_TESTED only. The manifest text for rows 9 and 10 is applied to a COPY here; the real manifest is the coordinator's
-// registration step (R7) and is not edited by this change.
+// FIXTURE_TESTED only. The committed manifest now carries the R7 text on rows 9 and 10 (allowedEnvironments and knownGap).
+// The pre-R7 manifest is kept as a frozen fixture copy (fixtures/ah-c2-manifest.pre-r7.json, taken from origin/main before R7)
+// so the old refusal and the exact R7 delta stay covered.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,6 +27,9 @@ const CLS = {
 };
 // The registration text of ruling R7, applied to rows 9 and 10 of a fixture manifest.
 const withR7Text = (ctx) => { for (const r of ctx.manifest.rows) if (r.id === 9 || r.id === 10) r.allowedEnvironments = ['TEST', 'TEST_SNAPSHOT']; return ctx; };
+const PRE_R7 = JSON.parse(readFileSync(join(HERE, 'fixtures', 'ah-c2-manifest.pre-r7.json'), 'utf8'));
+// Rows 9 and 10 with the two pre-R7 fields (allowedEnvironments, knownGap) restored; evidence pointers stay the fixture's own.
+const withPreR7Rows = (ctx) => { for (const id of [9, 10]) { const row = ctx.manifest.rows.find((r) => r.id === id); const pre = PRE_R7.rows.find((r) => r.id === id); row.allowedEnvironments = [...pre.allowedEnvironments]; row.knownGap = pre.knownGap; } return ctx; };
 const setEvidence = (ctx, id, over, drop = []) => rewriteEvidence(ctx, id, (e) => { for (const k of drop) delete e[k]; return { ...e, ...over }; });
 const stripClass = (ctx, id) => setEvidence(ctx, id, {}, [...classMod.CLASS_FIELDS]);
 
@@ -62,8 +66,23 @@ for (const id of [9, 10]) {
     const row = rowOf(evaluateFixture(verifier, ctx), id);
     assert.equal(row.state, 'MET', JSON.stringify(row.reasons));
   });
-  test(`row ${id}: TEST_SNAPSHOT_VERIFIED is refused before the R7 text is registered (ENV_NOT_ALLOWED)`, () => {
+  test(`row ${id}: with the committed (R7) manifest a TEST_SNAPSHOT record of class TEST_SNAPSHOT_VERIFIED is accepted`, () => {
     const ctx = setEvidence(buildPositive(), id, CLS.TEST_SNAPSHOT_VERIFIED);
+    assert.ok(ctx.manifest.rows.find((r) => r.id === id).allowedEnvironments.includes('TEST_SNAPSHOT'));
+    const row = rowOf(evaluateFixture(verifier, ctx), id);
+    assert.equal(row.state, 'MET', JSON.stringify(row.reasons));
+  });
+  test(`row ${id}: with the committed (R7) manifest an unclassed TEST_SNAPSHOT record is still refused`, () => {
+    const row = rowOf(evaluateFixture(verifier, setEvidence(buildPositive(), id, { environment: 'TEST_SNAPSHOT' }, [...classMod.CLASS_FIELDS])), id);
+    assert.notEqual(row.state, 'MET'); assert.ok(codes(row).includes('EVIDENCE_CLASS_MISSING'), codes(row));
+  });
+  test(`row ${id}: with the committed (R7) manifest a TEST_SNAPSHOT record of another class is still refused`, () => {
+    const row = rowOf(evaluateFixture(verifier, setEvidence(buildPositive(), id, { ...CLS.TEST_VERIFIED, environment: 'TEST_SNAPSHOT' })), id);
+    assert.notEqual(row.state, 'MET'); assert.ok(codes(row).includes('EVIDENCE_CLASS_INVALID'), codes(row));
+  });
+  test(`row ${id}: the pre-R7 manifest still refuses TEST_SNAPSHOT_VERIFIED (ENV_NOT_ALLOWED)`, () => {
+    const ctx = withPreR7Rows(setEvidence(buildPositive(), id, CLS.TEST_SNAPSHOT_VERIFIED));
+    assert.deepEqual(ctx.manifest.rows.find((r) => r.id === id).allowedEnvironments, ['TEST']);
     const row = rowOf(evaluateFixture(verifier, ctx), id);
     assert.notEqual(row.state, 'MET'); assert.ok(codes(row).includes('ENV_NOT_ALLOWED'));
   });
@@ -140,15 +159,21 @@ test('on any row a present but inconsistent class is refused, and TEST_SNAPSHOT 
 });
 
 // ---------------------------------------------------------------- the manifest text of R7
-test('the R7 text keeps the manifest valid and changes nothing else in rows 9 and 10', () => {
+test('the committed manifest equals the pre-R7 rows plus the R7 text on rows 9 and 10 only', () => {
   const m = JSON.parse(readFileSync(join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
-  const before = JSON.parse(JSON.stringify(m.rows));
-  for (const r of m.rows) if (r.id === 9 || r.id === 10) r.allowedEnvironments = ['TEST', 'TEST_SNAPSHOT'];
   assert.deepEqual(verifier.validateManifest(m), []);
-  const diff = m.rows.filter((r, i) => JSON.stringify(r) !== JSON.stringify(before[i])).map((r) => r.id);
+  const diff = m.rows.map((r, i) => (JSON.stringify(r) !== JSON.stringify(PRE_R7.rows[i]) ? r.id : null)).filter((x) => x !== null);
+  assert.equal(m.rows.length, PRE_R7.rows.length);
   assert.deepEqual(diff, [9, 10]);
   for (const r of m.rows.filter((x) => x.id === 9 || x.id === 10)) {
-    const b = before.find((x) => x.id === r.id);
-    assert.deepEqual({ ...r, allowedEnvironments: null }, { ...b, allowedEnvironments: null });
+    const b = PRE_R7.rows.find((x) => x.id === r.id);
+    assert.deepEqual(Object.keys(r).filter((k) => JSON.stringify(r[k]) !== JSON.stringify(b[k])).sort(), ['allowedEnvironments', 'knownGap']);
+    assert.deepEqual(r.allowedEnvironments, ['TEST', 'TEST_SNAPSHOT']);
+    assert.ok(r.knownGap.startsWith(b.knownGap));
+    assert.ok(!/\bMET\b/.test(r.knownGap.slice(b.knownGap.length)));
+    assert.deepEqual(r.threshold, b.threshold);
+    assert.deepEqual(r.excludedFields ?? null, b.excludedFields ?? null);
   }
+  const { rows: _a, ...restNow } = m; const { rows: _b, ...restPre } = PRE_R7;
+  assert.deepEqual(restNow, restPre);
 });
