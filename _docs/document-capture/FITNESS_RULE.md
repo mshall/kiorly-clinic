@@ -10,13 +10,13 @@ Signals (a site is one match): `FILE_INPUT` (`type="file"`, `type: "file"`, `.ty
 ## 2. Exemptions
 Exempt by detection (no allowlist row): a QR or barcode scanner file (it names `BarcodeDetector`, `barcodeScannerSettings` or `onBarcodeScanned` and has none of: file input, canvas encode, take-picture, image-capture, picker, scanner library) and a data-only file input (`accept` lists only csv, xlsx, xls, json, sql, tsv, spreadsheet types or `audio/*`; `text/plain` is NOT data because paper-like attachments use it).
 
-Exempt by registered class (allowlist row with an owner and a reason, no expiry): `CLINICAL_PHOTOGRAPHY`, `AESTHETICS_CALIBRATED`, `DICOM_IMAGING`, `GENERIC_MEDIA`, `AV_SESSION`, `QR_BARCODE`, `BRAND_IMAGE`, `DATA_IMPORT`, `GENERATED_OUTPUT`, `SDK_HELPER_PENDING_RETIREMENT`. Everything else is `MIGRATE_TO_SDK`, which needs an owner, an ISO expiry date and a tracker reference; after the date the check fails until the file is migrated. Aesthetics and calibrated capture live in the private repo and are not scanned here; the class exists so a registered file in a product repo cannot be mistaken for a document screen.
+Exempt by registered class (allowlist row with an owner and a reason, no expiry): `CLINICAL_PHOTOGRAPHY`, `CALIBRATED_CAPTURE`, `DICOM_IMAGING`, `GENERIC_MEDIA`, `AV_SESSION`, `QR_BARCODE`, `BRAND_IMAGE`, `DATA_IMPORT`, `GENERATED_OUTPUT`, `SDK_HELPER_PENDING_RETIREMENT`. Everything else is `MIGRATE_TO_SDK`, which needs an owner, an ISO expiry date and a tracker reference; after the date the check fails until the file is migrated. Aesthetics and calibrated capture live in the private repo and are not scanned here; the class exists so a registered file in a product repo cannot be mistaken for a document screen.
 
 ## 3. Ratchet (no raised thresholds)
 One allowlist row per file, no wildcards, EXACT per-signal counts. A new site in an allowlisted file fails; a removed site or deleted file fails until the row is lowered or deleted; a new file with any site fails ("NEW unauthorised document capture implementation"). Rows are only ever removed or lowered. Rows are one per line so parallel migration PRs merge as a union.
 
 ## 4. Clinical-integrity static guard
-A file registered as `CLINICAL_PHOTOGRAPHY`, `AESTHETICS_CALIBRATED` or `DICOM_IMAGING` fails if it contains a canvas encode, imports an enhance, crop, downscale, recompress or camera-capture helper, or asks the platform for lossy compression (`quality`, `compressImageQuality`, `imageQuality` below 1). This is what catches the BM-02 finding below.
+A file registered as `CLINICAL_PHOTOGRAPHY`, `CALIBRATED_CAPTURE` or `DICOM_IMAGING` fails if it contains a canvas encode, imports an enhance, crop, downscale, recompress or camera-capture helper, or asks the platform for lossy compression (`quality`, `compressImageQuality`, `imageQuality` below 1). This is what catches the BM-02 finding below.
 
 ## 5. Where it runs (no new required-check name)
 | Repo | Rule files | Runs in |

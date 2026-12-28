@@ -132,8 +132,8 @@ describe("clinical-integrity guard (static): originals are never transformed", (
   it("a clinical photography file with a raw camera input passes", () => {
     assert.deepEqual(evaluate(scan({ "apps/web/src/photo.tsx": raw }), allow(clinical()), TODAY).errors, []);
   });
-  it("fails when a clinical, Aesthetics-calibrated or DICOM file encodes an image on a canvas", () => {
-    for (const cls of ["CLINICAL_PHOTOGRAPHY", "AESTHETICS_CALIBRATED", "DICOM_IMAGING"]) {
+  it("fails when a clinical, calibrated-capture or DICOM file encodes an image on a canvas", () => {
+    for (const cls of ["CLINICAL_PHOTOGRAPHY", "CALIBRATED_CAPTURE", "DICOM_IMAGING"]) {
       const src = `${raw}\ncanvas.toBlob(cb, "image/jpeg", 0.6)`;
       const r = evaluate(scan({ "apps/web/src/photo.tsx": src }), allow(clinical({ class: cls, signals: { FILE_INPUT: 1, CAPTURE_ATTR: 1, CANVAS_ENCODE: 1 } })), TODAY);
       assert.ok(r.errors.some((e) => e.startsWith("CLINICAL INTEGRITY") && e.includes("encodes an image on a canvas")), cls);
