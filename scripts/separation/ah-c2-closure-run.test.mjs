@@ -19,7 +19,8 @@ const runner = ({ ancestor = true, h0Ancestor = true, originMain = OM, nameStatu
   if (args[0] === 'rev-parse' && args[1] === 'origin/main') return { status: 0, stdout: `${originMain}\n` };
   return { status: 128, stdout: '' };
 };
-const base = (over = {}) => ({ h0: H0, ref: T, source: 'origin/main', reviewsText: REVIEWS, headsText: HEADS, now: NOW, git: runner(), ...over });
+const chainOkStub = () => ({ ok: true });
+const base = (over = {}) => ({ h0: H0, ref: T, source: 'origin/main', reviewsText: REVIEWS, headsText: HEADS, now: NOW, git: runner(), chainCheck: chainOkStub, ...over });
 
 test('valid run records T, origin/main sha, both sha256 values and now', () => {
   const r = recordClosureRun(base());
@@ -54,9 +55,20 @@ test('a git failure on the ancestor check or on rev-parse fails closed', () => {
   const g = (a) => (a[0] === 'rev-parse' ? { status: 128, stdout: '' } : { status: 0, stdout: '' });
   const r = recordClosureRun(base({ git: g })); assert.equal(r.valid, false); assert.equal(r.reasonCode, 'R1_ORIGIN_MAIN_UNREADABLE');
 });
-test('a source other than origin/main does not require ancestry (verifier will call it untrusted) but is still recorded', () => {
-  const r = recordClosureRun(base({ source: 'local-dir', git: runner({ ancestor: false }) }));
-  assert.equal(r.valid, true); assert.equal(r.source, 'local-dir');
+test('a source label other than origin/main is recorded as NOT trusted: valid false, R1_SOURCE_UNTRUSTED', () => {
+  for (const source of ['local-dir', 'origin/other', '', undefined]) {
+    const r = recordClosureRun(base({ source }));
+    assert.equal(r.valid, false, String(source)); assert.equal(r.reasonCode, 'R1_SOURCE_UNTRUSTED', String(source)); assert.equal(r.source, source);
+  }
+});
+test('N4: T != H0 must pass the registration-chain check; its reason code is passed through; missing check fails closed', () => {
+  const r = recordClosureRun(base({ chainCheck: () => ({ ok: false, reasonCode: 'R1_INPUT_PATH_CHANGED', message: 'x' }) }));
+  assert.equal(r.valid, false); assert.equal(r.reasonCode, 'R1_INPUT_PATH_CHANGED');
+  assert.equal(recordClosureRun(base({ chainCheck: () => ({ ok: false, message: 'm' }) })).reasonCode, 'R1_CHAIN_REFUSED');
+  assert.equal(recordClosureRun(base({ chainCheck: undefined })).reasonCode, 'R1_CHAIN_CHECK_MISSING');
+  const calls = []; recordClosureRun(base({ chainCheck: (a, b) => { calls.push([a, b]); return { ok: true }; } }));
+  assert.deepEqual(calls, [[H0, T]]);
+  assert.equal(recordClosureRun(base({ h0: T, chainCheck: undefined, git: runner() })).valid, true); // T == H0: nothing to check
 });
 test('different reviews or heads bytes give different hashes (no normalisation)', () => {
   assert.notEqual(recordClosureRun(base({ reviewsText: REVIEWS + ' ' })).reviewsSha256, recordClosureRun(base()).reviewsSha256);

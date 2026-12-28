@@ -9,14 +9,16 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildChain, chainOk, DEFAULT_MANIFEST_PATH } from './ah-c2-registration-chain.mjs';
 
 export const RUN_VERSION = 'ah-c2-closure-run/1';
 const HEX40 = /^[0-9a-f]{40}$/;
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/;
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
-/** @param {{h0:string,ref:string,source:string,reviewsText:string,headsText:string,now:string,git:(args:string[])=>{status:number,stdout:string}}} o */
-export function recordClosureRun({ h0, ref, source, reviewsText, headsText, now, git }) {
+/** @param {{h0:string,ref:string,source:string,reviewsText:string,headsText:string,now:string,git:(args:string[])=>{status:number,stdout:string},chainCheck?:(h0:string,ref:string)=>{ok:boolean,reasonCode?:string,message?:string}}} o
+ *  chainCheck applies R1 point 2(b)-(d) (the registration chain's own function) to T when T != H0 (note N4). Absent with T != H0: fails closed. */
+export function recordClosureRun({ h0, ref, source, reviewsText, headsText, now, git, chainCheck }) {
   const bad = (reasonCode, message) => ({ version: RUN_VERSION, valid: false, reasonCode, message, h0, ref, source, now });
   if (typeof h0 !== 'string' || !HEX40.test(h0)) return bad('R1_H0_MISSING', 'h0 (40 lowercase hex) is required: T must be a descendant of H0');
   if (typeof ref !== 'string' || !HEX40.test(ref)) return bad('R1_REF_NOT_PINNED', 'ref must be the pinned T commit sha (40 lowercase hex), never a branch or origin/main');
@@ -28,6 +30,14 @@ export function recordClosureRun({ h0, ref, source, reviewsText, headsText, now,
   const parts = String(ns.stdout).split('\0').filter((x) => x.length > 0); const mutated = [];
   for (let i = 0; i + 1 < parts.length; i += 2) if (parts[i] !== 'A') mutated.push(parts[i + 1]);
   if (mutated.length > 0) return bad('R1_MAILBOX_RECORD_MUTATED', `existing mailbox file(s) modified or deleted between H0 and T: ${mutated.slice(0, 5).join(', ')}`);
+  // N4: T must itself pass R1 point 2(a)-(d) when T != H0 (same function as the chain, same reason codes).
+  if (ref !== h0) {
+    if (typeof chainCheck !== 'function') return bad('R1_CHAIN_CHECK_MISSING', 'T differs from H0 and no registration-chain check was supplied (fail closed)');
+    const c = chainCheck(h0, ref);
+    if (!c || c.ok !== true) return bad(c?.reasonCode ?? 'R1_CHAIN_REFUSED', c?.message ?? 'T does not pass the R1 point 2(b)-(d) registration-chain check');
+  }
+  // A review record read from any label other than origin/main is not a trusted run (the collector may accept any label; the recorder decides trust).
+  if (source !== 'origin/main') return bad('R1_SOURCE_UNTRUSTED', `source ${JSON.stringify(source)} is not origin/main; the run is recorded as NOT trusted`);
   let originMainSha = null;
   if (source === 'origin/main') {
     const anc = git(['merge-base', '--is-ancestor', ref, 'origin/main']);
@@ -52,7 +62,9 @@ export function main(argv = process.argv.slice(2)) {
   let reviewsText, headsText;
   try { reviewsText = readFileSync(resolve(arg('--reviews')), 'utf8'); headsText = readFileSync(resolve(arg('--heads')), 'utf8'); }
   catch (e) { console.error(`cannot read input: ${e.message}`); return 2; }
-  const run = recordClosureRun({ h0: arg('--h0'), ref: arg('--ref'), source: arg('--source') ?? arg('--ref'), reviewsText, headsText, now: arg('--now'), git: gitRunner(resolve(repoDir)) });
+  const dir = resolve(repoDir);
+  const chainCheck = (h0, ref) => { try { return chainOk(buildChain({ repoDir: dir, h0, head: ref, manifestPath: arg('--manifest-path') ?? DEFAULT_MANIFEST_PATH })); } catch (e) { return { ok: false, reasonCode: 'R1_CHAIN_UNREADABLE', message: e.message }; } };
+  const run = recordClosureRun({ h0: arg('--h0'), ref: arg('--ref'), source: arg('--source') ?? arg('--ref'), reviewsText, headsText, now: arg('--now'), git: gitRunner(dir), chainCheck });
   console.log(JSON.stringify(run, null, 2));
   if (!run.valid) console.error(`INVALID: ${run.reasonCode}: ${run.message}`);
   return run.valid ? 0 : 1;

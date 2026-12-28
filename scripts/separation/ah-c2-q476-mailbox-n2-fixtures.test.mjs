@@ -29,7 +29,7 @@ function makeRepo() {
 }
 // the real runner the CLI uses, rebuilt here because gitRunner is not exported
 const realRunner = (dir) => (args) => { const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' }); return { status: r.status ?? 128, stdout: r.stdout ?? '' }; };
-const run = (dir, h0, t, extra = {}) => recordClosureRun({ h0, ref: t, source: 'pinned-fixture', reviewsText: '{"records":[]}\n', headsText: '{}\n', now: '2026-12-28T12:00:00Z', git: realRunner(dir), ...extra });
+const run = (dir, h0, t, extra = {}) => recordClosureRun({ h0, ref: t, source: 'origin/main', reviewsText: '{"records":[]}\n', headsText: '{}\n', now: '2026-12-28T12:00:00Z', git: realRunner(dir), chainCheck: (a, b) => chainOk(buildChain({ repoDir: dir, h0: a, head: b, manifestPath: MANIFEST })), ...extra });
 const cleanup = (dir) => rmSync(dir, { recursive: true, force: true });
 
 // ---------------------------------------------------------------- (1) rename + edit
@@ -99,6 +99,7 @@ test('N2 (3): add-then-modify of a NEW mailbox file within H0..T nets to A; acce
     assert.equal(atT.status, 0, atT.stderr); assert.equal(atMid.status, 0, atMid.stderr);
     assert.equal(JSON.parse(atT.stdout).records[0]['review-verdict'], 'CHANGES_REQUESTED');
     assert.equal(JSON.parse(atMid.stdout).records[0]['review-verdict'], 'APPROVE');
+    git(dir, 'update-ref', 'refs/remotes/origin/main', t); // the recorder trusts only origin/main; T is on it here
     const r = run(dir, h0, t, { reviewsText: atT.stdout });
     assert.equal(r.valid, true, r.message); assert.equal(r.ref, t); assert.equal(r.reviewsSha256, sha256(atT.stdout));
     // a different T or different reviews JSON pins differently

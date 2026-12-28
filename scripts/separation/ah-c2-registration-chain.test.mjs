@@ -500,3 +500,48 @@ test('R1 N2: the CLI exits non-zero and names the reason code', () => {
     assert.notEqual(a.status, 0); assert.match(a.stderr, new RegExp(R1M));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// ---------------------------------------------------------------- R1 2(d) catch-all over _docs/separation/** (reviewer BLOCKER 2, written first)
+for (const [name, files] of Object.entries({
+  'a changed _docs/separation/random.md': { '_docs/separation/random.md': 'v1\n' },
+  'a changed _docs/separation/x.json': { '_docs/separation/x.json': '{"a":1}\n' },
+  'a new nested _docs/separation/sub/dir/file.txt': { '_docs/separation/sub/dir/file.txt': 'x\n' },
+})) {
+  test(`R1 catch-all: ${name} refuses with R1_INPUT_PATH_CHANGED`, () => {
+    const { dir, h0 } = makeRepoWithEvidence({ 'e1.json': rec });
+    try {
+      const { r } = refused(dir, h0, commit(dir, files));
+      assert.equal(r.ok, false); assert.equal(r.reasonCode, R1);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+}
+test('R1 catch-all: mailbox-only addition and a runbooks docs file stay accepted; the manifest is still governed by 2(c)', () => {
+  const { dir, h0 } = makeRepoWithEvidence({ 'e1.json': rec });
+  try {
+    const { r } = refused(dir, h0, commit(dir, { '_docs/agent-mailbox/new2.md': 'x', [['_do', 'cs/runbooks/x.md'].join('')]: 'x\n', [MANIFEST_PATH]: manifestWith(registerShas) }));
+    assert.equal(r.ok, true, r.message);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('R1 catch-all: a NEW unreferenced file under _docs/separation/evidence refuses (only a head-manifest-referenced new evidence file is allowed)', () => {
+  const { dir, h0 } = makeRepoWithEvidence({ 'e1.json': rec });
+  try {
+    const { r } = refused(dir, h0, commit(dir, { [`${EV}/stray.json`]: '{}\n' }));
+    assert.equal(r.ok, false); assert.equal(r.reasonCode, R1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ---------------------------------------------------------------- closure-run recorder applies the chain to T (note N4), real git
+import { recordClosureRun } from './ah-c2-closure-run.mjs';
+test('N4 end to end: recorder with the chain function refuses a T that changed _docs/separation/random.md, accepts a registration-only T', () => {
+  const { dir, h0 } = makeRepoWithEvidence({ 'e1.json': rec });
+  try {
+    const gitRun = (args) => { try { return { status: 0, stdout: execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }) }; } catch { return { status: 1, stdout: '' }; } };
+    const chainCheck = (a, b) => chainMod.chainOk(chainMod.buildChain({ repoDir: dir, h0: a, head: b, manifestPath: MANIFEST_PATH }));
+    git(dir, 'update-ref', 'refs/remotes/origin/main', h0);
+    const run = (t) => { git(dir, 'update-ref', 'refs/remotes/origin/main', t); return recordClosureRun({ h0, ref: t, source: 'origin/main', reviewsText: '{}', headsText: '{}', now: '2026-12-28T12:00:00Z', git: gitRun, chainCheck }); };
+    const good = run(commit(dir, { [MANIFEST_PATH]: manifestWith(registerShas), '_docs/agent-mailbox/n3.md': 'x' }));
+    assert.equal(good.valid, true, good.message);
+    const bad = run(commit(dir, { '_docs/separation/random.md': 'v1\n' }));
+    assert.equal(bad.valid, false); assert.equal(bad.reasonCode, R1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

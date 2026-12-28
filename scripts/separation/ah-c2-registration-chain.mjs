@@ -62,7 +62,8 @@ export const INPUT_EXACT = Object.freeze([
   '_docs/separation/AH_C9_C10_CANDIDATE_HEAD_SET_2026-12-28.md',
   '_docs/architecture-hardening/AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1-2026-12-27.md',
 ]);
-export const INPUT_PREFIXES = Object.freeze(['_docs/separation/tools/', '_docs/separation/AH_C2_15_CRITERIA_']);
+// R1 point 2(d) catch-all: every file under `_docs/separation/` (tools, declared, criteria, evidence area), extension agnostic.
+export const INPUT_PREFIXES = Object.freeze(['_docs/separation/']);
 const SCRIPT_EXT = /\.(mjs|js|cjs|ts|sh)$/;
 const DOCS_TOKEN = /_docs\/[^\s'"`,;:()<>|&=\\]+/g;
 const normDocs = (p) => (typeof p === 'string' ? p.replace(/^\.\//, '') : p);
@@ -87,8 +88,10 @@ export function namedInputsOf(record) {
 export function inputPathHits(changedPaths, inputSet) {
   const ev = new Set(inputSet.evidenceFiles.map(normDocs));
   const named = new Set(inputSet.namedInputs.map(normDocs));
+  const added = new Set((inputSet.addedEvidenceFiles ?? []).map(normDocs));
   return changedPaths.filter((p) => {
     if (p === DEFAULT_MANIFEST_PATH) return false; // governed by point 2(c), the skeleton hash
+    if (added.has(p)) return false; // ruling 2(d): a NEW evidence file the head manifest references from rows[*].evidence (added, not modified)
     return INPUT_EXACT.includes(p) || INPUT_PREFIXES.some((x) => p.startsWith(x)) || SCRIPT_EXT.test(p) || ev.has(p) || named.has(p);
   });
 }
@@ -164,9 +167,11 @@ export function buildChain({ repoDir, h0, head, manifestPath = DEFAULT_MANIFEST_
       for (const n of namedInputsOf(rec)) named.add(n);
     }
   }
+  const headRefs = new Set(refsOf(m1));
+  const addedEvidenceFiles = changedEntries.filter((e) => e.status === 'A' && headRefs.has(e.path)).map((e) => e.path).sort();
   return {
     version: CHAIN_VERSION, repo: 'clinic', h0, head, ancestor, changedPaths, changedEntries,
-    inputSet: { evidenceFiles, namedInputs: [...named].sort() },
+    inputSet: { evidenceFiles, namedInputs: [...named].sort(), addedEvidenceFiles },
     skeletonSha256: { h0: skeletonSha256(manifestAt(repoDir, h0, manifestPath)), head: skeletonSha256(manifestAt(repoDir, head, manifestPath)) },
   };
 }
