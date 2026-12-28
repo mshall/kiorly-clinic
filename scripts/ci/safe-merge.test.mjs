@@ -89,6 +89,26 @@ test('W626 (PR 726 Low): a record with an empty or missing review-repo counts fo
   const recs = parseVerdictRecords([{ path: 'x', text: ['---', 'type: ANSWER', 'review-pr: 5', `review-head: ${H1}`, 'review-verdict: APPROVE', 'review-reviewer: kimi', 'review-session: k1', '---', ''].join('\n') }]);
   assert.equal(ev(recs).ok, false, 'a parsed record with no review-repo key is not evidence');
 });
+test('Q-119: a blocking record without review-repo still blocks when its review-pr and review-head match (never silently dropped)', () => {
+  const two = [rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1' })];
+  const late = (over) => rec({ path: '2026/c', session: 'k2', repo: '', verdict: 'CHANGES_REQUESTED', ...over });
+  assert.equal(ev(two, { risk: 3 }).ok, true, 'control');
+  const cr = ev([...two, late()], { risk: 3 });
+  assert.equal(cr.ok, false, 'CHANGES_REQUESTED with empty review-repo');
+  assert.match(cr.problems.join(' '), /no review-repo/);
+  assert.equal(ev([...two, late({ verdict: 'REJECT' })], { risk: 3 }).ok, false, 'REJECT with empty review-repo');
+  assert.equal(ev([...two, late({ repo: undefined })], { risk: 3 }).ok, false, 'undefined review-repo');
+  assert.equal(ev([...two, late({ repo: '  ' })], { risk: 3 }).ok, false, 'blank review-repo');
+  assert.equal(ev([...two, late({ verdict: '' })], { risk: 3 }).ok, false, 'a missing verdict is not an approval');
+  assert.equal(ev([...two, late({ reviewer: 'claude', session: 'c1' })], { risk: 3 }).ok, false, 'a third reviewer blocks');
+  assert.equal(ev([...two, late(), rec({ path: '2026/d', session: 'k3', repo: '', verdict: 'APPROVE' })], { risk: 3 }).ok, false, 'a later approval without review-repo does not clear it');
+  assert.equal(ev([late({ path: '2026/0' }), ...two], { risk: 3 }).ok, true, 'a later approval with review-repo from the same reviewer replaces it');
+  assert.equal(ev([...two, late({ head: 'a'.repeat(39) + 'c' })], { risk: 3 }).ok, true, 'another head does not block (exact head only)');
+  assert.equal(ev([...two, late({ pr: 6 })], { risk: 3 }).ok, true, 'another PR does not block');
+  assert.equal(ev([...two, late({ repo: 'other/repo' })], { risk: 3 }).ok, true, 'a record naming another repository does not block');
+  const parsed = parseVerdictRecords([{ path: '2026/z', text: ['---', 'type: ANSWER', 'review-pr: 5', `review-head: ${H1}`, 'review-verdict: REJECT', 'review-reviewer: claude', 'review-session: c1', '---', ''].join('\n') }]);
+  assert.equal(ev([...two, ...parsed], { risk: 3 }).ok, false, 'a parsed REJECT with no review-repo key blocks');
+});
 test('a later changes-requested from one session blocks even with two approvals; a later approve by the same session replaces it', () => {
   const two = [rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1' })];
   assert.equal(ev([...two, rec({ path: '2026/c', session: 'k1', verdict: 'CHANGES_REQUESTED' })], { risk: 3 }).ok, false);
