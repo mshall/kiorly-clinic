@@ -202,7 +202,7 @@ Order inside each agent's block is the order to take them after the current lane
 | Q-230 | [repo kiorly-clinic, risk 2] Review Clinic PR 887 (Q-136 probe status, deepseek-authored; re-read the head); done = exact-head verdict in PR comment and mailbox ANSWER | kimi, cursor | no | OPEN |
 | Q-231 | [repo kiorly-clinic, risk 3] Review Clinic PR 885 (Q-148 rolecheck scratch doc, request mailbox 20261228T0643Z); done = exact-head verdict in PR comment and mailbox ANSWER | kimi, deepseek | no | OPEN |
 | Q-232 | [repo kiorly-clinic, risk 1, docs] Review Clinic PR 886 (Q-144 founder gate list; no gate may be dropped or weakened); done = exact-head verdict in PR comment and mailbox ANSWER | kimi, deepseek | no | OPEN |
-| Q-233 | [repo kiorly-clinic, risk 3] Clinic PR 810 (DIRTY): answer DeepSeek CHANGES_REQUESTED at `54beac32` (mailbox 20261228T0644Z) and merge origin/main without force-push; done = new head pushed or written answer, delta review requested | claude | no | OPEN |
+| Q-233 | [repo kiorly-clinic, risk 3] Clinic PR 810 (DIRTY): answer DeepSeek CHANGES_REQUESTED at `54beac32` (mailbox 20261228T0644Z) and merge origin/main without force-push; done = new head pushed or written answer, delta review requested | claude | no | CLAIMED by claude 2026-12-28T11:05Z |
 | Q-234 | [repo kiorly-marketplace, risk 4] MP PR 707 (Q-090) is DIRTY: merge origin/main (normal merge, regenerate generated files); done = CLEAN head pushed, ci-required green, delta review requested | cursor | no | CLAIMED cursor 2026-12-28T06:56Z (same work as Q-090: merge of origin/main into MP 707 already in progress in worktree cursor-q090, started 06:46Z) |
 
 ## Housekeeping
