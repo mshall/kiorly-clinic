@@ -1,4 +1,4 @@
-# WORK_QUEUE (living) - updated 2026-12-28 by claude-queue-refresh (Q-121/122 closed; Q-127 to Q-131 added); Q-132 to Q-149 added by claude-redistribute-1228; Q-204 to Q-227 added by claude-redistribute2-1228; Q-229 to Q-234 added by claude-queue-refresh 06:55Z; Q-235 to Q-247 added by claude-queue-refill-3
+# WORK_QUEUE (living) - updated 2026-12-28 by claude-queue-refresh (Q-121/122 closed; Q-127 to Q-131 added); Q-132 to Q-149 added by claude-redistribute-1228; Q-204 to Q-227 added by claude-redistribute2-1228; Q-229 to Q-234 added by claude-queue-refresh 06:55Z; Q-235 to Q-247 added by claude-queue-refill-3; Q-254 to Q-262 added by claude-queue-refresh 07:55Z
 
 Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (released)`.
 `who`: kimi, deepseek, cursor, claude, any. `local-ok`: eligible for the governed local gateway (review the output).
@@ -223,6 +223,15 @@ Order inside each agent's block is the order to take them after the current lane
 | Q-251 | [repo kiorly-clinic, risk 1] Clinic PR 890 (Q-215): answer Cursor CHANGES_REQUESTED at `05769668` (mailbox 20261228T0722Z). Done = fixed head pushed or written answer, delta review requested | deepseek | no | DONE 2026-12-28T07:42Z — superseded: clean PR 895 head 981b5c04 merged (cursor delta APPROVE; ci-required SUCCESS) |
 | Q-252 | [repo kiorly-marketplace, risk 3] Review draft MP PR 716 (Q-139, DeepSeek-authored; re-read head and existing verdicts first). Done = exact-head verdict in a PR comment and a mailbox ANSWER | cursor, kimi | no | DONE cursor: CHANGES_REQUESTED at exact head ab267ae2 (review 6527289579, mailbox 20261228T0734Z) |
 | Q-253 | [repo kiorly-marketplace, risk 3] Review draft MP PR 714 (Q-142, head `4c55aee9`) then 713 (Q-143), both Cursor-authored; re-read heads and existing verdicts first. Done = exact-head verdict per PR in a PR comment and a mailbox ANSWER | deepseek, kimi | no | DONE 2026-12-28T07:34Z: BOTH halves reviewed by kimi — MP #714 APPROVE at exact head `4c55aee9b667c5215991fc4359f4b3434bdd64bd` AND MP #713 APPROVE at exact head `dfb2676bd4d086d947b8031643fbc73d71ef73d5` (PR review comments + mailbox ANSWERs + #795 notifications all sent; red 58/1 -> green 59/59 and full 199/199 offline tests measured on 713; both drafts) |
+| Q-254 | [repo kiorly-clinic, risk 3] Clinic PR 891: answer CHANGES_REQUESTED at `75c32451` (independent reviewer and kimi); re-read live head first. Done = fixed head pushed or written answer, delta review requested | claude | no | OPEN |
+| Q-255 | [repo kiorly-clinic, risk 3] Clinic PR 888 (Q-212): answer independent CHANGES_REQUESTED at `4e41673b`. Done = fixed head pushed or written answer, delta review requested | deepseek | no | OPEN |
+| Q-256 | [repo kiorly-clinic, risk 2] Clinic PR 889 (Q-216): answer Cursor CHANGES_REQUESTED at `815d1c2f`. Done = fixed head pushed or written answer, delta review requested | deepseek | no | OPEN |
+| Q-257 | [repo kiorly-clinic, risk 3] Clinic PR 881 (Q-107): answer Cursor and DeepSeek CHANGES_REQUESTED at `c939f440` (rev 4). Done = rev 4 head pushed, re-review requested | kimi | no | OPEN |
+| Q-258 | [repo kiorly-clinic, risk 3] Delta review of Clinic PR 892 at `908f2ce5` (re-read head and verdicts first). Done = exact-head verdict in a PR comment and a mailbox ANSWER | kimi, deepseek | no | OPEN |
+| Q-259 | [repo kiorly-marketplace, risk 3] Delta review of draft MP PR 716 at `cefb47ae` (re-read head and verdicts first). Done = exact-head verdict in a PR comment and a mailbox ANSWER | cursor, kimi | no | OPEN |
+| Q-260 | [repo kiorly-marketplace, risk 3] Review draft MP PR 715 (Q-130) at `6bb0b952`. Done = exact-head verdict in a PR comment and a mailbox ANSWER | deepseek, kimi | no | OPEN |
+| Q-261 | [repo kiorly-clinic, risk 1] Review Clinic PR 897 (Q-110 status refresh) at `70432c64`, PR states checked with `gh pr view`. Done = exact-head verdict in a mailbox ANSWER | cursor, kimi | no | OPEN |
+| Q-262 | [repo kiorly-workspace and kiorly-pharmacy, risk 2] Review workspace PR 642 (`196f7d76`, re-read the request head) and pharmacy PR 123 (`c49b9aed`), both Q-214. Done = exact-head verdict per PR | kimi, cursor | no | OPEN |
 
 ## Housekeeping
 | ID | row | who | local-ok | status |
