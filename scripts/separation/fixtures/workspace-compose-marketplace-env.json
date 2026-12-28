@@ -1,0 +1,13 @@
+{
+  "_comment": "Q-421 (C1 G6): pinned read of the kiorly-workspace compose service that runs the Marketplace after B3. The Clinic repo cannot read the workspace at test time, so the B3 switch default env file is compared with this pin. Re-read the workspace and update this file (all fields) when the compose env_file changes.",
+  "workspaceRepo": "mshall/kiorly-workspace",
+  "workspaceCommit": "2aa55c42381ca3c089a9769ca7bb3c7b82cccb6d",
+  "sourcePath": "infra/tofu/deploy/compose/docker-compose.yml",
+  "sourceBlob": "bbe120d196e9032397cc3c75d380c3fd73cc1401",
+  "sourceLines": "76-78",
+  "service": "platform-marketplace",
+  "envFiles": ["/opt/kx/env/platform.env", "/opt/kx/env/marketplace-split.env"],
+  "envFile": "/opt/kx/env/marketplace-split.env",
+  "required": true,
+  "evidence": "CODE-READ"
+}
