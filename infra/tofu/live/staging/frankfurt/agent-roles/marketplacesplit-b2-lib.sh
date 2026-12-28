@@ -27,7 +27,7 @@ trap cleanup EXIT
 mkt() { local f; f="$(mktemp "$WORK/f.XXXXXX")"; chmod 600 "$f"; printf '%s' "$f"; }
 mkd() { local f; f="$(mktemp -d "$WORK/d.XXXXXX")"; chmod 700 "$f"; printf '%s' "$f"; }
 
-# The 301 tables the ownership manifest assigns to MARKETPLACE (table-database-map.json at Marketplace main 7d37e0f9, db MARKETPLACE), sorted, one per line.
+# The 308 tables the ownership manifest assigns to MARKETPLACE (table-database-map.json at Marketplace main b755cff6, db MARKETPLACE), sorted, one per line.
 # The list is NOT trusted by itself: its sha256 and count must equal the constants computed from the repository file when the document is planned (exit 6), every name must match ^[A-Za-z0-9_]+$,
 # and at run time the installed catalog of the target must equal this list plus the six replicated kernel tables below, exactly (a drifted manifest or a drifted A3 pair refuses, exit 7).
 LIST="$(mkt)"

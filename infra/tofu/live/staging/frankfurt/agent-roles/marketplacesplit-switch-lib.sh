@@ -36,6 +36,8 @@ ctr_status() { local s rc=0; s="$("$DK" inspect -f "$GT.State.Status$GE" "$MP" 2
 ctr_up() { case "$(ctr_status)" in running|restarting|paused) return 0;; *) return 1;; esac; }
 lock_free() { ( exec 8>"$LOCKF"; flock -n 8 ) 2>/dev/null; }
 take_lock() { exec 9>"$LOCKF"; flock -n 9 || { echo "refused: a deploy is running (host lock held)"; exit 75; }; }
+# Q-228 (G6): pg_dump 16.x plain output starts and ends with a random `\restrict <token>` / `\unrestrict <token>` line, so two dumps of the same data differ; drop exactly those two lines before hashing a plain dump.
+strip_restrict() { sed -E '/^\\(un)?restrict( |$)/d'; }
 pgq() { "$DK" exec -i "$PGC" psql -U postgres -d "$1" -X -A -t -v ON_ERROR_STOP=1 -c "$2"; }
 dbnow() { pgq "$SRC" "select to_char(clock_timestamp() at time zone 'utc','YYYY-MM-DD HH24:MI:SS.MS')"; }
 re_ts='^20[0-9]{2}-[01][0-9]-[0-3][0-9] [0-2][0-9]:[0-5][0-9]:[0-5][0-9]\.[0-9]{3}$'
