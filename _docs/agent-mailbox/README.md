@@ -67,6 +67,7 @@ review-head: <40 lowercase hex>   # the exact head reviewed; a new head needs a 
 review-verdict: APPROVE | CHANGES_REQUESTED | COMMENT
 ```
 Rules (CODE-READ at `ah-c2-reviews-from-mailbox.mjs`): the reviewer is `review-reviewer`, else `from`; a short head, a missing field or an unknown criterion yields 0 records and the file is reported as skipped (`NO_CRITERION`, `NO_REPO`, `NO_SESSION`, `NO_VALID_BOUND_HEAD`, `NO_REVIEWER`). `COMMENT` is legal for conversation but is NOT recorded as evidence (only APPROVE and CHANGES_REQUESTED become records), so a review that should count must use one of those two. Files written before this rule are not rewritten; a verdict that must count is repeated in a new ANSWER file. Records stay subject to the V22 review record rules (`_docs/governance/V22_MULTI_AGENT_GOVERNANCE.md`).
+Lint (Q-429, warn-first, not wired into any gate): `node scripts/ci/mailbox-verdict-lint.mjs` prints `WARN <file> missing <fields>` for every ANSWER named `20261228T0000Z` or later that carries `review-verdict` but would yield 0 records in the producer; it exits 0 (`--strict` exits 1 for manual use) and never rewrites a file.
 
 ## 4. Conflict resolution
 - Prevent: disjoint paths, branches and migration prefixes (Claude V2 groups `20271218<g>00000` g=1..8; DeepSeek `202712189xxxxx`; any new agent picks an unused prefix and records it in its claim row).
