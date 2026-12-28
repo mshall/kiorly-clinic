@@ -21,7 +21,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-004 | Drive Marketplace 695 (P12-30-C) to merge after independent review; re-pin done | deepseek | no | OPEN |
 | Q-005 | Finish bc 233 (P12-16 PR-2) to merge | deepseek | no | OPEN |
 | Q-006 | Probe group 8 prep against the 695 head (read-only), record what remains | cursor | no | CLAIMED by cursor 2026-12-28T00:05Z |
-| Q-007 | R5 register evidence criteria 7, 9, 13 (evidence only; never mark MET without the verify script) | cursor | no | OPEN |
+| Q-007 | R5 register evidence criteria 7, 9, 13 (evidence only; never mark MET without the verify script) | cursor | no | DONE 2026-12-28T00:15Z CODE-READ: nothing registrable. C9 and C13 are TEST-only and scratch records are not accepted (ruling 20261227T1950Z item 1); C7 record `evidence/c7-fresh-install-upgrade.json` is self-declared NOT_PASS (Clinic NOT_MEASURED: no Clinic migrate-diff gate exists); candidate SHAs null. Manifest unchanged, verifier C07/C09/C13 = NOT_RUN. Follow-up Q-021 |
 | Q-008 | R6 re-measure T-A8 boot | cursor | no | CLAIMED by cursor 2026-12-28T00:13Z (scratch only, Marketplace main 219dc6e0) |
 | Q-009 | Answer Marketplace 694 review findings (cursor-authored P12-02-5b), fresh verdicts at eedf1dce | cursor | no | CLAIMED by cursor 2026-12-28T00:05Z (F4 fix local, composed tests in progress) |
 | Q-010 | Owner-op for group 4/5 probes (PayWebhookInbox, PspSetting, MarketplaceCommissionRule), red-first, after Q-001/Q-002 merge | kimi | partial | CLAIMED by claude 2026-12-28T12:00Z (design synthesis only: draft build-plan PR; build stays with kimi after bc 234/235 merge) |
@@ -32,10 +32,11 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | Q-015 | Review deltas: Clinic 842 (afde7c6c), 845, 846 after author fixes | kimi, cursor, deepseek | no | OPEN (845: kimi delta CHANGES_REQUESTED at 28891e6a answered, rev 3 head 78ff45033, re-review requested 2026-12-28) |
 | Q-016 | Clinic 844 (stale rows refresh): review + merge when ci-required green | any | no | DONE Clinic 844 merged 2026-12-27T23:53Z |
 
-| Q-017 | Marketplace PR: in `apps/api/test/public-site-seo.int.spec.ts` add `await c.get(SeoGateTriggerService).flush();` before purge()+crawl() in the byte-identical test, plus red-first test (arm trigger, flush between renders) and a failure message that prints the first differing offset and ~120 chars of each body; no assertion weakening | any | yes | OPEN |
+| Q-017 | Marketplace PR: in `apps/api/test/public-site-seo.int.spec.ts` add `await c.get(SeoGateTriggerService).flush();` before purge()+crawl() in the byte-identical test, plus red-first test (arm trigger, flush between renders) and a failure message that prints the first differing offset and ~120 chars of each body; no assertion weakening | any | yes | CLAIMED by cursor 2026-12-28T00:15Z |
 | Q-018 | Marketplace 695 (P12-30-C): after the single rerun of failed `two-service` shards is green, independent review then merge | claude, deepseek | no | OPEN |
 | Q-019 | TEST host memory for the dormant platform-marketplace container: read `MemAvailable` via the host-role document (`read view=host`, needs a human-started host-role session) then choose swap file (2 GiB), stop an idle container for the window, or larger host (about +30 USD/month = financial commitment, founder-only). Evidence: Clinic draft PR 849 (disk fits: 11.02 GiB free; memory 564-615 MB available is below the 600 MB V4 floor, UNMEASURED today) | any (measure), founder (larger host) | no | OPEN (blocked on host-role session) |
 | Q-020 | Marketplace 695 became DIRTY after 687 merged (main moved): merge origin/main into the branch (normal merge, no force-push, regenerate generated files), re-pin check, then delta request to kimi + independent reviewer; ci-required was green at 77e9d523 after the single rerun | deepseek | no | OPEN |
+| Q-021 | Clinic migrate-diff gate for AH-C2 criterion 7 (fresh `migrate deploy` then `migrate diff` vs `schema.prisma`, fixed documented-exceptions list with count assertion and expiry, negative tests, 3 scratch runs) so the C7 record can measure Clinic; mirrors provider-services PRs 189/190; no threshold change | any | no | OPEN |
 
 ## Local-first AI adoption
 | ID | row | who | local-ok | status |
