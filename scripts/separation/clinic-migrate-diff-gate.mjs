@@ -6,15 +6,22 @@
 // an undocumented statement, a stale entry (documented but no longer reported), a duplicate, a hash that does not match its statement, an expired entry or list, a count
 // assertion mismatch, an entry count above CEILING, a list that differs from PINNED_LIST_DIGEST, an empty or unreadable diff, a failed prisma run.
 // No ignore flag, no pattern, no wildcard: exact statements only. The list may only shrink (CEILING, digest).
+// CHECK constraints (`migrate diff` does not model them, Provider PR 190): the migrated database's CHECKs (table, name, definition, validated flag) and its NOT VALID
+// constraints of any type must equal scripts/separation/fixtures/clinic-migrate-check-constraints-expected.json exactly (golden copy, no allowlist).
 //
-//   DATABASE_URL=<migrated scratch db> node scripts/separation/clinic-migrate-diff-gate.mjs     runs `prisma migrate diff` in apps/api and judges it
+//   DATABASE_URL=<migrated scratch db> node scripts/separation/clinic-migrate-diff-gate.mjs     runs `prisma migrate diff` in apps/api, reads the CHECKs, judges both
+//   DATABASE_URL=<EMPTY local scratch db> node scripts/separation/clinic-migrate-diff-gate.mjs --deploy
+//                                                   runs `prisma migrate deploy` first (refused unless the host is local and the database holds no relation), then
+//                                                   requires every migration directory applied exactly once in the ledger
 //   node scripts/separation/clinic-migrate-diff-gate.mjs --diff-file <f>                          judges a saved diff script (offline tests)
-//   options: --exceptions <file>  --today YYYY-MM-DD (tests only; default is the UTC date)
+//   options: --exceptions <file>  --check-fixture <file>  --checks-file <json rows>  --not-valid-file <json rows> (offline)  --today YYYY-MM-DD (tests only; default UTC date)
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertLocalUrl } from './scratch-db-guard.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -90,7 +97,92 @@ export function judge(diffText, exceptionsRaw, today, pinned = PINNED_LIST_DIGES
   }
   for (const [h, n] of seen) if (n > 1) errors.push(`duplicate difference reported ${n} times: ${byHash.get(h)?.id ?? h}`);
   for (const [h, ent] of byHash) if (!seen.has(h)) errors.push(`stale exception (the diff no longer reports it, delete it from the list and shrink the digest): ${ent.id}`);
-  return { ok: errors.length === 0, errors, matched: errors.length === 0 ? byHash.size : 0, undocumented: errors.filter((x) => x.startsWith('undocumented')).length };
+  return { ok: errors.length === 0, errors, matched: errors.length === 0 ? byHash.size : 0, undocumented: errors.filter((x) => x.startsWith('undocumented')).length, statements: stmts.length };
+}
+
+export const CHECK_SQL = `SELECT c.relname AS "table", con.conname AS name, pg_get_constraintdef(con.oid) AS definition, con.convalidated AS validated
+  FROM pg_constraint con JOIN pg_class c ON c.oid = con.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE con.contype = 'c' AND n.nspname = 'public' ORDER BY 1, 2`;
+// Every constraint type (CHECK, FOREIGN KEY, NOT NULL on Postgres 18, domain constraints), not only CHECKs.
+export const NOT_VALID_SQL = `SELECT COALESCE(c.relname, '(domain)') AS "table", con.conname AS name, con.contype::text AS type
+  FROM pg_constraint con JOIN pg_namespace n ON n.oid = con.connamespace LEFT JOIN pg_class c ON c.oid = con.conrelid
+  WHERE NOT con.convalidated AND n.nspname = 'public' ORDER BY 1, 2`;
+export const USER_RELATIONS_SQL = `SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\\_%' AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')`;
+export const LEDGER_SQL = `SELECT migration_name AS name, (finished_at IS NOT NULL AND rolled_back_at IS NULL) AS applied FROM _prisma_migrations ORDER BY 1`;
+const normDef = (d) => String(d).replace(/\s+/g, ' ').trim();
+
+function parseFixture(fixtureRaw) {
+  try { return { fx: JSON.parse(fixtureRaw) }; } catch (err) { return { error: `CHECK fixture is not valid JSON: ${err.message}` }; }
+}
+
+/** Compare actual CHECK rows ({table,name,definition,validated}) with the golden fixture text. Exact: missing, extra, changed definition, changed validated flag and a changed count all fail. */
+export function judgeChecks(actualRows, fixtureRaw) {
+  const errors = [];
+  const { fx, error } = parseFixture(fixtureRaw);
+  if (error) return [error];
+  if (!fx || !Array.isArray(fx.constraints)) return ['CHECK fixture has no constraints array'];
+  if (fx.count !== fx.constraints.length) errors.push(`CHECK fixture count assertion failed: declares ${fx.count}, lists ${fx.constraints.length}`);
+  if (!Array.isArray(actualRows)) return [...errors, 'CHECK rows could not be read (fail closed)'];
+  const keyOfCheck = (r) => `${r.table}.${r.name}`;
+  const want = new Map();
+  for (const r of fx.constraints) { const k = keyOfCheck(r); if (want.has(k)) errors.push(`CHECK fixture duplicate entry ${k}`); want.set(k, r); }
+  const got = new Map();
+  for (const r of actualRows) { const k = keyOfCheck(r); if (got.has(k)) errors.push(`duplicate CHECK in the database: ${k}`); got.set(k, r); }
+  for (const [k, r] of got) {
+    const w = want.get(k);
+    if (!w) { errors.push(`unlisted CHECK constraint: ${k} (${normDef(r.definition).slice(0, 120)}, validated=${r.validated})`); continue; }
+    if (normDef(r.definition) !== normDef(w.definition)) errors.push(`CHECK definition drift on ${k}: database has ${normDef(r.definition).slice(0, 160)}, expected ${normDef(w.definition).slice(0, 160)}`);
+    if (Boolean(r.validated) !== Boolean(w.validated)) errors.push(`CHECK validated flag drift on ${k}: database validated=${Boolean(r.validated)}, expected ${Boolean(w.validated)}`);
+  }
+  for (const k of want.keys()) if (!got.has(k)) errors.push(`missing CHECK constraint (in the fixture, not in the database): ${k}`);
+  return errors;
+}
+
+/** Compare the database's NOT VALID constraints ({table,name,type}) with fixture.notValid. Exact set, count asserted; an unreadable set fails closed. */
+export function judgeNotValid(actualRows, fixtureRaw) {
+  const errors = [];
+  const { fx, error } = parseFixture(fixtureRaw);
+  if (error) return [error];
+  if (!fx || !Array.isArray(fx.notValid)) return ['CHECK fixture has no notValid array'];
+  if (fx.notValidCount !== fx.notValid.length) errors.push(`NOT VALID count assertion failed: fixture declares ${fx.notValidCount}, lists ${fx.notValid.length}`);
+  if (!Array.isArray(actualRows)) return [...errors, 'NOT VALID rows could not be read (fail closed)'];
+  const key = (r) => `${r.type}:${r.table}.${r.name}`;
+  const want = new Set(fx.notValid.map(key));
+  const got = new Set(actualRows.map(key));
+  for (const k of got) if (!want.has(k)) errors.push(`unlisted NOT VALID constraint: ${k}`);
+  for (const k of want) if (!got.has(k)) errors.push(`NOT VALID constraint in the fixture is validated or gone in the database: ${k} (update the fixture in a reviewed change)`);
+  return errors;
+}
+
+/** Migration directory names under `dir` (a directory holding migration.sql). */
+export function migrationDirs(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(dir, d.name, 'migration.sql'))).map((d) => d.name).sort();
+}
+
+/** Ledger rows ({name, applied}) must hold every migration directory exactly once, applied, and nothing else. */
+export function judgeLedger(rows, dirs) {
+  if (!Array.isArray(rows)) return ['migration ledger could not be read (fail closed)'];
+  if (!Array.isArray(dirs) || dirs.length === 0) return ['no migration directories found (fail closed)'];
+  const errors = [];
+  const seen = new Map();
+  for (const r of rows) seen.set(r.name, (seen.get(r.name) || 0) + 1);
+  for (const [n, c] of seen) if (c > 1) errors.push(`ledger holds ${n} ${c} times`);
+  for (const r of rows) if (!r.applied) errors.push(`ledger row ${r.name} is unfinished or rolled back`);
+  const want = new Set(dirs);
+  for (const n of seen.keys()) if (!want.has(n)) errors.push(`ledger row ${n} has no migration directory`);
+  for (const d of dirs) if (!seen.has(d)) errors.push(`migration ${d} is not in the ledger`);
+  if (rows.length !== dirs.length) errors.push(`ledger rows ${rows.length} != migration directories ${dirs.length}`);
+  return errors;
+}
+
+/** Run prisma migrate deploy (the caller has already proven the database empty and local). Fail closed like obtainDiff. */
+export function deployFresh({ spawn = spawnSync, env = process.env, cwd = path.join(ROOT, 'apps', 'api') } = {}) {
+  if (!env.DATABASE_URL) throw new Error('DATABASE_URL (an empty local scratch database) is required for --deploy');
+  const r = spawn('npx', ['prisma', 'migrate', 'deploy'], { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.error) throw new Error(`prisma migrate deploy could not run: ${r.error.message}`);
+  if (r.status !== 0) throw new Error(`prisma migrate deploy failed (exit ${r.status})\n${(r.stderr || '').slice(-4000)}`);
+  return r.stdout;
 }
 
 /** Run prisma migrate diff. `spawn` is injectable for tests; any failure to run is an error (fail closed). */
@@ -105,18 +197,72 @@ export function obtainDiff({ spawn = spawnSync, env = process.env, cwd = path.jo
 function arg(name) { const i = process.argv.indexOf(name); return i > -1 ? process.argv[i + 1] : undefined; }
 const fail = (lines) => { console.error('clinic-migrate-diff-gate: FAIL'); for (const l of lines) console.error(`  - ${l}`); process.exit(1); };
 
-function main() {
+async function connect(url) {
+  const pg = createRequire(import.meta.url)('pg');
+  const u = new URL(url); for (const k of ['schema', 'sslmode', 'connection_limit']) u.searchParams.delete(k);
+  const client = new pg.Client({ connectionString: u.toString() });
+  await client.connect();
+  return client;
+}
+
+const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (err) { return { error: `cannot read ${file}: ${err.message}` }; } };
+
+async function main() {
   const excPath = arg('--exceptions') || path.join(HERE, 'clinic-migrate-diff-exceptions.json');
   const today = arg('--today') || new Date().toISOString().slice(0, 10);
   const diffFile = arg('--diff-file');
-  let diffText;
-  if (diffFile) { try { diffText = fs.readFileSync(diffFile, 'utf8'); } catch (err) { fail([`cannot read ${diffFile}: ${err.message}`]); } }
-  else { try { diffText = obtainDiff(); } catch (err) { fail([err.message]); } }
-  let raw;
-  try { raw = fs.readFileSync(excPath, 'utf8'); } catch (err) { fail([`cannot read ${excPath}: ${err.message}`]); }
-  const res = judge(diffText, raw, today);
-  if (!res.ok) fail(res.errors);
-  console.log(`clinic-migrate-diff-gate: OK, the diff equals the ${res.matched} documented statements and nothing else (undocumented 0, list expires ${JSON.parse(raw).expires}).`);
+  const deploy = process.argv.includes('--deploy');
+  if (deploy && diffFile) fail(['--deploy and --diff-file cannot be combined']);
+  const metrics = {};
+  const errors = [];
+  let checkFixture;
+  try { checkFixture = fs.readFileSync(arg('--check-fixture') || path.join(HERE, 'fixtures', 'clinic-migrate-check-constraints-expected.json'), 'utf8'); } catch (err) { fail([`cannot read the CHECK fixture: ${err.message}`]); }
+  let client = null;
+  if (!diffFile) {
+    if (!process.env.DATABASE_URL) fail(['DATABASE_URL (a migrated scratch database) is required']);
+    if (deploy) { try { assertLocalUrl(process.env.DATABASE_URL); } catch (err) { fail([`--deploy ${err.message}`]); } }
+    try { client = await connect(process.env.DATABASE_URL); } catch (err) { fail([`database connection failed (fail closed): ${err.message}`]); }
+  }
+  try {
+    if (deploy) {
+      const n = Number((await client.query(USER_RELATIONS_SQL)).rows[0]?.n);
+      if (n !== 0) fail([`--deploy needs an EMPTY scratch database: found ${Number.isFinite(n) ? n : 'an unknown number of'} relation(s); refusing to migrate it`]);
+      try { deployFresh(); } catch (err) { fail([err.message]); }
+      const dirs = migrationDirs(path.join(ROOT, 'apps', 'api', 'prisma', 'migrations'));
+      const ledger = (await client.query(LEDGER_SQL)).rows;
+      Object.assign(metrics, { ledger_rows: ledger.length, migration_dirs: dirs.length });
+      errors.push(...judgeLedger(ledger, dirs));
+    }
+    let diffText;
+    if (diffFile) { try { diffText = fs.readFileSync(diffFile, 'utf8'); } catch (err) { fail([`cannot read ${diffFile}: ${err.message}`]); } }
+    else { try { diffText = obtainDiff(); } catch (err) { fail([err.message]); } }
+    let raw;
+    try { raw = fs.readFileSync(excPath, 'utf8'); } catch (err) { fail([`cannot read ${excPath}: ${err.message}`]); }
+    const res = judge(diffText, raw, today);
+    Object.assign(metrics, { statements: res.statements, documented: res.matched, undocumented: res.undocumented });
+    errors.push(...res.errors);
+    let checkRows = null; let notValidRows = null;
+    if (client) {
+      checkRows = (await client.query(CHECK_SQL)).rows;
+      notValidRows = (await client.query(NOT_VALID_SQL)).rows;
+    } else {
+      const cf = arg('--checks-file'); const nf = arg('--not-valid-file');
+      if (cf) { const j = readJson(cf); if (j?.error) errors.push(j.error); else checkRows = j; }
+      if (nf) { const j = readJson(nf); if (j?.error) errors.push(j.error); else notValidRows = j; }
+    }
+    const checksJudged = Boolean(client || arg('--checks-file') || arg('--not-valid-file'));
+    if (checksJudged) {
+      errors.push(...judgeChecks(checkRows, checkFixture), ...judgeNotValid(notValidRows, checkFixture));
+      Object.assign(metrics, { checks: Array.isArray(checkRows) ? checkRows.length : null, not_valid: Array.isArray(notValidRows) ? notValidRows.length : null });
+    }
+    console.log(`clinic-migrate-diff-gate: METRICS ${JSON.stringify(metrics)}`);
+    if (errors.length) fail(errors);
+    console.log(`clinic-migrate-diff-gate: OK, the diff equals the ${res.matched} documented statements and nothing else (undocumented 0, list expires ${JSON.parse(raw).expires})${checksJudged ? `; CHECK constraints equal the golden fixture (${metrics.checks}) and NOT VALID constraints ${metrics.not_valid}` : ''}${deploy ? `; fresh deploy applied ${metrics.ledger_rows} of ${metrics.migration_dirs} migrations` : ''}.`);
+  } catch (err) {
+    fail([`gate could not complete (fail closed): ${err.message}`]);
+  } finally {
+    if (client) await client.end().catch(() => {});
+  }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
