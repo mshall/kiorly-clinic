@@ -4,10 +4,42 @@
 # and blocks development. Opt in only when you intentionally want a laptop gate.
 set -euo pipefail
 
+# Q-049: stage pre-push refs once so main-push-guard and the mailbox secret scan both receive them.
+_q049_refs_file="$(mktemp "${TMPDIR:-/tmp}/kiorly-pre-push-refs.XXXXXX")" || { echo "pre-push REFUSED: cannot create temp file for refs" >&2; exit 1; }
+trap 'rm -f "$_q049_refs_file"' EXIT
+if ! cat > "$_q049_refs_file"; then
+  echo "pre-push REFUSED: could not stage push refs from stdin" >&2
+  exit 1
+fi
+exec < "$_q049_refs_file"
+
 # W604 (V22.1 item 13): main-push guard (logic and rules in scripts/ci/main-push-guard.sh). Fails closed if the guard script is missing.
 _guard="$(git rev-parse --show-toplevel)/scripts/ci/main-push-guard.sh"
 [[ -f "$_guard" ]] || { echo "pre-push REFUSED: $_guard is missing" >&2; exit 1; }
 bash "$_guard" "$@"
+
+# Q-049: block newly pushed provider-key literals in _docs/agent-mailbox/ and _docs/agent-queue/ markdown.
+_q049_root="$(git rev-parse --show-toplevel)"
+_q049_scanner="${_q049_root}/scripts/ci/mailbox-secret-scan.mjs"
+# Fail closed: in a real repo checkout (root package.json present) a missing or non-regular scanner refuses the push,
+# so deleting the scanner in a pushed commit or a partial checkout cannot silently disable the gate.
+# Minimal fixture repos without a root package.json keep the note-and-continue path.
+if [[ -f "$_q049_scanner" ]]; then
+  _q049_rc=0
+  node "$_q049_scanner" --stdin-refs --root "$_q049_root" < "$_q049_refs_file" || _q049_rc=$?
+  if [[ "$_q049_rc" -eq 1 ]]; then
+    echo "pre-push REFUSED: provider-key-shaped value in pushed mailbox/queue lines. Redaction hint: replace with <REDACTED_KEY> and rotate if real; never commit or push raw keys." >&2
+    exit 1
+  elif [[ "$_q049_rc" -ne 0 ]]; then
+    echo "pre-push REFUSED: mailbox key scan could not run (scanner exit $_q049_rc); this is an operational error, not a key hit. Fix the cause printed above (for example git fetch, or put node on PATH) and push again." >&2
+    exit 1
+  fi
+elif [[ -e "$_q049_scanner" || -f "${_q049_root}/package.json" ]]; then
+  echo "pre-push REFUSED: $_q049_scanner is missing or not a regular file; the mailbox key scan cannot be skipped in a repo checkout" >&2
+  exit 1
+else
+  echo "pre-push: $_q049_scanner not present in this fixture checkout (no root package.json) — incremental mailbox key scan omitted" >&2
+fi
 
 if [[ "${FORCE_LOCAL_CI_TEST:-}" == "1" ]]; then
   ROOT="$(git rev-parse --show-toplevel)"

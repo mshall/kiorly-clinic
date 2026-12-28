@@ -1,0 +1,35 @@
+# AH-C2 criterion 14 negative control (gap G3, queue row Q-093). Names fixed by the declared control nc-clinic in
+# _docs/separation/ah-c2-c14-declared.json: workflow c14-negative-control.yml, event workflow_dispatch, job c14-negative-control.
+# Purpose: prove AT THE CANDIDATE MAIN HEAD that the gates criterion 14 relies on CAN go red. The job FAILS (the expected outcome)
+# when the ci-required aggregate and the bypass scanner at the checked-out head both reject seeded violations; a GREEN run is the
+# alarm and ci-gate-inventory counts it under negative_controls_not_red. Logic and fixtures: scripts/separation/c14-negative-control.mjs,
+# scripts/separation/ci-gate-inventory-negative-control.test.mjs. Design: _docs/separation/AH_C2_C14_G3_NEGATIVE_CONTROL_DESIGN_2026-12-28.md.
+# workflow_dispatch ONLY: no push, pull_request or schedule trigger, so it never runs in PR or main CI and is not (and must not become)
+# a required check. Dispatching it is an authorised, manual act (gh workflow run c14-negative-control.yml --ref main); agents do not.
+# Read-only: contents: read, no secrets, no deploy, no write.
+name: c14-negative-control
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  c14-negative-control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            scripts/ci
+            scripts/separation
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: seeded violations must turn the gates red at this head (this step is expected to fail)
+        run: node scripts/separation/c14-negative-control.mjs
