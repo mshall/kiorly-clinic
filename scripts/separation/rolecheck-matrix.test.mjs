@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { CONFIGS, MUTATIONS, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, summarise, verdict } from './rolecheck-matrix.mjs';
+import { readFileSync } from 'node:fs';
+import { CONFIGS, MUTATIONS, grantDryRun, parseCreateTables, buildCatalog, buildMatrix, classify, judge, rolesOf, runMatrix, summarise, verdict } from './rolecheck-matrix.mjs';
 
 const others = (n) => Array.from({ length: n }, (_, i) => `o${i}`);
 
@@ -112,4 +113,143 @@ test('scratch: the real roles pass and every mutation is killed', { skip: proces
     assert.equal(r.status, 0, `${m}: ${r.stdout.split('\n').slice(-3).join(' ')}`);
     assert.match(r.stdout, /KILLED/);
   }
+});
+
+// ---- grant dry run (V22.5 kernel B1): offline, against the committed grant document and a synthetic baseline
+const PLATFORM = CONFIGS.find((c) => c.key === 'platform');
+const DOC = readFileSync(new URL('../../infra/tofu/live/staging/frankfurt/agent-roles/platformsplit-roles-apply.sql', import.meta.url), 'utf8');
+const baseline = (names) => [names.map((n) => `-- CreateTable\nCREATE TABLE "${n}" (\n  "id" TEXT NOT NULL\n);`).join('\n\n')];
+
+test('parseCreateTables reads quoted, schema-qualified and commented statements', () => {
+  assert.deepEqual(parseCreateTables('-- CREATE TABLE "Ghost" (\nCREATE TABLE "B" (id int);\nCREATE TABLE IF NOT EXISTS public."A" (id int);'), ['A', 'B']);
+});
+
+test('dry run: the committed platform grant document is clean against a baseline that holds the sample and jobs tables', () => {
+  const res = grantDryRun(PLATFORM, baseline(['PatientProfile', 'FlagValue', 'OutboxEvent', 'InboxEvent', 'EmpiMaster']), DOC);
+  assert.deepEqual(res.findings, []);
+  assert.equal(res.plan.baselineTables, 5);
+  assert.equal(res.plan.tablesWithLedger, 6);
+  assert.equal(res.plan.runtime.dmlTables, 5, 'the ledger is excluded from runtime DML');
+  assert.deepEqual(res.plan.jobs.dmlTables, ['InboxEvent', 'OutboxEvent']);
+});
+
+test('dry run catches a jobs table missing from the baseline, a missing sample table and a foreign prefix', () => {
+  assert.ok(grantDryRun(PLATFORM, baseline(['PatientProfile', 'FlagValue', 'OutboxEvent']), DOC).findings.some((x) => x.id === 'g05'));
+  assert.ok(grantDryRun(PLATFORM, baseline(['FlagValue', 'OutboxEvent', 'InboxEvent']), DOC).findings.some((x) => x.id === 'g06'));
+  const bad = DOC.replace(/kiorly_platform_jobs/g, 'kiorly_provider_jobs');
+  assert.ok(grantDryRun(PLATFORM, baseline(['PatientProfile', 'FlagValue', 'OutboxEvent', 'InboxEvent']), bad).findings.some((x) => x.id === 'g01'));
+});
+
+test('dry run catches a widened jobs list, a PUBLIC grant and a wrong database name', () => {
+  const t = baseline(['PatientProfile', 'FlagValue', 'OutboxEvent', 'InboxEvent', 'InboundEventInbox']);
+  assert.ok(grantDryRun(PLATFORM, t, DOC.replace("ARRAY['OutboxEvent','InboxEvent']", "ARRAY['OutboxEvent','InboxEvent','InboundEventInbox']")).findings.some((x) => x.id === 'g04'));
+  assert.ok(grantDryRun(PLATFORM, t, `${DOC}\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO PUBLIC;`).findings.some((x) => x.id === 'g03'));
+  assert.ok(grantDryRun(PLATFORM, t, DOC.replace(/DATABASE kiorly_platform /g, 'DATABASE platform ')).findings.some((x) => x.id === 'g02'));
+});
+
+test('dry run is parameterised: the same document is refused for the marketplace config', () => {
+  const m = CONFIGS.find((c) => c.key === 'marketplace');
+  assert.ok(grantDryRun(m, baseline(['Order', 'Listing', 'OutboxEvent', 'InboxEvent']), DOC).findings.some((x) => x.id === 'g01'));
+});
+
+// ---- B1/B2 (review of PR 830): per-role privilege matrix, red-first probes against the committed grant document
+const T4 = baseline(['PatientProfile', 'FlagValue', 'OutboxEvent', 'InboxEvent']);
+const ids = (doc, id) => grantDryRun(PLATFORM, T4, doc).findings.filter((x) => x.id === id);
+const without = (re) => { const d = DOC.replace(re, ''); assert.notEqual(d, DOC, `probe pattern did not match: ${re}`); return d; };
+
+test('matrix: the committed document matches the expected matrix exactly (no missing, extra or altered)', () => {
+  const res = grantDryRun(PLATFORM, T4, DOC);
+  assert.deepEqual(res.findings, []);
+  assert.equal(res.plan.matrix.missing + res.plan.matrix.extra + res.plan.matrix.altered, 0);
+  assert.equal(res.plan.matrix.found, res.plan.matrix.expected);
+});
+
+test('matrix missing: sequence grant to runtime, ownership loop and REVOKE ALL FROM PUBLIC are each reported as missing', () => {
+  assert.ok(ids(without(/GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO kiorly_platform_runtime;/), 'g10').some((x) => /sequences:\*@public\|kiorly_platform_runtime/.test(x.msg)));
+  const noOwn = DOC.replace(/DO \$\$\nDECLARE r record;\nBEGIN\n  FOR r IN SELECT schemaname[\s\S]*?END \$\$;/, '');
+  assert.notEqual(noOwn, DOC);
+  assert.equal(ids(noOwn, 'g10').filter((x) => /OWNER\|(table|sequence|type|function)\|kiorly_platform_migrator/.test(x.msg)).length, 4);
+  assert.ok(ids(without(/REVOKE ALL ON DATABASE kiorly_platform FROM PUBLIC;/), 'g10').some((x) => /database:kiorly_platform\|PUBLIC/.test(x.msg)));
+});
+
+test('matrix extra: an extra role, jobs widened outside the array, TRUNCATE to runtime and PUBLIC in a grantee list', () => {
+  assert.ok(grantDryRun(PLATFORM, T4, `${DOC}\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO kiorly_platform_admin;`).findings.some((x) => x.id === 'g01' && /kiorly_platform_admin/.test(x.msg)));
+  assert.ok(ids(`${DOC}\nGRANT ALL ON TABLE public."PatientProfile" TO kiorly_platform_jobs;`, 'g11').some((x) => /table:PatientProfile\|kiorly_platform_jobs/.test(x.msg)));
+  const tr = `${DOC}\nGRANT TRUNCATE ON ALL TABLES IN SCHEMA public TO kiorly_platform_runtime;`;
+  assert.ok(ids(tr, 'g12').some((x) => /tables:\*@public\|kiorly_platform_runtime/.test(x.msg) && /TRUNCATE/.test(x.msg)));
+  assert.equal(grantDryRun(PLATFORM, T4, tr).plan.runtime.truncate, 'granted', 'plan is derived from the document, not hard-coded');
+  const pub = `${DOC}\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO kiorly_platform_runtime, PUBLIC;`;
+  assert.ok(grantDryRun(PLATFORM, T4, pub).findings.some((x) => x.id === 'g03'));
+  assert.ok(ids(pub, 'g11').some((x) => /\|PUBLIC/.test(x.msg)));
+});
+
+test('matrix altered: a changed privilege list or role target is reported as altered', () => {
+  assert.equal(ids(DOC.replace('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO kiorly_platform_runtime;', 'GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO kiorly_platform_runtime;'), 'g12').length, 1);
+  const alt = DOC.replace('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO kiorly_platform_jobs', 'GRANT ALL ON TABLE public.%I TO kiorly_platform_jobs');
+  assert.notEqual(alt, DOC);
+  assert.ok(ids(alt, 'g12').some((x) => /table:OutboxEvent\|kiorly_platform_jobs/.test(x.msg)));
+});
+
+test('plan is derived: missing ledger revoke and a table-wide jobs grant are reflected, not hard-coded', () => {
+  assert.equal(grantDryRun(PLATFORM, T4, without(/EXECUTE 'REVOKE ALL ON TABLE public\._prisma_migrations FROM kiorly_platform_runtime';/)).plan.runtime.ledger, 'not revoked');
+  assert.equal(grantDryRun(PLATFORM, T4, `${DOC}\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO kiorly_platform_jobs;`).plan.jobs.allOtherTables, 'privilege on all tables');
+});
+
+test('cli: unreadable --baseline-dir exits 2 without a stack trace', () => {
+  const r = spawnSync('node', [fileURLToPath(new URL('./rolecheck-matrix.mjs', import.meta.url)), '--grant-diff', '--baseline-dir', '/nonexistent-dir-xyz', '--grant-doc', fileURLToPath(new URL('../../infra/tofu/live/staging/frankfurt/agent-roles/platformsplit-roles-apply.sql', import.meta.url))], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
+  assert.doesNotMatch(r.stderr, /\.mjs:\d+/);
+});
+
+// ---- delta review of PR 830 at 4129011b (F1 fail-open syntax, F2 role attributes, F3 narrowed loops and conditions, advisory fail-closed)
+const probe = (extra, id) => ids(`${DOC}\n${extra}`, id).length > 0;
+test('F1: valid PostgreSQL grant syntax the old regexes ignored is now a finding (TABLE keyword omitted, quoted schema, predefined roles, PUBLIC, multi-role defaults, multi-line lists)', () => {
+  assert.ok(probe('GRANT SELECT ON public."PatientProfile" TO PUBLIC;', 'g03'), 'TABLE-less grant to PUBLIC');
+  assert.ok(probe('GRANT SELECT ON public."PatientProfile" TO PUBLIC;', 'g11'));
+  assert.ok(probe('GRANT ALL ON public."PatientProfile" TO kiorly_platform_jobs;', 'g11'), 'TABLE-less jobs ALL');
+  assert.ok(probe('GRANT SELECT ON ALL TABLES IN SCHEMA "public" TO kiorly_platform_jobs;', 'g11'), 'quoted schema');
+  assert.ok(probe('GRANT pg_read_all_data TO kiorly_platform_runtime;', 'g11'), 'predefined role to runtime');
+  assert.ok(probe('GRANT pg_write_all_data TO kiorly_platform_jobs;', 'g11'), 'predefined role to jobs');
+  assert.ok(probe('GRANT pg_read_all_data TO PUBLIC;', 'g03'), 'predefined role to PUBLIC');
+  assert.ok(probe('ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_platform_migrator, kiorly_platform_runtime IN SCHEMA public GRANT ALL ON TABLES TO kiorly_platform_jobs;', 'g11'), 'multi-role default privileges');
+  assert.ok(probe('GRANT SELECT ON TABLE\n  public."PatientProfile" TO\n  kiorly_platform_runtime,\n  PUBLIC;', 'g03'), 'multi-line grantee list');
+  assert.ok(probe('GRANT SELECT ON ALL TABLES IN SCHEMA public TO kiorly_platform_jobs WITH GRANT OPTION;', 'g11'));
+  assert.ok(probe('GRANT EXECUTE ON FUNCTION public.secret_fn() TO kiorly_platform_runtime;', 'g11'), 'named function grant (N3)');
+});
+
+test('F1 advisory: a GRANT, REVOKE, OWNER or ALTER ROLE statement the parser cannot read fails closed (g15)', () => {
+  assert.ok(probe('GRANT FOO BAR;', 'g15'));
+  assert.ok(probe('ALTER ROLE kiorly_platform_runtime RENAME TO x;', 'g15'));
+  assert.ok(probe('ALTER ROLE kiorly_platform_runtime SET search_path = public;', 'g15'));
+  assert.ok(probe('REASSIGN OWNED BY kiorly_platform_runtime TO kiorly_platform_jobs;', 'g15'));
+  assert.deepEqual(ids(DOC, 'g15'), [], 'the committed document has no unparsed statement');
+});
+
+test('F2: role attributes and role creation are compared (SUPERUSER, BYPASSRLS, CREATEDB, REPLICATION, LOGIN on the owner, unknown roles)', () => {
+  for (const a of ['SUPERUSER', 'BYPASSRLS', 'CREATEDB', 'REPLICATION', 'WITH SUPERUSER']) assert.ok(probe(`ALTER ROLE kiorly_platform_runtime ${a};`, 'g12'), a);
+  assert.ok(probe("ALTER ROLE kiorly_platform_owner LOGIN PASSWORD 'x';", 'g12'), 'owner becomes a login');
+  assert.ok(probe('CREATE ROLE evil LOGIN SUPERUSER;', 'g13'), 'role outside the four');
+  assert.ok(probe('CREATE ROLE kiorly_platform_super2 LOGIN SUPERUSER;', 'g13'), 'digit-suffixed role');
+  assert.ok(probe('CREATE ROLE kiorly_platform_super2 LOGIN SUPERUSER;', 'g01'));
+  assert.equal(grantDryRun(PLATFORM, T4, DOC).plan.matrix.found, grantDryRun(PLATFORM, T4, DOC).plan.matrix.expected);
+});
+
+test('F3: a narrowed ownership statement, a conditional grant and a granted ledger are flagged; the plan asserts no unproven coverage', () => {
+  const narrow = DOC.replace("EXECUTE format('ALTER TABLE %I.%I OWNER TO kiorly_platform_migrator', r.schemaname, r.tablename);", `EXECUTE format('ALTER TABLE public."PatientProfile" OWNER TO kiorly_platform_migrator');`);
+  assert.notEqual(narrow, DOC);
+  assert.ok(ids(narrow, 'g12').some((x) => /OWNER\|table\|kiorly_platform_migrator/.test(x.msg)), 'static ownership statement');
+  assert.equal(grantDryRun(PLATFORM, T4, narrow).plan.migrator.ownership.table, 'static single object');
+  const cond = DOC.replace("IF to_regclass(format('public.%I', t)) IS NOT NULL THEN", "IF t = 'OutboxEvent' AND to_regclass(format('public.%I', t)) IS NOT NULL THEN");
+  assert.notEqual(cond, DOC);
+  assert.ok(ids(cond, 'g16').length === 1, 'unmodelled condition fails closed');
+  assert.deepEqual(ids(DOC, 'g16'), []);
+  assert.equal(grantDryRun(PLATFORM, T4, `${DOC}\nGRANT SELECT ON TABLE public._prisma_migrations TO kiorly_platform_runtime;`).plan.runtime.ledger, 'granted');
+  const plan = grantDryRun(PLATFORM, T4, DOC).plan;
+  assert.equal('owns' in plan.migrator, false, 'no per-table ownership count is asserted');
+  assert.match(plan.migrator.coverage, /not proven/);
+});
+
+test('N2: comment stripping is string aware (a -- inside a literal does not truncate the statement)', () => {
+  const doc = `${DOC}\nSELECT 'a -- b'; GRANT SELECT ON TABLE public."PatientProfile" TO kiorly_platform_jobs; -- trailing comment`;
+  assert.ok(ids(doc, 'g11').some((x) => /table:PatientProfile\|kiorly_platform_jobs/.test(x.msg)));
 });

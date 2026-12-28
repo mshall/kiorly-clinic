@@ -225,10 +225,10 @@
       "title": "Non-owned models accounted",
       "risk": 2,
       "planState": "PARTIAL",
-      "knownGap": "independent verifier script not built",
+      "knownGap": "verifier script built and foreign-family record accepted by the coordinator (criterion 4 ANSWER); threshold amended 153 to 152 (149 transitional + 3 contract) per coordinator ruling; candidate heads not fixed; no verifier bound to a review record",
       "evidenceSource": "local script: independent verifier script that does not reuse the derive script",
       "threshold": {
-        "text": "0 unowned; 0 without expiry; count 153 transitional and 3 contract reproduced",
+        "text": "0 unowned; 0 without expiry; 152 non-owned accounted (149 transitional and 3 contract) reproduced; digest fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a",
         "checks": [
           {
             "metric": "unowned_models",
@@ -243,12 +243,17 @@
           {
             "metric": "transitional_count",
             "op": "==",
-            "value": 153
+            "value": 149
           },
           {
             "metric": "contract_count",
             "op": "==",
             "value": 3
+          },
+          {
+            "metric": "non_owned_total",
+            "op": "==",
+            "value": 152
           }
         ]
       },
@@ -275,9 +280,14 @@
         "minForeignFamily": 1
       },
       "reducedIndependence": false,
-      "evidence": [],
+      "evidence": [
+        {
+          "file": "evidence/c4-non-owned-accounted.json",
+          "sha256": "92dfcbf47e1f2997004ef3645724b05401c0e00e68b73218de468a41c5524486"
+        }
+      ],
       "verifiers": [],
-      "blocker": "independent verifier script not built",
+      "blocker": "candidate head fixing and a verifier review record bound to the candidate head",
       "founderGate": false
     },
     {

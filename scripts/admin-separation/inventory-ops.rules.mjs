@@ -14,6 +14,7 @@ export const CLASSES = {
   PASSPORT_OWNED: 'Passport identity, consent, patient profile, organisation registry, sessions and role assignments. Admin never becomes a second identity or authorisation authority.',
   PAY_OWNED: 'Money movement and ledger (PaymentIntent, Refund, Payout, Ledger*, PSP settlement, commission claims). No second ledger in Admin.',
   PLATFORM_OWNED: 'Platform kernel services: control plane (flags, approvals), audit trail, messaging and comms, outbox, reliability, provider adapters, reference data.',
+  OWNER_PORT: 'Owner-port model: data owned by the platform kernel (canonical DB PLATFORM) that services reach only through a signed S1 owner-read port; NOT an Admin table, never moved to kiorly_admin.',
   SHARED_LIBRARY: 'Library or contract consumed by pinned version (UI components, contracts, auth guards). Not owned by any single product.',
   TEMPORARY_COMPATIBILITY: 'Exists only because Admin is embedded in the Marketplace process today (composition roots, in-process barrels, generated clients, host-edition logic). Has a named removal phase; no permanent owner.',
 };
@@ -80,6 +81,8 @@ export const INT_TEST_FILE_RE = 'control-center|admin-route|internal-roles|inter
 
 // ------------------------------------------------------------------ per-route rules (applied before the controller-file class)
 export const ROUTE_RULES = [
+  // A0G-03 (K-2): the 10 admin/internal/help* routes are served by the PLATFORM kernel (P12-08 kernelOwnerRules pattern admin/internal/help, help-status.ts S5 exclusion); class PLATFORM_OWNED. The HelpController source files stay ADMIN_OWNED (Help is the Admin console help module).
+  R('ROUTE_ADMIN_INTERNAL_HELP_KERNEL', 'PLATFORM_OWNED', 'admin/internal/help* routes are kernel-owner (PLATFORM_OWNED) per the P12-08 kernelOwnerRules pattern admin/internal/help (help-status.ts S5 exclusion slot; A0G-03 reclassification, supersedes the interim ADMIN_OWNED class)', { controllerRe: '^HelpController$', routeRe: '^admin/internal/help(/|$)' }),
   R('ROUTE_PATIENT_DASHBOARD_PREFS', 'PASSPORT_OWNED', 'patient preference route me/preferences/dashboards/:dashboardId (PatientDashboardLayoutController, no staff role, patient audience); it is not an admin API and belongs to the patient-preference owner (coordinator decision for DashboardLayout)', { controllerRe: '^PatientDashboardLayoutController$' }),
   R('ROUTE_OPS_PROVIDER_DIRECTORY', 'MARKETPLACE_OWNED', 'provider directory read and sync go through the OPS_CATALOG port, the Marketplace catalogue', { controllerRe: '^OpsController$', routeRe: '^admin/providers(/|$)' }),
   R('ROUTE_OPS_BOOKINGS', 'PROVIDER_OWNED', 'booking list, timeline, home-visit gate metric and booking reconciliation run on the booking core (BookingIntent, BookingEvent are PROVIDER in table-ownership.json)', { controllerRe: '^OpsController$', routeRe: '^admin/(bookings|home-visits|reconciliation)(/|$)' }),
@@ -90,6 +93,16 @@ export const ROUTE_RULES = [
   R('ROUTE_OPS_MESSAGING', 'PLATFORM_OWNED', 'message log, stats, simulate and delivery tick operate on the platform MessagingHub', { controllerRe: '^OpsController$', routeRe: '^admin/(messages|messaging)(/|$)' }),
   R('ROUTE_OPS_AUDIT_LOG', 'PLATFORM_OWNED', 'reads the platform AuditLog table', { controllerRe: '^OpsController$', routeRe: '^admin/audit-log$' }),
 ];
+
+// ------------------------------------------------------------------ A0 route inclusion scope (A0G-03)
+// Explicit scope of the admin-surface route rows and the exact, counted exclusion of the non-admin kernel-owned routes.
+export const ROUTE_INCLUSION_SCOPE = {
+  id: 'A0_ROUTE_INCLUSION_SCOPE_V1',
+  rule: 'A0 admin route rows are the admin surface only: (1) every operation of the committed Marketplace admin route inventory (Docs/CONTROL_CENTER_ADMIN_ROUTE_INVENTORY.json), plus (2) every source-declared route of an admin-surface controller (@Controller prefix matching adminSurfaceControllerPrefixRe: admin/*, ops/*, identity/(ops|governance|migration)/*, me/preferences/dashboards/*) that the committed inventory does not list (source-scan, flagged source). Non-admin paths are NOT A0 admin route rows even when the gateway kernelOwnerRules send them to the PLATFORM kernel: the kernel-owned public/feed/inbox routes under reference/v1, status, support/guest-tickets, support/policy and webhooks/inbox are owner class PLATFORM_OWNED and excluded from the admin surface, listed with exact counts in routeScope.kernelOwnerRules.excludedNonAdminSurface. Surface is ADMIN_SURFACE unless the route is me/* (patient audience, NOT_ADMIN_SURFACE); counts.adminSurfaceOperations + counts.notAdminSurfaceOperations = counts.adminOperations = routeScope.included.total.',
+  adminSurfaceControllerPrefixRe: /^(?:admin|ops)(?:\/|$)|^identity\/(?:ops|governance|migration)|^me\/preferences\/dashboards/,
+  kernelOwnerClass: 'PLATFORM_OWNED',
+  nonAdminKernelOwnerPatterns: ['reference/v1', 'status', 'support/guest-tickets', 'support/policy', 'webhooks/inbox'],
+};
 
 // ------------------------------------------------------------------ injected type -> owner (couplings)
 export const SERVICE_TOKEN_OWNER = {
@@ -110,7 +123,7 @@ export const TYPE_OWNER_HINTS = [
 
 // ------------------------------------------------------------------ models (write-once decision per model; writers are listed in the JSON)
 const A = 'ADMIN_OWNED'; const PA = 'PASSPORT_OWNED'; const PY = 'PAY_OWNED'; const PF = 'PLATFORM_OWNED';
-const M = (cls, why, decision = null, label = null) => ({ class: cls, why, decision, label });
+const M = (cls, why, decision = null, label = null, extra = null) => ({ class: cls, why, decision, label, ...(extra ?? {}) });
 // Placement of every ADMIN_OWNED table is the shared PLATFORM database today; the single global decision (logical kiorly_admin database, expand-contract migration, owner of the DDL) is recorded once in the inventory meta, not per model.
 export const MODEL_OVERRIDES = {
   // Admin-owned: written only by the Ops / Enterprise-Ops source, no other writer found
@@ -136,7 +149,10 @@ export const MODEL_OVERRIDES = {
   ControlCenterTrustSafetyCase: M(A, 'trust and safety case; written by the governed-action path. The effect on a partner (pause, resume) executes in the partner owner.'),
   ControlCenterCustomRole: M(A, 'custom role definition record of access governance; written only by enterprise-ops services', 'Role assignment authority is Passport (kx_role_assignments). help.service.ts:46-51 evaluates effective seats from these rows in process, so enforcement reads the table; consumers must fail closed on a missing definition.', 'UNVERIFIED'),
   ControlCenterRoleDelegation: M(A, 'role delegation workflow record; written only by enterprise-ops services', 'Confirm delegation enforcement lives in Passport, with this table only as the Admin workflow record.', 'UNVERIFIED'),
-  ControlCenterJitGrant: M(A, 'just-in-time elevation request and approval workflow; written only by control-center-jit.service.ts', 'The shared jwt-auth.guard.ts:93,99 reads this table on every authenticated request of every service that embeds the guard (SHARED_LIBRARY reader), so the table is an enforcement source today, not only a workflow record.', 'UNVERIFIED'),
+  ControlCenterJitGrant: M('OWNER_PORT', 'kernel-owned owner-port model (N7/G1): the JIT elevation grant is PLATFORM-owned data in canonical DB PLATFORM, reached only through the signed read-only S1 owner-read port jit-grant-owner (TTL <= 30 s; typed 503 on owner failure that grants nothing); NOT an Admin table and never moved to kiorly_admin. N7 port-plan row: _docs/separation/AH_C2_PHASE_B_PORT_PLAN_2026-12-27.md (N7; W6). G1 design: _docs/separation/AH_C2_G1_JIT_GRANT_PORT_DESIGN_2026-12-27.md (jit-grant-owner port, JitGrantReader guard seam; runtime code NOT_STARTED, A0G-06). Admin keeps the request, approval and revoke workflow only, through the owner port; relocating enforcement is a privileged-access change (class G, founder only, not asked).', 'Resolved by N7/G1: PLATFORM owns the grant model; the shared jwt-auth.guard.ts:93,99 reader is SHARED_LIBRARY today and cuts over to the S1 owner-read port jit-grant-owner (G1 design AH_C2_G1_JIT_GRANT_PORT_DESIGN_2026-12-27.md), not to an Admin table.', 'CODE-READ', {
+    declaredOwner: 'PLATFORM',
+    ownerPort: { canonicalOwner: 'PLATFORM', canonicalDb: 'PLATFORM', accessShape: 'S1', port: 'jit-grant-owner', decision: 'N7', portPlan: '_docs/separation/AH_C2_PHASE_B_PORT_PLAN_2026-12-27.md', design: '_docs/separation/AH_C2_G1_JIT_GRANT_PORT_DESIGN_2026-12-27.md' },
+  }),
   ControlCenterSupportTicket: M(A, 'Control Center support ticket; written by control-center-p12.service.ts and enterprise-ops.service.ts, and by the Help module (help.service.ts:218, internal staff feedback; Help is an Admin module: admin/internal/help/* with internal roles only)', 'Both writers are Admin; no external writer exists.'),
   CustomerSuccessTask: M(A, 'customer success tasks; written only by the customer success and renewal-retention services'),
   CustomerSuccessLifecycleNote: M(A, 'customer lifecycle notes; written only by the renewal-retention service'),
@@ -182,7 +198,7 @@ const FOUNDER_IF = 'coordinator; founder only if it changes an authorisation or 
 export const MODEL_DECISION_META = {
   CmsContentDocument: { type: 'OWNER_DECISION', decider: COORD }, CmsContentVersion: { type: 'OWNER_DECISION', decider: COORD }, CmsPublishStaging: { type: 'OWNER_DECISION', decider: COORD }, CmsDamAsset: { type: 'OWNER_DECISION', decider: COORD },
   ControlCenterSupportTicket: { type: 'OWNER_DECISION', decider: COORD }, DashboardLayout: { type: 'OWNER_DECISION', decider: COORD }, InternalStaffMember: { type: 'OWNER_DECISION', decider: FOUNDER_IF },
-  ControlCenterCustomRole: { type: 'OWNER_DECISION', decider: FOUNDER_IF }, ControlCenterRoleDelegation: { type: 'OWNER_DECISION', decider: FOUNDER_IF }, ControlCenterJitGrant: { type: 'OWNER_DECISION', decider: FOUNDER_IF }, ControlCenterSeatAssignment: { type: 'OWNER_DECISION', decider: FOUNDER_IF },
+  ControlCenterCustomRole: { type: 'OWNER_DECISION', decider: FOUNDER_IF }, ControlCenterRoleDelegation: { type: 'OWNER_DECISION', decider: FOUNDER_IF }, ControlCenterSeatAssignment: { type: 'OWNER_DECISION', decider: FOUNDER_IF },
   CommissionClaim: { type: 'OWNER_DECISION', decider: FOUNDER_IF }, MarketplaceCommissionAccrual: { type: 'OWNER_DECISION', decider: FOUNDER_IF },
 };
 // Coordinator decisions of 27 Dec 2026 (class A/B per FOUNDER_DECISION_GOVERNANCE section 10), accepted from the independent review of PR 788. status DECIDED means no founder item; move is to the future kiorly_admin logical database (expand-contract) and only after the named contract exists.
@@ -197,11 +213,28 @@ export const MODEL_COORDINATOR_DECISIONS = {
   InternalStaffMember: D('A', 'ADMIN_OWNED', 'Admin owns the roster workflow; Passport stays the authority for identity and role claims (passportSub is the join key); offboarding must call a Passport contract', 'after actor-directory reads an Admin directory contract'),
   ControlCenterCustomRole: D('A', 'ADMIN_OWNED', 'Admin owns the definition workflow; Passport stays the authority for role claims; consumers fail closed on a missing definition', 'after a versioned read-only role-definition snapshot exists'),
   ControlCenterRoleDelegation: D('A', 'ADMIN_OWNED', 'Admin owns the workflow record; Passport stays the authority for issued claims and expiry', 'with ControlCenterCustomRole'),
-  ControlCenterJitGrant: D('A', 'ADMIN_OWNED', 'Admin owns request, approval and revoke workflow only; the enforceable grant ends in Passport; not in the first A4 batch; relocating enforcement is a privileged-access change (class G, founder only, not asked)', 'not in batch 1; after a Passport grant contract exists'),
+  ControlCenterJitGrant: D('A', 'OWNER_PORT', 'Kernel-owned owner-port model (N7/G1): ControlCenterJitGrant is PLATFORM-owned data in canonical DB PLATFORM, reached only through the signed read-only S1 owner-read port jit-grant-owner (TTL <= 30 s; typed 503 on owner failure that grants nothing); G1 design _docs/separation/AH_C2_G1_JIT_GRANT_PORT_DESIGN_2026-12-27.md; N7 row of _docs/separation/AH_C2_PHASE_B_PORT_PLAN_2026-12-27.md; Admin keeps request, approval and revoke workflow only, through the owner port, never an Admin table; not in batch 1 and never moved to kiorly_admin; relocating enforcement is a privileged-access change (class G, founder only, not asked)', 'not in batch 1; never to kiorly_admin; stays PLATFORM, reached only through the S1 owner-read port jit-grant-owner after G1 (A0G-06) lands'),
   ControlCenterSeatAssignment: D('A', 'ADMIN_OWNED', 'Admin apply worker owns the projection and apply-run journal; Passport MAPR stays the source of truth; the table is rebuildable (add a reconcile job)', 'after the role snapshot contract (not batch 1)'),
   CommissionClaim: D('B', 'PAY_OWNED', 'Pay owns it (ledger-like; BR55 first attended visit; collected against payouts); never moved or duplicated into Admin; Admin consumes a Pay admin API or read model; flagged for the Pay owner', 'never in kiorly_admin'),
   MarketplaceCommissionAccrual: D('B', 'PAY_OWNED', 'Pay owns it (append-only, idempotent by eventKey and eventType, refunds as negative rows); Admin revenue feed reads it only to build its derived ControlCenterRevenueSnapshot; flagged for the Pay owner', 'never in kiorly_admin'),
 };
+// ------------------------------------------------------------------ A0G-04 owner decision table (merged PR 814, adopted by coordinator ANSWER 20261227T1640Z)
+// Logical declaredOwner per model from `_docs/admin-separation/ADMIN_A0G04_MODEL_OWNER_DECISION_TABLE_2026-12-27.md` section 2: 32 ADMIN + DashboardLayout SPLIT.
+// ControlCenterJitGrant gets declaredOwner PLATFORM from its OWNER_PORT override (MODEL_OVERRIDES), not from this map.
+// ControlCenterAccessReviewCampaign is PROVISIONAL (owner table row 7, reviewer N2): NO declaredOwner and NO decisionType until the writer pass; it stays the one ADMIN_OWNED model without a decision flag.
+// Physical database stays PLATFORM for all of them today (model-databases.json is not touched).
+export const MODEL_DECLARED_OWNERS = {
+  CmsContentDocument: 'ADMIN', CmsContentVersion: 'ADMIN', CmsDamAsset: 'ADMIN', CmsDamAssetVersion: 'ADMIN',
+  CmsPublishRun: 'ADMIN', CmsPublishStaging: 'ADMIN', ControlCenterComplianceItem: 'ADMIN', ControlCenterCostEvent: 'ADMIN',
+  ControlCenterCostLine: 'ADMIN', ControlCenterCustomRole: 'ADMIN', ControlCenterExceptionEvent: 'ADMIN', ControlCenterExceptionRecord: 'ADMIN',
+  ControlCenterExportRequest: 'ADMIN', ControlCenterGovernedAction: 'ADMIN', ControlCenterIncident: 'ADMIN', ControlCenterProductDefect: 'ADMIN',
+  ControlCenterProviderRegistryIndex: 'ADMIN', ControlCenterProviderRegistryIndexState: 'ADMIN', ControlCenterReportShare: 'ADMIN', ControlCenterRevenueSnapshot: 'ADMIN',
+  ControlCenterRoleDelegation: 'ADMIN', ControlCenterSavedReport: 'ADMIN', ControlCenterScheduledReport: 'ADMIN', ControlCenterSeatAssignment: 'ADMIN',
+  ControlCenterSeatAssignmentApplyRun: 'ADMIN', ControlCenterSupportDefectLink: 'ADMIN', ControlCenterSupportTicket: 'ADMIN', ControlCenterTrustSafetyCase: 'ADMIN',
+  CustomerSuccessLifecycleNote: 'ADMIN', CustomerSuccessTask: 'ADMIN', InternalAccessReview: 'ADMIN', InternalStaffMember: 'ADMIN',
+  DashboardLayout: 'SPLIT',
+};
+
 // payLedger models (table-database-map.json payLedger.models) are PAY_OWNED automatically.
 export const MODEL_RULES = [
   { id: 'MODEL_CONTROL_CENTER_PREFIX', re: '^ControlCenter', class: 'ADMIN_OWNED', why: 'ControlCenter* table not covered by a specific decision', decision: null },

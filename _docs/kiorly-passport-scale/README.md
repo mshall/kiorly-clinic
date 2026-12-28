@@ -47,3 +47,4 @@ Each session appends one dated line to `_docs/LLM_HANDOFF.md` after `git fetch` 
 
 ## Limits that apply to every session
 AWS TEST only, plus the already authorized Clinic live-pilot `Deploy to AWS` workflow. No production, real patient data, real messages or payments. No force-push. MFA-gated flags stay gated. Marketplace production AWS does not exist (account id placeholder, needs the founder).
+- `RE_BASELINE_2026-12-28.md`: Q-225 evidence-label re-baseline of the PLANNED and RUNNING rows (docs only, manifest untouched).

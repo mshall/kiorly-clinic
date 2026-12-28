@@ -1,0 +1,118 @@
+#!/bin/bash
+set -eu
+V="{{view}}"
+case "$V" in catalog|negative|all) ;; *) echo "refused: unknown view"; exit 2;; esac
+. "${KX_LIB:-/usr/local/lib/kx/kx-lib.sh}"
+[ "$KX_ENV" = "test" ] || { echo "refused: not the TEST host"; exit 2; }
+C="${KX_PG_CONTAINER:-kx-test-postgres-1}"; DB=kiorly_marketplace
+R_OWN=kiorly_marketplace_owner; R_MIG=kiorly_marketplace_migrator; R_RUN=kiorly_marketplace_runtime; R_JOB=kiorly_marketplace_jobs; R_OLD=kiorly_marketplace
+export PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=20000'
+# AH-C2 Phase B window B1 (Marketplace), mirror of providersplit-roles-check.sh. DRAFT, NOT RUN. Differences from the Provider document:
+#   * B1 runs on an EMPTY database (no tables, no ledger yet): every check that needs a table runs only when the table exists and is otherwise printed as SKIP_TABLE_ABSENT (counted separately, never as a pass).
+#     The B2 run (after the data copy) must show skipped=0 for the table checks; the review of B2 reads that number.
+#   * No money-table rule and no pay_ledger_guard trigger check: the 19 Pay-owner ledger tables are PLATFORM-owned and absent here. Instead c30 asserts that none of them is present (expected 0).
+#   * jobs holds DML on OutboxEvent and InboxEvent only (C3-F1); the Provider extra tables do not apply.
+#   * R_OLD is the host-created login `kiorly_marketplace` (create-db), not a bridge member: it must hold no CONNECT on the database after the apply.
+# Names, SQLSTATE codes and counts only; no value is printed; every behavioural statement runs inside BEGIN ... ROLLBACK.
+P() { docker exec -i -e PGOPTIONS "$C" psql -U postgres -d "$1" -X -A -t -F '|' -v ON_ERROR_STOP=1 -c "$2"; }
+pg="$(kx_secret_get postgres)"
+pwm="$(jq -r '.kiorly_marketplace_migrator_password // empty' <<<"$pg")"; pwr="$(jq -r '.kiorly_marketplace_runtime_password // empty' <<<"$pg")"
+pwj="$(jq -r '.kiorly_marketplace_jobs_password // empty' <<<"$pg")"
+[ -n "$pwm" ] && [ -n "$pwr" ] && [ -n "$pwj" ] || { echo "refused: role passwords are not in the bag (run the rolesplit apply first)"; exit 5; }
+[ "$(P postgres "select count(*) from pg_database where datname='$DB'")" = 1 ] || { echo "refused: database $DB does not exist"; exit 3; }
+GR=0; DN=0; FAIL=0; CAT=0; SKIP=0
+note() { printf '%s\n' "$*"; }
+HAS() { [ "$(P "$DB" "select to_regclass('public.\"$1\"') is not null")" = t ]; }
+CA() { local id="$1" kind="$2" exp="$3" got; got="$(P "${5:-$DB}" "$4" 2>&1 | head -3 | tr '\n' ' ' | sed -E 's/ +$//')"
+  if [ "$got" = "$exp" ]; then r=PASS; else r="FAIL(got=$got)"; FAIL=$((FAIL+1)); fi
+  if [ "$kind" = g ]; then GR=$((GR+1)); else DN=$((DN+1)); fi; CAT=$((CAT+1)); note "$id cat $kind expect=[$exp] $r"; }
+# T id kind(allow|deny) role password db expected(sqlstate|any|ok|CONNECT_DENIED) sql : one real login over the network, statement inside a rolled-back transaction
+T() { local id="$1" kind="$2" role="$3" pw="$4" db="$5" exp="$6" sql="$7" out code
+  out="$(printf 'BEGIN;\n%s;\nROLLBACK;\n' "$sql" | docker exec -i -e PGPASSWORD="$pw" -e PGCONNECT_TIMEOUT=8 "$C" psql -h postgres -U "$role" -d "$db" -X -q -t -A -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate 2>&1 >/dev/null | head -3 | tr '\n' ' ')" || true
+  if printf '%s' "$out" | grep -q 'does not have CONNECT privilege\|permission denied for database'; then code=CONNECT_DENIED
+  elif printf '%s' "$out" | grep -qE 'password authentication failed|28P01'; then code=28P01
+  elif printf '%s' "$out" | grep -qE 'ERROR: +[0-9A-Z]{5}'; then code="$(printf '%s' "$out" | grep -oE 'ERROR: +[0-9A-Z]{5}' | head -1 | grep -oE '[0-9A-Z]{5}$')"
+  elif [ -z "$out" ]; then code=ok; else code="other:$(printf '%s' "$out" | cut -c1-60)"; fi
+  if [ "$kind" = allow ]; then ok=0; [ "$code" = ok ] && ok=1; GR=$((GR+1)); else ok=0; if [ "$exp" = any ]; then [ "$code" != ok ] && ! printf '%s' "$code" | grep -q '^other' && ok=1; else [ "$code" = "$exp" ] && ok=1; fi; DN=$((DN+1)); fi
+  if [ "$ok" = 1 ]; then r=PASS; else r="FAIL(got=$code)"; FAIL=$((FAIL+1)); fi; note "$id $kind $role->$db expect=$exp $r"; }
+# TT table id kind role pw exp sql : like T, but only when the table exists (B1: empty database)
+TT() { local tb="$1"; shift; if HAS "$tb"; then T "$@"; else SKIP=$((SKIP+1)); note "$1 SKIP_TABLE_ABSENT table=$tb"; fi; }
+
+OTHERS="$(P postgres "select string_agg(datname, ' ' order by datname) from pg_database where not datistemplate and datname not in ('$DB','postgres')")"
+note "server_version=$(P postgres 'show server_version' | cut -d' ' -f1) other_databases=$(wc -w <<<"$OTHERS")"
+note "user_tables=$(P "$DB" "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')") ledger_present=$(P "$DB" "select to_regclass('public._prisma_migrations') is not null")"
+
+if [ "$V" = catalog ] || [ "$V" = all ]; then
+  RL="'$R_OWN','$R_MIG','$R_RUN','$R_JOB'"
+  CA c01 g 4 "select count(*) from pg_roles where rolname in ($RL) and not rolsuper and not rolcreatedb and not rolcreaterole and not rolreplication and not rolbypassrls" postgres
+  CA c02 d f "select rolcanlogin from pg_roles where rolname='$R_OWN'" postgres
+  CA c03 g 3 "select count(*) from pg_roles where rolname in ('$R_MIG','$R_RUN','$R_JOB') and rolcanlogin" postgres
+  CA c04 g "$R_OWN" "select pg_get_userbyid(datdba) from pg_database where datname='$DB'" postgres
+  CA c05 d 0 "select count(*) from pg_database d, aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) a where d.datname='$DB' and a.grantee=0" postgres
+  CA c06 d 0 "select count(*) from pg_namespace n, aclexplode(coalesce(n.nspacl, acldefault('n', n.nspowner))) a where n.nspname='public' and a.grantee=0"
+  CA c07 g "$R_OWN" "select pg_get_userbyid(nspowner) from pg_namespace where nspname='public'"
+  CA c08 g 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p','S') and pg_get_userbyid(c.relowner) <> '$R_MIG'"
+  CA c09 d 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p','S') and pg_get_userbyid(c.relowner) = '$R_OLD'"
+  CA c10 g 0 "select count(*) filter (where not (has_table_privilege('$R_RUN', c.oid, 'SELECT') and has_table_privilege('$R_RUN', c.oid, 'INSERT') and has_table_privilege('$R_RUN', c.oid, 'UPDATE') and has_table_privilege('$R_RUN', c.oid, 'DELETE'))) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and c.relname <> '_prisma_migrations'"
+  CA c11 d 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and (has_table_privilege('$R_RUN', c.oid, 'TRUNCATE') or has_table_privilege('$R_RUN', c.oid, 'TRIGGER') or has_table_privilege('$R_RUN', c.oid, 'REFERENCES'))"
+  CA c12 d 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relname='_prisma_migrations' and (has_table_privilege('$R_RUN', c.oid, 'SELECT') or has_table_privilege('$R_RUN', c.oid, 'INSERT') or has_table_privilege('$R_RUN', c.oid, 'UPDATE') or has_table_privilege('$R_RUN', c.oid, 'DELETE'))"
+  CA c13 d 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and c.relname not in ('OutboxEvent','InboxEvent') and (has_table_privilege('$R_JOB', c.oid, 'SELECT') or has_table_privilege('$R_JOB', c.oid, 'INSERT') or has_table_privilege('$R_JOB', c.oid, 'UPDATE') or has_table_privilege('$R_JOB', c.oid, 'DELETE'))"
+  # c14: after B2 jobs holds DML on exactly the two tables. On the empty B1 database the expectation is 0 present tables (printed as the table count, not as a pass of the grant).
+  CA c14 g 0 "select count(*) filter (where not (has_table_privilege('$R_JOB', c.oid, 'SELECT') and has_table_privilege('$R_JOB', c.oid, 'INSERT') and has_table_privilege('$R_JOB', c.oid, 'UPDATE') and has_table_privilege('$R_JOB', c.oid, 'DELETE'))) from pg_class c where c.relnamespace='public'::regnamespace and c.relname in ('OutboxEvent','InboxEvent')"
+  CA c15 d 0 "select count(*) from pg_database d, unnest(array['$R_MIG','$R_RUN','$R_JOB']) r where not d.datistemplate and d.datname not in ('$DB','postgres') and has_database_privilege(r, d.datname, 'CONNECT')" postgres
+  CA c16 d 0 "select count(*) from pg_auth_members m join pg_roles r on r.oid=m.member where r.rolname in ('$R_RUN','$R_JOB','$R_MIG','$R_OWN')" postgres
+  CA c17 d 0 "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and not exists (select 1 from pg_depend d where d.classid='pg_proc'::regclass and d.objid=p.oid and d.deptype='e') and (p.proacl is null or exists (select 1 from aclexplode(p.proacl) a where a.grantee=0))"
+  CA c18 d f "select has_database_privilege('$R_OLD', '$DB', 'CONNECT')" postgres
+  CA c19 d f "select rolsuper from pg_roles where rolname='$R_OLD'" postgres
+  CA c20 d 0 "select count(*) from pg_roles r where r.rolname in ('$R_RUN','$R_JOB','$R_MIG') and (pg_has_role(r.oid, (select oid from pg_roles where rolname='platform'), 'member') or pg_has_role(r.oid, (select oid from pg_roles where rolname='kiorly_provider'), 'member'))" postgres
+  # c30 (criterion 5 guard): none of the 19 PLATFORM-owned Pay ledger tables may exist in this database
+  CA c30 d 0 "select count(*) from pg_tables where schemaname='public' and tablename in ('LedgerEntry','LedgerTx','Payout','PaymentIntent','PaymentAttempt','PaymentDispute','PaymentMethodToken','Refund','PayLink','PayLinkIssue','PayRoutingDecision','PayWebhookInbox','PspSettlementFile','PspSettlementLine','PspSetting','PayKillSwitch','PayMatchSignal','PayOrgProviderPref','PayFraudAssessment')"
+  CA c31 d "" "select string_agg(extname, ',' order by extname) from pg_extension where extname not in ('plpgsql','btree_gist','pg_trgm')"
+fi
+
+if [ "$V" = negative ] || [ "$V" = all ]; then
+  # RUNTIME: denied, no table needed (own database: DDL, ownership, escalation)
+  T r11 deny $R_RUN "$pwr" $DB 42501 'create table public.b1_probe (x int)'
+  T r15 deny $R_RUN "$pwr" $DB 42501 'create schema b1_probe'
+  T r16 deny $R_RUN "$pwr" $DB 42501 'create extension if not exists dblink'
+  T r18 deny $R_RUN "$pwr" $DB 42501 'create function public.b1_probe() returns int language sql as $q$ select 1 $q$'
+  T r19 deny $R_RUN "$pwr" $DB 42501 "alter default privileges for role $R_MIG in schema public grant select on tables to public"
+  T r20 deny $R_RUN "$pwr" $DB 42501 "set role $R_MIG"
+  T r21 deny $R_RUN "$pwr" $DB 42501 'set role postgres'
+  T r22 deny $R_RUN "$pwr" $DB 42501 "alter role $R_RUN superuser"
+  T r23 deny $R_RUN "$pwr" $DB 42501 'copy (select 1) to program $q$true$q$'
+  T r24 deny $R_RUN "$pwr" $DB 42501 "select pg_read_file('/etc/passwd')"
+  T r26 deny $R_RUN "$pwr" $DB 42501 "alter database $DB set statement_timeout = 1"
+  T r27 deny $R_RUN "$pwr" $DB 42883 "select dblink_connect('host=postgres dbname=platform')"
+  T r28 deny $R_RUN "wrong-$pwr" $DB 28P01 'select 1'
+  # RUNTIME: allowed (needs the migrated tables; skipped on the empty B1 database)
+  TT OutboxEvent r01 allow $R_RUN "$pwr" $DB ok 'select count(*) from public."OutboxEvent"'
+  TT OutboxEvent r03 allow $R_RUN "$pwr" $DB ok 'update public."OutboxEvent" set id = id where false'
+  TT OutboxEvent r04 allow $R_RUN "$pwr" $DB ok 'delete from public."OutboxEvent" where false'
+  TT OutboxEvent r14 deny $R_RUN "$pwr" $DB 42501 'truncate public."OutboxEvent"'
+  TT OutboxEvent r13 deny $R_RUN "$pwr" $DB 42501 'drop table public."OutboxEvent"'
+  TT OutboxEvent r12 deny $R_RUN "$pwr" $DB 42501 'alter table public."OutboxEvent" add column b1_probe int'
+  TT OutboxEvent r25 deny $R_RUN "$pwr" $DB 42501 'alter table public."OutboxEvent" disable trigger all'
+  TT _prisma_migrations r10 deny $R_RUN "$pwr" $DB 42501 'select count(*) from public._prisma_migrations'
+  # RUNTIME and JOBS and MIGRATOR: no other database (platform and kiorly_provider included): connect refused
+  for d in $OTHERS; do T "x-run-$d" deny $R_RUN "$pwr" "$d" CONNECT_DENIED 'select 1'; done
+  for d in $OTHERS; do T "x-job-$d" deny $R_JOB "$pwj" "$d" CONNECT_DENIED 'select 1'; done
+  for d in $OTHERS; do T "x-mig-$d" deny $R_MIG "$pwm" "$d" CONNECT_DENIED 'select 1'; done
+  # JOBS
+  T j06 deny $R_JOB "$pwj" $DB 42501 'create table public.b1_probe (x int)'
+  T j10 deny $R_JOB "$pwj" $DB 42501 "set role $R_MIG"
+  TT OutboxEvent j01 allow $R_JOB "$pwj" $DB ok 'select count(*) from public."OutboxEvent"'
+  TT OutboxEvent j02 allow $R_JOB "$pwj" $DB ok 'update public."OutboxEvent" set id = id where false'
+  TT InboxEvent j11 allow $R_JOB "$pwj" $DB ok 'select count(*) from public."InboxEvent"'
+  TT OutboxEvent j07 deny $R_JOB "$pwj" $DB 42501 'truncate public."OutboxEvent"'
+  TT _prisma_migrations j05 deny $R_JOB "$pwj" $DB 42501 'select count(*) from public._prisma_migrations'
+  # MIGRATOR (DDL inside a rolled-back transaction)
+  T g02 allow $R_MIG "$pwm" $DB ok 'create table public.b1_probe (x int)'
+  T g04 deny $R_MIG "$pwm" $DB 42501 'create role b1_probe'
+  T g05 deny $R_MIG "$pwm" $DB 42501 "alter database $DB owner to $R_MIG"
+  T g06 deny $R_MIG "$pwm" $DB 42501 'set role postgres'
+  TT _prisma_migrations g01 allow $R_MIG "$pwm" $DB ok 'select count(*) from public._prisma_migrations'
+fi
+echo "SUMMARY view=$V grants_checked=$GR denials_checked=$DN failures=$FAIL catalog_checks=$CAT skipped_table_absent=$SKIP"
+# a failed assertion must fail the SSM document (non-zero), not only print RESULT FAIL
+if [ "$FAIL" = 0 ]; then echo "RESULT PASS"; exit 0; else echo "RESULT FAIL"; exit 1; fi

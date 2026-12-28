@@ -5,7 +5,8 @@
 // row ever reaches the output: only counts, sums by (currency, status, tenant bucket), the double-entry difference per
 // transaction group, duplicate idempotency keys, and one SHA-256 of the canonical output.
 //
-// LIMITS: scratch-size databases only (psql output is capped at 1 MiB; larger copies need a server-side aggregation follow-up with GROUP BY).
+// LIMITS: scratch-size databases only (psql output is capped at 256 MiB, the shared scratch-db-guard cap; beyond it the run FAILS with exit 2, it never truncates;
+// larger copies need a server-side aggregation follow-up with GROUP BY).
 // Only schema `public` is read (a table in another schema is reported absent). Run on a quiesced scratch copy: all tables are read in ONE read-only
 // REPEATABLE READ transaction, so the snapshot is consistent, but concurrent writers would still make before and after differ.
 //
@@ -17,9 +18,9 @@
 //   node scripts/separation/payment-ledger-baseline.mjs snapshot --url-env NAME [--out f] read-only snapshot of a LOCAL scratch database (host must be localhost, 127.0.0.1 or ::1)
 //   node scripts/separation/payment-ledger-baseline.mjs compare before.json after.json    exit 0 equal digest, 1 differences, 2 usage or unreadable input
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { runReadOnlyPsql } from './scratch-db-guard.mjs';
 
 export const TOOL_VERSION = '1.0.0-t9a';
 
@@ -244,10 +245,9 @@ export function cleanPsqlEnv(parts, base = process.env) {
   return env;
 }
 
-const MAX_OUT = 1024 * 1024;
 /** One psql session, one explicit READ ONLY REPEATABLE READ transaction for every table (server-side enforcement). */
-export function buildScript() {
-  const lines = ['BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;'];
+export function buildStatements() {
+  const lines = [];
   for (const name of TABLE_NAMES) {
     const spec = MONEY_TABLES[name];
     const keys = [...new Set(['id', 'txId', 'account', spec.status, spec.currency, spec.tenant, spec.idem, ...spec.sums].filter(Boolean))].map((k) => `'${k}'`).join(',');
@@ -255,21 +255,14 @@ export function buildScript() {
     // sums and every other column are selected as text (jsonb_each_text), so no value above 2^53 is rounded by JSON.parse
     lines.push(`SELECT format($q$SELECT 'R|%1$s|' || coalesce(json_agg(r),'[]')::text FROM (SELECT (SELECT json_object_agg(key, value) FROM jsonb_each_text(to_jsonb(t)) WHERE key IN (${keys})) AS r FROM public.%2$I t) q$q$, '${name}', '${name}') WHERE to_regclass('public."${name}"') IS NOT NULL \\gexec`);
   }
-  lines.push('COMMIT;');
-  return lines.join('\n');
+  return lines;
 }
+export const buildScript = () => ['BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;', ...buildStatements(), 'COMMIT;'].join('\n');
 
-function runPsql(parts, script) {
-  const r = spawnSync('psql', ['-X', '-w', '-At', '-v', 'ON_ERROR_STOP=1', '-f', '-'], { input: script, encoding: 'utf8', env: cleanPsqlEnv(parts), maxBuffer: MAX_OUT });
-  if (r.error && r.error.code === 'ENOBUFS') throw new Error('psql output exceeded 1 MiB: scratch-size databases only; use a smaller copy or add server-side aggregation');
-  if (r.error) throw new Error('could not run psql');
-  if (r.status !== 0) throw new Error(`psql failed (exit ${r.status})`);
-  return r.stdout;
-}
-
-export function snapshotFromDatabase(url, label) {
-  const parts = assertLocalUrl(url);
-  const out = runPsql(parts, buildScript());
+export function snapshotFromDatabase(url, label, opts = {}) {
+  assertLocalUrl(url);
+  // shared guard: local host only, clean env, one READ ONLY transaction; an output above the cap throws (never a truncated snapshot)
+  const out = runReadOnlyPsql(url, buildStatements(), opts);
   const cols = {}, rows = {};
   for (const line of out.split('\n')) {
     const m = /^([CR])\|([A-Za-z]+)\|(.*)$/.exec(line);
@@ -326,4 +319,4 @@ function main(argv) {
   return 2;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) process.exit(main(process.argv.slice(2)));
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) { process.exitCode = main(process.argv.slice(2)); } // exitCode, not exit(): lets a piped stdout drain

@@ -10,12 +10,11 @@ case "$PART" in all|p5|routes) ;; *) echo "refused: unknown part"; exit 2;; esac
 set +e
 verdict=PASS
 echo "parity part=$PART provider=$(ctr_status) env_file=$([ -e "$ENVF" ] && echo present || echo absent)"
-mk2() { MKF="$(mktemp "$RUNDIR/kx-w559.XXXXXX")"; chmod 600 "$MKF"; TMPS="$TMPS $MKF"; }   # sets MKF in THIS shell so the exit trap removes the file (a command substitution would lose the TMPS list)
 b64run() { # base64 file, sha, outfile
   printf '%s' "$1" | base64 -d > "$3" 2>/dev/null; [ "$(sha256sum "$3" | cut -d' ' -f1)" = "$2" ] || { echo "refused: embedded file hash differs from the reviewed constant"; exit 6; }
 }
 if [ "$PART" = all ] || [ "$PART" = routes ]; then
-  mk2; RT="$MKF"; b64run "@@ROUTES_B64@@" "@@ROUTES_SHA@@" "$RT"
+  RT="$(mkt)"; b64run "@@ROUTES_B64@@" "@@ROUTES_SHA@@" "$RT"
   echo "--- routes (status only, from inside each container)"
   for spec in "kx-test-platform-provider-1 provider" "kx-test-platform-api-1 marketplace"; do
     set -- $spec
@@ -36,11 +35,11 @@ if [ "$PART" = all ] || [ "$PART" = p5 ]; then
   pgb="$(kx_secret_get postgres)"
   pwo="$(jq -r '.platform_password // empty' <<<"$pgb")"; pwr="$(jq -r '.kiorly_provider_runtime_password // empty' <<<"$pgb")"
   [ -n "$pwo" ] && [ -n "$pwr" ] || { echo "refused: password keys missing"; exit 5; }
-  W="$(mktemp -d "$RUNDIR/kx-w559.XXXXXX")"; TMPS="$TMPS $W"; chmod 755 "$W"; mkdir "$W/bin"; chmod 755 "$W/bin"
+  W="$(mkd)"; chmod 755 "$W"; mkdir "$W/bin"; chmod 755 "$W/bin"
   b64run "@@P5_B64@@" "@@P5_SHA@@" "$W/p5.mjs"; b64run "@@SHIM_B64@@" "@@SHIM_SHA@@" "$W/bin/psql"; chmod 755 "$W/p5.mjs" "$W/bin/psql"
   SRC="postgresql://platform:$pwo@postgres:5432/platform"; TGT="postgresql://kiorly_provider_runtime:$pwr@postgres:5432/kiorly_provider"
   run_p5() { # facts yes|no
-    local E; mk2; E="$MKF"; mk2; EF="$MKF"
+    local E; E="$(mkt)"; EF="$(mkt)"
     if [ "$1" = yes ]; then printf 'P5_SOURCE_URL=%s\nP5_TARGET_URL=%s\nP5_FACTS_URL=%s\n' "$SRC" "$TGT" "$SRC" > "$E"; else printf 'P5_SOURCE_URL=%s\nP5_TARGET_URL=%s\n' "$SRC" "$TGT" > "$E"; fi
     out="$("$DK" run --rm --network "$net" --memory 512m --env-file "$E" -e PATH=/w559/bin:/usr/local/bin:/usr/bin:/bin -e NODE_PATH=/app/node_modules -v "$W:/w559:ro" --entrypoint node "$image" /w559/p5.mjs --env test --json 2>"$EF")"; rc=$?
   }

@@ -12,7 +12,7 @@ printf '%s' "$C" | grep -Eq '^(v1|v2|v4|v8|v11|v12)(,(v1|v2|v4|v8|v11|v12)){0,5}
 DRV_SHA="@@DRV_SHA@@"; DRV_B64="@@DRV_B64@@"
 set +e
 MKT=kx-test-platform-api-1
-WORK=/run/kx-p5ivg-$RUNID
+P5W=/run/kx-p5ivg-$RUNID
 now() { date +%s.%N; }
 rdy_c() { "$DK" exec "$1" node -e "fetch('http://127.0.0.1:'+process.argv[1]+'/api/v1/health/ready',{signal:AbortSignal.timeout(3000)}).then(r=>{console.log(r.status);process.exit(0)}).catch(()=>{console.log('error');process.exit(0)})" "$2" 2>/dev/null | head -1; }
 rdy() { rdy_c "$PROVIDER" 4020; }
@@ -29,7 +29,7 @@ CNAME=kx-test-p5ivg-$RUNID
 cleanup_run() {
   unblock_all; mkt_start_if_down
   "$DK" rm -f "$CNAME" >/dev/null 2>&1
-  rm -rf "$WORK"
+  rm -rf "$P5W"
 }
 IMG="$(provider_image)"; NET="$(netname)"
 echo "p5_run run=$RUNID checks=$C scale=$SC mode=$M provider_container=$(ctr_status) image_present=$([ -n "$IMG" ] && echo yes || echo no) network=$([ -n "$NET" ] && echo found || echo missing)"
@@ -47,15 +47,15 @@ MEM_MB="$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)"; MEM_TOT="$(a
 [ -n "$IMG" ] && [ -n "$NET" ] && chk image_and_network PASS "" || chk image_and_network REFUSED "" 3
 DB_NAME="$(eff_db "$PROVIDER")"; case "$DB_NAME" in *"database=kiorly_provider"*) chk provider_on_own_database PASS "($DB_NAME)";; *) chk provider_on_own_database REFUSED "(${DB_NAME:-none}: this run measures the split topology)" 3;; esac
 if [ -n "$fails" ]; then echo "p5_run=REFUSED blockers=$fails"; exit "$code"; fi
-trap cleanup_run EXIT
+on_exit() { cleanup_run; return 0; }   # called by the library cleanup on exit, before its run directory is removed; never changes the exit code
 take_lock
-umask 077; mkdir -p "$WORK/ctl"; chmod 755 "$WORK"; chmod 777 "$WORK/ctl"
-printf '%s' "$DRV_B64" | base64 -d | gunzip > "$WORK/driver.mjs" 2>/dev/null; chmod 644 "$WORK/driver.mjs"
-GOT="$(sha256sum "$WORK/driver.mjs" | cut -d' ' -f1)"
+umask 077; mkdir -p "$P5W/ctl"; chmod 755 "$P5W"; chmod 777 "$P5W/ctl"
+printf '%s' "$DRV_B64" | base64 -d | gunzip > "$P5W/driver.mjs" 2>/dev/null; chmod 644 "$P5W/driver.mjs"
+GOT="$(sha256sum "$P5W/driver.mjs" | cut -d' ' -f1)"
 [ "$GOT" = "$DRV_SHA" ] || { echo "refused: embedded driver hash differs ($GOT)"; exit 6; }
-echo "driver_sha256=$GOT bytes=$(wc -c < "$WORK/driver.mjs")"
+echo "driver_sha256=$GOT bytes=$(wc -c < "$P5W/driver.mjs")"
 # environment of the real Provider (names and values stay inside a 0600 file): the clone gets the same database role, flag credentials and Pay owner settings; the driver overrides identity, port, jobs and partner mode
-ENVF="$WORK/env"; : > "$ENVF"; chmod 600 "$ENVF"
+ENVF="$P5W/env"; : > "$ENVF"; chmod 600 "$ENVF"
 "$DK" inspect -f "$GT json .Config.Env $GE" "$PROVIDER" | jq -r '.[]' | grep -Ev '^(PATH|HOSTNAME|HOME|NODE_VERSION|YARN_VERSION|PORT|OIDC_ISSUER|JOBS_ENABLED|VERTICALS_MODE|P5_[A-Z0-9_]*)=' > "$ENVF"
 if [ "$SC" = full ]; then V1C=64; V1O=20000; V2R=2000; V11N=100; RATE=60; MAXRUN=3300; else V1C=16; V1O=800; V2R=100; V11N=30; RATE=60; MAXRUN=900; fi
 { echo "P5_RUN=$RUNID"; echo "P5_CHECKS=$C"; echo "P5_V1_CLIENTS=$V1C"; echo "P5_V1_OPS=$V1O"; echo "P5_V2_RACES=$V2R"; echo "P5_V11_PER_TENANT=$V11N"; echo "P5_RATE=$RATE"; echo "P5_LOAD_MAX=14"
@@ -66,7 +66,7 @@ B0="$(pgq kiorly_provider "select count(*) from \"VerticalBooking\"")"; BP0="$(p
 OB0="$(pgq kiorly_provider "select status||'='||count(*) from \"OutboxEvent\" group by status order by 1" | tr '\n' ' ')"
 echo "before: kiorly_provider VerticalBooking rows=$B0 platform VerticalBooking rows=$BP0 outbox: ${OB0:-none}"
 T0="$(now)"
-"$DK" run -d --name "$CNAME" --network "$NET" --memory 450m --memory-swap 450m --cpus 2 --pids-limit 512 --env-file "$ENVF" -v "$WORK:/work:ro" -v "$WORK/ctl:/ctl" --entrypoint node "$IMG" --max-old-space-size=80 /work/driver.mjs >/dev/null 2>&1 || { echo "refused: the driver container did not start"; exit 5; }
+"$DK" run -d --name "$CNAME" --network "$NET" --memory 450m --memory-swap 450m --cpus 2 --pids-limit 512 --env-file "$ENVF" -v "$P5W:/work:ro" -v "$P5W/ctl:/ctl" --entrypoint node "$IMG" --max-old-space-size=80 /work/driver.mjs >/dev/null 2>&1 || { echo "refused: the driver container did not start"; exit 5; }
 # host loop: executes only the allow-listed verbs, writes an ack file for each, bounded by MAXRUN
 BLOCKTS=0; MPSTOP=0
 while :; do
@@ -75,7 +75,7 @@ while :; do
   if [ "$el" -ge "$MAXRUN" ]; then echo "run exceeded max_run_s=$MAXRUN: the driver container is stopped"; "$DK" stop -t 20 "$CNAME" >/dev/null 2>&1; break; fi
   [ "$BLOCKTS" != 0 ] && [ "$(( $(date +%s) - BLOCKTS ))" -ge "$BLOCK_MAX" ] && { unblock_all; BLOCKTS=0; echo "watchdog: database block lifted after $BLOCK_MAX s"; }
   [ "$MPSTOP" != 0 ] && [ "$(( $(date +%s) - MPSTOP ))" -ge "$MP_MAX" ] && { mkt_start_if_down; MPSTOP=0; echo "watchdog: Marketplace started after $MP_MAX s"; }
-  for f in "$WORK"/ctl/req.*; do
+  for f in "$P5W"/ctl/req.*; do
     [ -e "$f" ] || continue; case "$f" in *.tmp) continue;; esac; id="${f##*/req.}"; line="$(head -c 80 "$f" | head -1)"; rm -f "$f"
     verb="${line%% *}"; arg="${line#* }"; [ "$arg" = "$line" ] && arg=""; res="ERR refused"; t1="$(now)"
     case "$verb $arg" in
@@ -87,7 +87,7 @@ while :; do
     esac
     printf '%s' "$verb${arg:+ $arg}" | grep -Eq '^[a-z-]{1,12}( [a-z]{1,10})?$' || { verb="verb"; arg="not-printed"; }
     echo "host_verb $verb ${arg:-none}: $res $(awk -v a="$t1" -v b="$(now)" 'BEGIN{printf "%.1fs", b-a}')"
-    printf '%s\n' "$res" > "$WORK/ctl/ack.$id.tmp"; chmod 644 "$WORK/ctl/ack.$id.tmp"; mv "$WORK/ctl/ack.$id.tmp" "$WORK/ctl/ack.$id"
+    printf '%s\n' "$res" > "$P5W/ctl/ack.$id.tmp"; chmod 644 "$P5W/ctl/ack.$id.tmp"; mv "$P5W/ctl/ack.$id.tmp" "$P5W/ctl/ack.$id"
   done
   sleep 0.3
 done

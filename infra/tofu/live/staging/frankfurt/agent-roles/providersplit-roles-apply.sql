@@ -57,7 +57,13 @@ END $$;
 -- 5. runtime grants: DML only (no DDL, no TRUNCATE, no TRIGGER, no REFERENCES); the migration ledger is not readable by the runtime (C1)
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO kiorly_provider_runtime;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO kiorly_provider_runtime;
-REVOKE ALL ON TABLE public._prisma_migrations FROM kiorly_provider_runtime;
+-- (D2, review of PR 810) conditional: on an empty database (B1) the ledger does not exist yet and an unconditional REVOKE ... ON TABLE would abort the transaction. Absent = skipped with a NOTICE; the B2 run (after the restore) revokes it.
+DO $$ BEGIN
+  IF to_regclass('public._prisma_migrations') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON TABLE public._prisma_migrations FROM kiorly_provider_runtime';
+    RAISE NOTICE 'ledger_revoked=true';
+  ELSE RAISE NOTICE 'ledger_revoked=false (no _prisma_migrations yet: run this file again after the data copy)'; END IF;
+END $$;
 
 -- 6. jobs grants (C4): the outbox and inbox tables that exist in this schema, by name; names that do not exist are listed, never an error
 DO $$
@@ -92,8 +98,11 @@ ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider_migrator IN SCHEMA public GRAN
 ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider_migrator IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO kiorly_provider_runtime;
 ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO kiorly_provider_runtime;
 ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO kiorly_provider_runtime;
-ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider_migrator IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
-ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+-- Functions (D1, review of PR 810): the former schema-level `ALTER DEFAULT PRIVILEGES ... IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC` was a NO-OP (it cannot remove the built-in global PUBLIC execute default). Effective form: the GLOBAL revoke (no IN SCHEMA) for each role that creates functions, plus a schema-level re-grant to the three own logins so later functions (also extension functions created by the migrator) stay usable by them exactly as today. Idempotent; reverse in the matching reverse file.
+ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider_migrator REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider_migrator IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO kiorly_provider_runtime, kiorly_provider_jobs;
+ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_provider IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO kiorly_provider_runtime, kiorly_provider_jobs;
 
 -- 8. functions: no PUBLIC execute on existing ones; extension-owned and SECURITY DEFINER functions are re-granted to runtime and jobs (C3)
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;

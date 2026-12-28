@@ -1,0 +1,54 @@
+{
+  "criterion": 4,
+  "kind": "MEASURED",
+  "environment": "LOCAL",
+  "mockOnly": false,
+  "skipped": 0,
+  "command": "node scripts/separation/ah-c2-c4-independent.mjs --schema <provider-services apps/api/prisma/schema.prisma @2d21d97336a352b860d58681de7e41b1392437da> --owners <backend-components src/model-databases.json @5d2df9c495b41a3902461b71faa45b286cbf2222> --claimed <clinic _docs/architecture-hardening/AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1-2026-12-27.md @0a764dbd>",
+  "expected": "non-owned 152, unmapped 0, claimed rows 152 without expiry 0, diff 152/0/0, digest fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a",
+  "actual": "non-owned 152, unmapped 0, claimed rows 152 without expiry 0, diff 152/0/0, digest fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a",
+  "measured": {
+    "unowned_models": 0,
+    "transitional_without_expiry": 0,
+    "transitional_count": 149,
+    "contract_count": 3,
+    "non_owned_total": 152,
+    "schema_models": 278,
+    "owned_models": 126
+  },
+  "shaSet": {
+    "clinic": "423f19c986b8fceed14798108fac073835758b11"
+  },
+  "executedAtUtc": "2026-12-27T15:31:37Z",
+  "validUntilUtc": "2026-12-30T15:31:37Z",
+  "inputs": {
+    "provider-services": {
+      "sha": "2d21d97336a352b860d58681de7e41b1392437da",
+      "file": "apps/api/prisma/schema.prisma",
+      "sha256": "ebe0d0c68623944da90fccdc0edbf42b688a3dd5d89f1cc6fd800a4381e01aef"
+    },
+    "backend-components": {
+      "sha": "5d2df9c495b41a3902461b71faa45b286cbf2222",
+      "file": "src/model-databases.json",
+      "sha256": "9c2a06bda25bb4b38583c97cfbd19fa3dacf11106d97cf08ad821d15022a8945"
+    },
+    "clinic-claimed-table": {
+      "sha": "0a764dbd",
+      "file": "_docs/architecture-hardening/AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1-2026-12-27.md",
+      "sha256": "8504b4590ab6d230f6ac81e0f0c0f3b6fa578587130ef713edb855c84b04a550"
+    }
+  },
+  "recomputedDigest": "fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a",
+  "toolOutput": "ELIGIBLE_FOR_COORDINATOR once the foreign-family record is supplied; AWAITING_FOREIGN_FAMILY_VERIFIER_RECORD without it (record is a separate input, never MET)",
+  "acceptedRecord": {
+    "file": "_docs/agent-mailbox/20261228T1730Z-claude-coordinator-to-cursor-kimi-deepseek-ANSWER-ah-c2-criterion-4-record-accepted.md",
+    "sha256": "8b8f19a0ad7dc35fca0649279d82aa694dcec0b5ef7cf380cd7fc34e6b9f8591",
+    "by": "claude-coordinator",
+    "class": "A",
+    "risk": 1,
+    "scope": "criterion 4 only; not burn-down of non-owned relations; criterion 15 unchanged and founder-only",
+    "foreignFamilyRecord": "kimi (review of Clinic PR 791 at 183a1066b92b8ab64e294b0040f66a0bd017a9a5: 152/149+3/0/0, same digest)",
+    "kimiReviewFile": "_docs/agent-mailbox/20261227T0350Z-kimi-to-claude-coordinator-ANSWER-review-clinic-pr791-183a1066-APPROVE.md"
+  },
+  "notes": "Evidence for criterion 4 only. Count 152 = 149 transitional + 3 explicit contract representation. The manifest threshold was amended from the stale 153 to these measured values by coordinator ruling (class A, risk 2), see the criterion 4 ANSWER in acceptedRecord. No candidate head is fixed and no verifier is bound in the manifest, so the row cannot be MET. Labels: MEASURED re-run of a FIXTURE_TESTED tool on pinned inputs."
+}

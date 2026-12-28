@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 
 const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
-const INACTIVE = /^\s*\**\s*(DONE|MERGED|REPORTED|CLOSED|ABANDONED|REMOVED|SUPERSEDED)\b/i;
+const INACTIVE = /^\s*\**\s*(DONE|MERGED|REPORTED|CLOSED|ABANDONED|REMOVED|SUPERSEDED|RELEASED)\b/i;
 
 export function sectionOf(text, marker = '## 0b') {
   const lines = text.split('\n');

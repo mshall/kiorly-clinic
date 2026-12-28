@@ -1,6 +1,6 @@
 # AH-C2 criteria 1 to 3, task 4: Marketplace grant document, secret-reference audit, matrix re-run (27 Dec 2026)
 
-Class A, risk 2 (a draft, unapplied SQL document; it narrows privileges; no deploy, no flag, no gate, no money movement, no AWS, no database touched except one throwaway container). Evidence labels: **FIXTURE_TESTED** (synthetic scratch PostgreSQL, container removed afterwards), **CODE-READ** (file:line at the pinned SHAs), **MEASURED** (run today, numbers below), **UNVERIFIED**. Nothing here marks a criterion MET.
+Class A, risk 4 (review tier fixed 28 Dec 2026 per coordinator ORDER 20261227T2020Z; earlier text said risk 2; queue row Q-138 says 3; the stricter tier applies) (a draft, unapplied SQL document; it narrows privileges; no deploy, no flag, no gate, no money movement, no AWS, no database touched except one throwaway container). Evidence labels: **FIXTURE_TESTED** (synthetic scratch PostgreSQL, container removed afterwards), **CODE-READ** (file:line at the pinned SHAs), **MEASURED** (run today, numbers below), **UNVERIFIED**. Nothing here marks a criterion MET.
 
 Four statuses: implementation `BUILT` (draft, not applied); TEST `NOT_RUN`; LIVE `NO`; activation `NOT_ACTIVE`. `[creative-tools]` considered, skipped: SQL and an audit report, no design work.
 
@@ -8,7 +8,7 @@ Pins: Clinic `origin/main` `40f7de06a`; Marketplace `origin/main` `7f24fec3038a`
 
 ## 1. (a) The grant document
 
-New, additive, in `infra/tofu/live/staging/frankfurt/agent-roles/`:
+Both SQL files were first added by this PR and are now ALREADY on `main` byte-identical (merged PR 837, blobs `2e6e5aa7a18e` apply and `79820990bc01` reverse; the pins below still hold). Their location, in `infra/tofu/live/staging/frankfurt/agent-roles/`:
 
 | File | sha256 (first 16) | Purpose |
 |---|---|---|
@@ -22,7 +22,7 @@ New, additive, in `infra/tofu/live/staging/frankfurt/agent-roles/`:
 | Matrix shape | 13 allow, 60 deny, 0 failures on 16.16 and 18.7; same after reverse and re-apply | the per-database split 27/14/12/7 and the 9-foreign-database set of section 2 (632e685c) |
 | Idempotence | ACL digest equal after repeated apply (16.16 and 18.7) | |
 | Reverse | reverse, double reverse, re-apply: digest equal to the first apply, 0 login roles after reverse | |
-| Mutations | 4 of 4 killed (`jobs_reads_sample`, `runtime_truncate`, `runtime_ledger_read`, `runtime_connects_foreign`) | |
+| Mutations | 3 of 3 run were killed (`jobs_reads_sample`, `runtime_truncate`, `runtime_ledger_read`); the generator also defines a fourth, `runtime_connects_foreign`, which this report did NOT run (UNVERIFIED; earlier text claimed 4 of 4, corrected after DeepSeek B1) | |
 | O3 query | the query in the apply file, executed verbatim (comment prefix stripped, no placeholder): 0 on a database without Pay tables, 0 with `RefundDestinationChoice` present, 1 with a simulated copy of `PspSetting`, 2 with a second copy of `PaymentIntent`, 0 again after cleanup; 16.16 and 18.7 | |
 | Baseline used | the full Marketplace migration set (604 tables, 609 relations), taken from the independent reviewer's scratch input, not rebuilt by me; it still contains the 19 Pay tables because the migrations pre-date the split: the O3 query returned 19 on it, and the 19 were dropped on scratch before the clean 0 above | the 306-table and 3-sequence figures in section 2 and the 0-of-14 sweep are from the earlier run and were not reproduced on this baseline |
 
@@ -97,7 +97,7 @@ Classes: **owner-correct** = names no foreign database or role, or is local or t
 | M13 | deploy workflow | `.github/workflows/deploy.yml:53-55,75-76` | owner-correct | only a role-ARN variable and an ECR target; no database credential |
 | M14 | local e2e and dev stacks create a private database | `apps/web/e2e/*/stack.mjs`, `apps/ops/e2e/*/stack.mjs`, `tools/feature-inventory/local/stack.sh:17`, `scripts/seed-demo.sh:7`, `tools/help/capture-screenshots.mjs:6,38`, `apps/ops/e2e/onboarding.spec.ts:89` | owner-correct | local only; `onboarding.spec.ts:89` names `-d kiorly_platform` on the local port, naming only |
 | M15 | comment "the owner never reads `kiorly_marketplace`" | `apps/api/src/growth/config/counsel-publisher.ts:15` | owner-correct | documents the intended target |
-| M16 | `DATABASE_URL` text inside a semantic-corpus fixture file (29 occurrences) | `.github/ci/semantic-corpus/fixtures.json` | **unknown** | only lines 73-74 and 305-306 were sampled: test fixture text. The other 25 were not read: UNVERIFIED |
+| M16 | `DATABASE_URL` text inside a semantic-corpus fixture file (29 matching lines, 152 occurrences) | `.github/ci/semantic-corpus/fixtures.json` | **unknown** | only lines 73-74 and 305-306 were sampled: test fixture text. The other 25 were not read: UNVERIFIED |
 | M17 | one shared signing secret between products (signer and verifier pair) | `scripts/setup-partner-lead-secret.sh:2-7` | out of scope | not a database credential; shared by design (ADR-040); its secret paths carry the retired brand and belong to the naming programme, not to this audit |
 
 Counts by class (table rows M1 to M17): owner-correct 10, shared-platform 5 (M2, M3, M4, M5, M6), unknown 1 (M16), out of scope 1 (M17). No row names the Provider's secrets or role names (0 hits for `kiorly_provider_*` in the Marketplace repo, MEASURED), and no row names a Marketplace role: the four roles do not exist yet.
@@ -134,5 +134,5 @@ Everything above needs the coordinator's window; none of it was started. The app
 - Scratch only: no TEST or LIVE run, no real Marketplace database exists, criteria 1, 2 and 3 are not marked MET.
 - The 60 versus 123 denial gap is a recorded open point (section 2), not closed.
 - The platform document has the same unconditional ledger revoke; not edited here.
-- M16 is partly unread (25 of 29 occurrences). The host-side audit (H2) cannot say which container the running Provider reads without a TEST read.
+- M16 is partly unread (25 of 29 matching lines). The host-side audit (H2) cannot say which container the running Provider reads without a TEST read.
 - Reviewer: one non-author, plus the security checklist of `_docs/governance/SPECIALIST_REVIEW_POLICY.md` (privilege narrowing, secret handling).
