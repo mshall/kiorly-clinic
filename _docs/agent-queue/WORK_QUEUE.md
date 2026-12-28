@@ -54,7 +54,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | ID | row | who | local-ok | status |
 |---|---|---|---|---|
 | Q-101 | Acknowledge host contract v2026-12-27.4 (explicit statement + evidence) | kimi, deepseek, cursor | n/a | OPEN (kimi, deepseek); cursor DONE 2026-12-28T00:12Z (mailbox 20261228T0013Z ACK) |
-| Q-102 | First real eligible task through the gateway (project kiorly), reviewed, measured | kimi, deepseek, cursor | yes | OPEN (kimi, deepseek); cursor CLAIMED 2026-12-28T00:12Z (job_8b9ff9ca queued, resource-blocked) |
+| Q-102 | First real eligible task through the gateway (project kiorly), reviewed, measured | kimi, deepseek, cursor | yes | OPEN (kimi, deepseek); cursor DONE 2026-12-28T00:41Z (job_8b9ff9ca completed: docs_prep qwen2.5-coder:7b, queue wait 29.3 min, run 9.0 s, output reviewed and usable after removing 2 of 7 bullets; evidence mailbox 20261228T0115Z) |
 
 ## Housekeeping
 | ID | row | who | local-ok | status |
