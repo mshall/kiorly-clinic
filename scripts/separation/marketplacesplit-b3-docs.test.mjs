@@ -2,7 +2,7 @@
 // Pure file reads plus `bash -n`: no AWS, no tofu, no database. Same style as marketplacesplit-b1-docs.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, chmodSync, existsSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, mkdtempSync, mkdirSync, chmodSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -125,9 +125,9 @@ t=re.sub(r"\\.[0-9]+","",t).replace("Z","").replace("T"," ")
 d=datetime.datetime.strptime(t,"%Y-%m-%d %H:%M:%S").replace(tzinfo=datetime.timezone.utc)
 print(int(d.timestamp()))' "$3" 2>/dev/null || exit 1; exit 0; fi
 exec /bin/date "$@"`;
-function runSwitch(script, { dockerBody, state = {}, files = {}, envFile = false }) {
+function runSwitch(script, { dockerBody, state = {}, files = {}, envFile = false, body: scriptBody }) {
   const root = mkdtempSync(join(tmpdir(), 'mpb3-'));
-  const bin = join(root, 'bin'); mkdirSync(bin); mkdirSync(join(root, 'run')); mkdirSync(join(root, 'sw'));
+  const bin = join(root, 'bin'); mkdirSync(bin); mkdirSync(join(root, 'run')); mkdirSync(join(root, 'sw')); mkdirSync(join(root, 'tmp'));
   const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
   put('flock', 'exit 0'); put('sleep', 'exit 0'); put('date', DATE_SHIM);
   put('docker', `echo "$@" >> "${root}/docker.log"\n${dockerBody}`);
@@ -136,10 +136,10 @@ function runSwitch(script, { dockerBody, state = {}, files = {}, envFile = false
   for (const [n, v] of Object.entries(files)) writeFileSync(join(root, n), v);
   const envPath = join(root, 'marketplace-database.env');
   if (envFile) writeFileSync(envPath, 'DATABASE_URL=stub\n');
-  const body = `${S.lib}\n${S[script]}`.replace(/\{\{mode\}\}/g, 'apply');
+  const body = `${S.lib}\n${scriptBody ?? S[script]}`.replace(/\{\{mode\}\}/g, 'apply');
   writeFileSync(join(root, 'run.sh'), body);
-  const r = spawnSync('bash', [join(root, 'run.sh')], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, KX_LIB: join(root, 'kxlib.sh'), KX_DOCKER: join(bin, 'docker'), KX_LOCK: join(root, 'lock'), KX_RUN: join(root, 'run'), KX_MARKETPLACE_ENV_FILE: envPath, KX_MARKETPLACE_SWITCH_STATE: join(root, 'sw') } });
-  const res = { status: r.status, out: `${r.stdout}${r.stderr}`, log: existsSync(join(root, 'docker.log')) ? readFileSync(join(root, 'docker.log'), 'utf8') : '', envExists: existsSync(envPath), freezeState: existsSync(join(root, 'sw', 'freeze.state')) };
+  const r = spawnSync('bash', [join(root, 'run.sh')], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, TMPDIR: join(root, 'tmp'), KX_LIB: join(root, 'kxlib.sh'), KX_DOCKER: join(bin, 'docker'), KX_LOCK: join(root, 'lock'), KX_RUN: join(root, 'run'), KX_MARKETPLACE_ENV_FILE: envPath, KX_MARKETPLACE_SWITCH_STATE: join(root, 'sw') } });
+  const res = { status: r.status, out: `${r.stdout}${r.stderr}`, log: existsSync(join(root, 'docker.log')) ? readFileSync(join(root, 'docker.log'), 'utf8') : '', envExists: existsSync(envPath), freezeState: existsSync(join(root, 'sw', 'freeze.state')), runLeft: readdirSync(join(root, 'run')), tmpLeft: readdirSync(join(root, 'tmp')) };
   rmSync(root, { recursive: true, force: true });
   return res;
 }
@@ -276,4 +276,35 @@ test('remove-env fails closed: a failing docker inspect (daemon error) refuses a
   assert.notEqual(r.status, 0, r.out);
   assert.doesNotMatch(r.out, /switch_remove_env=APPLIED/);
   assert.equal(r.envExists, true);
+});
+
+// ---- Q-029: one run directory for temp files (same pattern as marketplacesplit-b2-lib.sh) ----
+test('one run dir: the library makes it in the parent shell, mkt and mkd only write inside it, no document keeps its own list or EXIT trap', () => {
+  assert.match(S.lib, /^WORK="\$\(mktemp -d "\$RUNDIR\/kx-b3\.XXXXXX"\)"; chmod 700 "\$WORK"$/m);
+  assert.match(S.lib, /^trap cleanup EXIT$/m);
+  assert.match(S.lib, /^mkt\(\) \{ local f; f="\$\(mktemp "\$WORK\/f\.XXXXXX"\)"/m);
+  assert.match(S.lib, /^mkd\(\) \{ local f; f="\$\(mktemp -d "\$WORK\/d\.XXXXXX"\)"/m);
+  for (const [k, s] of Object.entries(S)) {
+    assert.ok(!/\bTMPS\b/.test(s), `${k}: no temp list (a command substitution would lose it)`);
+    if (k !== 'lib') { assert.ok(!/\bmktemp\b/.test(code(s)), `${k}: temp paths come from mkt or mkd`); assert.ok(!/\btrap\b/.test(code(s)), `${k}: the library trap is the only one`); }
+  }
+});
+test('one run dir: a temp file made by mkt inside a command substitution is removed on success and on a refusal, nothing is left in the run dir or TMPDIR', () => {
+  const ok = runSwitch('lib', { dockerBody: 'exit 0', body: 'f="$(mkt)"; printf x > "$f"; [ -s "$f" ] && echo made=yes' });
+  assert.equal(ok.status, 0, ok.out);
+  assert.match(ok.out, /made=yes/);
+  assert.deepEqual(ok.runLeft, [], 'success: the run dir and every temp file are removed');
+  assert.deepEqual(ok.tmpLeft, []);
+  const bad = runSwitch('lib', { dockerBody: 'exit 0', body: 'f="$(mkt)"; printf x > "$f"; echo "refused: simulated guard"; exit 7' });
+  assert.equal(bad.status, 7, `${bad.out} (the exit code is unchanged by the cleanup)`);
+  assert.deepEqual(bad.runLeft, [], 'refusal: the run dir and every temp file are removed');
+  assert.deepEqual(bad.tmpLeft, []);
+});
+test('one run dir: the freeze document leaves no run dir or temp file on PASS and on REFUSED', () => {
+  const pass = runSwitch('freeze', { dockerBody: freezeDocker('echo "2026-12-28 09:00:00.000"'), state: freshSnapshot() });
+  assert.equal(pass.status, 0, pass.out);
+  assert.deepEqual(pass.runLeft, []); assert.deepEqual(pass.tmpLeft, []);
+  const refused = runSwitch('freeze', { dockerBody: freezeDocker('echo "psql: connection refused" >&2; exit 1'), state: freshSnapshot() });
+  assert.notEqual(refused.status, 0, refused.out);
+  assert.deepEqual(refused.runLeft, []); assert.deepEqual(refused.tmpLeft, []);
 });

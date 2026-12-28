@@ -19,10 +19,13 @@ OWNER=kx-test-platform-api-1          # stays the Pay owner on the kernel databa
 DB=kiorly_marketplace
 SRC=platform                          # the shared database the Marketplace-owned tables are copied from (never changed here)
 GT='{''{'; GE='}''}'
-TMPS=""
-cleanup() { for f in $TMPS; do rm -rf "$f"; done; }
+# ONE run directory, created here in the parent shell (never inside a command substitution, whose subshell would lose the bookkeeping). mkt and mkd only make paths INSIDE it,
+# so the single `rm -rf` of cleanup removes every temp file on success and on every failure exit. A document never sets its own EXIT trap; it defines on_exit instead.
+WORK="$(mktemp -d "$RUNDIR/kx-b3.XXXXXX")"; chmod 700 "$WORK"
+cleanup() { local rc=$?; if declare -F on_exit >/dev/null; then on_exit || { echo "cleanup_failed=yes"; [ "$rc" != 0 ] || rc=9; }; fi; rm -rf "$WORK"; exit $rc; }
 trap cleanup EXIT
-mkt() { local f; f="$(mktemp "$RUNDIR/kx-b3.XXXXXX")"; chmod 600 "$f"; TMPS="$TMPS $f"; printf '%s' "$f"; }
+mkt() { local f; f="$(mktemp "$WORK/f.XXXXXX")"; chmod 600 "$f"; printf '%s' "$f"; }
+mkd() { local f; f="$(mktemp -d "$WORK/d.XXXXXX")"; chmod 700 "$f"; printf '%s' "$f"; }
 
 insp() { "$DK" inspect -f "$GT$1$GE" "$2" 2>/dev/null || true; }
 # FAIL CLOSED container state: a known docker state, `absent` ONLY when inspect itself says "No such object/container", otherwise `unreadable` (inspect failed, daemon down, empty or unknown output). Never maps a failure to a state that looks stopped.
