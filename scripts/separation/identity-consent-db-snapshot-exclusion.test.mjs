@@ -9,9 +9,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   EXCLUSION_METHOD, applyTenantExclusion, assertNoRowValues, buildExclusionProof, loadTenantExclusionFile,
-  main, missingModels, snapshotFromTables,
+  main, snapshotFromTables,
 } from './identity-consent-db-snapshot.mjs';
-import { snapshot } from './identity-consent-reconcile.mjs';
+import { missingModels, snapshot } from './identity-consent-reconcile.mjs';
 import { snapshotErrors } from './identity-consent-evidence.mjs';
 import { generateDataset, loadModels, sha256hex } from './identity-consent-seed.mjs';
 
@@ -182,13 +182,14 @@ test('snapshot with exclusion: output has no tenant id, subject id, name or phon
 test('no exclusion option: snapshot shape and strict replica default are unchanged; provider-only restore stays incomplete', () => {
   const ds = generateDataset({});
   const plain = snapshot(ds, { models });
-  const { snap } = snapshotFromTables(ds.tables, { label: 'scratch' });
+  const { snap } = snapshotFromTables(ds.tables, { label: 'scratch', scope: ds.meta.replicationScope });
   assert.equal(snap.exclusion, undefined);
   assert.deepEqual(snap.tables, plain.tables);
   assert.deepEqual(snap.effectiveConsent, plain.effectiveConsent);
   assert.deepEqual(snap.checks, plain.checks);
   // R9.4: strict mode is the default and is not relaxed by the exclusion option.
-  assert.ok(snap.checks.p5.sourceWithoutReplica > 0, 'fixture without scope stays strict (partial replicas counted)');
+  const { snap: strict } = snapshotFromTables(ds.tables, { label: 'scratch' });
+  assert.ok(strict.checks.p5.sourceWithoutReplica > 0, 'fixture without scope stays strict (partial replicas counted)');
   const applied = applyTenantExclusion(ds.tables, [EXCLUDED_TENANT], models);
   const { snap: strictExcluded } = snapshotFromTables(ds.tables, {
     label: 'before', tenantExclusion: { tenantIds: [EXCLUDED_TENANT], sha256: 'c'.repeat(64) },
