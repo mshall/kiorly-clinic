@@ -18,7 +18,10 @@
 //   - `secretref:/<product>/<env>/<purpose>`: owner of <product> from `secretrefProducts`; not listed = UNCLASSIFIED;
 //   - an env_file: owner from `envFiles`; a file of another owner is a foreign env file; its names are enumerated from the configured
 //     template when there is one (each secret-like name is a foreign secret), otherwise the names are UNKNOWN (fail closed);
-//   - a name in `sharedSecrets` whose owners list contains both sides is reported as `shared_allowlisted` (never hidden, never counted).
+//     optional `perDomainOwners` on an env file entry annotates names with distinct per-domain/per-caller values (R1) and is checked
+//     against the loading service owner (or sharedSecrets) so an annotated foreign value is reported rather than hidden;
+//   - a name in `sharedSecrets` (or its optional `aliases`) whose owners list contains both sides is reported as `shared_allowlisted`
+//     (never hidden, never counted).
 // Fail closed: a service that is mapped but not found, found but not mapped, in an unreadable or unparsable file, in a root that was not
 // supplied, or with an unclassified reference is `UNKNOWN`; a manifest file found on disk that the configuration neither lists nor ignores
 // is `UNLISTED_MANIFEST`. With any of these the output says "UNKNOWN coverage" and `metric.foreign_secrets` is null unless a foreign
@@ -307,13 +310,21 @@ export function validateConfig(cfg) {
   need(isObj(cfg.secretrefProducts), 'secretrefProducts must be an object'); for (const [k, v] of Object.entries(cfg.secretrefProducts)) own(v, `secretrefProducts.${k}`);
   need(isObj(cfg.secretOwners), 'secretOwners must be an object'); for (const [k, v] of Object.entries(cfg.secretOwners)) { need(/^[A-Za-z_][A-Za-z0-9_]*$/.test(k), `secretOwners key ${k}`); own(v, `secretOwners.${k}`); }
   need(Array.isArray(cfg.sharedSecrets), 'sharedSecrets must be a list');
-  for (const s of cfg.sharedSecrets) { need(isObj(s) && /^[A-Za-z_][A-Za-z0-9_]*$/.test(s.name) && Array.isArray(s.owners) && s.owners.length >= 2 && typeof s.reason === 'string' && s.reason.length > 0, 'each sharedSecret needs name, >= 2 owners and a reason'); s.owners.forEach((o) => own(o, `sharedSecrets.${s.name}`)); }
+  for (const s of cfg.sharedSecrets) {
+    need(isObj(s) && /^[A-Za-z_][A-Za-z0-9_]*$/.test(s.name) && Array.isArray(s.owners) && s.owners.length >= 2 && typeof s.reason === 'string' && s.reason.length > 0, 'each sharedSecret needs name, >= 2 owners and a reason');
+    s.owners.forEach((o) => own(o, `sharedSecrets.${s.name}`));
+    if (s.aliases !== undefined) need(Array.isArray(s.aliases) && s.aliases.length > 0 && s.aliases.every((a) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(a)), `sharedSecrets.${s.name}.aliases must be a non-empty list of env variable names`);
+  }
   need(isObj(cfg.roots), 'roots must be an object (root name -> description)');
   const rootOk = (r, w) => need(typeof r === 'string' && cfg.roots[r] !== undefined, `${w}: unknown root ${JSON.stringify(r)}`);
   need(isObj(cfg.envFiles), 'envFiles must be an object');
   for (const [k, v] of Object.entries(cfg.envFiles)) {
     need(isObj(v), `envFiles.${k}`); own(v.owner, `envFiles.${k}`);
     if (v.names !== undefined) { need(isObj(v.names), `envFiles.${k}.names`); rootOk(v.names.root, `envFiles.${k}.names`); const p = safeRel(v.names.path, `envFiles.${k}.names`); need(isTemplateName(p), `envFiles.${k}.names: ${p} is not a template, env files with values are refused`); }
+    if (v.perDomainOwners !== undefined) {
+      need(isObj(v.perDomainOwners), `envFiles.${k}.perDomainOwners must be an object`);
+      for (const [n, o] of Object.entries(v.perDomainOwners)) { need(/^[A-Za-z_][A-Za-z0-9_]*$/.test(n), `envFiles.${k}.perDomainOwners key ${n}`); own(o, `envFiles.${k}.perDomainOwners.${n}`); }
+    }
   }
   need(Array.isArray(cfg.composeSets), 'composeSets must be a list');
   for (const s of cfg.composeSets) {
@@ -448,7 +459,7 @@ function judgeService(cfg, svc, namesCache) {
     seen.add(key);
     if (refOwner === null) { unknown.push({ name, how, detail: detail ?? null }); findings.push({ kind: 'unclassified', name, how, detail: detail ?? null, serviceOwner: svc.owner, refOwner: null }); return; }
     if (refOwner === svc.owner) return;
-    const shared = cfg.sharedSecrets.find((s) => s.name === name && s.owners.includes(svc.owner) && s.owners.includes(refOwner));
+    const shared = cfg.sharedSecrets.find((s) => (s.name === name || (Array.isArray(s.aliases) && s.aliases.includes(name))) && s.owners.includes(svc.owner) && s.owners.includes(refOwner));
     findings.push({ kind: shared ? 'shared_allowlisted' : 'foreign_secret', name, how, detail: detail ?? null, serviceOwner: svc.owner, refOwner });
   };
   const judgeValue = (key, value, ownIfPlain) => {
@@ -468,13 +479,20 @@ function judgeService(cfg, svc, namesCache) {
   for (const f of svc.envFiles) {
     const e = cfg.envFiles[f.path];
     if (!e) { refs++; unknown.push({ name: f.path, how: 'env_file', detail: 'ENV_FILE_NOT_IN_CONFIG' }); findings.push({ kind: 'unclassified', name: f.path, how: 'env_file', detail: 'ENV_FILE_NOT_IN_CONFIG', serviceOwner: svc.owner, refOwner: null }); continue; }
-    if (e.owner === svc.owner) { refs++; continue; }
+    if (e.owner === svc.owner) {
+      refs++;
+      if (e.perDomainOwners) {
+        const names = e.names ? namesCache.get(`${e.names.root}:${e.names.path}`) : null;
+        for (const [n, o] of Object.entries(e.perDomainOwners)) if (!names || names.error || names.map.has(n)) add(n, o, 'env_file_per_domain', f.path);
+      }
+      continue;
+    }
     findings.push({ kind: 'foreign_env_file', name: f.path, how: 'env_file', detail: f.required ? 'required' : 'optional', serviceOwner: svc.owner, refOwner: e.owner });
     if (!e.names) { unknown.push({ name: f.path, how: 'env_file', detail: 'FOREIGN_ENV_FILE_NAMES_UNKNOWN' }); continue; }
     const nk = `${e.names.root}:${e.names.path}`;
     const names = namesCache.get(nk);
     if (!names || names.error) { unknown.push({ name: f.path, how: 'env_file', detail: names ? names.error : 'NAMES_NOT_LOADED' }); continue; }
-    for (const [n, c] of names.map) if (secretLike(n) || c.kind === 'secretref' || c.kind === 'dburl') add(n, e.owner, 'env_file', f.path);
+    for (const [n, c] of names.map) if (secretLike(n) || c.kind === 'secretref' || c.kind === 'dburl') add(n, (e.perDomainOwners && e.perDomainOwners[n]) || e.owner, 'env_file', f.path);
   }
   if (svc.template) for (const [k, c] of svc.template) judgeValue(k, c.kind === 'secretref' ? `secretref:/${c.product}/x/x` : c.kind === 'dburl' ? `postgresql://${c.user ? `${c.user}@` : ''}h/${c.db}` : c.kind === 'literal' ? 'literal' : '', true);
   return { refs, findings, unknown, literal };
