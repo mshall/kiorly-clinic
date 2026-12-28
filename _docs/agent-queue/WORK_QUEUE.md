@@ -56,7 +56,7 @@ Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (rel
 | ID | row | who | local-ok | status |
 |---|---|---|---|---|
 | Q-201 | Claims-table sweep after every merge batch | any | no | OPEN |
-| Q-202 | Worktree and disk hygiene: remove your own finished worktrees; floor 100 GiB (preferred 150) | any | no | OPEN |
+| Q-202 | Worktree and disk hygiene: remove your own finished worktrees; floor 100 GiB (preferred 150) | any | no | OPEN |; cursor 2026-12-28T00:30Z: removed finished `cursor-c14` (0 commits ahead, no PR); kept 5 active cursor worktrees (register, p12-02-5b for PR 694, q021, q006, ta8; the last three are removed when their lanes end); free 152 GiB
 
 ## Not queue rows (founder-only)
 S04, D-AG apply, clinic.direct_site_api_v1, V8(b)/V12 step-up, CP-23 step 2/3, N7, P5b drop, criterion 15, branch protection, any LIVE release, allowlist inflation, history rewrite, MFA-gated or launch-locked flags, criterion 7 threshold.
