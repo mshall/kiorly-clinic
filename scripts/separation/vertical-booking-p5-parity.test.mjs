@@ -4,7 +4,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import { compare, run, COLUMNS, connEnv } from './vertical-booking-p5-parity.mjs';
+
+const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'vertical-booking-p5-parity.mjs');
+const noP5Env = () => {
+  const env = { ...process.env };
+  for (const key of ['P5_SOURCE_URL', 'P5_TARGET_URL', 'P5_FACTS_URL']) delete env[key];
+  return env;
+};
 
 const row = (o = {}) => ({ id: 'kx_vb_1', h: 'h1', upd: '2026-12-25 10:00:00', status: 'CONFIRMED', product: 'DENTAL', subH: 's1', orgRef: 'o1', dep: '500', cur: 'EGP', hasRef: '1', immH: 'i1', holdH: 'k1', ...o });
 const m = (...rs) => new Map(rs.map((r) => [r.id, r]));
@@ -32,6 +41,37 @@ test('connection parts go through environment variables, never a command line', 
 test('a session that is not read-only is refused before any query', () => {
   const fake = () => ({ status: 0, stdout: 'off\n', stderr: '' });
   assert.throws(() => run({ P5_SOURCE_URL: 'postgres://u@h/a', P5_TARGET_URL: 'postgres://u@h/b' }, { run: fake }), /not read-only/);
+});
+
+// Q-361 (G2): the required variables are checked before any connection; the report is a typed error, not a crash.
+test('missing P5_SOURCE_URL / P5_TARGET_URL: run() returns code 2 with the error report and never calls psql', () => {
+  const fake = () => { throw new Error('psql must not be invoked when a required URL is missing'); };
+  for (const env of [{}, { P5_SOURCE_URL: 'postgres://u@h:5432/a' }, { P5_TARGET_URL: 'postgres://u@h:5432/b' }, { P5_SOURCE_URL: '', P5_TARGET_URL: '' }]) {
+    const res = run(env, { run: fake });
+    assert.equal(res.code, 2);
+    assert.equal(res.report.error, 'set P5_SOURCE_URL and P5_TARGET_URL');
+  }
+});
+
+test('CLI without P5_SOURCE_URL / P5_TARGET_URL exits 2, prints the error, and has no stack trace', () => {
+  const traced = /\bTypeError\b|is not iterable|\n\s+at\s/;
+  const plain = spawnSync(process.execPath, [SCRIPT, '--env', 'test'], { env: noP5Env(), encoding: 'utf8' });
+  assert.equal(plain.status, 2, `stderr: ${plain.stderr}`);
+  assert.match(plain.stderr, /set P5_SOURCE_URL and P5_TARGET_URL/);
+  assert.doesNotMatch(plain.stderr, traced);
+  assert.doesNotMatch(plain.stdout, /TypeError|is not iterable/);
+  const json = spawnSync(process.execPath, [SCRIPT, '--env', 'test', '--json'], { env: noP5Env(), encoding: 'utf8' });
+  assert.equal(json.status, 2, `stderr: ${json.stderr}`);
+  assert.deepEqual(JSON.parse(json.stdout), { error: 'set P5_SOURCE_URL and P5_TARGET_URL' });
+  assert.doesNotMatch(`${json.stdout}${json.stderr}`, traced);
+});
+
+test('CLI with only one of the two required URLs also exits 2 without a stack trace', () => {
+  const env = { ...noP5Env(), P5_SOURCE_URL: 'postgres://u@127.0.0.1:1/a' };
+  const r = spawnSync(process.execPath, [SCRIPT, '--env', 'local'], { env, encoding: 'utf8' });
+  assert.equal(r.status, 2, `stderr: ${r.stderr}`);
+  assert.match(r.stderr, /set P5_SOURCE_URL and P5_TARGET_URL/);
+  assert.doesNotMatch(r.stderr, /\bTypeError\b|is not iterable|\n\s+at\s/);
 });
 
 const BASE = process.env.W531_PG_URL_BASE ?? 'postgres://postgres:postgres@127.0.0.1:55431';
