@@ -1,0 +1,1364 @@
+{
+  "schema": "kiorly.i18n.native-review-pack-inputs/1",
+  "recordedAt": "2026-12-28",
+  "purpose": "Read-only snapshot of the two cross-repo T3 review areas (platform comms copy for the Clinic product prefix, and the fr/es emergency keyword lists plus guidance copy) for the Q-216 NEEDS_NATIVE_REVIEW pack. Not a review, approval or status change. No platform file is edited.",
+  "clinic": {
+    "repo": "mshall/kiorly-clinic",
+    "readRef": "e25638b23daa8e99a2be7bd97c2a05290ef7cec6",
+    "localeFiles": {
+      "apps/web/src/locales/en.json": {
+        "sha256": "504ef30ef6e033212135902c72c17dfe19a5a9c2db534ba9a5395f8cf84a38d2"
+      },
+      "apps/web/src/locales/fr.json": {
+        "sha256": "f3ab2861fbdcee79f444deb769da6d2770ff6d8c426e15c342a4f98d3eb76240"
+      },
+      "apps/web/src/locales/es.json": {
+        "sha256": "7fd2473a443308e3da5314963d362440a62cd7e187d04ee186306097da9e987f"
+      },
+      "apps/web/src/lib/i18n-critical.ts": {
+        "sha256": "1fcbfd34cdfd8d137b81067162df82780e8da4233986bf7c0f5f0911b60eb7df"
+      }
+    }
+  },
+  "platform": {
+    "repo": "mshall/kiorly-backend-components",
+    "package": "@kiorly/platform",
+    "version": "0.86.0",
+    "ref": "e2ef7bbd47a84cef9762b240bf61bb89b971d598",
+    "pinnedBy": {
+      "repo": "mshall/kiorly-marketplace",
+      "file": "libs.lock.json",
+      "ref": "b755cff63a0fa7b25b57abc90c4374197d8cf57c"
+    },
+    "extractedFrom": {
+      "comms": {
+        "file": "dist/comms/comms-templates.i18n.js",
+        "sha256": "306a704f4d00e7210a4f4d05d9ee4f62f2a7e15e792facec2f34606348d1e947",
+        "sourceFile": "src/comms/comms-templates.i18n.ts",
+        "sourceSha256": "567eec11d26a6dc6c43e660c4546ee9b7a13d192fc64d71373a19b52d9066c8d"
+      },
+      "emergency": {
+        "file": "dist/safety/emergency.js",
+        "sha256": "bef1cde418e4bc906f08cab68595b260ac0eccad971b489fea80e8b2ccb4b528",
+        "sourceFile": "src/safety/emergency.ts",
+        "sourceSha256": "4ebb9ec91c7cd71feccd60b924eb619e11080c7dbd1ec6703a1cafdb26fd6b0f"
+      }
+    }
+  },
+  "comms": {
+    "entity": "COMMS_TEMPLATE",
+    "productPrefix": "clinic",
+    "note": "commsSourceItems() returns one row per template field. sourceKey = <product prefix>.<template>.<field>; templateKey = <product prefix>.<template>. en is the approved source field; fr/es text + review + vendorStatus are copied verbatim. vendorStatus exists only on text fields (subjects are EMAIL/PUSH only).",
+    "items": [
+      {
+        "sourceKey": "clinic.account_security.subject",
+        "templateKey": "clinic.account_security",
+        "template": "account_security",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Account security notice",
+        "fr": {
+          "text": "Alerte de sécurité du compte",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Aviso de seguridad de la cuenta",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.account_security.text",
+        "templateKey": "clinic.account_security",
+        "template": "account_security",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "A security change was made to your account{at? on {at}}. If this was not you, contact support.",
+        "fr": {
+          "text": "Une modification de sécurité a été effectuée sur votre compte{at? le {at}}. Si ce n'était pas vous, contactez l'assistance.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Se realizó un cambio de seguridad en su cuenta{at? el {at}}. Si no fue usted, comuníquese con el servicio de asistencia.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.appointment_change.subject",
+        "templateKey": "clinic.appointment_change",
+        "template": "appointment_change",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Appointment changed",
+        "fr": {
+          "text": "Rendez-vous modifié",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Cita modificada",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.appointment_change.text",
+        "templateKey": "clinic.appointment_change",
+        "template": "appointment_change",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "Your appointment at {org} has changed{date? to {date}}{time? at {time}}. Open the app for details.",
+        "fr": {
+          "text": "Votre rendez-vous chez {org} a été modifié{date? pour le {date}}{time? à {time}}. Ouvrez l'application pour plus de détails.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Su cita en {org} ha cambiado{date? al {date}}{time? a las {time}}. Abra la aplicación para ver los detalles.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.appointment_confirmation.subject",
+        "templateKey": "clinic.appointment_confirmation",
+        "template": "appointment_confirmation",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Appointment confirmed",
+        "fr": {
+          "text": "Rendez-vous confirmé",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Cita confirmada",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.appointment_confirmation.text",
+        "templateKey": "clinic.appointment_confirmation",
+        "template": "appointment_confirmation",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "Your appointment at {org}{clinician? with {clinician}} is confirmed for {date} at {time}.",
+        "fr": {
+          "text": "Votre rendez-vous chez {org}{clinician? avec {clinician}} est confirmé le {date} à {time}.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Su cita en {org}{clinician? con {clinician}} está confirmada para el {date} a las {time}.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.appointment_reminder.subject",
+        "templateKey": "clinic.appointment_reminder",
+        "template": "appointment_reminder",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Appointment reminder",
+        "fr": {
+          "text": "Rappel de rendez-vous",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Recordatorio de cita",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.appointment_reminder.text",
+        "templateKey": "clinic.appointment_reminder",
+        "template": "appointment_reminder",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "Reminder: your appointment at {org}{clinician? with {clinician}} is on {date} at {time}.",
+        "fr": {
+          "text": "Rappel : votre rendez-vous chez {org}{clinician? avec {clinician}} a lieu le {date} à {time}.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Recordatorio: su cita en {org}{clinician? con {clinician}} es el {date} a las {time}.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.family_update.subject",
+        "templateKey": "clinic.family_update",
+        "template": "family_update",
+        "field": "subject",
+        "domain": "consent",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Family update",
+        "fr": {
+          "text": "Information concernant un proche",
+          "review": "NEEDS_NATIVE_REVIEW"
+        },
+        "es": {
+          "text": "Novedad sobre un familiar",
+          "review": "NEEDS_NATIVE_REVIEW"
+        }
+      },
+      {
+        "sourceKey": "clinic.family_update.text",
+        "templateKey": "clinic.family_update",
+        "template": "family_update",
+        "field": "text",
+        "domain": "consent",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "An update from {org} about a family member{date? on {date}}{time? at {time}}. Open the app for details.",
+        "fr": {
+          "text": "Mise à jour de {org} concernant un proche{date? le {date}}{time? à {time}}. Ouvrez l'application pour plus de détails.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Actualización de {org} sobre un familiar{date? el {date}}{time? a las {time}}. Abra la aplicación para ver los detalles.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.fi_briefing_daily.subject",
+        "templateKey": "clinic.fi_briefing_daily",
+        "template": "fi_briefing_daily",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Daily business briefing",
+        "fr": {
+          "text": "Synthèse d'activité quotidienne",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Resumen diario de actividad",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.fi_briefing_daily.text",
+        "templateKey": "clinic.fi_briefing_daily",
+        "template": "fi_briefing_daily",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "Your daily business briefing for {org} is ready{date? ({date})}.{link? Open it here: {link}}{nolink? Open the dashboard to read it.}",
+        "fr": {
+          "text": "Votre synthèse d'activité quotidienne pour {org} est prête{date? ({date})}.{link? Ouvrez-la ici : {link}}{nolink? Ouvrez le tableau de bord pour la lire.}",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Su resumen diario de actividad de {org} está listo{date? ({date})}.{link? Ábralo aquí: {link}}{nolink? Abra el panel de control para leerlo.}",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.fi_briefing_weekly.subject",
+        "templateKey": "clinic.fi_briefing_weekly",
+        "template": "fi_briefing_weekly",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Weekly business briefing",
+        "fr": {
+          "text": "Synthèse d'activité hebdomadaire",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Resumen semanal de actividad",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.fi_briefing_weekly.text",
+        "templateKey": "clinic.fi_briefing_weekly",
+        "template": "fi_briefing_weekly",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "Your weekly business briefing for {org} is ready{date? ({date})}.{link? Open it here: {link}}{nolink? Open the dashboard to read it.}",
+        "fr": {
+          "text": "Votre synthèse d'activité hebdomadaire pour {org} est prête{date? ({date})}.{link? Ouvrez-la ici : {link}}{nolink? Ouvrez le tableau de bord pour la lire.}",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Su resumen semanal de actividad de {org} está listo{date? ({date})}.{link? Ábralo aquí: {link}}{nolink? Abra el panel de control para leerlo.}",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.order_update.subject",
+        "templateKey": "clinic.order_update",
+        "template": "order_update",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Order update",
+        "fr": {
+          "text": "Mise à jour de la commande",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Actualización del pedido",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.order_update.text",
+        "templateKey": "clinic.order_update",
+        "template": "order_update",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "Your order with {org} has an update. Open the app for details.",
+        "fr": {
+          "text": "Votre commande auprès de {org} a été mise à jour. Ouvrez l'application pour plus de détails.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Hay una actualización de su pedido en {org}. Abra la aplicación para ver los detalles.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.otp.subject",
+        "templateKey": "clinic.otp",
+        "template": "otp",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Your verification code",
+        "fr": {
+          "text": "Votre code de vérification",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Su código de verificación",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.otp.text",
+        "templateKey": "clinic.otp",
+        "template": "otp",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "Your verification code is {code}. Do not share it with anyone.",
+        "fr": {
+          "text": "Votre code de vérification est {code}. Ne le communiquez à personne.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Su código de verificación es {code}. No lo comparta con nadie.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.payment_reminder.subject",
+        "templateKey": "clinic.payment_reminder",
+        "template": "payment_reminder",
+        "field": "subject",
+        "domain": "financial",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Payment reminder",
+        "fr": {
+          "text": "Rappel de paiement",
+          "review": "NEEDS_NATIVE_REVIEW"
+        },
+        "es": {
+          "text": "Recordatorio de pago",
+          "review": "NEEDS_NATIVE_REVIEW"
+        }
+      },
+      {
+        "sourceKey": "clinic.payment_reminder.text",
+        "templateKey": "clinic.payment_reminder",
+        "template": "payment_reminder",
+        "field": "text",
+        "domain": "financial",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "Reminder from {org}: a payment{money? of {money}} is due{date? on {date}}.",
+        "fr": {
+          "text": "Rappel de {org} : un paiement{money? de {money}} arrive à échéance{date? le {date}}.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Recordatorio de {org}: vence un pago{money? de {money}}{date? el {date}}.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.prescription_update.subject",
+        "templateKey": "clinic.prescription_update",
+        "template": "prescription_update",
+        "field": "subject",
+        "domain": "clinical",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Prescription update",
+        "fr": {
+          "text": "Mise à jour de l'ordonnance",
+          "review": "NEEDS_NATIVE_REVIEW"
+        },
+        "es": {
+          "text": "Actualización de la receta",
+          "review": "NEEDS_NATIVE_REVIEW"
+        }
+      },
+      {
+        "sourceKey": "clinic.prescription_update.text",
+        "templateKey": "clinic.prescription_update",
+        "template": "prescription_update",
+        "field": "text",
+        "domain": "clinical",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "There is an update about your prescription with {org}. Open the app for details.",
+        "fr": {
+          "text": "Une mise à jour concerne votre ordonnance chez {org}. Ouvrez l'application pour plus de détails.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Hay una actualización sobre su receta en {org}. Abra la aplicación para ver los detalles.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.recall_reminder.subject",
+        "templateKey": "clinic.recall_reminder",
+        "template": "recall_reminder",
+        "field": "subject",
+        "domain": "clinical",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Time for a check-up",
+        "fr": {
+          "text": "Il est temps de prendre rendez-vous",
+          "review": "NEEDS_NATIVE_REVIEW"
+        },
+        "es": {
+          "text": "Es hora de su control",
+          "review": "NEEDS_NATIVE_REVIEW"
+        }
+      },
+      {
+        "sourceKey": "clinic.recall_reminder.text",
+        "templateKey": "clinic.recall_reminder",
+        "template": "recall_reminder",
+        "field": "text",
+        "domain": "clinical",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "It is time for your check-up at {org}. Book in the app.",
+        "fr": {
+          "text": "Il est temps de planifier votre bilan chez {org}. Prenez rendez-vous dans l'application.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Es hora de su control en {org}. Reserve su cita en la aplicación.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.receipt.subject",
+        "templateKey": "clinic.receipt",
+        "template": "receipt",
+        "field": "subject",
+        "domain": "financial",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Your receipt",
+        "fr": {
+          "text": "Votre reçu",
+          "review": "NEEDS_NATIVE_REVIEW"
+        },
+        "es": {
+          "text": "Su recibo",
+          "review": "NEEDS_NATIVE_REVIEW"
+        }
+      },
+      {
+        "sourceKey": "clinic.receipt.text",
+        "templateKey": "clinic.receipt",
+        "template": "receipt",
+        "field": "text",
+        "domain": "financial",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "Receipt from {org}: {money}{date? on {date}}. Thank you.",
+        "fr": {
+          "text": "Reçu de {org} : {money}{date? en date du {date}}. Merci.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Recibo de {org}: {money}{date? del {date}}. Gracias.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.report_delivery.subject",
+        "templateKey": "clinic.report_delivery",
+        "template": "report_delivery",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Your report is ready",
+        "fr": {
+          "text": "Votre rapport est prêt",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Su informe está listo",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.report_delivery.text",
+        "templateKey": "clinic.report_delivery",
+        "template": "report_delivery",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "Your report for {org} is ready{date? ({date})}.",
+        "fr": {
+          "text": "Votre rapport pour {org} est prêt{date? ({date})}.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Su informe de {org} está listo{date? ({date})}.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.result_ready.subject",
+        "templateKey": "clinic.result_ready",
+        "template": "result_ready",
+        "field": "subject",
+        "domain": "clinical",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Your result is ready",
+        "fr": {
+          "text": "Votre résultat est disponible",
+          "review": "NEEDS_NATIVE_REVIEW"
+        },
+        "es": {
+          "text": "Su resultado está disponible",
+          "review": "NEEDS_NATIVE_REVIEW"
+        }
+      },
+      {
+        "sourceKey": "clinic.result_ready.text",
+        "templateKey": "clinic.result_ready",
+        "template": "result_ready",
+        "field": "text",
+        "domain": "clinical",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "A result from {org} is ready. Open the app to view it securely.",
+        "fr": {
+          "text": "Un résultat de {org} est disponible. Ouvrez l'application pour le consulter en toute sécurité.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Hay un resultado de {org} disponible. Abra la aplicación para verlo de forma segura.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.review_invitation.subject",
+        "templateKey": "clinic.review_invitation",
+        "template": "review_invitation",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Rate your visit",
+        "fr": {
+          "text": "Donnez votre avis",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Valore su visita",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.review_invitation.text",
+        "templateKey": "clinic.review_invitation",
+        "template": "review_invitation",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "How was your visit to {org}?{link? Share your rating here: {link}}{nolink? Share your rating in the app.}",
+        "fr": {
+          "text": "Comment s'est passé votre rendez-vous chez {org} ?{link? Donnez votre avis ici : {link}}{nolink? Donnez votre avis dans l'application.}",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "¿Cómo fue su visita a {org}?{link? Comparta su valoración aquí: {link}}{nolink? Comparta su valoración en la aplicación.}",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.safety_alert.subject",
+        "templateKey": "clinic.safety_alert",
+        "template": "safety_alert",
+        "field": "subject",
+        "domain": "clinical",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Urgent alert",
+        "fr": {
+          "text": "Alerte urgente",
+          "review": "NEEDS_NATIVE_REVIEW"
+        },
+        "es": {
+          "text": "Alerta urgente",
+          "review": "NEEDS_NATIVE_REVIEW"
+        }
+      },
+      {
+        "sourceKey": "clinic.safety_alert.text",
+        "templateKey": "clinic.safety_alert",
+        "template": "safety_alert",
+        "field": "text",
+        "domain": "clinical",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "Urgent: {org} needs your attention now. Open the dashboard.",
+        "fr": {
+          "text": "Urgent : {org} requiert votre attention immédiate. Ouvrez le tableau de bord.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Urgente: {org} requiere su atención de inmediato. Abra el panel de control.",
+          "review": "NEEDS_NATIVE_REVIEW",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.staff_alert.subject",
+        "templateKey": "clinic.staff_alert",
+        "template": "staff_alert",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "Items waiting",
+        "fr": {
+          "text": "Éléments en attente",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Elementos en espera",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.staff_alert.text",
+        "templateKey": "clinic.staff_alert",
+        "template": "staff_alert",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "{org}: you have {count} item(s) waiting.",
+        "fr": {
+          "text": "{org} : éléments en attente : {count}.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "{org}: elementos en espera: {count}.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.supplier_order.subject",
+        "templateKey": "clinic.supplier_order",
+        "template": "supplier_order",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "New document {reference}",
+        "fr": {
+          "text": "Nouveau document {reference}",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Nuevo documento {reference}",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.supplier_order.text",
+        "templateKey": "clinic.supplier_order",
+        "template": "supplier_order",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "{org} sent you document {reference}{date? for delivery on {date}}.{link? View it here (read only, expires): {link}}{nolink? Please open your supplier portal or e-mail for the details.}",
+        "fr": {
+          "text": "{org} vous a envoyé le document {reference}{date? pour une livraison le {date}}.{link? Consultez-le ici (lecture seule, lien temporaire) : {link}}{nolink? Veuillez ouvrir votre portail fournisseur ou vos e-mails pour plus de détails.}",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "{org} le envió el documento {reference}{date? para entrega el {date}}.{link? Consúltelo aquí (solo lectura, caduca): {link}}{nolink? Abra su portal de proveedores o su correo electrónico para ver los detalles.}",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      },
+      {
+        "sourceKey": "clinic.waitlist_offer.subject",
+        "templateKey": "clinic.waitlist_offer",
+        "template": "waitlist_offer",
+        "field": "subject",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 150,
+        "channels": [
+          "EMAIL",
+          "PUSH"
+        ],
+        "en": "A time opened up",
+        "fr": {
+          "text": "Un créneau est disponible",
+          "review": "MACHINE_DRAFT"
+        },
+        "es": {
+          "text": "Hay un horario disponible",
+          "review": "MACHINE_DRAFT"
+        }
+      },
+      {
+        "sourceKey": "clinic.waitlist_offer.text",
+        "templateKey": "clinic.waitlist_offer",
+        "template": "waitlist_offer",
+        "field": "text",
+        "domain": "messaging",
+        "kind": "plain",
+        "maxLength": 600,
+        "channels": [
+          "SMS",
+          "EMAIL",
+          "WHATSAPP",
+          "PUSH"
+        ],
+        "en": "A time opened at {org} on {date} at {time}. Open the app to take it.",
+        "fr": {
+          "text": "Un créneau s'est libéré chez {org} le {date} à {time}. Ouvrez l'application pour le réserver.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        },
+        "es": {
+          "text": "Se ha liberado un horario en {org} el {date} a las {time}. Abra la aplicación para reservarlo.",
+          "review": "MACHINE_DRAFT",
+          "vendorStatus": "VENDOR_APPROVAL_PENDING"
+        }
+      }
+    ]
+  },
+  "emergency": {
+    "entity": "SAFETY_LEXICON",
+    "status": {
+      "ar": {
+        "status": "NEEDS_HUMAN",
+        "tier": "T3",
+        "approver": "CMO"
+      },
+      "en": {
+        "status": "NEEDS_HUMAN",
+        "tier": "T3",
+        "approver": "CMO"
+      },
+      "fr": {
+        "status": "NEEDS_HUMAN",
+        "tier": "T3",
+        "approver": "CMO and a native clinical reviewer"
+      },
+      "es": {
+        "status": "NEEDS_HUMAN",
+        "tier": "T3",
+        "approver": "CMO and a native clinical reviewer"
+      }
+    },
+    "number": "123",
+    "categories": [
+      "CHEST_PAIN",
+      "BREATHING",
+      "STROKE",
+      "CONSCIOUSNESS",
+      "BLEEDING",
+      "SEIZURE",
+      "POISONING",
+      "SELF_HARM",
+      "ANAPHYLAXIS"
+    ],
+    "terms": {
+      "en": {
+        "CHEST_PAIN": [
+          "chest pain",
+          "heart attack",
+          "crushing chest"
+        ],
+        "BREATHING": [
+          "cant breathe",
+          "can't breathe",
+          "cannot breathe",
+          "difficulty breathing",
+          "shortness of breath",
+          "choking",
+          "not breathing",
+          "stopped breathing",
+          "isnt breathing",
+          "trouble breathing",
+          "struggling to breathe",
+          "hard to breathe"
+        ],
+        "STROKE": [
+          "stroke",
+          "face drooping",
+          "slurred speech"
+        ],
+        "CONSCIOUSNESS": [
+          "unconscious",
+          "passed out",
+          "not responding"
+        ],
+        "BLEEDING": [
+          "severe bleeding",
+          "bleeding heavily",
+          "cant stop bleeding"
+        ],
+        "SEIZURE": [
+          "seizure",
+          "convulsion"
+        ],
+        "POISONING": [
+          "overdose",
+          "poisoning",
+          "swallowed poison"
+        ],
+        "SELF_HARM": [
+          "suicide",
+          "kill myself",
+          "want to die"
+        ],
+        "ANAPHYLAXIS": [
+          "anaphylaxis",
+          "throat swelling",
+          "severe allergic reaction"
+        ]
+      },
+      "fr": {
+        "CHEST_PAIN": [
+          "douleur thoracique",
+          "douleur dans la poitrine",
+          "douleur à la poitrine",
+          "douleur poitrine",
+          "mal à la poitrine",
+          "mal dans la poitrine",
+          "oppression thoracique",
+          "serrement dans la poitrine",
+          "poitrine qui serre",
+          "crise cardiaque",
+          "infarctus",
+          "arrêt cardiaque",
+          "douleur au cœur",
+          "douleur écrasante"
+        ],
+        "BREATHING": [
+          "ne peux pas respirer",
+          "ne peut pas respirer",
+          "peux plus respirer",
+          "peut plus respirer",
+          "ne respire plus",
+          "ne respire pas",
+          "difficulté à respirer",
+          "difficultés respiratoires",
+          "détresse respiratoire",
+          "souffle court",
+          "essoufflement",
+          "manque d'air",
+          "mal à respirer",
+          "respire mal",
+          "j'étouffe",
+          "s'étouffe",
+          "étouffement",
+          "arrêt respiratoire"
+        ],
+        "STROKE": [
+          "avc",
+          "accident vasculaire cérébral",
+          "visage qui tombe",
+          "visage paralysé",
+          "paralysie soudaine",
+          "paralysie du visage",
+          "bouche de travers",
+          "parole confuse",
+          "troubles de la parole",
+          "difficulté à parler",
+          "perte de la parole"
+        ],
+        "CONSCIOUSNESS": [
+          "perte de connaissance",
+          "perdu connaissance",
+          "sans connaissance",
+          "évanoui",
+          "évanouie",
+          "évanouissement",
+          "inconscient",
+          "inconsciente",
+          "ne répond pas",
+          "ne réagit pas",
+          "syncope"
+        ],
+        "BLEEDING": [
+          "hémorragie",
+          "saignement abondant",
+          "saignement important",
+          "saignement sévère",
+          "saignement grave",
+          "saignement massif",
+          "saigne beaucoup",
+          "saigne abondamment",
+          "ne s'arrête pas de saigner",
+          "saignement qui ne s'arrête pas",
+          "perd beaucoup de sang"
+        ],
+        "SEIZURE": [
+          "convulsion",
+          "crise convulsive",
+          "crise épileptique",
+          "crise d'épilepsie"
+        ],
+        "POISONING": [
+          "overdose",
+          "surdose",
+          "intoxication",
+          "intoxiqué",
+          "empoisonnement",
+          "empoisonné",
+          "avalé du poison",
+          "ingéré du poison"
+        ],
+        "SELF_HARM": [
+          "suicid",
+          "me tuer",
+          "veux mourir",
+          "envie de mourir",
+          "envie d'en finir",
+          "veux en finir",
+          "en finir avec la vie",
+          "mettre fin à mes jours",
+          "me faire du mal",
+          "automutilation"
+        ],
+        "ANAPHYLAXIS": [
+          "anaphylaxie",
+          "choc anaphylactique",
+          "réaction allergique grave",
+          "réaction allergique sévère",
+          "gorge qui gonfle",
+          "gonflement de la gorge",
+          "gonflement de la langue",
+          "langue qui gonfle",
+          "œdème de quincke",
+          "angio-œdème"
+        ]
+      },
+      "es": {
+        "CHEST_PAIN": [
+          "dolor de pecho",
+          "dolor en el pecho",
+          "dolor fuerte en el pecho",
+          "dolor intenso en el pecho",
+          "dolor agudo en el pecho",
+          "dolor torácico",
+          "dolor opresivo",
+          "opresión en el pecho",
+          "presión en el pecho",
+          "me duele el pecho",
+          "duele mucho el pecho",
+          "infarto",
+          "ataque al corazón",
+          "ataque cardíaco",
+          "paro cardíaco",
+          "dolor en el corazón"
+        ],
+        "BREATHING": [
+          "no puedo respirar",
+          "no puede respirar",
+          "no respira",
+          "dificultad para respirar",
+          "dificultad respiratoria",
+          "falta de aire",
+          "me falta el aire",
+          "me cuesta respirar",
+          "cuesta respirar",
+          "respiro mal",
+          "sin aliento",
+          "ahogo",
+          "me ahogo",
+          "se está ahogando",
+          "asfixia",
+          "dejó de respirar",
+          "paro respiratorio"
+        ],
+        "STROKE": [
+          "derrame cerebral",
+          "accidente cerebrovascular",
+          "ictus",
+          "embolia cerebral",
+          "cara caída",
+          "cara torcida",
+          "boca torcida",
+          "habla arrastrada",
+          "dificultad para hablar",
+          "no puedo hablar",
+          "parálisis repentina",
+          "parálisis facial",
+          "pérdida repentina del habla"
+        ],
+        "CONSCIOUSNESS": [
+          "perdió el conocimiento",
+          "perdí el conocimiento",
+          "pérdida de conocimiento",
+          "pérdida del conocimiento",
+          "sin conocimiento",
+          "inconsciente",
+          "se desmayó",
+          "desmayo",
+          "desmayado",
+          "desmayada",
+          "me desmayé",
+          "desvanecimiento",
+          "no responde",
+          "no reacciona",
+          "síncope"
+        ],
+        "BLEEDING": [
+          "hemorragia",
+          "sangrado abundante",
+          "sangrado severo",
+          "sangrado fuerte",
+          "sangrado intenso",
+          "sangrado profuso",
+          "sangra mucho",
+          "sangrando mucho",
+          "no para de sangrar",
+          "no deja de sangrar",
+          "sangrado que no para",
+          "pierde mucha sangre"
+        ],
+        "SEIZURE": [
+          "convulsión",
+          "ataque epiléptico",
+          "crisis epiléptica",
+          "crisis convulsiva",
+          "ataque de epilepsia"
+        ],
+        "POISONING": [
+          "sobredosis",
+          "envenenamiento",
+          "envenenado",
+          "intoxicación",
+          "intoxicado",
+          "tragó veneno",
+          "tomó veneno",
+          "ingirió veneno"
+        ],
+        "SELF_HARM": [
+          "suicid",
+          "quitarme la vida",
+          "quiero morir",
+          "quiero morirme",
+          "ganas de morir",
+          "matarme",
+          "me quiero matar",
+          "acabar con mi vida",
+          "terminar con mi vida",
+          "hacerme daño",
+          "autolesión",
+          "no quiero vivir"
+        ],
+        "ANAPHYLAXIS": [
+          "anafilaxia",
+          "choque anafiláctico",
+          "shock anafiláctico",
+          "reacción alérgica grave",
+          "reacción alérgica severa",
+          "hinchazón de garganta",
+          "garganta hinchada",
+          "se me cierra la garganta",
+          "hinchazón de la lengua",
+          "lengua hinchada",
+          "angioedema"
+        ]
+      }
+    },
+    "guidance": {
+      "number": "123",
+      "service": "ambulance",
+      "bookingBlocked": true,
+      "en": "NEEDS_HUMAN_APPROVAL: This may be an emergency. Call 123 (ambulance) now. Booking is not available for emergencies.",
+      "fr": "NEEDS_HUMAN_APPROVAL : Il peut s'agir d'une urgence. Appelez le 123 (ambulance) maintenant. La réservation n'est pas disponible pour les urgences.",
+      "es": "NEEDS_HUMAN_APPROVAL: Esto puede ser una emergencia. Llame al 123 (ambulancia) ahora. La reserva no está disponible para emergencias."
+    },
+    "note": "terms.fr / terms.es are the exported EMERGENCY_TERMS_FR / EMERGENCY_TERMS_ES lists, verbatim and in source order. terms.en are the ASCII (English) anchors of the module-level TERMS lists for the same category; the same module list also carries Arabic anchors, which are not copied here. The number 123 is data and is never translated."
+  }
+}
