@@ -824,7 +824,7 @@
       "title": "CI passes without unjustified bypasses",
       "risk": 3,
       "planState": "PARTIAL",
-      "knownGap": "inventory script not built; direct pushes W599 and PR 733 need recorded after-the-fact reviews",
+      "knownGap": "inventory script scripts/separation/ci-gate-inventory.mjs exists (Q-092/Q-093/Q-094/Q-114/Q-121, Clinic PRs 871, 873, 877, 878, 880); PR 733 after-the-fact reviews recorded (Q-106, cursor and kimi); W599 after-the-fact review: cursor record exists, DeepSeek record (Q-117) still OPEN; no MET claim",
       "evidenceSource": "CI: CI inventory plus gh reads of required checks at the exact head",
       "threshold": {
         "text": "100% required checks success at the exact head; 0 undeclared exclusions; 0 new direct code pushes; each negative control red",
