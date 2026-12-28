@@ -64,6 +64,8 @@ Local checks `FIXTURE_TESTED`; Demo reads `MEASURED` (read-only); Demo outcome o
 ## 7. V22.5 F2: the exact founder-only interaction, prerequisites and reset (Q-447, cursor, 28 Dec 2026)
 Source: `_docs/governance/FOUNDER_DIRECTIVE_V22_5_DECISION_RESOLUTION_2026-12-28.md`, table 1.1 S04 and part 3 F2. Agents prepared this section and the fixtures. No agent ran any step of 7.3, and no agent ever will. Nothing here was run against AWS, the Demo stack, TEST or the pilot. No flag was touched. Labels: CODE_READ, BUILT, FIXTURE_TESTED, MEASURED (read-only), UNVERIFIED.
 
+Rev 2 (deepseek, 28 Dec 2026, delta after kimi CHANGES_REQUESTED at `2e9904ba`): F2-4 now quotes the English checklist labels the dialog actually renders from `en.json` `verification.checklistItem.*` (not the API fallback labels); the applicant's clinician and organisation names are distinguished; the post-F2 readback and F2-1 recovery now carry the required `BO_EXTRA_TEST_HOSTS` and full `remote-journey.mjs` command and state the actual step status `PARTIAL`, exit code 0, unfinalised evidence (`verdict` stays `null`) and detail text; P6 points to step F2-1. No new runtime step was executed.
+
 ### 7.1 Which step is the privileged one (CODE_READ)
 | Repo | Verification flow | Steps an agent may run (synthetic only) | Privileged step (person only) | Part of F2? |
 |---|---|---|---|---|
@@ -78,7 +80,7 @@ Source: `_docs/governance/FOUNDER_DIRECTIVE_V22_5_DECISION_RESOLUTION_2026-12-28
 | P3 | Privileged MFA forced enrolment (`MFA_SETUP_REQUIRED`) | `apps/api/src/auth/privileged-mfa.guard.ts` with its integration tests on main | CODE_READ (tests not re-run here) |
 | P4 | No feature flag is needed for F2. The physician review path calls no `requireFeature`; only a change to the physiotherapy profession does. Nothing is switched ON | `clinician-verification.service.ts` | CODE_READ |
 | P5 | Synthetic Clinic applicant fixture `fixture.kx-test-only-plan`: `[TEST_ONLY]` organisation, `applicant@kx-test-only.kiorly.test`, clinic licence `KXTESTONLY-01` | `apps/api/prisma/kx-test-only-plan.seed.ts` (PR 668) | BUILT, FIXTURE_TESTED (PR 668). Finding: the fixture clinic phone `201000000198` is well formed and not marked synthetic. A follow-up could move it to a reserved range; it is not changed by this docs PR |
-| P6 | Demo applicant is `PENDING` (provider half run on the Demo API) | Demo database | UNVERIFIED today. W568 last measured it as `PENDING` on 26 Dec. `founder-s04-reviewer.sh status` re-reads it as `applicantStatus` (step F2-3) |
+| P6 | Demo applicant is `PENDING` (provider half run on the Demo API) | Demo database | UNVERIFIED today. W568 last measured it as `PENDING` on 26 Dec. `founder-s04-reviewer.sh status` re-reads it as `applicantStatus` (step F2-1; F2-6 after the decision) |
 | P7 | Demo-only reviewer seed `kx-s04-reviewer` (ensure, retire, status; audit `s04.reviewer.provisioned`, `.retired`) | PR 722 | BUILT, FIXTURE_TESTED |
 | P8 | Demo handler operation `fixture.kx-s04-reviewer` and Demo allow-list entry (gate 3) | PR 742 `ca53d6519`; `infra/src/kiorly-clinics-management-stack.ts:317` | BUILT (CODE_READ on main) |
 | P9 | Demo deploy of a source head that contains P8 (gate 4) | Demo deploy run `52103516577`, 27 Dec, success, head `8033eedb` (contains `ca53d6519`) | MEASURED (run list and `git merge-base --is-ancestor`, read-only). Whether the deployed function carries the operation is UNVERIFIED: only the founder's preflight can tell (P11) |
@@ -99,14 +101,31 @@ Preconditions (all must hold before step F2-4):
 Steps:
 | # | Founder does | Expected readback |
 |---|---|---|
-| F2-1 | `bash scripts/business-only/s04-reviewer/founder-s04-reviewer.sh status` | `reviewerExists:false` (or `reviewerActive:false`), `applicantStatus:"PENDING"`, `pendingSynthetic` at least 1. If `applicantStatus` is `ABSENT` or not `PENDING`: stop and tell the coordinator, who reruns the provider half (`remote-journey.mjs S04`) first |
+| F2-1 | `bash scripts/business-only/s04-reviewer/founder-s04-reviewer.sh status` | `reviewerExists:false` (or `reviewerActive:false`), `applicantStatus:"PENDING"`, `pendingSynthetic` at least 1. If `applicantStatus` is `ABSENT` or not `PENDING`: stop and tell the coordinator, who reruns the provider half first with the full command in the note after this table (it needs `BO_EXTRA_TEST_HOSTS=d1ah2uwlpk1js0.cloudfront.net` and `--base-url https://d1ah2uwlpk1js0.cloudfront.net/api/v1`) |
 | F2-2 | `bash scripts/business-only/s04-reviewer/founder-s04-reviewer.sh ensure`; type a new reviewer secret of at least 16 characters, twice, hidden (rules in run sheet step 4) | `result: OK` |
 | F2-3 | Browser: open the Demo site `https://d1ah2uwlpk1js0.cloudfront.net` and sign in as `s04.reviewer@kx-test-only.kiorly.test` | The authenticator enrolment page. Scan the code and type the code from your own authenticator app (the single Demo MFA interaction) |
-| F2-4 | Menu **Doctor verification** (Arabic: التحقق من الأطباء), route `/platform/verifications`, opens the **Doctor verification queue** (طابور التحقق من الأطباء). Open the pending applicant whose organisation starts with `[TEST_ONLY]` (shown as `[TEST_ONLY] Applicant`). Tick the four checklist items: "Syndicate card matches the number and the profession's register" (`syndicate_card`), "Specialty certificate matches the declared specialty" (`specialty_match`), "National ID provided" (`national_id_present`), "Documents are readable and unexpired" (`documents_readable`). Click **Approve** (اعتماد) | "Decision saved". The applicant leaves the pending list. This is the privileged step; nothing else is decided |
+| F2-4 | Menu **Doctor verification** (Arabic: التحقق من الأطباء), route `/platform/verifications`, opens the **Doctor verification queue** (طابور التحقق من الأطباء). Open the pending applicant whose name starts with `[TEST_ONLY]`: clinician column `[TEST_ONLY] Applicant` (`displayName`), organisation column `[TEST_ONLY] KX Pricing Fixture (removable)` (`TEST_ONLY_TENANT_NAME`). Tick the four physician checklist items using the labels the browser actually renders: the dialog calls `t("verification.checklistItem." + key, fallback)` (`en.json`), so the locale strings win over the API `REVIEW_CHECKLIST_LABELS` fallbacks: "Syndicate card matches syndicate number" (`syndicate_card`), "Specialty certificate matches declared specialty" (`specialty_match`), "National ID captured and consistent" (`national_id_present`), "All documents are readable and authentic" (`documents_readable`). Click **Approve** (اعتماد) | "Decision saved". The applicant leaves the pending list. This is the privileged step; nothing else is decided |
 | F2-5 | Say "F2 done" in chat (no secret) and keep the terminal open | The agent runs run sheet section 4 |
 | F2-6 | `founder-s04-reviewer.sh status` | `applicantStatus:"VERIFIED"`, `reviewerMfaEnabled:true`, `pendingSynthetic` one lower |
 
-Expected agent readback after F2-5 (run sheet section 4, Demo API only, synthetic fixture credential): `remote-journey.mjs S04 --execute` reports the provider's verification `VERIFIED`, and the provider gets `403` on the platform queue. The evidence JSON is stored outside the repo and labelled Demo evidence. The audit `clinician.verification.approved` exists for the `[TEST_ONLY]` tenant only. C12 is then re-measured by the coordinator. This section does not mark C12 MET.
+Expected agent readback after F2-5 (run sheet section 4, Demo API only, existing synthetic fixture credential from the environment: `BO_OWNER_EMAIL` and `BO_OWNER_PASSWORD`, never printed, never in argv). The Demo host is a CloudFront name, not a `.test.` name, so `BO_EXTRA_TEST_HOSTS` must name it exactly; without it the CLI refuses the URL with exit 3 `REFUSED: the base URL does not look like TEST or a local stack` (`isTestBaseUrl` in `lib.mjs` accepts only loopback, `*.test.*`, or an exact host listed there). The full command is:
+
+```bash
+BO_EXTRA_TEST_HOSTS=d1ah2uwlpk1js0.cloudfront.net \
+node scripts/business-only/journey/remote-journey.mjs S04 \
+  --base-url https://d1ah2uwlpk1js0.cloudfront.net/api/v1 \
+  --evidence-dir "$HOME/kiorly-fi-evidence/w641-s04" \
+  --run-id w641-s04 --state "$HOME/kiorly-fi-evidence/w641-s04/state.json" \
+  --execute
+```
+
+What it actually reports (CODE_READ of `remote-journey.mjs`; guards re-measured offline on 28 Dec at this head):
+- On the terminal: `phase S04: {"PARTIAL":1} evidence=<path>` and exit code 0. The S04 step's status is always `PARTIAL` (set in the `phase === "S04"` branch, never `PASS`); the CLI exits 1 only when a step is `FAIL`. The shorthand `remote-journey.mjs S04 --execute` without `--base-url` is a usage error (exit 2).
+- In the evidence file: `steps[0]` has `status: "PARTIAL"`; because the CLI calls `ev.flush()` without `ev.finalize()`, top-level `finishedAt` and `verdict` stay `null`. No verdict is written by the script; the coordinator records it after re-measuring C12.
+- On an applicant approved in F2-4, the detail of the S04 step starts `applicant already VERIFIED from an earlier run (documents uploaded and submitted before); review queue refused to the provider; the review decision is a human platform step (privileged MFA): NOT performed`: the script signs in as `applicant@kx-test-only.kiorly.test`, reads `GET /clinicians/me/verification` with status `VERIFIED`, and asserts the applicant receives `403` on `GET /admin/platform/verifications`.
+- The script does not itself emit a `VERIFIED` step result. The `applicantStatus:"VERIFIED"` readback comes from `founder-s04-reviewer.sh status` (F2-6).
+
+To restore the provider half to `PENDING` when `applicantStatus` is `ABSENT` (or to rerun it on an already `PENDING` applicant) for F2-1 recovery, the coordinator runs the same full command (same `BO_EXTRA_TEST_HOSTS` and `--base-url`; locally, never in CI, since the CLI refuses when `CI` or `GITHUB_ACTIONS` is set): it creates/submits the synthetic applicant or reports it already `PENDING`, and never performs the F2 decision. The evidence JSON is stored outside the repo and labelled Demo evidence. The audit `clinician.verification.approved` exists for the `[TEST_ONLY]` tenant only. C12 is then re-measured by the coordinator. This section does not mark C12 MET.
 
 ### 7.4 Reset (rollback; synthetic fixture only)
 | Item | Action | Expected |
