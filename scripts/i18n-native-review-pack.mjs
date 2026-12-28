@@ -308,8 +308,8 @@ export function renderPackMarkdown(model) {
     ["B", "WhatsApp / outbound template copy — Financial domain (B3)", `${comms.groups.find((g) => g.domain === "financial")?.rows.length ?? 0}`, "`NEEDS_NATIVE_REVIEW` + `VENDOR_APPROVAL_PENDING` on text", `finance + ${meta.nativeRole}; vendor approval separate`],
     ["B", "WhatsApp / outbound template copy — Messaging domain (B4)", `${comms.groups.find((g) => g.domain === "messaging")?.rows.length ?? 0}`, "`MACHINE_DRAFT` + `VENDOR_APPROVAL_PENDING` on text", `${meta.nativeRole}; vendor approval separate`],
     ["B", "**Subtotal Part B**", `**${comms.total}**`, "", ""],
-    ["C", "Emergency keywords by category (C1–C9)", `${emergency.keywordTotal}`, "`NEEDS_HUMAN`, tier T3", `fr: CMO; es: native clinical reviewer (source approver: ${emergency.status.approver})`],
-    ["C", "Emergency guidance copy (C10)", "1", "`NEEDS_HUMAN`, tier T3", `fr: CMO; es: native clinical reviewer`],
+    ["C", "Emergency keywords by category (C1–C9)", `${emergency.keywordTotal}`, "`NEEDS_HUMAN`, tier T3", `${emergency.status.approver}`],
+    ["C", "Emergency guidance copy (C10)", "1", "`NEEDS_HUMAN`, tier T3", `${emergency.status.approver}`],
     ["C", "**Subtotal Part C**", `**${emergency.keywordTotal + 1}**`, "", ""],
     ["", "**Total rows in this file**", `**${model.grandTotal}**`, "", ""],
   ]);
@@ -383,7 +383,7 @@ export function renderPackMarkdown(model) {
   P(`| A3 Financial | ${meta.nativeRole} | finance |`);
   P(`| A4 Legal | ${meta.nativeRole} | counsel |`);
   P(`| B1–B4 WhatsApp / outbound templates | ${meta.nativeRole}, then vendor (Meta) approval for WhatsApp text | clinical lead (clinical), counsel (consent), finance (financial); messaging domain: native reader |`);
-  P(`| C1–C10 Emergency keywords and guidance | fr: CMO; es: native clinical reviewer | CMO + native clinical reviewer per source \`EMERGENCY_LEXICON_STATUS\` |`);
+  P(`| C1–C10 Emergency keywords and guidance | ${emergency.status.approver} | CMO + native clinical reviewer per source \`EMERGENCY_LEXICON_STATUS\` |`);
   P("");
   P("**Primary class rule.** A key is requested by `isCriticalKey` from `apps/web/src/lib/i18n-critical.ts` (executed by the generator). Token classes use the same token lists as `TOKEN_CLASSES` in that file and the workspace `universalTokenClasses`; keys that match only a Clinic surface namespace use the namespace fallback. When tokens match several classes, the key is listed once under the first matching class of `consent > financial > clinical > legal`, and `Also matches` names the other classes whose domain owner must also sign.");
   P("");
@@ -474,7 +474,7 @@ export function renderPackMarkdown(model) {
   P("| Native review status | none claimed | every `Reviewer` cell is blank; no row is `HUMAN_REVIEWED` or `NATIVE_CRITICAL_APPROVED`; source labels are copied verbatim (`MACHINE_DRAFT` / `NEEDS_NATIVE_REVIEW` / `NEEDS_HUMAN`) |");
   P("| T3 hold | unchanged | `apps/web/src/lib/i18n-critical.ts` `filterCritical` keeps T3 keys out of the served French/Spanish resource; approved English or Arabic source shows instead until native + domain sign-off |");
   P("| Vendor approval | not requested, not recorded | Part B `vendorStatus` is copied as `VENDOR_APPROVAL_PENDING`; Meta approval is a human step outside this pack |");
-  P("| Emergency keywords | not approved | `NEEDS_HUMAN`, tier T3; approver `CMO and a native clinical reviewer` for fr/es; Reviewer blank |");
+  P(`| Emergency keywords | not approved | \`NEEDS_HUMAN\`, tier T3; approver \`${emergency.status.approver}\` for fr/es; Reviewer blank |`);
   P("");
   P("## 9. Regenerate and verify");
   P("");

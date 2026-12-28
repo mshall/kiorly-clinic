@@ -28,8 +28,8 @@ This pack is **not** a gate, a sign-off, a status flip or a translation update. 
 | B | WhatsApp / outbound template copy — Financial domain (B3) | 4 | `NEEDS_NATIVE_REVIEW` + `VENDOR_APPROVAL_PENDING` on text | finance + native French reader; vendor approval separate |
 | B | WhatsApp / outbound template copy — Messaging domain (B4) | 26 | `MACHINE_DRAFT` + `VENDOR_APPROVAL_PENDING` on text | native French reader; vendor approval separate |
 | B | **Subtotal Part B** | **40** |  |  |
-| C | Emergency keywords by category (C1–C9) | 97 | `NEEDS_HUMAN`, tier T3 | fr: CMO; es: native clinical reviewer (source approver: CMO and a native clinical reviewer) |
-| C | Emergency guidance copy (C10) | 1 | `NEEDS_HUMAN`, tier T3 | fr: CMO; es: native clinical reviewer |
+| C | Emergency keywords by category (C1–C9) | 97 | `NEEDS_HUMAN`, tier T3 | CMO and a native clinical reviewer |
+| C | Emergency guidance copy (C10) | 1 | `NEEDS_HUMAN`, tier T3 | CMO and a native clinical reviewer |
 | C | **Subtotal Part C** | **98** |  |  |
 |  | **Total rows in this file** | **1103** |  |  |
 
@@ -108,7 +108,7 @@ Part C total: **97 French keywords** + **1 guidance message**.
 | A3 Financial | native French reader | finance |
 | A4 Legal | native French reader | counsel |
 | B1–B4 WhatsApp / outbound templates | native French reader, then vendor (Meta) approval for WhatsApp text | clinical lead (clinical), counsel (consent), finance (financial); messaging domain: native reader |
-| C1–C10 Emergency keywords and guidance | fr: CMO; es: native clinical reviewer | CMO + native clinical reviewer per source `EMERGENCY_LEXICON_STATUS` |
+| C1–C10 Emergency keywords and guidance | CMO and a native clinical reviewer | CMO + native clinical reviewer per source `EMERGENCY_LEXICON_STATUS` |
 
 **Primary class rule.** A key is requested by `isCriticalKey` from `apps/web/src/lib/i18n-critical.ts` (executed by the generator). Token classes use the same token lists as `TOKEN_CLASSES` in that file and the workspace `universalTokenClasses`; keys that match only a Clinic surface namespace use the namespace fallback. When tokens match several classes, the key is listed once under the first matching class of `consent > financial > clinical > legal`, and `Also matches` names the other classes whose domain owner must also sign.
 

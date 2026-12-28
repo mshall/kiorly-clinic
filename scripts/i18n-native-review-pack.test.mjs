@@ -127,6 +127,34 @@ describe("Q-216 native review pack — real inputs", () => {
       assert.ok(!/APPROVED\s*\|$/.test(markdown));
     });
   }
+
+  for (const locale of ["fr", "es"]) {
+    it(`${locale}: emergency routing renders the snapshot approver for keywords and guidance`, () => {
+      const packs = generateAll(REPO_ROOT);
+      const { snapshot } = loadRealInputs(REPO_ROOT);
+      const approver = snapshot.emergency.status[locale].approver;
+      assert.equal(approver, "CMO and a native clinical reviewer");
+      const { markdown, model } = packs[locale];
+      assert.equal(model.emergency.status.approver, approver);
+
+      const lines = markdown.split("\n");
+      const summaryKeywords = lines.find((l) => l.startsWith("| C | Emergency keywords by category (C1–C9) |"));
+      const summaryGuidance = lines.find((l) => l.startsWith("| C | Emergency guidance copy (C10) |"));
+      const signOff = lines.find((l) => l.startsWith("| C1–C10 Emergency keywords and guidance |"));
+      assert.ok(summaryKeywords, `${locale}: C1–C9 summary row missing`);
+      assert.ok(summaryGuidance, `${locale}: C10 summary row missing`);
+      assert.ok(signOff, `${locale}: C1–C10 sign-off row missing`);
+      assert.equal(tableCells(summaryKeywords).at(-1), approver, `${locale}: C1–C9 routing cell must render the snapshot approver`);
+      assert.equal(tableCells(summaryGuidance).at(-1), approver, `${locale}: C10 routing cell must render the snapshot approver`);
+      assert.equal(tableCells(signOff)[1], approver, `${locale}: C1–C10 reviewer cell must render the snapshot approver`);
+
+      assert.ok(markdown.includes(`approver \`${approver}\` for fr/es`), `${locale}: emergency hold row must render the snapshot approver`);
+      assert.ok(!markdown.includes("fr: CMO; es: native clinical reviewer"), `${locale}: understated emergency routing must not appear`);
+      const generatorSrc = fs.readFileSync(path.join(REPO_ROOT, "scripts/i18n-native-review-pack.mjs"), "utf8");
+      assert.ok(!generatorSrc.includes("fr: CMO; es: native clinical reviewer"), "generator must not hard-code understated emergency routing");
+      assert.ok(!generatorSrc.includes(approver), "generator must render the emergency approver from the snapshot, not hard-code it");
+    });
+  }
 });
 
 describe("Q-216 native review pack — classification and escaping", () => {
