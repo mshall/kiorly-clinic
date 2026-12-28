@@ -42,10 +42,19 @@
 // FIXTURE, which the evaluator rejects (ENV_NOT_ALLOWED), so a hand-written observed file can never become criterion evidence.
 // executedAtUtc is the observed collection time, never --now; validUntilUtc is that plus 72 h.
 //
+// G8 (per-merge CI): Clinic squash titles carry `[skip ci]`, so main has no push run and the proof that a merge passed CI is
+// the `ci-required` run at its PR head. `--collect` also lists every merged PR in start...head with that result
+// (mergedPrCiRequired, pure) and prints it to stderr as a separate block, collected only AFTER the evidence is written and in
+// its own try: a listing failure is the stderr note `merged-pr listing unavailable: <reason>`. It is informational: it never
+// changes measure(), the four metrics, the evidence file or the exit code. `--merged-prs` runs only that listing (JSON on
+// stdout); with `--declared` every requested repo must declare an integer checkAppId, else exit 2.
+//
 // Usage: node ci-gate-inventory.mjs --collect --declared declared.json --heads heads.json --starts starts.json
 //             --controls controls.json [--now ISO] [--out evidence.json]
 //        node ci-gate-inventory.mjs --input observed.json --declared declared.json [--now ISO] [--out evidence.json]   (FIXTURE)
+//        node ci-gate-inventory.mjs --merged-prs --heads heads.json --starts starts.json [--repo clinic] [--declared declared.json]
 // Exit: 0 all four metrics 0, 1 measured but nonzero (evidence still written), 2 bad input, 3 incomplete data (no evidence).
+// --merged-prs exit: 0 every merged PR has a PR-head success, 1 some do not, 2 bad input, 3 incomplete data.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -367,6 +376,53 @@ export function measure({ declared, observed, now = new Date(), environment = 'F
   return { evidence, ok: Object.values(measured).every((v) => v === 0) };
 }
 
+// ---------------------------------------------------------------- G8: ci-required per merged PR (informational, not a metric)
+export const MERGED_PR_CHECK = 'ci-required';
+
+/** PURE. data = { repos: { <repoKey>: { startCommit, sha, complete, mergedPrs: [{ number, mergeCommit, headSha, checkRuns }] } } }.
+ * One result per merged PR: success only when every `checkName` run AT THE PR HEAD (by the declared app, when one is given)
+ * succeeded. A run on an earlier PR commit, another check name or another app does not count. */
+export function mergedPrCiRequired(data, { checkName = MERGED_PR_CHECK, checkAppIds = {} } = {}) {
+  const p = [];
+  const keys = isObj(data) && isObj(data.repos) ? Object.keys(data.repos) : [];
+  if (keys.length === 0) p.push('mergedPrs.repos missing or empty');
+  for (const k of keys) {
+    const r = data.repos[k];
+    if (!REPO_KEYS.includes(k)) { p.push(`mergedPrs: unknown repo ${k}`); continue; }
+    if (!isObj(r) || r.complete !== true) { p.push(`${k}: merged-PR data not marked complete`); continue; }
+    if (!Array.isArray(r.mergedPrs)) { p.push(`${k}: mergedPrs missing`); continue; }
+    const seen = new Set();
+    for (const pr of r.mergedPrs) {
+      if (!isObj(pr) || !Number.isInteger(pr.number) || !HEX40.test(pr.headSha ?? '') || !HEX40.test(pr.mergeCommit ?? '') || !Array.isArray(pr.checkRuns)) { p.push(`${k}: merged PR entry malformed`); break; }
+      if (seen.has(pr.number)) { p.push(`${k}: PR ${pr.number} listed twice`); break; }
+      seen.add(pr.number);
+    }
+  }
+  if (p.length) throw new IncompleteData(p);
+  const out = { checkName, mergedPrs: 0, missing: 0, repos: {}, findings: [] };
+  for (const k of keys) {
+    const r = data.repos[k]; const app = Number.isInteger(checkAppIds[k]) ? checkAppIds[k] : null;
+    const prs = r.mergedPrs.map((pr) => {
+      const runs = pr.checkRuns.filter((c) => c.name === checkName && c.headSha === pr.headSha && (app === null || c.appId === app));
+      const ok = runs.length > 0 && runs.every((c) => c.conclusion === 'success');
+      const result = runs.length === 0 ? 'missing' : ok ? 'success' : [...new Set(runs.map((c) => String(c.conclusion)))].join(',');
+      if (!ok) out.findings.push({ repo: k, number: pr.number, mergeCommit: pr.mergeCommit, headSha: pr.headSha, why: runs.length === 0 ? `no ${checkName} run${app === null ? '' : ` by app ${app}`} at the PR head` : `conclusion ${result} at the PR head` });
+      return { number: pr.number, mergeCommit: pr.mergeCommit, headSha: pr.headSha, result, ok };
+    });
+    out.repos[k] = { startCommit: r.startCommit ?? null, sha: r.sha ?? null, appIdChecked: app, prs };
+    out.mergedPrs += prs.length;
+  }
+  out.missing = out.findings.length;
+  return out;
+}
+
+const declaredAppIds = (declared) => Object.fromEntries(REPO_KEYS.map((k) => [k, declared?.repos?.[k]?.checkAppId]).filter(([, v]) => Number.isInteger(v)));
+const mergedPrBlock = (r) => [
+  `G8 (informational, not a criterion 14 metric): ${r.checkName} at the PR head of each merged PR in start...head`,
+  ...Object.entries(r.repos).flatMap(([k, x]) => x.prs.map((p) => `  ${k} #${p.number} ${p.result} (head ${p.headSha.slice(0, 9)}, merge ${p.mergeCommit.slice(0, 9)})`)),
+  `${r.mergedPrs} merged PRs, ${r.missing} without a PR-head ${r.checkName} success`,
+].join('\n') + '\n';
+
 // ---------------------------------------------------------------- collection (injected runner; UNVERIFIED against live repos)
 const jsonLines = (text) => text.split('\n').map((s) => s.trim()).filter(Boolean).map((s) => JSON.parse(s));
 const FILE_CAP = 300; // REST commit files cap: at or above it the list may be truncated, so it is treated as unknown
@@ -425,42 +481,98 @@ export function collectControlRuns(controls, run) {
   });
 }
 
-export function collect({ heads, starts, controls, declared = null, now = new Date() }, run) {
+/** G8: merged PRs into main whose merge commit lies in startCommit...sha, each with the `checkName` runs at its PR head sha.
+ * Same attribution rule as collectRepo (MERGED, base main, mergeCommit == the commit). GET calls and a graphql query only. */
+export function collectMergedPrs(spec, run, checkName = MERGED_PR_CHECK) {
+  const slug = GITHUB_REPOS[spec.repo];
+  if (!slug) throw new IncompleteData([`unknown repo ${spec.repo}`]);
+  const [owner, name] = slug.split('/');
+  const shas = run('gh', ['api', `repos/${slug}/compare/${spec.startCommit}...${spec.sha}`, '--paginate', '--jq', '.commits[].sha']).split('\n').map((s) => s.trim()).filter(Boolean);
+  const prs = new Map();
+  for (let i = 0; i < shas.length; i += 50) {
+    const batch = shas.slice(i, i + 50);
+    const q = `query { repository(owner:"${owner}", name:"${name}") { ${batch.map((s, j) => `c${j}: object(oid:"${s}") { ... on Commit { associatedPullRequests(first:20) { nodes { number state baseRefName mergeCommit { oid } headRefOid } } } }`).join(' ')} } }`;
+    const res = JSON.parse(run('gh', ['api', 'graphql', '-f', `query=${q}`]));
+    batch.forEach((s, j) => {
+      const nodes = res.data?.repository?.[`c${j}`]?.associatedPullRequests?.nodes;
+      if (!Array.isArray(nodes)) throw new IncompleteData([`${spec.repo}: no PR association data for ${s.slice(0, 8)}`]);
+      for (const n of nodes.filter((x) => x.state === 'MERGED' && x.baseRefName === 'main' && x.mergeCommit?.oid === s)) {
+        if (!HEX40.test(n.headRefOid ?? '')) throw new IncompleteData([`${spec.repo}: merged PR ${n.number} has no head sha`]);
+        if (!prs.has(n.number)) prs.set(n.number, { number: n.number, mergeCommit: s, headSha: n.headRefOid });
+      }
+    });
+  }
+  const mergedPrs = [...prs.values()].map((pr) => ({ ...pr, checkRuns: jsonLines(run('gh', ['api', `repos/${slug}/commits/${pr.headSha}/check-runs?check_name=${checkName}&per_page=100`, '--paginate',
+    '--jq', '.check_runs[] | {name, conclusion, headSha: .head_sha, appId: .app.id}'])) }));
+  return { sha: spec.sha, startCommit: spec.startCommit, complete: true, mergedPrs };
+}
+
+export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false }, run) {
   const repos = {};
   for (const k of REPO_KEYS) repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], reviewed: declared?.repos?.[k]?.reviewedWorkflows ?? [] }, run);
-  return { collectedAtUtc: iso(new Date(now)), source: 'collect', repos, negativeControlRuns: collectControlRuns(controls, run) };
+  const observed = { collectedAtUtc: iso(new Date(now)), source: 'collect', repos, negativeControlRuns: collectControlRuns(controls, run) };
+  if (mergedPrs) observed.mergedPrs = collectMergedPrSection(heads, starts, run);
+  return observed;
 }
+
+export const collectMergedPrSection = (heads, starts, run, keys = REPO_KEYS) => ({ repos: Object.fromEntries(keys.map((k) => [k, collectMergedPrs({ repo: k, sha: heads[k], startCommit: starts[k] }, run)])) });
 
 // ---------------------------------------------------------------- CLI
 const arg = (name, argv) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 
 export async function main(argv = process.argv.slice(2), io = { run: (c, a) => execFileSync(c, a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }), out: (s) => process.stdout.write(s) }) {
+  const err = io.err ?? ((s) => process.stderr.write(s));
   try {
+    if (argv.includes('--merged-prs')) return mergedPrsMain(argv, io);
     const declaredPath = arg('--declared', argv);
     if (!declaredPath) { console.error('--declared is required'); return 2; }
     const declared = readJson(declaredPath);
     const now = new Date(arg('--now', argv) ?? Date.now());
-    let observed; let environment;
+    let observed; let environment; let listing = null;
     if (argv.includes('--collect')) {
       const heads = readJson(arg('--heads', argv)); const starts = readJson(arg('--starts', argv)); const controls = readJson(arg('--controls', argv));
       for (const k of REPO_KEYS) if (!HEX40.test(heads[k] ?? '') || !isStr(starts[k])) { console.error(`heads/starts need ${k}`); return 2; }
       try { observed = collect({ heads, starts, controls, declared, now: new Date() }, io.run); } catch (e) { console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3; }
       environment = 'LOCAL';
+      listing = () => collectMergedPrSection(heads, starts, io.run);
     } else {
       const inp = arg('--input', argv);
       if (!inp) { console.error('--input or --collect is required'); return 2; }
       observed = readJson(inp); environment = 'FIXTURE';
+      if (observed?.mergedPrs !== undefined) listing = () => observed.mergedPrs;
     }
     const { evidence, ok } = measure({ declared, observed, now, environment, command: `node scripts/separation/ci-gate-inventory.mjs ${argv.includes('--collect') ? '--collect ' : ''}--declared ${declaredPath}` });
     const text = `${JSON.stringify(evidence, null, 2)}\n`;
     const out = arg('--out', argv);
     if (out) writeFileSync(out, text); else io.out(text);
+    // G8 runs only after the evidence is out and in its own try: a listing failure is a stderr note, never an evidence or exit change
+    if (listing) {
+      try { err(mergedPrBlock(mergedPrCiRequired(listing(), { checkAppIds: declaredAppIds(declared) }))); } catch (e) { err(`merged-pr listing unavailable: ${String(e.message).split('\n')[0]}\n`); }
+    }
     return ok ? 0 : 1;
   } catch (e) {
     if (e instanceof IncompleteData) { console.error(e.message); return 3; }
     console.error(`bad input: ${e.message}`); return 2;
   }
+}
+
+function mergedPrsMain(argv, io) {
+  const only = arg('--repo', argv);
+  if (argv.includes('--repo') && !REPO_KEYS.includes(only)) { console.error(`--repo must be one of ${REPO_KEYS.join(', ')}`); return 2; }
+  const keys = only ? [only] : REPO_KEYS;
+  const declaredPath = arg('--declared', argv);
+  if (argv.includes('--declared') && !isStr(declaredPath)) { console.error('--declared needs a file'); return 2; }
+  const declared = declaredPath ? readJson(declaredPath) : null;
+  // a declared file is either valid for every requested repo or refused; it never silently drops the app filter
+  if (declared) for (const k of keys) if (!Number.isInteger(declared?.repos?.[k]?.checkAppId)) { console.error(`${k}: declared.checkAppId (integer app id of the required checks) missing`); return 2; }
+  const heads = readJson(arg('--heads', argv)); const starts = readJson(arg('--starts', argv));
+  for (const k of keys) if (!HEX40.test(heads[k] ?? '') || !isStr(starts[k])) { console.error(`heads/starts need ${k}`); return 2; }
+  let data;
+  try { data = collectMergedPrSection(heads, starts, io.run, keys); } catch (e) { console.error(`collection failed: ${String(e.message).split('\n')[0]}`); return 3; }
+  const report = { tool: TOOL_VERSION, scope: 'G8 informational: one ci-required result per merged PR at its PR head; not criterion 14 evidence', source: 'collect', collectedAtUtc: iso(new Date()), ...mergedPrCiRequired(data, { checkAppIds: declaredAppIds(declared) }) };
+  io.out(`${JSON.stringify(report, null, 2)}\n`);
+  return report.missing === 0 ? 0 : 1;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main().then((c) => process.exit(c));
