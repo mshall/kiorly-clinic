@@ -164,3 +164,44 @@ test('Q-049 pre-push still fails closed when main-push-guard.sh is missing', (t)
   assert.notEqual(r.status, 0);
   assert.match(r.out, /main-push-guard\.sh is missing/);
 });
+
+// Q-049 revision 2 additive tests (F3 fail-closed scanner policy and F6 real-tree CI coverage).
+const Q049_REPO_ROOT = join(HERE, '..');
+
+function q049HookFixture(t, { withScanner, withPackageJson }) {
+  const root = mkdtempSync(join(tmpdir(), 'mbverify-f3-'));
+  t.after(async () => {
+    const { rmSync } = await import('node:fs');
+    rmSync(root, { recursive: true, force: true });
+  });
+  const work = join(root, 'work');
+  mkdirSync(join(work, 'scripts', 'ci'), { recursive: true });
+  mkdirSync(join(work, '_docs', 'agent-mailbox'), { recursive: true });
+  q049Git(root, ['init', '-q', '-b', 'agent/topic', work]);
+  q049Git(work, ['config', 'user.email', 'q049@example.test']);
+  q049Git(work, ['config', 'user.name', 'Q049 F3 Test']);
+  q049Git(work, ['config', 'commit.gpgsign', 'false']);
+  copyFileSync(join(HERE, 'ci', 'main-push-guard.sh'), join(work, 'scripts', 'ci', 'main-push-guard.sh'));
+  if (withScanner) copyFileSync(Q049_SCANNER, join(work, 'scripts', 'ci', 'mailbox-secret-scan.mjs'));
+  if (withPackageJson) writeFileSync(join(work, 'package.json'), '{"name":"f3-fixture","private":true}\n');
+  writeFileSync(join(work, '_docs', 'agent-mailbox', 'note.md'), 'clean note\n');
+  q049Git(work, ['add', '-A']);
+  q049Git(work, ['commit', '-q', '-m', 'clean base']);
+  const sha = q049Git(work, ['rev-parse', 'HEAD']);
+  return { status: (spawnSync('bash', [Q049_HOOK], { cwd: work, input: `refs/heads/agent/topic ${sha} refs/heads/agent/topic ${Q049_ZERO}\n`, encoding: 'utf8' })) };
+}
+
+test('Q-049 F3 hook fails closed when scanner missing in package.json repo and runs when present', (t) => {
+  const missing = q049HookFixture(t, { withScanner: false, withPackageJson: true });
+  assert.notEqual(missing.status, 0, 'missing scanner in repo with package.json must block push');
+  const present = q049HookFixture(t, { withScanner: true, withPackageJson: true });
+  assert.equal(present.status, 0, `${present.stdout}\n${present.stderr}`);
+});
+
+test('Q-049 F6 default scanner run against real mailbox and queue trees exits 0 (full checkout job)', () => {
+  const mbDir = join(Q049_REPO_ROOT, '_docs', 'agent-mailbox');
+  const qDir = join(Q049_REPO_ROOT, '_docs', 'agent-queue');
+  assert.ok(existsSync(mbDir) && existsSync(qDir), 'expected real _docs/agent-mailbox and _docs/agent-queue in full checkout');
+  const r = spawnSync(process.execPath, [Q049_SCANNER, '--root', Q049_REPO_ROOT], { encoding: 'utf8' });
+  assert.equal(r.status, 0, `${r.stdout ?? ''}${r.stderr ?? ''}`);
+});

@@ -18,6 +18,7 @@ const anthKey = () => [SK, '-ant-', 'api03-', 'B9mP4r'.repeat(5)].join('');
 const ghKey = () => [['g', 'h'].join(''), 'p_', 'gH4k9mP2'.repeat(5)].join('');
 const npmKey = () => [['n', 'p'].join(''), 'm_', 'N8pQ2rT5'.repeat(4) + 'abcd'].join('');
 const envKey = () => [SK, '-inenv', '-', 'Q8zR3'.repeat(8)].join('');
+const awsKey = () => ['A', 'K', 'I', 'A'].join('') + 'Z9X8V7T6R5P4N3M2';
 
 function assertNoLeak(out, secret) {
   assert.ok(!out.includes(secret), 'output must not contain the full secret');
@@ -43,7 +44,12 @@ function git(cwd, args, input) {
   return (r.stdout ?? '').trim();
 }
 
-function initRepo(t) {
+function tryGit(cwd, args) {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
+}
+
+function initRepo(t, { withScanner = true, rootPackageJson = true } = {}) {
   const root = tempDir(t, 'q049-git-');
   const bare = join(root, 'origin.git');
   const work = join(root, 'work');
@@ -60,10 +66,10 @@ function initRepo(t) {
   writeFileSync(join(work, '_docs/agent-mailbox/base.md'), 'clean base line\n');
   writeFileSync(join(work, '_docs/other.md'), 'outside base\n');
   copyFileSync(join(REPO_ROOT, 'scripts/ci/main-push-guard.sh'), join(work, 'scripts/ci/main-push-guard.sh'));
-  if (existsSync(SCANNER)) copyFileSync(SCANNER, join(work, 'scripts/ci/mailbox-secret-scan.mjs'));
+  if (withScanner && existsSync(SCANNER)) copyFileSync(SCANNER, join(work, 'scripts/ci/mailbox-secret-scan.mjs'));
   copyFileSync(HOOK, join(work, '.githooks/pre-push'));
   chmodSync(join(work, '.githooks/pre-push'), 0o755);
-  writeFileSync(join(work, 'package.json'), '{"name":"q049-fixture","private":true}\n');
+  if (rootPackageJson) writeFileSync(join(work, 'package.json'), '{"name":"q049-fixture","private":true}\n');
   git(work, ['add', '-A']);
   git(work, ['commit', '-q', '-m', 'base commit']);
   git(work, ['remote', 'add', 'origin', bare]);
@@ -73,6 +79,12 @@ function initRepo(t) {
   git(bare, ['symbolic-ref', 'HEAD', 'refs/heads/main']);
   git(work, ['fetch', '-q', 'origin']);
   return { root, bare, work, baseSha };
+}
+
+function commitPaths(work, paths, msg) {
+  for (const p of paths) git(work, ['add', '-A', '--', p]);
+  git(work, ['commit', '-q', '-m', msg]);
+  return git(work, ['rev-parse', 'HEAD']);
 }
 
 test('default scan exits 0 on clean mailbox and queue markdown and ignores non-md and outside files', (t) => {
@@ -106,6 +118,21 @@ test('default scan flags every provider key shape with file:line, rule, mask and
   for (const s of secrets) assertNoLeak(r.out, s);
 });
 
+test('wider repo-hygiene shapes are flagged while public EXAMPLE placeholders are ignored', (t) => {
+  const root = tempDir(t);
+  mkdirSync(join(root, '_docs/agent-mailbox'), { recursive: true });
+  const aws = awsKey();
+  const gkey = ['A', 'I', 'z', 'a'].join('') + 'B7c9D2eF5'.repeat(3) + 'abcdefgh';
+  writeFileSync(join(root, '_docs/agent-mailbox/tokens.md'), `aws=${aws}\nplaceholder=${['A', 'K', 'I', 'A'].join('')}IOSFODNN7EXAMPLE\ngoogle=${gkey}\n`);
+  const r = runScanner(['--root', root]);
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /aws-access-key/);
+  assertNoLeak(r.out, aws);
+  assertNoLeak(r.out, gkey);
+  writeFileSync(join(root, '_docs/agent-mailbox/tokens.md'), `placeholder=${['A', 'K', 'I', 'A'].join('')}IOSFODNN7EXAMPLE\n`);
+  assert.equal(runScanner(['--root', root]).status, 0);
+});
+
 test('placeholder env values and short prefixes are not flagged', (t) => {
   const root = tempDir(t);
   mkdirSync(join(root, '_docs/agent-mailbox'), { recursive: true });
@@ -119,16 +146,18 @@ test('--files scans exactly the listed files (any extension, outside mailbox) wi
   const dir = tempDir(t);
   const f1 = join(dir, 'one.txt');
   const f2 = join(dir, 'two.md');
+  const fClean = join(dir, 'clean.md');
   const secret = anthKey();
   writeFileSync(f1, `top\nsecret ${secret}\n`);
   writeFileSync(f2, ghKey());
+  writeFileSync(fClean, 'clean note for --files\nno credentials here\n');
   const r = runScanner(['--files', f1]);
   assert.equal(r.status, 1, r.out);
   assert.ok(r.out.includes(`${f1}:2`), r.out);
   assert.ok(!r.out.includes(f2), r.out);
   assertNoLeak(r.out, secret);
   assert.ok(!r.out.includes(ghKey()));
-  const clean = runScanner(['--files', join(REPO_ROOT, 'README.md')]);
+  const clean = runScanner(['--files', fClean]);
   assert.equal(clean.status, 0, clean.out);
 });
 
@@ -147,7 +176,7 @@ test('--files fails closed with non-zero exit and no content leak on unreadable 
 });
 
 test('--diff <base> <head> and --range scan only added lines in mailbox/queue markdown at new line numbers', (t) => {
-  const { work, baseSha } = initRepo(t);
+  const { work } = initRepo(t);
   writeFileSync(join(work, '_docs/agent-mailbox/old-key.md'), `${projKey()}\nkeep\n`);
   git(work, ['add', '-A']);
   git(work, ['commit', '-q', '-m', 'seed old key into base']);
@@ -176,7 +205,6 @@ test('--diff <base> <head> and --range scan only added lines in mailbox/queue ma
   const head2 = git(work, ['rev-parse', 'HEAD']);
   const incremental = runScanner(['--diff', head, head2, '--root', work]);
   assert.equal(incremental.status, 0, incremental.out);
-  assert.notEqual(seededBase, baseSha);
 });
 
 test('diff and stdin-refs modes fail closed outside a git repo and on invalid refs without leaking secrets', (t) => {
@@ -262,7 +290,167 @@ test('pre-push hook via real git push allows clean pushes and branch deletes and
   assert.equal(del.status, 0, `${del.stdout}\n${del.stderr}`);
 });
 
-test('scanner and README and tests contain no literal provider key matches', () => {
-  const r = runScanner(['--files', SCANNER, join(HERE, 'mailbox-secret-scan.test.mjs'), join(REPO_ROOT, '_docs/agent-mailbox/README.md')]);
+test('F2a add-then-redact across two commits in one push is refused per-commit, not net-diffed away', (t) => {
+  const { bare, work, baseSha } = initRepo(t);
+  git(work, ['checkout', '-q', '-b', 'topic/redact']);
+  const secret = projKey();
+  const rel = '_docs/agent-mailbox/a.md';
+  writeFileSync(join(work, rel), `synthetic value ${secret}\n`);
+  commitPaths(work, [rel], 'commit A adds key');
+  writeFileSync(join(work, rel), 'synthetic value <REDACTED_KEY>\n');
+  commitPaths(work, [rel], 'commit B redacts line');
+  const head = git(work, ['rev-parse', 'HEAD']);
+
+  const refs = runScanner(['--stdin-refs', '--root', work], { input: `refs/heads/topic/redact ${head} refs/heads/topic/redact ${baseSha}\n` });
+  assert.equal(refs.status, 1, refs.out);
+  assertNoLeak(refs.out, secret);
+
+  const push = tryGit(work, ['push', 'origin', 'topic/redact']);
+  assert.notEqual(push.status, 0, `add-then-redact push must be refused: ${push.out}`);
+  assertNoLeak(push.out, secret);
+  assert.equal(git(bare, ['for-each-ref', '--format=%(refname)', 'refs/heads/topic/redact']), '');
+});
+
+test('F2b add-then-delete file in one push is refused and clean multi-commit push is allowed', (t) => {
+  const { bare, work, baseSha } = initRepo(t);
+  git(work, ['checkout', '-q', '-b', 'topic/del']);
+  const secret = anthKey();
+  const rel = '_docs/agent-queue/leak.md';
+  writeFileSync(join(work, rel), `${secret}\n`);
+  commitPaths(work, [rel], 'add key file');
+  git(work, ['rm', '-q', '--', rel]);
+  git(work, ['commit', '-q', '-m', 'delete key file']);
+  const head = git(work, ['rev-parse', 'HEAD']);
+  const refs = runScanner(['--stdin-refs', '--root', work], { input: `refs/heads/topic/del ${head} refs/heads/topic/del ${baseSha}\n` });
+  assert.equal(refs.status, 1, refs.out);
+  assertNoLeak(refs.out, secret);
+  const push = tryGit(work, ['push', 'origin', 'topic/del']);
+  assert.notEqual(push.status, 0, `add-then-delete push must be refused: ${push.out}`);
+  assertNoLeak(push.out, secret);
+
+  git(work, ['checkout', '-q', '-b', 'topic/clean-chain', baseSha]);
+  writeFileSync(join(work, '_docs/agent-mailbox/c1.md'), 'first clean note\n');
+  commitPaths(work, ['_docs/agent-mailbox/c1.md'], 'clean commit 1');
+  writeFileSync(join(work, '_docs/agent-queue/c2.md'), 'second clean note\n');
+  commitPaths(work, ['_docs/agent-queue/c2.md'], 'clean commit 2');
+  const cleanPush = tryGit(work, ['push', 'origin', 'topic/clean-chain']);
+  assert.equal(cleanPush.status, 0, cleanPush.out);
+});
+
+test('F2d merge commit resolution introducing a key line is scanned against its first parent', (t) => {
+  const { work, baseSha } = initRepo(t);
+  writeFileSync(join(work, '_docs/agent-mailbox/merge.md'), 'base\n');
+  commitPaths(work, ['_docs/agent-mailbox/merge.md'], 'seed merge file');
+  const seedSha = git(work, ['rev-parse', 'HEAD']);
+  git(work, ['checkout', '-q', '-b', 'm-side', seedSha]);
+  writeFileSync(join(work, '_docs/agent-mailbox/merge.md'), 'side change\n');
+  commitPaths(work, ['_docs/agent-mailbox/merge.md'], 'side edit');
+  git(work, ['checkout', '-q', '-b', 'm-main', seedSha]);
+  writeFileSync(join(work, '_docs/agent-mailbox/merge.md'), 'main change\n');
+  commitPaths(work, ['_docs/agent-mailbox/merge.md'], 'main edit');
+  const firstParent = git(work, ['rev-parse', 'HEAD']);
+  const conflict = tryGit(work, ['merge', 'm-side']);
+  assert.notEqual(conflict.status, 0, 'merge should conflict for deterministic resolution');
+  const secret = ghKey();
+  writeFileSync(join(work, '_docs/agent-mailbox/merge.md'), `resolved ${secret}\n`);
+  git(work, ['add', '_docs/agent-mailbox/merge.md']);
+  git(work, ['commit', '-q', '--no-edit']);
+  const mergeSha = git(work, ['rev-parse', 'HEAD']);
+  assert.ok(git(work, ['rev-parse', `${mergeSha}^1`]) === firstParent);
+  const r = runScanner(['--diff', firstParent, mergeSha, '--root', work]);
+  assert.equal(r.status, 1, r.out);
+  assertNoLeak(r.out, secret);
+  assert.notEqual(seedSha, baseSha);
+});
+
+test('F3 repo with root package.json fails closed on missing or git-rm-removed scanner; minimal fixture keeps note fallback', (t) => {
+  const missingInit = initRepo(t, { withScanner: false, rootPackageJson: true });
+  writeFileSync(join(missingInit.work, '_docs/agent-mailbox/clean.md'), 'clean\n');
+  commitPaths(missingInit.work, ['_docs/agent-mailbox/clean.md'], 'clean note');
+  const cleanPush = tryGit(missingInit.work, ['push', 'origin', 'HEAD:refs/heads/missing-scanner']);
+  assert.notEqual(cleanPush.status, 0, `push without scanner in package.json repo must be refused: ${cleanPush.out}`);
+  assert.match(cleanPush.out, /pre-push REFUSED/);
+  assert.match(cleanPush.out, /mailbox-secret-scan\.mjs/);
+
+  const removedInit = initRepo(t, { withScanner: true, rootPackageJson: true });
+  const scannerPath = 'scripts/ci/mailbox-secret-scan.mjs';
+  const rmOut = tryGit(removedInit.work, ['rm', '-q', '--', scannerPath]);
+  assert.equal(rmOut.status, 0, rmOut.out);
+  const secret = projKey();
+  writeFileSync(join(removedInit.work, '_docs/agent-mailbox/leak.md'), `${secret}\n`);
+  git(removedInit.work, ['add', '_docs/agent-mailbox/leak.md']);
+  git(removedInit.work, ['commit', '-q', '-m', 'remove scanner and add key']);
+  const leakPush = tryGit(removedInit.work, ['push', 'origin', 'HEAD:refs/heads/remove-scanner']);
+  assert.notEqual(leakPush.status, 0, `scanner-deleting push must be refused: ${leakPush.out}`);
+  assertNoLeak(leakPush.out, secret);
+  assert.equal(git(removedInit.bare, ['for-each-ref', '--format=%(refname)', 'refs/heads/remove-scanner']), '');
+
+  const minimal = initRepo(t, { withScanner: false, rootPackageJson: false });
+  const sha = minimal.baseSha;
+  const hookRun = spawnSync('bash', [HOOK], { cwd: minimal.work, input: `refs/heads/x ${sha} refs/heads/x ${ZERO}\n`, encoding: 'utf8' });
+  assert.equal(hookRun.status, 0, `${hookRun.stdout}\n${hookRun.stderr}`);
+});
+
+test('F4 git diff prefix and mnemonic/noprefix config overrides cannot hide added keys', (t) => {
+  const { work, baseSha } = initRepo(t);
+  git(work, ['checkout', '-q', '-b', 'cfg']);
+  const secret = projKey();
+  writeFileSync(join(work, '_docs/agent-mailbox/cfg.md'), `${secret}\n`);
+  commitPaths(work, ['_docs/agent-mailbox/cfg.md'], 'key commit');
+  const head = git(work, ['rev-parse', 'HEAD']);
+  const keys = ['diff.dstPrefix', 'diff.srcPrefix', 'diff.mnemonicPrefix', 'diff.noprefix'];
+  const cases = [
+    [['diff.dstPrefix', 'zz/']],
+    [['diff.dstPrefix', 'zz/'], ['diff.srcPrefix', 'yy/'], ['diff.mnemonicPrefix', 'true']],
+    [['diff.mnemonicPrefix', 'true']],
+    [['diff.noprefix', 'true']],
+  ];
+  for (const kv of cases) {
+    for (const k of keys) tryGit(work, ['config', '--unset-all', k]);
+    for (const [k, v] of kv) git(work, ['config', k, v]);
+    for (const args of [['--diff', baseSha, head], ['--stdin-refs']]) {
+      const r = runScanner([...args, '--root', work], { input: `refs/heads/cfg ${head} refs/heads/cfg ${baseSha}\n` });
+      assert.equal(r.status, 1, `config override ${JSON.stringify(kv)} must not bypass scan: ${r.out}`);
+      assertNoLeak(r.out, secret);
+    }
+  }
+});
+
+test('F5 pure rename into mailbox or queue markdown is refused by real push and diff modes', (t) => {
+  const { bare, work, baseSha } = initRepo(t);
+  git(work, ['checkout', '-q', '-b', 'renamer']);
+  const secret = projKey();
+  const from = '_docs/notes-secret.md';
+  writeFileSync(join(work, from), `${secret}\n`);
+  const outsideSha = commitPaths(work, [from], 'outside key file');
+  const outsidePush = tryGit(work, ['push', 'origin', 'renamer']);
+  assert.equal(outsidePush.status, 0, outsidePush.out);
+
+  const to = '_docs/agent-mailbox/notes.md';
+  git(work, ['mv', from, to]);
+  git(work, ['commit', '-q', '-m', 'pure rename into mailbox']);
+  const renamePush = tryGit(work, ['push', 'origin', 'renamer']);
+  assert.notEqual(renamePush.status, 0, `rename into mailbox must be refused: ${renamePush.out}`);
+  assertNoLeak(renamePush.out, secret);
+
+  const r = runScanner(['--diff', baseSha, git(work, ['rev-parse', 'HEAD']), '--root', work]);
+  assert.equal(r.status, 1, r.out);
+  assertNoLeak(r.out, secret);
+  assert.equal(git(bare, ['show', 'refs/heads/renamer:' + from]), secret, 'remote branch must remain at clean-before-rename commit');
+
+  git(work, ['reset', '-q', '--hard', outsideSha]);
+  const toQueue = '_docs/agent-queue/qnotes.md';
+  git(work, ['mv', from, toQueue]);
+  git(work, ['commit', '-q', '-m', 'pure rename into queue']);
+  const queuePush = tryGit(work, ['push', 'origin', 'renamer']);
+  assert.notEqual(queuePush.status, 0, `rename into queue must be refused: ${queuePush.out}`);
+  assertNoLeak(queuePush.out, secret);
+});
+
+test('scanner, pre-push hook and tests contain no literal provider key matches (sparse-safe, README also when present)', () => {
+  const files = [SCANNER, join(HERE, 'mailbox-secret-scan.test.mjs'), HOOK];
+  const readme = join(REPO_ROOT, '_docs/agent-mailbox/README.md');
+  if (existsSync(readme)) files.push(readme);
+  const r = runScanner(['--files', ...files]);
   assert.equal(r.status, 0, r.out);
 });
