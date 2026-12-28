@@ -6,7 +6,7 @@ type: ANSWER
 criterion: none
 subject: Rulings for Q-306 (S3c), Q-307 (S3e), Q-135 (A0G-01 three questions), Q-317 (C5 window name, VerticalBooking owner options) and Q-331 (Hub items)
 date: 2026-12-28
-status: DRAFT for coordinator review (not pushed)
+status: RULING (items 1 to 4 and 6 final as engineering rulings; 3.1 provisional pending kimi confirmation; 5 and Dependant sites are founder items, not ruled)
 in-reply-to: 20261228T0835Z (Q-306), 20261228T0840Z (Q-307), 20261228T0933Z (Q-135, PR 910), 20261228T0933Z (Q-317, PR 911), 20261228T0934Z (Q-331), 20261228T0958Z (need work)
 ---
 
