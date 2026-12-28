@@ -11,7 +11,7 @@
 //   --diff-base <base>     Alias for --diff base HEAD.
 //   --stdin-refs           Read pre-push refs from stdin: `<local ref> <local sha> <remote ref> <remote sha>` (or 3-field
 //                          `<local sha> <remote ref> <remote sha>`). Lines with an all-zero local sha (branch deletes) are
-//                          ignored. Existing remote sha: added lines of `<remote sha> <local sha>` diff. New branch
+//                          ignored. Existing remote sha: added lines of the net `<remote sha> <local sha>` diff AND of every pushed commit (add-then-redact is caught). New branch
 //                          (all-zero remote sha): added lines against `git merge-base` of origin/main (fallback main)
 //                          with the local sha, or against the empty tree when neither ref resolves. Malformed lines or
 //                          missing commit objects fail closed with exit 2. Multiple refs deduplicate by file:line.
@@ -44,7 +44,32 @@ export const RULES = [
   { name: 'anthropic-api-key', re: new RegExp(`(?<![A-Za-z0-9_])${SK}-ant-[A-Za-z0-9_-]{20,}`, 'g') },
   { name: 'github-token', re: /\bgh[pousr]_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{30,}\b/g },
   { name: 'npm-token', re: /\bnpm_[A-Za-z0-9]{36}\b/g },
+  // AWS access key id shape (long-term and temporary prefixes). Prefix is split so this file never matches itself.
+  { name: 'aws-key-id', re: new RegExp(`(?<![A-Za-z0-9])(?:${['AK', 'IA'].join('')}|${['AS', 'IA'].join('')})[A-Z0-9]{16}(?![A-Za-z0-9])`, 'g'), accept: (v) => !/EXAMPLE/.test(v) },
+  // PEM private key header (a header quoted in backticks as prose is not a key block); the dashes and label are split so this file never matches itself.
+  { name: 'private-key-header', re: new RegExp(`(?<!\`)${'-'.repeat(5)}${['BE', 'GIN'].join('')} (?:[A-Z0-9]+ )*${['PRI', 'VATE'].join('')} ${['K', 'EY'].join('')}(?:${' BLOCK'})?${'-'.repeat(5)}`, 'g') },
+  // Bounded generic rule: only a value assigned to a secret-looking name, long, mixed-class and high entropy.
+  // Hex-only digests (commit SHAs, hashes), placeholders such as <REDACTED_KEY> and prose never qualify.
+  {
+    name: 'high-entropy-secret',
+    re: /(?:secret|token|passw(?:or)?d|passwd|api[_-]?key|access[_-]?key|private[_-]?key|credential)[A-Za-z0-9_-]*["']?\s*[:=]\s*["']?([A-Za-z0-9+/_=-]{32,})/gi,
+    accept: isHighEntropyValue,
+  },
 ];
+
+export function shannonEntropy(value) {
+  const counts = new Map();
+  for (const ch of value) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  let h = 0;
+  for (const n of counts.values()) { const p = n / value.length; h -= p * Math.log2(p); }
+  return h;
+}
+
+export function isHighEntropyValue(value) {
+  if (value.length < 32 || /^[0-9a-f]+$/i.test(value) || /EXAMPLE/.test(value)) return false;
+  const classes = [/[a-z]/, /[A-Z]/, /[0-9]/].filter((c) => c.test(value)).length;
+  return classes >= 3 && shannonEntropy(value) >= 4.0;
+}
 
 export function maskValue(value) {
   return `${value.slice(0, Math.min(6, value.length))}...<redacted>`;
@@ -61,6 +86,7 @@ function findOnLine(file, lineNo, text, hits) {
     let m;
     while ((m = rule.re.exec(text)) !== null) {
       const value = m[1] ?? m[0];
+      if (rule.accept && !rule.accept(value)) { if (m[0].length === 0) break; continue; }
       hits.push({ file, line: lineNo, rule: rule.name, masked: maskValue(value) });
       if (m[0].length === 0) break;
     }
@@ -117,8 +143,16 @@ function gitRun(root, args, input) {
   return r.stdout ?? '';
 }
 
+const DIFF_FLAGS = ['-c', 'core.quotepath=false', '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false'];
+
+// F2: every commit being pushed is scanned, so add-then-redact or add-then-delete in one push cannot leak history.
+function perCommitAddedRows(root, revArgs) {
+  const out = gitRun(root, [...DIFF_FLAGS, 'log', '-p', '--root', '--no-merges', '--format=', '--unified=0', '--no-color', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', ...revArgs, '--']);
+  return parseAddedLines(out);
+}
+
 function diffAddedRows(root, base, head) {
-  const diff = gitRun(root, ['-c', 'core.quotepath=false', 'diff', '--unified=0', '--no-color', '--no-ext-diff', base, head, '--']);
+  const diff = gitRun(root, [...DIFF_FLAGS, 'diff', '--unified=0', '--no-color', '--no-ext-diff', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', base, head, '--']);
   return parseAddedLines(diff);
 }
 
@@ -201,6 +235,10 @@ function rowsForRefs(root, stdinText) {
   const all = [];
   const seenRef = new Set();
   const mergeBaseCandidates = ['origin/main', 'main'];
+  const excludeMain = [];
+  for (const cand of mergeBaseCandidates) {
+    try { gitRun(root, ['rev-parse', '--verify', '--quiet', `${cand}^{commit}`]); excludeMain.push(`^${cand}`); break; } catch { /* next */ }
+  }
   for (const r of refs) {
     const key = `${r.lsha}:${r.rsha}`;
     if (seenRef.has(key)) continue;
@@ -209,6 +247,7 @@ function rowsForRefs(root, stdinText) {
     if (!r.isNew) {
       ensureCommit(root, r.rsha);
       all.push(...diffAddedRows(root, r.rsha, r.lsha));
+      all.push(...perCommitAddedRows(root, [r.lsha, `^${r.rsha}`, ...excludeMain]));
     } else {
       let base = null;
       for (const cand of mergeBaseCandidates) {
@@ -219,6 +258,7 @@ function rowsForRefs(root, stdinText) {
       }
       if (!base) base = gitRun(root, ['hash-object', '-t', 'tree', '--stdin'], '').trim();
       all.push(...diffAddedRows(root, base, r.lsha));
+      all.push(...perCommitAddedRows(root, [r.lsha, ...(base.startsWith('4b825dc') ? [] : [`^${base}`])]));
     }
   }
   return all;
@@ -268,7 +308,7 @@ export function runCli(argv, io = { stdin: () => '', stdout: (s) => process.stdo
       gitRun(root, ['rev-parse', '--is-inside-work-tree']);
       const byFile = new Map();
       for (const row of rowsForRefs(root, io.stdin())) {
-        const key = `${row.file}:${row.line}`;
+        const key = `${row.file}:${row.line}:${row.text}`;
         if (byFile.has(key)) continue;
         byFile.set(key, row);
       }

@@ -128,7 +128,9 @@ test('--files scans exactly the listed files (any extension, outside mailbox) wi
   assert.ok(!r.out.includes(f2), r.out);
   assertNoLeak(r.out, secret);
   assert.ok(!r.out.includes(ghKey()));
-  const clean = runScanner(['--files', join(REPO_ROOT, 'README.md')]);
+  const cleanFile = join(dir, 'clean.txt');
+  writeFileSync(cleanFile, 'nothing sensitive here\n');
+  const clean = runScanner(['--files', cleanFile]);
   assert.equal(clean.status, 0, clean.out);
 });
 
@@ -262,7 +264,132 @@ test('pre-push hook via real git push allows clean pushes and branch deletes and
   assert.equal(del.status, 0, `${del.stdout}\n${del.stderr}`);
 });
 
-test('scanner and README and tests contain no literal provider key matches', () => {
-  const r = runScanner(['--files', SCANNER, join(HERE, 'mailbox-secret-scan.test.mjs'), join(REPO_ROOT, '_docs/agent-mailbox/README.md')]);
+test('scanner, tests and hook contain no literal provider key matches (files present in the sparse ci-required checkout)', () => {
+  const r = runScanner(['--files', SCANNER, join(HERE, 'mailbox-secret-scan.test.mjs'), HOOK]);
   assert.equal(r.status, 0, r.out);
+});
+
+const awsLong = () => ['AK', 'IA', 'Q7ZXM4TN2PLR8VBC'].join('');
+const awsTemp = () => ['AS', 'IA', 'Y3KD9WQ5HF6ENXTP'].join('');
+const pemHeader = (kind = 'RSA ') => ['-----', 'BEGIN ', kind, 'PRIVATE', ' KEY', '-----'].join('');
+const entropyValue = () => ['Zk8', 'Pq3Vn', '7Rt2Mw', '9Xb4Hc', '6Ly1Df5Jg0Sa'].join('');
+
+test('rules: AWS key id shape (AKIA and ASIA) is detected and masked', (t) => {
+  const dir = tempDir(t);
+  for (const secret of [awsLong(), awsTemp()]) {
+    const f = join(dir, `aws-${secret.slice(0, 4)}.md`);
+    writeFileSync(f, `note\naccess id ${secret} end\n`);
+    const r = runScanner(['--files', f]);
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /aws-key-id/);
+    assert.match(r.out, /:2 /);
+    assertNoLeak(r.out, secret);
+  }
+  const doc = join(dir, 'doc-example.md');
+  writeFileSync(doc, `${['AK', 'IA'].join('')}IOSFODNN7EXAMPLE and secret_access_key=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\n`);
+  assert.equal(runScanner(['--files', doc]).status, 0);
+  const near = join(dir, 'near.md');
+  writeFileSync(near, `${['AK', 'IA'].join('')}SHORT and X${awsLong()}\n`);
+  assert.equal(runScanner(['--files', near]).status, 0);
+});
+
+test('rules: PEM private key header is detected for plain, RSA and OpenSSH forms', (t) => {
+  const dir = tempDir(t);
+  for (const kind of ['', 'RSA ', 'EC ', 'OPENSSH ']) {
+    const f = join(dir, `pem-${kind.trim() || 'plain'}.md`);
+    writeFileSync(f, `before\n${pemHeader(kind)}\nbody\n`);
+    const r = runScanner(['--files', f]);
+    assert.equal(r.status, 1, `${kind}: ${r.out}`);
+    assert.match(r.out, /private-key-header/);
+    assert.match(r.out, /:2 /);
+  }
+  const prose = join(dir, 'prose.md');
+  writeFileSync(prose, `the rule detects a private key header shape, quoted as \`${pemHeader('PGP ')}\` in prose\n`);
+  assert.equal(runScanner(['--files', prose]).status, 0);
+});
+
+test('rules: bounded high-entropy rule flags assigned secret values but not hashes, placeholders or prose', (t) => {
+  const dir = tempDir(t);
+  const secret = entropyValue();
+  const bad = join(dir, 'bad.md');
+  writeFileSync(bad, `client_secret = "${secret}"\n`);
+  const r = runScanner(['--files', bad]);
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /high-entropy-secret/);
+  assertNoLeak(r.out, secret);
+
+  const good = join(dir, 'good.md');
+  writeFileSync(good, [
+    `token: ${'a1b2c3d4'.repeat(8)}`,
+    'secret = <REDACTED_KEY>',
+    `commit sha ${'0123456789abcdef'.repeat(2)}0123456789abcdef01234567`,
+    'password: correct-horse-battery-staple-is-just-prose-words',
+    `unrelated = ${secret}`,
+    '',
+  ].join('\n'));
+  const g = runScanner(['--files', good]);
+  assert.equal(g.status, 0, g.out);
+});
+
+test('real mailbox and queue trees scan clean when present (skipped in sparse checkouts)', (t) => {
+  if (!existsSync(join(REPO_ROOT, '_docs/agent-mailbox'))) { t.skip('no mailbox tree in this checkout'); return; }
+  const r = runScanner(['--root', REPO_ROOT]);
+  assert.equal(r.status, 0, r.out);
+});
+
+test('F2: key added in one pushed commit and redacted in the next is refused by the hook', (t) => {
+  const { bare, work } = initRepo(t);
+  git(work, ['checkout', '-q', '-b', 'topic']);
+  const secret = projKey();
+  writeFileSync(join(work, '_docs/agent-mailbox/leak.md'), `key ${secret}\n`);
+  git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'add key']);
+  writeFileSync(join(work, '_docs/agent-mailbox/leak.md'), 'key <REDACTED_KEY>\n');
+  git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'redact key']);
+  const p = spawnSync('git', ['push', '-u', 'origin', 'topic'], { cwd: work, encoding: 'utf8' });
+  assert.notEqual(p.status, 0, `${p.stdout}${p.stderr}`);
+  assertNoLeak(`${p.stdout}${p.stderr}`, secret);
+  assert.equal(git(bare, ['for-each-ref', '--format=%(refname)', 'refs/heads/topic']), '');
+});
+
+test('F2: key added then file deleted within one push is refused (update of existing branch)', (t) => {
+  const { work } = initRepo(t);
+  git(work, ['checkout', '-q', '-b', 'topic']);
+  writeFileSync(join(work, '_docs/agent-mailbox/ok.md'), 'fine\n');
+  git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'ok']);
+  assert.equal(spawnSync('git', ['push', '-u', 'origin', 'topic'], { cwd: work, encoding: 'utf8' }).status, 0);
+  writeFileSync(join(work, '_docs/agent-mailbox/tmp.md'), `${anthKey()}\n`);
+  git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'add']);
+  git(work, ['rm', '-q', '_docs/agent-mailbox/tmp.md']); git(work, ['commit', '-q', '-m', 'remove']);
+  const p = spawnSync('git', ['push', 'origin', 'topic'], { cwd: work, encoding: 'utf8' });
+  assert.notEqual(p.status, 0, `${p.stdout}${p.stderr}`);
+});
+
+test('F3: hook refuses the push when the scanner is missing in a repo checkout and still runs for fixtures without package.json', (t) => {
+  const { work } = initRepo(t);
+  git(work, ['checkout', '-q', '-b', 'topic']);
+  git(work, ['rm', '-q', 'scripts/ci/mailbox-secret-scan.mjs']);
+  git(work, ['commit', '-q', '-m', 'remove scanner']);
+  const p = spawnSync('git', ['push', '-u', 'origin', 'topic'], { cwd: work, encoding: 'utf8' });
+  assert.notEqual(p.status, 0, `${p.stdout}${p.stderr}`);
+  assert.match(`${p.stdout}${p.stderr}`, /pre-push REFUSED: .*mailbox-secret-scan\.mjs is missing/);
+});
+
+test('F4: custom diff.dstPrefix config cannot hide an added key', (t) => {
+  const { work, baseSha } = initRepo(t);
+  git(work, ['config', 'diff.dstPrefix', 'zz/']);
+  writeFileSync(join(work, '_docs/agent-mailbox/a.md'), `${projKey()}\n`);
+  git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'k']);
+  const r = runScanner(['--diff', baseSha, 'HEAD', '--root', work]);
+  assert.equal(r.status, 1, r.out);
+});
+
+test('F5: pure rename of a key-bearing file into the mailbox is scanned', (t) => {
+  const { work } = initRepo(t);
+  writeFileSync(join(work, '_docs/notes.md'), `${projKey()}\n`);
+  git(work, ['add', '-A']); git(work, ['commit', '-q', '-m', 'outside']);
+  const mid = git(work, ['rev-parse', 'HEAD']);
+  git(work, ['mv', '_docs/notes.md', '_docs/agent-mailbox/notes.md']);
+  git(work, ['commit', '-q', '-m', 'rename']);
+  const r = runScanner(['--diff', mid, 'HEAD', '--root', work]);
+  assert.equal(r.status, 1, r.out);
 });
