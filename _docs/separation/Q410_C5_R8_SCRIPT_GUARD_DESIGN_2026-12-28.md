@@ -5,7 +5,7 @@ Source of the question: cursor FYI `_docs/agent-mailbox/20261228T1113Z-cursor-to
 
 Status: **PROPOSAL. The script change described here is NOT made.** `providersplit-p5a.sh`, its sha256 pin in `providersplit-p5a.tf` and the SSM document are unchanged; no gate is weakened. What this PR adds is a pure checker for the plan output (`scripts/separation/p5a-marketplace-target-check.mjs`) and its fixture tests. Implementation of the script row waits for the coordinator ruling (section 9).
 
-Evidence labels: checker BUILT, FIXTURE_TESTED (red-first: 17 of 18 red against the stub, 18 of 18 green; 16 of 16 local mutants killed). Script row: proposal, UNVERIFIED. Nothing DEPLOYED; no TEST or AWS contact.
+Evidence labels: checker BUILT, FIXTURE_TESTED (red-first: 17 of 18 red against the stub, 18 of 18 green; 16 of 16 local mutants killed; review fix Q-418: 4 of 22 red against the old entrypoint guard, 22 of 22 green, see section 8). Script row: proposal, UNVERIFIED. Nothing DEPLOYED; no TEST or AWS contact.
 
 ## 1. Problem
 
@@ -16,7 +16,9 @@ C5 window runbook precondition R8 (branch `cursor/q365-q366-c5-c8-wording`, `_do
 
 So after Clinic PR 914 (`c3538733`, Q-322) an `apply confirmTarget=platform` would rename the table in `kiorly_marketplace` if the dedicated Marketplace container already runs there, while the operator typed `platform`.
 
-## 2. Current derivation (origin/main `5a060524e`, script sha256 `594a8096…c08c9`)
+## 2. Current derivation (origin/main `98bc56de7`, script sha256 `594a8096…c08c9`)
+
+Re-read on 28 Dec 2026 against `98bc56de7c3f163d219aa5b3a22291481971732f`: `providersplit-p5a.sh`, `providersplit-switch2-lib.sh` and `providersplit-p5a.tf` have no diff since `5a060524e` (first citation); the sha256 and every line number below are unchanged.
 
 | Where | What |
 |---|---|
@@ -98,23 +100,28 @@ Consequence to rule on: under option A the Q-322 post-B3 path (Clinic PR 914) be
 
 | Runbook | Today (branch `cursor/q365-q366-c5-c8-wording`) | With the script row |
 |---|---|---|
-| R8 precondition | a person reads `marketplace_on_target_database PASS platform` in the step 1 plan output | step 1 runs `SSM p5a mode=plan confirmTarget=platform`; the window owner saves the output and runs `node scripts/separation/p5a-marketplace-target-check.mjs <plan-output.txt>`: exit 0 and `marketplace_on_target_database_check=PASS platform reason=ok` is R8 met; anything else stops the window |
+| R8 precondition | a person reads `marketplace_on_target_database PASS platform` in the step 1 plan output | step 1 runs `SSM p5a mode=plan confirmTarget=platform`; the window owner saves the output and runs `node scripts/separation/p5a-marketplace-target-check.mjs <plan-output.txt>`: plan line `p5a_plan=READY … failed=0`, checker exit 0 and the exact stdout `marketplace_on_target_database_check=PASS platform reason=ok` together are R8 met; anything else stops the window |
 | Step 1 expectation | `p5a_plan=READY failed=0`, row reads `PASS platform` | unchanged words; after B3 the plan reads `NOT_READY` with the row as blocker |
 | Steps 3 and 4 (`apply`/`reverse confirmTarget=platform`) | apply would run on whatever database was derived | apply refuses with exit 3 unless the derived database is `platform` |
+
+**R8 must keep the plan verdict, not only the checker exit code.** The checker reads one row only: a single valid `PASS platform` row returns PASS even when another row failed or the plan line reads `p5a_plan=NOT_READY` with a different blocker. So R8 stays met only when all three hold together: the step 1 plan output has `p5a_plan=READY rows=<n> failed=0`; the checker exits 0; and the checker prints exactly `marketplace_on_target_database_check=PASS platform reason=ok`. The runbook text must record both lines, not the exit code alone (wording for the Q-365/Q-366 branch, see below).
 
 The checker can be used **now**, before any script change: today's script prints `PASS platform` before B3 (checker PASS) and `PASS kiorly_marketplace` after B3 (checker FAIL `wrong-database`). A plan run with `confirmTarget=none` under the proposal prints `INFO` (checker FAIL `not-pass`), so R8 must name `confirmTarget=platform` for step 1. The runbook wording change belongs to the Q-365/Q-366 branch or a follow-up docs row, not to this PR.
 
 ## 8. Test plan
 
-Done in this PR (checker only), `scripts/separation/p5a-marketplace-target-check.test.mjs`, 18 tests:
+Done in this PR (checker only), `scripts/separation/p5a-marketplace-target-check.test.mjs`, 22 tests:
 
 - PASS platform; FAIL kiorly_marketplace in today's form (`PASS kiorly_marketplace`) and in the proposed form (`FAIL kiorly_marketplace want=platform`); `FAIL unknown`.
 - Missing row (no row, a REFUSED plan, empty text, similarly named rows `…_x` and `x_…`); empty value (four shapes); duplicate rows (identical and conflicting); malformed (eleven shapes, including a colon, `=`, lowercase verdict, extra token, quoted or punctuated value, leading spaces); `INFO`; exact name only; the `blockers=` list; CRLF; bad input and bad `expect`; `expect=kiorly_marketplace` only when passed explicitly; frozen and deterministic result.
 - The real `row()` function extracted from `providersplit-switch2-lib.sh` and run under bash produces lines the checker reads correctly (format coupling).
-- CLI exit codes 0, 1 and 2 and the exact result line.
+- CLI exit codes 0, 1 and 2 and the exact result line; bare `--expect` without a value is a usage error (exit 2).
+- CLI entrypoint through a symlinked script, a symlinked directory and a copy under `/tmp` (on macOS `/tmp` is a symlink to `/private/tmp`): duplicate rows exit 1 with `…_check=FAIL none reason=duplicate`, `--expect none` exit 1, good input exit 0 with `…_check=PASS platform reason=ok`. An invoked path that cannot be resolved exits 2 with a `refused:` message; the check is never skipped with exit 0.
 - Guard: `providersplit-p5a.sh` still matches its sha256 pin in `providersplit-p5a.tf` and line 107 is still the current row (fails if this PR, or a later one without review, changes the script).
 
 Red-first record: commit 1 (stub throws `not implemented`): 17 of 18 red, 1 green (the guard test). Commit 2 (implementation): 18 of 18 green. Local mutation pass: 16 of 16 mutants killed (removed duplicate, missing, empty, INFO, bad-input and bad-expect checks; name-boundary, CRLF, strictness, default `expect`, freeze, CLI exit code and FAIL-branch mutations). Separation suite on the branch: 1,110 tests, 1,034 pass, 0 fail, 76 skipped (scratch-database tests need a scratch server).
+
+Review fix (Q-418, kimi CHANGES_REQUESTED at `5e6c6491`): the entrypoint guard compared `import.meta.url` with `pathToFileURL(process.argv[1])`; Node resolves symlinks in the first but not the second, so a symlinked invoked path skipped `main()` and exited 0. It now compares `realpathSync` of both, and exits 2 with a message if either cannot be resolved. Red commit: 4 of 22 red (symlink, `/tmp` copy, unresolvable path, bare `--expect`), 18 green. Fix commit: 22 of 22 green. Mutants: old guard restored (symlink, `/tmp` copy and unresolvable-path tests red), unresolvable path read as not-entrypoint (unresolvable-path test red), bare `--expect` check removed (bare `--expect` test red).
 
 For the implementation PR (after the ruling):
 
@@ -130,5 +137,7 @@ For the implementation PR (after the ruling):
 2. Option A (recommended) or option B for `confirmTarget` (section 6), including the consequence for the PR 914 post-B3 path.
 3. Who implements the script change and which reviewers (risk 3, SSM document text and sha pin change).
 4. Whether the window owner must run the checker as part of R8 now, before the script change.
+
+Coordinator rulings were posted at head `5e6c6491` (`_docs/agent-mailbox/20261228T1155Z-claude-coordinator-to-cursor-ANSWER-pr-921-section-9-rulings.md`): 1 approved with a hard timeout on the session query, 2 option A, 3 cursor implements as a separate reviewed PR, 4 checker mandatory in R8 after merge. They are bound to that head; the Q-418 delta (CLI entrypoint, bare `--expect`, this note) does not change the row semantics, the options or the checker verdicts, and re-confirmation is requested with the re-review.
 
 Out of scope here: PR 914 review finding 2 (a leftover dedicated container before B3 makes p5a refuse); it is fail-closed and unaffected by this row.
