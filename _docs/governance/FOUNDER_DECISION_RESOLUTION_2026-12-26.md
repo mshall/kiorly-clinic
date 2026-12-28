@@ -113,3 +113,7 @@ Only items where the founder is the sole possible actor and nothing else blocks 
 | 8 | F | D-FIN-ACCOUNTING-VALIDATION-1 | Appoint a qualified local accountant per country, Egypt first |
 
 E (new financial commitment): none asked now. G (strategic or irreversible): none asked now. The not-yet-asked gates (launch authorisation G20, `reg-ps-8`, `reg-dk-closure`, any deploy of the private product, a public destination or visibility change, a paid wallet account, a disk expansion with a cost, a patent attorney engagement) are listed in Part 2 with their class and stay out of this list until their prerequisites are met.
+
+
+## V22.5 addendum (28 Dec 2026)
+Nine further founder decisions (public-repo IP exposure, pre-merge enforcement, `PayWebhookInbox` revoke, shared API budget, key rotation, credential-alert investigation, TEST host deferral, C14 delegated execution, remaining items) are recorded in `FOUNDER_DIRECTIVE_V22_5_DECISION_RESOLUTION_2026-12-28.md`, which also holds the V22.5 additions F1 to F4 to the founder list (part 2 above stays valid). Register rows `V225-D1` to `V225-D9`.

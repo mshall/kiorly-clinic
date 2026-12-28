@@ -28,7 +28,9 @@ export const DEFAULT_MIN_DENIALS = 123; // Provider TEST measure (closure plan, 
 export const CONFIGS = [
   { key: 'provider', db: 'kiorly_provider', prefix: 'kiorly_provider', sample: ['Provider', 'BookingIntent'],
     jobs: ['OutboxEvent', 'InboxEvent'], inboxWriteDenied: 'PayWebhookInbox',
-    money: ['PaymentIntent', 'PaymentAttempt', 'PaymentDispute', 'PaymentMethodToken', 'Refund', 'Payout', 'LedgerTx', 'LedgerEntry', 'PayLink', 'PayLinkIssue', 'PayRoutingDecision', 'PayWebhookInbox', 'PspSettlementFile', 'PspSettlementLine'] },
+    money: ['PaymentIntent', 'PaymentAttempt', 'PaymentDispute', 'PaymentMethodToken', 'Refund', 'Payout', 'LedgerTx', 'LedgerEntry', 'PayLink', 'PayLinkIssue', 'PayRoutingDecision', 'PayWebhookInbox', 'PspSettlementFile', 'PspSettlementLine'],
+    // guarded by the Provider row trigger (migration 20271228900001) but not read-only for runtime in grant document 6b: only the migrator guard probe applies
+    guardOnly: ['RefundDestinationChoice'] },
   // Marketplace is a NEW database (no old login role, no bridge membership); `sample` are two tables of the real split baseline that carry an `id` column (Q-148: `Order`/`Listing` do not exist there).
   { key: 'marketplace', db: 'kiorly_marketplace', prefix: 'kiorly_marketplace', sample: ['ActivationRedemption', 'LabPatientMerge'], newDatabase: true,
     jobs: ['OutboxEvent', 'InboxEvent'], inboxWriteDenied: null, money: [] },
@@ -41,6 +43,8 @@ export const rolesOf = (cfg) => ({
   owner: `${cfg.prefix}_owner`, migrator: `${cfg.prefix}_migrator`,
   runtime: `${cfg.prefix}_runtime`, jobs: `${cfg.prefix}_jobs`,
 });
+/** Tables carrying the Provider money row guard trigger: the read-only money tables plus the guard-only ones. */
+export const guardedTables = (cfg) => [...cfg.money, ...(cfg.guardOnly ?? [])];
 const q = (id) => `public."${id}"`;
 
 /**
@@ -76,8 +80,8 @@ export function buildMatrix(cfg, foreign) {
   for (const t of cfg.money) {
     D(`m-${t}`, 'runtime', '42501', `insert into ${q(t)} default values`);
     D(`mu-${t}`, 'runtime', '42501', `delete from ${q(t)} where false`);
-    D(`mt-${t}`, 'migrator', 'P0001', `insert into ${q(t)} default values`); // row guard trigger, proven as the schema role
   }
+  for (const t of guardedTables(cfg)) D(`mt-${t}`, 'migrator', 'P0001', `insert into ${q(t)} default values`); // row guard trigger, proven as the schema role
   if (cfg.money.length) {
     D('m-override', 'runtime', '42501', `set kiorly.pay_ledger_guard = 'allow'; insert into ${q(cfg.money[0])} default values`);
   }
@@ -435,7 +439,7 @@ const sh = (args, input) => spawnSync('docker', args, { input, encoding: 'utf8',
 
 export function setupSql(cfg, pw, foreignAll) {
   const r = rolesOf(cfg); const [t1, t2] = cfg.sample; const [outbox, inbox] = cfg.jobs;
-  const all = [...new Set([...cfg.sample, ...cfg.jobs, ...cfg.money, ...(cfg.inboxWriteDenied ? [cfg.inboxWriteDenied] : [])])];
+  const all = [...new Set([...cfg.sample, ...cfg.jobs, ...guardedTables(cfg), ...(cfg.inboxWriteDenied ? [cfg.inboxWriteDenied] : [])])];
   const s = [];
   s.push(`create role ${r.owner} nologin; create role ${r.migrator} login password '${pw.migrator}'; create role ${r.runtime} login password '${pw.runtime}'; create role ${r.jobs} login password '${pw.jobs}';`);
   s.push(`create database ${cfg.db} owner ${r.owner}; revoke all on database ${cfg.db} from public; grant connect on database ${cfg.db} to ${r.migrator}, ${r.runtime}, ${r.jobs};`);
@@ -448,9 +452,9 @@ export function schemaSql(cfg, setup) {
   s.push('set role ' + r.migrator + ';');
   s.push('create table public._prisma_migrations (id text);');
   for (const t of all) s.push(`create table ${q(t)} (id serial primary key);`);
-  if (cfg.money.length) {
+  if (guardedTables(cfg).length) {
     s.push("create function public.rc_guard() returns trigger language plpgsql as $f$ begin raise exception 'guard' using errcode='P0001'; end $f$;");
-    for (const t of cfg.money) s.push(`create trigger rc_guard_${t.toLowerCase()} before insert on ${q(t)} for each row execute function public.rc_guard();`);
+    for (const t of guardedTables(cfg)) s.push(`create trigger rc_guard_${t.toLowerCase()} before insert on ${q(t)} for each row execute function public.rc_guard();`);
   }
   s.push('reset role;');
   // runtime: DML on everything except the money tables (read only there)
