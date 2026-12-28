@@ -69,7 +69,7 @@ END $$;
 DO $$
 DECLARE t text; done text := ''; skipped text := '';
 BEGIN
-  FOREACH t IN ARRAY ARRAY['OutboxEvent','InboxEvent','PayWebhookInbox'] LOOP
+  FOREACH t IN ARRAY ARRAY['OutboxEvent','InboxEvent'] LOOP
     IF to_regclass(format('public.%I', t)) IS NOT NULL THEN
       EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO kiorly_provider_jobs', t); done := done || t || ' ';
     ELSE skipped := skipped || t || ' '; END IF;
@@ -90,7 +90,7 @@ END $$;
 -- 6b. money tables: the 14 tables guarded by the row triggers of migration 20271225900001 (database setting kiorly.pay_ledger_guard=deny) are READ ONLY for runtime and jobs. A session can switch a custom setting off
 --     by itself (MEASURED in the W553 fixture: SET kiorly.pay_ledger_guard = 'allow' changes the runtime role's error from the guard to a NOT NULL check), so the trigger alone is not a boundary against the runtime role;
 --     the missing write privilege is. The triggers stay as the second layer (and the only one against the owner roles). Inverse, if the own database must own money again after RESET of the setting:
---     GRANT INSERT, UPDATE, DELETE ON <the 14 tables> TO kiorly_provider_runtime;  (jobs: PayWebhookInbox only)
+--     GRANT INSERT, UPDATE, DELETE ON <the 14 tables> TO kiorly_provider_runtime;  (runtime only; jobs holds no privilege on any money table, Q-436)
 DO $$
 DECLARE t text; n int := 0;
 BEGIN
@@ -100,6 +100,18 @@ BEGIN
     END IF;
   END LOOP;
   RAISE NOTICE 'money_tables_made_read_only=%', n;
+END $$;
+
+-- 6c. (Q-436, V22.5-D3) jobs does NOT need PayWebhookInbox: the Pay inbox drain is a 30s timer inside the Pay owner process, which uses the PrismaService
+--     connection (the runtime credential on the Provider), not a jobs login. It creates, claims, updates and reads PayWebhookInbox and writes AuditLog and
+--     money tables through PrismaService; no code path selects a jobs login. SELECT alone on PayWebhookInbox could not run that drain anyway.
+--     Section 6 no longer lists PayWebhookInbox. A database that already carries the old SELECT grant loses it here (idempotent, absent table skipped).
+--     Inverse only if a jobs drain is ever designed (class-gated, matrix config changes in the same PR): GRANT SELECT ON TABLE public."PayWebhookInbox" TO kiorly_provider_jobs;
+DO $$ BEGIN
+  IF to_regclass('public."PayWebhookInbox"') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON TABLE public."PayWebhookInbox" FROM kiorly_provider_jobs';
+    RAISE NOTICE 'jobs_pay_webhook_inbox_revoked=true';
+  END IF;
 END $$;
 
 -- 7. default privileges for future objects, created by the migrator or by the old login (provider-migrate still runs as the old login today)

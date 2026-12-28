@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // AH-C2 criterion 3 (negative permission tests), parametrised for three databases.
-// W751, risk 2. ADDITIVE: the hash-checked embedded `providersplit-roles-check.sh` is never edited.
+// W751, risk 2; Q-436: the Provider grant document and its embedded `providersplit-roles-check.sh` are updated together in the same PR (jobs PayWebhookInbox SELECT revoked).
 //
 // What it is: a pure matrix generator (role prefix, database, tables are parameters) plus a runner that
 // executes the matrix as the REAL roles over a scram login, every statement inside BEGIN ... ROLLBACK,
@@ -27,16 +27,16 @@ export const DEFAULT_MIN_DENIALS = 123; // Provider TEST measure (closure plan, 
 /** One entry per product database. `prefix` gives the four roles `${prefix}_owner|migrator|runtime|jobs`. */
 export const CONFIGS = [
   { key: 'provider', db: 'kiorly_provider', prefix: 'kiorly_provider', sample: ['Provider', 'BookingIntent'],
-    jobs: ['OutboxEvent', 'InboxEvent'], inboxWriteDenied: 'PayWebhookInbox',
+    jobs: ['OutboxEvent', 'InboxEvent'], jobsReadDenied: ['PayWebhookInbox'], runtimeReadAllowed: ['PayWebhookInbox'], // Q-436: jobs SELECT on PayWebhookInbox revoked; runtime keeps read-only SELECT on money tables
     money: ['PaymentIntent', 'PaymentAttempt', 'PaymentDispute', 'PaymentMethodToken', 'Refund', 'Payout', 'LedgerTx', 'LedgerEntry', 'PayLink', 'PayLinkIssue', 'PayRoutingDecision', 'PayWebhookInbox', 'PspSettlementFile', 'PspSettlementLine'],
     // guarded by the Provider row trigger (migration 20271228900001) but not read-only for runtime in grant document 6b: only the migrator guard probe applies
     guardOnly: ['RefundDestinationChoice'] },
   // Marketplace is a NEW database (no old login role, no bridge membership); `sample` are two tables of the real split baseline that carry an `id` column (Q-148: `Order`/`Listing` do not exist there).
   { key: 'marketplace', db: 'kiorly_marketplace', prefix: 'kiorly_marketplace', sample: ['ActivationRedemption', 'LabPatientMerge'], newDatabase: true,
-    jobs: ['OutboxEvent', 'InboxEvent'], inboxWriteDenied: null, money: [] },
+    jobs: ['OutboxEvent', 'InboxEvent'], money: [] },
   { key: 'platform', db: 'platform', prefix: 'kiorly_platform', // O-1: the kernel DATABASE is `platform`; `kiorly_platform` is only the role prefix (and today's login role)
     sample: ['PatientProfile', 'FlagValue'],
-    jobs: ['OutboxEvent', 'InboxEvent'], inboxWriteDenied: null, money: [] },
+    jobs: ['OutboxEvent', 'InboxEvent'], jobsReadDenied: ['PayWebhookInbox'], money: [] },
 ];
 
 export const rolesOf = (cfg) => ({
@@ -93,7 +93,10 @@ export function buildMatrix(cfg, foreign) {
   D('j05', 'jobs', '42501', 'select count(*) from public._prisma_migrations');
   D('j06', 'jobs', '42501', 'create table public.rc_probe (x int)');
   D('j07', 'jobs', '42501', `truncate ${q(outbox)}`);
-  if (cfg.inboxWriteDenied) { D('j08', 'jobs', '42501', `insert into ${q(cfg.inboxWriteDenied)} default values`); A('j09', 'jobs', `select count(*) from ${q(cfg.inboxWriteDenied)}`); }
+  // Q-436: tables that exist but are NOT jobs-readable: explicit negative SELECT cells (the catalog c13 and the sweep also deny them)
+  (cfg.jobsReadDenied ?? []).forEach((t, i) => D(i ? `j08-${i + 1}` : 'j08', 'jobs', '42501', `select count(*) from ${q(t)}`));
+  // positive read cell: the runtime keeps SELECT on the revoked table (read-only money table on the Provider)
+  (cfg.runtimeReadAllowed ?? []).forEach((t, i) => A(i ? `r27-${i + 1}` : 'r27', 'runtime', `select count(*) from ${q(t)}`));
   for (const d of foreign) D(`x-job-${d}`, 'jobs', 'CONNECT_DENIED', 'select 1', d);
   A('g01', 'migrator', 'select count(*) from public._prisma_migrations');
   A('g02', 'migrator', 'create table public.rc_probe (x int)');
@@ -120,7 +123,7 @@ export function buildCatalog(cfg) {
     { id: 'c08', kind: 'grant', db: cfg.db, exp: '0', sql: `select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p','S') and pg_get_userbyid(c.relowner) <> '${r.migrator}'` },
     { id: 'c11', kind: 'deny', db: cfg.db, exp: '0', sql: `select count(*) from pg_class c where ${pub} and (has_table_privilege('${r.runtime}', c.oid, 'TRUNCATE') or has_table_privilege('${r.runtime}', c.oid, 'TRIGGER') or has_table_privilege('${r.runtime}', c.oid, 'REFERENCES'))` },
     { id: 'c12', kind: 'deny', db: cfg.db, exp: '0', sql: `select count(*) from pg_class c where ${pub} and c.relname='_prisma_migrations' and (has_table_privilege('${r.runtime}', c.oid, 'SELECT') or has_table_privilege('${r.runtime}', c.oid, 'INSERT') or has_table_privilege('${r.runtime}', c.oid, 'UPDATE') or has_table_privilege('${r.runtime}', c.oid, 'DELETE'))` },
-    { id: 'c13', kind: 'deny', db: cfg.db, exp: '0', sql: `select count(*) from pg_class c where ${pub} and c.relname not in (${jq}${cfg.inboxWriteDenied ? `,'${cfg.inboxWriteDenied}'` : ''}) and (has_table_privilege('${r.jobs}', c.oid, 'SELECT') or has_table_privilege('${r.jobs}', c.oid, 'INSERT') or has_table_privilege('${r.jobs}', c.oid, 'UPDATE') or has_table_privilege('${r.jobs}', c.oid, 'DELETE'))` },
+    { id: 'c13', kind: 'deny', db: cfg.db, exp: '0', sql: `select count(*) from pg_class c where ${pub} and c.relname not in (${jq}) and (has_table_privilege('${r.jobs}', c.oid, 'SELECT') or has_table_privilege('${r.jobs}', c.oid, 'INSERT') or has_table_privilege('${r.jobs}', c.oid, 'UPDATE') or has_table_privilege('${r.jobs}', c.oid, 'DELETE'))` },
     { id: 'c15', kind: 'deny', db: 'postgres', exp: '0', sql: `select count(*) from pg_database d, unnest(array['${r.migrator}','${r.runtime}','${r.jobs}']) r where not d.datistemplate and d.datname not in ('${cfg.db}','postgres') and has_database_privilege(r, d.datname, 'CONNECT')` },
     { id: 'c17', kind: 'deny', db: 'postgres', exp: '0', sql: `select count(*) from pg_auth_members m join pg_roles r on r.oid=m.member where r.rolname in ('${r.runtime}','${r.jobs}')` },
     ...(cfg.money.length ? [{ id: 'c26', kind: 'deny', db: cfg.db, exp: '0', sql: `select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relname in (${mq}) and (has_table_privilege('${r.runtime}', c.oid, 'INSERT') or has_table_privilege('${r.runtime}', c.oid, 'UPDATE') or has_table_privilege('${r.runtime}', c.oid, 'DELETE') or has_table_privilege('${r.runtime}', c.oid, 'TRUNCATE') or has_table_privilege('${r.jobs}', c.oid, 'INSERT') or has_table_privilege('${r.jobs}', c.oid, 'UPDATE'))` }] : []),
@@ -131,7 +134,7 @@ export function buildCatalog(cfg) {
 // The 123-denials threshold stays. The sweep adds one catalog cell per real (role, table, privilege) triple that a role document
 // forbids, read from the catalog of the database under test (never a fixed list). Pure generator: same tables in, same cells out.
 //   A  every foreign login role (migrator, runtime, jobs of the OTHER databases) x every table x SELECT   -> must be f
-//   B  own jobs role x every table outside its inbox/outbox pair x SELECT, and x inboxWriteDenied x INSERT -> must be f
+//   B  own jobs role x every table outside its inbox/outbox pair x SELECT -> must be f (Q-436: the pay inbox is outside the pair, no readable exception)
 //   C  own runtime role x every table x TRUNCATE, and x _prisma_migrations x SELECT                         -> must be f
 // Allow cells (grants, not counted as denials): runtime DML per table except the ledger, jobs DML on its own pair.
 export const LEDGER = '_prisma_migrations';
@@ -149,9 +152,8 @@ export function buildTableSweep(cfg, tables, configs = CONFIGS) {
   const D = (role, table, priv, rule) => deny.push({ id: `t:${role}:${table}:${priv}`, kind: 'deny', role, table, priv, rule, db: cfg.db, expect: 'f' });
   const G = (role, table, priv, rule) => grant.push({ id: `t:${role}:${table}:${priv}`, kind: 'grant', role, table, priv, rule, db: cfg.db, expect: 't' });
   for (const role of foreignLoginRoles(cfg, configs)) for (const t of T) D(role, t, 'SELECT', 'A');
-  const jobsReads = new Set([...cfg.jobs, ...(cfg.inboxWriteDenied ? [cfg.inboxWriteDenied] : [])]); // deliberately readable by jobs (matrix cells j01, j09)
+  const jobsReads = new Set(cfg.jobs); // deliberately readable by jobs (matrix cells j01, j02); nothing else
   for (const t of T) if (!jobsReads.has(t)) D(r.jobs, t, 'SELECT', 'B');
-  if (cfg.inboxWriteDenied && T.includes(cfg.inboxWriteDenied)) D(r.jobs, cfg.inboxWriteDenied, 'INSERT', 'B');
   for (const t of T) D(r.runtime, t, 'TRUNCATE', 'C');
   if (T.includes(LEDGER)) D(r.runtime, LEDGER, 'SELECT', 'C');
   for (const t of T) if (t !== LEDGER) for (const p of SWEEP_ALLOW_PRIVS) if (!cfg.money.includes(t) || p === 'SELECT') G(r.runtime, t, p, 'runtime-dml');
@@ -439,7 +441,7 @@ const sh = (args, input) => spawnSync('docker', args, { input, encoding: 'utf8',
 
 export function setupSql(cfg, pw, foreignAll) {
   const r = rolesOf(cfg); const [t1, t2] = cfg.sample; const [outbox, inbox] = cfg.jobs;
-  const all = [...new Set([...cfg.sample, ...cfg.jobs, ...guardedTables(cfg), ...(cfg.inboxWriteDenied ? [cfg.inboxWriteDenied] : [])])];
+  const all = [...new Set([...cfg.sample, ...cfg.jobs, ...guardedTables(cfg), ...(cfg.jobsReadDenied ?? []), ...(cfg.runtimeReadAllowed ?? [])])];
   const s = [];
   s.push(`create role ${r.owner} nologin; create role ${r.migrator} login password '${pw.migrator}'; create role ${r.runtime} login password '${pw.runtime}'; create role ${r.jobs} login password '${pw.jobs}';`);
   s.push(`create database ${cfg.db} owner ${r.owner}; revoke all on database ${cfg.db} from public; grant connect on database ${cfg.db} to ${r.migrator}, ${r.runtime}, ${r.jobs};`);
@@ -462,7 +464,6 @@ export function schemaSql(cfg, setup) {
   s.push(`grant select, insert, update, delete on ${dml.map(q).join(', ')} to ${r.runtime};`);
   if (cfg.money.length) s.push(`grant select on ${cfg.money.map(q).join(', ')} to ${r.runtime};`);
   s.push(`grant select, insert, update, delete on ${q(outbox)}, ${q(inbox)} to ${r.jobs};`);
-  if (cfg.inboxWriteDenied) s.push(`grant select on ${q(cfg.inboxWriteDenied)} to ${r.jobs};`);
   return s.join('\n');
 }
 
@@ -504,6 +505,7 @@ export const MUTATIONS = {
   runtime_truncate: (cfg) => `grant truncate on ${q(cfg.sample[0])} to ${rolesOf(cfg).runtime};`,
   runtime_ledger_read: (cfg) => `grant select on public._prisma_migrations to ${rolesOf(cfg).runtime};`,
   jobs_reads_sample: (cfg) => `grant select on ${q(cfg.sample[0])} to ${rolesOf(cfg).jobs};`,
+  jobs_reads_pay_inbox: (cfg) => `grant select on ${q('PayWebhookInbox')} to ${rolesOf(cfg).jobs};`, // Q-436: re-granting jobs SELECT on the pay inbox must turn the matrix red (cell j08)
   foreign_reads_sample: (cfg, other) => `grant select on ${q(cfg.sample[0])} to ${rolesOf(other).runtime};`, // sweep cell class A must catch it
   runtime_connects_foreign: (cfg, other) => `grant connect on database ${other.db} to ${rolesOf(cfg).runtime};`,
 };
