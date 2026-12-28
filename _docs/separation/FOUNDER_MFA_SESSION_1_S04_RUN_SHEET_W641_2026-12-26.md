@@ -3,6 +3,8 @@
 PREPARATION ONLY. Nothing here was executed: no AWS call, no invoke, no host call, no credential created, no flag touched. Labels: the preflight script is `FIXTURE_TESTED` (12 unit tests, offline); every Demo fact is as recorded by W596 and W620 (not re-measured here).
 Scope of this sheet: **S04 on the Demo stack** is fully specified. S10 and S11 are listed with their preconditions only (section 9): their exact commands live in the W529 window document and need work that is not built yet.
 
+V22.5 founder list F2 (28 Dec 2026, Q-447): the exact privileged click path, the prerequisites checklist with evidence status, the expected readback and the reset are in `S04_DEMO_REVIEWER_RUNBOOK_W596_2026-12-26.md` section 7. A Demo deploy that contains the S04 code ran on 27 Dec (run `52103516577`); whether the deployed function carries the operation is decided by the preflight in section 2.
+
 ## 0. STOP: the deployed Demo image cannot do S04 yet (read this first)
 | Fact | Evidence | Consequence |
 |---|---|---|
