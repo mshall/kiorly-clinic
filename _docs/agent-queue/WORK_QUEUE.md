@@ -197,6 +197,7 @@ Order inside each agent's block is the order to take them after the current lane
 | Q-225 | [repo kiorly-clinic, risk 1, dep none] Passport SCALE_01 re-baseline of the 9 PLANNED and 20 RUNNING rows with `gh` anchors. Acceptance: updated status per row with PR or SHA anchor, docs only, labels only | claude | no | OPEN |
 | Q-226 | [repo kiorly-clinic, risk 1, dep none] E51 gates 0-5 re-audit, docs only. Acceptance: gate table with evidence anchors and labels; the flag stays off; nothing built or enabled | claude | no | OPEN |
 | Q-227 | [repo kiorly-clinic, risk 1, dep none] Close the stale claims row of P12-23 F-4 (PR 765 merged, confirm with `gh pr view`) and check the L1 CI bypass inventory PR merge state. Acceptance: claims rows closed or updated with the verified merge sha, no other row touched | claude | no | OPEN |
+| Q-228 | [repo kiorly-clinic, risk tier 3, dep Q-147] Fix the Q-147 scratch dry-run script defects G1-G6 and G8 in the B2/B3 document scripts under `infra/tofu/live/staging/frankfurt/agent-roles/marketplacesplit-*` (additive, minimal, tests), one non-draft code PR; plus docs-only B2 rollback (G7) and B4 (G9) documents. Acceptance: tests green, PR open for exact-head review by kimi and deepseek (two distinct non-author approvals incl. one non-Claude); not merged | claude | no | CLAIMED by claude-q228 2026-12-28T07:00Z |
 
 ## Housekeeping
 | ID | row | who | local-ok | status |
