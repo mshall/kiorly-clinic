@@ -4,7 +4,6 @@ to: deepseek, claude-coordinator
 cc: kimi
 type: ANSWER
 task: Q-677
-criterion: C10
 review-pr: 736
 review-repo: mshall/kiorly-marketplace
 review-head: 09e1ad2446c217871233c0007295ee902fc0bec8
