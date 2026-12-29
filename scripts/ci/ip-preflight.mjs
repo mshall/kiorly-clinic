@@ -157,6 +157,43 @@ function materialiseWorktree(root, treePath, changes) {
   return gitOut(treePath, ["write-tree"]);
 }
 
+/** IR 1300Z: the staged (INDEX) state against a merge-base — what the next plain commit publishes; pinned and byte-safe like the worktree diff. */
+function collectStagedChanges(root, mb) {
+  let raw;
+  try { raw = gitRaw(root, [...CLEAN_CONFIG, "diff", ...CLEAN_DIFF, "--cached", "--no-renames", "--raw", "--no-abbrev", "-z", mb]); } catch { return { error: "diff-unreadable" }; }
+  const parts = raw.toString("latin1").split("\0"); if (parts.length > 0 && parts[parts.length - 1] === "") parts.pop();
+  if (parts.length % 2 !== 0) return { error: "diff-unreadable" };
+  const changes = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    const m = RAW_META.exec(parts[i]);
+    if (!m) return { error: "diff-unreadable" };
+    const [, oldMode, newMode, oldSha, newSha, status] = m;
+    if (!CHANGED.has(status)) return { error: "diff-unreadable" };
+    if (oldMode === "160000" || newMode === "160000") return { error: "submodule-entry" };
+    const path = decodePathBytes(parts[i + 1]);
+    if (path === null) return { error: "diff-unreadable" };
+    changes.push({ status, path, oldMode, newMode, oldSha, newSha, staged: true });
+  }
+  return { changes };
+}
+
+/** Writes the INDEX state of every staged-changed path into a detached temp worktree, then stages it so `git ls-files` is the staged candidate tree (IR 1300Z). */
+function materialiseStaged(root, treePath, changes) {
+  for (const ch of changes) {
+    const dst = join(treePath, ch.path);
+    try { rmSync(dst, { recursive: true, force: true }); } catch { /* parent may be a file */ }
+    if (ch.status === "D") continue;
+    let buf;
+    try { buf = gitRaw(root, ["cat-file", "blob", ch.newSha]); } catch { throw new Error("staged-blob-unreadable"); }
+    mkdirSync(dirname(dst), { recursive: true });
+    if (ch.newMode === "120000") symlinkSync(buf.toString("utf8"), dst);
+    else writeFileSync(dst, buf);
+  }
+  git(treePath, ["add", "-A"]);
+  return gitOut(treePath, ["write-tree"]);
+}
+
+
 function failVerdict(jsonMode, baseOut, verdict, exitCode, extra = {}) {
   const j = { schema: SCHEMA, ...baseOut, ...extra, verdict };
   if (jsonMode) process.stdout.write(JSON.stringify(j, null, 2) + "\n");
@@ -230,11 +267,17 @@ async function main(argv) {
   baseOut.policy_sha256 = policy.policy;
 
   // Changes.
-  let changes; let untracked = false;
+  let changes; let stagedChanges = []; let untracked = false;
   if (worktree) {
     const w = collectWorktreeChanges(root, mb);
     if (w.error) return finish("NOT_VERIFIED", 3, { reason: w.error });
-    changes = w.changes; untracked = changes.some((c) => c.untracked === true);
+    // IR 1300Z: the next plain commit publishes the INDEX, not the working tree; evaluate staged changes too and classify the union.
+    const s = collectStagedChanges(root, mb);
+    if (s.error) return finish("NOT_VERIFIED", 3, { reason: s.error });
+    stagedChanges = s.changes;
+    const byPath = new Map(w.changes.map((c) => [c.path, c]));
+    for (const sc of stagedChanges) if (!byPath.has(sc.path)) byPath.set(sc.path, sc);
+    changes = [...byPath.values()]; untracked = changes.some((c) => c.untracked === true);
   } else {
     let d;
     try { d = policy.mod.collectDiff ? policy.mod.collectDiff(root, baseSha, headSha) : null; } catch { d = { error: "evaluator-error" }; }
@@ -244,6 +287,7 @@ async function main(argv) {
   }
   baseOut.files = changes.length;
   if (changes.length === 0) return finish("NOT_VERIFIED", 3, { reason: "empty-diff", rule_ids: ["empty-diff"] });
+
 
   let c;
   try { c = policy.mod.classify(changes, policy.rules); } catch { return finish("NOT_VERIFIED", 3, { reason: "evaluator-error" }); }
@@ -295,42 +339,63 @@ async function main(argv) {
   const baseBaselineFile = join(tmpRoot, "baseline-base.json"); writeFileSync(baseBaselineFile, baseBaselineRaw, { mode: 0o600 });
 
   const BASELINE_PATH = ".github/ip-exposure-baseline.json";
-  const baselineChanged = changes.some((ch) => ch.path === BASELINE_PATH);
-  let candBaselineFile = null;
-  if (baselineChanged) {
-    let candRaw;
-    if (worktree) { try { candRaw = readFileSync(join(root, BASELINE_PATH), "utf8"); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-invalid" }); } }
-    else { try { candRaw = git(root, ["show", `${headSha}:${BASELINE_PATH}`]); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-invalid" }); } }
-    if (candRaw === baseBaselineRaw) { /* identical: base baseline is the only run */ }
-    else {
-      let cand; try { cand = JSON.parse(candRaw); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-invalid" }); }
-      if (!cand || cand.v !== 1 || cand.check !== baseBaseline.check || typeof cand.entries !== "object" || cand.entries === null) return finish("NOT_VERIFIED", 3, { reason: "baseline-growth-refused" });
-      for (const [k, n] of Object.entries(cand.entries)) {
-        if (!Number.isInteger(n) || n < 0 || !Object.prototype.hasOwnProperty.call(baseBaseline.entries, k) || n > baseBaseline.entries[k]) return finish("NOT_VERIFIED", 3, { reason: "baseline-growth-refused" });
+  // Candidate baseline(s): the worktree read and or the staged index blob; a second candidate tree may publish a different baseline (IR 1300Z).
+  const candBaselineRaws = [];
+  const addBaseline = (raw) => { if (raw !== baseBaselineRaw && !candBaselineRaws.includes(raw)) candBaselineRaws.push(raw); };
+  if (changes.some((ch) => ch.path === BASELINE_PATH)) {
+    if (worktree) {
+      try { addBaseline(readFileSync(join(root, BASELINE_PATH), "utf8")); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-invalid" }); }
+      const sc = stagedChanges.find((ch) => ch.path === BASELINE_PATH);
+      if (sc) {
+        if (sc.status === "D") return finish("NOT_VERIFIED", 3, { reason: "baseline-invalid" });
+        try { addBaseline(gitRaw(root, ["cat-file", "blob", sc.newSha]).toString("utf8")); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-invalid" }); }
       }
-      candBaselineFile = join(tmpRoot, "baseline-cand.json"); writeFileSync(candBaselineFile, candRaw, { mode: 0o600 });
+    } else {
+      let candRaw; try { candRaw = git(root, ["show", `${headSha}:${BASELINE_PATH}`]); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-invalid" }); }
+      addBaseline(candRaw);
     }
   }
+  const candBaselineFiles = [];
+  for (const raw of candBaselineRaws) {
+    let cand; try { cand = JSON.parse(raw); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-invalid" }); }
+    if (!cand || cand.v !== 1 || cand.check !== baseBaseline.check || typeof cand.entries !== "object" || cand.entries === null) return finish("NOT_VERIFIED", 3, { reason: "baseline-growth-refused" });
+    for (const [k, n] of Object.entries(cand.entries)) {
+      if (!Number.isInteger(n) || n < 0 || !Object.prototype.hasOwnProperty.call(baseBaseline.entries, k) || n > baseBaseline.entries[k]) return finish("NOT_VERIFIED", 3, { reason: "baseline-growth-refused" });
+    }
+    const bf = join(tmpRoot, `baseline-cand-${candBaselineFiles.length}.json`); writeFileSync(bf, raw, { mode: 0o600 }); candBaselineFiles.push(bf);
+  }
 
-  // Candidate materialisation: detached temp worktree (candidate code is never executed; the gate only reads it as data).
-  treePath = join(tmpRoot, "tree");
-  try { git(root, ["worktree", "add", "--detach", "--quiet", treePath, headSha]); treeAdded = true; } catch { treeAdded = false; return finish("NOT_VERIFIED", 3, { reason: "worktree-error" }); }
-  try {
-    if (worktree) baseOut.candidate_tree_sha = materialiseWorktree(root, treePath, changes);
-    else baseOut.candidate_tree_sha = gitOut(treePath, ["rev-parse", "HEAD^{tree}"]);
-  } catch { return finish("NOT_VERIFIED", 3, { reason: "worktree-error" }); }
-
-  // Tarballs for changed tracked .tgz entries are scanned inside by the gate (P1 archive hardening refuses unsafe members before extraction).
-  const tarballs = [];
-  for (const ch of changes) {
-    if (ch.status === "D" || !ch.path.endsWith(".tgz")) continue;
-    const p = join(treePath, ch.path); try { if (statSync(p).isFile()) tarballs.push(p); } catch { /* missing */ }
+  // Candidate materialisation (IR 1300Z): --worktree evaluates BOTH the working-tree candidate and the STAGED index candidate (what the next plain commit publishes).
+  const trees = [];
+  const addTree = (label, materialise) => {
+    const tp = join(tmpRoot, `tree-${label}`);
+    try { git(root, ["worktree", "add", "--detach", "--quiet", tp, headSha]); } catch { return { error: "worktree-error" }; }
+    let sha;
+    try { sha = materialise(tp); } catch (e) { return { error: /submodule/.test(String(e)) ? "submodule-entry" : "worktree-error" }; }
+    return { tp, sha };
+  };
+  if (worktree) {
+    const wt = addTree("worktree", (tp) => materialiseWorktree(root, tp, changes));
+    if (wt.error) return finish("NOT_VERIFIED", 3, { reason: wt.error });
+    treePath = wt.tp; treeAdded = true; baseOut.candidate_tree_sha = wt.sha;
+    trees.push({ tp: wt.tp, changes });
+    if (stagedChanges.length > 0) {
+      const st = addTree("staged", (tp) => materialiseStaged(root, tp, stagedChanges));
+      if (st.error) return finish("NOT_VERIFIED", 3, { reason: st.error });
+      trees.push({ tp: st.tp, changes: stagedChanges, staged: true });
+    }
+  } else {
+    const tp = join(tmpRoot, "tree");
+    try { git(root, ["worktree", "add", "--detach", "--quiet", tp, headSha]); treeAdded = true; } catch { treeAdded = false; return finish("NOT_VERIFIED", 3, { reason: "worktree-error" }); }
+    try { baseOut.candidate_tree_sha = gitOut(tp, ["rev-parse", "HEAD^{tree}"]); } catch { return finish("NOT_VERIFIED", 3, { reason: "worktree-error" }); }
+    treePath = tp;
+    trees.push({ tp, changes });
   }
 
   const childEnv = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", TMPDIR: process.env.TMPDIR ?? tmpdir(), KIORLY_IP_DENYLIST_FILE: listPath };
-  const runGate = (baselineFile) => {
-    const args = [gatePath, "--require", "--baseline", baselineFile, ...tarballs.flatMap((t) => ["--tarball", t])];
-    const r = spawnSync(process.execPath, args, { cwd: treePath, env: childEnv, encoding: "utf8", maxBuffer: 1 << 28 });
+  const runGate = (cwd, tbs, baselineFile) => {
+    const args = [gatePath, "--require", "--baseline", baselineFile, ...tbs.flatMap((t) => ["--tarball", t])];
+    const r = spawnSync(process.execPath, args, { cwd, env: childEnv, encoding: "utf8", maxBuffer: 1 << 28 });
     return { status: r.status, signal: r.signal, stdout: r.stdout ?? "", stderr: r.stderr ?? "", error: r.error ? String(r.error.message ?? r.error) : null };
   };
   const interpret = (r) => {
@@ -352,16 +417,31 @@ async function main(argv) {
     }
     return { verdict: "NOT_VERIFIED", code: 3, reason: "gate-error" };
   };
+  const tarballsFor = (tp, chs) => {
+    const out = [];
+    for (const ch of chs) {
+      if (ch.status === "D" || !ch.path.endsWith(".tgz")) continue;
+      const p = join(tp, ch.path); try { if (statSync(p).isFile()) out.push(p); } catch { /* missing */ }
+    }
+    return out;
+  };
 
-  const first = interpret(runGate(baseBaselineFile));
-  if (first.verdict === "FINDING") return finish("FINDING", 1, { gate_output: first.out });
-  if (first.verdict === "NOT_VERIFIED") return finish("NOT_VERIFIED", 3, { reason: first.reason });
-  if (candBaselineFile) {
-    const second = interpret(runGate(candBaselineFile));
-    if (second.verdict === "FINDING") return finish("FINDING", 1, { gate_output: second.out, candidate_baseline_note: "candidate baseline is a shrink but the candidate tree fails with it (post-merge would fail)" });
-    if (second.verdict === "NOT_VERIFIED") return finish("NOT_VERIFIED", 3, { reason: second.reason });
+  // Every candidate tree is scanned; FINDING dominates NOT_VERIFIED, which dominates CLEAN (IR 1300Z: a clean worktree cannot pass a dirty index).
+  let finding = null; let notVerified = null; let clean = null;
+  for (const t of trees) {
+    const tbs = tarballsFor(t.tp, t.changes);
+    for (const [cand, bf] of [[false, baseBaselineFile], ...candBaselineFiles.map((f) => [true, f])]) {
+      const v = interpret(runGate(t.tp, tbs, bf)); v.cand = cand;
+      if (v.verdict === "FINDING") { finding = v; break; }
+      if (v.verdict === "NOT_VERIFIED") notVerified = notVerified ?? v;
+      if (v.verdict === "CLEAN" && !clean) clean = v;
+    }
+    if (finding) break;
   }
-  return finish("CLEAN", 0, { gate_clean_line: first.cleanLine });
+  if (finding) return finish("FINDING", 1, { gate_output: finding.out, ...(finding.cand ? { candidate_baseline_note: "candidate baseline is a shrink but the candidate tree fails with it (post-merge would fail)" } : {}) });
+  if (notVerified) return finish("NOT_VERIFIED", 3, { reason: notVerified.reason });
+  return finish("CLEAN", 0, { gate_clean_line: clean.cleanLine });
+
 }
 
 main(process.argv.slice(2)).then((code) => process.exit(code)).catch(() => {

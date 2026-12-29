@@ -76,4 +76,5 @@ node scripts/ci/ip-preflight.mjs --base origin/main --json
 - A candidate can simply not run L1; that bypass is handled by L2/L3, not by trusting L1.
 - Direct-push L1 scans the **final tree only**: content added and then removed in earlier pushed commits still reaches public history unnoticed (IR 1226Z non-blocking note; L2/L3 are the trust boundary).
 - `--worktree` mode runs the same pinned diff config/options and byte-safe path checks as the commit-range mode (IR 1226Z).
+- `--worktree` mode evaluates BOTH the working-tree candidate and the staged (index) candidate, because the next plain commit publishes the index: a clean worktree over a dirty index is a FINDING, never CLEAN/NOT_AFFECTED (IR 1300Z).
 - Pixel text in images and compressed content outside changed `.tgz` scans remain outside the scanner's limits (design section 12.2).

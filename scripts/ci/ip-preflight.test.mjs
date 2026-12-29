@@ -385,4 +385,39 @@ test("IR 1226Z: --worktree mode pins its diff against ambient color/external-dif
   assert.ok(rh.json.rule_ids.includes("product-content"), JSON.stringify(rh.json.rule_ids));
 });
 
+// IR CHANGES_REQUESTED at 26e12d17 (2026-12-29T1300Z): --worktree mode never read the INDEX, so it could pass content the next commit publishes.
+// The next plain commit publishes the staged tree, not the working tree: a new file staged with a marker/canary and then overwritten clean in the
+// worktree gave NOT_AFFECTED/CLEAN on the worktree copy while the index still held the canary. The staged candidate tree must be scanned too.
+test("IR 1300Z: --worktree also scans the staged index tree (a clean worktree over a dirty index cannot pass)", () => {
+  // Scenario 1 (IR MEASURED): new file staged with the marker and the canary, then overwritten clean without `git add`.
+  const f = newFixture({ baseFiles: { "apps/api/src/message.ts": "export const a = 1;\n" } });
+  write(f.repo, "apps/api/src/staged.ts", `export const s = 1;\n++brandRegistry\n${CANARY}\n`);
+  git(f.repo, "add", "apps/api/src/staged.ts");
+  write(f.repo, "apps/api/src/staged.ts", "export const s = 1;\n"); // tracked now; index keeps the marker+canary, worktree is clean
+  let r = runPreflight(f.repo, ["--base", f.baseSha, "--worktree", "--json"], gateEnv(f));
+  assert.equal(r.status, 1, `a clean worktree over a dirty index must not pass: ${r.all}`);
+  assert.equal(r.json.verdict, "FINDING");
+  assert.ok(noSuch(r.all), "canary must never be printed");
+  // Scenario 2: tracked file staged with the marker+canary, then reverted in the worktree (worktree == base, index dirty).
+  const g = newFixture({ baseFiles: { "apps/api/src/message.ts": "export const a = 1;\n" } });
+  write(g.repo, "apps/api/src/message.ts", `export const a = 1;\n++brandRegistry\n${CANARY}\n`);
+  git(g.repo, "add", "apps/api/src/message.ts");
+  write(g.repo, "apps/api/src/message.ts", "export const a = 1;\n");
+  r = runPreflight(g.repo, ["--base", g.baseSha, "--worktree", "--json"], gateEnv(g));
+  assert.equal(r.status, 1, `a reverted worktree over a dirty index must not pass: ${r.all}`);
+  assert.equal(r.json.verdict, "FINDING");
+  assert.ok(noSuch(r.all));
+  // Control: same staged content also present in the worktree -> FINDING (no regression).
+  const h = newFixture({ baseFiles: { "apps/api/src/message.ts": "export const a = 1;\n" } });
+  write(h.repo, "apps/api/src/message.ts", `export const a = 1;\n++brandRegistry\n${CANARY}\n`);
+  r = runPreflight(h.repo, ["--base", h.baseSha, "--worktree", "--json"], gateEnv(h));
+  assert.equal(r.status, 1, r.all); assert.equal(r.json.verdict, "FINDING");
+  // Control: clean staged and worktree changes still pass (both candidates clean).
+  const k = newFixture({ baseFiles: { "apps/api/src/message.ts": "export const a = 1;\n" } });
+  write(k.repo, "apps/api/src/message.ts", "export const a = 1;\n++brandRegistry\n");
+  git(k.repo, "add", "apps/api/src/message.ts");
+  r = runPreflight(k.repo, ["--base", k.baseSha, "--worktree", "--json"], gateEnv(k));
+  assert.equal(r.status, 0, r.all); assert.equal(r.json.verdict, "CLEAN"); assert.ok(r.json.rule_ids.includes("product-content"));
+});
+
 test.after(() => { for (const d of roots) rmSync(d, { recursive: true, force: true }); });
