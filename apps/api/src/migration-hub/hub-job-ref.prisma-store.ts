@@ -87,6 +87,7 @@ export class PrismaHubJobRefStore implements HubJobRefStore {
     if (!key) throw new Error("hub_job_ref_clinic_job_id_required");
     if (!hubId) throw new Error("hub_job_ref_hub_job_id_required");
     try {
+      // tenant-scope: by-id-verified clinicJobId is a server-minted `mhc_<uuid>` primary key (the Hub Idempotency-Key); the row is created PENDING and linked within the same createJob request, and there is no caller-supplied id or cross-tenant read path.
       const row = await this.prisma.mhHubJobRef.update({
         where: { clinicJobId: key },
         data: { status: "LINKED", hubJobId: hubId },
@@ -105,6 +106,7 @@ export class PrismaHubJobRefStore implements HubJobRefStore {
     const key = clinicJobId.trim();
     if (!key) throw new Error("hub_job_ref_clinic_job_id_required");
     try {
+      // tenant-scope: by-id-verified clinicJobId is the server-minted `mhc_<uuid>` key of this same createJob request (no caller-supplied id, no cross-tenant path).
       const row = await this.prisma.mhHubJobRef.update({
         where: { clinicJobId: key },
         data: { status: "REJECTED" },
@@ -118,6 +120,7 @@ export class PrismaHubJobRefStore implements HubJobRefStore {
   }
 
   async find(clinicJobId: string): Promise<HubJobRef | null> {
+    // tenant-scope: by-id-verified lookup by the server-minted `mhc_<uuid>` primary key; no read route exposes it and no caller-supplied id reaches this store.
     const row = await this.prisma.mhHubJobRef.findUnique({
       where: { clinicJobId: clinicJobId.trim() },
       select: REF_SELECT,
