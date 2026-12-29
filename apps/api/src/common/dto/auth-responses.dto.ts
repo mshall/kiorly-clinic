@@ -131,6 +131,7 @@ export class AuthUserDto {
   mfaEnrollmentRequired?: boolean;
 
   @ApiPropertyOptional({
+    type: String,
     nullable: true,
     description: "ISO time the per-account privileged-MFA enrollment grace ends (display only); null when not applicable",
   })
