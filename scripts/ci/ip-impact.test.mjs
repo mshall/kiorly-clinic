@@ -7,9 +7,11 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ALWAYS_AFFECTED, SCHEMA, globToRegExp, classify } from "./ip-impact.mjs";
+import { ALWAYS_AFFECTED, SCHEMA, globToRegExp, classify, validateRules } from "./ip-impact.mjs";
 
-const EVAL = join(dirname(fileURLToPath(import.meta.url)), "ip-impact.mjs");
+const HERE = dirname(fileURLToPath(import.meta.url));
+const EVAL = join(HERE, "ip-impact.mjs");
+const RULES = join(HERE, "ip-impact-rules.json");
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 const repos = [];
 function newRepo(files = {}) {
@@ -27,7 +29,7 @@ function write(dir, rel, content) {
 }
 function change(dir, edits) {
   for (const [rel, content] of Object.entries(edits)) {
-    if (content === null) execFileSync("git", ["rm", "-q", rel], { cwd: dir }); else write(dir, rel, content);
+    if (content === null) execFileSync("git", ["rm", "-q", "--", rel], { cwd: dir }); else write(dir, rel, content);
   }
   git(dir, "add", "-A"); git(dir, "commit", "-qm", "change", "--no-gpg-sign");
   return git(dir, "rev-parse", "HEAD");
@@ -56,14 +58,16 @@ test("P2 output schema is deterministic and complete for an unaffected test/scra
 });
 
 const positives = [
-  [".github/workflows/new.yml", "on: push\n", ["trust-floor", "ci-workflows"], "trust-floor", true],
+  [".github/workflows/new.yml", "on: push\n", ["trust-floor", "ci-workflows"], "ci-workflows", true],
   ["scripts/separation/note.md", "# note\n", ["trust-floor", "governance-scripts"], "governance-scripts", true],
-  ["package.json", '{"name":"x"}\n', ["shared-packages"], "shared-packages", false],
-  ["_docs/flags/new.md", "# flag\n", ["generated-docs", "public-docs"], "generated-docs", false],
+  ["scripts/ci/foo.mjs", "export const x = 1;\n", ["trust-floor", "ci-workflows", "governance-scripts"], "governance-scripts", true],
+  ["package.json", '{"name":"x"}\n', ["trust-floor", "shared-packages"], "shared-packages", true],
+  ["_docs/flags/new.md", "# flag\n", ["trust-floor", "generated-docs", "public-docs"], "generated-docs", true],
+  ["_docs/separation/plan.md", "# plan\n", ["trust-floor"], "trust-floor", true],
   ["tokens/new.json", "{}\n", ["product-paths"], "product-paths", false],
   ["apps/web/public/asset.txt", "asset\n", ["public-artifacts"], "public-artifacts", false],
   ["apps/api/src/message.ts", "export const msg = 'hello';\n", ["product-surface-source"], "product-surface-source", false],
-  ["_docs/guide.md", "# guide\n", ["public-docs"], "public-docs", false],
+  ["_docs/guide.md", "# guide\n", ["trust-floor", "public-docs"], "public-docs", true],
   ["scripts/ci/ip-impact-rules.json", '{"schema":"kiorly.ip-impact-rules/1"}\n', ["trust-floor", "trust-policy"], "trust-policy", true],
 ];
 test("P2 every trigger class matches its synthetic fixture (expected rules, class and floor flag)", () => {
@@ -80,13 +84,56 @@ test("P2 every trigger class matches its synthetic fixture (expected rules, clas
   }
 });
 
-test("P2 product-content markers on added lines are affected; a deletion cannot introduce content", () => {
+test("P2 the hard-coded floor is the full design 5.1 list and covers _docs/separation, shared packages and public docs", () => {
+  const expected = [
+    ".github/**", "scripts/ci/**", "scripts/separation/**", "scripts/admin-separation/**", ".githooks/**", "scripts/install-git-hooks.sh",
+    "scripts/claims-check.*", "scripts/mailbox-*", "launch-gates/**", "tools/**", "package.json", "package-lock.json", "apps/*/package.json",
+    "apps/*/package-lock.json", "vendor/**", "packages/**", "platform/**", "_docs/**", "Docs/**", "Design/**", "README*", "AGENTS.md", "CLAUDE.md",
+    "CHANGELOG*",
+  ];
+  assert.deepEqual([...ALWAYS_AFFECTED].sort(), [...expected].sort(), "floor must equal design 5.1 point 2 (no omissions)");
+  for (const p of ["_docs/separation/plan.md", "package.json", "package-lock.json", "apps/api/package.json", "apps/api/package-lock.json", "vendor/x.tgz", "packages/x/index.ts", "platform/x.ts", "Docs/x.md", "Design/x.ts", "README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md"]) {
+    const c = classify([{ status: "M", path: p }], {});
+    assert.equal(c.floorHit, true, p); assert.deepEqual(c.ruleIds, ["trust-floor"], p); assert.deepEqual(c.pathClasses, ["trust-floor"], p);
+  }
+  // The review finding: an ordinary edit under _docs/separation/** must NOT be "unaffected" (floor covers it; public-docs excludes it).
+  const { dir, baseSha } = newRepo();
+  change(dir, { "_docs/separation/plan.md": "# plan\n" });
+  const r = run(dir, { baseSha });
+  assert.equal(r.json.affected, true); assert.equal(r.json.floor_hit, true);
+  assert.ok(hasRule(r.json, "trust-floor")); assert.ok(!hasRule(r.json, "public-docs"));
+});
+
+test("P2 product-content markers on added lines are affected; a deletion cannot introduce content; ++-prefixed added lines count", () => {
   const { dir, baseSha } = newRepo({ "vendor/legacy.txt": "old\n" });
   change(dir, { "vendor/legacy.txt": null, "apps/web/src/view.ts": "export const v = 1;\nregisterProductBrand('x', {});\n" });
   const r = run(dir, { baseSha });
   assert.equal(r.json.affected, true);
   assert.ok(hasRule(r.json, "product-content"), JSON.stringify(r.json.rule_ids));
   assert.ok(hasClass(r.json, "product-content"));
+  // Deleted lines only: the marker existed in the base and was removed; deletion cannot introduce exposure.
+  const del = newRepo({ "scratch/old.txt": "brandRegistry\n" });
+  change(del.dir, { "scratch/old.txt": null });
+  const rd = run(del.dir, { baseSha: del.baseSha });
+  assert.equal(rd.json.affected, false); assert.deepEqual(rd.json.rule_ids, []);
+  // An added line whose CONTENT starts with "++" appears as "+++..." in the diff; it is still an added line (a ++/+++ header test would drop it).
+  const plus = newRepo({ "scratch/notes.txt": "ordinary\n" });
+  change(plus.dir, { "scratch/notes.txt": "ordinary\n++brandRegistry\n" });
+  const rp = run(plus.dir, { baseSha: plus.baseSha });
+  assert.equal(rp.json.affected, true, "++-prefixed added line must be scanned");
+  assert.deepEqual(rp.json.rule_ids, ["product-content"]);
+});
+
+test("P2 literal pathspecs: filenames with pathspec magic, spaces or newlines cannot hide added content lines", () => {
+  const { dir, baseSha } = newRepo();
+  const names = [":(exclude)*", "scratch/with space.txt", "scratch/new\nline.txt"];
+  for (const n of names) write(dir, n, "brandRegistry\n");
+  git(dir, "add", "-A"); git(dir, "commit", "-qm", "special names", "--no-gpg-sign");
+  const r = run(dir, { baseSha });
+  assert.equal(r.status, 0);
+  assert.equal(r.json.affected, true, "special filenames must be scanned");
+  assert.equal(r.json.files, names.length, "all special paths must be in the complete diff");
+  assert.ok(hasRule(r.json, "product-content"), JSON.stringify(r.json.rule_ids));
 });
 
 test("P2 renaming a trigger path to a non-trigger path and deleting a rule path are affected", () => {
@@ -116,7 +163,7 @@ test("P2 self-exemption attempts stay affected and the hard-coded floor cannot b
   assert.ok(ALWAYS_AFFECTED.includes(".github/**"), "floor is hard-coded in the evaluator");
 });
 
-test("P2 fail closed: empty diff, unreadable diff and unparseable rules are affected", () => {
+test("P2 fail closed: empty diff, unreadable diff, unparseable and structurally malformed rules are affected", () => {
   const { dir, baseSha } = newRepo();
   const empty = run(dir, { baseSha, headSha: baseSha });
   assert.equal(empty.status, 0); assert.equal(empty.json.affected, true, "empty diff must be affected (fail closed)");
@@ -129,6 +176,47 @@ test("P2 fail closed: empty diff, unreadable diff and unparseable rules are affe
   const broken = run(dir, { baseSha, rules: ruleFile });
   assert.equal(broken.status, 0); assert.equal(broken.json.affected, true, "unparseable rules must be affected");
   assert.ok(hasRule(broken.json, "rules-unreadable"));
+  // Structurally invalid entries must not be silently skipped: every malformed variant is rules-unreadable / affected.
+  const baseRules = JSON.parse(readFileSync(RULES, "utf8"));
+  const malformed = [
+    { ...baseRules, pathRules: [null], contentRules: [] },
+    { ...baseRules, pathRules: [{ id: "x", globs: "tokens/**" }], contentRules: [] },
+    { ...baseRules, pathRules: [{ id: "x", globs: ["tokens/**"], exclude: "tokens/keep/**" }], contentRules: [] },
+    { ...baseRules, pathRules: [], contentRules: [{ id: "c", globs: ["**/*"], markers: [] }] },
+    { ...baseRules, pathRules: [], contentRules: [{ id: "c", globs: ["**/*"], markers: "brandRegistry" }] },
+    { ...baseRules, pathRules: [{ id: "x", globs: ["tokens/**"] }, { id: "x", globs: ["Docs/**"] }], contentRules: [] },
+  ];
+  assert.equal(validateRules(baseRules), true);
+  for (const [i, rules] of malformed.entries()) {
+    const f = join(dir, `malformed-${i}.json`); writeFileSync(f, JSON.stringify(rules));
+    const r = run(dir, { baseSha, rules: f });
+    assert.equal(r.status, 0, `malformed-${i}`);
+    assert.equal(r.json.affected, true, `malformed-${i} must be affected`);
+    assert.ok(hasRule(r.json, "rules-unreadable"), `malformed-${i}: ${JSON.stringify(r.json.rule_ids)}`);
+    assert.equal(validateRules(rules), false, `validateRules malformed-${i}`);
+  }
+});
+
+test("P2 refs resolve once to full SHAs in output, and policy_sha256 binds both rules bytes and evaluator bytes", () => {
+  const { dir, baseSha } = newRepo();
+  change(dir, { "apps/api/src/base.ts": "export const b = 2;\n" });
+  const head = git(dir, "rev-parse", "HEAD");
+  const r = run(dir, { baseSha: baseSha.slice(0, 10), headSha: "HEAD" });
+  assert.equal(r.status, 0);
+  assert.equal(r.json.base_sha, baseSha, "short base input must be echoed as the resolved full SHA");
+  assert.equal(r.json.head_sha, head, "symbolic head input must be echoed as the resolved full SHA");
+  assert.equal(r.json.affected, true);
+  // Rules bytes: same classification, extra harmless field changes the digest.
+  const rulesVariant = join(dir, "rules-variant.json");
+  writeFileSync(rulesVariant, JSON.stringify({ ...JSON.parse(readFileSync(RULES, "utf8")), note: "digest probe" }));
+  const rv = run(dir, { baseSha, rules: rulesVariant });
+  assert.notEqual(rv.json.policy_sha256, r.json.policy_sha256, "rules bytes must change policy_sha256");
+  // Evaluator bytes: run a byte-modified copy of the evaluator on the same diff and rules.
+  const evalCopy = join(dir, "ip-impact-copy.mjs");
+  writeFileSync(evalCopy, readFileSync(EVAL, "utf8") + "\n// digest probe\n");
+  const re = spawnSync("node", [evalCopy, "--base", baseSha, "--head", head, "--root", dir, "--rules", RULES], { cwd: dir, encoding: "utf8" });
+  const je = JSON.parse(re.stdout);
+  assert.notEqual(je.policy_sha256, r.json.policy_sha256, "evaluator bytes must change policy_sha256");
 });
 
 test("P2 a binary change inside a content-rule scope is affected (fail closed); glob semantics hold", () => {
@@ -141,6 +229,10 @@ test("P2 a binary change inside a content-rule scope is affected (fail closed); 
   assert.ok(!globToRegExp("apps/*/package.json").test("apps/api/sub/package.json"));
   assert.ok(globToRegExp("**/brand/**").test("apps/web/src/brand/x.ts"));
   assert.ok(globToRegExp("_docs/**").test("_docs/a/b.md"));
+  assert.ok(globToRegExp("**/foo").test("foo")); assert.ok(globToRegExp("**/foo").test("a/b/foo"));
+  assert.ok(!globToRegExp("foo/**").test("foo")); assert.ok(globToRegExp("foo/**").test("foo/a"));
+  assert.ok(globToRegExp("a?c").test("abc")); assert.ok(!globToRegExp("a?c").test("a/c"));
+  assert.ok(globToRegExp("a+b(c).ts").test("a+b(c).ts")); assert.ok(!globToRegExp("a+b(c).ts").test("aab(c).ts"));
   // classify() is pure: a synthetic change list classifies without git
   const c = classify([{ status: "M", path: "tokens/x.json" }], { pathRules: [{ id: "product-paths", class: "product-paths", globs: ["tokens/**"] }], contentRules: [] });
   assert.equal(c.floorHit, false); assert.deepEqual(c.ruleIds, ["product-paths"]); assert.deepEqual(c.pathClasses, ["product-paths"]);

@@ -4,24 +4,25 @@
 // (ip-impact-rules.json) and this evaluator are read from the BASE commit by the caller (base worktree; never the candidate) and because the self-protecting
 // floor below is hard-coded here and cannot be switched off by editing the rules data. Offline (git diff + JSON), no secret, no network, no protected term.
 // Output (stdout, JSON): { schema, version, base_sha, head_sha, affected, rule_ids, path_classes, files, policy_sha256, floor_hit }.
-// Fail closed: unreadable/unknown diff, empty file list, unparseable/missing rules, any evaluator error -> affected = true (rule id names the reason).
-// Usage: node scripts/ci/ip-impact.mjs --base <sha> --head <sha> [--root <repo>] [--rules <file>]      (exit 0 evaluated, 2 usage error)
+// Fail closed: unreadable/unknown diff, empty file list, unparseable/malformed rules, any evaluator error -> affected = true (rule id names the reason).
+// Usage: node scripts/ci/ip-impact.mjs --base <ref|sha> --head <ref|sha> [--root <repo>] [--rules <file>] (exit 0 evaluated, 2 usage error)
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const SCHEMA = "kiorly.ip-impact/1";
 export const RULES_SCHEMA = "kiorly.ip-impact-rules/1";
 
-// Hard-coded self-protecting floor (design 5.1 point 2). Editing ip-impact-rules.json cannot remove or narrow this list: the evaluator ignores the rules
-// data's copy of the floor. Any change to CI/governance/trusted-path files is affected by definition (and needs risk-4 review).
+// Hard-coded self-protecting floor (design 5.1 point 2, full list). Editing ip-impact-rules.json cannot remove or narrow this list: the evaluator ignores
+// the rules data's copy of the floor. Any change to CI/governance/trusted-path/public-doc/shared-package files is affected by definition (risk-4 review).
 export const ALWAYS_AFFECTED = [
   ".github/**", "scripts/ci/**", "scripts/separation/**", "scripts/admin-separation/**", ".githooks/**", "scripts/install-git-hooks.sh",
-  "scripts/claims-check.*", "scripts/mailbox-*", "launch-gates/**", "tools/**", "scripts/ci-speed/**", "scripts/bootstrap.mjs",
+  "scripts/claims-check.*", "scripts/mailbox-*", "launch-gates/**", "tools/**", "package.json", "package-lock.json", "apps/*/package.json",
+  "apps/*/package-lock.json", "vendor/**", "packages/**", "platform/**", "_docs/**", "Docs/**", "Design/**", "README*", "AGENTS.md", "CLAUDE.md",
+  "CHANGELOG*",
 ];
-/** Marker that makes a content match fail closed even when a file is binary/unreadable in a content-rule scope. */
 
 // Glob -> RegExp: a double star spans directories (a leading double-star slash also matches zero directories), a single star stays within one segment, ? is one character.
 export function globToRegExp(glob) {
@@ -41,6 +42,27 @@ export function globToRegExp(glob) {
 const rxCache = new Map();
 const rx = (g) => { let r = rxCache.get(g); if (!r) { r = globToRegExp(g); rxCache.set(g, r); } return r; };
 const anyGlob = (globs, p) => Array.isArray(globs) && globs.some((g) => rx(String(g)).test(p));
+const isGlobList = (g) => Array.isArray(g) && g.length > 0 && g.every((x) => typeof x === "string" && x.length > 0);
+const isOptionalGlobList = (g) => g === undefined || (Array.isArray(g) && g.every((x) => typeof x === "string" && x.length > 0));
+
+/** Strict structural validation: a rules file with any malformed rule entry is unreadable (fail closed), never silently skipped. */
+export function validateRules(rules) {
+  if (!rules || typeof rules !== "object" || Array.isArray(rules)) return false;
+  if (rules.schema !== RULES_SCHEMA || !Number.isInteger(rules.version) || rules.version < 1) return false;
+  if (!Array.isArray(rules.pathRules) || !Array.isArray(rules.contentRules)) return false;
+  const seen = new Set();
+  const check = (r, content) => {
+    if (!r || typeof r !== "object" || Array.isArray(r)) return false;
+    if (typeof r.id !== "string" || !r.id || seen.has(r.id)) return false;
+    if (!isGlobList(r.globs) || !isOptionalGlobList(r.exclude)) return false;
+    if (r.class !== undefined && (typeof r.class !== "string" || !r.class)) return false;
+    if (content && !isGlobList(r.markers)) return false;
+    seen.add(r.id); return true;
+  };
+  for (const r of rules.pathRules) if (!check(r, false)) return false;
+  for (const r of rules.contentRules) if (!check(r, true)) return false;
+  return true;
+}
 
 /**
  * Pure classification over a list of changes `[{ status, path, added?: string[], binary?: boolean }]` and a rules object.
@@ -76,13 +98,38 @@ function git(root, args) {
 }
 const CHANGED = new Set(["A", "M", "D", "T"]);
 
-/** Collects the complete no-renames diff with per-file added lines. Returns { changes } or { error } (never throws for a git/diff failure). */
-export function collectDiff(root, base, head) {
-  let mb; let raw;
+/** Resolve any ref/short sha to one full 40-hex commit SHA (null when unresolvable). All diff calls use the resolved SHAs, never a moving ref. */
+export function resolveCommit(root, ref) {
   try {
-    mb = git(root, ["merge-base", base, head]).trim();
+    const s = git(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).trim();
+    return /^[0-9a-f]{40}$/.test(s) ? s : null;
+  } catch { return null; }
+}
+
+/** Added lines from a per-file `git diff -U0` text: only `+` lines inside a hunk (a real added line may itself start with `++`, so `+++` is NOT a safe header test). */
+export function addedLinesFromDiff(text) {
+  const out = []; let inHunk = false;
+  for (const line of text.split("\n")) {
+    if (line.startsWith("@@")) { inHunk = true; continue; }
+    if (!inHunk) continue; // file headers (`diff --git`, `---`, `+++`) appear before the first hunk
+    if (line.startsWith("diff --git ")) { inHunk = false; continue; }
+    if (line.startsWith("+")) out.push(line.slice(1));
+  }
+  return out;
+}
+
+/**
+ * Collects the complete no-renames diff with per-file added lines. Resolves base/head once up front and passes literal pathspecs so a filename containing
+ * pathspec magic (e.g. `:(exclude)*`) cannot make the per-file diff silently empty. Returns { changes, baseSha, headSha, mergeBase } or { error } (never throws).
+ */
+export function collectDiff(root, base, head) {
+  let b; let h; let mb; let raw;
+  try {
+    b = resolveCommit(root, base); h = resolveCommit(root, head);
+    if (!b || !h) return { error: "diff-unreadable" };
+    mb = git(root, ["merge-base", b, h]).trim();
     if (!/^[0-9a-f]{40}$/.test(mb)) return { error: "diff-unreadable" };
-    raw = git(root, ["diff", "--no-renames", "--name-status", "-z", `${mb}..${head}`]);
+    raw = git(root, ["diff", "--no-renames", "--name-status", "-z", `${mb}..${h}`]);
   } catch { return { error: "diff-unreadable" }; }
   const parts = raw.split("\0").filter(Boolean);
   if (parts.length % 2 !== 0) return { error: "diff-unreadable" };
@@ -93,19 +140,19 @@ export function collectDiff(root, base, head) {
     const ch = { status, path };
     if (status !== "D") {
       let d;
-      try { d = git(root, ["diff", "--no-renames", "-U0", `${mb}..${head}`, "--", path]); } catch { return { error: "diff-unreadable" }; }
+      try { d = git(root, ["--literal-pathspecs", "diff", "--no-renames", "-U0", `${mb}..${h}`, "--", path]); } catch { return { error: "diff-unreadable" }; }
       if (status === "T" || /^Binary files /m.test(d) || /^GIT binary patch/m.test(d)) ch.binary = true;
-      else ch.added = d.split("\n").filter((l) => l.startsWith("+") && !l.startsWith("+++")).map((l) => l.slice(1));
+      else ch.added = addedLinesFromDiff(d);
     }
     changes.push(ch);
   }
-  return { changes };
+  return { changes, baseSha: b, headSha: h, mergeBase: mb };
 }
 
 function main(argv) {
   const arg = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
   const base = arg("--base"); const head = arg("--head");
-  if (!base || !head) { console.error("usage: node scripts/ci/ip-impact.mjs --base <sha> --head <sha> [--root <repo>] [--rules <file>]"); return 2; }
+  if (!base || !head) { console.error("usage: node scripts/ci/ip-impact.mjs --base <ref|sha> --head <ref|sha> [--root <repo>] [--rules <file>]"); return 2; }
   const here = dirname(fileURLToPath(import.meta.url));
   const root = resolve(arg("--root") ?? process.cwd());
   const rulesPath = arg("--rules") ? resolve(arg("--rules")) : join(here, "ip-impact-rules.json");
@@ -114,21 +161,27 @@ function main(argv) {
   try {
     rulesRaw = readFileSync(rulesPath);
     rules = JSON.parse(rulesRaw.toString("utf8"));
-    if (!rules || rules.schema !== RULES_SCHEMA || !Number.isInteger(rules.version) || rules.version < 1 || !Array.isArray(rules.pathRules) || !Array.isArray(rules.contentRules)) rulesError = "rules-unreadable";
+    if (!validateRules(rules)) rulesError = "rules-unreadable";
   } catch { rulesError = "rules-unreadable"; }
+  let baseSha = null; let headSha = null;
+  try { baseSha = resolveCommit(root, base); headSha = resolveCommit(root, head); } catch { /* emit fail-closed below with raw inputs */ }
   const policy_sha256 = createHash("sha256").update(rulesRaw).update(evaluator).digest("hex");
-  const baseOut = { schema: SCHEMA, version: rules && Number.isInteger(rules.version) ? rules.version : 0, base_sha: base, head_sha: head, affected: true, rule_ids: [], path_classes: [], files: 0, policy_sha256, floor_hit: false };
+  const baseOut = { schema: SCHEMA, version: rules && Number.isInteger(rules.version) ? rules.version : 0, base_sha: baseSha ?? base, head_sha: headSha ?? head, affected: true, rule_ids: [], path_classes: [], files: 0, policy_sha256, floor_hit: false };
   const emit = (j) => { process.stdout.write(JSON.stringify(j, null, 2) + "\n"); return 0; };
   if (rulesError) return emit({ ...baseOut, rule_ids: [rulesError] });
+  if (!baseSha || !headSha) return emit({ ...baseOut, rule_ids: ["diff-unreadable"] });
   let diff;
-  try { diff = collectDiff(root, base, head); } catch { diff = { error: "evaluator-error" }; }
+  try { diff = collectDiff(root, baseSha, headSha); } catch { diff = { error: "evaluator-error" }; }
   if (diff.error) return emit({ ...baseOut, rule_ids: [diff.error] });
   if (diff.changes.length === 0) return emit({ ...baseOut, rule_ids: ["empty-diff"] });
   const c = classify(diff.changes, rules);
   return emit({ ...baseOut, affected: c.floorHit || c.ruleIds.length > 0, rule_ids: c.ruleIds, path_classes: c.pathClasses, files: diff.changes.length, floor_hit: c.floorHit });
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isMain() {
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+}
+if (process.argv[1] && isMain()) {
   try { process.exit(main(process.argv.slice(2))); }
   catch {
     // Never fail open: an unexpected evaluator error is affected=true with a fixed reason (no raw path/term in the message).
