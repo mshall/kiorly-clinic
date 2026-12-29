@@ -22,6 +22,8 @@ MEASURED; full evidence in [`Q448_PROVIDER_SITE_INFRA_VALIDATION_2026-12-29.md`]
 
 Run from the repository root, in one shell. Fill the value in angle brackets. **Do not** derive the state bucket from the Clinic stack's `backend.tf`: `kiorex-tofu-state-staging-euc1` does not hold this stack's state, and pointing at it produces a 16-add plan on an empty state (MEASURED 29 Dec). **Do not** set `TF_ENCRYPTION`: this stack's state is plaintext with SSE-S3 bucket encryption, and enforced client-side encryption fails to load it (`encountered unencrypted payload without unencrypted method configured`, MEASURED 29 Dec).
 
+**State protection (Q-448 F9, decide before the edge apply).** The provider-sites state is plaintext JSON in an SSE-S3 bucket (public access blocked, versioning enabled), unlike the Clinic `kiorly-clinic` stack which enforces KMS client-side encryption. Once the KVS is applied, the ingress signing key is stored in that state. Migrating this stack to the encrypted backend (or explicitly accepting SSE-S3 with the bucket's access controls) is a founder/coordinator decision; this runbook does not set `TF_ENCRYPTION` because enforced encryption cannot read the current state. Follow-up row Q-616.
+
 ```bash
 export AWS_PROFILE=aws-kiorly-profile
 export STATE_BUCKET="kx-tofu-state-990597228737-eu-central-1"
