@@ -1,6 +1,8 @@
 # Provider sites: TLS, edge and regional contract (V5 lane D, section 05)
 
-Status labels: BUILT (IaC written), FIXTURE_TESTED (`tofu validate`, `tofu test` with mock providers), BLOCKED (needs a founder action or a real zone), UNVERIFIED (no live check). Nothing here is applied. No production DNS, no registrar purchase, no real customer domain.
+Status labels: BUILT (IaC written), FIXTURE_TESTED (`tofu validate`, `tofu test` with mock providers), BLOCKED (needs a founder action or a real zone), UNVERIFIED (no live check). No production DNS, no registrar purchase, no real customer domain.
+
+> **Live state update 29 Dec 2026 (Q-448, read-only validation).** The statements below were written before any apply. MEASURED now: the wildcard certificate `5a5444c7…` and the 30/14/7 expiry alarms are applied (18 Dec, state serial 1); the separate S10 API edge `kiorly.sites` (`E4GM2GKS3SOMY`) and `sites-origin.test.kiorly.com` are applied (25 Dec, workspace state serial 83), with the Caddy route off; the tenant edge (11 resources: validation wait, KVS/key, function, cache and origin-request policies, multi-tenant distribution, connection group, wildcard tenant, wildcard DNS) and the `/kx/test/sites` secret are **not** applied — plan **11 add, 0 change, 0 destroy** on the real state. Zone `test.kiorly.com` exists (`Z09450272NB6O70TDDFKF`). The certificate alarms publish to a topic with no subscriptions. Full evidence: [`Q448_PROVIDER_SITE_INFRA_VALIDATION_2026-12-29.md`](Q448_PROVIDER_SITE_INFRA_VALIDATION_2026-12-29.md).
 
 ## 1. Decision
 
@@ -25,7 +27,7 @@ The same provider-neutral contract (section 3) is implemented once (AWS TEST) an
 - External hostnames: `custom_tenants` map, one distribution tenant per verified set of exact hostnames (wildcards refused by validation). A tenant is added only after DNS control proof; there is no on-demand issuance for arbitrary hosts. Certificate is either supplied or a CloudFront-managed request (needs routing in place first).
 - Tracked for the operator view (read from AWS, not stored by this module): certificate ARN, SAN, chain, SNI binding, `NotAfter`, last renewal. The application registry owns the per-host state machine.
 
-Checks run: `tofu fmt -check`, `tofu validate` (module and stack), `tofu test` (8 mock-provider runs: 30/14/7 alarms, non-test zone refused, external wildcard refused, wildcard DNS off by default, signed-ingress wiring, weak key refused, writes only on the journey path, tenant and DNS with an externally owned validation record), `node --test tests/edge-function.test.mjs` (runs the function code with a stand-in key store; run by hand, not in CI). Result: FIXTURE_TESTED. A local-state `plan` with placeholder inputs against the TEST account (23 Dec 2026) showed 16 to add. Nothing applied: UNVERIFIED hosted.
+Checks run: `tofu fmt -check`, `tofu validate` (module and stack), `tofu test` (8 mock-provider runs: 30/14/7 alarms, non-test zone refused, external wildcard refused, wildcard DNS off by default, signed-ingress wiring, weak key refused, writes only on the journey path, tenant and DNS with an externally owned validation record), `node --test tests/edge-function.test.mjs` (runs the function code with a stand-in key store; run by hand, not in CI). Result: FIXTURE_TESTED. Re-run 29 Dec 2026 (Q-448): `tofu test` 8/8, `node --test` 7/7, `tofu fmt -check` clean. A local-state `plan` with placeholder inputs against the TEST account (23 Dec 2026) showed 16 to add; on 29 Dec 2026 the plan on the *current* state (certificate, SNS topic and three alarms already applied on 18 Dec) is **11 add, 0 change, 0 destroy**. A plan on an empty state (wrong state bucket) still shows 16 adds; the runbook now fixes the bucket. The tenant edge is **not applied**; the S10 API edge is applied with the route off (see the live-state note above).
 
 ## 3. Provider-neutral contract (what any region must provide)
 
@@ -41,7 +43,7 @@ Checks run: `tofu fmt -check`, `tofu validate` (module and stack), `tofu test` (
 
 | Region | Edge / TLS | Status | Notes |
 |---|---|---|---|
-| AWS TEST (eu-central-1 stack, us-east-1 edge resources) | CloudFront SaaS Manager + ACM | BUILT, FIXTURE_TESTED, hosted apply BLOCKED (founder) | Zone `test.kiorly.com` existence in the TEST account is NEEDS_HUMAN. |
+| AWS TEST (eu-central-1 stack, us-east-1 edge resources) | CloudFront SaaS Manager + ACM | BUILT, FIXTURE_TESTED; **partial hosted apply**: wildcard certificate + 30/14/7 alarms applied 18 Dec 2026; S10 `kiorly.sites` API edge + `sites-origin` DNS + 5xx alarm applied 25 Dec 2026; **tenant edge + wildcard DNS NOT applied** (11 add, 0 change, 0 destroy), `/kx/test/sites` secret not created, `KX_SITES_ROUTE` off | Zone `test.kiorly.com` exists (`Z09450272NB6O70TDDFKF`, MEASURED 29 Dec 2026). Certificate alarms currently publish to an SNS topic with zero subscriptions. Journey behaviour exists on the edge but the current origin chain has no journey route (Q-448 F4). |
 | Egypt production plan | Huawei Cloud Cairo: portable ACME ingress (ACME client + Dedicated ELB or equivalent) | Contract only, UNVERIFIED | Dedicated ELB price in AF-Cairo UNKNOWN; availability must be confirmed in the console. Huawei docs say prices vary by region and are shown in the console; ELB billing is LCU-based plus EIP and bandwidth. |
 | UAE | AWS (same module, different account/region) | Configurable, not built | Reuse module with a UAE zone. CloudFront is global. |
 | Saudi | Provider configurable | Not decided | Same contract; data-residency review before choosing. |
@@ -59,6 +61,8 @@ Limits to keep in mind (verify before go-live): CloudFront tenant counts, ACM ce
 ## 6. Inventory before enabling the wildcard (founder/operator step)
 
 TEST, 24 Dec 2026 (read-only): no wildcard record, no distribution with a wildcard alias, every platform name in `test.kiorly.com` has its own A and AAAA record. Repeat the check before applying.
+
+TEST, 29 Dec 2026 re-measured (Q-448, read-only): zone `Z09450272NB6O70TDDFKF`, NS delegation matches, 37 record sets / 19 names, **no wildcard record**, 21 distributions and none with alias `*.test.kiorly.com`. `sites-origin.test.kiorly.com` A/AAAA exist (S10). The ACM validation CNAME the new wildcard certificate needs is present and matches (`_5fbd4a8a1abbe1ccbce7009a03a5ccb3.test.kiorly.com`, status SUCCESS). **Not met:** `www.test.kiorly.com` and `mail.test.kiorly.com` have no exact record (Q-448 F6); provider-services reserves those slugs (`RESERVED_SLUGS`) and the snapshot server answers an unknown host with 404, but adding the exact records or recording the acceptance remains a precondition for `create_wildcard_dns = true`.
 
 Before `create_wildcard_dns = true`: list all exact records in the TEST zone and any existing wildcard (`aws route53 list-resource-record-sets`), confirm reserved names (api, app, www, admin, mail, test endpoints and every current platform name) have exact records, since an exact record always wins over the wildcard. The renderer must also reject reserved names. The certificate and tenant can exist without DNS.
 
