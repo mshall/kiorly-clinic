@@ -64,7 +64,7 @@ Run the steps in order inside one window. A step that does not print the stated 
 | R6 | Release the same pinned Provider image (step 8 command) | Provider recreated on `platform.env` only; `/health/ready` 200; database name `platform` |
 | R7 | `SSM kiorly-test-provider-split-read view=platformhash` | catalog md5, table count and ledger rows equal to step 2 |
 
-Known limits of the rollback (stated, not hidden): rows DELETED in `kiorly_provider` after the cut are not replayed; rows written after the cut into the three `ProviderAvailability*` tables have no table in `platform` and are not replayed (`--exclude`); the Provider must be stopped (a replay while it writes is only detected on a row it hits). `kiorly_provider` itself is never dropped by a rollback.
+Known limits of the rollback (stated, not hidden): rows DELETED in `kiorly_provider` after the cut are not replayed; rows written after the cut into the three Provider-only tables `ProviderAvailabilityAudit`, `ProviderAvailabilityPolicy` and `ProviderAvailabilityPolicySet` have no table in `platform` and are not replayed (`--exclude ProviderAvailabilityAudit,ProviderAvailabilityPolicy,ProviderAvailabilityPolicySet`); the Provider must be stopped (a replay while it writes is only detected on a row it hits). `kiorly_provider` itself is never dropped by a rollback.
 
 ## 4. Evidence needed to flip the AH-C2 criteria to MET (after the switch)
 
