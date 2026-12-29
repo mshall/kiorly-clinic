@@ -74,13 +74,20 @@ test('extractPrRefs handles repo-qualified, URL, kiorly#N, BC/MP/PS and bare PR 
   assert.ok(!refs.some((r) => r.includes('#2026')), 'a date after a repo word is not a PR');
 });
 
-test('hasMergedWording accepts MERGED and rejects negated forms', () => {
+test('hasMergedWording accepts MERGED and rejects negated or future forms (IR finding 1)', () => {
   assert.equal(hasMergedWording('DONE Clinic PR 500 MERGED `abc`'), true);
   assert.equal(hasMergedWording('PR 500 MERGED at 2026-12-29'), true);
+  assert.equal(hasMergedWording('PR 500 has been MERGED'), true);
   assert.equal(hasMergedWording('HELD (not merged); PR 500 at head `abc`'), false);
   assert.equal(hasMergedWording('PR 500 stays unmerged at `abc`'), false);
   assert.equal(hasMergedWording('PR 500 NOT_MERGED'), false);
   assert.equal(hasMergedWording('PR 500 open'), false);
+  // The exact sentences from the IR review at eeb169a8.
+  assert.equal(hasMergedWording('PR 1001 not yet merged'), false);
+  assert.equal(hasMergedWording('PR 1001 has not been merged'), false);
+  assert.equal(hasMergedWording('PR 1001 will be MERGED after review'), false);
+  assert.equal(hasMergedWording('PR 1001 to be merged'), false);
+  assert.equal(hasMergedWording('PR 1001: nothing merged'), false);
 });
 
 test('inferRepo picks the nearest repo mention around a bare PR reference', () => {
@@ -114,6 +121,45 @@ test('negative fixture: a DONE queue row, an open PR, or "not merged" wording is
 
   const notMerged = claim({ agent: 'DeepSeek Q-100 thing (queue row Q-100)', status: 'HELD until SEPARATION_CLOSED, not merged; Clinic PR 500 at `abc`' });
   assert.equal(detectDrift({ claimsText: handoff([notMerged]), queueText: openQueue }).stats.driftRows, 0);
+});
+
+test('IR finding 1: negated or future merged wording in a claim is never drift', () => {
+  const queueText = queue([qrow({ id: 'Q-100', desc: '[repo kiorly-clinic]', status: 'OPEN' })]);
+  for (const status of [
+    'IN REVIEW: Clinic PR 1001 not yet merged',
+    'IN REVIEW: Clinic PR 1001 has not been merged',
+    'IN REVIEW: Clinic PR 1001 will be MERGED after review',
+    'IN REVIEW: Clinic PR 1001 to be merged',
+    'IN REVIEW: Clinic PR 1001: nothing merged yet',
+    'HELD: Clinic PR 1001 not merged at `abc`',
+  ]) {
+    const claimsText = handoff([claim({ agent: 'DeepSeek Q-100 thing (queue row Q-100)', status })]);
+    assert.equal(detectDrift({ claimsText, queueText }).stats.driftRows, 0, status);
+  }
+});
+
+test('IR finding 2: another PR merged in a dependency clause is not borrowed and is not drift', () => {
+  const queueText = queue([qrow({ id: 'Q-100', desc: '[repo kiorly-clinic]', status: 'OPEN' })]);
+  const claimsText = handoff([
+    claim({ agent: 'DeepSeek Q-100 thing (queue row Q-100)', status: 'IN REVIEW: Clinic PR 1001 OPEN; depends on Clinic PR 999 MERGED' }),
+  ]);
+  assert.equal(detectDrift({ claimsText, queueText }).stats.driftRows, 0);
+});
+
+test('clause binding: a merged own PR after a semicolon is still drift, an open own PR before it is not', () => {
+  const queueText = queue([qrow({ id: 'Q-100', desc: '[repo kiorly-clinic]', status: 'OPEN' })]);
+  const mergedOwn = handoff([
+    claim({ agent: 'DeepSeek Q-100 thing (queue row Q-100)', status: 'DONE: Clinic PR 1001 MERGED `abc`; PR 999 open' }),
+  ]);
+  const r1 = detectDrift({ claimsText: mergedOwn, queueText });
+  assert.equal(r1.stats.driftRows, 1);
+  assert.deepEqual(r1.drift[0].prs.map((p) => p.number), [1001]);
+  const openOwn = handoff([
+    claim({ agent: 'DeepSeek Q-100 thing (queue row Q-100)', status: 'IN REVIEW: Clinic PR 1001 open; PR 999 MERGED' }),
+  ]);
+  const r2 = detectDrift({ claimsText: openOwn, queueText });
+  assert.equal(r2.stats.driftRows, 1);
+  assert.deepEqual(r2.drift[0].prs.map((p) => p.number), [999]);
 });
 
 test('an incidental Q-id mention does not turn another OPEN row into a drift match', () => {
