@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Bell,
   CalendarPlus,
-  Camera,
   FileStack,
   GitMerge,
   HeartPulse,
@@ -27,6 +26,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PatientAvatarUpload } from "./patient-avatar-upload";
 import { PatientEditDialog } from "@/components/patient-edit-dialog";
 import { PatientClinicalDocuments } from "@/components/patient-clinical-documents";
 import { PatientInvoicesSection } from "@/features/invoices/patient-invoices-section";
@@ -51,7 +51,6 @@ import { PatientConsentChips } from "@/features/patients/patient-consent-chips";
 import { PatientVitalsCharts } from "@/components/patient-vitals-charts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { featureTabTriggerClassName, featureTabsListClassName } from "@/lib/feature-tabs";
@@ -246,24 +245,7 @@ export function PatientDetailPage() {
           </div>
           <div className="flex flex-col gap-4 md:gap-6 md:flex-row md:items-start md:justify-between">
             <div className="flex items-start gap-3 md:gap-4">
-              <div className="relative">
-                {avatarDataUrl ? (
-                  <img src={avatarDataUrl} alt={name} className="h-16 w-16 rounded-full border object-cover md:h-20 md:w-20" />
-                ) : (
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full border border-primary/20 bg-accent text-xl font-semibold text-accent-foreground md:h-20 md:w-20">
-                    {name.slice(0, 1).toUpperCase()}
-                  </div>
-                )}
-                <label className="absolute -bottom-1 -right-1 cursor-pointer rounded-full border bg-background p-1 shadow-xs" title={t("patients.uploadPhoto", "Upload photo")}>
-                  <Camera className="h-4 w-4" />
-                  <Input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="hidden"
-                    onChange={(e) => void onAvatarChange(e.target.files?.[0] ?? null)}
-                  />
-                </label>
-              </div>
+              <PatientAvatarUpload name={name} avatarDataUrl={avatarDataUrl} onAvatarChange={onAvatarChange} />
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
