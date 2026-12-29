@@ -101,11 +101,11 @@ tofu plan          # expected: no changes
 
 The tenant and DNS make the edge reachable. Serving a page still needs a published snapshot and its store, and a journey call still needs its own route (below).
 
-## Patient journey behaviour (B12) — not reachable through the current origin
+## Patient journey behaviour (B12) — origin route wired in code (Q-612); TEST stays route-off until the release and the gate
 
 The distribution creates two extra uncached behaviours: `/api/v1/public/provider-sites/journey` (read only) and `.../journey/*` (also POST). They are in the 11-add plan and need nothing extra to create.
 
-**Do not expect the checks below to pass on TEST yet (Q-448 finding F4, CODE-READ 29 Dec 2026).** The only origin chain is `sites-origin` → API edge `kiorly.sites` → Caddy `@sites` → `platform-sites:4320`. The snapshot server implements pages and the shared stylesheet only; it has no journey handler and deliberately does no journey proxy (G15 host prep). The journey API lives in `kiorly-provider-services` (`ProviderSiteJourneyModule`, `/api/v1/public/provider-sites/journey`); Caddy's `@provider_split` sends `public/provider-sites` to `platform-provider:4020` only for the API service ids (`kiorex.api`, `kiorly.api`, …), not for `X-Kx-Service: kiorly.sites`, and `platform-provider` loads `platform.env`, which does not carry `PROVIDER_SITE_INGRESS_SECRETS`. Until a journey route and the ingress secret are wired (follow-up row), the checks answer the snapshot server's uniform empty 404, never `403 FEATURE_DISABLED` or 200. A journey update for an older edge revision is still:
+**Q-612 (D-AG) wires the journey route in the origin code; the running TEST host stays route-off until a release carries it and the founder gate is set.** With `KX_SITES_ROUTE=on`, Caddy's `@sites` sends `/api/v1/public/provider-sites/journey` and `.../journey/*` to `platform-provider:4020` (same signed edge headers and same visitor `X-Forwarded-For` hop as the snapshot path; `provider-services`' `ProviderSiteJourneyModule` verifies the signed host), and `platform-provider` reads the optional `/opt/kx/env/sites.env` (`PROVIDER_SITE_INGRESS_SECRETS`, the same rendered file `platform-sites` uses; absent = journey refuses every request, fail closed). `infra/tofu/deploy/scripts/test-sites-route.sh` covers the sub-route (route off → final 404; route on → `platform-provider:4020` with the visitor hop; sibling paths stay on the snapshot server; an API service id never reaches it). **Do not expect the checks below to pass on TEST until** all of: a release includes the Q-612 workspace change (`Caddyfile` + `platform-provider` `env_file`) and the provider image with `ProviderSiteJourneyModule`; the `sites` secret `/kx/test/sites` exists so both services read the ingress secret; `KX_SITES_ROUTE=on` is set (human gate); and a site + snapshot are published. Until then they answer the snapshot server's uniform empty 404, never `403 FEATURE_DISABLED` or 200.
 
 ```bash
 tofu apply -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.journey -target=module.provider_site_edge.aws_cloudfront_function.host_header -target=module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites
@@ -113,7 +113,7 @@ tofu apply -target=module.provider_site_edge.aws_cloudfront_origin_request_polic
 
 That update's plan is expected to show 1 to add (the journey origin request policy), 2 to change (function, distribution), 0 to destroy; on the current not-applied edge it is part of the normal 11-add plan.
 
-Checks for when the journey route exists. Set `HOST` to a published test site:
+Checks once the journey route is live (after the Q-612 release, the `sites` secret, `KX_SITES_ROUTE=on` and a published site). Set `HOST` to a published test site:
 
 ```bash
 HOST='<fixture>.test.kiorly.com'
@@ -125,7 +125,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' -X POST "https://$HOST/"  # 403 from C
 curl -sS -D - -o /dev/null "$J" | grep -i '^x-cache'               # never "Hit from cloudfront"
 ```
 
-The origin must set `TRUSTED_PROXY_HOPS` for the proxies in front of it: the edge drops any client `X-Forwarded-For` and CloudFront writes the viewer address (Caddy `@sites` hands the visitor hop to the origin).
+The origin must set `TRUSTED_PROXY_HOPS` for the proxies in front of it: the edge drops any client `X-Forwarded-For` and CloudFront writes the viewer address (Caddy `@sites` hands the visitor hop to `platform-sites` and, for the journey sub-route, to `platform-provider:4020`; both run with `TRUSTED_PROXY_HOPS=1`).
 
 Signing key rotation: set the origin to `PROVIDER_SITE_INGRESS_SECRETS=<new>,<old>` first, then put `<new>` in Secrets Manager and apply `aws_cloudfrontkeyvaluestore_key.ingress_secret`, wait for the edge to propagate, then remove `<old>` from the origin.
 
