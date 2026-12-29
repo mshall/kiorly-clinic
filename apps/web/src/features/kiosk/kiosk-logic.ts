@@ -1,6 +1,6 @@
 /** Pure rules of the self-service kiosk page (tested without a browser). */
 
-/** A visitor who stops touching the screen for this long is gone: the whole session is wiped. */
+/** A visitor who stops touching the screen for this long is gone: the whole session is wiped. 60 s matches the server contract (`KIOSK_IDLE_SECONDS = 60` in `apps/api/src/patient-onboarding/kiosk.service.ts`); the last 10 s carry an alert + explicit "I need more time" button, and activity/focus resets the clock. */
 export const KIOSK_IDLE_MS = 60_000;
 /** The last seconds are shown as a countdown so a slow reader can touch the screen to keep going. */
 export const KIOSK_WARN_MS = 10_000;
