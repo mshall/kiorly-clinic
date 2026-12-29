@@ -37,7 +37,9 @@ export function globToRegExp(glob) {
     } else if (c === "?") re += "[^/]";
     else re += c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
-  return new RegExp(`^${re}$`);
+  // The `s` (dotAll) flag is REQUIRED: git allows line breaks (LF, U+2028, U+2029) in pathnames, and without it `.` from `**` stops at a line terminator,
+  // letting a candidate-controlled pathname miss the hard-coded floor, path rules and content rules (IR CHANGES_REQUESTED 2026-12-29T1226Z).
+  return new RegExp(`^${re}$`, "s");
 }
 const rxCache = new Map();
 const rx = (g) => { let r = rxCache.get(g); if (!r) { r = globToRegExp(g); rxCache.set(g, r); } return r; };
