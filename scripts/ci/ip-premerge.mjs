@@ -525,7 +525,7 @@ async function cmdAfterMerge(args) {
   const refuse = (reason, { evidence = null, extra = {} } = {}) => emitPostmerge({ jsonMode, mode: "postmerge", verdict: "REFUSED", reason, evidence, targetSha: landed, extra });
   const tipAtStart = fetchMainTip(root);
   if (!tipAtStart || !resolveCommit(root, landed)) return refuse("IP_POSTMERGE_MISSING", { extra: { detail: "landed-commit-unresolved" } });
-  const dispatched = new Set(); const deadline = Date.now() + Math.max(0, waitSeconds) * 1000;
+  const dispatched = new Set(); const graceMs = Math.min(pollMs, 10_000); let graceUsed = false; const deadline = Date.now() + Math.max(0, waitSeconds) * 1000;
   while (true) {
     const st = evaluatePostmerge(root, repo, landed);
     if (st.state === "error") return refuse("IP_POSTMERGE_MISSING", { extra: { detail: "run-list-error" } });
@@ -545,6 +545,8 @@ async function cmdAfterMerge(args) {
     if (st.state === "pending" && !ensure) return refuse("IP_POSTMERGE_MISSING", { extra: { detail: "pending" } });
     const tip = fetchMainTip(root);
     if (st.state === "none" && ensure && tip === landed && !dispatched.has(landed)) {
+      // Reuse first: give the push-triggered run a short grace window to appear before dispatching a duplicate workflow_dispatch run.
+      if (!graceUsed && Date.now() + graceMs < deadline) { graceUsed = true; sleep(graceMs); continue; }
       try { gh(["workflow", "run", "ip-exposure.yml", "--repo", repo, "--ref", "main"], root); } catch { return refuse("IP_POSTMERGE_MISSING", { extra: { detail: "dispatch-failed" } }); }
       dispatched.add(landed);
       sleep(Math.min(pollMs, 1000));
