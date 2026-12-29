@@ -84,6 +84,24 @@ gh api --paginate "repos/$REPO/pulls/$PR/commits" >"$TMP/commits.json" || die "c
 AUTHORS="$(node "$LIB" author-ids --root "$ROOT" --base origin/main --pr "$PR" --branch "$F_HEADREF" --commits "$TMP/commits.json")" || die "cannot derive the PR author identities"
 node "$LIB" reviews --root "$ROOT" --base origin/main --repo "$REPO" --pr "$PR" --head "$VERIFIED" --risk "$RISK" --agent "$AGENT" --authors "$AUTHORS" || die "review requirements not met"
 
+# Q-431 P4 (V22.5-D2): trusted IP pre-merge verification (Layer 2). Affected PRs need a valid trusted-run evidence record; when none exists the verifier
+# dispatches the ip-exposure-premerge workflow on main and waits (bounded). Unaffected PRs return NOT_AFFECTED without dispatch. A missing verifier fails
+# closed in a real checkout (root package.json); minimal fixture checkouts without a root package.json keep the legacy note-and-skip path.
+_ip_verifier="$ROOT/scripts/ci/ip-premerge.mjs"
+if [[ -f "$_ip_verifier" ]]; then
+  set +e
+  IP_OUT="$(node "$_ip_verifier" verify --pr "$PR" --repo "$REPO" --head "$VERIFIED" --ensure 2>&1)"
+  IP_RC=$?
+  set -e
+  echo "$IP_OUT"
+  [[ "$IP_RC" -eq 0 ]] || die "ip-premerge verification refused (exit $IP_RC): see the IP_* reason above; no merge"
+  [[ "$IP_OUT" == *"IP-PREMERGE: VERIFIED"* || "$IP_OUT" == *"IP-PREMERGE: NOT_AFFECTED"* ]] || die "ip-premerge exited 0 without a VERIFIED/NOT_AFFECTED verdict (treated as failure)"
+elif [[ -f "$ROOT/package.json" ]]; then
+  die "ip-premerge verifier missing at $_ip_verifier; the IP pre-merge gate cannot be skipped in a repo checkout"
+else
+  echo "safe-merge: ip-premerge.mjs not present in this fixture checkout (no root package.json) — IP pre-merge verification omitted" >&2
+fi
+
 # Last look: the head must still be the verified one right before the merge, and the merge itself is bound to it.
 fetch_pr
 [[ "$F_HEAD" == "$VERIFIED" ]] || die "PR head moved to $F_HEAD during the checks"

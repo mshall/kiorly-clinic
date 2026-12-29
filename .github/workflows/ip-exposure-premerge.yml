@@ -1,0 +1,101 @@
+# Q-431 P4 (V22.5-D2, design _docs/ip-governance/IP_EXPOSURE_THREE_LAYER_ENFORCEMENT_DESIGN_2026-12-29.md section 7). Trusted pre-merge IP verification.
+# workflow_dispatch ONLY on main (write-access users only); no pull_request / pull_request_target / workflow_run job ever receives the denylist secret.
+# The candidate is checked out as DATA (refs/pull/<pr>/head) and never executed; all policy/evaluator/rules/baseline come from the trusted base worktree.
+# The merge gate (scripts/ci/ip-premerge.mjs verify --ensure, called by safe-merge.sh) dispatches this only for affected PRs with no valid evidence.
+name: ip-exposure-premerge
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "PR number"
+        required: true
+        type: string
+      candidate_sha:
+        description: "PR head commit (40-hex lowercase)"
+        required: true
+        type: string
+      base_sha:
+        description: "Trusted main base commit at dispatch (40-hex lowercase)"
+        required: true
+        type: string
+      merge_tree_sha:
+        description: "git merge-tree --write-tree base candidate (40-hex lowercase)"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: ip-premerge-${{ inputs.candidate_sha }}
+  cancel-in-progress: false
+run-name: "IP pre-merge PR ${{ inputs.pr }} candidate=${{ inputs.candidate_sha }} base=${{ inputs.base_sha }}"
+jobs:
+  ip-exposure-premerge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate inputs (via env, never shell-interpolated)
+        env:
+          PR: ${{ inputs.pr }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          BASE_SHA: ${{ inputs.base_sha }}
+          MERGE_TREE_SHA: ${{ inputs.merge_tree_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$PR" =~ ^[1-9][0-9]*$ ]] || { echo "IP_INPUT_INVALID: pr"; exit 1; }
+          for v in "$CANDIDATE_SHA" "$BASE_SHA" "$MERGE_TREE_SHA"; do
+            [[ "$v" =~ ^[0-9a-f]{40}$ ]] || { echo "IP_INPUT_INVALID: sha format"; exit 1; }
+          done
+          [[ "$CANDIDATE_SHA" != "$BASE_SHA" ]] || { echo "IP_INPUT_INVALID: candidate equals base"; exit 1; }
+      - name: Checkout the candidate commit as data (no credentials, no submodules, no LFS)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/pull/${{ inputs.pr }}/head
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Fetch main, bind candidate, create trusted base worktree, recompute impact
+        id: bind
+        env:
+          PR: ${{ inputs.pr }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          BASE_SHA: ${{ inputs.base_sha }}
+          MERGE_TREE_SHA: ${{ inputs.merge_tree_sha }}
+        run: |
+          set -euo pipefail
+          git fetch -q --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          [[ "$(git rev-parse HEAD)" == "$CANDIDATE_SHA" ]] || { echo "IP_CANDIDATE_NOT_PR_HEAD"; exit 1; }
+          git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null || { echo "IP_BASE_NOT_ON_MAIN"; exit 1; }
+          git merge-base --is-ancestor "$BASE_SHA" refs/remotes/origin/main || { echo "IP_BASE_NOT_ON_MAIN"; exit 1; }
+          rm -rf "$RUNNER_TEMP/trusted-base"
+          git worktree add --detach --quiet "$RUNNER_TEMP/trusted-base" "$BASE_SHA"
+          node "$RUNNER_TEMP/trusted-base/scripts/ci/ip-premerge.mjs" workflow-bind --pr "$PR" --candidate-sha "$CANDIDATE_SHA" --base-sha "$BASE_SHA" --merge-tree-sha "$MERGE_TREE_SHA" --state "$RUNNER_TEMP/ip-premerge-bind.json" --github-output "$GITHUB_OUTPUT"
+      - name: Gate scan with the trusted base baseline (trusted step; receives the denylist secret)
+        uses: mshall/kiorly-ui-components/.github/actions/ip-exposure-gate@468a728b8753e0b98ff3e7fde1c84711f9026de5
+        with:
+          denylist: ${{ secrets.KIORLY_IP_DENYLIST }}
+          require: 'true'
+          baseline: ${{ runner.temp }}/trusted-base/.github/ip-exposure-baseline.json
+          tracked: 'true'
+          tarballs: ${{ steps.bind.outputs.tarballs }}
+      - name: Gate scan with the candidate baseline when it is a strict shrink (must also pass)
+        if: steps.bind.outputs.candidate_baseline_differs == 'true'
+        uses: mshall/kiorly-ui-components/.github/actions/ip-exposure-gate@468a728b8753e0b98ff3e7fde1c84711f9026de5
+        with:
+          denylist: ${{ secrets.KIORLY_IP_DENYLIST }}
+          require: 'true'
+          baseline: .github/ip-exposure-baseline.json
+          tracked: 'true'
+          tarballs: ${{ steps.bind.outputs.tarballs }}
+      - name: Evidence summary (counts and digests only; no terms, no finding paths)
+        env:
+          PR: ${{ inputs.pr }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          BASE_SHA: ${{ inputs.base_sha }}
+          MERGE_TREE_SHA: ${{ inputs.merge_tree_sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          RUN_HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          node "$RUNNER_TEMP/trusted-base/scripts/ci/ip-premerge.mjs" workflow-evidence --state "$RUNNER_TEMP/ip-premerge-bind.json" --run-id "$RUN_ID" --run-attempt "$RUN_ATTEMPT" --run-head-sha "$RUN_HEAD_SHA" --out "$RUNNER_TEMP/ip-premerge-evidence.json"
