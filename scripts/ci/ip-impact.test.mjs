@@ -321,4 +321,32 @@ test("IR 1200Z non-blocking hardening: a new submodule entry (gitlink 160000) ou
   assert.ok(hasRule(r.json, "submodule-entry") || hasRule(r.json, "diff-unreadable") || hasRule(r.json, "evaluator-error"), JSON.stringify(r.json.rule_ids));
 });
 
+// IR CHANGES_REQUESTED at 551ede0f (2026-12-29T1226Z): git allows line breaks (LF, U+2028) in pathnames; `**` is built with `.`, which without the `s`
+// flag does not match line terminators, so the floor, path and content globs could all be missed by a candidate-controlled pathname.
+test("IR 1226Z: a line break in a pathname cannot hide floor, path or content rules (glob dotAll)", () => {
+  // Hard-coded floor: scripts/ci/** and _docs/** with an LF in the file name.
+  const a = newRepo();
+  change(a.dir, { "scripts/ci/new\nfile.mjs": "export const x = 1;\n", "_docs/a\nb.md": "# note\n" });
+  const ra = run(a.dir, { baseSha: a.baseSha });
+  assert.equal(ra.status, 0, ra.stderr);
+  assert.equal(ra.json.affected, true, "floor paths with a line break must be affected");
+  assert.ok(hasRule(ra.json, "trust-floor"), JSON.stringify(ra.json.rule_ids));
+  // Path rule: apps/api/src/** behind a directory whose name contains LF (product-surface-source).
+  const b = newRepo();
+  change(b.dir, { "apps/api/src/dir\nname/module.ts": "export const m = 1;\n" });
+  const rb = run(b.dir, { baseSha: b.baseSha });
+  assert.equal(rb.status, 0, rb.stderr);
+  assert.equal(rb.json.affected, true, "path rule behind a line-break directory must be affected");
+  assert.ok(hasClass(rb.json, "product-surface-source"), JSON.stringify(rb.json.path_classes));
+  // Content rule: a marker inside a file behind a directory name with U+2028 (or LF).
+  for (const dirName of ["dir\u2028name", "dir\nname"]) {
+    const c = newRepo();
+    change(c.dir, { [`scratch/${dirName}/notes.txt`]: "ordinary\nbrandRegistry\n" });
+    const rc = run(c.dir, { baseSha: c.baseSha });
+    assert.equal(rc.status, 0, rc.stderr);
+    assert.equal(rc.json.affected, true, `content marker behind ${JSON.stringify(dirName)} must be affected`);
+    assert.ok(hasRule(rc.json, "product-content"), `${JSON.stringify(dirName)}: ${JSON.stringify(rc.json.rule_ids)}`);
+  }
+});
+
 test.after(() => { for (const d of repos) rmSync(d, { recursive: true, force: true }); });
