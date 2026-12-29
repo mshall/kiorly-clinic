@@ -96,7 +96,16 @@ export function classify(changes, rules = {}) {
 function git(root, args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
 }
+function gitRaw(root, args) {
+  return execFileSync("git", args, { cwd: root, maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
+}
 const CHANGED = new Set(["A", "M", "D", "T"]);
+/** Empty blob: an empty new/modified file has no added lines to scan; any other per-file diff with no hunk is untrusted (IR 1200Z finding 1b). */
+const EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
+/** Pinned git config (before the subcommand) and diff options (after it): ambient color/external-diff/textconv/relative/submodule settings must not hide evidence (IR 1200Z finding 2). */
+const CLEAN_CONFIG = ["-c", "color.ui=never", "-c", "color.diff=never", "-c", "diff.relative=false"];
+const CLEAN_DIFF = ["--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none"];
+const RAW_META = /^:(\d{6}) (\d{6}) ([0-9a-f]{40,64}) ([0-9a-f]{40,64}) ([A-Z])$/;
 
 /** Resolve any ref/short sha to one full 40-hex commit SHA (null when unresolvable). All diff calls use the resolved SHAs, never a moving ref. */
 export function resolveCommit(root, ref) {
@@ -121,6 +130,9 @@ export function addedLinesFromDiff(text) {
 /**
  * Collects the complete no-renames diff with per-file added lines. Resolves base/head once up front and passes literal pathspecs so a filename containing
  * pathspec magic (e.g. `:(exclude)*`) cannot make the per-file diff silently empty. Returns { changes, baseSha, headSha, mergeBase } or { error } (never throws).
+ * IR 1200Z fail-closed rules: a pathname whose bytes do not round-trip as UTF-8 makes the diff unreadable (never matched as U+FFFD); a gitlink (submodule) entry is
+ * refused (`submodule-entry`); a per-file diff with no hunk is trusted only when the blob is unchanged (mode-only) or the new blob is empty — otherwise it is unreadable.
+ * Every git call pins the diff config so ambient settings (color.ui=always, GIT_EXTERNAL_DIFF, diff.external, textconv, diff.relative, ignore-submodules) cannot hide a change.
  */
 export function collectDiff(root, base, head) {
   let b; let h; let mb; let raw;
@@ -129,20 +141,34 @@ export function collectDiff(root, base, head) {
     if (!b || !h) return { error: "diff-unreadable" };
     mb = git(root, ["merge-base", b, h]).trim();
     if (!/^[0-9a-f]{40}$/.test(mb)) return { error: "diff-unreadable" };
-    raw = git(root, ["diff", "--no-renames", "--name-status", "-z", `${mb}..${h}`]);
+    raw = gitRaw(root, [...CLEAN_CONFIG, "diff", ...CLEAN_DIFF, "--no-renames", "--raw", "--no-abbrev", "-z", `${mb}..${h}`]);
   } catch { return { error: "diff-unreadable" }; }
-  const parts = raw.split("\0").filter(Boolean);
+  // Keep path bytes 1:1 (latin1) until each one is verified to round-trip as UTF-8.
+  const parts = raw.toString("latin1").split("\0");
+  if (parts.length > 0 && parts[parts.length - 1] === "") parts.pop();
   if (parts.length % 2 !== 0) return { error: "diff-unreadable" };
   const changes = [];
   for (let i = 0; i < parts.length; i += 2) {
-    const status = parts[i]; const path = parts[i + 1];
+    const m = RAW_META.exec(parts[i]); const rawPath = parts[i + 1];
+    if (!m) return { error: "diff-unreadable" };
+    const [, oldMode, newMode, oldSha, newSha, status] = m;
     if (!CHANGED.has(status)) return { error: "unknown-status" };
+    if (oldMode === "160000" || newMode === "160000") return { error: "submodule-entry" };
+    const pathBytes = Buffer.from(rawPath, "latin1");
+    const path = pathBytes.toString("utf8");
+    if (path.includes("\uFFFD") || !Buffer.from(path, "utf8").equals(pathBytes)) return { error: "diff-unreadable" };
     const ch = { status, path };
     if (status !== "D") {
       let d;
-      try { d = git(root, ["--literal-pathspecs", "diff", "--no-renames", "-U0", `${mb}..${h}`, "--", path]); } catch { return { error: "diff-unreadable" }; }
-      if (status === "T" || /^Binary files /m.test(d) || /^GIT binary patch/m.test(d)) ch.binary = true;
-      else ch.added = addedLinesFromDiff(d);
+      try { d = git(root, [...CLEAN_CONFIG, "--literal-pathspecs", "diff", ...CLEAN_DIFF, "--no-renames", "-U0", `${mb}..${h}`, "--", path]); } catch { return { error: "diff-unreadable" }; }
+      const binary = status === "T" || /^Binary files /m.test(d) || /^GIT binary patch/m.test(d);
+      if (binary) ch.binary = true;
+      else {
+        const hasHunk = /^@@/m.test(d);
+        // IR 1200Z finding 1b: an empty per-file diff is only trusted for a mode-only change (same blob) or an empty new blob.
+        if (!hasHunk && oldSha !== newSha && newSha !== EMPTY_BLOB) return { error: "diff-unreadable" };
+        ch.added = addedLinesFromDiff(d);
+      }
     }
     changes.push(ch);
   }

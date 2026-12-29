@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -238,6 +238,87 @@ test("P2 a binary change inside a content-rule scope is affected (fail closed); 
   // classify() is pure: a synthetic change list classifies without git
   const c = classify([{ status: "M", path: "tokens/x.json" }], { pathRules: [{ id: "product-paths", class: "product-paths", globs: ["tokens/**"] }], contentRules: [] });
   assert.equal(c.floorHit, false); assert.deepEqual(c.ruleIds, ["product-paths"]); assert.deepEqual(c.pathClasses, ["product-paths"]);
+});
+
+
+// ── IR CHANGES_REQUESTED at 19001936 (2026-12-29T1200Z): two fail-open paths, reproduced with this head's evaluator ──────────────
+test("IR 1200Z finding 1: a pathname that is not valid UTF-8 fails closed instead of silently hiding the change", () => {
+  const { dir, baseSha } = newRepo();
+  // A filename byte 0xff cannot be written through the worktree on every filesystem; write the entry through the index (the reviewer's reproduction).
+  const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: dir, input: "brandRegistry\n" }).toString().trim();
+  const entry = Buffer.concat([Buffer.from(`100644 ${blob}\tscratch/x`), Buffer.from([0xff]), Buffer.from(".ts\0")]);
+  execFileSync("git", ["update-index", "-z", "--index-info"], { cwd: dir, input: entry });
+  execFileSync("git", ["commit", "-qm", "non-utf8 path", "--no-gpg-sign"], { cwd: dir });
+  const r = run(dir, { baseSha });
+  assert.equal(r.status, 0);
+  assert.equal(r.json.affected, true, "a non-UTF-8 path must fail closed, never report unaffected");
+  assert.ok(hasRule(r.json, "diff-unreadable") || hasRule(r.json, "evaluator-error"), JSON.stringify(r.json.rule_ids));
+});
+
+test("IR 1200Z finding 2: ambient git settings cannot hide added content (color.ui=always, GIT_EXTERNAL_DIFF, diff.external)", () => {
+  // color.ui=always: ANSI colour codes would wrap every @@ and added line, so the added-line parser sees no hunk.
+  const a = newRepo({ "scratch/notes.txt": "ordinary\n" });
+  change(a.dir, { "scratch/notes.txt": "ordinary\nbrandRegistry\n" });
+  git(a.dir, "config", "color.ui", "always");
+  const ca = run(a.dir, { baseSha: a.baseSha });
+  assert.equal(ca.status, 0);
+  assert.equal(ca.json.affected, true, "color.ui=always must not hide added lines");
+  assert.ok(hasRule(ca.json, "product-content"), JSON.stringify(ca.json.rule_ids));
+  // GIT_EXTERNAL_DIFF: an external diff program replaces git's own diff output.
+  const b = newRepo({ "scratch/notes.txt": "ordinary\n" });
+  change(b.dir, { "scratch/notes.txt": "ordinary\nbrandRegistry\n" });
+  const rb = spawnSync("node", [EVAL, "--base", b.baseSha, "--head", git(b.dir, "rev-parse", "HEAD"), "--root", b.dir, "--rules", RULES], { cwd: b.dir, encoding: "utf8", env: { ...process.env, GIT_EXTERNAL_DIFF: "/bin/false" } });
+  const jb = JSON.parse(rb.stdout);
+  assert.equal(jb.affected, true, "GIT_EXTERNAL_DIFF must not hide added lines");
+  assert.ok(hasRule(jb, "product-content"), JSON.stringify(jb.rule_ids));
+  // diff.external in local config (same idea, config path).
+  const c = newRepo({ "scratch/notes.txt": "ordinary\n" });
+  change(c.dir, { "scratch/notes.txt": "ordinary\nbrandRegistry\n" });
+  git(c.dir, "config", "diff.external", "/bin/false");
+  const cc = run(c.dir, { baseSha: c.baseSha });
+  assert.equal(cc.json.affected, true, "diff.external must not hide added lines");
+  assert.ok(hasRule(cc.json, "product-content"), JSON.stringify(cc.json.rule_ids));
+});
+
+test("IR 1200Z finding 1b: a mode-only change is readable without added lines; an empty per-file diff with a changed blob fails closed", () => {
+  // Mode-only (same blob): no content change -> unaffected outside every rule, and never diff-unreadable.
+  const a = newRepo({ "scratch/tool.sh": "echo ok\n" });
+  chmodSync(join(a.dir, "scratch/tool.sh"), 0o755);
+  git(a.dir, "add", "-A"); git(a.dir, "commit", "-qm", "mode-only", "--no-gpg-sign");
+  const ra = run(a.dir, { baseSha: a.baseSha });
+  assert.equal(ra.status, 0);
+  assert.equal(ra.json.affected, false, "mode-only outside any rule adds no content");
+  assert.deepEqual(ra.json.rule_ids, []);
+  // A mode-only change on a floor path is still affected by the path.
+  const b = newRepo({ "scripts/ci/tool.sh": "echo ok\n" });
+  chmodSync(join(b.dir, "scripts/ci/tool.sh"), 0o755);
+  git(b.dir, "add", "-A"); git(b.dir, "commit", "-qm", "mode-only floor", "--no-gpg-sign");
+  const rb = run(b.dir, { baseSha: b.baseSha });
+  assert.equal(rb.json.affected, true); assert.ok(hasRule(rb.json, "trust-floor"));
+  // A git shim that returns an EMPTY per-file diff for a blob that really changed: must fail closed (diff-unreadable), not unaffected.
+  const c = newRepo({ "scratch/notes.txt": "ordinary\n" });
+  change(c.dir, { "scratch/notes.txt": "ordinary\nbrandRegistry\n" });
+  const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
+  const bin = join(c.dir, "fake-bin"); mkdirSync(bin, { recursive: true });
+  const shim = join(bin, "git");
+  writeFileSync(shim, `#!/bin/sh\nfor a in "$@"; do if [ "$a" = "--literal-pathspecs" ]; then exit 0; fi; done\nexec "${realGit}" "$@"\n`);
+  chmodSync(shim, 0o755);
+  const rc = spawnSync("node", [EVAL, "--base", c.baseSha, "--head", git(c.dir, "rev-parse", "HEAD"), "--root", c.dir, "--rules", RULES], { cwd: c.dir, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  const jc = JSON.parse(rc.stdout);
+  assert.equal(jc.affected, true, "an empty per-file diff with a changed blob must fail closed");
+  assert.ok(hasRule(jc, "diff-unreadable") || hasRule(jc, "evaluator-error"), JSON.stringify(jc.rule_ids));
+});
+
+test("IR 1200Z non-blocking hardening: a new submodule entry (gitlink 160000) outside rule paths fails closed", () => {
+  const { dir, baseSha } = newRepo();
+  const sub = execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8" }).trim();
+  const entry = `160000 ${sub}\tscratch/submod\0`;
+  execFileSync("git", ["update-index", "-z", "--index-info"], { cwd: dir, input: entry });
+  execFileSync("git", ["commit", "-qm", "gitlink", "--no-gpg-sign"], { cwd: dir });
+  const r = run(dir, { baseSha });
+  assert.equal(r.status, 0);
+  assert.equal(r.json.affected, true, "a gitlink entry must fail closed");
+  assert.ok(hasRule(r.json, "submodule-entry") || hasRule(r.json, "diff-unreadable") || hasRule(r.json, "evaluator-error"), JSON.stringify(r.json.rule_ids));
 });
 
 test.after(() => { for (const d of repos) rmSync(d, { recursive: true, force: true }); });
