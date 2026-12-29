@@ -52391,7 +52391,7 @@
             "description": "Privileged role must complete MFA setup before using the app (token allows /auth/mfa/* only)"
           },
           "mfaGraceEndsAt": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "ISO time the per-account privileged-MFA enrollment grace ends (display only); null when not applicable"
           },

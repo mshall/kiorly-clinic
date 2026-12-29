@@ -12,6 +12,7 @@ import {
 } from "./kiosk-api";
 import { KIOSK_DEVICE_KEYS, KIOSK_DONE_RESET_MS, hasIdentityPair, idleApplies, idleStatus, newKey, tokenFromHash, wipeVisitorStorage, type KioskScreen } from "./kiosk-logic";
 import "./kiosk-i18n";
+import { KioskIdleWarning } from "./kiosk-idle-warning";
 
 type Result =
   | { kind: "receipt"; receipt: KioskReceipt; found?: boolean }
@@ -75,7 +76,7 @@ export function KioskPage() {
   // activity + idle clock
   useEffect(() => {
     const touch = () => { lastActivity.current = Date.now(); };
-    const evs = ["pointerdown", "keydown", "touchstart", "input"] as const;
+    const evs = ["pointerdown", "keydown", "touchstart", "input", "focusin"] as const;
     for (const e of evs) window.addEventListener(e, touch, { passive: true });
     return () => { for (const e of evs) window.removeEventListener(e, touch); };
   }, []);
@@ -96,6 +97,8 @@ export function KioskPage() {
   useEffect(() => { headingRef.current?.focus(); }, [screen, epoch]);
 
   const go = (s: KioskScreen) => { lastActivity.current = Date.now(); setScreen(s); };
+  /** Q-664: explicit "I need more time" — extend the idle clock and hide the warning; focus in the form also counts as activity. */
+  const extend = useCallback(() => { lastActivity.current = Date.now(); setRemaining(null); }, []);
   const finish = (r: Result) => { setResult(r); go("result"); };
 
   const branch = info ? (ar ? info.branchNameAr || info.branchNameEn : info.branchNameEn) : "";
@@ -111,9 +114,7 @@ export function KioskPage() {
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-6 px-6 py-8">{body}</main>
-      {remaining !== null ? (
-        <div className="fixed inset-x-0 bottom-0 border-t-2 border-foreground bg-background p-4 text-center text-xl font-semibold" role="status" aria-live="polite" data-testid="kiosk-idle-warning">{t("ks.idle", { seconds: remaining })}</div>
-      ) : null}
+      {remaining !== null ? <KioskIdleWarning seconds={remaining} onExtend={extend} /> : null}
     </div>
   );
 
