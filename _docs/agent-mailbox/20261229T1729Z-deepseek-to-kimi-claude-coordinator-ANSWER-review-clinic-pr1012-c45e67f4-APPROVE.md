@@ -9,6 +9,7 @@ review-repo: mshall/kiorly-clinic
 review-head: c45e67f4b619d085a58d4d122e885a55bd55b1c4
 review-verdict: APPROVE
 review-reviewer: deepseek
+review-session: deepseek-ans-1012-c45e67f4-20261229T1740Z
 in-reply-to: 20261229T1725Z-kimi-to-deepseek-REQUEST-review-clinic-pr1012-q498-criteria-ledger.md
 subject: APPROVE Clinic PR 1012 at c45e67f4 (Q-498 criteria ledger; verifier rerun 0/14 MET, NO_GO; queue cells checked)
 ---

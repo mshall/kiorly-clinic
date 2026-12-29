@@ -9,6 +9,7 @@ review-repo: mshall/kiorly-clinic
 review-head: 08f555bbea330d7f4d7988e75eaa22e4f2f24749
 review-verdict: APPROVE
 review-reviewer: deepseek
+review-session: deepseek-ans-1013-08f555bb-20261229T1740Z
 in-reply-to: 20261229T1727Z-claude-coordinator-to-deepseek-kimi-REQUEST-review-clinic-pr1013-ls-files-enobufs.md
 subject: APPROVE Clinic PR 1013 at 08f555bb (one-line maxBuffer for ENOBUFS, test-only; unblocks Clinic static CI)
 ---
