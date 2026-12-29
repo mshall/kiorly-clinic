@@ -3,18 +3,18 @@ import { describe, it } from "node:test";
 import { KIOSK_DEVICE_KEYS, KIOSK_IDLE_MS, KIOSK_WARN_MS, hasIdentityPair, idleApplies, idleStatus, tokenFromHash, wipeVisitorStorage } from "./kiosk-logic";
 
 describe("kiosk idle reset", () => {
-  it("is 60 seconds, warns in the last 10 and expires exactly at the limit", () => {
-    assert.equal(KIOSK_IDLE_MS, 60_000);
-    assert.deepEqual(idleStatus(0, 1_000), { remainingMs: 59_000, warn: false, expired: false });
-    assert.deepEqual(idleStatus(0, 50_000), { remainingMs: 10_000, warn: true, expired: false });
-    assert.equal(idleStatus(0, 50_001).warn, true);
-    assert.deepEqual(idleStatus(0, 60_000), { remainingMs: 0, warn: false, expired: true });
+  it("is 120 seconds, warns in the last 10 and expires exactly at the limit (Q-664: longer window for slow readers)", () => {
+    assert.equal(KIOSK_IDLE_MS, 120_000);
+    assert.deepEqual(idleStatus(0, 1_000), { remainingMs: 119_000, warn: false, expired: false });
+    assert.deepEqual(idleStatus(0, 110_000), { remainingMs: 10_000, warn: true, expired: false });
+    assert.equal(idleStatus(0, 110_001).warn, true);
+    assert.deepEqual(idleStatus(0, 120_000), { remainingMs: 0, warn: false, expired: true });
     assert.equal(idleStatus(0, 600_000).expired, true);
     assert.equal(KIOSK_WARN_MS < KIOSK_IDLE_MS, true);
   });
   it("touching the screen restarts the clock", () => {
-    assert.equal(idleStatus(55_000, 100_000).expired, false);
-    assert.equal(idleStatus(0, 100_000).expired, true);
+    assert.equal(idleStatus(115_000, 200_000).expired, false);
+    assert.equal(idleStatus(0, 200_000).expired, true);
   });
   it("the home screen has nothing to wipe", () => {
     assert.equal(idleApplies("home"), false);

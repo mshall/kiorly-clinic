@@ -1,7 +1,7 @@
 /** Pure rules of the self-service kiosk page (tested without a browser). */
 
-/** A visitor who stops touching the screen for this long is gone: the whole session is wiped. */
-export const KIOSK_IDLE_MS = 60_000;
+/** A visitor who stops touching the screen for this long is gone: the whole session is wiped. Two minutes (Q-664) gives slow readers time; activity/focus resets the clock and the last 10 s carry an alert + "more time" button. */
+export const KIOSK_IDLE_MS = 120_000;
 /** The last seconds are shown as a countdown so a slow reader can touch the screen to keep going. */
 export const KIOSK_WARN_MS = 10_000;
 /** After a result (queue number, "see reception") the screen is wiped by itself so the next person never sees it. */
