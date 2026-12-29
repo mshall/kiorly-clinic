@@ -409,7 +409,7 @@ test("P5 after-merge: landed tree match + push run -> CLEAN; mismatch/red/missin
 });
 
 test("P5 ip-exposure.yml schedule audit: hourly off-minute backstop, trusted events only, same gate and secret", () => {
-  const y = readFileSync(EXPOSURE_WORKFLOW, "utf8");
+  const y = repoText(EXPOSURE_WORKFLOW_PATH);
   const yaml = y.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n");
   assert.match(yaml, /^on:\n  push:\n    branches: \[main\]\n  schedule:\n    - cron: "23 \* \* \* \*"\n  workflow_dispatch:/m);
   assert.ok(!/pull_request_target|pull_request:|workflow_run/.test(yaml), "no PR-triggered or workflow_run job");
