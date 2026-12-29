@@ -10,7 +10,7 @@
   - `CODE-READ`: file content read at `origin/main` base SHA above (manifest fields, `WORK_QUEUE.md` cells, mailbox files) — quoted text is source text, not a fresh runtime measurement.
   - `UNVERIFIED`: not read or not provable at write time. Never upgraded to MET here.
 - Snapshot and authority statement: **this ledger is a status snapshot and marks NO criterion MET itself.** `scripts/separation/ah-c2-verify.mjs` is the sole source of MET claims for AH-C2. Every verifier status below is reported verbatim from the run above (`MET` count is 0).
-- Guardrails unchanged: Aesthetics track scope, `LAUNCH_LOCKED` flags, and MFA gates are unchanged. This page is docs-only (skip CI token is in the commit message, not this file body). Contains no secrets, IP addresses, or patient data.
+- Guardrails unchanged: Aesthetics track scope, `LAUNCH_LOCKED` flags, and MFA gates are unchanged. This page is docs-only. On replacement PR #1015 (branch `kimi/q498-criteria-ledger-clean`) no commit message carries a CI-skip token, so hosted CI and `ci-required` run normally on the exact head. Contains no secrets, IP addresses, or patient data.
 
 ## Summary count (MEASURED from verifier)
 
@@ -91,7 +91,7 @@ All head and merge SHAs in this table are shown as 12-hex prefixes of the live `
 
 ## Queue status alignment included in this docs branch
 
-- `Q-498`: status set to `IN PROGRESS` on branch `kimi/q498-criteria-ledger` (not DONE before merge; PR open by parent, PR number filled by parent after opening).
+- `Q-498`: status set to `IN PROGRESS` on branch `kimi/q498-criteria-ledger-clean` (not DONE before merge; PR open by parent, PR #1015 (replaces closed #1012)).
 - `Q-452`: status set to `CLOSED` per coordinator QUEUE `20261229T1648Z` item 3 (mailbox `_docs/agent-mailbox/20261229T1648Z-claude-coordinator-to-kimi-QUEUE-731-rebase-separation-tests-ledger.md` present on `origin/main`, `CODE-READ`). Live PS PR 201 verified `MERGED` (`MEASURED`): mergedAt `2026-12-29T11:23:46Z`, merge commit `9916a41f88e73d61cd8fd6e7256ef0b7884cd5b0`. On `origin/main` base the Q-452 status cell actually read `DONE 9916a41f88e7 (kiorly-provider-services PR 201 MERGED, gh read)` (`CODE-READ`, coordinator 1648Z note said it still read OPEN); non-status cells left byte-identical.
 - `Q-679` and `Q-630`: Pharmacy PR #126 verified live `MEASURED` via `gh pr view 126 --repo mshall/kiorly-pharmacy`: state `MERGED`, mergedAt `2026-12-29T13:26:48Z`, merge commit `1672db321b122e6c7057d4bcbafca6b417f6c34e`, head `e80a10dace72153c7acc7133bb1ce24832f97c4e`. `Q-679` status updated to `DONE` removing the stale `PR 126 not merged` text; `Q-630` status replaced with the single clean `DONE` sentence (removing the concatenated double-status text). Only `cells[-2]` (the status cell before the trailing empty pipe) changed on each row.
 
