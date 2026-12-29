@@ -21,6 +21,10 @@ const REAL_TMP = realpathSync(tmpdir());
 const roots = [];
 
 function git(cwd, ...args) { return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(); }
+// Static CI checks out only scripts/ci, .githooks and install-git-hooks.sh; workflow files live in git objects, not the sparse working tree.
+function repoText(rel) {
+  try { return readFileSync(join(REPO_ROOT, rel), "utf8"); } catch { return execFileSync("git", ["-C", REPO_ROOT, "show", `HEAD:${rel}`], { encoding: "utf8" }); }
+}
 function write(dir, rel, content) { const p = join(dir, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, content); }
 function commit(repo, edits, msg = "change") {
   for (const [rel, content] of Object.entries(edits)) write(repo, rel, content);
@@ -29,8 +33,8 @@ function commit(repo, edits, msg = "change") {
 }
 function policyFiles() {
   return {
-    [WORKFLOW_PATH]: readFileSync(WORKFLOW, "utf8"),
-    ".github/workflows/ip-exposure.yml": readFileSync(join(REPO_ROOT, ".github", "workflows", "ip-exposure.yml"), "utf8"),
+    [WORKFLOW_PATH]: repoText(WORKFLOW_PATH),
+    ".github/workflows/ip-exposure.yml": repoText(".github/workflows/ip-exposure.yml"),
     ".github/ip-exposure-baseline.json": JSON.stringify({ v: 1, check: "fixture-check", entries: {} }) + "\n",
     "scripts/ci/ip-impact.mjs": readFileSync(EVAL, "utf8"),
     "scripts/ci/ip-impact-rules.json": readFileSync(RULES, "utf8"),
@@ -291,7 +295,7 @@ test("P4 workflow-bind binds exact candidate/base/merge-tree and recomputes impa
 });
 
 test("P4 workflow static audit: trusted event only, read-only, pinned actions, secret only in the trusted gate steps, no candidate execution", () => {
-  const y = readFileSync(WORKFLOW, "utf8");
+  const y = repoText(WORKFLOW_PATH);
   const yaml = y.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n"); // audit effective YAML, not explanatory comments
   assert.match(yaml, /^on:\n  workflow_dispatch:/m);
   assert.ok(!/pull_request_target|pull_request:|workflow_run/.test(yaml), "no PR-triggered or workflow_run job");
