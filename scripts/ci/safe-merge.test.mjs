@@ -123,7 +123,7 @@ const GATE_PROBLEM_STUBS = {
   silentZero: "export const commitsWithSkipToken = () => [];\nif (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) process.exit(0);\n",
 };
 
-function makeFixture({ gateStub, risk = 2, files = ['_docs/x.md'], headRef = 'claude/w900-task', head = H1, state = 'open', draft = false, labels, verdicts = [], mergeFail = false, checkConclusion = 'success', commitMessages = ['feat: x'], ipPremerge = null, commitAuthor = { name: 'Fixture Bot', email: 'bot@example.invalid' }, extraMailbox = [] } = {}) {
+function makeFixture({ gateStub, risk = 2, files = ['_docs/x.md'], headRef = 'claude/w900-task', head = H1, state = 'open', draft = false, labels, verdicts = [], mergeFail = false, checkConclusion = 'success', commitMessages = ['feat: x'], ipPremerge = null, ipMainState = 'ok', ipAfterMerge = 'ok', commitAuthor = { name: 'Fixture Bot', email: 'bot@example.invalid' }, extraMailbox = [] } = {}) {
   const dir = tmp();
   const origin = join(dir, 'origin.git');
   const work = join(dir, 'clinic');
@@ -140,10 +140,13 @@ function makeFixture({ gateStub, risk = 2, files = ['_docs/x.md'], headRef = 'cl
     if (ipPremerge !== 'missing') {
       const stub = [
         'import { appendFileSync } from "node:fs";',
-        'console.log("ip stub args: " + process.argv.slice(2).join(" "));',
-        `console.log(${JSON.stringify(ipPremerge === 'ok' ? 'IP-PREMERGE: VERIFIED' : 'IP-PREMERGE: REFUSED IP_PREMERGE_RED')});`,
-        `appendFileSync(${JSON.stringify(join(dir, 'ip.log'))}, process.argv.slice(2).join(" ") + "\\n");`,
-        `process.exit(${ipPremerge === 'ok' ? 0 : 1});`,
+        'const a = process.argv.slice(2);',
+        'console.log("ip stub args: " + a.join(" "));',
+        `appendFileSync(${JSON.stringify(join(dir, 'ip.log'))}, a.join(" ") + String.fromCharCode(10));`,
+        `if (a[0] === "verify") { console.log(${JSON.stringify(ipPremerge === 'ok' ? 'IP-PREMERGE: VERIFIED' : 'IP-PREMERGE: REFUSED IP_PREMERGE_RED')}); process.exit(${ipPremerge === 'ok' ? 0 : 1}); }`,
+        `if (a[0] === "main-state") { console.log(${JSON.stringify(ipMainState === 'ok' ? 'IP-MAIN: GREEN (run 1 attempt 1 at fixture)' : 'IP-MAIN: REFUSED IP_MAIN_NOT_GREEN')}); process.exit(${ipMainState === 'ok' ? 0 : 1}); }`,
+        `if (a[0] === "after-merge") { console.log(${JSON.stringify(ipAfterMerge === 'ok' ? 'IP-POSTMERGE: CLEAN (run 2 attempt 1, landed fixture, tree fixture)' : 'IP-POSTMERGE: REFUSED IP_POSTMERGE_RED')}); process.exit(${ipAfterMerge === 'ok' ? 0 : 1}); }`,
+        'process.exit(2);',
         '',
       ].join('\n');
       writeFileSync(join(work, 'scripts', 'ci', 'ip-premerge.mjs'), stub);
@@ -455,4 +458,31 @@ test('wrapper: Q-431 P4 a missing verifier in a real checkout (root package.json
   const fx = makeFixture({ verdicts: [approve('kimi', 'k1')], ipPremerge: 'missing' });
   const r = runWrapper(fx);
   assert.notEqual(r.code, 0, r.out); assert.match(r.out, /ip-premerge verifier missing/); assert.equal(fx.mergeLog(), '');
+});
+
+test('wrapper: Q-431 P5 base post-merge state refusal stops the merge before merging', () => {
+  const fx = makeFixture({ verdicts: [approve('kimi', 'k1')], ipPremerge: 'ok', ipMainState: 'refuse' });
+  const r = runWrapper(fx);
+  assert.notEqual(r.code, 0, r.out);
+  assert.match(r.out, /base post-merge state refused/);
+  assert.equal(fx.mergeLog(), '', 'no merge while main is not green');
+  assert.match(readFileSync(join(fx.dir, 'ip.log'), 'utf8'), /main-state --repo mshall\/kiorly-clinic --ensure/);
+});
+test('wrapper: Q-431 P5 after-merge failure reports a POST-MERGE ALARM and exits non-zero after the merge happened', () => {
+  const fx = makeFixture({ verdicts: [approve('kimi', 'k1')], ipPremerge: 'ok', ipAfterMerge: 'refuse' });
+  const r = runWrapper(fx);
+  assert.notEqual(r.code, 0, r.out);
+  assert.match(r.out, /POST-MERGE ALARM/);
+  assert.match(fx.mergeLog(), new RegExp(`--squash --match-head-commit ${H1}`), 'the merge itself already happened');
+  assert.match(readFileSync(join(fx.dir, 'ip.log'), 'utf8'), /after-merge --repo mshall\/kiorly-clinic --landed-sha /);
+});
+test('wrapper: Q-431 P5 both base-state and after-merge checks run in order on a clean merge', () => {
+  const fx = makeFixture({ verdicts: [approve('kimi', 'k1')], ipPremerge: 'ok' });
+  const r = runWrapper(fx);
+  assert.equal(r.code, 0, r.out);
+  const log = readFileSync(join(fx.dir, 'ip.log'), 'utf8');
+  const iVerify = log.indexOf('verify --pr 5');
+  const iMain = log.indexOf('main-state --repo mshall/kiorly-clinic --ensure');
+  const iAfter = log.indexOf('after-merge --repo mshall/kiorly-clinic --landed-sha ');
+  assert.ok(iVerify >= 0 && iMain > iVerify && iAfter > iMain, log);
 });

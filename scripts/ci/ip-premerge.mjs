@@ -12,6 +12,8 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const EVIDENCE_SCHEMA = "kiorly.ip-premerge-evidence/1";
+export const POSTMERGE_SCHEMA = "kiorly.ip-postmerge-evidence/1";
+export const POSTMERGE_EVENTS = new Set(["push", "workflow_dispatch", "schedule"]);
 export const VERDICT_SCHEMA = "kiorly.ip-premerge-verdict/1";
 export const WORKFLOW_PATH = ".github/workflows/ip-exposure-premerge.yml";
 export const EXPOSURE_WORKFLOW_PATH = ".github/workflows/ip-exposure.yml";
@@ -417,12 +419,150 @@ async function cmdWorkflowEvidence(args) {
   return 0;
 }
 
+function fetchMainTip(root) {
+  try { git(root, ["fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main"]); } catch { return null; }
+  return resolveCommit(root, "refs/remotes/origin/main");
+}
+
+/** Post-merge runs at exactly one main tip (push/workflow_dispatch/schedule on ip-exposure.yml). The latest run at that tip decides. */
+function evaluatePostmerge(root, repo, targetSha) {
+  let list; try { list = ghJson(["api", `repos/${repo}/actions/workflows/ip-exposure.yml/runs?per_page=100`], root); } catch { return { state: "error" }; }
+  const runs = Array.isArray(list?.workflow_runs) ? list.workflow_runs : [];
+  const matched = [];
+  for (const r of runs) {
+    if (r.head_sha !== targetSha) continue;
+    let run = r;
+    try { const d = ghJson(["api", `repos/${repo}/actions/runs/${r.id}`], root); if (d && d.id) run = { ...r, ...d }; } catch { /* use list row */ }
+    if (!POSTMERGE_EVENTS.has(run.event)) continue;
+    if (run.head_branch !== "main" || run.path !== EXPOSURE_WORKFLOW_PATH) continue;
+    matched.push(run);
+  }
+  if (matched.length === 0) return { state: "none" };
+  matched.sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")) || Number(b.id) - Number(a.id));
+  const run = matched[0];
+  if (run.status !== "completed") return { state: "pending", run };
+  if (run.conclusion === "success") return { state: "valid", run };
+  return { state: "not-green", run };
+}
+
+function buildPostmergeEvidence({ root, landed, expectedTree, premergeRun, run }) {
+  const landedTree = gitOut(root, ["rev-parse", `${landed}^{tree}`]);
+  const matches = expectedTree ? landedTree === expectedTree : null;
+  const policy = policyAt(root, landed);
+  const ok = run.conclusion === "success";
+  const evidence = {
+    schema: POSTMERGE_SCHEMA,
+    landed_sha: landed,
+    landed_tree_sha: landedTree,
+    run: { run_id: Number(run.id), run_attempt: Number(run.run_attempt ?? 1), workflow_path: EXPOSURE_WORKFLOW_PATH, event: run.event, head_sha: run.head_sha, conclusion: run.conclusion, completed_at: run.updated_at ?? null, url: run.html_url ?? null },
+    policy,
+    premerge_run_id: premergeRun ? Number(premergeRun) : null,
+    landed_tree_matches_expected: matches,
+    result: ok ? (matches === false ? "TREE_MISMATCH" : "CLEAN") : "RED",
+    verified_at: new Date().toISOString(),
+    verified_by: "scripts/ci/ip-premerge.mjs v1",
+  };
+  return { evidence, landedTree, matches, policy };
+}
+
+function emitPostmerge({ jsonMode, mode, verdict, reason, evidence, targetSha, extra = {} }) {
+  const out = { schema: "kiorly.ip-postmerge-verdict/1", mode, verdict, reason: reason ?? null, target_sha: targetSha ?? null, evidence: evidence ?? null, ...extra };
+  if (jsonMode) process.stdout.write(JSON.stringify(out, null, 2) + "\n");
+  else if (verdict === "GREEN") process.stdout.write(`IP-MAIN: GREEN (run ${out.run_id} attempt ${out.run_attempt} at ${targetSha})\n`);
+  else if (verdict === "CLEAN") {
+    process.stdout.write(`IP-POSTMERGE: CLEAN (run ${evidence.run.run_id} attempt ${evidence.run.run_attempt}, landed ${evidence.landed_sha}, tree ${evidence.landed_tree_sha})\n`);
+    process.stdout.write(`IP-POSTMERGE-EVIDENCE ${JSON.stringify(evidence)}\n`);
+  } else process.stdout.write(`${mode === "main" ? "IP-MAIN: REFUSED" : "IP-POSTMERGE: REFUSED"} ${reason}\n`);
+  return verdict === "REFUSED" ? 1 : 0;
+}
+
+/** Merge-gate base-state check (design 8.2.2): current origin/main tip must have a green post-merge ip-exposure run; else dispatch+wait or refuse. */
+async function cmdMainState(args) {
+  const a = parseCommon(args);
+  if (!a || a._.length) { console.error("usage: ip-premerge.mjs main-state [--base-ref origin/main] [--repo owner/name] [--ensure] [--wait <s>] [--poll <s>] [--json]"); return 2; }
+  const repo = a.repo ?? "mshall/kiorly-clinic"; const jsonMode = a.json === true; const ensure = a.ensure === true;
+  const waitSeconds = a.wait !== undefined ? Number(a.wait) : Number(process.env.KIORLY_IP_WAIT_SECONDS ?? 600);
+  const pollMs = (a.poll !== undefined ? Number(a.poll) : Number(process.env.KIORLY_IP_POLL_SECONDS ?? 10)) * 1000;
+  const root = process.cwd();
+  const refuse = (reason, extra = {}) => emitPostmerge({ jsonMode, mode: "main", verdict: "REFUSED", reason, targetSha: extra.target_sha ?? null, extra });
+  const green = (st, tip) => emitPostmerge({ jsonMode, mode: "main", verdict: "GREEN", targetSha: tip, extra: { run_id: Number(st.run.id), run_attempt: Number(st.run.run_attempt ?? 1), run_head_sha: st.run.head_sha } });
+  let tip = fetchMainTip(root);
+  if (!tip) return refuse("IP_MAIN_NOT_GREEN", { detail: "main-unresolved" });
+  if (!ensure) {
+    const st = evaluatePostmerge(root, repo, tip);
+    if (st.state === "valid") return green(st, tip);
+    return refuse("IP_MAIN_NOT_GREEN", { target_sha: tip, run_id: st.run?.id ?? null, conclusion: st.run?.conclusion ?? null });
+  }
+  const dispatched = new Set(); const deadline = Date.now() + Math.max(0, waitSeconds) * 1000;
+  while (true) {
+    tip = fetchMainTip(root);
+    if (!tip) return refuse("IP_MAIN_NOT_GREEN", { detail: "main-unresolved" });
+    const st = evaluatePostmerge(root, repo, tip);
+    if (st.state === "valid") return green(st, tip);
+    if (st.state === "not-green" || st.state === "error") return refuse("IP_MAIN_NOT_GREEN", { target_sha: tip, run_id: st.run?.id ?? null, conclusion: st.run?.conclusion ?? null });
+    if (st.state === "none" && !dispatched.has(tip)) {
+      try { gh(["workflow", "run", "ip-exposure.yml", "--repo", repo, "--ref", "main"], root); } catch { return refuse("IP_MAIN_NOT_GREEN", { target_sha: tip, detail: "dispatch-failed" }); }
+      dispatched.add(tip);
+      sleep(Math.min(pollMs, 1000));
+      continue;
+    }
+    if (Date.now() >= deadline) return refuse("IP_MAIN_NOT_GREEN", { target_sha: tip, detail: "timeout" });
+    sleep(Math.min(pollMs, Math.max(100, deadline - Date.now())));
+  }
+}
+
+/** After-merge verification (design 8.2.3): landed tree vs expected merge tree, and a green post-merge run exactly at the landed SHA. */
+async function cmdAfterMerge(args) {
+  const a = parseCommon(args);
+  if (!a || !a["landed-sha"] || !SHA40.test(a["landed-sha"]) || (a["expected-tree"] && !SHA40.test(a["expected-tree"]))) {
+    console.error("usage: ip-premerge.mjs after-merge --landed-sha <40> [--expected-tree <40>] [--premerge-run <id>] [--repo owner/name] [--ensure] [--wait <s>] [--poll <s>] [--json] [--evidence-out <file>]"); return 2;
+  }
+  const repo = a.repo ?? "mshall/kiorly-clinic"; const jsonMode = a.json === true; const ensure = a.ensure === true;
+  const landed = a["landed-sha"]; const expectedTree = a["expected-tree"] ?? null; const premergeRun = a["premerge-run"] ?? null;
+  const waitSeconds = a.wait !== undefined ? Number(a.wait) : Number(process.env.KIORLY_IP_WAIT_SECONDS ?? 600);
+  const pollMs = (a.poll !== undefined ? Number(a.poll) : Number(process.env.KIORLY_IP_POLL_SECONDS ?? 10)) * 1000;
+  const root = process.cwd();
+  const refuse = (reason, { evidence = null, extra = {} } = {}) => emitPostmerge({ jsonMode, mode: "postmerge", verdict: "REFUSED", reason, evidence, targetSha: landed, extra });
+  const tipAtStart = fetchMainTip(root);
+  if (!tipAtStart || !resolveCommit(root, landed)) return refuse("IP_POSTMERGE_MISSING", { extra: { detail: "landed-commit-unresolved" } });
+  const dispatched = new Set(); const deadline = Date.now() + Math.max(0, waitSeconds) * 1000;
+  while (true) {
+    const st = evaluatePostmerge(root, repo, landed);
+    if (st.state === "error") return refuse("IP_POSTMERGE_MISSING", { extra: { detail: "run-list-error" } });
+    if (st.state === "valid" || st.state === "not-green") {
+      const policy = policyAt(root, landed);
+      if (!policy) return refuse("IP_POLICY_UNAVAILABLE");
+      const built = buildPostmergeEvidence({ root, landed, expectedTree, premergeRun, run: st.run });
+      if (a["evidence-out"]) { try { writeFileSync(resolve(root, a["evidence-out"]), JSON.stringify(built.evidence, null, 2) + "\n"); } catch { /* best effort */ } }
+      if (st.state === "not-green") {
+        const reason = built.matches === false ? "IP_LANDED_TREE_MISMATCH" : "IP_POSTMERGE_RED";
+        return refuse(reason, { evidence: built.evidence, extra: { landed_tree_matches_expected: built.matches, run_id: Number(st.run.id), conclusion: st.run.conclusion } });
+      }
+      if (built.matches === false) return emitPostmerge({ jsonMode, mode: "postmerge", verdict: "REFUSED", reason: "IP_LANDED_TREE_MISMATCH", evidence: built.evidence, targetSha: landed, extra: { landed_tree_matches_expected: false, run_id: Number(st.run.id) } });
+      return emitPostmerge({ jsonMode, mode: "postmerge", verdict: "CLEAN", evidence: built.evidence, targetSha: landed, extra: { landed_tree_matches_expected: built.matches, run_id: Number(st.run.id) } });
+    }
+    if (st.state === "none" && !ensure) return refuse("IP_POSTMERGE_MISSING", { extra: { detail: "no-run" } });
+    if (st.state === "pending" && !ensure) return refuse("IP_POSTMERGE_MISSING", { extra: { detail: "pending" } });
+    const tip = fetchMainTip(root);
+    if (st.state === "none" && ensure && tip === landed && !dispatched.has(landed)) {
+      try { gh(["workflow", "run", "ip-exposure.yml", "--repo", repo, "--ref", "main"], root); } catch { return refuse("IP_POSTMERGE_MISSING", { extra: { detail: "dispatch-failed" } }); }
+      dispatched.add(landed);
+      sleep(Math.min(pollMs, 1000));
+      continue;
+    }
+    if (Date.now() >= deadline) return refuse("IP_POSTMERGE_MISSING", { extra: { detail: st.state === "pending" ? "timeout-pending" : "timeout-none" } });
+    sleep(Math.min(pollMs, Math.max(100, deadline - Date.now())));
+  }
+}
+
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   if (cmd === "verify") return cmdVerify(rest);
   if (cmd === "workflow-bind") return cmdWorkflowBind(rest);
   if (cmd === "workflow-evidence") return cmdWorkflowEvidence(rest);
-  console.error("usage: ip-premerge.mjs <verify|workflow-bind|workflow-evidence> ...");
+  if (cmd === "main-state") return cmdMainState(rest);
+  if (cmd === "after-merge") return cmdAfterMerge(rest);
+  console.error("usage: ip-premerge.mjs <verify|workflow-bind|workflow-evidence|main-state|after-merge> ...");
   return 2;
 }
 main().then((c) => process.exit(c)).catch(() => { console.error("IP-PREMERGE-EVIDENCE: REFUSED IP_POLICY_UNAVAILABLE"); process.exit(1); });

@@ -5,6 +5,10 @@ name: ip-exposure
 on:
   push:
     branches: [main]
+  # Q-431 P5 (V22.5-D2): hourly trusted backstop for [skip ci] merges and direct docs pushes to main; same job, same pinned action, same secret.
+  # The schedule checks out the default-branch tip and runs the same gate; no PR event receives the secret.
+  schedule:
+    - cron: "23 * * * *"
   workflow_dispatch:
 permissions:
   contents: read

@@ -309,4 +309,110 @@ test("P4 workflow static audit: trusted event only, read-only, pinned actions, s
   assert.match(y, /^run-name: "IP pre-merge PR \$\{\{ inputs\.pr \}\} candidate=\$\{\{ inputs\.candidate_sha \}\} base=\$\{\{ inputs\.base_sha \}\}"$/m);
 });
 
+
+// ---------- Q-431 P5: post-merge state / schedule / after-merge verification ----------
+const EXPOSURE_WORKFLOW_PATH = ".github/workflows/ip-exposure.yml";
+const EXPOSURE_WORKFLOW = join(REPO_ROOT, ".github", "workflows", "ip-exposure.yml");
+function postRun({ id, head, event = "push", conclusion = "success", status = "completed", attempt = 1, branch = "main", path = EXPOSURE_WORKFLOW_PATH, created = "2026-12-29T04:00:00Z" }) {
+  return { id, display_title: "ip-exposure", head_sha: head, head_branch: branch, status, conclusion, run_attempt: attempt, event, path, created_at: created, updated_at: created, html_url: `https://example.test/runs/${id}` };
+}
+function makePostGh(f, { runs = [], runsAfter = null, dispatchFail = false }) {
+  const writeRuns = (name, list) => {
+    write(f.fix, name, JSON.stringify({ total_count: list.length, workflow_runs: list }));
+    for (const r of list) write(f.fix, `run-${r.id}.json`, JSON.stringify(r));
+  };
+  writeRuns("post-runs.json", runs);
+  if (runsAfter) writeRuns("post-runs-after.json", runsAfter);
+  const gh = `#!/usr/bin/env bash
+F="$GH_FIX"; echo "$*" >> "$F/post-log"
+if [[ "$*" == *"/actions/workflows/ip-exposure.yml/runs"* ]]; then
+  if [[ -f "$F/dispatched" && -f "$F/post-runs-after.json" ]]; then cat "$F/post-runs-after.json"; else cat "$F/post-runs.json"; fi; exit 0
+fi
+if [[ "$*" == *"/actions/runs/"* ]]; then id="\${*##*/}"; if [[ -f "$F/run-$id.json" ]]; then cat "$F/run-$id.json"; else echo '{}'; fi; exit 0; fi
+if [[ "$*" == "workflow run ip-exposure.yml"* ]]; then echo "$*" >> "$F/post-dispatch.log"; ${dispatchFail ? "exit 1" : "touch \"$F/dispatched\""}; exit 0; fi
+echo "unexpected gh call: $*" >&2; exit 9
+`;
+  write(f.fix, "post-gh", gh); chmodSync(join(f.fix, "post-gh"), 0o755);
+  return join(f.fix, "post-gh");
+}
+function runPost(f, gh, args, extraEnv = {}) {
+  const r = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: f.repo, encoding: "utf8", env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", KIORLY_IP_GH: gh, GH_FIX: f.fix, ...extraEnv } });
+  let json = null; try { json = JSON.parse(r.stdout); } catch { /* human */ }
+  const log = existsSync(join(f.fix, "post-log")) ? readFileSync(join(f.fix, "post-log"), "utf8") : "";
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr, all: r.stdout + r.stderr, json, log };
+}
+
+test("P5 main-state: a green post-merge run at the current main tip is reused; none dispatches and waits; red/pending refuses", () => {
+  const f = newRepo();
+  let gh = makePostGh(f, { runs: [postRun({ id: 801, head: f.baseSha })] });
+  let r = runPost(f, gh, ["main-state", "--repo", "mshall/kiorly-clinic", "--json"]);
+  assert.equal(r.status, 0, r.all); assert.equal(r.json.verdict, "GREEN"); assert.equal(r.json.run_id, 801);
+  assert.ok(!r.log.includes("workflow run ip-exposure.yml"), "a green run at the tip is reused with no dispatch");
+  // none -> dispatch ip-exposure.yml on main and wait for the workflow_dispatch run at the tip.
+  const g = newRepo();
+  gh = makePostGh(g, { runs: [], runsAfter: [postRun({ id: 802, head: g.baseSha, event: "workflow_dispatch" })] });
+  r = runPost(g, gh, ["main-state", "--repo", "mshall/kiorly-clinic", "--ensure", "--wait", "10", "--poll", "1", "--json"]);
+  assert.equal(r.status, 0, r.all); assert.equal(r.json.verdict, "GREEN"); assert.equal(r.json.run_id, 802);
+  assert.match(r.log, /workflow run ip-exposure\.yml --repo mshall\/kiorly-clinic --ref main/);
+  // latest at the tip is red -> refuse IP_MAIN_NOT_GREEN (the line stops).
+  const h = newRepo();
+  gh = makePostGh(h, { runs: [postRun({ id: 803, head: h.baseSha, conclusion: "failure" })] });
+  r = runPost(h, gh, ["main-state", "--repo", "mshall/kiorly-clinic", "--ensure", "--wait", "2", "--poll", "1", "--json"]);
+  assert.equal(r.status, 1, r.all); assert.equal(r.json.reason, "IP_MAIN_NOT_GREEN");
+  // pending run read-only is not green.
+  const p = newRepo();
+  gh = makePostGh(p, { runs: [postRun({ id: 804, head: p.baseSha, status: "in_progress", conclusion: null })] });
+  r = runPost(p, gh, ["main-state", "--repo", "mshall/kiorly-clinic", "--json"]);
+  assert.equal(r.status, 1, r.all); assert.equal(r.json.reason, "IP_MAIN_NOT_GREEN");
+  // a run at another tip does not cover this tip.
+  const q = newRepo();
+  gh = makePostGh(q, { runs: [postRun({ id: 805, head: "b".repeat(40) })] });
+  r = runPost(q, gh, ["main-state", "--repo", "mshall/kiorly-clinic", "--json"]);
+  assert.equal(r.status, 1, r.all); assert.equal(r.json.reason, "IP_MAIN_NOT_GREEN");
+});
+
+test("P5 after-merge: landed tree match + push run -> CLEAN; mismatch/red/missing refuse; dispatch when none", () => {
+  const f = newRepo(); const landed = f.baseSha; const tree = git(f.repo, "rev-parse", "HEAD^{tree}");
+  let gh = makePostGh(f, { runs: [postRun({ id: 811, head: landed, event: "push" })] });
+  const evPath = join(f.root, "post-evidence.json");
+  let r = runPost(f, gh, ["after-merge", "--repo", "mshall/kiorly-clinic", "--landed-sha", landed, "--expected-tree", tree, "--premerge-run", "700", "--json", "--evidence-out", evPath]);
+  assert.equal(r.status, 0, r.all); assert.equal(r.json.verdict, "CLEAN");
+  const ev = r.json.evidence;
+  assert.equal(ev.schema, "kiorly.ip-postmerge-evidence/1"); assert.equal(ev.landed_sha, landed); assert.equal(ev.landed_tree_sha, tree);
+  assert.equal(ev.landed_tree_matches_expected, true); assert.equal(ev.premerge_run_id, 700); assert.equal(ev.result, "CLEAN");
+  assert.equal(ev.run.event, "push"); assert.equal(ev.run.workflow_path, EXPOSURE_WORKFLOW_PATH); assert.equal(ev.run.head_sha, landed);
+  assert.equal(JSON.parse(readFileSync(evPath, "utf8")).schema, ev.schema);
+  assert.ok(!r.log.includes("workflow run ip-exposure.yml"), "the push run is reused");
+  // landed tree differs from the expected merge tree -> incident, even with a green run.
+  gh = makePostGh(f, { runs: [postRun({ id: 812, head: landed, event: "push" })] });
+  r = runPost(f, gh, ["after-merge", "--repo", "mshall/kiorly-clinic", "--landed-sha", landed, "--expected-tree", "f".repeat(40), "--json"]);
+  assert.equal(r.status, 1, r.all); assert.equal(r.json.reason, "IP_LANDED_TREE_MISMATCH");
+  assert.equal(r.json.evidence.landed_tree_matches_expected, false); assert.equal(r.json.evidence.result, "TREE_MISMATCH");
+  // red post-merge run -> IP_POSTMERGE_RED.
+  gh = makePostGh(f, { runs: [postRun({ id: 813, head: landed, event: "push", conclusion: "failure" })] });
+  r = runPost(f, gh, ["after-merge", "--repo", "mshall/kiorly-clinic", "--landed-sha", landed, "--expected-tree", tree, "--json"]);
+  assert.equal(r.status, 1, r.all); assert.equal(r.json.reason, "IP_POSTMERGE_RED"); assert.equal(r.json.evidence.result, "RED");
+  // no push run (for example a [skip ci] merge) -> dispatch ip-exposure.yml on the landed tip and wait.
+  const g = newRepo();
+  gh = makePostGh(g, { runs: [], runsAfter: [postRun({ id: 814, head: g.baseSha, event: "workflow_dispatch" })] });
+  r = runPost(g, gh, ["after-merge", "--repo", "mshall/kiorly-clinic", "--landed-sha", g.baseSha, "--ensure", "--wait", "10", "--poll", "1", "--json"]);
+  assert.equal(r.status, 0, r.all); assert.equal(r.json.verdict, "CLEAN"); assert.match(r.log, /workflow run ip-exposure\.yml --repo mshall\/kiorly-clinic --ref main/);
+  // no run and no dispatch result -> IP_POSTMERGE_MISSING (never assume clean).
+  const h = newRepo();
+  gh = makePostGh(h, { runs: [] });
+  r = runPost(h, gh, ["after-merge", "--repo", "mshall/kiorly-clinic", "--landed-sha", h.baseSha, "--ensure", "--wait", "0", "--poll", "1", "--json"]);
+  assert.equal(r.status, 1, r.all); assert.equal(r.json.reason, "IP_POSTMERGE_MISSING");
+});
+
+test("P5 ip-exposure.yml schedule audit: hourly off-minute backstop, trusted events only, same gate and secret", () => {
+  const y = readFileSync(EXPOSURE_WORKFLOW, "utf8");
+  const yaml = y.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n");
+  assert.match(yaml, /^on:\n  push:\n    branches: \[main\]\n  schedule:\n    - cron: "23 \* \* \* \*"\n  workflow_dispatch:/m);
+  assert.ok(!/pull_request_target|pull_request:|workflow_run/.test(yaml), "no PR-triggered or workflow_run job");
+  assert.match(yaml, /permissions:\n  contents: read/);
+  const secretLines = y.split("\n").filter((l) => l.includes("secrets.KIORLY_IP_DENYLIST"));
+  assert.equal(secretLines.length, 1, "only the trusted gate step references the secret");
+  assert.match(yaml, /uses: mshall\/kiorly-ui-components\/\.github\/actions\/ip-exposure-gate@[0-9a-f]{40}/);
+});
+
 test.after(() => { for (const d of roots) rmSync(d, { recursive: true, force: true }); });
