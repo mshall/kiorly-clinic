@@ -1,0 +1,330 @@
+#!/usr/bin/env node
+// Q-431 P3 — Layer 1 local IP-exposure preflight (V22.5-D2; design _docs/ip-governance/IP_EXPOSURE_THREE_LAYER_ENFORCEMENT_DESIGN_2026-12-29.md section 6).
+// Author-side early detection only: NOT a trust boundary and never accepted as Layer 2 evidence. It uses the existing shared gate from a local
+// kiorly-ui-components checkout (KIORLY_IP_GATE_PATH or KIORLY_IP_UI_COMPONENTS_DIR; no scanner is vendored here), the private denylist only from
+// KIORLY_IP_DENYLIST_FILE (env only; never copied into the repo, printed, cached or logged) and the BASE commit's impact rules/evaluator and baseline.
+// Verdicts (stdout): NOT_AFFECTED (exit 0, no scan/no list needed) | CLEAN (exit 0) | FINDING (exit 1) | NOT_VERIFIED (exit 3) | usage/config error (exit 2).
+// Usage: node scripts/ci/ip-preflight.mjs [--base <ref|sha>] [--worktree] [--pr <n>] [--json] [--quiet]
+//   --worktree  also includes staged/unstaged/untracked changes relative to the merge-base (pre-commit run)
+//   --pr <n>    fetch origin pull/<n>/head and evaluate that head (coordinator pre-check)
+import { createHash } from "node:crypto";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const SCHEMA = "kiorly.ip-preflight/1";
+const RULES_SCHEMA = "kiorly.ip-impact-rules/1";
+const CHANGED = new Set(["A", "M", "D", "T"]);
+const USAGE = "usage: node scripts/ci/ip-preflight.mjs [--base <ref|sha>] [--worktree] [--pr <n>] [--json] [--quiet]";
+const sha256 = (b) => createHash("sha256").update(b).digest("hex");
+
+function git(root, args, opts = {}) {
+  return execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"], ...opts });
+}
+function gitOut(root, args) { return git(root, args).trim(); }
+function resolveCommit(root, ref) {
+  try { const s = gitOut(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]); return /^[0-9a-f]{40}$/.test(s) ? s : null; } catch { return null; }
+}
+/** Added lines from a per-file `git diff -U0` text: only + lines inside a hunk (a real added line may start with ++). */
+function addedLinesFromDiff(text) {
+  const out = []; let inHunk = false;
+  for (const line of text.split("\n")) {
+    if (line.startsWith("@@")) { inHunk = true; continue; }
+    if (!inHunk) continue;
+    if (line.startsWith("diff --git ")) { inHunk = false; continue; }
+    if (line.startsWith("+")) out.push(line.slice(1));
+  }
+  return out;
+}
+function parseNameStatus(raw) {
+  const parts = raw.split("\0").filter(Boolean);
+  if (parts.length % 2 !== 0) return null;
+  const changes = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    if (!CHANGED.has(parts[i])) return null;
+    changes.push({ status: parts[i], path: parts[i + 1] });
+  }
+  return changes;
+}
+
+/** Writes the base commit's evaluator/rules into a private 0700 dir and imports them (never the candidate working tree's copy). */
+async function loadBasePolicy(root, baseSha, tmpRoot) {
+  let evalSrc; let rulesRaw;
+  try { evalSrc = git(root, ["show", `${baseSha}:scripts/ci/ip-impact.mjs`]); } catch { return { error: "policy-unavailable" }; }
+  try { rulesRaw = git(root, ["show", `${baseSha}:scripts/ci/ip-impact-rules.json`]); } catch { return { error: "rules-unreadable" }; }
+  let rules;
+  try { rules = JSON.parse(rulesRaw); } catch { return { error: "rules-unreadable" }; }
+  const evalPath = join(tmpRoot, "ip-impact.mjs");
+  const rulesPath = join(tmpRoot, "ip-impact-rules.json");
+  writeFileSync(evalPath, evalSrc, { mode: 0o600 });
+  writeFileSync(rulesPath, rulesRaw, { mode: 0o600 });
+  let mod;
+  try { mod = await import(`${pathToFileURL(evalPath).href}?t=${Date.now()}`); } catch { return { error: "policy-unavailable" }; }
+  if (typeof mod.classify !== "function") return { error: "policy-unavailable" };
+  if (typeof mod.validateRules === "function" && !mod.validateRules(rules)) return { error: "rules-unreadable" };
+  if (!rules || rules.schema !== RULES_SCHEMA || !Number.isInteger(rules.version) || rules.version < 1 || !Array.isArray(rules.pathRules) || !Array.isArray(rules.contentRules)) return { error: "rules-unreadable" };
+  return { mod, rules, policy: sha256(Buffer.concat([Buffer.from(rulesRaw), Buffer.from(evalSrc)])) };
+}
+
+/** Diff of the working tree (tracked staged+unstaged, plus untracked non-ignored files) against a merge-base. */
+function collectWorktreeChanges(root, mb) {
+  let raw;
+  try { raw = git(root, ["diff", "--no-renames", "--name-status", "-z", mb]); } catch { return { error: "diff-unreadable" }; }
+  const changes = parseNameStatus(raw);
+  if (!changes) return { error: "diff-unreadable" };
+  let untracked;
+  try { untracked = git(root, ["ls-files", "--others", "--exclude-standard", "-z"]).split("\0").filter(Boolean); } catch { return { error: "diff-unreadable" }; }
+  const seen = new Set(changes.map((c) => c.path));
+  for (const p of untracked) if (!seen.has(p)) { changes.push({ status: "A", path: p, untracked: true }); seen.add(p); }
+  for (const ch of changes) {
+    if (ch.status === "D") continue;
+    if (ch.untracked) {
+      let st; try { st = lstatSync(join(root, ch.path)); } catch { return { error: "worktree-error" }; }
+      if (st.isSymbolicLink()) { ch.binary = true; continue; }
+      if (!st.isFile()) { ch.binary = true; continue; }
+      let buf; try { buf = readFileSync(join(root, ch.path)); } catch { ch.binary = true; continue; }
+      if (buf.includes(0)) { ch.binary = true; continue; }
+      ch.added = buf.toString("utf8").split(/\r?\n/);
+    } else {
+      let d;
+      try { d = git(root, ["--literal-pathspecs", "diff", "--no-renames", "-U0", mb, "--", ch.path]); } catch { return { error: "diff-unreadable" }; }
+      if (ch.status === "T" || /^Binary files /m.test(d) || /^GIT binary patch/m.test(d)) ch.binary = true;
+      else ch.added = addedLinesFromDiff(d);
+    }
+  }
+  return { changes };
+}
+
+/** Pins declared by the base commit's workflows for the shared gate action (`uses: mshall/kiorly-ui-components/...ip-exposure-gate@<sha>`). */
+function baseGatePins(root, baseSha) {
+  let files = [];
+  try { files = gitOut(root, ["ls-tree", "-r", "--name-only", baseSha, ".github/workflows"]).split("\n").filter((f) => /\.ya?ml$/.test(f)); } catch { return { pins: [], nonSha: false }; }
+  const pins = new Set(); let nonSha = false;
+  const re = /uses:\s*mshall\/kiorly-ui-components\/\.github\/actions\/ip-exposure-gate@(\S+)/g;
+  for (const f of files) {
+    let t; try { t = git(root, ["show", `${baseSha}:${f}`]); } catch { continue; }
+    for (const m of t.matchAll(re)) { if (/^[0-9a-f]{40}$/.test(m[1])) pins.add(m[1]); else nonSha = true; }
+  }
+  return { pins: [...pins], nonSha };
+}
+
+/** Copies the working-tree state of every changed path into a detached temp worktree, then stages it so `git ls-files` is the candidate tree's index. */
+function materialiseWorktree(root, treePath, changes) {
+  for (const ch of changes) {
+    const src = join(root, ch.path); const dst = join(treePath, ch.path);
+    let st = null; try { st = lstatSync(src); } catch { /* deleted */ }
+    try { rmSync(dst, { recursive: true, force: true }); } catch { /* parent may be a file */ }
+    if (!st || ch.status === "D") continue;
+    mkdirSync(dirname(dst), { recursive: true });
+    if (st.isSymbolicLink()) symlinkSync(readlinkSync(src), dst);
+    else if (st.isFile()) writeFileSync(dst, readFileSync(src));
+    else { throw new Error("unsupported worktree entry"); }
+  }
+  git(treePath, ["add", "-A"]);
+  return gitOut(treePath, ["write-tree"]);
+}
+
+function failVerdict(jsonMode, baseOut, verdict, exitCode, extra = {}) {
+  const j = { schema: SCHEMA, ...baseOut, ...extra, verdict };
+  if (jsonMode) process.stdout.write(JSON.stringify(j, null, 2) + "\n");
+  else {
+    process.stdout.write(`IP-PREFLIGHT: ${verdict}\n`);
+    if (verdict === "NOT_VERIFIED") process.stdout.write(`  reason: ${j.reason ?? "unknown"}\n  an affected change cannot be verified locally; get the private denylist file into KIORLY_IP_DENYLIST_FILE or route the change through a PR (Layer 2 trusted verification).\n`);
+    if (exitCode === 0 && verdict === "CLEAN") {
+      if (!jsonMode && !j.quiet) process.stdout.write(`  candidate tree: ${j.candidate_tree_sha ?? "unknown"}\n  base: ${j.base_sha ?? "unknown"}\n  gate pin: ${j.gate_pin ?? "absent"} (${j.gate_pin_status ?? "unverified"})\n  rules digest: ${j.policy_sha256 ?? "unknown"}\n  files: ${j.files ?? 0}${j.gate_clean_line ? `\n  ${j.gate_clean_line}` : ""}\n`);
+    }
+    if (verdict === "FINDING") {
+      if (!j.quiet) process.stdout.write(`  base: ${j.base_sha ?? "unknown"}  candidate: ${j.head_sha ?? "unknown"}\n`);
+      if (j.gate_output) process.stdout.write(`  gate output (opaque ids / redacted paths only):\n${String(j.gate_output).split("\n").map((l) => `    ${l}`).join("\n")}\n`);
+    }
+    if (verdict === "NOT_AFFECTED" && !j.quiet) process.stdout.write(`  base: ${j.base_sha ?? "unknown"}  candidate: ${j.head_sha ?? "unknown"}  rule_ids: []  floor_hit: ${j.floor_hit === true}\n`);
+  }
+  return exitCode;
+}
+
+async function main(argv) {
+  const argValue = (k) => { const i = argv.indexOf(k); if (i < 0) return undefined; const v = argv[i + 1]; if (v === undefined || v.startsWith("--")) return null; return v; };
+  const has = (k) => argv.includes(k);
+  const allowed = new Set(["--base", "--worktree", "--pr", "--json", "--quiet"]);
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!allowed.has(a)) { console.error(`${USAGE}\nunknown option: ${a}`); return 2; }
+    if (a === "--base" || a === "--pr") { if (argValue(a) === null) { console.error(`${USAGE}\n${a} needs a value`); return 2; } i++; }
+  }
+  const baseArg = argValue("--base") ?? "origin/main";
+  const prArg = argValue("--pr");
+  const worktree = has("--worktree"); const jsonMode = has("--json"); const quiet = has("--quiet");
+  if (worktree && prArg !== undefined) { console.error(`${USAGE}\n--worktree and --pr are mutually exclusive`); return 2; }
+  if (prArg !== undefined && !/^[1-9][0-9]*$/.test(prArg)) { console.error(`${USAGE}\n--pr must be a positive number`); return 2; }
+
+  let root;
+  try { root = gitOut(process.cwd(), ["rev-parse", "--show-toplevel"]); } catch { console.error("ip-preflight: not inside a git repository"); return 2; }
+
+  const tmpRoot = realpathSync(mkdtempSync(join(tmpdir(), "ip-preflight-")));
+  chmodSync(tmpRoot, 0o700);
+  let treePath = null; let treeAdded = false;
+  const baseOut = { base_sha: null, head_sha: null, merge_base_sha: null, candidate_tree_sha: null, affected: null, rule_ids: [], path_classes: [], floor_hit: false, files: 0, policy_sha256: null, gate_pin: null, gate_pin_status: "not-checked", reason: null, gate_exit: null, quiet };
+  const finish = (verdict, code, extra = {}) => {
+    if (treePath && treeAdded) { try { git(root, ["worktree", "remove", "--force", treePath]); } catch { try { rmSync(treePath, { recursive: true, force: true }); } catch { /* best effort */ } } }
+    try { git(root, ["worktree", "prune"]); } catch { /* best effort */ }
+    try { rmSync(tmpRoot, { recursive: true, force: true }); } catch { /* best effort */ }
+    return failVerdict(jsonMode, { ...baseOut, ...extra }, verdict, code);
+  };
+
+  // Base resolution (a stale/unfetchable base is an error, never an empty diff). Default origin/main gets one fetch attempt if missing locally.
+  let baseSha = resolveCommit(root, baseArg);
+  if (!baseSha && baseArg === "origin/main") {
+    try { git(root, ["fetch", "-q", "origin", "main"]); baseSha = resolveCommit(root, baseArg); } catch { /* reported below */ }
+  }
+  if (!baseSha) return finish("NOT_VERIFIED", 3, { reason: "base-unresolved", base_sha: baseArg });
+
+  // Candidate resolution (--pr fetches the pull head; --worktree/HEAD uses the current commit).
+  let candidateRef = "HEAD";
+  if (prArg !== undefined) {
+    try { git(root, ["fetch", "-q", "origin", `refs/pull/${prArg}/head`]); } catch { return finish("NOT_VERIFIED", 3, { reason: "pr-fetch-failed", base_sha: baseSha }); }
+    candidateRef = "FETCH_HEAD";
+  }
+  const headSha = resolveCommit(root, candidateRef);
+  if (!headSha) return finish("NOT_VERIFIED", 3, { reason: "head-unresolved", base_sha: baseSha });
+  let mb;
+  try { mb = gitOut(root, ["merge-base", baseSha, headSha]); } catch { return finish("NOT_VERIFIED", 3, { reason: "diff-unreadable", base_sha: baseSha, head_sha: headSha }); }
+  if (!/^[0-9a-f]{40}$/.test(mb)) return finish("NOT_VERIFIED", 3, { reason: "diff-unreadable", base_sha: baseSha, head_sha: headSha });
+  baseOut.base_sha = baseSha; baseOut.head_sha = headSha; baseOut.merge_base_sha = mb;
+
+  // Base-sourced policy.
+  const policy = await loadBasePolicy(root, baseSha, tmpRoot);
+  if (policy.error) return finish("NOT_VERIFIED", 3, { reason: policy.error });
+  baseOut.policy_sha256 = policy.policy;
+
+  // Changes.
+  let changes; let untracked = false;
+  if (worktree) {
+    const w = collectWorktreeChanges(root, mb);
+    if (w.error) return finish("NOT_VERIFIED", 3, { reason: w.error });
+    changes = w.changes; untracked = changes.some((c) => c.untracked === true);
+  } else {
+    let d;
+    try { d = policy.mod.collectDiff ? policy.mod.collectDiff(root, baseSha, headSha) : null; } catch { d = { error: "evaluator-error" }; }
+    if (!d) return finish("NOT_VERIFIED", 3, { reason: "policy-unavailable" });
+    if (d.error) return finish("NOT_VERIFIED", 3, { reason: d.error === "unknown-status" ? "diff-unreadable" : d.error });
+    changes = d.changes;
+  }
+  baseOut.files = changes.length;
+  if (changes.length === 0) return finish("NOT_VERIFIED", 3, { reason: "empty-diff", rule_ids: ["empty-diff"] });
+
+  let c;
+  try { c = policy.mod.classify(changes, policy.rules); } catch { return finish("NOT_VERIFIED", 3, { reason: "evaluator-error" }); }
+  baseOut.rule_ids = c.ruleIds; baseOut.path_classes = c.pathClasses; baseOut.floor_hit = c.floorHit;
+  baseOut.affected = c.floorHit || c.ruleIds.length > 0;
+  if (!baseOut.affected) return finish("NOT_AFFECTED", 0);
+
+  // From here the change is affected: nothing local may pass without the private list, the shared gate and the base baseline.
+  const gateEnv = process.env.KIORLY_IP_GATE_PATH || (process.env.KIORLY_IP_UI_COMPONENTS_DIR ? join(process.env.KIORLY_IP_UI_COMPONENTS_DIR, "scripts", "ip-exposure-gate.mjs") : "");
+  const gatePath = gateEnv ? resolve(root, gateEnv) : "";
+  let gateBytes;
+  try { if (!gatePath || !statSync(gatePath).isFile()) return finish("NOT_VERIFIED", 3, { reason: "gate-unavailable" }); gateBytes = readFileSync(gatePath); } catch { return finish("NOT_VERIFIED", 3, { reason: "gate-unavailable" }); }
+
+  // Gate pin: compare the base workflow's pinned gate blob with the local gate file (mismatch is NOT_VERIFIED; unavailable pin blob is reported unverified).
+  const { pins, nonSha } = baseGatePins(root, baseSha);
+  if (nonSha || pins.length > 1) return finish("NOT_VERIFIED", 3, { reason: "gate-pin-mismatch" });
+  const pin = pins[0] ?? null;
+  baseOut.gate_pin = pin;
+  if (!pin) baseOut.gate_pin_status = "absent";
+  else {
+    let uiRoot = null;
+    try { uiRoot = gitOut(dirname(gatePath), ["rev-parse", "--show-toplevel"]); } catch { uiRoot = null; }
+    let pinned = null;
+    if (uiRoot) { try { pinned = execFileSync("git", ["-C", uiRoot, "show", `${pin}:scripts/ip-exposure-gate.mjs`], { maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }); } catch { pinned = null; } }
+    if (pinned === null) baseOut.gate_pin_status = "unverified";
+    else if (Buffer.compare(pinned, gateBytes) !== 0) return finish("NOT_VERIFIED", 3, { reason: "gate-pin-mismatch" });
+    else baseOut.gate_pin_status = "matched";
+  }
+
+  // Private list: env path only; never copied, cached or printed. Missing/unreadable/empty never yields CLEAN.
+  const listFile = process.env.KIORLY_IP_DENYLIST_FILE || "";
+  if (!listFile) return finish("NOT_VERIFIED", 3, { reason: "list-unavailable" });
+  let listPath;
+  try {
+    listPath = resolve(root, listFile); const st = statSync(listPath);
+    if (!st.isFile()) return finish("NOT_VERIFIED", 3, { reason: "list-unavailable" });
+    if (!readFileSync(listPath, "utf8").trim()) return finish("NOT_VERIFIED", 3, { reason: "list-empty" });
+  } catch { return finish("NOT_VERIFIED", 3, { reason: "list-unavailable" }); }
+
+  // Base baseline: authoritative for pass/fail. Candidate baseline is used only to validate a byte-identical/strict shrink.
+  let baseBaselineRaw;
+  try { baseBaselineRaw = git(root, ["show", `${baseSha}:.github/ip-exposure-baseline.json`]); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-unavailable" }); }
+  let baseBaseline; try { baseBaseline = JSON.parse(baseBaselineRaw); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-unavailable" }); }
+  if (!baseBaseline || baseBaseline.v !== 1 || typeof baseBaseline.entries !== "object" || baseBaseline.entries === null) return finish("NOT_VERIFIED", 3, { reason: "baseline-unavailable" });
+  const baseBaselineFile = join(tmpRoot, "baseline-base.json"); writeFileSync(baseBaselineFile, baseBaselineRaw, { mode: 0o600 });
+
+  const BASELINE_PATH = ".github/ip-exposure-baseline.json";
+  const baselineChanged = changes.some((ch) => ch.path === BASELINE_PATH);
+  let candBaselineFile = null;
+  if (baselineChanged) {
+    let candRaw;
+    if (worktree) { try { candRaw = readFileSync(join(root, BASELINE_PATH), "utf8"); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-invalid" }); } }
+    else { try { candRaw = git(root, ["show", `${headSha}:${BASELINE_PATH}`]); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-invalid" }); } }
+    if (candRaw === baseBaselineRaw) { /* identical: base baseline is the only run */ }
+    else {
+      let cand; try { cand = JSON.parse(candRaw); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-invalid" }); }
+      if (!cand || cand.v !== 1 || cand.check !== baseBaseline.check || typeof cand.entries !== "object" || cand.entries === null) return finish("NOT_VERIFIED", 3, { reason: "baseline-growth-refused" });
+      for (const [k, n] of Object.entries(cand.entries)) {
+        if (!Number.isInteger(n) || n < 0 || !Object.prototype.hasOwnProperty.call(baseBaseline.entries, k) || n > baseBaseline.entries[k]) return finish("NOT_VERIFIED", 3, { reason: "baseline-growth-refused" });
+      }
+      candBaselineFile = join(tmpRoot, "baseline-cand.json"); writeFileSync(candBaselineFile, candRaw, { mode: 0o600 });
+    }
+  }
+
+  // Candidate materialisation: detached temp worktree (candidate code is never executed; the gate only reads it as data).
+  treePath = join(tmpRoot, "tree");
+  try { git(root, ["worktree", "add", "--detach", "--quiet", treePath, headSha]); treeAdded = true; } catch { treeAdded = false; return finish("NOT_VERIFIED", 3, { reason: "worktree-error" }); }
+  try {
+    if (worktree) baseOut.candidate_tree_sha = materialiseWorktree(root, treePath, changes);
+    else baseOut.candidate_tree_sha = gitOut(treePath, ["rev-parse", "HEAD^{tree}"]);
+  } catch { return finish("NOT_VERIFIED", 3, { reason: "worktree-error" }); }
+
+  // Tarballs for changed tracked .tgz entries are scanned inside by the gate (P1 archive hardening refuses unsafe members before extraction).
+  const tarballs = [];
+  for (const ch of changes) {
+    if (ch.status === "D" || !ch.path.endsWith(".tgz")) continue;
+    const p = join(treePath, ch.path); try { if (statSync(p).isFile()) tarballs.push(p); } catch { /* missing */ }
+  }
+
+  const childEnv = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", TMPDIR: process.env.TMPDIR ?? tmpdir(), KIORLY_IP_DENYLIST_FILE: listPath };
+  const runGate = (baselineFile) => {
+    const args = [gatePath, "--require", "--baseline", baselineFile, ...tarballs.flatMap((t) => ["--tarball", t])];
+    const r = spawnSync(process.execPath, args, { cwd: treePath, env: childEnv, encoding: "utf8", maxBuffer: 1 << 28 });
+    return { status: r.status, signal: r.signal, stdout: r.stdout ?? "", stderr: r.stderr ?? "", error: r.error ? String(r.error.message ?? r.error) : null };
+  };
+  const interpret = (r) => {
+    baseOut.gate_exit = r.status;
+    if (r.error || r.status === null) return { verdict: "NOT_VERIFIED", code: 3, reason: "gate-error" };
+    if (r.status === 0) return { verdict: "CLEAN", code: 0, cleanLine: (r.stdout.trim().split("\n").pop() ?? "") };
+    if (r.status === 1) return { verdict: "FINDING", code: 1, out: `${r.stdout}${r.stderr}`.trim() };
+    if (r.status === 2) {
+      if (/tarball refused/i.test(r.stderr)) return { verdict: "FINDING", code: 1, out: `${r.stdout}${r.stderr}`.trim() };
+      if (/no denylist configured|unreadable denylist|no usable entries/i.test(r.stderr)) return { verdict: "NOT_VERIFIED", code: 3, reason: "list-unreadable" };
+      if (/baseline/i.test(r.stderr)) return { verdict: "NOT_VERIFIED", code: 3, reason: "baseline-invalid" };
+      return { verdict: "NOT_VERIFIED", code: 3, reason: "gate-error" };
+    }
+    return { verdict: "NOT_VERIFIED", code: 3, reason: "gate-error" };
+  };
+
+  const first = interpret(runGate(baseBaselineFile));
+  if (first.verdict === "FINDING") return finish("FINDING", 1, { gate_output: first.out });
+  if (first.verdict === "NOT_VERIFIED") return finish("NOT_VERIFIED", 3, { reason: first.reason });
+  if (candBaselineFile) {
+    const second = interpret(runGate(candBaselineFile));
+    if (second.verdict === "FINDING") return finish("FINDING", 1, { gate_output: second.out, candidate_baseline_note: "candidate baseline is a shrink but the candidate tree fails with it (post-merge would fail)" });
+    if (second.verdict === "NOT_VERIFIED") return finish("NOT_VERIFIED", 3, { reason: second.reason });
+  }
+  return finish("CLEAN", 0, { gate_clean_line: first.cleanLine });
+}
+
+main(process.argv.slice(2)).then((code) => process.exit(code)).catch(() => {
+  // Never fail open: an unexpected error is NOT_VERIFIED with a fixed reason (no list content, no raw path/term).
+  process.stdout.write(JSON.stringify({ schema: SCHEMA, verdict: "NOT_VERIFIED", affected: true, rule_ids: [], path_classes: [], floor_hit: false, reason: "preflight-error" }, null, 2) + "\n");
+  process.exit(3);
+});

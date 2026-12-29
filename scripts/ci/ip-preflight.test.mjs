@@ -1,0 +1,274 @@
+// Q-431 P3 (V22.5-D2, design section 6 + 13.1): Layer 1 local IP-exposure preflight + pre-push hook. Offline: scratch git repositories, a fixture gate
+// that implements the shared gate's CLI surface for SYNTHETIC canaries only, no secret, no network, no real protected term.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(HERE, "..", "..");
+const PREFLIGHT = join(HERE, "ip-preflight.mjs");
+const EVAL = join(HERE, "ip-impact.mjs");
+const RULES = join(HERE, "ip-impact-rules.json");
+const REAL_TMP = realpathSync(tmpdir());
+const roots = [];
+const CANARY = "Zorbian Quartz";
+
+// TEST FIXTURE ONLY: a tiny stand-in for the shared ip-exposure-gate CLI surface (--require, --baseline, --write-baseline). It reads the private list
+// from KIORLY_IP_DENYLIST_FILE, scans `git ls-files`, applies a simple fixture baseline and prints opaque term ids only (never the list term).
+const GATE_STUB = `#!/usr/bin/env node
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync, lstatSync } from "node:fs";
+import { createHash } from "node:crypto";
+const argv = process.argv.slice(2);
+const arg = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
+const has = (k) => argv.includes(k);
+const listFile = process.env.KIORLY_IP_DENYLIST_FILE;
+let terms = [];
+if (listFile) { try { terms = readFileSync(listFile, "utf8").split(/\\r?\\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith("#")).map((s) => s.toLowerCase()); } catch { console.error("ip-exposure-gate: unreadable denylist (details withheld)"); process.exit(2); } }
+if (has("--require") && terms.length === 0) { console.error("ip-exposure-gate: no denylist configured (KIORLY_IP_DENYLIST_FILE) and it is required"); process.exit(2); }
+const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\\0").filter(Boolean);
+const findings = [];
+for (const f of files) {
+  let st; try { st = lstatSync(f); } catch { continue; }
+  if (!st.isFile()) continue;
+  let text; try { text = readFileSync(f, "utf8"); } catch { continue; }
+  const lines = text.split("\\n");
+  for (const t of terms) for (let i = 0; i < lines.length; i++) if (lines[i].toLowerCase().includes(t)) findings.push({ file: f, line: i + 1, term: t });
+}
+const keyOf = (f) => createHash("sha256").update(f.file + "|" + f.term).digest("hex").slice(0, 12);
+const wb = arg("--write-baseline");
+if (wb) { const entries = {}; for (const f of findings) { const k = keyOf(f); entries[k] = (entries[k] || 0) + 1; } writeFileSync(wb, JSON.stringify({ v: 1, check: "fixture-v1", entries }, null, 1) + "\\n"); console.log("ip-exposure-gate: baseline written"); process.exit(0); }
+const bf = arg("--baseline");
+let allowed = {};
+if (bf) {
+  let b; try { b = JSON.parse(readFileSync(bf, "utf8")); } catch { console.error("ip-exposure-gate: unusable baseline file"); process.exit(2); }
+  if (!b || b.v !== 1 || b.check !== "fixture-v1" || !b.entries || typeof b.entries !== "object") { console.error("ip-exposure-gate: the baseline was made with a different denylist version: regenerate it with --write-baseline"); process.exit(2); }
+  allowed = b.entries;
+}
+const extra = []; const counts = {};
+for (const f of findings) { const k = keyOf(f); counts[k] = (counts[k] || 0) + 1; if (counts[k] > (allowed[k] || 0)) extra.push(f); }
+if (extra.length) {
+  console.error("ip-exposure-gate: FAILED, " + extra.length + " match(es) of the private denylist (terms are not printed; id = opaque term id):");
+  for (const f of extra) { const id = createHash("sha256").update(f.term).digest("hex").slice(0, 8); console.error("  " + f.file + ":" + f.line + " [content] term#" + id); }
+  process.exit(1);
+}
+console.log("ip-exposure-gate: clean (" + files.length + " files scanned, denylist configured)");
+process.exit(0);
+`;
+
+function git(cwd, ...args) { return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(); }
+function write(dir, rel, content) { const p = join(dir, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, content); }
+function commit(repo, edits, msg = "change") {
+  for (const [rel, content] of Object.entries(edits)) {
+    if (content === null) execFileSync("git", ["rm", "-q", "--", rel], { cwd: repo });
+    else write(repo, rel, content);
+  }
+  git(repo, "add", "-A"); git(repo, "commit", "-qm", msg, "--no-gpg-sign");
+  return git(repo, "rev-parse", "HEAD");
+}
+function newFixture({ baseFiles = {}, hook = false, includePreflight = true } = {}) {
+  const root = mkdtempSync(join(REAL_TMP, "ip-preflight-")); roots.push(root);
+  const ui = join(root, "ui"); const repo = join(root, "repo"); const listPath = join(root, "private-list.txt");
+  writeFileSync(listPath, `${CANARY}\n`);
+  write(ui, "scripts/ip-exposure-gate.mjs", GATE_STUB);
+  git(ui, "init", "-q"); git(ui, "symbolic-ref", "HEAD", "refs/heads/main"); git(ui, "config", "user.email", "synthetic@example.test"); git(ui, "config", "user.name", "synthetic");
+  git(ui, "add", "-A"); git(ui, "commit", "-qm", "gate", "--no-gpg-sign");
+  const pin = git(ui, "rev-parse", "HEAD");
+  const files = {
+    ".github/workflows/ip-exposure.yml": `on: push\njobs:\n  g:\n    steps:\n      - uses: mshall/kiorly-ui-components/.github/actions/ip-exposure-gate@${pin}\n`,
+    "apps/api/src/base.ts": "export const b = 1;\n",
+    "apps/api/src/base.spec.ts": "export const t = 1;\n",
+    "scratch/notes.txt": "ordinary\n",
+    ...baseFiles,
+  };
+  if (hook) {
+    files["package.json"] = '{"name":"fixture","private":true}\n';
+    files[".githooks/pre-push"] = readFileSync(join(REPO_ROOT, ".githooks", "pre-push"), "utf8");
+    files["scripts/ci/main-push-guard.sh"] = readFileSync(join(REPO_ROOT, "scripts", "ci", "main-push-guard.sh"), "utf8");
+    files["scripts/ci/mailbox-secret-scan.mjs"] = readFileSync(join(REPO_ROOT, "scripts", "ci", "mailbox-secret-scan.mjs"), "utf8");
+    if (includePreflight) files["scripts/ci/ip-preflight.mjs"] = readFileSync(PREFLIGHT, "utf8");
+  }
+  files["scripts/ci/ip-impact.mjs"] = readFileSync(EVAL, "utf8");
+  files["scripts/ci/ip-impact-rules.json"] = readFileSync(RULES, "utf8");
+  mkdirSync(repo, { recursive: true });
+  git(repo, "init", "-q"); git(repo, "symbolic-ref", "HEAD", "refs/heads/main"); git(repo, "config", "user.email", "synthetic@example.test"); git(repo, "config", "user.name", "synthetic");
+  for (const [rel, content] of Object.entries(files)) write(repo, rel, content);
+  git(repo, "add", "-A");
+  const gatePath = join(ui, "scripts", "ip-exposure-gate.mjs");
+  const gen = spawnSync(process.execPath, [gatePath, "--write-baseline", ".github/ip-exposure-baseline.json"], { cwd: repo, encoding: "utf8", env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", KIORLY_IP_DENYLIST_FILE: listPath } });
+  assert.equal(gen.status, 0, `fixture baseline: ${gen.stderr}`);
+  git(repo, "add", "-A"); git(repo, "commit", "-qm", "base", "--no-gpg-sign");
+  const baseSha = git(repo, "rev-parse", "HEAD");
+  git(repo, "update-ref", "refs/remotes/origin/main", baseSha);
+  return { root, repo, ui, listPath, gatePath, baseSha, pin };
+}
+function runPreflight(repo, args, env = {}) {
+  const r = spawnSync(process.execPath, [PREFLIGHT, ...args], { cwd: repo, encoding: "utf8", env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...env } });
+  let json = null; try { json = JSON.parse(r.stdout); } catch { /* human output */ }
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr, all: r.stdout + r.stderr, json };
+}
+const gateEnv = (f, extra = {}) => ({ KIORLY_IP_UI_COMPONENTS_DIR: f.ui, KIORLY_IP_DENYLIST_FILE: f.listPath, ...extra });
+const noSuch = (s) => !/zorbian|quartz/i.test(s);
+function runHook(f, refLine, env = {}) {
+  const r = spawnSync("bash", [join(f.repo, ".githooks", "pre-push")], { cwd: f.repo, encoding: "utf8", input: `${refLine}\n`, env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...env } });
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr, all: r.stdout + r.stderr };
+}
+
+test("P3 NOT_AFFECTED: complete base-rules diff with no rule match needs no list, gate or baseline and runs no scan", () => {
+  const f = newFixture();
+  commit(f.repo, { "apps/api/src/new.spec.ts": "export const spec = true;\n" });
+  const r = runPreflight(f.repo, ["--base", f.baseSha, "--json"]);
+  assert.equal(r.status, 0, r.all);
+  assert.equal(r.json.verdict, "NOT_AFFECTED"); assert.equal(r.json.affected, false); assert.equal(r.json.floor_hit, false);
+  assert.deepEqual(r.json.rule_ids, []); assert.equal(r.json.gate_exit, null);
+  assert.match(r.json.base_sha, /^[0-9a-f]{40}$/); assert.match(r.json.head_sha, /^[0-9a-f]{40}$/);
+  assert.equal(r.json.gate_pin_status, "not-checked");
+});
+
+test("P3 affected without the private list is NOT_VERIFIED (exit 3), prints no term, and never copies the list into the repo", () => {
+  const f = newFixture();
+  commit(f.repo, { "_docs/guide.md": "# guide\n" });
+  const before = git(f.repo, "status", "--porcelain");
+  const r = runPreflight(f.repo, ["--base", f.baseSha, "--json"], { KIORLY_IP_UI_COMPONENTS_DIR: f.ui });
+  assert.equal(r.status, 3, r.all);
+  assert.equal(r.json.verdict, "NOT_VERIFIED"); assert.equal(r.json.reason, "list-unavailable");
+  assert.ok(noSuch(r.all), "no list term may appear in output");
+  assert.equal(git(f.repo, "status", "--porcelain"), before, "the repo must be unchanged");
+  assert.equal(git(f.repo, "ls-files").includes("private-list"), false);
+});
+
+test("P3 affected clean and finding through the shared-gate contract: synthetic canary is never printed", () => {
+  const f = newFixture();
+  commit(f.repo, { "_docs/guide.md": "# guide\n" });
+  const clean = runPreflight(f.repo, ["--base", f.baseSha, "--json"], gateEnv(f));
+  assert.equal(clean.status, 0, clean.all);
+  assert.equal(clean.json.verdict, "CLEAN"); assert.equal(clean.json.affected, true);
+  assert.equal(clean.json.floor_hit, true); assert.equal(clean.json.gate_pin, f.pin); assert.equal(clean.json.gate_pin_status, "matched");
+  assert.match(clean.json.candidate_tree_sha, /^[0-9a-f]{40}$/); assert.match(clean.json.policy_sha256, /^[0-9a-f]{64}$/);
+  assert.ok(clean.json.rule_ids.includes("trust-floor") && clean.json.rule_ids.includes("public-docs"));
+  assert.equal(clean.json.gate_exit, 0);
+  commit(f.repo, { "_docs/guide.md": `# guide\n${CANARY}\n` });
+  const finding = runPreflight(f.repo, ["--base", f.baseSha, "--json"], gateEnv(f));
+  assert.equal(finding.status, 1, finding.all);
+  assert.equal(finding.json.verdict, "FINDING");
+  assert.ok(noSuch(finding.all), "canary term must never be printed");
+  assert.match(finding.json.gate_output, /term#[0-9a-f]{8}/);
+  // Human output is also opaque.
+  const human = runPreflight(f.repo, ["--base", f.baseSha], gateEnv(f));
+  assert.equal(human.status, 1); assert.ok(noSuch(human.all)); assert.match(human.all, /term#[0-9a-f]{8}/);
+});
+
+test("P3 the base baseline governs pass/fail; candidate baseline growth is refused and a candidate shrink must pass with the candidate baseline", () => {
+  // Base already has an allowed historical finding covered by the base baseline.
+  const f = newFixture({ baseFiles: { "_docs/allowed.md": `${CANARY}\n` } });
+  // 1) New finding in the candidate without touching the baseline: base baseline does not cover it -> FINDING.
+  commit(f.repo, { "_docs/new.md": `${CANARY}\n` });
+  const r1 = runPreflight(f.repo, ["--base", f.baseSha, "--json"], gateEnv(f));
+  assert.equal(r1.status, 1, r1.all); assert.equal(r1.json.verdict, "FINDING"); assert.ok(noSuch(r1.all));
+  // 2) Candidate baseline growth: adding an entry is refused before the gate runs (NOT_VERIFIED, baseline-growth-refused).
+  const baseBl = JSON.parse(readFileSync(join(f.repo, ".github", "ip-exposure-baseline.json"), "utf8"));
+  const grown = { ...baseBl, entries: { ...baseBl.entries, deadbeef0000: 1 } };
+  commit(f.repo, { "_docs/new.md": null, "_docs/guide.md": "# guide\n", ".github/ip-exposure-baseline.json": JSON.stringify(grown, null, 1) + "\n" });
+  const r2 = runPreflight(f.repo, ["--base", f.baseSha, "--json"], gateEnv(f));
+  assert.equal(r2.status, 3, r2.all); assert.equal(r2.json.reason, "baseline-growth-refused");
+  // 3) Candidate strict shrink that is too small: the allowed finding still exists, so the candidate-baseline run fails -> FINDING.
+  const shrunk = { ...baseBl, entries: {} };
+  commit(f.repo, { ".github/ip-exposure-baseline.json": JSON.stringify(shrunk, null, 1) + "\n" });
+  const r3 = runPreflight(f.repo, ["--base", f.baseSha, "--json"], gateEnv(f));
+  assert.equal(r3.status, 1, r3.all); assert.equal(r3.json.verdict, "FINDING");
+  assert.equal(r3.json.candidate_baseline_note, "candidate baseline is a shrink but the candidate tree fails with it (post-merge would fail)");
+  assert.ok(noSuch(r3.all));
+});
+
+test("P3 worktree mode includes staged/unstaged/untracked files in classification and in the materialised candidate tree", () => {
+  const f = newFixture({ baseFiles: { "apps/api/src/message.ts": "export const a = 1;\n" } });
+  // Uncommitted tracked change: a ++-prefixed added marker line classifies as product-content.
+  write(f.repo, "apps/api/src/message.ts", "export const a = 1;\n++brandRegistry\n");
+  let r = runPreflight(f.repo, ["--base", f.baseSha, "--worktree", "--json"], gateEnv(f));
+  assert.equal(r.status, 0, r.all); assert.equal(r.json.verdict, "CLEAN"); assert.ok(r.json.rule_ids.includes("product-content"));
+  assert.ok(r.json.candidate_tree_sha && r.json.candidate_tree_sha !== git(f.repo, "rev-parse", "HEAD^{tree}"), "worktree tree must include the uncommitted change");
+  // Untracked file with a canary: it must be scanned in the temp worktree -> FINDING; the real working tree is untouched.
+  write(f.repo, "_docs/new.md", `${CANARY}\n`);
+  r = runPreflight(f.repo, ["--base", f.baseSha, "--worktree", "--json"], gateEnv(f));
+  assert.equal(r.status, 1, r.all); assert.equal(r.json.verdict, "FINDING"); assert.ok(noSuch(r.all));
+  assert.equal(readFileSync(join(f.repo, "_docs/new.md"), "utf8"), `${CANARY}\n`);
+  assert.match(git(f.repo, "status", "--porcelain"), /_docs\//, "the real working tree keeps the untracked file");
+  const wl = git(f.repo, "worktree", "list", "--porcelain").split("\n").filter((l) => l.startsWith("worktree "));
+  assert.equal(wl.length, 1, "preflight must remove its temporary worktree");
+  // No worktree changes at all -> empty diff is NOT_VERIFIED (fail closed).
+  git(f.repo, "checkout", "-q", "--", "."); rmSync(join(f.repo, "_docs"), { recursive: true, force: true });
+  r = runPreflight(f.repo, ["--base", f.baseSha, "--worktree", "--json"], gateEnv(f));
+  assert.equal(r.status, 3); assert.equal(r.json.reason, "empty-diff");
+});
+
+test("P3 gate pin mismatch, missing gate, unresolved base and CLI usage errors are fail-closed", () => {
+  const f = newFixture();
+  commit(f.repo, { "_docs/guide.md": "# guide\n" });
+  // Missing gate -> NOT_VERIFIED gate-unavailable.
+  let r = runPreflight(f.repo, ["--base", f.baseSha, "--json"], { KIORLY_IP_DENYLIST_FILE: f.listPath });
+  assert.equal(r.status, 3); assert.equal(r.json.reason, "gate-unavailable");
+  // Local gate bytes differ from the base workflow pin -> NOT_VERIFIED gate-pin-mismatch.
+  write(f.ui, "scripts/ip-exposure-gate.mjs", `${GATE_STUB}\n// local unpinned edit\n`);
+  git(f.ui, "add", "-A"); git(f.ui, "commit", "-qm", "local edit", "--no-gpg-sign");
+  r = runPreflight(f.repo, ["--base", f.baseSha, "--json"], gateEnv(f));
+  assert.equal(r.status, 3); assert.equal(r.json.reason, "gate-pin-mismatch");
+  assert.equal(r.json.gate_pin, f.pin);
+  // Unresolvable base -> NOT_VERIFIED, never an empty diff.
+  r = runPreflight(f.repo, ["--base", "refs/heads/no-such-base", "--json"], gateEnv(f));
+  assert.equal(r.status, 3); assert.equal(r.json.reason, "base-unresolved");
+  // Usage/config errors -> exit 2.
+  for (const args of [["--bogus"], ["--pr", "abc"], ["--worktree", "--pr", "7"], ["--base"]]) {
+    const u = runPreflight(f.repo, args);
+    assert.equal(u.status, 2, `${args.join(" ")}: ${u.all}`);
+  }
+});
+
+test("P3 --pr fetches origin pull/<n>/head and evaluates that head rather than HEAD", () => {
+  const f = newFixture();
+  const bare = join(f.root, "origin.git");
+  git(f.root, "init", "-q", "--bare", bare);
+  git(f.repo, "remote", "add", "origin", bare);
+  git(f.repo, "push", "-q", "origin", "HEAD:refs/heads/main");
+  git(f.repo, "checkout", "-q", "-b", "cand");
+  const cand = commit(f.repo, { "_docs/guide.md": "# guide\n" });
+  git(f.repo, "push", "-q", "origin", `${cand}:refs/pull/7/head`);
+  git(f.repo, "checkout", "-q", "--detach", f.baseSha); // HEAD is the base: only --pr can see the candidate
+  const plain = runPreflight(f.repo, ["--base", "origin/main", "--json"], gateEnv(f));
+  assert.equal(plain.status, 3); assert.equal(plain.json.reason, "empty-diff");
+  const pr = runPreflight(f.repo, ["--base", "origin/main", "--pr", "7", "--json"], gateEnv(f));
+  assert.equal(pr.status, 0, pr.all); assert.equal(pr.json.verdict, "CLEAN"); assert.equal(pr.json.head_sha, cand);
+});
+
+test("P3 pre-push hook: main pushes run L1; unaffected docs pass without a list; affected without list/gate blocks; clean allows; feature branches and explicit pilot skip are not blocked", () => {
+  const f = newFixture({ hook: true });
+  // 1) Unaffected root-level docs push to main: allowed with no list and no gate.
+  let head = commit(f.repo, { "notes.md": "# note\n" });
+  let h = runHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`);
+  assert.equal(h.status, 0, h.all);
+  // 2) Affected direct docs push to main without the private list/gate: blocked (NOT_VERIFIED).
+  head = commit(f.repo, { "_docs/guide.md": "# guide\n" });
+  h = runHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`);
+  assert.equal(h.status, 1, h.all); assert.match(h.all, /IP preflight NOT_VERIFIED|IP-PREFLIGHT: NOT_VERIFIED/);
+  // 3) Same affected push with list + gate: CLEAN -> allowed.
+  h = runHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`, { KIORLY_IP_UI_COMPONENTS_DIR: f.ui, KIORLY_IP_DENYLIST_FILE: f.listPath });
+  assert.equal(h.status, 0, h.all);
+  // 4) Explicit, logged pilot skip allows the push (not a default).
+  h = runHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`, { SKIP_IP_PREFLIGHT: "1" });
+  assert.equal(h.status, 0, h.all); assert.match(h.all, /SKIP_IP_PREFLIGHT=1/);
+  // 5) Feature-branch push with the same affected docs change: L1 hook is only for main; not blocked and no list needed.
+  git(f.repo, "checkout", "-q", "-b", "feature");
+  const feat = commit(f.repo, { "_docs/feature.md": "# feature\n" });
+  h = runHook(f, `refs/heads/feature ${feat} refs/heads/feature ${"0".repeat(40)}`);
+  assert.equal(h.status, 0, h.all);
+  // 6) A real repo checkout with the preflight script missing fails closed on a main push (checkout path in fixture).
+  const g = newFixture({ hook: true, includePreflight: false });
+  const ghead = commit(g.repo, { "_docs/guide.md": "# guide\n" });
+  h = runHook(g, `refs/heads/main ${ghead} refs/heads/main ${g.baseSha}`);
+  assert.equal(h.status, 1, h.all); assert.match(h.all, /ip-preflight\.mjs is missing/);
+});
+
+test.after(() => { for (const d of roots) rmSync(d, { recursive: true, force: true }); });

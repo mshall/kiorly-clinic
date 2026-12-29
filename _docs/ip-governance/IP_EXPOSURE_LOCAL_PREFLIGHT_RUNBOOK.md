@@ -1,0 +1,75 @@
+# IP-exposure local preflight runbook (Layer 1, Q-431 P3)
+
+Status: **PREPARED / HELD** for H0/R10 scheduling (trigger-path work: `scripts/ci/**`, `.githooks/**`). Design: `_docs/ip-governance/IP_EXPOSURE_THREE_LAYER_ENFORCEMENT_DESIGN_2026-12-29.md` section 6.
+
+Layer 1 is an **author-side early check**. It is not a trust boundary and its CLEAN is **not** Layer 2 evidence. Only a trusted `workflow_dispatch` run on `main` produces accepted pre-merge evidence (Layer 2, Q-431 P4); merge gating and post-merge verification are P4/P5.
+
+## What it does
+
+`node scripts/ci/ip-preflight.mjs [--base <ref|sha>] [--worktree] [--pr <n>] [--json] [--quiet]`
+
+1. Resolves the base (default `origin/main`) and candidate to full commit SHAs and computes the merge-base. A stale or unresolvable base is an error, never an empty diff.
+2. Reads the **base commit's** `scripts/ci/ip-impact.mjs` and `scripts/ci/ip-impact-rules.json` (never the candidate's copy) and classifies the diff. The self-protecting floor is hard-coded in the evaluator.
+3. **Unaffected** (complete diff, no floor/path/content rule match) → `IP-PREFLIGHT: NOT_AFFECTED`, exit 0. No scan runs and no private list is needed.
+4. **Affected** → uses the existing shared gate from a local `kiorly-ui-components` checkout, the private list from the environment, and the base commit's baseline. The candidate is materialised into a private 0700 temporary worktree; candidate code is **never executed** (`npm`/installs/network are not used). Changed tracked `.tgz` files are additionally passed to the gate with `--tarball`.
+5. Prints only opaque ids/redacted paths; it never prints the private list, never copies it into the repo and never writes it to a cache or log.
+
+## Prerequisites (holders only)
+
+| Variable | Purpose |
+|---|---|
+| `KIORLY_IP_GATE_PATH` | Path to the existing `scripts/ip-exposure-gate.mjs` in a local `kiorly-ui-components` checkout (or set `KIORLY_IP_UI_COMPONENTS_DIR` to that checkout). No scanner copy is vendored in Clinic. |
+| `KIORLY_IP_DENYLIST_FILE` | Path to the private denylist file outside the repository. Env only; never commit it. |
+| `origin/main` | Fresh base ref (`git fetch origin main`). |
+
+The expected gate pin comes from the base workflow's `uses:` line for the shared gate action. The local gate file must match the pinned blob; a mismatch is `NOT_VERIFIED (gate-pin-mismatch)`. If the pin or the local UI checkout is not available, the pin is reported `unverified`.
+
+## Verdicts and exit codes
+
+| Verdict | Exit | Meaning / action |
+|---|---|---|
+| `NOT_AFFECTED` | 0 | Complete base-rules diff with no rule match; no scan performed. |
+| `CLEAN` | 0 | Affected, list + shared gate + base baseline available, and the gate clean. Shows candidate tree SHA, base SHA, gate pin and rules digest. |
+| `FINDING` | 1 | Affected and the gate reports a content or structural finding (opaque ids/redacted paths only). Fix before pushing. |
+| `NOT_VERIFIED` | 3 | Affected, but list/gate/baseline/pin/rules/diff is unavailable or invalid (reason code printed). **Not** a pass: do not claim preflight clean; get the private file or rely on Layer 2. |
+| usage/config error | 2 | Bad arguments or not inside a git repository. |
+
+Reason codes: `base-unresolved`, `pr-fetch-failed`, `head-unresolved`, `diff-unreadable`, `empty-diff`, `policy-unavailable`, `rules-unreadable`, `gate-unavailable`, `gate-pin-mismatch`, `list-unavailable`, `list-empty`, `list-unreadable`, `baseline-unavailable`, `baseline-invalid`, `baseline-growth-refused`, `worktree-error`, `gate-error`. The word "passed" is never printed without `CLEAN`.
+
+## Usage
+
+```bash
+# Before a PR push (recommended)
+KIORLY_IP_UI_COMPONENTS_DIR=/path/to/kiorly-ui-components \
+KIORLY_IP_DENYLIST_FILE=/private/path/denylist.txt \
+node scripts/ci/ip-preflight.mjs --base origin/main
+
+# Pre-commit / pre-push check including staged, unstaged and untracked files
+node scripts/ci/ip-preflight.mjs --base origin/main --worktree
+
+# Coordinator pre-check of a PR head (fetches origin pull/<n>/head)
+node scripts/ci/ip-preflight.mjs --base origin/main --pr 123
+
+# Machine-readable output (JSON)
+node scripts/ci/ip-preflight.mjs --base origin/main --json
+```
+
+## Baselines
+
+- Pass/fail on new content uses the **base** commit's `.github/ip-exposure-baseline.json`; editing the baseline in a candidate cannot exempt a new or grown match.
+- A candidate baseline must be byte-identical or a **strict shrink** (no new keys, no higher counts) of the base baseline. Growth is refused (`baseline-growth-refused`); if a candidate shrink is accepted by the base baseline, the candidate tree must also pass with the candidate baseline (so it cannot pass locally and fail post-merge).
+- Regenerating or raising the baseline is founder/coordinator class; agents do not raise it.
+
+## Direct-push hook
+
+`.githooks/pre-push` runs this preflight for pushes whose remote ref is `refs/heads/main` (installed by `bash scripts/install-git-hooks.sh`). It runs after the existing main-push guard and mailbox key scan.
+
+- Unaffected docs push (for example a root-level `*.md` note): allowed with no private list.
+- Affected push without a private list or gate: `NOT_VERIFIED` → the hook **refuses** the push. The documented exception for a holder-less agent is to route the change through a PR (Layer 2), not to bypass. `git push --no-verify` defeats any client hook; that is a stated limit covered by Layer 2/Layer 3, never the policy.
+- `SKIP_IP_PREFLIGHT=1` is **not** a default and is not a routine bypass: if a pilot exception is needed it is explicit and logged on stderr, and is removed before rollout.
+
+## What this runbook does not claim
+
+- L1 does not gate merges or prove the remote tree is clean; L2/L3 do.
+- A candidate can simply not run L1; that bypass is handled by L2/L3, not by trusting L1.
+- Pixel text in images and compressed content outside changed `.tgz` scans remain outside the scanner's limits (design section 12.2).

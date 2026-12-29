@@ -41,6 +41,43 @@ else
   echo "pre-push: $_q049_scanner not present in this fixture checkout (no root package.json) — incremental mailbox key scan omitted" >&2
 fi
 
+# Q-431 P3 (V22.5-D2): direct pushes to main run the local IP-exposure preflight (Layer 1, author-side only; NOT a trust boundary).
+# Unaffected changes (complete base-rules diff, no rule match) need no list and are allowed. An affected change is allowed only with the existing
+# shared gate, the private denylist file (KIORLY_IP_DENYLIST_FILE, env only) and the base baseline available and the gate CLEAN; otherwise the
+# push is refused. Without the private file, route affected work through a PR (Layer 2 trusted verification) instead of overriding.
+_ip_main_sha=""
+while read -r _ip_lref _ip_lsha _ip_rref _ip_rsha; do
+  if [[ "${_ip_rref:-}" == "refs/heads/main" ]]; then _ip_main_sha="$_ip_lsha"; break; fi
+done < "$_q049_refs_file"
+if [[ -n "$_ip_main_sha" && "$_ip_main_sha" != "0000000000000000000000000000000000000000" ]]; then
+  _ip_script="${_q049_root}/scripts/ci/ip-preflight.mjs"
+  if [[ "${SKIP_IP_PREFLIGHT:-}" == "1" ]]; then
+    echo "pre-push: IP preflight SKIPPED by explicit SKIP_IP_PREFLIGHT=1 (pilot exception only; logged; removed before rollout; not for routine pushes)." >&2
+  elif [[ -f "$_ip_script" ]]; then
+    _ip_head="$(git -C "$_q049_root" rev-parse HEAD 2>/dev/null || true)"
+    if [[ "$_ip_head" != "$_ip_main_sha" ]]; then
+      echo "pre-push REFUSED: pushing ${_ip_main_sha} to main but HEAD is ${_ip_head:-unknown}; the IP preflight only checks HEAD. Check out the pushed commit or route the change through a PR (Layer 2)." >&2
+      exit 1
+    fi
+    _ip_rc=0
+    node "$_ip_script" --base "${KIORLY_IP_BASE_REF:-origin/main}" || _ip_rc=$?
+    if [[ "$_ip_rc" -eq 0 ]]; then
+      :
+    elif [[ "$_ip_rc" -eq 1 ]]; then
+      echo "pre-push REFUSED: IP preflight FINDING for the change pushed to main. Fix the finding (opaque ids above) before pushing; never bypass." >&2
+      exit 1
+    else
+      echo "pre-push REFUSED: IP preflight NOT_VERIFIED (exit $_ip_rc) for an affected direct push to main. Configure KIORLY_IP_DENYLIST_FILE and KIORLY_IP_GATE_PATH (or KIORLY_IP_UI_COMPONENTS_DIR) and get CLEAN, or route the change through a PR (Layer 2 trusted verification). No silent bypass." >&2
+      exit 1
+    fi
+  elif [[ -f "${_q049_root}/package.json" ]]; then
+    echo "pre-push REFUSED: $_ip_script is missing; the IP preflight cannot be skipped in a repo checkout. Fix the checkout and push again." >&2
+    exit 1
+  else
+    echo "pre-push: $_ip_script not present in this fixture checkout (no root package.json) — IP preflight omitted" >&2
+  fi
+fi
+
 if [[ "${FORCE_LOCAL_CI_TEST:-}" == "1" ]]; then
   ROOT="$(git rev-parse --show-toplevel)"
   cd "$ROOT"

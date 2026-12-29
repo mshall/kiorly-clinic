@@ -57,6 +57,7 @@ npm run test:unit                        # integration suites need a PRIVATE dat
 | [Docs/FEATURE_FLAGS.md](Docs/FEATURE_FLAGS.md) | Layered flags, launch-locked features |
 | [Docs/KIORLY_NEEDS_HUMAN.md](Docs/KIORLY_NEEDS_HUMAN.md) | Open items that need a human |
 | [Docs/runbooks/](Docs/runbooks) | Operational runbooks |
+| [IP exposure local preflight](_docs/ip-governance/IP_EXPOSURE_LOCAL_PREFLIGHT_RUNBOOK.md) | Layer 1 author-side preflight and direct-main-push hook (Q-431 P3; held for H0/R10 scheduling) |
 | [DEMO_DATA.md](DEMO_DATA.md) | Demo personas and click-path scripts (DEV ONLY) |
 
 Ecosystem documentation (handbook with diagrams, five PDFs, architecture, launch map, Phase 0 verdict) lives in the workspace repository: [github.com/mshall/kiorly-workspace](https://github.com/mshall/kiorly-workspace) under `_docs/`.
