@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "..", "..");
 const PREFLIGHT = join(HERE, "ip-preflight.mjs");
+const IP_HOOK = join(HERE, "ip-preflight-hook.sh"); // D5(b): the L1 hook entrypoint ships as a script; `.githooks/pre-push` wiring is held out of main
 const EVAL = join(HERE, "ip-impact.mjs");
 const RULES = join(HERE, "ip-impact-rules.json");
 const REAL_TMP = realpathSync(tmpdir());
@@ -120,10 +121,9 @@ function newFixture({ baseFiles = {}, hook = false, includePreflight = true, gat
     ...baseFiles,
   };
   if (hook) {
+    // D5(b): the IP hook entrypoint is run from this checkout as `scripts/ci/ip-preflight-hook.sh`; the fixture only needs a repo checkout marker
+    // (package.json) and the preflight script the entrypoint calls. The real `.githooks/pre-push` wiring is held out of main until D5 is distributed.
     files["package.json"] = '{"name":"fixture","private":true}\n';
-    files[".githooks/pre-push"] = readFileSync(join(REPO_ROOT, ".githooks", "pre-push"), "utf8");
-    files["scripts/ci/main-push-guard.sh"] = readFileSync(join(REPO_ROOT, "scripts", "ci", "main-push-guard.sh"), "utf8");
-    files["scripts/ci/mailbox-secret-scan.mjs"] = readFileSync(join(REPO_ROOT, "scripts", "ci", "mailbox-secret-scan.mjs"), "utf8");
     if (includePreflight) files["scripts/ci/ip-preflight.mjs"] = readFileSync(PREFLIGHT, "utf8");
   }
   files["scripts/ci/ip-impact.mjs"] = readFileSync(EVAL, "utf8");
@@ -147,8 +147,9 @@ function runPreflight(repo, args, env = {}) {
 }
 const gateEnv = (f, extra = {}) => ({ KIORLY_IP_UI_COMPONENTS_DIR: f.ui, KIORLY_IP_DENYLIST_FILE: f.listPath, ...extra });
 const noSuch = (s) => !/zorbian|quartz/i.test(s);
-function runHook(f, refLine, env = {}, cwd = f.repo) {
-  const r = spawnSync("bash", [join(cwd, ".githooks", "pre-push")], { cwd, encoding: "utf8", input: `${refLine}\n`, env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...env } });
+function runIpHook(f, refLine, env = {}, cwd = f.repo) {
+  // D5(b): exercise the shipped L1 hook entrypoint directly (the same script `.githooks/pre-push` will call once D5 holder setup is distributed).
+  const r = spawnSync("bash", [IP_HOOK], { cwd, encoding: "utf8", input: `${refLine}\n`, env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...env } });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr, all: r.stdout + r.stderr };
 }
 
@@ -277,31 +278,31 @@ test("P3 --pr fetches origin pull/<n>/head and evaluates that head rather than H
   assert.equal(pr.status, 0, pr.all); assert.equal(pr.json.verdict, "CLEAN"); assert.equal(pr.json.head_sha, cand);
 });
 
-test("P3 pre-push hook: main pushes run L1; unaffected docs pass without a list; affected without list/gate blocks; clean allows; feature branches and explicit pilot skip are not blocked", () => {
+test("P3 IP hook entrypoint (D5(b): pre-push wiring held): main pushes run L1; unaffected docs pass without a list; affected without list/gate blocks; clean allows; feature branches and explicit pilot skip are not blocked", () => {
   const f = newFixture({ hook: true });
   // 1) Unaffected root-level docs push to main: allowed with no list and no gate.
   let head = commit(f.repo, { "notes.md": "# note\n" });
-  let h = runHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`);
+  let h = runIpHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`);
   assert.equal(h.status, 0, h.all);
   // 2) Affected direct docs push to main without the private list/gate: blocked (NOT_VERIFIED).
   head = commit(f.repo, { "_docs/guide.md": "# guide\n" });
-  h = runHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`);
+  h = runIpHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`);
   assert.equal(h.status, 1, h.all); assert.match(h.all, /IP preflight NOT_VERIFIED|IP-PREFLIGHT: NOT_VERIFIED/);
   // 3) Same affected push with list + gate: CLEAN -> allowed.
-  h = runHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`, { KIORLY_IP_UI_COMPONENTS_DIR: f.ui, KIORLY_IP_DENYLIST_FILE: f.listPath });
+  h = runIpHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`, { KIORLY_IP_UI_COMPONENTS_DIR: f.ui, KIORLY_IP_DENYLIST_FILE: f.listPath });
   assert.equal(h.status, 0, h.all);
   // 4) Explicit, logged pilot skip allows the push (not a default).
-  h = runHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`, { SKIP_IP_PREFLIGHT: "1" });
+  h = runIpHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`, { SKIP_IP_PREFLIGHT: "1" });
   assert.equal(h.status, 0, h.all); assert.match(h.all, /SKIP_IP_PREFLIGHT=1/);
   // 5) Feature-branch push with the same affected docs change: L1 hook is only for main; not blocked and no list needed.
   git(f.repo, "checkout", "-q", "-b", "feature");
   const feat = commit(f.repo, { "_docs/feature.md": "# feature\n" });
-  h = runHook(f, `refs/heads/feature ${feat} refs/heads/feature ${"0".repeat(40)}`);
+  h = runIpHook(f, `refs/heads/feature ${feat} refs/heads/feature ${"0".repeat(40)}`);
   assert.equal(h.status, 0, h.all);
   // 6) A real repo checkout with the preflight script missing fails closed on a main push (checkout path in fixture).
   const g = newFixture({ hook: true, includePreflight: false });
   const ghead = commit(g.repo, { "_docs/guide.md": "# guide\n" });
-  h = runHook(g, `refs/heads/main ${ghead} refs/heads/main ${g.baseSha}`);
+  h = runIpHook(g, `refs/heads/main ${ghead} refs/heads/main ${g.baseSha}`);
   assert.equal(h.status, 1, h.all); assert.match(h.all, /ip-preflight\.mjs is missing/);
 });
 
@@ -325,7 +326,7 @@ test("IR 1200Z blocker 1: a symlinked gate path cannot turn the shared gate into
   const hf = newFixture({ hook: true, gate: GATE_GUARDED });
   const hAlias = join(hf.root, "ui-alias"); symlinkSync(hf.ui, hAlias);
   const bad = commit(hf.repo, { "_docs/guide.md": `# guide\n${CANARY}\n` });
-  const h = runHook(hf, `refs/heads/main ${bad} refs/heads/main ${hf.baseSha}`, { KIORLY_IP_UI_COMPONENTS_DIR: hAlias, KIORLY_IP_DENYLIST_FILE: hf.listPath });
+  const h = runIpHook(hf, `refs/heads/main ${bad} refs/heads/main ${hf.baseSha}`, { KIORLY_IP_UI_COMPONENTS_DIR: hAlias, KIORLY_IP_DENYLIST_FILE: hf.listPath });
   assert.equal(h.status, 1, h.all); assert.ok(noSuch(h.all));
 });
 
@@ -344,16 +345,16 @@ test("IR 1200Z blocker 1b: exit 0 with empty or skipped-scan stdout is NOT_VERIF
   assert.equal(r2.json.reason, "gate-clean-unconfirmed", JSON.stringify(r2.json));
 });
 
-test("IR 1200Z blocker 2: the pre-push hook cannot narrow its diff base with KIORLY_IP_BASE_REF; a multi-commit canary push is refused", () => {
+test("IR 1200Z blocker 2: the IP hook entrypoint cannot narrow its diff base with KIORLY_IP_BASE_REF; a multi-commit canary push is refused", () => {
   const f = newFixture({ hook: true });
   const c1 = commit(f.repo, { "_docs/a.md": `# a\n${CANARY}\n` }); // earlier commit: canary in a floor path
   const c2 = commit(f.repo, { "notes.md": "# notes\n" }); // later commit touching only a root file that matches no rule
   // HEAD is c2 and the hook is told a main push of c2 from baseSha: the whole pushed range c1..c2 contains the canary.
-  let h = runHook(f, `refs/heads/main ${c2} refs/heads/main ${f.baseSha}`, { KIORLY_IP_UI_COMPONENTS_DIR: f.ui, KIORLY_IP_DENYLIST_FILE: f.listPath, KIORLY_IP_BASE_REF: c1 });
+  let h = runIpHook(f, `refs/heads/main ${c2} refs/heads/main ${f.baseSha}`, { KIORLY_IP_UI_COMPONENTS_DIR: f.ui, KIORLY_IP_DENYLIST_FILE: f.listPath, KIORLY_IP_BASE_REF: c1 });
   assert.equal(h.status, 1, `KIORLY_IP_BASE_REF must not narrow the hook base: ${h.all}`);
   assert.ok(noSuch(h.all));
   // Without the override the same push is refused too (the documented base is origin/main == baseSha).
-  h = runHook(f, `refs/heads/main ${c2} refs/heads/main ${f.baseSha}`, { KIORLY_IP_UI_COMPONENTS_DIR: f.ui, KIORLY_IP_DENYLIST_FILE: f.listPath });
+  h = runIpHook(f, `refs/heads/main ${c2} refs/heads/main ${f.baseSha}`, { KIORLY_IP_UI_COMPONENTS_DIR: f.ui, KIORLY_IP_DENYLIST_FILE: f.listPath });
   assert.equal(h.status, 1, h.all);
 });
 
@@ -496,21 +497,21 @@ test("IR 1458Z: a sparse checkout cannot make the preflight skip tracked files (
   const wl3 = git(g.repo, "worktree", "list", "--porcelain").split("\n").filter((l) => l.startsWith("worktree "));
   assert.equal(wl3.length, 1, `stale temp worktree left behind: ${wl3.join(", ")}`);
 
-  // (4) real pre-push hook path from a sparse linked worktree (the hook runs the default commit-range preflight).
+  // (4) IP hook entrypoint from a sparse linked worktree (the entrypoint runs the default commit-range preflight; pre-push wiring held for D5).
   const h = newFixture({ hook: true, baseFiles: { "_docs/guide.md": "# guide\n", "apps/api/src/message.ts": "export const a = 1;\n" } });
   const wt = join(h.root, "sparse-linked");
   git(h.repo, "worktree", "add", "-q", "-b", "sparse-main", wt, "main");
   const hhead = commit(wt, { "_docs/guide.md": `# guide\n${CANARY}\n` });
   git(wt, "sparse-checkout", "init", "--cone");
-  git(wt, "sparse-checkout", "set", "apps", "scripts", ".githooks");
+  git(wt, "sparse-checkout", "set", "apps", "scripts");
   assert.equal(existsSync(join(wt, "_docs/guide.md")), false, "precondition: the sparse linked worktree hides the committed _docs canary");
   const hookEnv = { KIORLY_IP_UI_COMPONENTS_DIR: h.ui, KIORLY_IP_DENYLIST_FILE: h.listPath };
-  const hr = runHook(h, `refs/heads/main ${hhead} refs/heads/main ${h.baseSha}`, hookEnv, wt);
+  const hr = runIpHook(h, `refs/heads/main ${hhead} refs/heads/main ${h.baseSha}`, hookEnv, wt);
   assert.equal(hr.status, 1, `sparse hook push must be refused: ${hr.all}`);
   assert.match(hr.all, /IP-PREFLIGHT: FINDING|IP preflight FINDING/); assert.ok(noSuch(hr.all));
   // the sparse linked worktree and its sparse settings are untouched by the preflight
   assert.equal(existsSync(join(wt, "_docs/guide.md")), false, "the source sparse worktree must keep its sparse state");
-  assert.equal(git(wt, "sparse-checkout", "list").split("\n").sort().join(","), ".githooks,apps,scripts");
+  assert.equal(git(wt, "sparse-checkout", "list").split("\n").sort().join(","), "apps,scripts");
 });
 
 test("IR 1458Z: a candidate tree that stays incomplete (sparse configured on the shared repo config) is NOT_VERIFIED, never CLEAN, and the shared config is not changed", () => {
@@ -536,7 +537,7 @@ test("IR 1458Z: a candidate tree that stays incomplete (sparse configured on the
   assert.equal(wl.length, 1, `stale temp worktree left behind: ${wl.join(", ")}`);
 });
 
-test("IR 1458Z: the pre-push hook requires a verified gate pin; a stand-in gate outside a git checkout is refused, while direct preflight still reports it unverified", () => {
+test("IR 1458Z: the IP hook entrypoint requires a verified gate pin; a stand-in gate outside a git checkout is refused, while direct preflight still reports it unverified", () => {
   const f = newFixture({ hook: true });
   const standIn = join(f.root, "standin-gate.mjs");
   writeFileSync(standIn, readFileSync(f.gatePath, "utf8"));
@@ -546,7 +547,7 @@ test("IR 1458Z: the pre-push hook requires a verified gate pin; a stand-in gate 
   let r = runPreflight(f.repo, ["--base", f.baseSha, "--json"], env);
   assert.equal(r.status, 0, r.all); assert.equal(r.json.verdict, "CLEAN"); assert.equal(r.json.gate_pin_status, "unverified");
   // hook: the same stand-in gate must not accept a push to main
-  const h = runHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`, env);
+  const h = runIpHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`, env);
   assert.equal(h.status, 1, `the hook must refuse an unverified gate pin: ${h.all}`);
   assert.match(h.all, /IP preflight NOT_VERIFIED|IP-PREFLIGHT: NOT_VERIFIED/);
 });
