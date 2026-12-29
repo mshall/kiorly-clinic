@@ -360,6 +360,56 @@ describe("Q-332 createHubJobIdempotent: create once, re-read by the same key, ne
     assert.deepEqual(denied.calls.map((c) => c.method), ["POST"]);
   });
 
+  it("POST timeout then a refused re-read (429) is unavailable, not rejected: the ref stays PENDING and the key recoverable", async () => {
+    const { api, calls } = scriptedApi([
+      { kind: "unavailable", reason: "timeout" },
+      { kind: "rejected", status: 429, code: "RATE_LIMITED" },
+    ]);
+    const out = await createHubJobIdempotent(api, INPUT, "mhc_key_k");
+    assert.deepEqual(out, { ok: false, reason: "unavailable", posts: 1, reads: 1 });
+    assert.deepEqual(calls.map((c) => c.method), ["POST", "GET"]);
+    assert.deepEqual(new Set(calls.map((c) => c.key)), new Set(["mhc_key_k"]));
+  });
+
+  it("POST timeout then a refused re-read (401) is unavailable, not rejected", async () => {
+    const { api, calls } = scriptedApi([
+      { kind: "unavailable", reason: "timeout" },
+      { kind: "rejected", status: 401, code: "UNAUTHENTICATED" },
+    ]);
+    const out = await createHubJobIdempotent(api, INPUT, "mhc_key_l");
+    assert.deepEqual(out, { ok: false, reason: "unavailable", posts: 1, reads: 1 });
+    assert.deepEqual(calls.map((c) => c.method), ["POST", "GET"]);
+    assert.deepEqual(new Set(calls.map((c) => c.key)), new Set(["mhc_key_l"]));
+  });
+
+  it("409 DUPLICATE_JOB then a refused re-read (429) is unavailable, never duplicate_job_mismatch (nothing was compared)", async () => {
+    const { api, calls } = scriptedApi([
+      { kind: "rejected", status: 409, code: "DUPLICATE_JOB" },
+      { kind: "rejected", status: 429, code: "RATE_LIMITED" },
+    ]);
+    const out = await createHubJobIdempotent(api, INPUT, "mhc_key_m");
+    assert.deepEqual(out, { ok: false, reason: "unavailable", posts: 1, reads: 1 });
+    assert.deepEqual(calls.map((c) => c.method), ["POST", "GET"]);
+    assert.deepEqual(new Set(calls.map((c) => c.key)), new Set(["mhc_key_m"]));
+  });
+
+  it("retryable POST refusals (429 and 408) re-read and retry the same key only when it is confirmed absent", async () => {
+    for (const [status, code, key, job] of [
+      [429, "RATE_LIMITED", "mhc_key_n", "hub_job_N"],
+      [408, "REQUEST_TIMEOUT", "mhc_key_o", "hub_job_O"],
+    ] as const) {
+      const { api, calls } = scriptedApi([
+        { kind: "rejected", status, code },
+        { kind: "not_found" },
+        jobReply(job),
+      ]);
+      const out = await createHubJobIdempotent(api, INPUT, key);
+      assert.deepEqual(out, { ok: true, hubJobId: job, replayed: false, posts: 2, reads: 1 }, `${status}`);
+      assert.deepEqual(calls.map((c) => c.method), ["POST", "GET", "POST"], `${status}`);
+      assert.deepEqual(new Set(calls.map((c) => c.key)), new Set([key]), `${status}`);
+    }
+  });
+
   it("refuses an empty idempotency key and never calls the Hub", async () => {
     const { api, calls } = scriptedApi([jobReply("hub_job_unused")]);
     await assert.rejects(() => createHubJobIdempotent(api, INPUT, "   "), /idempotency_key_required/);

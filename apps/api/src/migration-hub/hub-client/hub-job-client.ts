@@ -267,10 +267,13 @@ function refusalReason(r: { status: number; code: string }): HubCreateFailureRea
 /**
  * Create a Hub job exactly once for `idempotencyKey`.
  *  - 201 is a first create; 200 `replayed:true` is the Hub replaying the original job for the same key and request.
- *  - Lost or failed responses (timeout, network, 5xx incl. 503 JOB_STORE_UNAVAILABLE) re-read the key; only a key that is
- *    confirmed absent is POSTed again, with the same key and body (bounded by `maxPosts`).
+ *  - Lost or failed responses (timeout, network, 5xx incl. 503 JOB_STORE_UNAVAILABLE) and retryable POST refusals
+ *    (408, 429) re-read the key; only a key that is confirmed absent is POSTed again, with the same key and body
+ *    (bounded by `maxPosts`).
  *  - 409 DUPLICATE_JOB re-reads the key and is accepted only when the stored job matches this request.
  *  - Every other refusal is final: no re-read, no retry (409 IDEMPOTENCY_KEY_REUSED, 400s, auth).
+ *  - A refused/failed re-read is NOT a create refusal: it returns `unavailable` (the caller keeps the ref PENDING and
+ *    the same key remains recoverable), never `rejected` or `duplicate_job_mismatch` (nothing was compared).
  * The key is never re-minted here: the caller owns it and passes the same value for the whole operation.
  */
 export async function createHubJobIdempotent(
@@ -294,7 +297,9 @@ export async function createHubJobIdempotent(
     if (created.kind === "not_found") {
       return { ok: false, reason: "rejected", status: 404, code: "NOT_FOUND", posts, reads };
     }
-    if (created.kind === "rejected" && created.code !== "DUPLICATE_JOB") {
+    // 408 / 429 on POST are retryable like a lost response; every other refusal is final (no re-read, no retry).
+    const retryablePostRefusal = created.kind === "rejected" && (created.status === 408 || created.status === 429);
+    if (created.kind === "rejected" && created.code !== "DUPLICATE_JOB" && !retryablePostRefusal) {
       return {
         ok: false,
         reason: refusalReason(created),
@@ -308,16 +313,26 @@ export async function createHubJobIdempotent(
     reads++;
     const existing = await client.getJobByKey(key);
     if (created.kind === "rejected") {
-      if (existing.kind === "unavailable") return { ok: false, reason: "unavailable", posts, reads };
+      // A refused/failed re-read says nothing about the create: keep the ref recoverable with the same key.
+      if (existing.kind === "unavailable" || existing.kind === "rejected") {
+        return { ok: false, reason: "unavailable", posts, reads };
+      }
       if (existing.kind === "ok" && matchesRequest(existing.job, input, key)) {
         return { ok: true, hubJobId: existing.job.id, replayed: true, posts, reads };
+      }
+      if (created.code !== "DUPLICATE_JOB") {
+        // retryable POST refusal (408/429): retry only when the key is confirmed absent.
+        if (existing.kind === "not_found") continue;
+        // the key is already taken by a job that is not this request.
+        return { ok: false, reason: "duplicate_job_mismatch", status: created.status, code: created.code, posts, reads };
       }
       return { ok: false, reason: "duplicate_job_mismatch", status: created.status, code: created.code, posts, reads };
     }
 
     if (existing.kind === "ok") return { ok: true, hubJobId: existing.job.id, replayed: true, posts, reads };
     if (existing.kind === "rejected") {
-      return { ok: false, reason: "rejected", status: existing.status, code: existing.code, posts, reads };
+      // A refused re-read after a timeout/5xx is not a create refusal (the Hub may own the job; the ref stays PENDING).
+      return { ok: false, reason: "unavailable", posts, reads };
     }
     // existing is not_found or unavailable: loop (bounded) and retry the POST with the same key.
   }
