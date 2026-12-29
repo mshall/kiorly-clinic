@@ -357,4 +357,32 @@ test("IR 1200Z blocker 2: the pre-push hook cannot narrow its diff base with KIO
   assert.equal(h.status, 1, h.all);
 });
 
+// IR CHANGES_REQUESTED at 1308915a (2026-12-29T1226Z): `--worktree` mode ran its own `git diff` without the pinned config/options, so ambient
+// color.ui/GIT_EXTERNAL_DIFF could hide added lines (NOT_AFFECTED) even though --worktree is the runbook-recommended pre-commit mode.
+test("IR 1226Z: --worktree mode pins its diff against ambient color/external-diff config and line-break pathnames", () => {
+  const f = newFixture({ baseFiles: { "apps/api/src/message.ts": "export const a = 1;\n" } });
+  write(f.repo, "apps/api/src/message.ts", "export const a = 1;\n++brandRegistry\n"); // tracked file, modified in the worktree (not untracked)
+  let r = runPreflight(f.repo, ["--base", f.baseSha, "--worktree", "--json"], gateEnv(f));
+  assert.equal(r.status, 0, r.all); assert.equal(r.json.verdict, "CLEAN"); assert.ok(r.json.rule_ids.includes("product-content"));
+  git(f.repo, "config", "color.ui", "always");
+  r = runPreflight(f.repo, ["--base", f.baseSha, "--worktree", "--json"], gateEnv(f));
+  assert.equal(r.status, 0, r.all);
+  assert.ok(r.json.rule_ids.includes("product-content"), `color.ui=always must not hide the worktree marker: ${JSON.stringify(r.json)}`);
+  git(f.repo, "config", "--unset", "color.ui");
+  r = runPreflight(f.repo, ["--base", f.baseSha, "--worktree", "--json"], { ...gateEnv(f), GIT_EXTERNAL_DIFF: "/bin/false" });
+  assert.equal(r.status, 0, r.all);
+  assert.ok(r.json.rule_ids.includes("product-content"), `GIT_EXTERNAL_DIFF must not hide the worktree marker: ${JSON.stringify(r.json)}`);
+  // line-break pathname: untracked floor file in the worktree
+  const g = newFixture();
+  write(g.repo, "_docs/new\nfile.md", "# note\n");
+  const rg = runPreflight(g.repo, ["--base", g.baseSha, "--worktree", "--json"], gateEnv(g));
+  assert.equal(rg.status, 0, rg.all); assert.equal(rg.json.verdict, "CLEAN"); assert.ok(rg.json.rule_ids.includes("trust-floor"), JSON.stringify(rg.json.rule_ids));
+  // line-break pathname: tracked file behind a line-break directory, modified uncommitted with a content marker
+  const h = newFixture({ baseFiles: { "apps/api/src/base\nx.ts": "export const b = 1;\n" } });
+  write(h.repo, "apps/api/src/base\nx.ts", "export const b = 1;\nbrandRegistry\n");
+  const rh = runPreflight(h.repo, ["--base", h.baseSha, "--worktree", "--json"], gateEnv(h));
+  assert.equal(rh.status, 0, rh.all); assert.equal(rh.json.verdict, "CLEAN");
+  assert.ok(rh.json.rule_ids.includes("product-content"), JSON.stringify(rh.json.rule_ids));
+});
+
 test.after(() => { for (const d of roots) rmSync(d, { recursive: true, force: true }); });

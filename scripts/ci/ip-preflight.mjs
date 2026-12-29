@@ -69,13 +69,37 @@ async function loadBasePolicy(root, baseSha, tmpRoot) {
 }
 
 /** Diff of the working tree (tracked staged+unstaged, plus untracked non-ignored files) against a merge-base. */
+function gitRaw(root, args) { return execFileSync("git", args, { cwd: root, maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] }); }
+/** Pinned config/options (IR 1226Z): ambient color.ui, GIT_EXTERNAL_DIFF/diff.external, textconv, diff.relative or ignore-submodules must not hide worktree evidence. */
+const CLEAN_CONFIG = ["-c", "color.ui=never", "-c", "color.diff=never", "-c", "diff.relative=false"];
+const CLEAN_DIFF = ["--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none"];
+const RAW_META = /^:(\d{6}) (\d{6}) ([0-9a-f]{40,64}) ([0-9a-f]{40,64}) ([A-Z])$/;
+const EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
+const ZERO_SHA = /^0+$/;
+/** Path bytes must round-trip as UTF-8 (no U+FFFD); a non-UTF-8 name is unreadable, never silently matched (IR 1226Z). */
+function decodePathBytes(rawPath) { const b = Buffer.from(rawPath, "latin1"); const p = b.toString("utf8"); if (p.includes("\uFFFD") || !Buffer.from(p, "utf8").equals(b)) return null; return p; }
+
+/** Diff of the working tree (tracked staged+unstaged, plus untracked non-ignored files) against a merge-base. Both diff calls use the pinned config/options. */
 function collectWorktreeChanges(root, mb) {
   let raw;
-  try { raw = git(root, ["diff", "--no-renames", "--name-status", "-z", mb]); } catch { return { error: "diff-unreadable" }; }
-  const changes = parseNameStatus(raw);
-  if (!changes) return { error: "diff-unreadable" };
-  let untracked;
-  try { untracked = git(root, ["ls-files", "--others", "--exclude-standard", "-z"]).split("\0").filter(Boolean); } catch { return { error: "diff-unreadable" }; }
+  try { raw = gitRaw(root, [...CLEAN_CONFIG, "diff", ...CLEAN_DIFF, "--no-renames", "--raw", "--no-abbrev", "-z", mb]); } catch { return { error: "diff-unreadable" }; }
+  const parts = raw.toString("latin1").split("\0"); if (parts.length > 0 && parts[parts.length - 1] === "") parts.pop();
+  if (parts.length % 2 !== 0) return { error: "diff-unreadable" };
+  const changes = [];
+  for (let i = 0; i < parts.length; i += 2) {
+    const m = RAW_META.exec(parts[i]);
+    if (!m) return { error: "diff-unreadable" };
+    const [, oldMode, newMode, oldSha, newSha, status] = m;
+    if (!CHANGED.has(status)) return { error: "diff-unreadable" };
+    if (oldMode === "160000" || newMode === "160000") return { error: "submodule-entry" };
+    const path = decodePathBytes(parts[i + 1]);
+    if (path === null) return { error: "diff-unreadable" };
+    changes.push({ status, path, oldMode, newMode, oldSha, newSha });
+  }
+  let untrackedRaw;
+  try { untrackedRaw = gitRaw(root, ["ls-files", "--others", "--exclude-standard", "-z"]); } catch { return { error: "diff-unreadable" }; }
+  const untracked = untrackedRaw.toString("latin1").split("\0").filter(Boolean).map(decodePathBytes);
+  if (untracked.some((p) => p === null)) return { error: "diff-unreadable" };
   const seen = new Set(changes.map((c) => c.path));
   for (const p of untracked) if (!seen.has(p)) { changes.push({ status: "A", path: p, untracked: true }); seen.add(p); }
   for (const ch of changes) {
@@ -89,9 +113,16 @@ function collectWorktreeChanges(root, mb) {
       ch.added = buf.toString("utf8").split(/\r?\n/);
     } else {
       let d;
-      try { d = git(root, ["--literal-pathspecs", "diff", "--no-renames", "-U0", mb, "--", ch.path]); } catch { return { error: "diff-unreadable" }; }
-      if (ch.status === "T" || /^Binary files /m.test(d) || /^GIT binary patch/m.test(d)) ch.binary = true;
-      else ch.added = addedLinesFromDiff(d);
+      try { d = git(root, [...CLEAN_CONFIG, "--literal-pathspecs", "diff", ...CLEAN_DIFF, "--no-renames", "-U0", mb, "--", ch.path]); } catch { return { error: "diff-unreadable" }; }
+      const binary = ch.status === "T" || /^Binary files /m.test(d) || /^GIT binary patch/m.test(d);
+      if (binary) ch.binary = true;
+      else {
+        const hasHunk = /^@@/m.test(d);
+        // No hunk is trusted only for a mode-only change (same blob, or a dirty entry with the zero new sha and a mode change) or an empty new blob; else unreadable.
+        const modeOnly = ch.oldSha === ch.newSha || (ZERO_SHA.test(ch.newSha) && ch.oldMode !== ch.newMode);
+        if (!hasHunk && !modeOnly && ch.newSha !== EMPTY_BLOB) return { error: "diff-unreadable" };
+        ch.added = addedLinesFromDiff(d);
+      }
     }
   }
   return { changes };
