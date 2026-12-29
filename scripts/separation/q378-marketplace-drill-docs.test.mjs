@@ -166,6 +166,25 @@ const std = () => [
   { m: 'DROP DATABASE IF EXISTS kx_marketplace_drill_scratch WITH (FORCE)', out: '' },
 ];
 
+/** Write the stub `docker` command: logs args, then applies the first matching rule. */
+function writeDockerStub(root, bin, rules) {
+  const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+  const cases = rules
+    .map(
+      (r) =>
+        `if [[ "$args" == *${q(r.m)}* ]]; then ${r.sh ? `${r.sh}; ` : ''}${r.in ? 'cat >/dev/null; ' : ''}` +
+        `${r.out !== undefined ? (r.out === '' ? ':; ' : `printf '%s\\n' ${q(r.out)}; `) : ''}${r.err ? `printf '%s\\n' ${q(r.err)} >&2; ` : ''}exit ${r.rc ?? 0}; fi`,
+    )
+    .join('\n');
+  writeFileSync(
+    join(bin, 'docker'),
+    // Drain stdin FIRST: callers pipe output into `docker exec -i`; a stub that exits before reading the pipe makes the
+    // producer die of SIGPIPE and, under `set -o pipefail`, turns a healthy probe into exit 8 (CI static flake at eeb169a8).
+    `#!/bin/bash\nargs="$*"\necho "$args" >> "${root}/docker.log"\ncat >/dev/null 2>&1 || true\n${cases}\necho "UNMATCHED docker args: $args" >&2\nexit 99\n`,
+  );
+  chmodSync(join(bin, 'docker'), 0o755);
+}
+
 function harness(params, { rules, kx = {}, flock = 'exit 0' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'q378-mp-drill-'));
   const bin = join(root, 'bin');
@@ -178,18 +197,7 @@ function harness(params, { rules, kx = {}, flock = 'exit 0' } = {}) {
     chmodSync(join(bin, n), 0o755);
   };
   put('flock', flock);
-  const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
-  const cases = rules
-    .map(
-      (r) =>
-        `if [[ "$args" == *${q(r.m)}* ]]; then ${r.sh ? `${r.sh}; ` : ''}${r.in ? 'cat >/dev/null; ' : ''}` +
-        `${r.out !== undefined ? (r.out === '' ? ':; ' : `printf '%s\\n' ${q(r.out)}; `) : ''}${r.err ? `printf '%s\\n' ${q(r.err)} >&2; ` : ''}exit ${r.rc ?? 0}; fi`,
-    )
-    .join('\n');
-  put(
-    'docker',
-    `args="$*"\necho "$args" >> "${root}/docker.log"\n${cases}\necho "UNMATCHED docker args: $args" >&2\nexit 99`,
-  );
+  writeDockerStub(root, bin, rules);
   writeFileSync(
     join(root, 'kxlib.sh'),
     [
@@ -259,6 +267,24 @@ test('fixture happy path (upload=yes): PASS rows=10, scratch created only by thi
   assert.match(r.out, /rto_restore_plus_verify_seconds=/);
   assert.match(r.out, /data_loss_window_seconds_cut_to_failure=/);
   assert.match(r.out, /rows_in_source_after_restore_not_in_restored_copy=0/);
+});
+
+test('stub docker drains stdin: a piped probe producer never dies of SIGPIPE under pipefail (CI static flake at eeb169a8)', () => {
+  // At eeb169a8 CI failed in this file at `fixture upload=no` with exit 8 "the source table probe failed after restore".
+  // counts() pipes `printf '%s\n' "$CNT" | docker exec -i ...`; the stub matched the generic probe rule and exited
+  // without reading stdin, so under load the producer died of SIGPIPE and `set -o pipefail` turned a healthy probe into exit 8.
+  const root = mkdtempSync(join(tmpdir(), 'q378-stub-stdin-'));
+  const bin = join(root, 'bin');
+  mkdirSync(bin);
+  try {
+    writeDockerStub(root, bin, std());
+    const payload = "printf '%*s' 400000 '' | tr ' ' 'x' | docker exec -i kx-test-postgres-1 psql -U postgres -d kiorly_marketplace -X -A -t -v ON_ERROR_STOP=1";
+    const r = spawnSync('bash', ['-c', `set -euo pipefail; ${payload}`], {
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }, encoding: 'utf8',
+    });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Account=1\|/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('fixture upload=no: no object upload, upload_ok skipped by parameter, PASS rows=10', () => {
