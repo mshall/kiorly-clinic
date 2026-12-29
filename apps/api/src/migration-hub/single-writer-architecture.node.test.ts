@@ -7,20 +7,25 @@
  *  - the inventory is pinned: a new Prisma `Mh*` write anywhere under `src/` fails this test until reviewed here;
  *  - sites #1-#3 (createJob) sit after the delegate branch, which returns first and writes no job-domain row;
  *  - the delegate path (`createJobViaHub`) writes no `.prisma.mh*` row at all: it calls the Hub idempotently and
- *    stores only the Hub job id through the injected ref store; the sole Clinic write is the ADR-025 audit helper;
- *  - the remaining legacy write sites (#4-#16) are untouched by this slice and stay pinned for the following rows.
- * The runtime proof is `migration-hub-delegate.node.test.ts` and the real-wire fixture in
+ *    stores only the Hub job id through the injected ref store; the sole Clinic writes are the ref-store
+ *    `mhHubJobRef.create/update` (durable mapping) and the ADR-025 audit helper;
+ *  - the durable `PrismaHubJobRefStore` lives OUTSIDE `hub-client/` (which stays Prisma-free) and is the ONLY file
+ *    besides `migration-hub.service.ts` allowed to write an Mh* table, and only `mhHubJobRef` — never a job-domain model;
+ *  - the Nest module wires `PrismaHubJobRefStore` for `MIGRATION_HUB_JOB_REF_STORE` (the null placeholder is gone), and
+ *    the legacy write sites #4-#16 stay pinned for the following rows.
+ * The runtime proof is `migration-hub-delegate.node.test.ts`, `migration-hub-delegate-prisma-store.node.test.ts` and
  * `hub-client/hub-job-client.node.test.ts`.
  */
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, it } from "node:test";
 
 const SRC = join(__dirname, "..");
 const SERVICE = join(__dirname, "migration-hub.service.ts");
+const PRISMA_REF_STORE = join(__dirname, "hub-job-ref.prisma-store.ts");
+const MODULE = join(__dirname, "migration-hub.module.ts");
 const WRITE_RE = /\.prisma\.(mh[A-Z]\w*)\.(create|update|upsert|delete|createMany|updateMany|deleteMany)\(/g;
-const ANY_MH_WRITE_RE = /\.(mh[A-Z]\w*)\.(create|update|upsert|delete|createMany|updateMany|deleteMany)\(/;
 
 /** The 16 legacy sites (G08 gap list §2), by model.op → count. */
 const LEGACY_SITES: Record<string, number> = {
@@ -32,6 +37,12 @@ const LEGACY_SITES: Record<string, number> = {
   "mhReconciliationReport.create": 1,
   "mhReconciliationReport.update": 1,
   "mhAuditEvent.create": 1,
+};
+
+/** The only Mh* writes allowed outside the service: the durable ref store's mapping operations. */
+const PRISMA_REF_SITES: Record<string, number> = {
+  "mhHubJobRef.create": 1,
+  "mhHubJobRef.update": 2,
 };
 
 /** Legacy write-bearing method → the sites it holds (gap list rows). */
@@ -81,6 +92,13 @@ function sitesIn(text: string): string[] {
   return [...text.matchAll(WRITE_RE)].map((m) => `${m[1]}.${m[2]}`);
 }
 
+/** Any Mh* Prisma write in arbitrary TS text (used for the off-service scan). */
+function anyMhWrites(text: string): string[] {
+  return [...text.matchAll(/\.(mh[A-Z]\w*)\.(create|update|upsert|delete|createMany|updateMany|deleteMany)\(/g)].map(
+    (m) => `${m[1]}.${m[2]}`,
+  );
+}
+
 /** Drop comments so a doc comment mentioning a module or URL does not trip the guards below. */
 function codeOnly(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
@@ -99,12 +117,29 @@ describe("Q-332 single-writer architecture: migration.hub.delegate ON ⇒ no Cli
     );
   });
 
-  it("no file outside migration-hub.service.ts writes an Mh* table", () => {
-    const offenders = listTs(SRC)
-      .filter((f) => f !== SERVICE)
-      .filter((f) => ANY_MH_WRITE_RE.test(readFileSync(f, "utf8")))
-      .map((f) => relative(SRC, f));
-    assert.deepEqual(offenders, []);
+  it("only the Prisma ref-store file writes MhHubJobRef; no other file outside the service writes any Mh* table", () => {
+    const offenders: string[] = [];
+    for (const f of listTs(SRC)) {
+      if (f === SERVICE || f === PRISMA_REF_STORE) continue;
+      const sites = anyMhWrites(readFileSync(f, "utf8"));
+      if (sites.length) offenders.push(`${relative(SRC, f)}: ${sites.join(", ")}`);
+    }
+    assert.deepEqual(offenders, [], "only the service and the dedicated Prisma ref store may write Mh* tables");
+
+    assert.ok(existsSync(PRISMA_REF_STORE), "hub-job-ref.prisma-store.ts exists outside hub-client/");
+    const refText = readFileSync(PRISMA_REF_STORE, "utf8");
+    const refSites = anyMhWrites(refText);
+    const counts: Record<string, number> = {};
+    for (const s of refSites) counts[s] = (counts[s] ?? 0) + 1;
+    assert.deepEqual(counts, PRISMA_REF_SITES, "the Prisma ref store performs only the approved mhHubJobRef writes");
+    for (const s of refSites) {
+      const model = s.split(".")[0]!;
+      assert.equal(model, "mhHubJobRef");
+      assert.ok(!JOB_DOMAIN.includes(model), `the Prisma ref store must never write job-domain model ${model}`);
+    }
+    assert.doesNotMatch(codeOnly(refText), /\$executeRaw|\$queryRaw|\$executeRawUnsafe|\$queryRawUnsafe/, "no raw SQL writes");
+    assert.doesNotMatch(codeOnly(refText), /https?:\/\//i, "no hardcoded URL");
+    assert.doesNotMatch(codeOnly(refText), /fixture-token|Bearer\s+[A-Za-z0-9._-]{8,}/, "no credential");
   });
 
   it("every legacy site lives in its inventoried method", () => {
@@ -142,10 +177,14 @@ describe("Q-332 single-writer architecture: migration.hub.delegate ON ⇒ no Cli
     );
   });
 
-  it("the Hub client and ref-store modules never touch Prisma and carry no hardcoded Hub URL or credential", () => {
+  it("the Hub client and the Prisma-free ref-store seam (hub-client/) never touch Prisma; the Prisma store lives outside it", () => {
     const dir = join(__dirname, "hub-client");
     const files = listTs(dir);
-    assert.ok(files.length >= 2, "hub-client module and ref store exist");
+    assert.ok(files.length >= 2, "hub-client module and ref-store seam exist");
+    assert.ok(
+      files.every((f) => !f.includes("prisma-store")),
+      "the Prisma implementation is outside hub-client/ so hub-client/ stays Prisma-free",
+    );
     for (const f of files) {
       const code = codeOnly(readFileSync(f, "utf8"));
       const rel = relative(SRC, f);
@@ -153,6 +192,19 @@ describe("Q-332 single-writer architecture: migration.hub.delegate ON ⇒ no Cli
       assert.doesNotMatch(code, /https?:\/\//i, `${rel} must not hardcode a Hub URL (config comes from env)`);
       assert.doesNotMatch(code, /fixture-token|Bearer\s+[A-Za-z0-9._-]{8,}/, `${rel} must not carry a credential`);
     }
+  });
+
+  it("the Nest module wires the durable PrismaHubJobRefStore (null placeholder gone) and keeps the Hub client env-driven", () => {
+    const mod = codeOnly(readFileSync(MODULE, "utf8"));
+    assert.match(mod, /import \{ PrismaHubJobRefStore \} from "\.\/hub-job-ref\.prisma-store";/);
+    assert.match(mod, /import \{ PrismaService \} from "\.\.\/prisma\/prisma\.service";/);
+    assert.match(mod, /createMigrationHubJobClientFromEnv/, "the Hub client provider stays env-driven");
+    assert.match(mod, /provide:\s*MIGRATION_HUB_JOB_REF_STORE/, "the ref-store token is still provided");
+    assert.match(mod, /new PrismaHubJobRefStore\(prisma\)/, "the factory returns the durable Prisma store");
+    assert.match(mod, /inject:\s*\[PrismaService\]/, "PrismaService is injected into the ref-store factory");
+    assert.doesNotMatch(mod, /useValue:\s*null/, "the null ref-store placeholder must be gone");
+    const prismaModule = readFileSync(join(__dirname, "..", "prisma", "prisma.module.ts"), "utf8");
+    assert.match(prismaModule, /@Global\(\)/, "PrismaModule is @Global(), so PrismaService is injectable without importing it");
   });
 
   it("the flag key is a module constant (catalogue entry pending the coordinator's flag-default answer)", () => {

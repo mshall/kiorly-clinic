@@ -4,12 +4,11 @@
  * Why this seam exists: the handover says Clinic stores only the Hub job id in `MhJobLink`, but
  * `MhJobLink.migrationJobId` is a required FK to `MhMigrationJob` (schema.prisma `MhJobLink`). Writing an
  * `MhJobLink` row would therefore require creating a Clinic `MhMigrationJob` row — exactly what the delegate
- * path must NOT do (zero Clinic job writes when the flag is ON). A durable mapping needs an additive schema
- * decision (for example a dedicated `MhHubJobRef` table keyed by the Clinic job id, or a Hub-only link shape).
- * Q-332 is a fixture-only slice, so this module defines the seam and a non-durable in-memory implementation for
- * fixtures/tests; no migration or Prisma model is added here. The app wiring injects `null` until the schema
- * decision is approved, so flag ON fails closed (`MIGRATION_HUB_JOB_REF_STORE_NOT_CONFIGURED`) and never falls
- * back to a Clinic job write.
+ * path must NOT do (zero Clinic job writes when the flag is ON). The approved additive mapping is the dedicated
+ * `MhHubJobRef` table keyed by the Clinic job id (migration `20271231640000_mh_hub_job_ref`).
+ * The durable Prisma implementation lives OUTSIDE this `hub-client/` directory in
+ * `../hub-job-ref.prisma-store.ts` (`PrismaHubJobRefStore`), wired by `migration-hub.module.ts`; this file stays
+ * Prisma-free and keeps `InMemoryHubJobRefStore` for fixtures/tests.
  *
  * The ref row holds ONLY the identifiers and ownership metadata: clinicJobId (the Idempotency-Key sent to the
  * Hub), hubJobId (the Hub job id returned by the Hub), status, tenantId, createdBy and timestamps. No job fields
@@ -46,12 +45,12 @@ export interface HubJobRefStore {
   find(clinicJobId: string): Promise<HubJobRef | null>;
 }
 
-/** Nest injection token for the optional link store (null until the durable mapping schema is approved). */
+/** Nest injection token for the link store (production: PrismaHubJobRefStore; tests may inject InMemoryHubJobRefStore). */
 export const MIGRATION_HUB_JOB_REF_STORE = Symbol("MIGRATION_HUB_JOB_REF_STORE");
 
 /**
  * In-memory implementation for fixtures/tests only. NOT durable: a process restart loses it, so it must not be
- * used as the production mapping. The durable implementation is a separate schema-approved change.
+ * used as the production mapping. Production wiring uses `PrismaHubJobRefStore` over `MhHubJobRef`.
  */
 export class InMemoryHubJobRefStore implements HubJobRefStore {
   private readonly refs = new Map<string, HubJobRef>();
