@@ -45,10 +45,10 @@ tofu plan -out plan.tfplan
 
 Stop unless the plan is exactly those 11 adds and 0 change / 0 destroy — in particular, a 16-add plan means the wrong state bucket (empty state) and an apply would try to create a second certificate, a duplicate SNS topic name and duplicate alarms. A change or destroy outside this list is also a stop; the old "first apply = 16 adds" text described an empty state and is no longer the current expectation.
 
-Before applying, confirm the zone still has no wildcard record (the first command must print nothing) and no other distribution claims it (nor must the second):
+Before applying, confirm the zone still has no wildcard record (the first command must print nothing; Route 53 returns the `*` of a wildcard record name octal-escaped as `\052`, so the query matches `052.` — do **not** rewrite it to `*.`) and no other distribution claims it (nor must the second):
 
 ```bash
-aws route53 list-resource-record-sets --hosted-zone-id "$TF_VAR_wildcard_zone_id" --query 'ResourceRecordSets[?contains(Name, `*.`)].Name' --output text
+aws route53 list-resource-record-sets --hosted-zone-id "$TF_VAR_wildcard_zone_id" --query 'ResourceRecordSets[?contains(Name, `052.`)].Name' --output text
 aws cloudfront list-distributions --query 'DistributionList.Items[?Aliases.Items && contains(Aliases.Items, `"*.test.kiorly.com"`)].Id' --output text
 ```
 
@@ -81,6 +81,8 @@ tofu apply -target=module.provider_site_edge.aws_acm_certificate_validation.wild
 # Already applied 18 Dec 2026 — SKIP on the current state (fresh account only)
 tofu apply -target=module.provider_site_edge.aws_sns_topic.cert_alerts -target=module.provider_site_edge.aws_cloudwatch_metric_alarm.cert_expiry
 ```
+
+**STOP — F9 (state protection), before step 4:** the 11-add apply writes the ingress signing key (`origin_edge_secret`) into the provider-sites OpenTofu state, which is plaintext JSON with SSE-S3 only (Q-448 F9; Q-616). Before running step 4, either migrate this stack to KMS-encrypted state or record the coordinator/founder acceptance of SSE-S3 state with its bucket access controls. Do not skip this line.
 
 ```bash
 tofu apply -target=module.provider_site_edge.aws_cloudfront_key_value_store.ingress -target=module.provider_site_edge.aws_cloudfrontkeyvaluestore_key.ingress_secret -target=module.provider_site_edge.aws_cloudfront_function.host_header -target=module.provider_site_edge.aws_cloudfront_cache_policy.per_host -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.ingress_signature -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.journey -target=module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites
