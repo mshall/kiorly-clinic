@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -147,8 +147,8 @@ function runPreflight(repo, args, env = {}) {
 }
 const gateEnv = (f, extra = {}) => ({ KIORLY_IP_UI_COMPONENTS_DIR: f.ui, KIORLY_IP_DENYLIST_FILE: f.listPath, ...extra });
 const noSuch = (s) => !/zorbian|quartz/i.test(s);
-function runHook(f, refLine, env = {}) {
-  const r = spawnSync("bash", [join(f.repo, ".githooks", "pre-push")], { cwd: f.repo, encoding: "utf8", input: `${refLine}\n`, env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...env } });
+function runHook(f, refLine, env = {}, cwd = f.repo) {
+  const r = spawnSync("bash", [join(cwd, ".githooks", "pre-push")], { cwd, encoding: "utf8", input: `${refLine}\n`, env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...env } });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr, all: r.stdout + r.stderr };
 }
 
@@ -444,6 +444,111 @@ test("IR 1313Z: a staged-only marker/canary on a path outside every rule is not 
   // hygiene: both temp worktrees are removed before prune -> only the real working tree remains registered
   const wl = git(g.repo, "worktree", "list", "--porcelain").split("\n").filter((l) => l.startsWith("worktree "));
   assert.equal(wl.length, 1, `stale temp worktree left behind: ${wl.join(", ")}`);
+});
+
+// ── IR CHANGES_REQUESTED at 093f2457 (2026-12-29T1458Z): blocker — sparse checkout fail-open ─────────────────────────────────────────
+// A linked worktree inherits sparse settings; the old temporary candidate worktree was sparse too, so the shared gate listed tracked files
+// that were absent from disk, skipped their content and still printed clean. Every candidate tree must be FULL (temporary worktree only),
+// and a candidate that remains incomplete must be NOT_VERIFIED, never CLEAN.
+test("IR 1458Z: a sparse checkout cannot make the preflight skip tracked files (commit-range, --pr, --worktree, pre-push hook)", () => {
+  // (1) commit-range from a sparse checkout: the canary is committed in a tracked file outside the cone.
+  const f = newFixture({ baseFiles: { "_docs/guide.md": "# guide\n", "apps/api/src/message.ts": "export const a = 1;\n" } });
+  const head = commit(f.repo, { "_docs/guide.md": `# guide\n${CANARY}\n` });
+  git(f.repo, "sparse-checkout", "init", "--cone");
+  git(f.repo, "sparse-checkout", "set", "apps");
+  assert.equal(existsSync(join(f.repo, "_docs/guide.md")), false, "precondition: the sparse checkout hides the committed _docs canary");
+  let r = runPreflight(f.repo, ["--base", f.baseSha, "--json"], gateEnv(f));
+  assert.equal(r.status, 1, `sparse commit-range preflight must be FINDING: ${r.all}`);
+  assert.equal(r.json.verdict, "FINDING"); assert.ok(noSuch(r.all));
+  // The source checkout stays sparse and no temp worktree is left behind: only the temp candidate tree is made full.
+  assert.equal(git(f.repo, "sparse-checkout", "list"), "apps");
+  assert.equal(git(f.repo, "config", "--get", "core.sparseCheckout"), "true");
+  const wl1 = git(f.repo, "worktree", "list", "--porcelain").split("\n").filter((l) => l.startsWith("worktree "));
+  assert.equal(wl1.length, 1, `stale temp worktree left behind: ${wl1.join(", ")}`);
+
+  // (2) --pr pre-check from a sparse checkout (candidate fetched as origin pull/8/head, HEAD is the base).
+  const f2 = newFixture({ baseFiles: { "_docs/guide.md": "# guide\n", "apps/api/src/message.ts": "export const a = 1;\n" } });
+  const bare = join(f2.root, "origin.git");
+  git(f2.root, "init", "-q", "--bare", bare); git(f2.repo, "remote", "add", "origin", bare);
+  git(f2.repo, "push", "-q", "origin", "HEAD:refs/heads/main");
+  git(f2.repo, "checkout", "-q", "-b", "cand");
+  const cand = commit(f2.repo, { "_docs/guide.md": `# guide\n${CANARY}\n` });
+  git(f2.repo, "push", "-q", "origin", `${cand}:refs/pull/8/head`);
+  git(f2.repo, "checkout", "-q", "--detach", f2.baseSha);
+  git(f2.repo, "sparse-checkout", "init", "--cone");
+  git(f2.repo, "sparse-checkout", "set", "apps");
+  assert.equal(existsSync(join(f2.repo, "_docs/guide.md")), false, "precondition: the sparse checkout hides _docs");
+  r = runPreflight(f2.repo, ["--base", "origin/main", "--pr", "8", "--json"], gateEnv(f2));
+  assert.equal(r.status, 1, `sparse --pr preflight must be FINDING: ${r.all}`);
+  assert.equal(r.json.verdict, "FINDING"); assert.equal(r.json.head_sha, cand); assert.ok(noSuch(r.all));
+
+  // (3) --worktree from a sparse checkout where HEAD (ahead of origin/main) carries a canary in a tracked out-of-cone file that is
+  // skip-worktree and therefore absent from disk. The candidate must keep HEAD's index blob; it is not a deletion.
+  const g = newFixture({ baseFiles: { "_docs/guide.md": "# guide\n", "apps/api/src/message.ts": "export const a = 1;\n" } });
+  commit(g.repo, { "_docs/guide.md": `# guide\n${CANARY}\n` });
+  git(g.repo, "sparse-checkout", "init", "--cone");
+  git(g.repo, "sparse-checkout", "set", "apps");
+  write(g.repo, "apps/api/src/message.ts", "export const a = 2;\n"); // a normal in-cone worktree edit
+  assert.equal(existsSync(join(g.repo, "_docs/guide.md")), false, "precondition: the committed out-of-cone canary is absent from disk");
+  r = runPreflight(g.repo, ["--base", g.baseSha, "--worktree", "--json"], gateEnv(g));
+  assert.equal(r.status, 1, `sparse --worktree preflight must be FINDING: ${r.all}`);
+  assert.equal(r.json.verdict, "FINDING"); assert.ok(noSuch(r.all));
+  const wl3 = git(g.repo, "worktree", "list", "--porcelain").split("\n").filter((l) => l.startsWith("worktree "));
+  assert.equal(wl3.length, 1, `stale temp worktree left behind: ${wl3.join(", ")}`);
+
+  // (4) real pre-push hook path from a sparse linked worktree (the hook runs the default commit-range preflight).
+  const h = newFixture({ hook: true, baseFiles: { "_docs/guide.md": "# guide\n", "apps/api/src/message.ts": "export const a = 1;\n" } });
+  const wt = join(h.root, "sparse-linked");
+  git(h.repo, "worktree", "add", "-q", "-b", "sparse-main", wt, "main");
+  const hhead = commit(wt, { "_docs/guide.md": `# guide\n${CANARY}\n` });
+  git(wt, "sparse-checkout", "init", "--cone");
+  git(wt, "sparse-checkout", "set", "apps", "scripts", ".githooks");
+  assert.equal(existsSync(join(wt, "_docs/guide.md")), false, "precondition: the sparse linked worktree hides the committed _docs canary");
+  const hookEnv = { KIORLY_IP_UI_COMPONENTS_DIR: h.ui, KIORLY_IP_DENYLIST_FILE: h.listPath };
+  const hr = runHook(h, `refs/heads/main ${hhead} refs/heads/main ${h.baseSha}`, hookEnv, wt);
+  assert.equal(hr.status, 1, `sparse hook push must be refused: ${hr.all}`);
+  assert.match(hr.all, /IP-PREFLIGHT: FINDING|IP preflight FINDING/); assert.ok(noSuch(hr.all));
+  // the sparse linked worktree and its sparse settings are untouched by the preflight
+  assert.equal(existsSync(join(wt, "_docs/guide.md")), false, "the source sparse worktree must keep its sparse state");
+  assert.equal(git(wt, "sparse-checkout", "list").split("\n").sort().join(","), ".githooks,apps,scripts");
+});
+
+test("IR 1458Z: a candidate tree that stays incomplete (sparse configured on the shared repo config) is NOT_VERIFIED, never CLEAN, and the shared config is not changed", () => {
+  const k = newFixture({ baseFiles: { "_docs/guide.md": "# guide\n", "apps/api/src/message.ts": "export const a = 1;\n" } });
+  commit(k.repo, { "_docs/guide.md": `# guide\n${CANARY}\n` });
+  // Sparse settings NOT kept per worktree (extensions.worktreeConfig unset): the temp worktree inherits them and cannot be made full without touching shared config.
+  git(k.repo, "config", "core.sparseCheckout", "true");
+  git(k.repo, "config", "core.sparseCheckoutCone", "false");
+  write(k.repo, ".git/info/sparse-checkout", "/apps/\n");
+  git(k.repo, "read-tree", "-mu", "HEAD");
+  assert.equal(existsSync(join(k.repo, "_docs/guide.md")), false, "precondition: the sparse checkout hides _docs");
+  let ext0 = ""; try { ext0 = git(k.repo, "config", "--get", "extensions.worktreeConfig"); } catch { /* unset */ }
+  assert.equal(ext0, "", "precondition: no per-worktree config extension");
+  const r = runPreflight(k.repo, ["--base", k.baseSha, "--json"], gateEnv(k));
+  assert.equal(r.status, 3, `an incomplete candidate tree must be NOT_VERIFIED: ${r.all}`);
+  assert.equal(r.json.verdict, "NOT_VERIFIED"); assert.equal(r.json.reason, "sparse-checkout");
+  // shared config untouched: no extension enabled, sparse still on, source tree still sparse, no temp worktree left
+  let ext = ""; try { ext = git(k.repo, "config", "--get", "extensions.worktreeConfig"); } catch { /* unset */ }
+  assert.equal(ext, "", "preflight must not enable extensions.worktreeConfig on the shared repo");
+  assert.equal(git(k.repo, "config", "--get", "core.sparseCheckout"), "true");
+  assert.equal(existsSync(join(k.repo, "_docs/guide.md")), false);
+  const wl = git(k.repo, "worktree", "list", "--porcelain").split("\n").filter((l) => l.startsWith("worktree "));
+  assert.equal(wl.length, 1, `stale temp worktree left behind: ${wl.join(", ")}`);
+});
+
+test("IR 1458Z: the pre-push hook requires a verified gate pin; a stand-in gate outside a git checkout is refused, while direct preflight still reports it unverified", () => {
+  const f = newFixture({ hook: true });
+  const standIn = join(f.root, "standin-gate.mjs");
+  writeFileSync(standIn, readFileSync(f.gatePath, "utf8"));
+  const head = commit(f.repo, { "_docs/guide.md": "# guide\n" });
+  const env = { KIORLY_IP_GATE_PATH: standIn, KIORLY_IP_DENYLIST_FILE: f.listPath };
+  // direct run: the gate is clean but its pin cannot be checked -> reported unverified, still CLEAN (no change for non-hook callers)
+  let r = runPreflight(f.repo, ["--base", f.baseSha, "--json"], env);
+  assert.equal(r.status, 0, r.all); assert.equal(r.json.verdict, "CLEAN"); assert.equal(r.json.gate_pin_status, "unverified");
+  // hook: the same stand-in gate must not accept a push to main
+  const h = runHook(f, `refs/heads/main ${head} refs/heads/main ${f.baseSha}`, env);
+  assert.equal(h.status, 1, `the hook must refuse an unverified gate pin: ${h.all}`);
+  assert.match(h.all, /IP preflight NOT_VERIFIED|IP-PREFLIGHT: NOT_VERIFIED/);
 });
 
 test.after(() => { for (const d of roots) rmSync(d, { recursive: true, force: true }); });
