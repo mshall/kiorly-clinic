@@ -45,7 +45,7 @@ All documents use the T-11 prefix. Whether the private role policy already cover
 | Step | Document and parameters | Expected |
 |---|---|---|
 | 0 | read-only: `kiorly-test-db-split-read` view `dbs`, `hostlist`; record `platform` catalog hash (`platformhash`) | `kiorly_marketplace` absent; hash recorded for step 6 |
-| 1 | `kiorly-test-db-split-append-host-list` `name=kiorly_marketplace` | host list gains the name (one backup) |
+| 1 | `kiorly-test-db-split-append-host-list` `name=kiorly_marketplace` | host list gains the name `kiorly_marketplace` (in `KX_DATABASES` and `KX_PRODUCTS`; one backup) |
 | 2 | `kiorly-test-db-split-create-db` `name=kiorly_marketplace` | role + empty database, owner = the host login, `REVOKE ALL FROM PUBLIC` |
 | 3 | `kiorly-test-marketplace-split-rolesplit` `action=dry` | `sql_hashes=match`, roles after rollback 0, `jobs_table_absent=OutboxEvent InboxEvent` |
 | 4 | same document `action=apply` | three new bag keys, owner `kiorly_marketplace_owner`, `applied=yes` |
@@ -53,6 +53,8 @@ All documents use the T-11 prefix. Whether the private role policy already cover
 | 6 | `kiorly-test-db-split-read` views `empty`, `catalog`, `privs`, `platformhash`, `backup`, `secretkey` | 0 user tables, 0 PUBLIC grants, `platform` hash unchanged, name in the backup list, three password keys present |
 
 B2 reruns step 4 (same passwords; the bag keys are reused) and step 5 after the data copy; the B2 review requires `skipped_table_absent=0`. The jobs table grants only arrive on that second run (`jobs_granted=OutboxEvent InboxEvent`).
+
+C13 sequencing note (Q-376; docs only, no threshold, gate or window rule change): step 1 `kiorly-test-db-split-append-host-list` appends the exact database name `kiorly_marketplace` to `KX_DATABASES` (and `KX_PRODUCTS`), and B1 runs early so `kiorly_marketplace` is already on the host backup list before B2 and B3 (`kx-backup.sh` reads `KX_DATABASES` from `/etc/kx/host.env` on every start; `AH_C13_KX_BACKUP_SOURCE_Q374_2026-12-28.md` section 2). A scheduled dump taken after B1 alone holds an empty `kiorly_marketplace` and is not counted for C13: the counted dump for C13 backup-count evidence (`dumpKind` `daily-uploaded`) is the **first scheduled backup run after B2 or B3** (the daily `kx-backup.timer` run of `kx-backup.sh`) after `kiorly_marketplace` holds copied rows (B2 copy; better after B3 switch). A manual or on-demand run, or a second run on the same UTC day that overwrites the same daily object key, is never the counted dump.
 
 ## 4. Rollback of B1: drop the empty database
 
