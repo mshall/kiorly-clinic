@@ -1,57 +1,75 @@
 # Founder apply commands (TEST only, run by the founder, never by an agent)
 
-Prerequisites (all NEEDS_HUMAN): the existing TEST hosted zone for `test.kiorly.com` and its zone id; the shared renderer origin host; an ingress signing key stored in Secrets Manager (at least 32 characters, no commas or whitespace), with the same value set as the first entry of `PROVIDER_SITE_INGRESS_SECRETS` on the origin; the state bucket and encryption setting from bootstrap. Use the TEST account and MFA session. Do not use these against production. Do not run on a laptop without the plan review below.
+## Current state before the next apply (29 Dec 2026, Q-448, read-only validation)
 
-Run from the repository root, in one shell. The state bucket and KMS key are read from the Clinic stack's `backend.tf`, so they match the other stacks. Fill the two values in angle brackets.
+MEASURED; full evidence in [`Q448_PROVIDER_SITE_INFRA_VALIDATION_2026-12-29.md`](Q448_PROVIDER_SITE_INFRA_VALIDATION_2026-12-29.md).
+
+| Piece | State |
+|---|---|
+| Wildcard certificate `5a5444c7…` (`*.test.kiorly.com`), SNS topic and the 30/14/7 expiry alarms | **Already applied** (18 Dec 2026; state serial 1). The SNS topic has **no subscriptions** today — see "Certificate alarms" below. |
+| S10 API edge `kiorly.sites` (`E4GM2GKS3SOMY`), `sites-origin` A/AAAA, 5xx alarm, CI invalidation list, report-only CSP | **Already applied** (25 Dec 2026; workspace state serial 83). |
+| `platform-sites` image | Released on TEST with the route off; `PLATFORM_SITES_TAG=3cb372dc-sites` in the host `release.env`. That tag has expired from `kx-test/platform`; the protected copy is in `kx-test/release` (see "Rollback"). |
+| Shared multi-tenant distribution, KVS, function, policies, connection group, wildcard tenant, wildcard DNS | **Not applied**: plan is **11 add, 0 change, 0 destroy** (§ Plan). |
+| `/kx/test/sites` secret, `KX_SITES_ROUTE=on`, `PROVIDER_SITES_ENABLED` | **Not created / off / off**. |
+
+## Prerequisites (all NEEDS_HUMAN)
+
+- The existing TEST hosted zone for `test.kiorly.com` and its zone id (MEASURED 29 Dec: `Z09450272NB6O70TDDFKF`, NS delegation matches).
+- The shared renderer origin host (`sites-origin.test.kiorly.com` in TEST; the S10 API edge is applied).
+- An ingress signing key stored in Secrets Manager (at least 32 characters, no commas or whitespace), with the same value set as the first entry of `PROVIDER_SITE_INGRESS_SECRETS` on the origin. The origin's `/kx/test/sites` secret has **not** been created yet (D-AG step 3, about 0.4 USD/month fixed).
+- The OpenTofu state bucket of the TEST account: `kx-tofu-state-990597228737-eu-central-1`.
+- Use the TEST account and MFA session. Do not use these against production. Do not run on a laptop without the plan review below.
+
+Run from the repository root, in one shell. Fill the value in angle brackets. **Do not** derive the state bucket from the Clinic stack's `backend.tf`: `kiorex-tofu-state-staging-euc1` does not hold this stack's state, and pointing at it produces a 16-add plan on an empty state (MEASURED 29 Dec). **Do not** set `TF_ENCRYPTION`: this stack's state is plaintext with SSE-S3 bucket encryption, and enforced client-side encryption fails to load it (`encountered unencrypted payload without unencrypted method configured`, MEASURED 29 Dec).
+
+**State protection (Q-448 F9, decide before the edge apply).** The provider-sites state is plaintext JSON in an SSE-S3 bucket (public access blocked, versioning enabled), unlike the Clinic `kiorly-clinic` stack which enforces KMS client-side encryption. Once the KVS is applied, the ingress signing key is stored in that state. Migrating this stack to the encrypted backend (or explicitly accepting SSE-S3 with the bucket's access controls) is a founder/coordinator decision; this runbook does not set `TF_ENCRYPTION` because enforced encryption cannot read the current state. Follow-up row Q-616.
 
 ```bash
 export AWS_PROFILE=aws-kiorly-profile
-CLINIC_BACKEND="$PWD/infra/tofu/live/staging/frankfurt/kiorly-clinic/backend.tf"
-STATE_BUCKET="$(sed -n 's/^ *bucket *= *"\([^"]*\)".*/\1/p' "$CLINIC_BACKEND")"
-STATE_KEY_ALIAS="$(sed -n 's/^ *kms_key_id *= *"\([^"]*\)".*/\1/p' "$CLINIC_BACKEND")"
-export TF_ENCRYPTION="$(cat <<HCL
-key_provider "aws_kms" "state" {
-  kms_key_id = "$STATE_KEY_ALIAS"
-  region     = "eu-central-1"
-  key_spec   = "AES_256"
-}
-method "aes_gcm" "default" {
-  keys = key_provider.aws_kms.state
-}
-state {
-  method   = method.aes_gcm.default
-  enforced = true
-}
-plan {
-  method   = method.aes_gcm.default
-  enforced = true
-}
-HCL
-)"
+export STATE_BUCKET="kx-tofu-state-990597228737-eu-central-1"
+unset TF_ENCRYPTION
 export TF_VAR_origin_edge_secret="$(aws secretsmanager get-secret-value --region eu-central-1 --secret-id '<edge-secret-id>' --query SecretString --output text)"
-export TF_VAR_origin_domain='<renderer origin host>'
+export TF_VAR_origin_domain='sites-origin.test.kiorly.com'
 export TF_VAR_wildcard_zone_id="$(aws route53 list-hosted-zones-by-name --dns-name test.kiorly.com --query "HostedZones[?Name=='test.kiorly.com.'].Id | [0]" --output text | sed 's|/hostedzone/||')"
-echo "$STATE_BUCKET $STATE_KEY_ALIAS $TF_VAR_wildcard_zone_id"   # all three must be non-empty and not "None"
+echo "$STATE_BUCKET $TF_VAR_wildcard_zone_id"   # both must be non-empty and not "None"
 
 cd infra/tofu/live/staging/frankfurt/provider-sites
 tofu init -backend-config="bucket=$STATE_BUCKET" -backend-config="key=staging/frankfurt/provider-sites/terraform.tfstate" -backend-config="region=eu-central-1"
+tofu state list | sort                          # expected: 5 instances (certificate, SNS topic, three alarms)
 tofu plan -out plan.tfplan
 ```
 
-On a first apply the plan is expected to show 16 to add, 0 to change, 0 to destroy. Stop if it shows a change or a destroy.
+### Expected plan (on the state above)
 
-Before applying, confirm the zone still has no wildcard record (the first command must print nothing) and no other distribution claims it (nor must the second):
+**11 to add, 0 to change, 0 to destroy**: `aws_acm_certificate_validation.wildcard` (wait only; the certificate is already ISSUED), `aws_cloudfront_key_value_store.ingress`, `aws_cloudfrontkeyvaluestore_key.ingress_secret`, `aws_cloudfront_function.host_header`, `aws_cloudfront_cache_policy.per_host`, `aws_cloudfront_origin_request_policy.ingress_signature`, `aws_cloudfront_origin_request_policy.journey`, `aws_cloudfront_multitenant_distribution.sites`, `aws_cloudfront_connection_group.sites`, `aws_cloudfront_distribution_tenant.wildcard`, `aws_route53_record.wildcard`.
+
+Stop unless the plan is exactly those 11 adds and 0 change / 0 destroy — in particular, a 16-add plan means the wrong state bucket (empty state) and an apply would try to create a second certificate, a duplicate SNS topic name and duplicate alarms. A change or destroy outside this list is also a stop; the old "first apply = 16 adds" text described an empty state and is no longer the current expectation.
+
+Before applying, confirm the zone still has no wildcard record (the first command must print nothing; Route 53 returns the `*` of a wildcard record name octal-escaped as `\052`, so the query matches `052.` — do **not** rewrite it to `*.`) and no other distribution claims it (nor must the second):
 
 ```bash
 aws route53 list-resource-record-sets --hosted-zone-id "$TF_VAR_wildcard_zone_id" --query 'ResourceRecordSets[?contains(Name, `052.`)].Name' --output text
 aws cloudfront list-distributions --query 'DistributionList.Items[?Aliases.Items && contains(Aliases.Items, `"*.test.kiorly.com"`)].Id' --output text
 ```
 
-The TEST stack does not own the certificate validation CNAME (`create_validation_records = false`): it already exists for another certificate and ACM uses the same one. Do not delete it.
-
-Apply in this order (each is one command; read the plan between steps):
+Reserved-name precondition: `www.test.kiorly.com` and `mail.test.kiorly.com` have no exact record today. Provider-services reserves those slugs and the snapshot server answers unknown hosts with the same empty 404, but the TLS contract section 6 check is not met for those two names. Either add exact records or record the acceptance before `create_wildcard_dns = true` is applied.
 
 ```bash
+aws route53 list-resource-record-sets --hosted-zone-id "$TF_VAR_wildcard_zone_id" --query "ResourceRecordSets[?contains(Name, 'www.test.kiorly.com.') || contains(Name, 'mail.test.kiorly.com.')].Name" --output text
+```
+
+The TEST stack does not own the certificate validation CNAME (`create_validation_records = false`): it already exists for another certificate and ACM uses the same value (`_5fbd4a8a1abbe1ccbce7009a03a5ccb3.test.kiorly.com` → `_d7fb2a56c1c1f8f400d1553bacc01a27.wzccmgtwzk.acm-validations.aws.`, MEASURED as the new certificate's validation record, status SUCCESS). Do not delete it.
+
+### Certificate alarms (unmonitored today)
+
+The three expiry alarms publish to the stack-created topic `kiorly-provider-sites-test-cert-alerts`, which has **zero subscriptions**; the monitored TEST sink `kx-test-alerts-edge` has the `admin@kiorly.com` email subscription. This row does **not** switch the alarms. The follow-up is to pass `alarm_topic_arn = "arn:aws:sns:us-east-1:990597228737:kx-test-alerts-edge"` in the TEST `terraform.tfvars`; the measured plan for that change is 11 add, 3 change (alarm actions), 1 destroy (the empty topic). Because it adds a destroy, it needs a coordinator/founder decision before it is folded into an apply.
+
+## Apply order
+
+Each step is one command; read the plan between steps. The certificate (step 1) and the SNS topic + alarms (step 3) are already in state from 18 Dec — skip them unless applying to an empty state. Step 2 (validation) is a wait only because the certificate is already ISSUED.
+
+```bash
+# Already applied 18 Dec 2026 — SKIP on the current state (fresh account only)
 tofu apply -target=module.provider_site_edge.aws_acm_certificate.wildcard
 ```
 
@@ -60,8 +78,11 @@ tofu apply -target=module.provider_site_edge.aws_acm_certificate_validation.wild
 ```
 
 ```bash
+# Already applied 18 Dec 2026 — SKIP on the current state (fresh account only)
 tofu apply -target=module.provider_site_edge.aws_sns_topic.cert_alerts -target=module.provider_site_edge.aws_cloudwatch_metric_alarm.cert_expiry
 ```
+
+**STOP — F9 (state protection), before step 4:** the 11-add apply writes the ingress signing key (`origin_edge_secret`) into the provider-sites OpenTofu state, which is plaintext JSON with SSE-S3 only (Q-448 F9; Q-616). Before running step 4, either migrate this stack to KMS-encrypted state or record the coordinator/founder acceptance of SSE-S3 state with its bucket access controls. Do not skip this line.
 
 ```bash
 tofu apply -target=module.provider_site_edge.aws_cloudfront_key_value_store.ingress -target=module.provider_site_edge.aws_cloudfrontkeyvaluestore_key.ingress_secret -target=module.provider_site_edge.aws_cloudfront_function.host_header -target=module.provider_site_edge.aws_cloudfront_cache_policy.per_host -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.ingress_signature -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.journey -target=module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites
@@ -78,19 +99,21 @@ tofu apply -target=module.provider_site_edge.aws_route53_record.wildcard
 tofu plan          # expected: no changes
 ```
 
-The tenant and DNS make the edge reachable. A page or a journey call still needs the renderer origin behind it.
+The tenant and DNS make the edge reachable. Serving a page still needs a published snapshot and its store, and a journey call still needs its own route (below).
 
-## Patient journey behaviour (B12)
+## Patient journey behaviour (B12) — origin route wired in code (Q-612); TEST stays route-off until the release and the gate
 
-The distribution has two extra uncached behaviours: `/api/v1/public/provider-sites/journey` (read only) and `.../journey/*` (also POST). On a first apply they are created by the distribution command above; there is nothing extra to run. If the edge was applied from an older revision (it did not exist in the TEST account on 23 Dec 2026), update it with this one command, after the exports and `tofu init` above:
+The distribution creates two extra uncached behaviours: `/api/v1/public/provider-sites/journey` (read only) and `.../journey/*` (also POST). They are in the 11-add plan and need nothing extra to create.
+
+**Q-612 (D-AG) wires the journey route in the origin code; the running TEST host stays route-off until a release carries it and the founder gate is set.** With `KX_SITES_ROUTE=on`, Caddy's `@sites` sends `/api/v1/public/provider-sites/journey` and `.../journey/*` to `platform-provider:4020` (same signed edge headers and same visitor `X-Forwarded-For` hop as the snapshot path; `provider-services`' `ProviderSiteJourneyModule` verifies the signed host), and `platform-provider` reads the optional `/opt/kx/env/sites.env` (`PROVIDER_SITE_INGRESS_SECRETS`, the same rendered file `platform-sites` uses; absent = journey refuses every request, fail closed). `infra/tofu/deploy/scripts/test-sites-route.sh` covers the sub-route (route off → final 404; route on → `platform-provider:4020` with the visitor hop; sibling paths stay on the snapshot server; an API service id never reaches it). **Do not expect the checks below to pass on TEST until** all of: a release includes the Q-612 workspace change (`Caddyfile` + `platform-provider` `env_file`) and the provider image with `ProviderSiteJourneyModule`; the `sites` secret `/kx/test/sites` exists so both services read the ingress secret; `KX_SITES_ROUTE=on` is set (human gate); and a site + snapshot are published. Until then they answer the snapshot server's uniform empty 404, never `403 FEATURE_DISABLED` or 200.
 
 ```bash
 tofu apply -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.journey -target=module.provider_site_edge.aws_cloudfront_function.host_header -target=module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites
 ```
 
-The plan for it is expected to show 1 to add (the journey origin request policy), 2 to change (function, distribution), 0 to destroy. Stop if it shows anything else.
+That update's plan is expected to show 1 to add (the journey origin request policy), 2 to change (function, distribution), 0 to destroy; on the current not-applied edge it is part of the normal 11-add plan.
 
-Check once the renderer origin serves a published test site. Set `HOST` to a published test site:
+Checks once the journey route is live (after the Q-612 release, the `sites` secret, `KX_SITES_ROUTE=on` and a published site). Set `HOST` to a published test site:
 
 ```bash
 HOST='<fixture>.test.kiorly.com'
@@ -102,12 +125,21 @@ curl -sS -o /dev/null -w '%{http_code}\n' -X POST "https://$HOST/"  # 403 from C
 curl -sS -D - -o /dev/null "$J" | grep -i '^x-cache'               # never "Hit from cloudfront"
 ```
 
-The origin must set `TRUSTED_PROXY_HOPS` for the proxies in front of it: the edge drops any client `X-Forwarded-For` and CloudFront writes the viewer address.
+The origin must set `TRUSTED_PROXY_HOPS` for the proxies in front of it: the edge drops any client `X-Forwarded-For` and CloudFront writes the viewer address (Caddy `@sites` hands the visitor hop to `platform-sites` and, for the journey sub-route, to `platform-provider:4020`; both run with `TRUSTED_PROXY_HOPS=1`).
 
 Signing key rotation: set the origin to `PROVIDER_SITE_INGRESS_SECRETS=<new>,<old>` first, then put `<new>` in Secrets Manager and apply `aws_cloudfrontkeyvaluestore_key.ingress_secret`, wait for the edge to propagate, then remove `<old>` from the origin.
 
 External fixture hostnames (owned test domains only): add a key to `custom_tenants` after DNS control is proven, then `tofu apply -target='module.provider_site_edge.aws_cloudfront_distribution_tenant.custom["<key>"]'`.
 
-Rollback: remove the wildcard record first (`tofu destroy -target=module.provider_site_edge.aws_route53_record.wildcard`), then tenants, then the distribution and connection group. Keep the certificate last.
+## Rollback (nothing below is run by an agent)
 
-Evidence to record after each step: label DEPLOYED_TEST only after the apply output; VERIFIED_TEST only after `curl -I https://<fixture>.test.kiorly.com` shows the right certificate chain and tenant content.
+1. **Instant**: `KX_SITES_ROUTE=off` on the caddy container in the TEST override and release (caddy recreate). Nothing is served; the snapshot server and the API edge stay.
+2. **Provider edge (tenant hosts), if applied**: the live root `infra/tofu/live/staging/frankfurt/provider-sites` does **not** declare or pass `enable_edge` (the module defaults it to `true`), so setting `enable_edge = false` in `terraform.tfvars` is undeclared and changes nothing — do not use it. Roll back with targeted destroys, in order: `tofu destroy -target=module.provider_site_edge.aws_route53_record.wildcard` first (the wildcard DNS record), then the custom tenant distributions/records (`aws_cloudfront_distribution_tenant.custom`), then `aws_cloudfront_distribution_tenant.wildcard`, then the connection group and the multi-tenant distribution (`aws_cloudfront_connection_group.sites`, `aws_cloudfront_multitenant_distribution.sites`), then the KVS/key, function and cache/origin request policies; keep the certificate, validation and the 30/14/7 alarms last. Plan first: expect destroys for exactly those addresses, 0 add, 0 change to the certificate. A single `enable_edge = false` switch would first need `enable_edge` wired through the live root module in a separate reviewed change.
+3. **S10 API edge**: remove `"kiorly.sites"` from `services` in `kiorly-workspace` `infra/tofu/envs/test/terraform.tfvars` and apply. MEASURED plan (read-only, 29 Dec): **0 add, 2 change, 4 destroy** — destroys the `kiorly.sites` distribution, its A and AAAA records and its 5xx alarm; updates the CI role invalidation list and report-only CSP back. DNS is destroyed before the distribution. This is the validated alternative to an unqualified targeted `tofu destroy`.
+4. **Image**: to stop the service, pass an explicit empty override — `infra/tofu/deploy/scripts/deploy.sh test --tag platform-sites=` from a `kiorly-workspace` checkout. `deploy.sh` starts from the running `release.env` and only upserts `--tag` values, so omitting the tag carries the running `PLATFORM_SITES_TAG=3cb372dc-sites` forward (and the workspace #652 preflight refuses that expired carried pin with exit 67); the empty value writes `PLATFORM_SITES_TAG=`, the host's `grep -q '^PLATFORM_SITES_TAG=.'` does not enable the `sites` profile, and `docker compose up --remove-orphans` removes the `platform-sites` container (verify with `docker compose ps`). Keep `KX_SITES_ROUTE=off` + caddy recreate as the instant off switch. To roll back to an older image, first restore the build tag from the protected copy (only needed when the preflight reports the pin missing or moved): `infra/tofu/deploy/scripts/ecr-protect.sh restore --manifest <previous>` — `<previous>` is a downloaded local manifest JSON file (e.g. `aws s3 cp s3://<deploy-bucket>/releases/manifests/test/<previous-release-id>.json /tmp/kx-release-manifest.json`), and `restore` needs `docker buildx` and an ECR login — then `deploy.sh test --rollback` (see `infra/tofu/docs/IMAGE_RETENTION_ROLLBACK.md`). `PLATFORM_SITES_TAG=3cb372dc-sites` is no longer in `kx-test/platform` (ImageNotFoundException; the newest-15 retention expired the tag); the protected copy is `kx-test/release@sha256:80631e8e1438…` (`deployed-platform-sites` / `candidate-platform-sites`). On the current host the container still runs from the cached image; a fresh host would fail to pull the pinned tag.
+5. **Secret**: delete `/kx/test/sites` if it was created (without it both the snapshot server and a future journey route fail closed with 421).
+6. **Flag**: `PROVIDER_SITES_ENABLED` stays off; it is human-only and not touched by this runbook.
+
+No data is involved.
+
+Evidence to record after each step: label DEPLOYED_TEST only after the apply output; VERIFIED_TEST only after `curl -I https://<fixture>.test.kiorly.com` shows the right certificate chain and tenant content (not possible before the tenant edge is applied, the secret exists and a snapshot is published).
