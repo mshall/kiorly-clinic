@@ -123,6 +123,17 @@ describe("Q-440 G4: per-key snapshot authority (a)-(c), (f), (g)", () => {
     await assert.rejects(guard.canActivate(guardCtx(DIRECT, "tB") as never), (e: FeatureDisabledException) => (e.getResponse() as { scope?: string }).scope === "org");
   });
 
+  it("(b2) a stale signed snapshot with gateSatisfied: true (past the staleness bound) keeps the listed key OFF", async () => {
+    process.env.ENV_TAG = "test";
+    process.env.KIORLY_FLAGS_MANAGED_KEYS = DIRECT;
+    process.env.KIORLY_CONTROL_PLANE_URL = "http://cp.test";
+    process.env.KIORLY_FLAGS_MAX_STALE_MS = String(3_600_000);
+    const { svc, snaps } = harness({ persisted: persisted(signed([flagOf(DIRECT, { gateSatisfied: true })]), 2) });
+    await snaps.loadPersisted();
+    assert.equal(snaps.cacheState(), "EXPIRED");
+    assert.equal((await svc.evaluate("tA", DIRECT)).effective, false);
+  });
+
   it("(f) a tampered persisted snapshot is ignored: the key stays OFF even though its payload claims gateSatisfied: true", async () => {
     process.env.ENV_TAG = "test";
     process.env.KIORLY_FLAGS_MANAGED_KEYS = DIRECT;
@@ -171,6 +182,7 @@ describe("Q-440 G4: (d) every key not listed keeps today's behaviour; (e) produc
       if (after) onCount++;
     }
     assert.equal(onCount, [...before.values()].filter(Boolean).length);
+    assert.equal(g4.svc.isManaged(), false); // per-key mode does not switch the whole Clinic deployment to managed
     assert.equal((await g4.svc.evaluate("tA", DIRECT)).effective, true); // the listed key does use its signed snapshot gate
   });
 
