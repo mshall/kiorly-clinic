@@ -19,7 +19,7 @@ Read-only validation of the provider-site TEST infrastructure against the live a
 
 **Not done here (founder-only or outside this row)**: apply of any plan; creation of `/kx/test/sites` (about 0.4 USD/month fixed, extra paid commitment); the provider-site-edge apply (11 resources); the `KX_SITES_ROUTE=on` release; the `PROVIDER_SITES_ENABLED` flag; the journey route. None of these was attempted.
 
-## 2. What is live today (MEASURED, 29 Dec 2026 ~00:00–00:45 UTC)
+## 2. What is live today (MEASURED, 29 Dec 2026 ~00:00–00:20 UTC)
 
 ### 2.1 Already applied
 
