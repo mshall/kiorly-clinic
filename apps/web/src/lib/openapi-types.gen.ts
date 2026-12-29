@@ -22708,7 +22708,7 @@ export interface components {
             /** @description Privileged role must complete MFA setup before using the app (token allows /auth/mfa/* only) */
             mfaEnrollmentRequired?: boolean;
             /** @description ISO time the per-account privileged-MFA enrollment grace ends (display only); null when not applicable */
-            mfaGraceEndsAt?: Record<string, never> | null;
+            mfaGraceEndsAt?: string | null;
             /** @description Clinics where the user is assigned as HR (full clinic-scoped HR permissions) */
             employeePrivilegeGrants?: components["schemas"]["EmployeePrivilegeGrantSummaryDto"][];
             /** @description Per-user override for showing money on operations, encounters, and appointments */
