@@ -146,20 +146,37 @@ test('IR finding 2: another PR merged in a dependency clause is not borrowed and
   assert.equal(detectDrift({ claimsText, queueText }).stats.driftRows, 0);
 });
 
-test('clause binding: a merged own PR after a semicolon is still drift, an open own PR before it is not', () => {
+test('IR finding (reverse order): a previous PR\'s MERGED is not borrowed by a comma/and-joined open PR; an open own PR keeps the row legitimately open', () => {
   const queueText = queue([qrow({ id: 'Q-100', desc: '[repo kiorly-clinic]', status: 'OPEN' })]);
-  const mergedOwn = handoff([
-    claim({ agent: 'DeepSeek Q-100 thing (queue row Q-100)', status: 'DONE: Clinic PR 1001 MERGED `abc`; PR 999 open' }),
-  ]);
-  const r1 = detectDrift({ claimsText: mergedOwn, queueText });
-  assert.equal(r1.stats.driftRows, 1);
-  assert.deepEqual(r1.drift[0].prs.map((p) => p.number), [1001]);
-  const openOwn = handoff([
-    claim({ agent: 'DeepSeek Q-100 thing (queue row Q-100)', status: 'IN REVIEW: Clinic PR 1001 open; PR 999 MERGED' }),
-  ]);
-  const r2 = detectDrift({ claimsText: openOwn, queueText });
-  assert.equal(r2.stats.driftRows, 1);
-  assert.deepEqual(r2.drift[0].prs.map((p) => p.number), [999]);
+  for (const status of [
+    'IN REVIEW: PR 999 MERGED, PR 1001 open',
+    'IN REVIEW: PR 999 MERGED and PR 1001 OPEN',
+    'IN REVIEW: PR 999 MERGED, PR 1001 in review',
+    'IN REVIEW: Clinic PR 999 MERGED, follow-up PR 1001 CI running',
+  ]) {
+    const claimsText = handoff([claim({ agent: 'DeepSeek Q-100 thing (queue row Q-100)', status })]);
+    const r = detectDrift({ claimsText, queueText });
+    assert.equal(r.stats.driftRows, 0, status);
+    assert.deepEqual(r.drift.flatMap((d) => d.prs.map((p) => p.number)), [], status);
+  }
+});
+
+test('all owned PRs merged is drift; merged before or after the reference; dependency and negation still excluded', () => {
+  const queueText = queue([qrow({ id: 'Q-100', desc: '[repo kiorly-clinic]', status: 'OPEN' })]);
+  const run = (status) => detectDrift({ claimsText: handoff([claim({ agent: 'DeepSeek Q-100 thing (queue row Q-100)', status })]), queueText });
+  const both = run('DONE: Clinic PR 1001 MERGED `abc`; Clinic PR 1002 MERGED `def`');
+  assert.equal(both.stats.driftRows, 1);
+  assert.deepEqual(both.drift[0].prs.map((p) => p.number).sort(), [1001, 1002]);
+  const ownMergedDepMerged = run('DONE: Clinic PR 1001 MERGED `abc`; depends on Clinic PR 999 MERGED');
+  assert.equal(ownMergedDepMerged.stats.driftRows, 1);
+  assert.deepEqual(ownMergedDepMerged.drift[0].prs.map((p) => p.number), [1001]);
+  const adjacentBefore = run('DONE: merged Clinic PR 500');
+  assert.equal(adjacentBefore.stats.driftRows, 1);
+  assert.deepEqual(adjacentBefore.drift[0].prs.map((p) => p.number), [500]);
+  const negatedBefore = run('HELD: not merged Clinic PR 500');
+  assert.equal(negatedBefore.stats.driftRows, 0);
+  const openThenMerged = run('IN REVIEW: Clinic PR 1001 open; Clinic PR 999 MERGED');
+  assert.equal(openThenMerged.stats.driftRows, 0, 'an open owned PR keeps the queue row legitimately open');
 });
 
 test('an incidental Q-id mention does not turn another OPEN row into a drift match', () => {

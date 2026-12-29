@@ -101,20 +101,24 @@ export function extractPrRefs(text) {
   return refs.sort((a, b) => a.index - b.index || a.number - b.number);
 }
 
+/** True when the words before one MERGED occurrence negate it or make it future/hypothetical. */
+function mergedIsNegatedOrFuture(beforeLower) {
+  const b = String(beforeLower ?? '');
+  if (/\b(?:not|never|nothing|no)\b(?:\s+[a-z0-9_`-]+){0,4}\s+$/.test(b)) return true;
+  if (/\b(?:will|would|shall|should|may|might|can|could)\s+be\s+$/.test(b)) return true;
+  if (/\bto\s+be\s+$/.test(b)) return true;
+  return false;
+}
+
 /**
- * True when the given clause reports a merge. Negated or future wording is rejected: "not merged",
+ * True when the given text reports a merge. Negated or future wording is rejected: "not merged",
  * "not yet merged", "has not been merged", "never merged", "nothing merged", "will be MERGED",
  * "to be merged" (and similar "would/should/can be merged"). "unmerged"/"NOT_MERGED" never match \bMERGED\b.
  */
 export function hasMergedWording(window) {
   const w = String(window ?? '');
   for (const m of w.matchAll(/\bMERGED\b/gi)) {
-    const before = w.slice(Math.max(0, m.index - 48), m.index).toLowerCase();
-    // a negation ("not", "never", "nothing", "no") up to four words before MERGED
-    if (/\b(?:not|never|nothing|no)\b(?:\s+[a-z0-9_`-]+){0,4}\s+$/.test(before)) continue;
-    // future / hypothetical: "will be merged", "would be merged", "to be merged"
-    if (/\b(?:will|would|shall|should|may|might|can|could)\s+be\s+$/.test(before)) continue;
-    if (/\bto\s+be\s+$/.test(before)) continue;
+    if (mergedIsNegatedOrFuture(w.slice(Math.max(0, m.index - 48), m.index).toLowerCase())) continue;
     return true;
   }
   return false;
@@ -124,29 +128,46 @@ export function hasMergedWording(window) {
 const DEPENDENCY_CUE = /\b(?:depends?\s+(?:on|upon)|blocked\s+(?:by|on)|waiting\s+(?:on|for)|awaiting|stacked\s+on|on\s+top\s+of|based\s+on|requires?|needs?|following|behind|after|prerequisite)\b/i;
 
 /**
- * The clause that belongs to one PR reference: from the previous reference's end or the last `;`/`|`/newline/sentence
- * period before it, to the next reference's start or the first such delimiter after it. A MERGED word in another
- * clause (e.g. "PR 1001 OPEN; depends on PR 999 MERGED") is therefore never bound to this reference.
+ * Evidence that belongs to ONE PR reference: MERGED is bound to the text AFTER the reference (up to the next
+ * reference or delimiter: `;`, `|`, newline, comma or sentence period), so a previous PR's MERGED never leaks
+ * into the next reference when they are joined by a comma or `and`. Preceding wording counts only when adjacent
+ * (`merged PR N`). Also returns the text before the reference (since the previous reference/delimiter) for the
+ * dependency cue.
  */
-export function clauseBounds(text, refs, i) {
+export function refEvidence(text, refs, i) {
   const src = String(text ?? '');
   const ref = refs[i];
-  const prev = refs[i - 1];
   const next = refs[i + 1];
-  let start = prev ? prev.end : 0;
-  const before = src.slice(start, ref.index);
-  let cutBefore = -1;
-  for (const c of [';', '|', '\n']) { const k = before.lastIndexOf(c); if (k > cutBefore) cutBefore = k; }
-  for (const m of before.matchAll(/\.(?=\s|$)/g)) if (m.index > cutBefore) cutBefore = m.index;
-  if (cutBefore >= 0) start = start + cutBefore + 1;
   let end = next ? next.index : src.length;
   const after = src.slice(ref.end, end);
-  let cutAfter = -1;
-  for (const c of [';', '|', '\n']) { const k = after.indexOf(c); if (k >= 0 && (cutAfter < 0 || k < cutAfter)) cutAfter = k; }
+  let cut = -1;
+  for (const c of [';', '|', '\n', ',']) { const k = after.indexOf(c); if (k >= 0 && (cut < 0 || k < cut)) cut = k; }
   const dm = /\.(?=\s|$)/.exec(after);
-  if (dm && (cutAfter < 0 || dm.index < cutAfter)) cutAfter = dm.index;
-  if (cutAfter >= 0) end = ref.end + cutAfter + 1;
-  return { start, end, text: src.slice(start, end), prefix: src.slice(start, ref.index) };
+  if (dm && (cut < 0 || dm.index < cut)) cut = dm.index;
+  if (cut >= 0) end = ref.end + cut;
+  const afterText = src.slice(ref.end, end);
+
+  let start = refs[i - 1] ? refs[i - 1].end : 0;
+  const rawBefore = src.slice(start, ref.index);
+  let cutB = -1;
+  for (const c of [';', '|', '\n', ',']) { const k = rawBefore.lastIndexOf(c); if (k > cutB) cutB = k; }
+  for (const m of rawBefore.matchAll(/\.(?=\s|$)/g)) if (m.index > cutB) cutB = m.index;
+  if (cutB >= 0) start = start + cutB + 1;
+  const before = src.slice(start, ref.index);
+  return { afterText, before };
+}
+
+/** True when the text reports a merge for this reference: after it, or directly "merged PR N" before it. */
+export function referenceIsMerged(text, refs, i) {
+  const { afterText, before } = refEvidence(text, refs, i);
+  if (hasMergedWording(afterText)) return true;
+  // Adjacent preceding form only: "... MERGED PR N" / "... MERGED Clinic PR N".
+  if (/(?:^|\s)MERGED\s+$/i.test(before)) {
+    const low = before.toLowerCase();
+    const idx = low.lastIndexOf('merged');
+    if (idx >= 0 && !mergedIsNegatedOrFuture(low.slice(Math.max(0, idx - 48), idx))) return true;
+  }
+  return false;
 }
 
 /** The queue row(s) a claims row owns: explicit "queue row Q-nnn" / "row Q-nnn" first, else its first Q-id. */
@@ -243,16 +264,19 @@ export function detectDrift({ claimsText, queueText, merged = null }) {
       if (!qrow.open) continue;
       referencedOpen.add(qid);
       const mergedForRow = new Map();
+      let ownRefs = 0;
+      let unmergedOwn = 0;
       for (let ri = 0; ri < refs.length; ri++) {
         const ref = refs[ri];
         if (!refMatchesQueueRepo(ref, qrow.repos)) continue;
-        const clause = clauseBounds(claim.status, refs, ri);
-        if (DEPENDENCY_CUE.test(clause.prefix)) continue; // a dependency PR is not the claim's own PR
+        const { before } = refEvidence(claim.status, refs, ri);
+        if (DEPENDENCY_CUE.test(before)) continue; // a dependency PR is not the claim's own PR
+        ownRefs++;
         const evidence = [];
-        if (hasMergedWording(clause.text)) evidence.push('claim-status');
+        if (referenceIsMerged(claim.status, refs, ri)) evidence.push('claim-status');
         const snap = snapshotRecord(snapshot, ref.repo, ref.number);
         if (snap) evidence.push('merged-snapshot');
-        if (evidence.length === 0) continue;
+        if (evidence.length === 0) { unmergedOwn++; continue; }
         const repo = ref.repo ?? (qrow.repos.length === 1 ? qrow.repos[0] : null);
         const key = `${repo ?? ''}#${ref.number}`;
         const prev = mergedForRow.get(key);
@@ -268,6 +292,8 @@ export function detectDrift({ claimsText, queueText, merged = null }) {
           ...(snap && snap.mergedAt ? { mergedAt: snap.mergedAt } : {}),
         });
       }
+      // A claims row is drift only when EVERY PR it owns is merged; an open PR keeps the queue row legitimately OPEN.
+      if (ownRefs === 0 || unmergedOwn > 0) continue;
       const mergedList = [...mergedForRow.values()];
       if (mergedList.length === 0) continue;
       const key = `${qid}\u0000${claim.agent}\u0000${claim.status}`;
