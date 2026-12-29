@@ -3,7 +3,12 @@
 PREPARATION ONLY. Nothing here was executed: no AWS call, no invoke, no host call, no credential created, no flag touched. Labels: the preflight script is `FIXTURE_TESTED` (12 unit tests, offline); every Demo fact is as recorded by W596 and W620 (not re-measured here).
 Scope of this sheet: **S04 on the Demo stack** is fully specified. S10 and S11 are listed with their preconditions only (section 9): their exact commands live in the W529 window document and need work that is not built yet.
 
+V22.5 founder list F2 (28 Dec 2026, Q-447): the exact privileged click path, the prerequisites checklist with evidence status, the expected readback and the reset are in `S04_DEMO_REVIEWER_RUNBOOK_W596_2026-12-26.md` section 7. A Demo deploy that contains the S04 code ran on 27 Dec (run `52103516577`); whether the deployed function carries the operation is decided by the preflight in section 2. Rev 2 of section 7 corrects the on-screen checklist labels and the post-F2 readback; section 4 step 2 below carries the same corrected command and expected readback.
+
 ## 0. STOP: the deployed Demo image cannot do S04 yet (read this first)
+
+*Dated qualifier (28 Dec 2026, Q-447): the table below is the state measured on 26 Dec, before the 27 Dec deploy. A Demo deploy on 27 Dec succeeded (run `52103516577`, head `8033eedb`, which contains PR 742 merge commit `ca53d6519`); whether the deployed function currently allows `fixture.kx-s04-reviewer` is UNVERIFIED until the founder-scoped preflight in section 2 passes. The 28 Dec state is in runbook section 7.*
+
 | Fact | Evidence | Consequence |
 |---|---|---|
 | The Demo function was deployed by W620 (run `51944071822`, handler `demo-seed-v2.handler`, CodeSha256 `e171c1bd5314639114e05706f2e0a6716334ea4babd8ee8b471541849b6b0dee`). Its allowed operations are exactly `demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org` (the `SEED_ALLOWED_OPERATIONS` allow-list of the Demo function is in `infra/src/kiorly-clinics-management-stack.ts`, about line 317, the `isDemoEnv` branch; the "fixture.*" in the W620 note is shorthand). | `infra/src/kiorly-clinics-management-stack.ts`, `infra/lambda/demo-seed/run.mjs` (the deployed image has no `fixture.kx-s04-reviewer` branch; source on main now has it, see PR 742), `_docs/agent-knowledge/w620.md` | The founder helper `founder-s04-reviewer.sh` (guards: exact operation `fixture.kx-s04-reviewer` in `SEED_ALLOWED_OPERATIONS`) **refuses** `ensure`, `status`, `retire` and `dry` on this image. The preflight script reports `OPERATION_ALLOWED` as refused. This is the safe behaviour. |
@@ -69,10 +74,10 @@ URLs (Demo stack only): site `https://d1ah2uwlpk1js0.cloudfront.net`; readiness 
 | # | Step | Command or action | Expected |
 |---|---|---|---|
 | 1 | Health | `curl -s https://d1ah2uwlpk1js0.cloudfront.net/api/v1/health/ready` | `{"status":"ok","database":"ok"}` |
-| 2 | Provider half of S04 on the Demo API | `node scripts/business-only/journey/remote-journey.mjs S04 --base-url https://d1ah2uwlpk1js0.cloudfront.net/api/v1 --evidence-dir <outside the repo> --run-id w641-s04 --state <file outside the repo> --execute` with `BO_OWNER_EMAIL` and `BO_OWNER_PASSWORD` set from the existing synthetic TEST_ONLY fixture credential already used by W568 (never printed, never created here; if it is not available, stop and report) | provider status `VERIFIED` and the provider receives 403 on the platform queue |
+| 2 | Provider half of S04 on the Demo API | `BO_EXTRA_TEST_HOSTS=d1ah2uwlpk1js0.cloudfront.net node scripts/business-only/journey/remote-journey.mjs S04 --base-url https://d1ah2uwlpk1js0.cloudfront.net/api/v1 --evidence-dir "$HOME/kiorly-fi-evidence/w641-s04" --run-id w641-s04 --state "$HOME/kiorly-fi-evidence/w641-s04/state.json" --execute` with `BO_OWNER_EMAIL` and `BO_OWNER_PASSWORD` set from the existing synthetic TEST_ONLY fixture credential already used by W568 (never printed, never created here; if it is not available, stop and report). `BO_EXTRA_TEST_HOSTS` must name the CloudFront host exactly: without it the journey CLI refuses the URL with exit 3; missing `--base-url` is a usage error (exit 2) | Terminal: `phase S04: {"PARTIAL":1} evidence=<path>`, exit code 0. The S04 step status is `PARTIAL` (fixed in the `phase === "S04"` branch, never PASS); the CLI exits 1 only on a `FAIL`. On the approved applicant the step detail starts `applicant already VERIFIED from an earlier run` (the script reads the applicant verification as `VERIFIED` and gets 403 on the platform queue). The CLI flushes without `finalize`, so the evidence JSON keeps top-level `finishedAt: null` and `verdict: null`; the coordinator records the verdict. `applicantStatus:"VERIFIED"` is read from the reviewer helper `status` (section 3 step 8 before `retire`) |
 | 3 | Record | evidence JSON outside the repo, then a short line in `_docs/agent-knowledge/<agent>.md` | see section 7 |
 | 4 | Tell the founder | "evidence recorded, run `retire`" | |
-Never run any of this against `clinics.test.kiorly.com` or any production-class host; `remote-journey.mjs` is pointed only at the Demo `--base-url` above.
+Never run any of this against `clinics.test.kiorly.com` or any production-class host; `remote-journey.mjs` is pointed only at the Demo `--base-url` above. The Demo host is a CloudFront name (not a `.test.` name), so every `remote-journey.mjs` invocation, including a recovery rerun of the provider half after an `ABSENT`/not-`PENDING` `applicantStatus` in step F2-1, sets `BO_EXTRA_TEST_HOSTS=d1ah2uwlpk1js0.cloudfront.net` and the full `--base-url`/`--evidence-dir`/`--run-id`/`--state`/`--execute` arguments; the CLI refuses to run when `CI` or `GITHUB_ACTIONS` is set.
 
 ## 5. Rollback
 | Situation | Action |
@@ -92,12 +97,14 @@ No seed call on the pilot host `clinics.test.kiorly.com` or any production-class
 | Preflight output, exit 0, with expected and observed CodeSha256 and the function name | `FIXTURE_TESTED` for the script; the values `MEASURED` |
 | `dry`, `status`, `ensure`, `retire` results (`result: OK`, request ids from the helper output) | Demo evidence |
 | Reviewer sign-in reached the enrolment page; enrolment done by the founder; decision recorded | Demo evidence (founder-observed) |
-| `remote-journey.mjs S04` result file hash and verdict | Demo evidence |
+| `remote-journey.mjs S04` evidence file hash and step status `PARTIAL` (the CLI flushes without `finalize`, so top-level `finishedAt` and `verdict` stay `null`; the coordinator records the verdict) | Demo evidence |
 | `status` after `retire`: `reviewerActive:false` | Demo evidence |
 Nothing is labelled `VERIFIED` for TEST or LIVE; S04 on TEST is not claimed.
 
 ## 8. English summary of the order
 Gate 3 code already merged (PR 742), then governed Demo deploy of the seed image (verify `CodeSha256` and handler), then preflight exit 0, then the founder's one session (sections 3 and 4), then `retire`, then evidence.
+
+State on 28 Dec 2026: a governed Demo deploy on 27 Dec succeeded (run `52103516577`, head `8033eedb`, contains PR 742 `ca53d6519`); whether the deployed image carries the operation is UNVERIFIED until the preflight in section 2 prints `PREFLIGHT OK (offline)`. The founder session has not been run.
 
 ## 9. S10 and S11 (same session, pointers only; not specified or executed here)
 | Step | What the register says | Preconditions not met yet | Hosts |
@@ -113,6 +120,9 @@ Do not start either from this sheet.
 هذه الورقة تحضير فقط. لم يتم تنفيذ أي حاجة.
 
 ## الأول: ممنوع تبدأ الجلسة دلوقتي
+
+> تحديث 28 ديسمبر 2026 (Q-447): الكلام تحت عن حالة 26 ديسمبر. في 27 ديسمبر نجح Demo deploy (run `52103516577`) على head `8033eedb` اللي فيه PR 742؛ هل الـ function المنشورة فيها العملية دي لسه بيتحدد من الـ preflight في القسم 2. حالة 28 ديسمبر في قسم 7 من الـ runbook.
+
 - الـ image المنشورة حاليا على الـ Demo قديمة ومفيهاش عملية `fixture.kx-s04-reviewer`.
 - الـ helper هيرفض كل الأوامر على الـ image دي، وده السلوك الصح.
 - الترتيب:

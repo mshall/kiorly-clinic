@@ -11,7 +11,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REAL_MANIFEST = join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json');
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const hex40 = (seed) => createHash('sha1').update(`w644-fixture-${seed}`).digest('hex');
+export const hex40 = (seed) => createHash('sha1').update(`w644-fixture-${seed}`).digest('hex');
 
 const NOW = '2026-12-28T12:00:00Z';
 const EXECUTED = '2026-12-28T10:00:00Z';
@@ -27,6 +27,9 @@ function familyOfAgent(policy, agent) {
   return policy.families.find((f) => f.prefixes.some((p) => agent === p || agent.startsWith(`${p}-`)));
 }
 
+// Rows 9 and 10 require an evidence class (Q-476, ruling R7): a TEST_VERIFIED run on the isolated TEST environment.
+const TEST_CLASS_FIELDS = { evidenceClass: 'TEST_VERIFIED', sourceEnvironment: 'TEST', executionEnvironment: 'AWS_TEST_ISOLATED', snapshotId: null, snapshotSha256: null, schemaVersions: { platform: 'prisma-6' }, migrationVersions: { platform: '20261227120000_ledger_refs' } };
+
 export function evidenceBody(row, candidate, over = {}) {
   const shaSet = {};
   for (const r of row.applicableRepos) shaSet[r] = candidate.repos[r].sha;
@@ -34,7 +37,7 @@ export function evidenceBody(row, candidate, over = {}) {
     criterion: row.id, kind: row.requiredEvidenceKinds[0], environment: row.allowedEnvironments[0],
     command: `synthetic-command-c${row.id}`, expected: `expected-c${row.id}`, actual: `expected-c${row.id}`,
     skipped: 0, mockOnly: false, measured: measuredFor(row), shaSet,
-    executedAtUtc: EXECUTED, validUntilUtc: VALID_UNTIL, ...over,
+    executedAtUtc: EXECUTED, validUntilUtc: VALID_UNTIL, ...(row.id === 9 || row.id === 10 ? TEST_CLASS_FIELDS : {}), ...over,
   };
 }
 

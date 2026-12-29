@@ -130,7 +130,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!['test', 'live', 'local'].includes(label)) { console.error('usage: --env test|live|local [--json]'); process.exit(2); }
   let res;
   try { res = run(process.env, { env: label }); } catch (e) { console.error(`error: ${e.message}`); process.exit(2); }
+  // Q-361: usage/execution reports (for example the missing P5_SOURCE_URL/P5_TARGET_URL report) carry no gates. Print them as one error line
+  // (or the JSON report with --json) and exit with the report's code; never iterate an absent gates list.
+  const gates = Array.isArray(res.report.gates) ? res.report.gates : [];
   if (args.includes('--json')) console.log(JSON.stringify(res.report, null, 2));
-  else { console.log(`P5 parity (${label}) exit ${res.code} read-only attestation ${res.report.attestation ?? '-'}`); for (const g of res.report.gates) console.log(`${g.verdict.padEnd(10)} ${g.name}${g.detail ? ` :: ${g.detail}` : ''}`); }
+  else if (res.report.error || gates.length === 0) console.error(`error: ${res.report.error ?? 'no gates reported'}`);
+  else { console.log(`P5 parity (${label}) exit ${res.code} read-only attestation ${res.report.attestation ?? '-'}`); for (const g of gates) console.log(`${g.verdict.padEnd(10)} ${g.name}${g.detail ? ` :: ${g.detail}` : ''}`); }
   process.exit(res.code);
 }

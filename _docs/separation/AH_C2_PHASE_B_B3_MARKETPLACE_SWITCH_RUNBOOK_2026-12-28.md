@@ -9,7 +9,7 @@ Window numbering (coordinator ruling, ORDER `20261227T2346Z` item D5, `_docs/age
 
 | Provider | Marketplace B3 | Difference |
 |---|---|---|
-| `providersplit-switch2-lib.sh` | `marketplacesplit-switch-lib.sh` | container `platform-marketplace`, state dir `/var/lib/kx-marketplace-switch`, env file `marketplace-database.env`, catalog-driven watermark |
+| `providersplit-switch2-lib.sh` | `marketplacesplit-switch-lib.sh` | container `platform-marketplace`, state dir `/var/lib/kx-marketplace-switch`, env file `/opt/kx/env/marketplace-split.env` (the required `env_file` of the workspace compose service `platform-marketplace`; Q-421, guarded by `scripts/separation/marketplacesplit-switch-envfile.test.mjs`), catalog-driven watermark |
 | `-freeze.sh` | `marketplacesplit-switch-freeze.sh` | does not stop the Pay owner; proves the shared copy is quiet instead (section 3) |
 | `-write-env.sh` | `marketplacesplit-switch-write-env.sh` | no embedded helper; runtime role of `kiorly_marketplace`, port 4010, jobs off, Pay owner remote |
 | `-remove-env.sh` | `marketplacesplit-switch-remove-env.sh` | adds the dump-hash check |
@@ -28,6 +28,12 @@ Window numbering (coordinator ruling, ORDER `20261227T2346Z` item D5, `_docs/age
 | 4 | `switch-write-env mode=apply` | needs freeze, snapshot, tables present (B2 done), runtime login; writes the 0600 file; does not start anything |
 | 5 | release with profile `marketplace-split` | container up on port 4010 (compose service not in this PR) |
 | 6 | `switch-verify` | `database=kiorly_marketplace role=kiorly_marketplace_runtime`, `marketplace_pay_owner_port_remote=true`, `marketplace_jobs_enabled=false`, ready 200 |
+
+C13 sequencing note (Q-376; docs only, no threshold, gate, freeze or window rule change): B1 appended `kiorly_marketplace` to `KX_DATABASES` early (B1 run sheet step 1); a scheduled dump after B1 alone holds an empty database and does not count. The counted dump for C13 backup-count evidence (`dumpKind` `daily-uploaded`) is the **first scheduled backup run after B2 or B3** (the daily `kx-backup.timer` run of `kx-backup.sh`, reading `KX_DATABASES` from `/etc/kx/host.env` on start) after `kiorly_marketplace` holds copied rows (B2 copy, better after B3 switch). The `switch-snapshot mode=apply` dump of step 1 above is a pre-switch custom-format snapshot for switch and rollback checks, not a scheduled daily upload, so it is not the counted dump; nor is a manual/on-demand `kx-backup.sh` run or a same-UTC-day re-run that replaces the same object key (`AH_C13_KX_BACKUP_SOURCE_Q374_2026-12-28.md` section 3). Before C13-2 lists `dumps/test/kiorly_marketplace/`, C13 preflight P6 (`C13_WINDOW_RUNBOOK_2026-12-28.md` section 0, table not edited by this row) reads for Marketplace:
+
+| # | Check | Command or proof | Stop if |
+|---|---|---|---|
+| P6 | Marketplace only: B1 to B3 done and `b2-verify view=restore` was green, and the counted dump from the first scheduled run after B2 or B3 has landed | wait for the next dump, then list | no new scheduled daily object after B2 or B3 yet: skip `kiorly_marketplace`, report `NOT_RUN`; never substitute an on-demand dump |
 
 ## 3. Design points
 

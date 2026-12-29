@@ -218,9 +218,11 @@ test('CLI: an unresolvable invoked path fails closed with exit 2 and a message',
   assert.equal(r.status, 2, r.stderr); assert.equal(r.stdout, ''); assert.match(r.stderr, /refused: .*script path/);
 });
 
-test('proposal only: providersplit-p5a.sh still matches its reviewed sha256 pin and still has the line 107 row', () => {
+test('script row (Q-410): providersplit-p5a.sh matches its reviewed sha256 pin, the always-true row is gone and the row comes from target_row()', () => {
   const sh = readFileSync(join(AR, 'providersplit-p5a.sh'), 'utf8');
   const pin = readFileSync(join(AR, 'providersplit-p5a.tf'), 'utf8').match(/p5a_sha\s*=\s*"([0-9a-f]{64})"/)[1];
   assert.equal(createHash('sha256').update(sh).digest('hex'), pin);
-  assert.match(sh.split('\n')[106], /row marketplace_on_target_database PASS "\$\{market_db:-unknown\}"/);
+  assert.ok(!sh.includes('row marketplace_on_target_database PASS "${market_db:-unknown}"'), 'the old always-true row is replaced');
+  assert.match(sh, /^target_row\(\) \{/m); assert.match(sh, /^target_row$/m);
+  assert.match(sh, /row marketplace_on_target_database PASS "\$market_db"$/m, 'PASS prints the derived name only, the one-token form this checker accepts');
 });

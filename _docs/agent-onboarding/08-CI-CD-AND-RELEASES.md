@@ -20,6 +20,7 @@
 - A docs-only fast-forward push to `main` after fetch and rebase is allowed for docs.
 - Squash merges make stacked branches stale: re-merge `origin/main`, regenerate generated files, then run the final CI.
 - Rerun a failed PR job ONCE for a Docker pull-rate-limit failure; never rerun or cancel main push runs.
+- Clinic PR retry (D7 correction, Q-458; measured 28 Dec 2026): rerun the same failed run with `gh run rerun <run-id> --failed` (same run, attempt 2, only failed jobs and dependants); do NOT close and reopen the PR, push an empty commit or dispatch a new run to retry. Evidence `_docs/platform/Q458_CLINIC_RETRY_TRIGGERS_2026-12-28.md`; guidance `_docs/runbooks/CI_RETRY_GUIDANCE_2026-12-28.md`.
 
 ## Deploy (policy section 13)
 Implement, validate, merge, publish shared versions, TEST deploy, TEST verify, LIVE deploy, enable by default, LIVE health, monitor, roll back if needed. Report four separate statuses with evidence each.

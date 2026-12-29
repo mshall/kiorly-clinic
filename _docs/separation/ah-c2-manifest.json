@@ -282,8 +282,8 @@
       "reducedIndependence": false,
       "evidence": [
         {
-          "file": "evidence/c4-non-owned-accounted.json",
-          "sha256": "92dfcbf47e1f2997004ef3645724b05401c0e00e68b73218de468a41c5524486"
+          "file": "evidence/c4-non-owned-accounted-20261228.json",
+          "sha256": "b723007a4c92b5650431ffeb59ff47f61da41ebf34b292d94a77fd6efdfeb4c7"
         }
       ],
       "verifiers": [],
@@ -550,7 +550,7 @@
       "title": "Payment ledger integrity",
       "risk": 4,
       "planState": "PARTIAL",
-      "knownGap": "harness PR not opened; FIXTURE_TESTED only",
+      "knownGap": "harness PR not opened; FIXTURE_TESTED only. TEST_SNAPSHOT is accepted only for a record of evidence class TEST_SNAPSHOT_VERIFIED (source environment TEST, execution environment LOCAL_LOOPBACK, snapshot id and sha256, schema and migration versions per database); records of class LOCAL_VERIFIED, synthetic or scratch fixtures never satisfy this row; a record executed on LOCAL_LOOPBACK cannot carry TEST_VERIFIED or TEST_RUNTIME_VERIFIED; runtime items (AFTER measurement, owner-port behaviour, Pay owner side) still require environment TEST.",
       "evidenceSource": "local and window: harness before and after baselines (ledger harness of item 3)",
       "threshold": {
         "text": "every sum equal; 0 duplicate idempotency keys; double entry diff 0",
@@ -576,7 +576,8 @@
         "MEASURED"
       ],
       "allowedEnvironments": [
-        "TEST"
+        "TEST",
+        "TEST_SNAPSHOT"
       ],
       "applicableRepos": [
         "clinic",
@@ -623,7 +624,7 @@
       "title": "Identity and consent integrity",
       "risk": 4,
       "planState": "NO_EVIDENCE",
-      "knownGap": "harness not built; no evidence of the criterion itself",
+      "knownGap": "harness not built; no evidence of the criterion itself. TEST_SNAPSHOT is accepted only for a record of evidence class TEST_SNAPSHOT_VERIFIED (source environment TEST, execution environment LOCAL_LOOPBACK, snapshot id and sha256, schema and migration versions per database); records of class LOCAL_VERIFIED, synthetic or scratch fixtures never satisfy this row; a record executed on LOCAL_LOOPBACK cannot carry TEST_VERIFIED or TEST_RUNTIME_VERIFIED; runtime items (AFTER measurement, owner-port behaviour, Pay owner side) still require environment TEST.",
       "evidenceSource": "local and window: identity-consent-reconcile harness (section 3.4 of the W639 design)",
       "threshold": {
         "text": "per tenant hashes equal; 0 rows lost; 0 duplicated; replica equal",
@@ -654,7 +655,8 @@
         "MEASURED"
       ],
       "allowedEnvironments": [
-        "TEST"
+        "TEST",
+        "TEST_SNAPSHOT"
       ],
       "applicableRepos": [
         "clinic",

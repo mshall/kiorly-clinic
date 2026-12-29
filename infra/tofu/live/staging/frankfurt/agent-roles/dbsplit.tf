@@ -5,10 +5,14 @@
 #   append-host-list  add the same allowlisted name to KX_DATABASES and KX_PRODUCTS in /etc/kx/host.env (one timestamped backup first). Idempotent. Refuses an unexpected file form.
 #   read              read-only verification views (catalog rows, privileges, emptiness, secret key presence as a boolean, backup membership, dump size, schema hash of `platform`).
 #                     W543 adds three views, still read-only and value-free: `flagenv` (env-file and secret-bag KEY NAMES with a flag prefix, counts, never a value), `registration` (ProductRegistration: product, active, fetched version, age in seconds, push-error boolean; never a key id or secret), `provsnap` (Provider container env NAMES, its database NAME only, and the PHI-free flagSnapshot meta of its own health route).
+#                     Q-360 adds `tables` (read-only: public table names, one per line, headerless, ordered by name; the `catalog-ownership-diff.mjs --tables` input). The READ document's name allowlist also accepts the kernel database name `platform`; `create-db` and `append-host-list` keep the original three-name allowlist.
+#                     Q-375 adds `uploads`: one metadata-only ListObjectsV2 line per database named in KX_DATABASES (object count, last upload time from newest LastModified, newest key and bytes); never reads or downloads an object.
 # There is no DROP, no DELETE, no arbitrary shell and no free-text parameter in any of them. The host list and the three names are the only inputs.
 
 locals {
   split_names_pattern = "^(kiorly_provider|kiorly_marketplace|kiorly_platform)$"
+  # Q-360: read-only views only; `platform` is the kernel database name ruled for the three-database set (O-1). Write documents never use this pattern.
+  split_read_names_pattern = "^(kiorly_provider|kiorly_marketplace|kiorly_platform|platform)$"
 
   split_prelude = <<-SH
     #!/bin/bash
@@ -55,12 +59,13 @@ locals {
     #!/bin/bash
     set -eu
     N="{{name}}"
-    case "$N" in kiorly_provider|kiorly_marketplace|kiorly_platform) ;; *) echo "refused: name not in the allowlist"; exit 2;; esac
+    case "$N" in kiorly_provider|kiorly_marketplace|kiorly_platform|platform) ;; *) echo "refused: name not in the allowlist"; exit 2;; esac
     export PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=20000'
     c="$(docker ps | awk 'NR>1 && $NF ~ /^kx-test-postgres-1$/{print $NF}')"; [ -n "$c" ] || { echo "no postgres container"; exit 3; }
     P() { docker exec -i -e PGOPTIONS "$c" psql -U postgres -d "$1" -X -A -t -F '|' -c "$2"; }
     case "{{view}}" in
       dbs) P postgres "select datname from pg_database where not datistemplate order by 1";;
+      tables) P "$N" "select tablename from pg_tables where schemaname='public' order by 1";;
       hostlist) grep -E '^KX_(DATABASES|PRODUCTS|DB_MODE|ENV)=' /etc/kx/host.env;;
       catalog) P postgres "select datname, pg_get_userbyid(datdba), coalesce(datacl::text,'default') from pg_database where datname='$N'"; P postgres "select rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole from pg_roles where rolname='$N'";;
       privs) P postgres "select 'public_grants', count(*) from pg_database d, aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) a where d.datname='$N' and a.grantee=0"; P postgres "select r.rolname||'->$N connect', has_database_privilege(r.rolname, '$N', 'CONNECT') from pg_roles r where r.rolname in ('platform','passport','pharmacy','lab','radiology','dental','postgres') order by 1"; P postgres "select '$N->'||d.datname||' connect', has_database_privilege('$N', d.datname, 'CONNECT') from pg_database d where d.datname in ('platform','passport','pharmacy','lab','radiology','dental','postgres','split_marketplace','split_provider','split_platform') order by 1";;
@@ -82,6 +87,26 @@ locals {
           *) echo "error|regclass_unparseable"; exit 4;;
         esac;;
       provsnap) pc="$(docker ps | awk 'NR>1 && $NF ~ /platform-provider/{print $NF; exit}')"; [ -n "$pc" ] || { echo "no provider container"; exit 3; }; echo "provider_env_names=$(docker exec "$pc" printenv | grep -oE '^(KIORLY_FLAGS_[A-Z_]+|KIORLY_CONTROL_PLANE_URL|DATABASE_URL)=' | tr -d '=' | tr '\n' ',')"; echo "provider_database_name=$(docker exec "$pc" printenv DATABASE_URL | sed -E 's#.*/([^/?]+)(\?.*)?$#\1#')"; docker exec "$pc" node -e "fetch('http://127.0.0.1:4020/api/v1/health/service').then(r=>r.json()).then(j=>console.log(JSON.stringify(j.flagSnapshot||null))).catch(()=>console.log('fetch failed'))" | cut -c1-600;;
+      uploads)
+        # Q-375: metadata only (object count + newest LastModified) from ListObjectsV2; no object body is read.
+        F=/etc/kx/host.env
+        [ -f "$F" ] || { echo "uploads_error=host_env_missing"; exit 4; }
+        for k in KX_ENV KX_BACKUP_BUCKET KX_DATABASES; do
+          [ "$(grep -c "^$k=" "$F")" = 1 ] || { echo "uploads_error=$k missing_or_not_once"; exit 4; }
+        done
+        . "$F"
+        case "$KX_ENV" in ''|*[!a-z0-9_-]*) echo "uploads_error=env_name_unexpected"; exit 4;; esac
+        [ -n "$KX_BACKUP_BUCKET" ] || { echo "uploads_error=bucket_empty"; exit 4; }
+        fail=0; seen=0
+        for db in $KX_DATABASES; do
+          case "$db" in ''|*[!a-z0-9_]*) echo "db=$db objects=unknown last_upload=unknown error=db_name_unexpected"; fail=1; continue;; esac
+          seen=$((seen+1))
+          if ! json="$(aws s3api list-objects-v2 --bucket "$KX_BACKUP_BUCKET" --prefix "dumps/$KX_ENV/$db/" --output json 2>/dev/null)"; then echo "db=$db objects=unknown last_upload=unknown error=list_failed"; fail=1; continue; fi
+          if ! line="$(printf '%s' "$json" | jq -r --arg db "$db" '(.Contents // []) as $c | ($c | sort_by(.LastModified)) as $s | if ($c | length) == 0 then "db=\($db) objects=0 last_upload=none newest_key=none newest_bytes=0 truncated=\(.IsTruncated // false)" else ($s | last) as $n | "db=\($db) objects=\($c | length) last_upload=\($n.LastModified) newest_key=\($n.Key) newest_bytes=\($n.Size) truncated=\(.IsTruncated // false)" end')"; then echo "db=$db objects=unknown last_upload=unknown error=parse_failed"; fail=1; continue; fi
+          case "$line" in *" truncated=true") echo "db=$db objects=unknown last_upload=unknown error=list_truncated"; fail=1;; *) echo "$line";; esac
+        done
+        [ "$seen" -gt 0 ] || { echo "uploads_error=no_databases"; fail=1; }
+        [ "$fail" = 0 ] || exit 5;;
       *) echo "unknown view"; exit 2;;
     esac
   SH
@@ -132,10 +157,10 @@ resource "aws_ssm_document" "db_split_read" {
   tags            = { Purpose = "T-08" }
   content = jsonencode({
     schemaVersion = "2.2"
-    description   = "W536 TEST: read-only verification of the split databases (catalog rows, privileges, emptiness, secret key presence, backup membership, schema hash). Never selects data or a secret value."
+    description   = "W536 TEST: read-only verification of the split databases (catalog rows, privileges, emptiness, secret key presence, backup membership, schema hash). Never selects data or a secret value. Q-375 view uploads lists backup object metadata only (count and last upload time per database), never downloads. Q-360 view tables lists public table names only."
     parameters = {
-      view = { type = "String", description = "dbs | hostlist | catalog | privs | empty | secretkey | scripts | backup | dumpcheck | platformhash | flagenv | registration | provsnap | growthcheck", allowedPattern = "^(dbs|hostlist|catalog|privs|empty|secretkey|scripts|backup|dumpcheck|platformhash|flagenv|registration|provsnap|growthcheck)$", default = "dbs" }
-      name = { type = "String", description = "kiorly_provider | kiorly_marketplace | kiorly_platform", allowedPattern = local.split_names_pattern, default = "kiorly_provider" }
+      view = { type = "String", description = "dbs | hostlist | catalog | privs | empty | secretkey | scripts | backup | dumpcheck | platformhash | flagenv | registration | provsnap | growthcheck | uploads | tables (Q-360: public table names, one per line, headerless)", allowedPattern = "^(dbs|hostlist|catalog|privs|empty|secretkey|scripts|backup|dumpcheck|platformhash|flagenv|registration|provsnap|growthcheck|uploads|tables)$", default = "dbs" }
+      name = { type = "String", description = "kiorly_provider | kiorly_marketplace | kiorly_platform | platform (read-only views only)", allowedPattern = local.split_read_names_pattern, default = "kiorly_provider" }
     }
     mainSteps = [{
       action = "aws:runShellScript"
