@@ -420,4 +420,30 @@ test("IR 1300Z: --worktree also scans the staged index tree (a clean worktree ov
   assert.equal(r.status, 0, r.all); assert.equal(r.json.verdict, "CLEAN"); assert.ok(r.json.rule_ids.includes("product-content"));
 });
 
+// IR CHANGES_REQUESTED at 6193b94e (2026-12-29T1313Z): on a path modified in BOTH index and worktree, the staged entry was dropped before
+// classify, so a staged-only marker/canary on a path outside every floor glob and path rule stayed NOT_AFFECTED (exit 0) while the next
+// commit would publish it. Both entries for a shared path must reach classify; the staged temp worktree must also be cleaned up.
+test("IR 1313Z: a staged-only marker/canary on a path outside every rule is not NOT_AFFECTED", () => {
+  // lib/helper.ts matches no floor glob and no path rule (checked against ip-impact-rules.json + ALWAYS_AFFECTED).
+  const f = newFixture({ baseFiles: { "lib/helper.ts": "export const v = 1;\n" } });
+  write(f.repo, "lib/helper.ts", "export const v = 1;\nexport const brandRegistry = true;\n");
+  git(f.repo, "add", "lib/helper.ts");
+  write(f.repo, "lib/helper.ts", "export const v = 2;\n"); // benign worktree text, no re-add
+  let r = runPreflight(f.repo, ["--base", f.baseSha, "--worktree", "--json"], gateEnv(f));
+  assert.equal(r.status, 0, r.all); assert.equal(r.json.verdict, "CLEAN");
+  assert.equal(r.json.affected, true, `staged marker on a non-rule path must be classified: ${JSON.stringify(r.json)}`);
+  assert.ok(r.json.rule_ids.includes("product-content"), JSON.stringify(r.json.rule_ids));
+  // staged canary + benign worktree -> FINDING (never NOT_AFFECTED), canary never printed
+  const g = newFixture({ baseFiles: { "lib/helper.ts": "export const v = 1;\n" } });
+  write(g.repo, "lib/helper.ts", `export const v = 1;\nexport const brandRegistry = true;\n${CANARY}\n`);
+  git(g.repo, "add", "lib/helper.ts");
+  write(g.repo, "lib/helper.ts", "export const v = 2;\n");
+  r = runPreflight(g.repo, ["--base", g.baseSha, "--worktree", "--json"], gateEnv(g));
+  assert.equal(r.status, 1, `staged canary on a non-rule path must be FINDING: ${r.all}`);
+  assert.equal(r.json.verdict, "FINDING"); assert.ok(noSuch(r.all));
+  // hygiene: both temp worktrees are removed before prune -> only the real working tree remains registered
+  const wl = git(g.repo, "worktree", "list", "--porcelain").split("\n").filter((l) => l.startsWith("worktree "));
+  assert.equal(wl.length, 1, `stale temp worktree left behind: ${wl.join(", ")}`);
+});
+
 test.after(() => { for (const d of roots) rmSync(d, { recursive: true, force: true }); });

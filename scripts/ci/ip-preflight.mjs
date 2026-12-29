@@ -174,6 +174,20 @@ function collectStagedChanges(root, mb) {
     if (path === null) return { error: "diff-unreadable" };
     changes.push({ status, path, oldMode, newMode, oldSha, newSha, staged: true });
   }
+  // IR 1313Z: staged entries need their own added lines for classification (content rules read ch.added). Same pinned per-file diff and binary/empty rules as the worktree path.
+  for (const ch of changes) {
+    if (ch.status === "D") continue;
+    let d;
+    try { d = git(root, [...CLEAN_CONFIG, "--literal-pathspecs", "diff", ...CLEAN_DIFF, "--cached", "--no-renames", "-U0", mb, "--", ch.path]); } catch { return { error: "diff-unreadable" }; }
+    const binary = ch.status === "T" || /^Binary files /m.test(d) || /^GIT binary patch/m.test(d);
+    if (binary) ch.binary = true;
+    else {
+      const hasHunk = /^@@/m.test(d);
+      const modeOnly = ch.oldSha === ch.newSha || (ZERO_SHA.test(ch.newSha) && ch.oldMode !== ch.newMode);
+      if (!hasHunk && !modeOnly && ch.newSha !== EMPTY_BLOB) return { error: "diff-unreadable" };
+      ch.added = addedLinesFromDiff(d);
+    }
+  }
   return { changes };
 }
 
@@ -233,9 +247,12 @@ async function main(argv) {
   const tmpRoot = realpathSync(mkdtempSync(join(tmpdir(), "ip-preflight-")));
   chmodSync(tmpRoot, 0o700);
   let treePath = null; let treeAdded = false;
+  const createdWorktrees = [];
   const baseOut = { base_sha: null, head_sha: null, merge_base_sha: null, candidate_tree_sha: null, affected: null, rule_ids: [], path_classes: [], floor_hit: false, files: 0, policy_sha256: null, gate_pin: null, gate_pin_status: "not-checked", reason: null, gate_exit: null, quiet };
   const finish = (verdict, code, extra = {}) => {
-    if (treePath && treeAdded) { try { git(root, ["worktree", "remove", "--force", treePath]); } catch { try { rmSync(treePath, { recursive: true, force: true }); } catch { /* best effort */ } } }
+    // IR 1313Z hygiene: remove EVERY temp worktree created (worktree and staged candidates), not only the first, before prune/tmp cleanup.
+    for (const tp of createdWorktrees) { try { git(root, ["worktree", "remove", "--force", tp]); } catch { try { rmSync(tp, { recursive: true, force: true }); } catch { /* best effort */ } } }
+    if (treePath && treeAdded && !createdWorktrees.includes(treePath)) { try { git(root, ["worktree", "remove", "--force", treePath]); } catch { try { rmSync(treePath, { recursive: true, force: true }); } catch { /* best effort */ } } }
     try { git(root, ["worktree", "prune"]); } catch { /* best effort */ }
     try { rmSync(tmpRoot, { recursive: true, force: true }); } catch { /* best effort */ }
     return failVerdict(jsonMode, { ...baseOut, ...extra }, verdict, code);
@@ -275,9 +292,7 @@ async function main(argv) {
     const s = collectStagedChanges(root, mb);
     if (s.error) return finish("NOT_VERIFIED", 3, { reason: s.error });
     stagedChanges = s.changes;
-    const byPath = new Map(w.changes.map((c) => [c.path, c]));
-    for (const sc of stagedChanges) if (!byPath.has(sc.path)) byPath.set(sc.path, sc);
-    changes = [...byPath.values()]; untracked = changes.some((c) => c.untracked === true);
+    changes = w.changes; untracked = changes.some((c) => c.untracked === true);
   } else {
     let d;
     try { d = policy.mod.collectDiff ? policy.mod.collectDiff(root, baseSha, headSha) : null; } catch { d = { error: "evaluator-error" }; }
@@ -285,12 +300,15 @@ async function main(argv) {
     if (d.error) return finish("NOT_VERIFIED", 3, { reason: d.error === "unknown-status" ? "diff-unreadable" : d.error });
     changes = d.changes;
   }
-  baseOut.files = changes.length;
-  if (changes.length === 0) return finish("NOT_VERIFIED", 3, { reason: "empty-diff", rule_ids: ["empty-diff"] });
+  // IR 1313Z: keep BOTH entries for a shared path when classifying — the worktree entry carries the worktree added lines, the staged entry the index added lines.
+  // Dropping the staged entry made a staged-only marker/canary on a path outside every rule NOT_AFFECTED. Dedup only for the reported file count.
+  const classificationChanges = [...changes, ...stagedChanges];
+  baseOut.files = new Set(classificationChanges.map((c) => c.path)).size;
+  if (classificationChanges.length === 0) return finish("NOT_VERIFIED", 3, { reason: "empty-diff", rule_ids: ["empty-diff"] });
 
 
   let c;
-  try { c = policy.mod.classify(changes, policy.rules); } catch { return finish("NOT_VERIFIED", 3, { reason: "evaluator-error" }); }
+  try { c = policy.mod.classify(classificationChanges, policy.rules); } catch { return finish("NOT_VERIFIED", 3, { reason: "evaluator-error" }); }
   baseOut.rule_ids = c.ruleIds; baseOut.path_classes = c.pathClasses; baseOut.floor_hit = c.floorHit;
   baseOut.affected = c.floorHit || c.ruleIds.length > 0;
   if (!baseOut.affected) return finish("NOT_AFFECTED", 0);
@@ -342,7 +360,7 @@ async function main(argv) {
   // Candidate baseline(s): the worktree read and or the staged index blob; a second candidate tree may publish a different baseline (IR 1300Z).
   const candBaselineRaws = [];
   const addBaseline = (raw) => { if (raw !== baseBaselineRaw && !candBaselineRaws.includes(raw)) candBaselineRaws.push(raw); };
-  if (changes.some((ch) => ch.path === BASELINE_PATH)) {
+  if (classificationChanges.some((ch) => ch.path === BASELINE_PATH)) {
     if (worktree) {
       try { addBaseline(readFileSync(join(root, BASELINE_PATH), "utf8")); } catch { return finish("NOT_VERIFIED", 3, { reason: "baseline-invalid" }); }
       const sc = stagedChanges.find((ch) => ch.path === BASELINE_PATH);
@@ -370,6 +388,7 @@ async function main(argv) {
   const addTree = (label, materialise) => {
     const tp = join(tmpRoot, `tree-${label}`);
     try { git(root, ["worktree", "add", "--detach", "--quiet", tp, headSha]); } catch { return { error: "worktree-error" }; }
+    createdWorktrees.push(tp);
     let sha;
     try { sha = materialise(tp); } catch (e) { return { error: /submodule/.test(String(e)) ? "submodule-entry" : "worktree-error" }; }
     return { tp, sha };
@@ -386,7 +405,7 @@ async function main(argv) {
     }
   } else {
     const tp = join(tmpRoot, "tree");
-    try { git(root, ["worktree", "add", "--detach", "--quiet", tp, headSha]); treeAdded = true; } catch { treeAdded = false; return finish("NOT_VERIFIED", 3, { reason: "worktree-error" }); }
+    try { git(root, ["worktree", "add", "--detach", "--quiet", tp, headSha]); treeAdded = true; createdWorktrees.push(tp); } catch { treeAdded = false; return finish("NOT_VERIFIED", 3, { reason: "worktree-error" }); }
     try { baseOut.candidate_tree_sha = gitOut(tp, ["rev-parse", "HEAD^{tree}"]); } catch { return finish("NOT_VERIFIED", 3, { reason: "worktree-error" }); }
     treePath = tp;
     trees.push({ tp, changes });
