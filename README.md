@@ -59,6 +59,7 @@ npm run test:unit                        # integration suites need a PRIVATE dat
 | [Docs/runbooks/](Docs/runbooks) | Operational runbooks |
 | [IP exposure local preflight](_docs/ip-governance/IP_EXPOSURE_LOCAL_PREFLIGHT_RUNBOOK.md) | Layer 1 author-side preflight and direct-main-push hook entrypoint (Q-431 P3; held for H0/R10 scheduling; `.githooks/pre-push` wiring additionally held per D5 interim option (b)) |
 | [IP exposure trusted pre-merge verification](_docs/ip-governance/IP_EXPOSURE_PREMERGE_RUNBOOK.md) | Layer 2 trusted workflow, evidence binding and merge gate (Q-431 P4; held for H0/R10 scheduling) |
+| [IP exposure post-merge verification](_docs/ip-governance/IP_EXPOSURE_POSTMERGE_RUNBOOK.md) | Layer 3 schedule, base-state check, landed-tree verification and incident runbook (Q-431 P5; held for H0/R10 scheduling) |
 | [DEMO_DATA.md](DEMO_DATA.md) | Demo personas and click-path scripts (DEV ONLY) |
 
 Ecosystem documentation (handbook with diagrams, five PDFs, architecture, launch map, Phase 0 verdict) lives in the workspace repository: [github.com/mshall/kiorly-workspace](https://github.com/mshall/kiorly-workspace) under `_docs/`.

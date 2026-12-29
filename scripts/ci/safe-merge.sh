@@ -88,6 +88,8 @@ node "$LIB" reviews --root "$ROOT" --base origin/main --repo "$REPO" --pr "$PR" 
 # dispatches the ip-exposure-premerge workflow on main and waits (bounded). Unaffected PRs return NOT_AFFECTED without dispatch. A missing verifier fails
 # closed in a real checkout (root package.json); minimal fixture checkouts without a root package.json keep the legacy note-and-skip path.
 _ip_verifier="$ROOT/scripts/ci/ip-premerge.mjs"
+PREMERGE_RUN=""
+EXPECTED_TREE=""
 if [[ -f "$_ip_verifier" ]]; then
   set +e
   IP_OUT="$(node "$_ip_verifier" verify --pr "$PR" --repo "$REPO" --head "$VERIFIED" --ensure 2>&1)"
@@ -96,6 +98,20 @@ if [[ -f "$_ip_verifier" ]]; then
   echo "$IP_OUT"
   [[ "$IP_RC" -eq 0 ]] || die "ip-premerge verification refused (exit $IP_RC): see the IP_* reason above; no merge"
   [[ "$IP_OUT" == *"IP-PREMERGE: VERIFIED"* || "$IP_OUT" == *"IP-PREMERGE: NOT_AFFECTED"* ]] || die "ip-premerge exited 0 without a VERIFIED/NOT_AFFECTED verdict (treated as failure)"
+  PREMERGE_RUN="$(printf '%s\n' "$IP_OUT" | sed -n 's/.*trusted run \([0-9][0-9]*\) attempt.*/\1/p' | head -1)"
+  # Q-431 P5 (design 8.2.2): the current origin/main tip must have a green post-merge ip-exposure run before any merge; else dispatch+wait or refuse.
+  set +e
+  MS_OUT="$(node "$_ip_verifier" main-state --repo "$REPO" --ensure 2>&1)"
+  MS_RC=$?
+  set -e
+  echo "$MS_OUT"
+  [[ "$MS_RC" -eq 0 ]] || die "base post-merge state refused (exit $MS_RC): no merge while main is not green"
+  [[ "$MS_OUT" == *"IP-MAIN: GREEN"* ]] || die "main-state exited 0 without GREEN (treated as failure)"
+  # Expected landed tree for the after-merge comparison; a real commit must exist (verified head); fixture tests with synthetic SHAs skip this local prediction.
+  if git rev-parse --verify "${VERIFIED}^{commit}" >/dev/null 2>&1; then
+    EXPECTED_TREE="$(git merge-tree --write-tree "$(git rev-parse origin/main)" "$VERIFIED" 2>/dev/null | head -1 || true)"
+    [[ "$EXPECTED_TREE" =~ ^[0-9a-f]{40}$ ]] || die "cannot compute the expected merge tree for $VERIFIED (IP_MERGE_CONFLICT)"
+  fi
 elif [[ -f "$ROOT/package.json" ]]; then
   die "ip-premerge verifier missing at $_ip_verifier; the IP pre-merge gate cannot be skipped in a repo checkout"
 else
@@ -106,4 +122,23 @@ fi
 fetch_pr
 [[ "$F_HEAD" == "$VERIFIED" ]] || die "PR head moved to $F_HEAD during the checks"
 gh pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$VERIFIED" --subject "$SUBJECT" --body "" || die "gh pr merge failed (head moved or merge not allowed)"
-echo "safe-merge OK: $REPO#$PR merged at verified head $VERIFIED (risk $RISK, class $CLASS)"
+# Q-431 P5 (design 8.2.3): after the merge, compare the landed tree with the expected merge tree and wait for/reuse the landed post-merge gate.
+if [[ -f "$_ip_verifier" ]]; then
+  git fetch -q origin main || { echo "safe-merge: POST-MERGE ALARM: cannot fetch origin/main after merge; STOP THE LINE (no further merges) and follow _docs/ip-governance/IP_EXPOSURE_POSTMERGE_RUNBOOK.md" >&2; exit 1; }
+  LANDED_SHA="$(git rev-parse origin/main)"
+  _pm_args=(after-merge --repo "$REPO" --landed-sha "$LANDED_SHA" --ensure)
+  [[ -n "$EXPECTED_TREE" ]] && _pm_args+=(--expected-tree "$EXPECTED_TREE")
+  [[ -n "$PREMERGE_RUN" ]] && _pm_args+=(--premerge-run "$PREMERGE_RUN")
+  set +e
+  PM_OUT="$(node "$_ip_verifier" "${_pm_args[@]}" 2>&1)"
+  PM_RC=$?
+  set -e
+  echo "$PM_OUT"
+  if [[ "$PM_RC" -ne 0 || "$PM_OUT" != *"IP-POSTMERGE: CLEAN"* ]]; then
+    echo "safe-merge: POST-MERGE ALARM: $REPO#$PR merged at $VERIFIED, but landed-tree/post-merge verification failed (exit $PM_RC). STOP THE LINE: no further merges; follow _docs/ip-governance/IP_EXPOSURE_POSTMERGE_RUNBOOK.md" >&2
+    exit 1
+  fi
+  echo "safe-merge OK: $REPO#$PR merged at verified head $VERIFIED (risk $RISK, class $CLASS; post-merge CLEAN at landed $LANDED_SHA)"
+else
+  echo "safe-merge OK: $REPO#$PR merged at verified head $VERIFIED (risk $RISK, class $CLASS)"
+fi
