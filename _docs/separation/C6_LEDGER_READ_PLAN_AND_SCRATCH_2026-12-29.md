@@ -34,10 +34,20 @@ Not measured (UNVERIFIED): a seeded-violator run on Marketplace (the migration's
 
 ## 3. Exact per-database ledger read (PLAN, to run in the TEST window)
 
-Commands go through the existing T-11 fixed documents only (hash-checked, read-only): `kiorly-test-marketplace-split-b2-verify` (`view=catalog`), the Provider `kiorly-test-provider-split-read` (`view=ledger`) and `platformsplit-migrate` for the kernel. Queries (read-only, per database; the document supplies the connection):
+Existing T-11 fixed documents (hash-checked, read-only) and what each prints today (CODE-READ). **None of them runs all the queries below**; the missing values need the additive change of section 4.
+
+| Database | Document and view | Prints | Does not print |
+|---|---|---|---|
+| `kiorly_marketplace` | `kiorly-test-marketplace-split-b2-verify`, `view=catalog` | 2 baseline entries finished, total rows 2, `not_valid_constraints` (info, not gated) | names and checksums |
+| `kiorly_provider` | `kiorly-test-provider-split-read`, `view=ledger` | name, finished, rolled back, first 12 checksum characters | NOT VALID count |
+| `kiorly_provider` | same document, `view=provdb` | `not_valid_constraints` (info, not gated) | ledger rows |
+| kernel (`platform` or `kiorly_platform`) | `platformsplit-migrate`, `status` | row count, name, finished, rolled back, first 12 checksum characters | NOT VALID count |
+| Clinic TEST, database `clinic` | **none exists** | n/a | everything |
+
+**Clinic has no read step.** Clinic TEST is the separate synthetic Demo stack (`launch-gates/guard-policy.json` target `clinic-demo-test`, "never the pilot stack"; `BUSINESS_STANDALONE_TEST_WINDOW_W529_2026-12-25.md` line 3). Its database is `clinic` on RDS (`infra/src/kiorly-clinics-management-stack.ts`, `databaseName: "clinic"`, `SEED_EXPECTED_DB_NAME: "clinic"`). The seed handlers (`infra/lambda/demo-seed/run.mjs`, `infra/lambda/db-seed/run.mjs`) have no operation that returns the ledger; `describe` returns the contract only, and the other operations write. So no Clinic TEST value can be produced today. **Ruling needed (coordinator):** either (a) add a read-only `ledger.read` operation to the Demo seed handler (PR plus a Demo TEST deploy) that returns the same four values for database `clinic`, or (b) rule that C6 does not cover the Clinic database although manifest row 6 lists `clinic` in `applicableRepos`. Until then a C6 record cannot be complete. The pilot stack is not to be read for this.
 
 ```sql
--- dirs_per_database: compare with the committed tree, not a DB number
+-- ledger_rows (input to dirs_per_database, see below; a row count is not a directory count)
 select count(*) as ledger_rows from _prisma_migrations;
 -- unfinished_rows (target 0)
 select count(*) from _prisma_migrations where finished_at is null or rolled_back_at is not null;
@@ -49,7 +59,15 @@ select conrelid::regclass||'.'||conname from pg_constraint where connamespace='p
 select count(*) from "GrowthConfigVersion" where not ("status" not in ('APPROVED','ACTIVE','SUPERSEDED','ROLLED_BACK') or "approvedBy" is not null or "ticket"='PROPOSED_DEFAULT');
 ```
 
-Expected output per database (from section 2, `PLAN` until the window): `kiorly_marketplace` 2 rows (`00000000000000_baseline`, `00000000000001_baseline_supplement`), `platform` kernel 3 rows (adds `empi_unmanaged`; the 3-row set is what the committed baseline produces), `kiorly_provider` 12 rows at the pinned Provider head (the 8 rows MEASURED earlier on TEST predate migrations added since; the window must pin the head), Clinic 315 rows at its head; all with 0 unfinished, 0 checksum mismatches, 0 NOT VALID. Which databases C6 covers (Clinic included or not) follows the manifest `applicableRepos`: clinic, marketplace, provider-services.
+**`dirs_per_database` (proposed reading; the manifest does not define the term).** "1 migration directory per database" is taken as: one committed migration tree explains the whole ledger (`AH_C2_CLOSURE_PLAN_2026-12-27.md` row 6; `AH_C2_EVIDENCE_C06_C09_2026-12-27.md` section 2.3). It is not a query result. It is derived off the database, per database:
+
+1. Database side (read-only): every `migration_name`, full `checksum`.
+2. Repo side, for each candidate tree at the pinned SHAs (`apps/api/prisma/migrations` of Clinic, Marketplace and Provider; `apps/api/prisma/split/{marketplace,platform}` baseline and incremental trees of Marketplace): the set of (directory name, `sha256(migration.sql)`). The window record names which directory is the one tree of each split database.
+3. `dirs_per_database` = the smallest number of candidate trees that together contain every ledger pair. A pair found in no tree makes the value undefined and counts in `checksum_mismatches`. It is 1 only when the ledger is explained by exactly that database's named tree.
+
+**Not measured.** No script computes this today and no run has reported it. For the five scratch ledgers of section 2 the value 1 is INFERRED only (each was deployed from one tree, rows equal that tree's directory count, 0 mismatches). For every TEST database it is UNVERIFIED. The first 12 checksum characters printed by the Provider and platform views are not full checksum equality.
+
+Expected rows per database (from section 2, `PLAN` until the window): `kiorly_marketplace` 2 (`00000000000000_baseline`, `00000000000001_baseline_supplement`); kernel 3 (adds `empi_unmanaged`, what the committed baseline produces on a new database; if the kernel stays on the shared `platform` database, whose ledger was last measured at 233 rows, this expectation does not apply and the window must say so); `kiorly_provider` 12 at the pinned Provider head (the 8 rows MEASURED earlier on TEST predate later migrations); Clinic 315 at its head (315 directories at Clinic `9f9d5988`; no read step, see above). All with 0 unfinished, 0 checksum mismatches, 0 NOT VALID.
 
 ## 4. Gaps found in the read tooling (CODE-READ)
 
@@ -57,12 +75,13 @@ Expected output per database (from section 2, `PLAN` until the window): `kiorly_
 |---|---|---|
 | G1 | `marketplacesplit-b2-verify.sh` `v_catalog` prints `info not_valid_constraints=$nv ... compare there, not to a number here`. It is `echo`, not a gate (`g`/`gv`). | The threshold literal 0 is not enforced by the T-11 view; a non-zero would still print `b2_verify_catalog=PASS`. |
 | G2 | Ledger gate is `ledger_entries_ok = 2` and `ledger_rows = 2` by name; no check compares `checksum` to the committed `migration.sql`. | `checksum_mismatches` is not produced by any view. |
-| G3 | Provider `ledger` view and `platformsplit-migrate.sh` print name, flags and `left(checksum,12)` only; no NOT VALID count. | Same: the count must be read by hand or added. |
+| G3 | Provider: `view=ledger` has no NOT VALID count, but `view=provdb` of the same document already counts it on `kiorly_provider` (`providersplit.tf` line 144), as information, not a gate. `platformsplit-migrate.sh status` has no NOT VALID count. Provider `ledger` and platform `status` print only `left(checksum,12)`. | Provider: run `ledger` and `provdb`. Platform: the count must be added. Full checksum equality is not produced for either. |
+| G7 | No document or seed operation reads the Clinic ledger or its NOT VALID count (section 3). | Clinic values cannot be produced; ruling needed. |
 | G4 | `not_valid_constraints` counts every NOT VALID in `public` (FKs too), not only CHECKs. | Fine for a literal 0, but a future legitimate NOT VALID FK would block C6 without a golden-file comparison. |
 | G5 | The B2 copy inserts rows into a database whose constraint is now validated. A violating row in the shared source would make the copy fail at insert. | Violator count on the shared source is a required B2 preflight (section 3 last query), not optional. |
 | G6 | Manifest row 6 `knownGap`/`blocker` still say `open finding not_valid_constraints=1`. Code-side that is closed on Marketplace and Provider (sections 1, 2). | Stale text; remaining gaps are windows and the gates above. |
 
-Proposed (not applied here, documents are hash-checked so this is an additive tofu change owned by the B2 tooling owner, risk 3): in `v_catalog` add `gv not_valid_constraints "$nv" 0` and a checksum-mismatch line against a committed list of `migration_name sha256`; add the same two lines to the Provider `ledger` and platform migrate views. Proposed `blocker` text for row 6 (coordinator registers; not edited here): "per-database ledger reads in the TEST window (B2 to B4) with a gating not_valid_constraints and checksum read; shared-source GrowthConfigVersion violator preflight".
+Proposed (not applied here, documents are hash-checked so this is an additive tofu change owned by the B2 tooling owner, risk 3): in `v_catalog` add `gv not_valid_constraints "$nv" 0` and a checksum-mismatch line against a committed list of `migration_name sha256`; print full checksums in the Provider `ledger` and platform `status` output, gate the existing Provider `provdb` count at 0, and add the count to platform `status`. Proposed `blocker` text for row 6 (coordinator registers; not edited here): "per-database ledger reads in the TEST window (B2 to B4) with a gating not_valid_constraints and checksum read; shared-source GrowthConfigVersion violator preflight".
 
 ## 5. Rollback text and evidence shape
 
@@ -72,16 +91,16 @@ Evidence file `_docs/separation/evidence/c6-<UTC stamp>.json` (same shape as `c4
 
 ```json
 { "criterion": 6, "kind": "MEASURED", "environment": "TEST", "mockOnly": false, "skipped": 0,
-  "command": "T-11 views b2-verify catalog, provider-split-read ledger, platform migrate, per database; queries of section 3 of C6_LEDGER_READ_PLAN_AND_SCRATCH_2026-12-29.md",
-  "expected": "dirs_per_database 1; unfinished_rows 0; checksum_mismatches 0; not_valid_constraints 0 for kiorly_marketplace, platform, kiorly_provider",
+  "command": "T-11 views b2-verify catalog, provider-split-read ledger, platform migrate status, per database; Provider also view=provdb; Clinic: no read step yet (ruling needed); section 3 of C6_LEDGER_READ_PLAN_AND_SCRATCH_2026-12-29.md",
+  "expected": "dirs_per_database 1; unfinished_rows 0; checksum_mismatches 0; not_valid_constraints 0 for kiorly_marketplace, platform, kiorly_provider, clinic",
   "actual": "<verbatim outputs>",
-  "measured": { "dirs_per_database": 1, "unfinished_rows": 0, "checksum_mismatches": 0, "not_valid_constraints": 0,
-                "marketplace_ledger_rows": 2, "platform_ledger_rows": 3, "provider_ledger_rows": 12 },
+  "measured": { "dirs_per_database": "<worst case, derived as in section 3>", "unfinished_rows": "<worst case>", "checksum_mismatches": "<sum>", "not_valid_constraints": "<sum>",
+                "marketplace_ledger_rows": "<n>", "platform_ledger_rows": "<n>", "provider_ledger_rows": "<n>", "clinic_ledger_rows": "<n>" },
   "shaSet": { "marketplace": "<head>", "provider-services": "<head>", "clinic": "<head>" },
   "executedAtUtc": "<ISO Z>", "validUntilUtc": "<ISO Z>", "runId": "<ssm command ids>" }
 ```
 
-The four threshold metrics are flat keys because that is how the other registered records carry them; how `ah-c2-verify` aggregates three databases into one flat value (worst case versus per-database keys) is UNVERIFIED and must be read in `scripts/separation/ah-c2-verify.mjs` before the first record. Two verifiers are required (one foreign family), per manifest; independent review of this note is requested through the mailbox.
+The `<...>` values are placeholders: nothing in them has been measured, and the verifier needs numbers. `scripts/separation/ah-c2-verify.mjs` reads one flat number per metric from `measured` and does not aggregate per database (CODE-READ), so the record author must put the worst case there (for `dirs_per_database`, the largest per-database value) and keep the per-database outputs verbatim in `actual`. Two verifiers are required (one foreign family), per manifest; independent review of this note is requested through the mailbox.
 
 ## 6. Cross-criterion note
 
@@ -89,4 +108,4 @@ The merged C7 record `evidence/c7-fresh-install-upgrade.json` carries `marketpla
 
 ## 7. Result
 
-`not_valid_constraints = 1` is closed in code for Marketplace (718 merged) and Provider (twin merged), absent in Clinic, 0 in all four freshly installed scratch ledgers and the legacy path. C6 stays **NOT MET**: it needs the TEST-window ledger reads with a gating view (G1 to G3), the shared-source violator preflight (G5) and two verifiers. Evidence labels only; no flag, gate, secret or environment changed.
+`not_valid_constraints = 1` is closed in code for Marketplace (718 merged) and Provider (twin merged), absent in Clinic, 0 in all four freshly installed scratch ledgers and the legacy path. C6 stays **NOT MET**: it needs a ruling or a read step for the Clinic database (G7), the TEST-window ledger reads with a gating view (G1 to G3), a `dirs_per_database` derivation actually run, the shared-source violator preflight (G5) and two verifiers. Evidence labels only; no flag, gate, secret or environment changed.
