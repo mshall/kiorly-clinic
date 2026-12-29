@@ -162,7 +162,11 @@ test('on any row a present but inconsistent class is refused, and TEST_SNAPSHOT 
 test('the committed manifest equals the pre-R7 rows plus the R7 text on rows 9 and 10 only', () => {
   const m = JSON.parse(readFileSync(join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
   assert.deepEqual(verifier.validateManifest(m), []);
-  const diff = m.rows.map((r, i) => (JSON.stringify(r) !== JSON.stringify(PRE_R7.rows[i]) ? r.id : null)).filter((x) => x !== null);
+  // An evidence-pointer refresh (a new dated evidence file and its sha256) on any row other than 9 and 10 is the
+  // normal outcome of an evidence run, not a policy-text change: compare those rows with `evidence` neutralised.
+  // Rows 9 and 10 stay compared in full, so the R7 text there is still pinned exactly.
+  const norm = (r) => (r.id === 9 || r.id === 10 ? r : { ...r, evidence: null });
+  const diff = m.rows.map((r, i) => (JSON.stringify(norm(r)) !== JSON.stringify(norm(PRE_R7.rows[i])) ? r.id : null)).filter((x) => x !== null);
   assert.equal(m.rows.length, PRE_R7.rows.length);
   assert.deepEqual(diff, [9, 10]);
   for (const r of m.rows.filter((x) => x.id === 9 || x.id === 10)) {
