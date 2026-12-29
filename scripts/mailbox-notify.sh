@@ -35,6 +35,10 @@ if [ -f "$DENY" ] && [ "${MAILBOX_NOTIFY_ALLOW_DENYLIST:-0}" != "1" ]; then
 fi
 if [ "$VIA_BOT" = 1 ]; then
   REL="${F#"$(git rev-parse --show-toplevel 2>/dev/null || echo /nonexistent)"/}"
+  # A caller in a temporary clone or another directory passes an absolute path that is not under this checkout; the workflow
+  # rightly rejects any path outside _docs/agent-mailbox/<name>.md (12 of 40 runs failed that way on 29 Dec 2026). Normalise to
+  # the canonical relative path only for a file that lives under an _docs/agent-mailbox/ directory; anything else still fails closed.
+  case "$REL" in /*) case "$REL" in */_docs/agent-mailbox/*.md) REL="_docs/agent-mailbox/$(basename "$REL")";; esac;; esac
   if gh workflow run mailbox-event.yml -R "$REPO" --ref main -f file="$REL" -f issue="$ISSUE" >/dev/null 2>&1; then echo "event dispatched via bot to $REPO#$ISSUE (comment appears shortly)"; exit 0; fi
   echo "dispatch failed; falling back to direct comment" >&2
 fi
