@@ -23,6 +23,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiUrl } from "@/lib/api-url";
 import { handoffExchangeRequest, loginRequest } from "@/lib/auth-api";
+import { LoginError } from "./login-error";
+import { LOGIN_ERROR_ID, loginFieldA11y } from "./login-error-a11y";
 import { resolvePostLoginPath } from "@/lib/nav-policy";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -247,7 +249,7 @@ export function LoginPage() {
                     : t("auth.apiStarting", "The server is starting up. Sign-in will be available in a moment.")}
                 </p>
               ) : null}
-              {error ? <p className="text-sm text-destructive">{error}</p> : null}
+              <LoginError error={error} />
               <div className="space-y-2">
                 <Label htmlFor="email" required>{t("auth.email")}</Label>
                 <Input
@@ -257,6 +259,7 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
+                  {...loginFieldA11y(error)}
                 />
               </div>
               <div className="space-y-2">
@@ -268,6 +271,7 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  {...loginFieldA11y(error)}
                 />
               </div>
               {showMfa ? (
@@ -282,7 +286,8 @@ export function LoginPage() {
                     value={mfa}
                     onChange={(e) => setMfa(e.target.value.replace(/\D/g, ""))}
                     className="ltr-nums tracking-[0.3em]"
-                    aria-describedby="mfa-hint"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `mfa-hint ${LOGIN_ERROR_ID}` : "mfa-hint"}
                   />
                   <p id="mfa-hint" className="text-xs text-muted-foreground">{t("auth.mfaHint")}</p>
                 </div>
@@ -308,17 +313,17 @@ export function LoginPage() {
               <form className="space-y-4" onSubmit={(e) => void handlePhoneLogin(e)}>
                 <div className="space-y-2">
                   <Label htmlFor="phone">{t("signup.phone")}</Label>
-                  <Input id="phone" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+                  <Input id="phone" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required {...loginFieldA11y(error)} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="otp">{t("signup.otp")}</Label>
-                  <Input id="otp" value={otp} onChange={(e) => setOtp(e.target.value)} placeholder={t("auth.otp.optionalHint")} />
+                  <Input id="otp" value={otp} onChange={(e) => setOtp(e.target.value)} placeholder={t("auth.otp.optionalHint")} {...loginFieldA11y(error)} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="mfa-phone">{t("auth.mfaPlaceholder")}</Label>
-                  <Input id="mfa-phone" inputMode="numeric" maxLength={6} value={mfa} onChange={(e) => setMfa(e.target.value.replace(/\D/g, ""))} />
+                  <Input id="mfa-phone" inputMode="numeric" maxLength={6} value={mfa} onChange={(e) => setMfa(e.target.value.replace(/\D/g, ""))} {...loginFieldA11y(error)} />
                 </div>
-                {error ? <p className="text-sm text-destructive">{error}</p> : null}
+                <LoginError error={error} />
                 <Button type="submit" className="w-full" disabled={submitting || apiReady === false}>
                   {submitting ? t("common.loading") : otp ? t("auth.signIn") : t("auth.otp.sendCode")}
                 </Button>

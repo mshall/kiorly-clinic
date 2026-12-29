@@ -114,7 +114,7 @@ describe("protected capabilities never unlock on an invalid proof (fail closed)"
 describe("G20 stays founder-explicit: no agent identity can produce the approval", () => {
   it("the repository holds no private key material and no committed launch state or keyring (live is closed until the founder's ceremony)", () => {
     const root = path.join(__dirname, "../../../../");
-    const tracked = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
+    const tracked = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).split("\n").filter(Boolean);
     assert.ok(!tracked.some((f) => /apps\/api\/launch-state\/launch-state(\.keyring)?\.json$/.test(f)), "no committed state/keyring from an agent");
     for (const f of tracked.filter((x) => /^(launch-gates|apps\/api\/launch-state|_docs\/launch-gates)\//.test(x) && !/\.test\.|node\.test|\.md$/.test(x))) {
       assert.doesNotMatch(readFileSync(path.join(root, f), "utf8"), /BEGIN (OPENSSH |EC |RSA |ENCRYPTED )?PRIVATE KEY/, f);
