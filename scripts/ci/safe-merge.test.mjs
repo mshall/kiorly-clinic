@@ -123,7 +123,7 @@ const GATE_PROBLEM_STUBS = {
   silentZero: "export const commitsWithSkipToken = () => [];\nif (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) process.exit(0);\n",
 };
 
-function makeFixture({ gateStub, risk = 2, files = ['_docs/x.md'], headRef = 'claude/w900-task', head = H1, state = 'open', draft = false, labels, verdicts = [], mergeFail = false, checkConclusion = 'success', commitMessages = ['feat: x'], commitAuthor = { name: 'Fixture Bot', email: 'bot@example.invalid' }, extraMailbox = [] } = {}) {
+function makeFixture({ gateStub, risk = 2, files = ['_docs/x.md'], headRef = 'claude/w900-task', head = H1, state = 'open', draft = false, labels, verdicts = [], mergeFail = false, checkConclusion = 'success', commitMessages = ['feat: x'], ipPremerge = null, commitAuthor = { name: 'Fixture Bot', email: 'bot@example.invalid' }, extraMailbox = [] } = {}) {
   const dir = tmp();
   const origin = join(dir, 'origin.git');
   const work = join(dir, 'clinic');
@@ -133,6 +133,22 @@ function makeFixture({ gateStub, risk = 2, files = ['_docs/x.md'], headRef = 'cl
   mkdirSync(join(work, '_docs', 'agent-mailbox'), { recursive: true });
   for (const f of ['safe-merge.sh', 'safe-merge-lib.mjs', 'exact-head-gate.mjs']) copyFileSync(join(HERE, f), join(work, 'scripts', 'ci', f));
   chmodSync(join(work, 'scripts', 'ci', 'safe-merge.sh'), 0o755);
+  if (ipPremerge) {
+    // Q-431 P4 fixture: a real checkout has a root package.json, so a missing verifier must fail closed; the stub verifier records the call and exits with
+    // the configured verdict. The real verifier is covered end-to-end by scripts/ci/ip-premerge.test.mjs.
+    writeFileSync(join(work, 'package.json'), '{"name":"fixture","private":true}\n');
+    if (ipPremerge !== 'missing') {
+      const stub = [
+        'import { appendFileSync } from "node:fs";',
+        'console.log("ip stub args: " + process.argv.slice(2).join(" "));',
+        `console.log(${JSON.stringify(ipPremerge === 'ok' ? 'IP-PREMERGE: VERIFIED' : 'IP-PREMERGE: REFUSED IP_PREMERGE_RED')});`,
+        `appendFileSync(${JSON.stringify(join(dir, 'ip.log'))}, process.argv.slice(2).join(" ") + "\\n");`,
+        `process.exit(${ipPremerge === 'ok' ? 0 : 1});`,
+        '',
+      ].join('\n');
+      writeFileSync(join(work, 'scripts', 'ci', 'ip-premerge.mjs'), stub);
+    }
+  }
   if (gateStub) writeFileSync(join(work, 'scripts', 'ci', 'exact-head-gate.mjs'), GATE_PROBLEM_STUBS[gateStub]);
   writeFileSync(join(work, 'scripts', 'ci', 'package.json'), '{"type":"module"}\n'); // fixture-only, so .mjs resolves the same as in the repo
   for (const [i, v] of verdicts.entries()) {
@@ -417,4 +433,26 @@ test('MEDIUM: a renamed code file cannot pass as docs (the previous path counts)
   assert.notEqual(r.code, 0, r.out); assert.match(r.out, /skip token/); assert.equal(renamed.mergeLog(), '');
   const plain = makeFixture({ files: ['_docs/a.md', { filename: '_docs/moved.md', previous_filename: '_docs/old.md', status: 'renamed' }], verdicts: [approve('kimi', 'k1')] });
   assert.equal(runWrapper(plain, { subject: 'docs: move [skip ci]' }).code, 0, 'docs renamed to docs stays docs');
+});
+
+// ---------- Q-431 P4: safe-merge calls the trusted IP pre-merge verifier (Layer 2) ----------
+test('wrapper: Q-431 P4 verifier is called with PR/verified head and its refusal stops the merge', () => {
+  const fx = makeFixture({ verdicts: [approve('kimi', 'k1')], ipPremerge: 'refuse' });
+  const r = runWrapper(fx);
+  assert.notEqual(r.code, 0, r.out);
+  assert.match(r.out, /ip-premerge verification refused/);
+  assert.match(r.out, /ip stub args: verify --pr 5 --repo mshall\/kiorly-clinic --head /);
+  assert.equal(fx.mergeLog(), '', 'no merge after a verifier refusal');
+  assert.match(readFileSync(join(fx.dir, 'ip.log'), 'utf8'), new RegExp(`verify --pr 5 --repo mshall/kiorly-clinic --head ${H1} --ensure`));
+});
+test('wrapper: Q-431 P4 verifier success (VERIFIED/NOT_AFFECTED) allows the merge to proceed', () => {
+  const fx = makeFixture({ verdicts: [approve('kimi', 'k1')], ipPremerge: 'ok' });
+  const r = runWrapper(fx);
+  assert.equal(r.code, 0, r.out);
+  assert.match(fx.mergeLog(), new RegExp(`--squash --match-head-commit ${H1}`));
+});
+test('wrapper: Q-431 P4 a missing verifier in a real checkout (root package.json) fails closed', () => {
+  const fx = makeFixture({ verdicts: [approve('kimi', 'k1')], ipPremerge: 'missing' });
+  const r = runWrapper(fx);
+  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /ip-premerge verifier missing/); assert.equal(fx.mergeLog(), '');
 });
