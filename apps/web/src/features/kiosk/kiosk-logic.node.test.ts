@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { KIOSK_DEVICE_KEYS, KIOSK_IDLE_MS, KIOSK_WARN_MS, hasIdentityPair, idleApplies, idleStatus, tokenFromHash, wipeVisitorStorage } from "./kiosk-logic";
 
 describe("kiosk idle reset", () => {
-  it("is 60 seconds, warns in the last 10 and expires exactly at the limit", () => {
+  it("is 60 seconds (same as the server KIOSK_IDLE_SECONDS), warns in the last 10 and expires exactly at the limit", () => {
     assert.equal(KIOSK_IDLE_MS, 60_000);
     assert.deepEqual(idleStatus(0, 1_000), { remainingMs: 59_000, warn: false, expired: false });
     assert.deepEqual(idleStatus(0, 50_000), { remainingMs: 10_000, warn: true, expired: false });

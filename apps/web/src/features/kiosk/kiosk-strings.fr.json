@@ -51,5 +51,7 @@
   "passportRead": "Lire le code",
   "passportPending": "Veuillez approuver sur votre téléphone.",
   "passportNoCamera": "Cette tablette ne peut pas lire les codes QR. Collez plutôt le texte du code.",
-  "passportRefused": "Ce code ne peut pas être utilisé. Veuillez présenter un nouveau code ou vous adresser à l’accueil."
+  "passportRefused": "Ce code ne peut pas être utilisé. Veuillez présenter un nouveau code ou vous adresser à l’accueil.",
+  "moreTime": "J’ai besoin de plus de temps",
+  "secondsLeft": "Encore {{seconds}} secondes"
 }
