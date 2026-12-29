@@ -60,7 +60,8 @@ if [[ -n "$_ip_main_sha" && "$_ip_main_sha" != "00000000000000000000000000000000
       exit 1
     fi
     _ip_rc=0
-    node "$_ip_script" --base "${KIORLY_IP_BASE_REF:-origin/main}" || _ip_rc=$?
+    # Base is fixed to origin/main (documented L1 semantics); no environment override may narrow the pushed range (IR 1200Z blocker 2).
+    node "$_ip_script" --base origin/main || _ip_rc=$?
     if [[ "$_ip_rc" -eq 0 ]]; then
       :
     elif [[ "$_ip_rc" -eq 1 ]]; then

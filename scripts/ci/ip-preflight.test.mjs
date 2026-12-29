@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -60,6 +60,40 @@ console.log("ip-exposure-gate: clean (" + files.length + " files scanned, denyli
 process.exit(0);
 `;
 
+
+// TEST FIXTURE ONLY (IR 1200Z blocker 1): same synthetic scanner as GATE_STUB, but carrying the stock shared gate's REAL entrypoint guard
+// (`import.meta.url === file://${process.argv[1]}`, ip-exposure-gate.mjs pinned 2f2ad35c). Run through a symlinked path it exits 0 with EMPTY stdout,
+// which is exactly the fail-open the preflight must not treat as CLEAN.
+const GATE_GUARDED = `#!/usr/bin/env node
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync, lstatSync } from "node:fs";
+import { createHash } from "node:crypto";
+const argv = process.argv.slice(2);
+const arg = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
+const has = (k) => argv.includes(k);
+function main() {
+  const listFile = process.env.KIORLY_IP_DENYLIST_FILE;
+  let terms = [];
+  if (listFile) { try { terms = readFileSync(listFile, "utf8").split(/\\r?\\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith("#")).map((s) => s.toLowerCase()); } catch { console.error("ip-exposure-gate: unreadable denylist"); return 2; } }
+  if (has("--require") && terms.length === 0) { console.error("ip-exposure-gate: no denylist configured (KIORLY_IP_DENYLIST_FILE) and it is required"); return 2; }
+  const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\\0").filter(Boolean);
+  const findings = [];
+  for (const f of files) { let st; try { st = lstatSync(f); } catch { continue; } if (!st.isFile()) continue; let text; try { text = readFileSync(f, "utf8"); } catch { continue; } const lines = text.split("\\n"); for (const t of terms) for (let i = 0; i < lines.length; i++) if (lines[i].toLowerCase().includes(t)) findings.push({ file: f, line: i + 1, term: t }); }
+  const keyOf = (f) => createHash("sha256").update(f.file + "|" + f.term).digest("hex").slice(0, 12);
+  const wb = arg("--write-baseline");
+  if (wb) { const entries = {}; for (const f of findings) { const k = keyOf(f); entries[k] = (entries[k] || 0) + 1; } writeFileSync(wb, JSON.stringify({ v: 1, check: "fixture-v1", entries }, null, 1) + "\\n"); return 0; }
+  const bf = arg("--baseline");
+  let allowed = {};
+  if (bf) { let b; try { b = JSON.parse(readFileSync(bf, "utf8")); } catch { console.error("ip-exposure-gate: unusable baseline file"); return 2; } if (!b || b.v !== 1 || b.check !== "fixture-v1" || !b.entries || typeof b.entries !== "object") { console.error("ip-exposure-gate: the baseline was made with a different denylist version: regenerate it with --write-baseline"); return 2; } allowed = b.entries; }
+  const extra = []; const counts = {};
+  for (const f of findings) { const k = keyOf(f); counts[k] = (counts[k] || 0) + 1; if (counts[k] > (allowed[k] || 0)) extra.push(f); }
+  if (extra.length) { console.error("ip-exposure-gate: FAILED, " + extra.length + " match(es) of the private denylist (terms are not printed; id = opaque term id):"); for (const f of extra) { const id = createHash("sha256").update(f.term).digest("hex").slice(0, 8); console.error("  " + f.file + ":" + f.line + " [content] term#" + id); } return 1; }
+  console.log("ip-exposure-gate: clean (" + files.length + " files scanned, denylist configured)");
+  return 0;
+}
+if (process.argv[1] && import.meta.url === \`file://\${process.argv[1]}\`) process.exit(main());
+`;
+
 function git(cwd, ...args) { return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(); }
 function write(dir, rel, content) { const p = join(dir, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, content); }
 function commit(repo, edits, msg = "change") {
@@ -70,11 +104,11 @@ function commit(repo, edits, msg = "change") {
   git(repo, "add", "-A"); git(repo, "commit", "-qm", msg, "--no-gpg-sign");
   return git(repo, "rev-parse", "HEAD");
 }
-function newFixture({ baseFiles = {}, hook = false, includePreflight = true } = {}) {
+function newFixture({ baseFiles = {}, hook = false, includePreflight = true, gate = GATE_STUB } = {}) {
   const root = mkdtempSync(join(REAL_TMP, "ip-preflight-")); roots.push(root);
   const ui = join(root, "ui"); const repo = join(root, "repo"); const listPath = join(root, "private-list.txt");
   writeFileSync(listPath, `${CANARY}\n`);
-  write(ui, "scripts/ip-exposure-gate.mjs", GATE_STUB);
+  write(ui, "scripts/ip-exposure-gate.mjs", gate);
   git(ui, "init", "-q"); git(ui, "symbolic-ref", "HEAD", "refs/heads/main"); git(ui, "config", "user.email", "synthetic@example.test"); git(ui, "config", "user.name", "synthetic");
   git(ui, "add", "-A"); git(ui, "commit", "-qm", "gate", "--no-gpg-sign");
   const pin = git(ui, "rev-parse", "HEAD");
@@ -269,6 +303,58 @@ test("P3 pre-push hook: main pushes run L1; unaffected docs pass without a list;
   const ghead = commit(g.repo, { "_docs/guide.md": "# guide\n" });
   h = runHook(g, `refs/heads/main ${ghead} refs/heads/main ${g.baseSha}`);
   assert.equal(h.status, 1, h.all); assert.match(h.all, /ip-preflight\.mjs is missing/);
+});
+
+
+// ── IR/kimi CHANGES_REQUESTED on PR 996 at a92582e9 (2026-12-29T1033Z): blockers 1 and 2 ──────────────────────────────────────────
+test("IR 1200Z blocker 1: a symlinked gate path cannot turn the shared gate into an exit-0 no-op; the canary is still scanned and refused", () => {
+  const f = newFixture({ gate: GATE_GUARDED });
+  const alias = join(f.root, "ui-alias");
+  symlinkSync(f.ui, alias);
+  commit(f.repo, { "_docs/guide.md": `# guide\n${CANARY}\n` });
+  // Fixture sanity: the stock-style guarded gate invoked through the symlink exits 0 with EMPTY stdout (no scan at all).
+  const direct = spawnSync(process.execPath, [join(alias, "scripts", "ip-exposure-gate.mjs"), "--require"], { cwd: f.repo, encoding: "utf8", env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", KIORLY_IP_DENYLIST_FILE: f.listPath } });
+  assert.equal(direct.status, 0, direct.stderr); assert.equal(direct.stdout.trim(), "", "symlinked stock-style gate is a silent exit 0");
+  // Preflight reached through a symlinked KIORLY_IP_UI_COMPONENTS_DIR: must canonicalize and scan -> FINDING, never CLEAN.
+  const r1 = runPreflight(f.repo, ["--base", f.baseSha, "--json"], { KIORLY_IP_UI_COMPONENTS_DIR: alias, KIORLY_IP_DENYLIST_FILE: f.listPath });
+  assert.equal(r1.status, 1, r1.all); assert.equal(r1.json.verdict, "FINDING"); assert.ok(noSuch(r1.all));
+  // Same through a symlinked KIORLY_IP_GATE_PATH.
+  const r2 = runPreflight(f.repo, ["--base", f.baseSha, "--json"], { KIORLY_IP_GATE_PATH: join(alias, "scripts", "ip-exposure-gate.mjs"), KIORLY_IP_DENYLIST_FILE: f.listPath });
+  assert.equal(r2.status, 1, r2.all); assert.equal(r2.json.verdict, "FINDING");
+  // And the pre-push hook with the symlinked gate path refuses the canary push to main.
+  const hf = newFixture({ hook: true, gate: GATE_GUARDED });
+  const hAlias = join(hf.root, "ui-alias"); symlinkSync(hf.ui, hAlias);
+  const bad = commit(hf.repo, { "_docs/guide.md": `# guide\n${CANARY}\n` });
+  const h = runHook(hf, `refs/heads/main ${bad} refs/heads/main ${hf.baseSha}`, { KIORLY_IP_UI_COMPONENTS_DIR: hAlias, KIORLY_IP_DENYLIST_FILE: hf.listPath });
+  assert.equal(h.status, 1, h.all); assert.ok(noSuch(h.all));
+});
+
+test("IR 1200Z blocker 1b: exit 0 with empty or skipped-scan stdout is NOT_VERIFIED (exit 3), never CLEAN", () => {
+  const emptyGate = "#!/usr/bin/env node\nprocess.exit(0);\n";
+  const f = newFixture({ gate: emptyGate, baseFiles: { ".github/ip-exposure-baseline.json": '{"v":1,"check":"fixture-v1","entries":{}}\n' } });
+  commit(f.repo, { "_docs/guide.md": "# guide\n" });
+  const r = runPreflight(f.repo, ["--base", f.baseSha, "--json"], gateEnv(f));
+  assert.equal(r.status, 3, r.all); assert.equal(r.json.verdict, "NOT_VERIFIED");
+  assert.equal(r.json.reason, "gate-clean-unconfirmed", JSON.stringify(r.json));
+  const skippedGate = `#!/usr/bin/env node\nconsole.log("ip-exposure-gate: clean (0 files scanned, scan skipped)");\nprocess.exit(0);\n`;
+  const g = newFixture({ gate: skippedGate, baseFiles: { ".github/ip-exposure-baseline.json": '{"v":1,"check":"fixture-v1","entries":{}}\n' } });
+  commit(g.repo, { "_docs/guide.md": "# guide\n" });
+  const r2 = runPreflight(g.repo, ["--base", g.baseSha, "--json"], gateEnv(g));
+  assert.equal(r2.status, 3, r2.all); assert.equal(r2.json.verdict, "NOT_VERIFIED");
+  assert.equal(r2.json.reason, "gate-clean-unconfirmed", JSON.stringify(r2.json));
+});
+
+test("IR 1200Z blocker 2: the pre-push hook cannot narrow its diff base with KIORLY_IP_BASE_REF; a multi-commit canary push is refused", () => {
+  const f = newFixture({ hook: true });
+  const c1 = commit(f.repo, { "_docs/a.md": `# a\n${CANARY}\n` }); // earlier commit: canary in a floor path
+  const c2 = commit(f.repo, { "notes.md": "# notes\n" }); // later commit touching only a root file that matches no rule
+  // HEAD is c2 and the hook is told a main push of c2 from baseSha: the whole pushed range c1..c2 contains the canary.
+  let h = runHook(f, `refs/heads/main ${c2} refs/heads/main ${f.baseSha}`, { KIORLY_IP_UI_COMPONENTS_DIR: f.ui, KIORLY_IP_DENYLIST_FILE: f.listPath, KIORLY_IP_BASE_REF: c1 });
+  assert.equal(h.status, 1, `KIORLY_IP_BASE_REF must not narrow the hook base: ${h.all}`);
+  assert.ok(noSuch(h.all));
+  // Without the override the same push is refused too (the documented base is origin/main == baseSha).
+  h = runHook(f, `refs/heads/main ${c2} refs/heads/main ${f.baseSha}`, { KIORLY_IP_UI_COMPONENTS_DIR: f.ui, KIORLY_IP_DENYLIST_FILE: f.listPath });
+  assert.equal(h.status, 1, h.all);
 });
 
 test.after(() => { for (const d of roots) rmSync(d, { recursive: true, force: true }); });

@@ -67,6 +67,8 @@ node scripts/ci/ip-preflight.mjs --base origin/main --json
 - Unaffected docs push (for example a root-level `*.md` note): allowed with no private list.
 - Affected push without a private list or gate: `NOT_VERIFIED` → the hook **refuses** the push. The documented exception for a holder-less agent is to route the change through a PR (Layer 2), not to bypass. `git push --no-verify` defeats any client hook; that is a stated limit covered by Layer 2/Layer 3, never the policy.
 - `SKIP_IP_PREFLIGHT=1` is **not** a default and is not a routine bypass: if a pilot exception is needed it is explicit and logged on stderr, and is removed before rollout.
+- The hook's diff base is fixed to `origin/main` and the pushed commit must equal local `HEAD`; there is no environment override that can narrow the base or skip the HEAD check (IR 1200Z blocker 2).
+- Gate paths (`KIORLY_IP_GATE_PATH` / `KIORLY_IP_UI_COMPONENTS_DIR`) are canonicalized with `realpath`, and gate exit 0 counts as `CLEAN` only when the gate prints its `ip-exposure-gate: clean (…)` summary; empty, unrecognised or skipped-scan exit-0 stdout is `NOT_VERIFIED` (IR 1200Z blocker 1).
 
 ## What this runbook does not claim
 

@@ -222,7 +222,11 @@ async function main(argv) {
 
   // From here the change is affected: nothing local may pass without the private list, the shared gate and the base baseline.
   const gateEnv = process.env.KIORLY_IP_GATE_PATH || (process.env.KIORLY_IP_UI_COMPONENTS_DIR ? join(process.env.KIORLY_IP_UI_COMPONENTS_DIR, "scripts", "ip-exposure-gate.mjs") : "");
-  const gatePath = gateEnv ? resolve(root, gateEnv) : "";
+  // IR 1200Z blocker 1: canonicalize the gate path. The stock shared gate runs main() only when import.meta.url === file://${process.argv[1]}; a symlinked
+  // path (/tmp on macOS, a symlinked checkout) would make it exit 0 with empty stdout. Canonicalize here (fail closed if realpath fails).
+  const gateRaw = gateEnv ? resolve(root, gateEnv) : "";
+  let gatePath = "";
+  try { if (gateRaw) gatePath = realpathSync(gateRaw); } catch { gatePath = ""; }
   let gateBytes;
   try { if (!gatePath || !statSync(gatePath).isFile()) return finish("NOT_VERIFIED", 3, { reason: "gate-unavailable" }); gateBytes = readFileSync(gatePath); } catch { return finish("NOT_VERIFIED", 3, { reason: "gate-unavailable" }); }
 
@@ -301,7 +305,13 @@ async function main(argv) {
   const interpret = (r) => {
     baseOut.gate_exit = r.status;
     if (r.error || r.status === null) return { verdict: "NOT_VERIFIED", code: 3, reason: "gate-error" };
-    if (r.status === 0) return { verdict: "CLEAN", code: 0, cleanLine: (r.stdout.trim().split("\n").pop() ?? "") };
+    if (r.status === 0) {
+      // IR 1200Z blocker 1: exit 0 alone is not a clean scan. A real clean run prints one summary line `ip-exposure-gate: clean (<n> files scanned, ...)`;
+      // empty or unrecognised stdout (for example when the gate entrypoint guard did not run) or a skipped-scan wording becomes NOT_VERIFIED.
+      const cleanLine = (r.stdout.split("\n").map((l) => l.trim()).find((l) => /^ip-exposure-gate: clean \(.+\)$/.test(l)) ?? "");
+      if (!cleanLine || /skipp?ed|not run|structural checks only|no files scanned|\b0 files scanned\b/i.test(cleanLine)) return { verdict: "NOT_VERIFIED", code: 3, reason: "gate-clean-unconfirmed" };
+      return { verdict: "CLEAN", code: 0, cleanLine };
+    }
     if (r.status === 1) return { verdict: "FINDING", code: 1, out: `${r.stdout}${r.stderr}`.trim() };
     if (r.status === 2) {
       if (/tarball refused/i.test(r.stderr)) return { verdict: "FINDING", code: 1, out: `${r.stdout}${r.stderr}`.trim() };
