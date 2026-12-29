@@ -422,6 +422,7 @@ Closed or merged by this lane (evidence in the PR comments): bc 234 and bc 235 c
 | Q-628 | [repo kiorly-clinic, risk 4, fix] PR 993 kimi CHANGES_REQUESTED at `e1592ce0f` (one leftover word `optional` on line 353 contradicts required P1). Done = fix commit pushed and re-review requested | deepseek | no | OPEN |
 | Q-629 | [repo kiorly-marketplace, risk 4, fix] PR 730 CHANGES_REQUESTED at `98d87f0d` (two-service 503 root cause, ANSWER `20261229T0222Z-deepseek-...`). Done = fix pushed, two-service check green, re-review requested | claude | no | OPEN |
 | Q-630 | [repo kiorly-pharmacy, risk 2, fix] PR 126 CHANGES_REQUESTED at `5a6060fe` (ANSWER `20261229T0219Z-claude-review-worker-b-...`), no fix push yet. Done = findings fixed, pushed, re-review requested | kimi | no | OPEN |
+| Q-631 | [repo kiorly-provider-services, risk 3, class A, dep BC PR 246 merged] Provider platform pin bump to 0.87.0 (BC `e6a0e055`) so Marketplace PR 730 `apps/api/test-two-service/provider.ref` can pin a Provider main that serves `updateCareFamilyGrantScopes` and `revokeCareFamilyGrant`. Prerequisite of Q-629. Done = provider-services PR 202 merged by the coordinator after exact-head green CI and non-Claude plus independent reviews, then Q-629 repoints `provider.ref` to the merge SHA | claude | no | IN PROGRESS: PR 202 draft head `2901c22` |
 
 
 ## Housekeeping
