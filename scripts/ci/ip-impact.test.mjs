@@ -61,6 +61,8 @@ const positives = [
   [".github/workflows/new.yml", "on: push\n", ["trust-floor", "ci-workflows"], "ci-workflows", true],
   ["scripts/separation/note.md", "# note\n", ["trust-floor", "governance-scripts"], "governance-scripts", true],
   ["scripts/ci/foo.mjs", "export const x = 1;\n", ["trust-floor", "ci-workflows", "governance-scripts"], "governance-scripts", true],
+  ["scripts/mailbox/mailbox-filename-lint.mjs", "export const x = 1;\n", ["governance-scripts"], "governance-scripts", false],
+  ["scripts/kimi-mailbox/kimi-mailbox.mjs", "export const x = 1;\n", ["governance-scripts"], "governance-scripts", false],
   ["package.json", '{"name":"x"}\n', ["trust-floor", "shared-packages"], "shared-packages", true],
   ["_docs/flags/new.md", "# flag\n", ["trust-floor", "generated-docs", "public-docs"], "generated-docs", true],
   ["_docs/separation/plan.md", "# plan\n", ["trust-floor"], "trust-floor", true],

@@ -66,7 +66,9 @@
         "scripts/detect-deploy-scope.sh",
         ".githooks/**",
         "launch-gates/**",
-        "tools/**"
+        "tools/**",
+        "scripts/mailbox/**",
+        "scripts/kimi-mailbox/**"
       ]
     },
     {
