@@ -53,6 +53,18 @@ test('--via-bot works after the path and with an absolute path (sent repo-relati
   const r = f.run(abs, '--via-bot'); assert.equal(r.status, 0, r.stderr);
   assert.match(f.calls()[0], new RegExp(`-f file=${F} -f issue=1019$`));
 });
+test('absolute path to a mailbox file OUTSIDE the checkout (temp clone) is sent as the canonical repo-relative path', () => {
+  const f = fixture(); const other = mkdtempSync(join(tmpdir(), 'kmbox-other-'));
+  mkdirSync(join(other, '_docs/agent-mailbox'), { recursive: true });
+  const abs = join(other, '_docs/agent-mailbox/20261230T0000Z-claude-t-to-all.md'); writeFileSync(abs, '---\nfrom: t\nto: all\ntype: FYI\nsubject: hello\n---\nx\n');
+  const r = f.run(abs); assert.equal(r.status, 0, r.stderr);
+  assert.equal(f.calls()[0], 'workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=_docs/agent-mailbox/20261230T0000Z-claude-t-to-all.md -f issue=1019');
+});
+test('absolute path that is NOT under an _docs/agent-mailbox directory is left unchanged (the workflow then rejects it, fail closed)', () => {
+  const f = fixture(); const other = mkdtempSync(join(tmpdir(), 'kmbox-other-')); const abs = join(other, 'notes.md'); writeFileSync(abs, '---\nfrom: t\n---\n');
+  const r = f.run(abs); assert.equal(r.status, 0, r.stderr);
+  assert.equal(f.calls()[0], `workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=${abs} -f issue=1019`);
+});
 test('--via-bot falls back to the direct comment when dispatch fails', () => {
   const f = fixture({ dispatchFails: true }); const r = f.run(F, '--via-bot');
   assert.equal(r.status, 0); assert.match(r.stderr, /falling back/);
