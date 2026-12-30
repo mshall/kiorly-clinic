@@ -55,7 +55,7 @@ Circularity checked and absent:
 
 ONE founder SSO sitting covers Q-732, CP-23 step 2, CP-23 step 3, and optionally Q-019. Order inside the sitting: 0 login, 1 state read test, 2 prefix answer, 3 plan and checker, 4 review gate, 5 apply, 6 no-change plan, 7 Q-019, logout. After the sitting no founder credential is needed for E, F, G, I (coordinator side).
 
-Agent follow-up after D, with the existing agent route (UNVERIFIED how the T-11 session is started today: deepseek used an `assume.sh` helper for T-01 and Q-597 was run in a coordinator window, MEASURED-EARLIER; this file does not claim a new route): T-11 `kiorly-test-provider-split`, session prefix `kx-psplit-`, 1 h. E: `rolesplit action=dry`, read the output, then `action=apply` (idempotent for the 6c revoke per the SQL comment, CODE-READ; whole-document idempotence UNVERIFIED, hence the dry run first). F: `rolecheck view=all`. G: record in a mailbox ANSWER with command ids (host label only).
+Agent follow-up after D, with the existing agent route (UNVERIFIED how the T-11 session is started today: deepseek used an `assume.sh` helper for T-01 and Q-597 was run in a coordinator window, MEASURED-EARLIER; this file does not claim a new route): T-11 `kiorly-test-provider-split`, session prefix `kx-psplit-`, 1 h. E: `rolesplit action=dry`, read the output, then (only after the P2 statement-logging gate above passes, `log_min_duration_statement=-1`) `action=apply` (idempotent for the 6c revoke per the SQL comment, CODE-READ; whole-document idempotence UNVERIFIED, hence the dry run first). F: `rolecheck view=all`. G: record in a mailbox ANSWER with command ids (host label only).
 
 ## 3. Least-privilege validation (agents run after apply, no founder credentials)
 
@@ -116,7 +116,7 @@ Reviewer receives: `<HEAD_SHA>`, the checker output and plan sha256, a sanitized
 | Founder ruling option C | READY | Founder approval relayed in this task; register row REG-Q732-AGENT-ROLES-APPLY to be set Approved by the coordinator (not done here) |
 | Source carries Q-436 revoke and check expectations | READY | CODE-READ `providersplit-roles-apply.sql` 6c; `providersplit-roles-check.sh` lines 95 and 113 |
 | Expected plan set (15/14/0, 29 documents; includes `marketplace_split_b4_verify` from PR 1056) | READY as derivation, UNVERIFIED as plan | prep file section 1; only a real plan confirms |
-| Checker script and test | NOT READY | draft Clinic PR 1037, not reviewed/merged; sitting must not apply on the unreviewed script |
+| Checker script and test | MERGED (not run against a real plan) | merged as Clinic PR 1037 (30 Dec); expectation 15 add / 14 change / 29 targets |
 | Founder SSO profile can read/write state, use KMS key, update documents | UNVERIFIED | only default-profile READ of the state object is MEASURED-EARLIER; step 1 and 3 are the test |
 | CP-23 step 2 prefix answer | NOT READY | needs the founder's read of private T-11 files |
 | Window grant CP-03, host lock free, at least 12 GiB, `<HEAD_SHA>` named | NOT READY | none recorded |
