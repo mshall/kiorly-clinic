@@ -168,10 +168,16 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
   const diff = m.rows.map((r, i) => (JSON.stringify(r) !== JSON.stringify(PRE_R7.rows[i]) ? r.id : null)).filter((x) => x !== null);
   assert.equal(m.rows.length, PRE_R7.rows.length);
   assert.deepEqual(diff, [4, 9, 10]);
-  // Row 4: exactly the evidence pointer moved, to the C4 re-registration record and its measured sha256.
+  // Row 4: evidence pointer moved to the C4 re-registration record; Q-428 design 3a pre-H0 edit also binds kimi verifier
+  // session and clears blocker and finalises knownGap, while candidate heads stay null and evidence pointer stays unchanged.
   const r4 = m.rows.find((x) => x.id === 4);
   const b4 = PRE_R7.rows.find((x) => x.id === 4);
-  assert.deepEqual(Object.keys(r4).filter((k) => JSON.stringify(r4[k]) !== JSON.stringify(b4[k])).sort(), ['evidence']);
+  assert.deepEqual(Object.keys(r4).filter((k) => JSON.stringify(r4[k]) !== JSON.stringify(b4[k])).sort(), ['blocker', 'evidence', 'knownGap', 'verifiers']);
+  assert.equal(r4.blocker, null);
+  assert.deepEqual(r4.verifiers, [{ agent: 'kimi', session: 'kimi-c4-verifier-20261230-38d8d88a7ceb' }]);
+  assert.ok(r4.knownGap.includes('heads frozen at H0') && r4.knownGap.includes('kimi is the C4 verifier of record'));
+  assert.ok(!r4.knownGap.includes('candidate heads not fixed'));
+  assert.ok(r4.threshold && typeof r4.threshold === 'object' && !('reviewHead' in r4));
   assert.deepEqual(r4.evidence, [{ file: 'evidence/c4-non-owned-accounted-20261228.json', sha256: 'b723007a4c92b5650431ffeb59ff47f61da41ebf34b292d94a77fd6efdfeb4c7' }]);
   for (const r of m.rows.filter((x) => x.id === 9 || x.id === 10)) {
     const b = PRE_R7.rows.find((x) => x.id === r.id);
