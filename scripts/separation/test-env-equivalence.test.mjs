@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { evaluate, rowDigest, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED } from './test-env-equivalence.mjs';
+import { evaluate, rowDigest, canonStr, canonicalHost, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED } from './test-env-equivalence.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'test-env-equivalence.mjs');
 const H = (c) => c.repeat(64);
@@ -138,10 +138,6 @@ const failing = (id, mut, want = NOT_EQUIVALENT) => {
   assert.equal(verdictOf(rep, id), want);
   assert.notEqual(rep.verdict, EQUIVALENT);
 };
-test('Q1 same host on both sides is a self-comparison, never EQUIVALENT', () => {
-  const [t, d] = pair(); d.rows.Q1.host = ` ${t.rows.Q1.host.toUpperCase()} `;
-  assert.equal(verdictOf(evaluate(t, d), 'Q1'), NOT_EQUIVALENT);
-});
 test('Q1 SHA must be lowercase 40-hex (uppercase, short, padded all UNVERIFIED)', () => {
   for (const bad of ['A'.repeat(40), 'a'.repeat(39), 'a'.repeat(41), ` ${'a'.repeat(40)}`, 'a'.repeat(7)]) {
     const [t, d] = pair(); t.rows.Q1.sha = bad; d.rows.Q1.sha = bad;
@@ -178,12 +174,6 @@ test('Q9 live mode or pilot hits on both sides is NOT_EQUIVALENT', () => {
   assert.equal(verdictOf(evaluate(t, d), 'Q9'), NOT_EQUIVALENT);
   const [t2, d2] = pair(); t2.rows.Q9.pilotHits = 2; d2.rows.Q9.pilotHits = 2;
   assert.equal(verdictOf(evaluate(t2, d2), 'Q9'), NOT_EQUIVALENT);
-});
-test('Q10 independence is case- and whitespace-insensitive; empty builders is UNVERIFIED', () => {
-  const [t, d] = pair(); t.rows.Q10.builders = [' INDEP-Reviewer ']; d.rows.Q10.builders = [' INDEP-Reviewer '];
-  assert.equal(verdictOf(evaluate(t, d), 'Q10'), NOT_EQUIVALENT);
-  const [t2, d2] = pair(); t2.rows.Q10.builders = []; d2.rows.Q10.builders = [];
-  assert.equal(verdictOf(evaluate(t2, d2), 'Q10'), UNVERIFIED);
 });
 test('Q10 needs a 64-hex output hash for each of Q1 to Q9 (9 not 8, bad hex rejected)', () => {
   for (const mut of [(o) => { delete o.Q9; }, (o) => { o.Q3 = 'abc'; }, (o) => { o.Q5 = H('C'); }]) {
@@ -222,24 +212,6 @@ test('CLI first line is the UNVERIFIED verdict and exit 1 when a row is missing'
 });
 
 // ---- review 130/131 fixes (red-first)
-test('Q8 pilot host check is case-insensitive', () => {
-  for (const o of ['CLINICS.TEST.KIORLY.COM', 'Clinics.Test.Kiorly.Com.', 'https://Clinics.test.kiorly.com/x']) {
-    const [t, d] = pair(); d.rows.Q8.cloudfrontOrigins = [o]; t.rows.Q8.cloudfrontOrigins = [o];
-    assert.equal(verdictOf(evaluate(t, d), 'Q8'), NOT_EQUIVALENT, o);
-  }
-});
-test('Q1 self-comparison is detected despite scheme, port, case, trailing dot or path', () => {
-  for (const h of ['https://TEST.example.test', 'test.example.test:8443', 'test.example.test.', 'Test.Example.Test/build-id.json', 'http://test.example.test.:80/x']) {
-    const [t, d] = pair(); d.rows.Q1.host = h; bind(d.rows);
-    const rep = evaluate(t, d);
-    assert.equal(verdictOf(rep, 'Q1'), NOT_EQUIVALENT, h);
-    assert.match(rep.rows[0].reasons.join(';'), /self-comparison/);
-  }
-});
-test('Q1 genuinely different hosts with scheme and port still EQUIVALENT', () => {
-  const [t, d] = pair(); t.rows.Q1.host = 'https://test.example.test:443/'; d.rows.Q1.host = 'demo.example.test'; bind(t.rows); bind(d.rows);
-  assert.equal(verdictOf(evaluate(t, d), 'Q1'), EQUIVALENT);
-});
 test('Q4 MODE must agree with Q9 mode on the same side', () => {
   for (const s of ['TEST', 'DEMO']) {
     const [t, d] = pair(); const x = s === 'TEST' ? t : d;
@@ -250,10 +222,6 @@ test('Q4 MODE must agree with Q9 mode on the same side', () => {
     assert.equal(verdictOf(rep, 'Q9'), NOT_EQUIVALENT);
     assert.notEqual(rep.verdict, EQUIVALENT);
   }
-});
-test('Q4 MODE equal to Q9 mode is EQUIVALENT (case and space insensitive)', () => {
-  const [t, d] = pair(); t.rows.Q4.seedVariables.MODE = ' MOCK '; d.rows.Q4.seedVariables.MODE = ' MOCK '; bind(t.rows); bind(d.rows);
-  assert.equal(verdictOf(evaluate(t, d), 'Q4'), EQUIVALENT);
 });
 test('Q10 hashes must match the row evidence of that side', () => {
   for (const s of ['TEST', 'DEMO']) {
@@ -316,10 +284,6 @@ test('Q8 unparseable origin (non-string, backslash, whitespace inside, bracketed
     assert.notEqual(rep.verdict, EQUIVALENT, String(o));
   }
 });
-test('Q8 ordinary distinct origins with scheme, port and path remain EQUIVALENT', () => {
-  const [t, d] = pair(); t.rows.Q8.cloudfrontOrigins = ['https://Origin.Example.Test:443/p']; d.rows.Q8.cloudfrontOrigins = ['https://Origin.Example.Test:443/p']; bind(t.rows); bind(d.rows);
-  assert.equal(verdictOf(evaluate(t, d), 'Q8'), EQUIVALENT);
-});
 test('Q1 self-comparison is not bypassed by fullwidth, percent-encoded, backslash, scheme-relative or decimal-IP hosts', () => {
   const pairs = [
     ['test.example.test', 'test\uFF0Eexample\uFF0Etest'],
@@ -337,25 +301,11 @@ test('Q1 self-comparison is not bypassed by fullwidth, percent-encoded, backslas
     assert.notEqual(rep.verdict, EQUIVALENT, `${a} vs ${b}`);
   }
 });
-test('Q1 percent-encoded and fullwidth forms of the same host are caught as the same host (NOT_EQUIVALENT self-comparison)', () => {
-  for (const b of ['test%2Eexample.test', 'test\uFF0Eexample\uFF0Etest', '//test.example.test']) {
-    const [t, d] = pair(); d.rows.Q1.host = b; bind(d.rows);
-    const rep = evaluate(t, d);
-    assert.equal(verdictOf(rep, 'Q1'), NOT_EQUIVALENT, b);
-    assert.match(rep.rows[0].reasons.join(';'), /self-comparison/, b);
-  }
-});
 test('Q1 host that is not a plain LDH host after NFKC (non-ASCII, residual percent, double-encoded) is UNVERIFIED', () => {
   for (const h of ['t\u00E9st.example.test', 'test%252Eexample.test', 'test.example.test\u200B', 'a_b.example.test', 'a b.test']) {
     const [t, d] = pair(); d.rows.Q1.host = h; bind(d.rows);
     assert.equal(verdictOf(evaluate(t, d), 'Q1'), UNVERIFIED, h);
   }
-});
-test('Q1 userinfo is stripped before comparing (user@host is the same host)', () => {
-  const [t, d] = pair(); d.rows.Q1.host = `user:pw@${t.rows.Q1.host}`; bind(d.rows);
-  const rep = evaluate(t, d);
-  assert.equal(verdictOf(rep, 'Q1'), NOT_EQUIVALENT);
-  assert.match(rep.rows[0].reasons.join(';'), /self-comparison/);
 });
 test('Q4 MODE that is not a string fails closed (false, 0, null, object, empty) and never EQUIVALENT', () => {
   for (const m of [false, 0, null, {}, [], '']) {
@@ -388,12 +338,6 @@ test('Q10 hash of every one of Q1..Q9 is checked individually', () => {
     assert.match(rep.rows[9].reasons.join(';'), new RegExp(`outputSha256\\.${k} `), k);
   }
 });
-test('Q9 mode is case- and whitespace-exact: MOCK, " mock " and Mock are NOT_EQUIVALENT', () => {
-  for (const m of ['MOCK', ' mock ', 'Mock']) {
-    const [t, d] = pair(); t.rows.Q9.mode = m; d.rows.Q9.mode = m; t.rows.Q4.seedVariables.MODE = m; d.rows.Q4.seedVariables.MODE = m; bind(t.rows); bind(d.rows);
-    assert.equal(verdictOf(evaluate(t, d), 'Q9'), NOT_EQUIVALENT, m);
-  }
-});
 test('Q7 launchLockedUnchanged false on DEMO only (and on TEST only) is NOT_EQUIVALENT naming that side', () => {
   for (const s of ['TEST', 'DEMO']) {
     const [t, d] = pair(); (s === 'TEST' ? t : d).rows.Q7.launchLockedUnchanged = false; bind(t.rows); bind(d.rows);
@@ -402,19 +346,112 @@ test('Q7 launchLockedUnchanged false on DEMO only (and on TEST only) is NOT_EQUI
     assert.match(rep.rows[6].reasons.join(';'), new RegExp(`${s} LAUNCH_LOCKED`), s);
   }
 });
-test('key order never changes equivalence: reordered nested objects compare equal and hash identically', () => {
-  const [t, d] = pair();
-  t.rows.Q7.flags = { 'clinic.a': true, 'clinic.b': { x: 1, y: [{ p: 1, q: 2 }] } };
-  d.rows.Q7.flags = { 'clinic.b': { y: [{ q: 2, p: 1 }], x: 1 }, 'clinic.a': true };
-  t.rows.Q6.trustShape = { a: 1, b: { c: 2, d: 3 } }; d.rows.Q6.trustShape = { b: { d: 3, c: 2 }, a: 1 };
-  bind(t.rows); bind(d.rows);
-  const rep = evaluate(t, d);
-  assert.equal(verdictOf(rep, 'Q7'), EQUIVALENT); assert.equal(verdictOf(rep, 'Q6'), EQUIVALENT);
-  assert.equal(verdictOf(rep, 'Q10'), EQUIVALENT);
-  assert.equal(rowDigest({ b: { y: 1, x: 2 }, a: [{ n: 1, m: 2 }] }), rowDigest({ a: [{ m: 2, n: 1 }], b: { x: 2, y: 1 } }));
-});
 test('rowDigest is the sha256 of the sorted-key canonical JSON and changes with any value', () => {
   assert.equal(rowDigest({ b: 2, a: { d: 1, c: 0 } }), createHash('sha256').update('{"a":{"c":0,"d":1},"b":2}').digest('hex'));
   assert.notEqual(rowDigest({ a: 1 }), rowDigest({ a: 2 }));
   assert.notEqual(rowDigest({ a: [1, 2] }), rowDigest({ a: [2, 1] }));
+});
+
+// ---- round 3 (reviews 142/143): strict input layer. Non-canonical values are refused (UNVERIFIED), never repaired into EQUIVALENT.
+const notEq = (t, d, id, want) => { const rep = evaluate(t, d); if (want) assert.equal(verdictOf(rep, id), want); assert.notEqual(rep.verdict, EQUIVALENT); return rep; };
+const both = (id, mut) => { const [t, d] = pair(); mut(t.rows[id]); mut(d.rows[id]); bind(t.rows); bind(d.rows); return [t, d]; };
+
+test('Q1 the same exact host on both sides is a self-comparison (NOT_EQUIVALENT); padded/upper/scheme/port/userinfo/percent forms are UNVERIFIED', () => {
+  const [t, d] = pair(); d.rows.Q1.host = t.rows.Q1.host; bind(d.rows);
+  const rep = notEq(t, d, 'Q1', NOT_EQUIVALENT); assert.match(rep.rows[0].reasons.join(';'), /self-comparison/);
+  for (const h of [` ${t.rows.Q1.host.toUpperCase()} `, 'https://test.example.test', 'test.example.test:8443', 'test.example.test.', 'user:pw@test.example.test', 'test%2Eexample.test', '//test.example.test', 'test\uFF0Eexample\uFF0Etest', 't\u00E9st.example.test', 'a_b.example.test', '2130706433', '0x7f000001']) {
+    const [t2, d2] = pair(); d2.rows.Q1.host = h; bind(d2.rows); notEq(t2, d2, 'Q1', UNVERIFIED);
+  }
+});
+test('Q1 the pilot host as TEST or DEMO host is NOT_EQUIVALENT (naming that side)', () => {
+  for (const s of ['TEST', 'DEMO']) for (const h of ['clinics.test.kiorly.com', 'x.clinics.test.kiorly.com']) {
+    const [t, d] = pair(); (s === 'TEST' ? t : d).rows.Q1.host = h; bind(t.rows); bind(d.rows);
+    const rep = notEq(t, d, 'Q1', NOT_EQUIVALENT); assert.match(rep.rows[0].reasons.join(';'), new RegExp(`${s} host is the pilot host`));
+  }
+});
+test('Q4 MODE is REQUIRED: absent on both sides (with Q9 mock) is UNVERIFIED, never EQUIVALENT (review 142 defect 1)', () => {
+  const [t, d] = pair(); delete t.rows.Q4.seedVariables.MODE; delete d.rows.Q4.seedVariables.MODE; bind(t.rows); bind(d.rows);
+  const rep = notEq(t, d, 'Q4', UNVERIFIED); assert.match(rep.rows[3].reasons.join(';'), /MODE missing/);
+  const [t2, d2] = pair(); delete d2.rows.Q4.seedVariables.MODE; bind(d2.rows); notEq(t2, d2, 'Q4', UNVERIFIED);
+});
+test('Q4 MODE must be exactly mock: " Mock ", "MOCK", " mock", "mock " are UNVERIFIED on both sides; "live" is NOT_EQUIVALENT (defect 2)', () => {
+  for (const m of [' Mock ', 'MOCK', ' mock', 'mock ', 'Mock']) { const [t, d] = both('Q4', (r) => { r.seedVariables.MODE = m; }); notEq(t, d, 'Q4', UNVERIFIED); }
+  const [t, d] = both('Q4', (r) => { r.seedVariables.MODE = 'live'; }); notEq(t, d, 'Q4', NOT_EQUIVALENT);
+});
+test('Q9 mode is exact: MOCK, " mock " and Mock are UNVERIFIED, live is NOT_EQUIVALENT', () => {
+  for (const m of ['MOCK', ' mock ', 'Mock']) { const [t, d] = both('Q9', (r) => { r.mode = m; }); notEq(t, d, 'Q9', UNVERIFIED); }
+  const [t, d] = both('Q9', (r) => { r.mode = 'live'; }); notEq(t, d, 'Q9', NOT_EQUIVALENT);
+});
+test('Q10 independence cannot be bypassed by Unicode, case or padding of reviewer or builder names (defect 3)', () => {
+  for (const [rv, bl] of [['\uFF41lice', 'alice'], ['alice', '\uFF41lice'], ['ALICE', 'alice'], [' alice', 'alice'], ['alice', 'alice\u200b'], ['al%69ce', 'alice'], ['\u0430lice', 'alice']]) {
+    const [t, d] = both('Q10', (r) => { r.reviewer = rv; r.builders = [bl]; }); notEq(t, d, 'Q10');
+    assert.notEqual(verdictOf(evaluate(t, d), 'Q10'), EQUIVALENT, `${rv} vs ${bl}`);
+  }
+  const [t, d] = both('Q10', (r) => { r.reviewer = 'alice'; r.builders = ['alice']; }); notEq(t, d, 'Q10', NOT_EQUIVALENT);
+  const [t2, d2] = both('Q10', (r) => { r.builders = []; }); notEq(t2, d2, 'Q10', UNVERIFIED);
+});
+test('Q8 pilot host: exact and subdomain are NOT_EQUIVALENT (each branch); case/scheme/dot/encoding variants are UNVERIFIED', () => {
+  for (const o of ['clinics.test.kiorly.com', 'a.b.clinics.test.kiorly.com']) { const [t, d] = both('Q8', (r) => { r.cloudfrontOrigins = [o]; }); notEq(t, d, 'Q8', NOT_EQUIVALENT); }
+  const [t3, d3] = both('Q8', (r) => { r.cloudfrontOrigins = ['xclinics.test.kiorly.com']; }); assert.equal(verdictOf(evaluate(t3, d3), 'Q8'), EQUIVALENT); // suffix match must respect the label boundary
+  for (const o of ['CLINICS.TEST.KIORLY.COM', 'clinics.test.kiorly.com.', 'https://clinics.test.kiorly.com/x', 'clinics.test.kiorly.com:443', 'clinics%2Etest.kiorly.com', 'clinics\uFF0Etest.kiorly.com', 'clinics.test.kiorly.com\u200b']) {
+    const [t, d] = both('Q8', (r) => { r.cloudfrontOrigins = [o]; }); notEq(t, d, 'Q8', UNVERIFIED);
+  }
+});
+test('hosts and strings are never coerced: array, number, object, boolean host values are UNVERIFIED (mutant String(v))', () => {
+  for (const h of [['h.example.test'], 5, { a: 1 }, true, null]) { const [t, d] = pair(); d.rows.Q1.host = h; bind(d.rows); notEq(t, d, 'Q1', UNVERIFIED); }
+  for (const o of [['x.test'], 5, { a: 1 }]) { const [t, d] = both('Q8', (r) => { r.cloudfrontOrigins = [o]; }); notEq(t, d, 'Q8', UNVERIFIED); }
+  assert.equal(canonicalHost(['a.test']), null); assert.equal(canonicalHost(5), null);
+  assert.equal(canonStr(['a']), null); assert.equal(canonStr('a%2561'), null); assert.equal(canonStr('a%41'), 'aA'); assert.equal(canonStr(' x '), 'x');
+});
+test('unknown row keys are refused, including __proto__ built through JSON.parse (mutant: prototype key accepted)', () => {
+  const [t, d] = pair();
+  const evil = JSON.parse(JSON.stringify(t).replace('"rows":{', '"rows":{"__proto__":{"x":1},'));
+  assert.equal(evaluate(evil, d).verdict, 'INVALID_INPUT');
+  const nested = JSON.parse(JSON.stringify(t).replace('"flags":{', '"flags":{"__proto__":true,'));
+  assert.equal(evaluate(nested, d).verdict, 'INVALID_INPUT');
+  const ctor = JSON.parse(JSON.stringify(t).replace('"Q9":{', '"Q9":{"constructor":1,'));
+  assert.equal(evaluate(ctor, d).verdict, 'INVALID_INPUT');
+});
+test('a row with an unknown key is UNVERIFIED (unknown keys are rejected, not ignored)', () => {
+  const [t, d] = pair(); t.rows.Q2.extra = 'x'; bind(t.rows); notEq(t, d, 'Q2', UNVERIFIED);
+});
+test('secret scan: every variant of a secret-looking key is refused, one variant at a time (mutant: token removed)', () => {
+  for (const k of ['token', 'Token', 'authToken', 'secret', 'password', 'pass_word', 'pwd', 'passphrase', 'api_key', 'apiKey', 'API-KEY', 'access_key', 'accessKey', 'private_key', 'credential', 'Authorization', 'bearer']) {
+    const [t, d] = pair(); t.rows.Q3[k] = 'x';
+    assert.equal(evaluate(t, d).verdict, 'INVALID_INPUT', k);
+  }
+  const [t, d] = pair(); t.rows.Q3.handler = 'token'; assert.notEqual(evaluate(t, d).verdict, 'INVALID_INPUT'); // values are not scanned, only keys
+});
+test('depth bomb is a controlled INVALID_INPUT, not a RangeError', () => {
+  const [t, d] = pair(); let deep = 'x'; for (let i = 0; i < 20000; i++) deep = { a: deep }; t.rows.Q3.handler = deep;
+  assert.equal(evaluate(t, d).verdict, 'INVALID_INPUT');
+});
+test('huge values: 100000-char strings, 100000-item arrays and 1e308 numbers are refused, and the report stays bounded', () => {
+  const [t, d] = pair(); t.rows.Q3.handler = 'a'.repeat(100000); bind(t.rows);
+  const rep = notEq(t, d, 'Q3', UNVERIFIED); assert.ok(JSON.stringify(rep).length < 20000);
+  const [t2, d2] = pair(); t2.rows.Q5.heads = Array.from({ length: 100000 }, () => 'a'); bind(t2.rows); notEq(t2, d2, 'Q5', UNVERIFIED);
+  const [t3, d3] = pair(); t3.rows.Q5.pendingMigrations = 1e308; bind(t3.rows); notEq(t3, d3, 'Q5', UNVERIFIED);
+});
+test('both sides lacking the same row is UNVERIFIED for every row (mutant: both-missing case)', () => {
+  for (const id of ROW_IDS) { const [t, d] = pair(); delete t.rows[id]; delete d.rows[id]; const rep = evaluate(t, d); assert.equal(verdictOf(rep, id), UNVERIFIED, id); assert.equal(rep.verdict, UNVERIFIED, id); }
+});
+test('CLI: a parsed-but-invalid file (schema, label, prototype key, secret key) exits exactly 2, not 1 (mutant: exit 2 to 1)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'teq-'));
+  try {
+    const [t, d] = pair(); const w = (n, s) => { const p = join(dir, n); writeFileSync(p, s); return p; };
+    const run = (...a) => spawnSync(process.execPath, [SCRIPT, ...a], { encoding: 'utf8' });
+    const good = w('d.json', JSON.stringify(d));
+    for (const bad of [{ ...t, schemaVersion: 2 }, { ...t, environment: 'DEMO' }, { ...t, extra: 1 }, { ...t, rows: { ...t.rows, Q3: { ...t.rows.Q3, password: 'x' } } }]) assert.equal(run('--test', w('b.json', JSON.stringify(bad)), '--demo', good).status, 2);
+    assert.equal(run('--test', w('p.json', JSON.stringify(t).replace('"rows":{', '"rows":{"__proto__":{},')), '--demo', good).status, 2);
+    assert.equal(run('--test', w('t.json', JSON.stringify(t)), '--demo', good).status, 0);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('key order never changes equivalence: reordered nested maps compare equal and hash identically', () => {
+  const [t, d] = pair();
+  t.rows.Q7.flags = { 'clinic.a': true, 'clinic.b': false }; d.rows.Q7.flags = { 'clinic.b': false, 'clinic.a': true };
+  t.rows.Q6.trustShape = { a: 'x', b: 'y' }; d.rows.Q6.trustShape = { b: 'y', a: 'x' };
+  bind(t.rows); bind(d.rows);
+  const rep = evaluate(t, d);
+  assert.equal(verdictOf(rep, 'Q7'), EQUIVALENT); assert.equal(verdictOf(rep, 'Q6'), EQUIVALENT); assert.equal(verdictOf(rep, 'Q10'), EQUIVALENT);
+  assert.equal(rowDigest({ b: { y: 1, x: 2 }, a: [{ n: 1, m: 2 }] }), rowDigest({ a: [{ m: 2, n: 1 }], b: { x: 2, y: 1 } }));
 });

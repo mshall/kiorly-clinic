@@ -18,7 +18,8 @@ const baseRows = () => ({
   Q9: { pilotHits: 0, mode: 'mock' },
   Q10: { reviewer: 'indep-reviewer', builders: ['builder-a'], coordinatorDecision: 'RECORDED', outputSha256: Object.fromEntries(ROW_IDS.slice(0, 9).map((k) => [k, H('c')])) },
 });
-const bind = (rows) => { for (const k of ROW_IDS.slice(0, 9)) if (rows[k] !== null && typeof rows[k] === 'object') rows.Q10.outputSha256[k] = rowDigest(rows[k]); return rows; };
+let skipKey = null; // the Q10 hash key under mutation: never re-bound, so the hostile value reaches the tool
+const bind = (rows) => { for (const k of ROW_IDS.slice(0, 9)) if (k !== skipKey && rows[k] !== null && typeof rows[k] === 'object' && rows.Q10 && typeof rows.Q10 === 'object' && rows.Q10.outputSha256 && typeof rows.Q10.outputSha256 === 'object') rows.Q10.outputSha256[k] = rowDigest(rows[k]); return rows; };
 const mkSide = (env) => { const r = baseRows(); r.Q1.host = env === 'TEST' ? 'test.example.test' : 'demo.example.test'; return { schemaVersion: 1, environment: env, rows: bind(r) }; };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -58,19 +59,23 @@ const label = (p) => p.join('.');
 // case-sensitive leaves: the same upper/mixed-case value on BOTH sides is a legitimate equal value, not a bypass
 const CASE_SENSITIVE = new Set(['Q3.handler', 'Q3.codeSha256', 'Q4.appRunnerKeys.0', 'Q4.appRunnerKeys.1']);
 
+// optional entries: removing one from BOTH sides leaves two equal, valid, shorter values (a legitimate EQUIVALENT)
+const OPTIONAL = new Set(['Q4.seedVariables.DEMO_SEED_ALLOWED']);
 const apply = (side, path, val) => {
   const parent = getAt(side.rows, path.slice(0, -1)); const key = path[path.length - 1];
   if (val === DELETE) { if (Array.isArray(parent)) parent.splice(key, 1); else delete parent[key]; } else parent[key] = val;
 };
 const rebind = (side) => { bind(side.rows); return side; };
 const verdictOfRow = (rep, id) => rep.rows.find((r) => r.id === id)?.verdict;
-const check = (mutate, rowId, tag, exemptBoth = false) => {
+const check = (mutate, rowId, tag, exemptBoth = false, hashKey = null) => {
   for (const mode of ['test-only', 'demo-only', 'both']) {
     if (mode === 'both' && exemptBoth) continue;
-    const t = mkSide('TEST'); const d = mkSide('DEMO');
+    skipKey = null; const t = mkSide('TEST'); const d = mkSide('DEMO');
+    skipKey = hashKey;
     if (mode !== 'demo-only') mutate(t);
     if (mode !== 'test-only') mutate(d);
     const rep = evaluate(rebind(clone(t)), rebind(clone(d)));
+    skipKey = null;
     assert.notEqual(rep.verdict, EQUIVALENT, `${tag} [${mode}] overall`);
     if (rep.rows.length && rep.verdict !== 'INVALID_INPUT') assert.notEqual(verdictOfRow(rep, rowId), EQUIVALENT, `${tag} [${mode}] row ${rowId}`);
   }
@@ -88,7 +93,9 @@ for (const path of leaves) {
     const v = getAt(baseline, path);
     for (const [name, h] of hostilesFor(v)) {
       if (h !== DELETE && JSON.stringify(h) === JSON.stringify(v)) continue;
-      check((side) => apply(side, path, h), path[0], `${label(path)} <- ${name}`, name === 'mixed-case' && CASE_SENSITIVE.has(label(path)));
+      const optionalEntry = name === 'missing' && (typeof path[path.length - 1] === 'number' || OPTIONAL.has(label(path)));
+      const hashKey = path[0] === 'Q10' && path[1] === 'outputSha256' ? path[2] : null;
+      check((side) => apply(side, path, h), path[0], `${label(path)} <- ${name}`, (name === 'mixed-case' && CASE_SENSITIVE.has(label(path))) || optionalEntry, hashKey);
     }
   });
 }
