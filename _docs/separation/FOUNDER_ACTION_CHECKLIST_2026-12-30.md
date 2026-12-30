@@ -1,5 +1,13 @@
 # Founder action checklist, Marketplace separation (30 Dec 2026)
 
+> CORRECTIONS 31 Dec (source: `FOUNDER_MFA_SESSION_1_READINESS_2026-12-30.md`, CODE-READ and Q-448 measurement). Where this block disagrees with the table below, this block wins.
+> 1. S10: `kiorly.sites` was already applied (Q-448, 29 Dec). The open work is the provider-sites edge, planned as 11 add / 0 change / 0 destroy. A valid saved plan needs the real secret, so only the founder can create it; agents build the plan checker, the resource-level impact summary (every modification, not only zero destroy) and the rollback. Open decisions: Q-616, Q-615, Q-613 and the small `/kx/test/sites` secret cost.
+> 2. S11 is not a separate step: the launch lock lifts only through the W104-DSITE gate record. Corrected order: independent security review and step 0 and N0 first; founder records the gate (F-a); readback and E2E on the synthetic organisation; founder revokes (F-b). The Q-440 plan has no S10 dependency.
+> 3. Founder-only items missing above: F-c (register `kiorly-clinic` and write its secret) and the G5 transport IAM decision. Exact F-c commands do not exist yet; the coordinator owes them.
+> 4. S04 runs on the Demo host, not the shared TEST host; the ruling on whether Demo evidence satisfies C12 (env TEST) is the coordinator's.
+> 5. D1 is a decision only: an answer does not make C7 pass (manifest PR relative to H0; Q-495 if Option A). D2 step 2 is ready, step 3 needs a recorded 1 add / 0 change / 0 destroy plan, a window grant and a ruling on who applies.
+> 6. Status of the founder session: NOT READY. Founder is notified only when every item reads READY with evidence.
+
 Docs only. Evidence labels: CODE-READ (from a repo doc on `origin/main`), UNVERIFIED (not re-measured today). No secrets, no codes, no passwords. Agents never perform these; everything else continues in parallel.
 
 Sources: `FOUNDER_MORNING_PACK_2026-12-28.md` (D3 to D7), `Q440_S11_DIRECT_SITE_API_TEST_PLAN_2026-12-28.md` (W104-DSITE), `AH_C2_CLOSURE_PLAN_2026-12-27.md`, `AH_C2_EVIDENCE_C10_C15_2026-12-27.md` (C15).
