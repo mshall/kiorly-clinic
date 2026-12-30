@@ -6,7 +6,7 @@
 //   0  fully checked and clean (no ERROR; WARN/INFO allowed)
 //   1  fully checked, at least one ERROR finding
 //   2  could not check or incomplete (gh missing, HTTP 401/403/5xx, CHANGELOG missing or without release headings,
-//      PR list truncated at the page cap, unreadable version or lock file) or bad usage. 2 wins over 1: a partial run is not a verdict.
+//      PR list truncated at the page cap, unreadable version, lock file or compare status) or bad usage. 2 wins over 1: a partial run is not a verdict.
 // Output rule: no input-derived free text. Remote values are printed only as parsed semver, PR numbers, fixed labels or `<invalid:hash8>`.
 // Runbook: _docs/governance/SHARED_PACKAGE_RELEASE_COORDINATION.md
 import { execFileSync } from 'node:child_process';
@@ -69,7 +69,7 @@ export function changelogHeadings(text) {
 }
 const changelogMalformed = (text) => {
   const out = [];
-  String(text ?? '').split(/\r?\n/).forEach((line, i) => { if (/^## v?\d/.test(line) && !parse(headingToken(line))) out.push(i + 1); });
+  String(text ?? '').split(/\r?\n/).forEach((line, i) => { if (/^## (?:v|\[)?\d/.test(line) && !parse(headingToken(line))) out.push(i + 1); });
   return out;
 };
 
@@ -113,14 +113,17 @@ export function checkOpenPrBumps({ mainVersion, prs }) {
 }
 
 // ---------- consumer pins ----------
-const COMPARE_STATUSES = new Set(['behind', 'identical', 'ahead', 'diverged']);
+// 'unknown' is what the gh adapter returns for HTTP 404 (the pinned commit does not exist in the source repo): a real finding.
+// Anything else (empty, garbage, missing) means the answer could not be read: INCOMPLETE, never a verdict.
+const COMPARE_STATUSES = new Set(['behind', 'identical', 'ahead', 'diverged', 'unknown']);
 const HEX_REF = /^[0-9a-f]{7,40}$/i;
 // compareStatus: GitHub compare main...pin.ref ('behind' or 'identical' = the pinned commit is on main).
 export function checkConsumerPin({ pin, versionAtRef, compareStatus, mainVersion }) {
   const findings = [];
   const ref8 = HEX_REF.test(String(pin.ref)) ? String(pin.ref).slice(0, 8) : '<invalid-ref>';
   if (versionAtRef !== pin.version) findings.push(f('ERROR', 'PIN_VERSION_MISMATCH', `pin says ${show(pin.version)} but package.json at ${ref8} is ${show(versionAtRef)}`));
-  if (compareStatus !== 'behind' && compareStatus !== 'identical') findings.push(f('ERROR', 'PIN_NOT_ON_MAIN', `pinned commit ${ref8} is not an ancestor of main (${COMPARE_STATUSES.has(compareStatus) ? compareStatus : 'unknown'})`));
+  if (!COMPARE_STATUSES.has(compareStatus)) findings.push(f('INCOMPLETE', 'PIN_STATUS_UNREADABLE', `compare status for pinned commit ${ref8} could not be read: cannot check ancestry`));
+  else if (compareStatus !== 'behind' && compareStatus !== 'identical') findings.push(f('ERROR', 'PIN_NOT_ON_MAIN', `pinned commit ${ref8} is not an ancestor of main (${compareStatus})`));
   if (parse(pin.version) && parse(mainVersion) && cmp(pin.version, mainVersion) !== 0) findings.push(f('INFO', 'PIN_LAG', `pin ${show(pin.version)}, main ${show(mainVersion)}`));
   return findings;
 }
@@ -221,7 +224,8 @@ export function makeGhIo(run) {
     },
   };
 }
-const realRun = (args) => execFileSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+export const MAX_BUFFER = 32 * 1024 * 1024;
+export const realRun = (args) => execFileSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: MAX_BUFFER, stdio: ['ignore', 'pipe', 'pipe'] });
 export const ghIo = makeGhIo(realRun);
 
 // ---------- CLI ----------
