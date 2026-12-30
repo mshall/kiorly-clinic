@@ -8,31 +8,49 @@ import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
+import { EXPECTED_ADD, EXPECTED_CHANGE, printTargets, checkAgentRolesPlan } from './agent-roles-plan-check.mjs';
 import { fileURLToPath } from 'node:url';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '../../infra/tofu/live/staging/frankfurt/agent-roles');
 const rd = (n) => readFileSync(join(dir, n), 'utf8');
 const lib = rd('marketplacesplit-switch-lib.sh');
-const tf = rd('marketplacesplit-b3-replay.tf');
+const tf = rd('marketplacesplit-switch.tf');
+const removeEnv = rd('marketplacesplit-switch-remove-env.sh');
 const rep = rd('marketplacesplit-b3-replay.sh');
 const ver = rd('marketplacesplit-b3-replay-verify.sh');
+// the same text the tf local `mp_sw_remove_lines` builds after the lib
+const dispatch = (step) => `STEP="${step}"\nif [ "$STEP" = replay ]; then\n${rep}\nelif [ "$STEP" = replay-verify ]; then\n${ver}\nelse\n${removeEnv}\nfi`;
 const code = (x) => x.split('\n').filter((l) => !/^\s*(#|--)/.test(l)).join('\n');
 
-test('two fixed T-11 documents under the switch prefix; only replay has the mode parameter; scripts wired by file(); no IAM or permission resource', () => {
-  assert.deepEqual([...tf.matchAll(/name\s+=\s+"([a-z0-9-]+)"/g)].map((m) => m[1]).filter((n) => n.startsWith('kiorly-')),
-    ['kiorly-test-marketplace-split-b3-replay', 'kiorly-test-marketplace-split-b3-replay-verify']);
-  assert.equal((tf.match(/Purpose = "T-11"/g) ?? []).length, 2);
+test('no new SSM document: the replay steps ride in the approved switch-remove-env document through the allow-listed `step` parameter; no IAM or permission resource', () => {
+  assert.equal(existsSync(join(dir, 'marketplacesplit-b3-replay.tf')), false, 'the standalone .tf is gone');
+  const names = [...tf.matchAll(/resource "aws_ssm_document" "([a-z0-9_]+)"/g)].map((m) => m[1]);
+  assert.equal(names.length, 5, 'still the five switch documents, no sixth');
+  assert.ok(names.every((n) => EXPECTED_ADD.includes(n) || EXPECTED_CHANGE.includes(n)), 'every document is one of the 28');
   assert.doesNotMatch(tf, /aws_iam_|aws_ssm_(parameter|association)|aws_ssm_document_permission/);
-  assert.equal((tf.match(/allowedPattern = "\^\(dry\|apply\)\$"/g) ?? []).length, 1, 'only replay takes a mode, restricted to dry|apply');
-  assert.equal((tf.match(/parameters\s*=/g) ?? []).length, 1, 'replay-verify has no parameter');
+  assert.equal((tf.match(/allowedPattern = "\^\(remove-env\|replay\|replay-verify\)\$"/g) ?? []).length, 1, 'step is allow-listed');
+  assert.match(tf, /step = \{ type = "String"[^\n]*default = "remove-env"/, 'the default step keeps the old behaviour');
   assert.match(tf, /file\("\$\{path\.module\}\/marketplacesplit-b3-replay\.sh"\)/);
   assert.match(tf, /file\("\$\{path\.module\}\/marketplacesplit-b3-replay-verify\.sh"\)/);
-  assert.match(tf, /file\("\$\{path\.module\}\/marketplacesplit-switch-lib\.sh"\)/);
+  assert.match(tf, /STEP=\\"\{\{step\}\}\\"\\nif \[ \\"\$STEP\\" = replay \]; then\\n\$\{local\.mp_rp_script\}\\nelif \[ \\"\$STEP\\" = replay-verify \]; then\\n\$\{local\.mp_rp_script_verify\}\\nelse\\n\$\{local\.mp_sw_script_remove_env\}\\nfi/);
+  assert.match(tf, /mp_sw_remove_lines = "\$\{local\.mp_sw_lib\}/, 'the lib runs first, so the TEST-host refusal precedes every step');
+});
+
+test('B1 proof (same rule as Clinic PR 1053): the G-2 permission set stays at 28 names; the resource set defined here passes checkAgentRolesPlan strict and a 29th document STOPs', () => {
+  assert.equal(printTargets().length, 28);
+  assert.equal(printTargets().some((t) => /b3[_-]replay/.test(t)), false);
+  const rc = (n, a) => ({ address: `aws_ssm_document.${n}`, type: 'aws_ssm_document', change: { actions: [a], before: {}, after: {} } });
+  const plan = JSON.stringify({ resource_changes: [...EXPECTED_ADD.map((n) => rc(n, 'create')), ...EXPECTED_CHANGE.map((n) => rc(n, 'update'))] });
+  const ok = checkAgentRolesPlan(plan, { planSha256: 'c'.repeat(64) });
+  assert.equal(ok.verdict, 'PASS'); assert.deepEqual(ok.counts, { add: 14, change: 14, destroy: 0, noop: 0, other: 0 });
+  const extra = JSON.stringify({ resource_changes: [...JSON.parse(plan).resource_changes, rc('marketplace_split_b3_replay', 'create')] });
+  assert.equal(checkAgentRolesPlan(extra, { planSha256: 'c'.repeat(64) }).verdict, 'STOP');
 });
 
 test('lib plus each script parse with bash -n; the only double brace is the mode parameter', () => {
   execFileSync('bash', ['-n'], { input: `${lib}\n${rep.replace('{{mode}}', 'dry')}` });
   execFileSync('bash', ['-n'], { input: `${lib}\n${ver}` });
+  execFileSync('bash', ['-n'], { input: `${lib}\n${dispatch('replay-verify').replaceAll('{{mode}}', 'dry')}` });
   assert.deepEqual([...code(rep).matchAll(/\{\{[^}]*\}\}/g)].map((m) => m[0]), ['{{mode}}']);
   assert.doesNotMatch(code(ver), /\{\{[^}]*\}\}/);
 });
@@ -46,6 +64,14 @@ test('static guard: replay never deletes, truncates, drops, dumps, stops or star
     assert.doesNotMatch(c, /\b(delete\s+from|truncate|drop\s+(table|database|schema))\b/i);
     assert.doesNotMatch(s, /set -x|\b\d{12}\b|arn:aws|(AKIA|ASIA)[A-Z0-9]{12,}/);
   }
+  for (const s of [rep, ver]) {
+    for (const l of code(s).split('\n')) {
+      if (/\bpgq "/.test(l)) assert.match(l, /<\/dev\/null/, `pgq without stdin from /dev/null: ${l.slice(0, 90)}`);
+      if (/\bwhile\b.*\bread\b/.test(l)) assert.match(l, /<&3/, `a read loop must read its list on fd 3: ${l.slice(0, 90)}`);
+      if (/\$DK exec/.test(l) && !/psql[^\n]*< "\$ses"/.test(l)) assert.match(l, /<\/dev\/null/, `docker exec without stdin from /dev/null: ${l.slice(0, 90)}`);
+    }
+  }
+  assert.match(code(rep), /done 3< "\$sql"/); assert.match(code(ver), /done 3<<< "\$stmts"/);
   assert.deepEqual([...code(ver).matchAll(/st_put\s+(\S+)/g)].map((m) => m[1]), ['replay-verify.pass']);
   assert.deepEqual([...code(rep).matchAll(/st_put\s+(\S+)/g)].map((m) => m[1]), ['replay.state']);
   assert.doesNotMatch(code(ver), /psql[^\n]*-c "(insert|update|alter|create)/i);
@@ -65,19 +91,19 @@ const SCHEMA_SHA = createHash('sha256').update('SCHEMA\n').digest('hex');
 const BASE = {
   state: 'exited', started: '2020-06-01T10:00:00.123456789Z', finished: '2020-06-01T10:30:00.5Z',
   tables: ['Booking', 'Review'], noUpdated: [], win: { Booking: 2, Review: 1 }, srcWin: null, pk: {}, hashMatch: true, orphans: 0, schemaDrift: false,
-  copyShort: false, writeFail: false, lockFree: true, disk: 50000000, wm: 'stable', badTableName: false,
+  copyShort: false, writeFail: false, fkStmts: 1, fkExpected: null, orphanAt: 1, lockAfterPrecheck: false, lockFree: true, disk: 50000000, wm: 'stable', badTableName: false,
 };
 function run(script, mode, o = {}, files = {}) {
   const c = { ...BASE, ...o };
   const root = mkdtempSync(join(tmpdir(), 'mpq834-'));
   const bin = join(root, 'bin'); mkdirSync(bin); for (const d of ['run', 'sw', 'tmp']) mkdirSync(join(root, d));
   const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
-  put('flock', c.lockFree ? 'exit 0' : 'exit 1'); put('sleep', 'exit 0'); put('date', DATE_SHIM);
+  put('flock', c.lockAfterPrecheck ? `n=$(cat "${root}/flockn" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/flockn"; [ "$n" = 0 ] && exit 0; exit 1` : c.lockFree ? 'exit 0' : 'exit 1'); put('sleep', 'exit 0'); put('date', DATE_SHIM);
   put('df', `printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/x 100000000 1 ${c.disk} 1%% /\\n'`);
   const allTables = [...c.tables, ...c.noUpdated].sort();
-  const cases = (m) => c.tables.map((t) => `${t}) echo ${m[t] ?? 0};;`).join(' ');
+  const cases = (m) => c.tables.map((t) => `${t}) echo $((${m[t] ?? 0}+B));;`).join(' ');
   const srcWin = c.srcWin ?? c.win;
-  const copyCase = c.tables.map((t) => `${t}) for i in $(seq 1 ${c.copyShort ? 0 : c.win[t] ?? 0}); do printf '%s\\t%s\\t%s\\n' "$i" ROWSECRET "2020-06-01 08:00:00"; done;;`).join(' ');
+  const copyCase = c.tables.map((t) => `${t}) for i in $(seq 1 $((${c.copyShort ? 0 : c.win[t] ?? 0}+B)));  do printf '%s\\t%s\\t%s\\n' "$i" ROWSECRET "2020-06-01 08:00:00"; done;;`).join(' ');
   const pkCase = c.tables.map((t) => `${t}) echo "${Object.hasOwn(c.pk, t) ? c.pk[t] : 'id'}";;`).join(' ');
   put('docker', `echo "$@" >> "${root}/docker.log"
 if [ "$1" = inspect ]; then
@@ -87,6 +113,8 @@ if [ "$1" = inspect ]; then
   esac; exit 0
 fi
 db=""; prev=""; hasc=0; for a in "$@"; do [ "$prev" = -d ] && db="$a"; [ "$a" = -c ] && hasc=1; prev="$a"; done
+if [ "$hasc" = 1 ] || [ "$4" = pg_dump ]; then cat > /dev/null; fi   # real docker exec -i forwards the caller's stdin: a query inside a read loop would swallow the loop's list
+B=0; [[ "\${@: -1}" == *'" >= '* ]] && B=1
 if [ "$4" = pg_dump ]; then echo ${c.schemaDrift ? 'SCHEMA2' : 'SCHEMA'}; exit 0; fi
 if [ "$hasc" = 0 ]; then cat >> "${root}/stdin.log"; ${c.writeFail ? 'echo "ERROR: boom" >&2; exit 1' : 'exit 0'}; fi
 q="\${@: -1}"
@@ -100,15 +128,17 @@ case "$q" in
   *"quote_ident(a.attname)"*) echo "id,note,updatedAt";;
   *"copy (select"*) case "$T" in ${copyCase} esac;;
   *"md5("*) if [ "$db" = kiorly_marketplace ] || ${c.hashMatch ? 'true' : 'false'}; then echo HASHSAME; else echo HASHDIFF; fi;;
-  *orphan_probe*) echo ${c.orphans};;
-  *pg_constraint*) echo "select count(*) from orphan_probe_x";;
+  *orphan_probe_x${c.orphanAt}*) echo ${c.orphans};;
+  *orphan_probe*) echo 0;;
+  *"select count(*) from pg_constraint"*) echo ${c.fkExpected ?? c.fkStmts};;
+  *pg_constraint*) for k in $(seq 1 ${c.fkStmts}); do echo "select count(*) from orphan_probe_x$k"; done;;
   *"count(*) from public."*"updatedAt"*) if [ "$db" = kiorly_marketplace ]; then case "$T" in ${cases(c.win)} esac; else case "$T" in ${cases(srcWin)} esac; fi;;
   *) echo 0;;
 esac`);
   writeFileSync(join(root, 'kxlib.sh'), 'KX_ENV=test; KX_DB_MODE=host\n');
   const st = { 'snapshot.ok': `verified_utc=${SNAP}\nsource_schema_sha256=${SCHEMA_SHA}\n`, 'env.state': 'written_utc=2020-06-01 08:00:00\n', ...files };
   for (const [k, v] of Object.entries(st)) if (v !== null) writeFileSync(join(root, 'sw', k), v);
-  const sh = script.replace('{{mode}}', mode);
+  const sh = script.replaceAll('{{mode}}', mode);
   writeFileSync(join(root, 'run.sh'), `${lib}\n${sh}`);
   const r = spawnSync('bash', [join(root, 'run.sh')], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, TMPDIR: join(root, 'tmp'), KX_LIB: join(root, 'kxlib.sh'), KX_DOCKER: join(bin, 'docker'), KX_LOCK: join(root, 'lock'), KX_RUN: join(root, 'run'), KX_MARKETPLACE_SWITCH_STATE: join(root, 'sw') } });
   const rf = (n) => (existsSync(join(root, n)) ? readFileSync(join(root, n), 'utf8') : '');
@@ -138,6 +168,8 @@ test('replay apply control: one transaction, upsert by primary key, no delete, n
   assert.match(r.log, /psql .* -d platform .* -1 /, 'write goes to platform in one transaction');
   assert.match(r.stdin, /on conflict \(id\) do update/i);
   assert.match(r.stdin, /copy .* from stdin/i);
+  assert.match(r.stdin, /_rp_s1\b/); assert.match(r.stdin, /_rp_s2\b/, 'EVERY table reaches the write session (a loop whose stdin is swallowed stages only the first)');
+  assert.equal((r.stdin.match(/ROWSECRET/g) ?? []).length, 3, 'all 3 window rows of both tables are staged');
   assert.doesNotMatch(r.stdin.replace(/on commit drop/g, ''), /\b(delete|truncate|drop)\b/i, 'only the temp stage table drops itself at commit');
   assert.match(r.stdin, /ROWSECRET/, 'the rows reach the session only through stdin');
   assert.doesNotMatch(r.out, /ROWSECRET/);
@@ -265,4 +297,66 @@ test('non-TEST host is refused by the lib before any row runs', () => {
   rmSync(root, { recursive: true, force: true });
   assert.equal(r.status, 2);
   assert.doesNotMatch(r.stdout, /b3_replay_verify/);
+});
+
+// ---------------- review fixes (reviewers 58/59 at 06598721) ----------------
+test('stdin: the docker stub swallows stdin like the real `docker exec -i`; replay still stages ALL tables and keeps replay.state honest', () => {
+  const r = R('apply', { tables: ['Booking', 'Review', 'Visit'], win: { Booking: 2, Review: 1, Visit: 4 } });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /^b3_replay=APPLIED tables=3 rows=7$/m);
+  for (const k of [1, 2, 3]) assert.match(r.stdin, new RegExp(`_rp_s${k}\\b`), `table ${k} staged`);
+  assert.equal((r.stdin.match(/ROWSECRET/g) ?? []).length, 7);
+  assert.match(r.replayState, /^tables_list=Booking,Review,Visit$/m);
+});
+
+test('stdin: verify checks EVERY foreign-key statement (2+ tables, 3 statements, the LAST one has the orphans): FAIL, never a false PASS', () => {
+  const r = V({ fkStmts: 3, orphans: 2, orphanAt: 3 }, STATE_OK);
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /^check fk_orphans: FAIL \(orphan_rows=2\)/m);
+  assert.equal(r.marker, '');
+  const ok = V({ fkStmts: 3, orphans: 0 }, STATE_OK);
+  assert.equal(ok.status, 0, ok.out);
+  assert.match(ok.marker, /^verified_utc=/m);
+});
+
+test('verify fails closed when fewer foreign-key statements ran than the catalog lists (a dropped statement is never a PASS)', () => {
+  const r = V({ fkStmts: 2, fkExpected: 3 }, STATE_OK);
+  assert.notEqual(r.status, 0, r.out);
+  assert.match(r.out, /^check fk_orphans: FAIL \(the foreign-key check could not be read\)/m);
+  assert.equal(r.marker, '');
+  const bad = V({ fkExpected: 'x' }, STATE_OK);
+  assert.notEqual(bad.status, 0); assert.equal(bad.marker, '');
+});
+
+test('mutant take_lock (no-op): apply refuses with exit 75 when the host lock is taken AFTER the pre-check; no write session, no replay.state', () => {
+  const r = R('apply', { lockAfterPrecheck: true });
+  assert.equal(r.status, 75, r.out);
+  assert.match(r.out, /refused: a deploy is running/);
+  assert.equal(r.stdin, ''); assert.equal(r.replayState, '');
+  assert.doesNotMatch(r.out, /b3_replay=APPLIED/);
+  assert.ok(/\btake_lock\b/.test(code(rep)), 'apply takes the lock before staging');
+});
+
+test('mutant window ordering (`>` to `>=`): every window predicate is strictly later than the snapshot; a boundary row at the snapshot is never counted, copied or hashed', () => {
+  for (const mode of ['dry', 'apply']) {
+    const r = R(mode);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /rows_to_replay=3|rows=3/, 'a >= mutant would count the boundary row (4 per table)');
+    assert.doesNotMatch(r.log, /"updatedAt" >= /);
+    assert.match(r.log, new RegExp(`"updatedAt" > '${SNAP}'`));
+  }
+  const v = V({}, STATE_OK);
+  assert.doesNotMatch(v.log, /"updatedAt" >= /);
+  assert.match(v.log, new RegExp(`"updatedAt" > '${SNAP}'`));
+  assert.doesNotMatch(code(rep), /updatedAt\\?" >= /); assert.doesNotMatch(code(ver), /updatedAt\\?" >= /);
+  assert.match(code(rep), /updatedAt\\?" > '\$snap'/); assert.match(code(ver), /updatedAt\\?" > '\$snap'/);
+});
+
+test('fold: the steps run through the exact dispatch the .tf builds; the default step is still remove-env; replay-verify ignores mode; unknown steps fall to remove-env only via the allow-list', () => {
+  const D = (step, mode, o, f) => run(dispatch(step), mode, o, f);
+  const a = D('replay', 'dry'); assert.equal(a.status, 0, a.out); assert.match(a.out, /^b3_replay=DRY_READY tables=2 rows_to_replay=3/m);
+  const b = D('replay', 'apply'); assert.equal(b.status, 0, b.out); assert.match(b.out, /^b3_replay=APPLIED/m);
+  const c = D('replay-verify', 'dry', {}, STATE_OK); assert.equal(c.status, 0, c.out); assert.match(c.out, /^b3_replay_verify=PASS/m); assert.match(c.marker, /^verified_utc=/m);
+  const d = D('remove-env', 'dry'); assert.doesNotMatch(d.out, /b3_replay/); assert.match(d.out, /switch_remove_env=NOTHING_TO_DO|mode=dry/);
+  assert.match(tf, /allowedPattern = "\^\(remove-env\|replay\|replay-verify\)\$"/);
 });
