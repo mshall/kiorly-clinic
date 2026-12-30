@@ -386,7 +386,7 @@ describe("demo seed Lambda: fixture.kx-s04-reviewer (W642 gate 3)", () => {
     const here = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
     const cdk = here("../../src/kiorly-clinics-management-stack.ts").match(/SEED_ALLOWED_OPERATIONS:\s*isDemoEnv\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/);
     assert.ok(cdk, "the CDK allow-list expression is found");
-    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", OP, "fixture.kx-s04-applicant"], "Demo: existing entries unchanged, both fixture operations appended (Q-786)");
+    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", OP, "fixture.kx-s04-applicant", "fixture.direct-site-synth"], "Demo: existing entries unchanged, Q-786 applicant then the G5 operation appended after");
     assert.deepEqual(cdk[2].split(","), ["migrate", "seed"], "pilot/prod branch unchanged and without the operation");
     assert.equal(here("../../src/kiorly-clinics-management-stack.ts").split(OP).length - 1, 1, "named exactly once in the CDK stack");
     assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP), "tofu staging demo seed list untouched");
@@ -560,12 +560,100 @@ describe("demo seed Lambda: fixture.direct-site-synth (Q-440 G5)", () => {
     assert.equal(contract.parseDirectSiteSynthResult("DIRECT_SITE_SYNTH_RESULT {not json"), null);
   });
 
-  it("adds no infrastructure: no seed function allows the operation yet (the transport is a founder item)", () => {
+  // ---- REG-S11-G5-TRANSPORT option A: one string on the TEST Demo function only. No IAM, network, role or resource change.
+  const stackSrc = () => readFileSync(fileURLToPath(new URL("../../src/kiorly-clinics-management-stack.ts", import.meta.url)), "utf8");
+  const allowLists = () => {
+    const m = stackSrc().match(/SEED_ALLOWED_OPERATIONS:\s*isDemoEnv\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/);
+    assert.ok(m, "the CDK allow-list expression is found");
+    return { demo: m[1], pilot: m[2] };
+  };
+
+  it("A: only the TEST Demo list names the operation, once, appended; the pilot/LIVE branch and both tofu lists do not", () => {
     const here = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
-    assert.ok(!here("../../src/kiorly-clinics-management-stack.ts").includes(OP), "CDK stack (Demo and pilot) unchanged");
-    assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP));
-    assert.ok(!here("../../tofu/modules/product-stack/seed.tf").includes(OP));
+    const { demo, pilot } = allowLists();
+    assert.deepEqual(demo.split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", "fixture.kx-s04-reviewer", "fixture.kx-s04-applicant", OP]);
+    assert.deepEqual(pilot.split(","), ["migrate", "seed"]);
+    assert.equal(stackSrc().split(OP).length - 1, 1, "named exactly once in the CDK stack");
+    assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP), "tofu staging demo list untouched");
+    assert.ok(!here("../../tofu/modules/product-stack/seed.tf").includes(OP), "pilot/LIVE seed.tf untouched");
     assert.ok(!here("../db-seed/run.mjs").includes("direct-site-synth"), "the pilot db-seed handler does not register it");
+  });
+
+  it("A: with the deployed TEST list, ensure/retire/describe each run the one synthetic CLI and nothing else", async () => {
+    const env = { ...ENV, SEED_ALLOWED_OPERATIONS: allowLists().demo };
+    for (const action of ["ensure", "retire", "describe"]) {
+      const r = rig(env);
+      const { result } = await r.run(v2({ action }));
+      assert.notEqual(result.code, "OPERATION_NOT_ALLOWED", action);
+      assert.equal(r.calls.length, 1);
+      assert.deepEqual([r.calls[0].file, ...r.calls[0].args], ["npx", "tsx", "prisma/direct-site-synth.cli.ts"]);
+    }
+  });
+
+  it("A negative: the pilot/LIVE list string, an empty list and lists of other operations refuse it; nothing runs", async () => {
+    for (const list of [allowLists().pilot, "", "demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org,fixture.kx-s04-reviewer", "fixture.direct-site-synth-x,direct-site-synth"]) {
+      const r = rig({ ...ENV, SEED_ALLOWED_OPERATIONS: list });
+      const { result } = await r.run(v2({ action: "ensure" }));
+      assert.equal(result.ok, false, list);
+      assert.equal(result.code, "OPERATION_NOT_ALLOWED", list);
+      assert.equal(r.calls.length, 0, list);
+    }
+  });
+
+  it("A negative: the TEST list never widens environments or operations (production-class or non-TEST env refuses; unknown operation refuses)", async () => {
+    const env = { ...ENV, SEED_ALLOWED_OPERATIONS: allowLists().demo };
+    for (const name of ["prod", "production", "live", "pilot", "staging", "clinic-platform-cell"]) {
+      const r = rig({ ...env, KIORLY_ENV: name, SEED_TARGET_ENV: name });
+      let res;
+      try { res = (await r.run({ ...v2({ action: "ensure" }), target: { environment: name, database: "clinic" } })).result; } catch (e) { res = { ok: false, thrown: String(e.message) }; }
+      assert.equal(res.ok, false, name);
+      assert.equal(r.calls.length, 0, name);
+    }
+    const r = rig(env);
+    const { result } = await r.run({ ...v2({ action: "ensure" }), operation: "fixture.not-allowed-anything" });
+    assert.equal(result.ok, false);
+    assert.equal(result.code, "UNKNOWN_OPERATION");
+    assert.equal(r.calls.length, 0);
+  });
+
+  it("A negative: unguarded or unauthenticated caller shapes (no DEMO_SEED_ALLOWED, legacy, shapeless, no target) never reach the operation", async () => {
+    const env = { ...ENV, SEED_ALLOWED_OPERATIONS: allowLists().demo };
+    await assert.rejects(rig({ ...env, DEMO_SEED_ALLOWED: "false" }).run(v2({ action: "ensure" })), /DEMO_SEED_ALLOWED/);
+    for (const ev of [{}, { steps: ["demo"] }, { operation: OP, args: { action: "ensure" } }, { ...v2({ action: "ensure" }), target: undefined }]) {
+      const r = rig(env);
+      let res;
+      try { res = (await r.run(ev)).result; } catch (e) { res = { ok: false, thrown: String(e.message) }; }
+      assert.equal(res.ok, false, JSON.stringify(ev));
+      assert.equal(r.calls.length, 0, JSON.stringify(ev));
+    }
+  });
+
+  it("A negative: wrong tenant/target (another database, another artifact version, another declared environment) is refused", async () => {
+    const env = { ...ENV, SEED_ALLOWED_OPERATIONS: allowLists().demo };
+    const cases = [
+      [(r) => r.run(v2({ action: "ensure" }), "other-db")],
+      [(r) => r.run({ ...v2({ action: "ensure" }), artifactVersion: "v-9" })],
+      [(r) => r.run({ ...v2({ action: "ensure" }), target: { environment: "kx-test", database: "clinic" } })],
+      [(r) => r.run({ ...v2({ action: "ensure" }), target: { environment: "demo", database: "other" } })],
+    ];
+    for (const [go] of cases) {
+      const r = rig(env);
+      const { result } = await go(r);
+      assert.equal(result.ok, false);
+      assert.notEqual(result.code, undefined);
+      assert.equal(r.calls.length, 0);
+    }
+  });
+
+  it("A: a repeat call is idempotent at the handler (same plan and result, one child per call, no secret)", async () => {
+    const env = { ...ENV, SEED_ALLOWED_OPERATIONS: allowLists().demo };
+    const a = rig(env);
+    const first = (await a.run(v2({ action: "ensure" }))).result;
+    const second = (await a.run(v2({ action: "ensure" }))).result;
+    assert.deepEqual(second, first);
+    assert.equal(a.calls.length, 2);
+    assert.deepEqual(a.calls[0].args, a.calls[1].args);
+    assert.ok(!leaks(JSON.stringify([first, second])));
   });
 });
 
@@ -688,7 +776,7 @@ describe("demo seed Lambda: fixture.kx-s04-applicant (Q-786 fresh synthetic appl
     const here = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
     const cdk = here("../../src/kiorly-clinics-management-stack.ts").match(/SEED_ALLOWED_OPERATIONS:\s*isDemoEnv\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/);
     assert.ok(cdk, "the CDK allow-list expression is found");
-    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", "fixture.kx-s04-reviewer", OP], "Demo: existing entries unchanged, the applicant operation appended");
+    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", "fixture.kx-s04-reviewer", OP, "fixture.direct-site-synth"], "Demo: existing entries unchanged, the applicant operation appended");
     assert.deepEqual(cdk[2].split(","), ["migrate", "seed"], "pilot/prod branch unchanged and without the operation");
     assert.equal(here("../../src/kiorly-clinics-management-stack.ts").split(OP).length - 1, 1, "named exactly once in the CDK stack");
     assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP), "tofu staging demo seed list untouched (TEST Demo uses the CDK stack)");
