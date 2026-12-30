@@ -161,25 +161,25 @@ function repoListOf(v) {
   return (unlabelled || raw).split(/[\s,;+]+/).map(repoToken).filter(Boolean);
 }
 /**
- * True only when `review-repo` is a clean list of KNOWN repos and none is the merging repo. A parenthesised label that holds digits or a known
- * repo, an unknown token (including a non-`mshall/` slash form), or a missing merging repo keeps the requester as an author (IR B1/B3).
+ * Clean state of `review-repo`: a parenthesised label holding digits or a known repo makes it ambiguous; a token containing `/` is known only
+ * as `mshall/<repo>` / `kiorex/<repo>` or a GitHub URL. `clean` is true only for a non-empty list of KNOWN repos.
  */
-function repoMismatch(rrRaw, mergingRepo) {
-  if (rrRaw === undefined || String(rrRaw).trim() === '' || !mergingRepo) return false;
+function repoState(rrRaw, mergingRepo) {
+  if (rrRaw === undefined || String(rrRaw).trim() === '') return { present: false, clean: false, merging: false, tokens: [] };
   const raw = String(rrRaw);
   for (const m of raw.matchAll(/\(([^)]*)\)/g)) {
-    if (/\d/.test(m[1])) return false;
+    if (/\d/.test(m[1])) return { present: true, clean: false, merging: false, tokens: [] };
     const words = m[1].toLowerCase().match(/[a-z][a-z0-9-]*/g) ?? [];
-    if (words.some((w) => KNOWN_REPOS.has(w) || REPO_ALIASES.has(w) || /kiorly-|kiorex-/.test(w))) return false;
+    if (words.some((w) => KNOWN_REPOS.has(w) || REPO_ALIASES.has(w) || /kiorly-|kiorex-/.test(w))) return { present: true, clean: false, merging: false, tokens: [] };
   }
-  const repos = repoListOf(raw);
-  if (repos.length === 0 || !repos.every((r) => KNOWN_REPOS.has(r))) return false;
-  return !repos.includes(mergingRepo);
+  const tokens = repoListOf(raw);
+  if (tokens.length === 0 || !tokens.every((t) => KNOWN_REPOS.has(t))) return { present: true, clean: false, merging: false, tokens };
+  return { present: true, clean: true, merging: Boolean(mergingRepo) && tokens.includes(mergingRepo), tokens };
 }
 /**
  * PR numbers of `review-pr`, or null when the value is ambiguous/unparseable (IR B1/B3): a parenthesised label holding digits or a known repo,
- * a `#` not followed by a digit (`270, PR # 269`, `269 # note`), the `1,028` thousands form, a range (`267-270`), `Q-749`, `TBD`, or a
- * `mshall/...` path. Null keeps the requester as an author (fail closed). Clean forms allowed: wrapping brackets/parens/quotes/backticks,
+ * a `#` not followed by a digit (`270, PR # 269`, `269 # note`), the `1,028` thousands form, a range (`267-270` names only 267 and 270, not 268/269), `Q-749`, `TBD`, or a
+ * `mshall/...` path. For an ambiguous value the requester stays an author of a PR only when the raw value or the subject names it. Clean forms allowed: wrapping brackets/parens/quotes/backticks,
  * `PR`/`#` prefixes, `and`/`+`/`,`/`;` separators, a word-only parenthesised label, and `#269`.
  */
 function prListOf(v) {
@@ -199,21 +199,25 @@ function prListOf(v) {
   const nums = [...s.matchAll(/\d+/g)].map((m) => Number(m[0]));
   return nums.length ? nums : null;
 }
-/** Remove balanced parentheses from a subject (nested pairs included); a cross-reference in parentheses is a label, not a request. */
+/** Remove only matched balanced parentheses from a subject (nested pairs included); a stray `(` or `)` stays, so the rest is not lost (IR B3). */
 function stripBalancedParens(text) {
-  let out = '';
-  let depth = 0;
-  for (const ch of String(text ?? '')) {
-    if (ch === '(') { depth += 1; continue; }
-    if (ch === ')') { if (depth > 0) depth -= 1; continue; }
-    if (depth === 0) out += ch;
+  const s = String(text ?? '');
+  const remove = new Array(s.length).fill(false);
+  const stack = [];
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '(') stack.push(i);
+    else if (s[i] === ')' && stack.length) {
+      const open = stack.pop();
+      for (let k = open; k <= i; k++) remove[k] = true;
+    }
   }
+  let out = '';
+  for (let i = 0; i < s.length; i++) if (!remove[i]) out += s[i];
   return out;
 }
 const NUM_TOKEN = '(\\d{1,3}(?:,\\d{3})+|\\d+)';
 const SUBJECT_PR = new RegExp(`\\b(prs?)\\s*#?\\s*${NUM_TOKEN}`, 'gi');
 const parseNum = (t) => Number(String(t).replace(/,/g, ''));
-const SUBJECT_STOP = new Set(['at', 'head', 'heads', 'new', 'and', 'or', 'for', 'review', 'rereview', 're-review', 'request', 'requested', 'requests', 'the', 'of', 'to', 'both', 'on', 'in', 'from', 'after', 'before', 'with', 'plus', 'also']);
 /**
  * PR references in a subject after removing balanced parentheses (IR B1): the first `PR <n>` / `PRs <n>`, `PRs <n> and <n>` chains, and every
  * later `PR <n>` mention, each with an optional repo qualifier from the words just before it (`Marketplace PR 685`, `bc PR 211`, `Clinic PR 945`).
@@ -226,13 +230,11 @@ function subjectPrRefs(subject) {
   SUBJECT_PR.lastIndex = 0;
   let m;
   while ((m = SUBJECT_PR.exec(s))) {
+    // IR B2 (0543Z): only the word DIRECTLY before `PR`/`PRs` can qualify it — `account deletion PR 269`, `lab result export, PR 269`,
+    // `dental chart PR 269`, `marketplace listing sync PR 269`, `pharmacy queue PR 269` are unqualified, not another-repo references.
     const before = s.slice(0, m.index).match(/[A-Za-z][A-Za-z0-9-]*/g) ?? [];
-    let repo = null;
-    for (let i = before.length - 1, k = 0; i >= 0 && k < 4; i--, k++) {
-      const w = before[i].toLowerCase();
-      if (REPO_ALIASES.has(w)) { repo = REPO_ALIASES.get(w); break; }
-      if (SUBJECT_STOP.has(w)) break;
-    }
+    const lastWord = before.length ? before[before.length - 1].toLowerCase() : '';
+    const repo = REPO_ALIASES.has(lastWord) ? REPO_ALIASES.get(lastWord) : null;
     refs.push({ n: parseNum(m[2]), repo });
     if (/^prs$/i.test(m[1])) {
       let rest = s.slice(m.index + m[0].length);
@@ -267,9 +269,12 @@ export function authorIdsFromMailbox(files, pr, repo = '') {
     const rpRaw = fm['review-pr'];
     const rrRaw = fm['review-repo'];
     const refs = subjectPrRefs(fm.subject ?? '');
-    const mismatch = repoMismatch(rrRaw, mergingRepo);
+    const rs = repoState(rrRaw, mergingRepo);
+    const mismatch = rs.clean && Boolean(mergingRepo) && !rs.merging;
+    const repoMatchesMerging = rs.clean && rs.merging;
     const explicitMatch = Boolean(mergingRepo) && refs.some((r) => r.n === target && r.repo === mergingRepo);
-    const subjectMatch = refs.some((r) => r.n === target && (r.repo === null || r.repo === mergingRepo));
+    // a subject reference counts when unqualified, qualified with this repo, or when a clean review-repo itself names this repo (IR B2)
+    const subjectMatch = refs.some((r) => r.n === target && (r.repo === null || r.repo === mergingRepo || repoMatchesMerging));
     if (rpRaw !== undefined && String(rpRaw).trim() !== '') {
       const rps = prListOf(rpRaw);
       if (rps === null) {
@@ -354,12 +359,12 @@ function readVerdictFiles(root, baseRef, pr) {
   });
 }
 
-// REQUEST files that can name this PR: subject mentions it, OR the authoritative `review-pr` front matter equals it (ORDER 20261230T0432Z:
-// a REQUEST whose review-pr is this PR counts even when the subject does not mention the number; authorIdsFromMailbox then applies the rules).
-function readSubjectFiles(root, baseRef, pr) {
+// REQUEST files: every REQUEST note on the trusted base is read and `authorIdsFromMailbox` decides (IR B1 0543Z: the old grep missed
+// `PRs <n> and <n>`, later chain numbers and `1,028` forms, so a requester could be dropped before the function ever saw the note).
+function readSubjectFiles(root, baseRef) {
   const run = (args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   let listed = '';
-  try { listed = run(['grep', '-l', '-i', '-E', `^subject:.*pr[[:space:]]*#?${pr}([^0-9]|$)|^review-pr:[[:space:]]*${pr}([^0-9]|$)|^review-pr:.*[^0-9]${pr}([^0-9]|$)`, baseRef, '--', MAILBOX_DIR]); } catch (e) { if (e.status !== 1) throw e; }
+  try { listed = run(['grep', '-l', '-i', '-E', '^type:[[:space:]]*request[[:space:]]*$', baseRef, '--', MAILBOX_DIR]); } catch (e) { if (e.status !== 1) throw e; }
   return listed.split('\n').filter(Boolean).map((line) => { const path = line.replace(/^[^:]+:/, ''); return { path, text: run(['show', `${baseRef}:${path}`]) }; });
 }
 
@@ -406,7 +411,7 @@ function cli(argv) {
       const root = opt('--root'); const pr = Number(opt('--pr'));
       const ids = new Set(authorIdsFromBranch(opt('--branch')));
       for (const id of authorIdsFromCommits(parseConcatenatedJson(readFileSync(opt('--commits'), 'utf8')))) ids.add(id);
-      for (const id of authorIdsFromMailbox(readSubjectFiles(root, opt('--base') ?? 'origin/main', pr), pr, opt('--repo') ?? '')) ids.add(id);
+      for (const id of authorIdsFromMailbox(readSubjectFiles(root, opt('--base') ?? 'origin/main'), pr, opt('--repo') ?? '')) ids.add(id);
       console.log([...ids].join(','));
       return 0;
     }

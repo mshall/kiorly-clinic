@@ -661,7 +661,10 @@ test('IR B2 0521Z: review-pr is unioned with subject PRs (real one-PR review-pr 
   const s229 = 'Risk-4 review — backend-components PR 229 (jit-grant-owner runtime + JitGrantReader guard seam, 0.76.0) and Marketplace PR 685 (P3 cut-over, pin 0.76.0)';
   assert.deepEqual(authorIdsFromMailbox(note(229, s229, 'mshall/kiorly-backend-components'), 229, 'mshall/kiorly-backend-components'), ['kimi']);
   assert.deepEqual(authorIdsFromMailbox(note(229, s229, 'mshall/kiorly-backend-components'), 685, 'mshall/kiorly-marketplace'), ['kimi']);
-  assert.deepEqual(authorIdsFromMailbox(note(229, s229, 'mshall/kiorly-backend-components'), 685, 'mshall/kiorly-backend-components'), [], 'Marketplace PR 685 is not an author request for a BC PR 685');
+  // when a clean review-repo names the merging repo, the union keeps the requester even if the subject word qualifies another repo (IR B2: never against a review-repo that names the merging repo)
+  assert.deepEqual(authorIdsFromMailbox(note(229, s229, 'mshall/kiorly-backend-components'), 685, 'mshall/kiorly-backend-components'), ['kimi'], 'BC 685 with review-repo BC keeps kimi (fail closed)');
+  // without a review-repo the direct Marketplace qualifier keeps it out of a BC PR 685
+  assert.deepEqual(authorIdsFromMailbox(note(229, s229, undefined), 685, 'mshall/kiorly-backend-components'), [], 'Marketplace PR 685 without review-repo is not a BC author request');
   // 20261229T1246Z / 1709Z: review-pr 995 covers 996; review-pr 997 covers 998
   const s995 = 'IR re-review reminder — Clinic PR 995 at 91421a25f (glob dotAll fixed) and PR 996 at 26e12d173 (--worktree pinned diff fixed); both kimi-APPROVED at exact head';
   const s997 = 'Re-review Clinic PR 997 (`c455e1888`) + PR 998 (`79fab2310`) — P4/P5 stack merged onto new P3 with D5(b) hook wiring held out of main';
@@ -704,4 +707,74 @@ test('IR B1 wrapper: a legacy multi-PR subject (no review-pr) names its requeste
   const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '3'] });
   assert.notEqual(r.code, 0, r.out);
   assert.equal(fx.mergeLog(), '');
+});
+
+// IR 0543Z on 09671157: CLI readSubjectFiles must see every REQUEST (PRs/chains/1,028); ordinary words before PR are not repo
+// qualifiers; only matched parentheses are removed.
+test('IR B1 0543Z: PRs/chains/1,028 notes are read by the author-ids CLI (no requester dropped before the function sees the note)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'safe-merge-cli-'));
+  try {
+    const git = (args) => { const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' } }); assert.equal(r.status, 0, r.stderr); return r; };
+    git(['init', '-q']); git(['config', 'user.email', 'test@example.com']); git(['config', 'user.name', 'Test']);
+    mkdirSync(join(dir, '_docs', 'agent-mailbox'), { recursive: true });
+    const notes = [
+      ['a.md', reqNote('alice', 'Review PRs 268 and 269')],
+      ['b.md', reqNote('bob', 'Review PRs 5 and 6')],
+      ['c.md', reqNote('carol', 'Re-review of the fix', { 'review-pr': '1,028' })],
+      ['d.md', reqNote('dave', 'Review PR 1,028')],
+      ['e.md', reqNote('erin', 'Review PRs 268, 269')],
+    ];
+    for (const [n, t] of notes) writeFileSync(join(dir, '_docs', 'agent-mailbox', n), t);
+    git(['add', '-A']); git(['commit', '-q', '-m', 'mailbox']);
+    const commits = join(dir, 'commits.json'); writeFileSync(commits, '[]');
+    const runCli = (pr) => spawnSync('node', [join(REPO_ROOT, 'scripts', 'ci', 'safe-merge-lib.mjs'), 'author-ids', '--root', dir, '--base', 'HEAD', '--pr', String(pr), '--repo', 'mshall/kiorly-clinic', '--branch', 'zed/x', '--commits', commits], { encoding: 'utf8' });
+    const ids = (pr) => runCli(pr).stdout.trim().split(',');
+    for (const n of [268, 269]) { assert.equal(ids(n).includes('alice'), true, `alice "PRs 268 and 269" for ${n}`); assert.equal(ids(n).includes('erin'), true, `erin "PRs 268, 269" for ${n}`); }
+    assert.equal(ids(5).includes('bob'), true, 'bob "PRs 5 and 6" for 5');
+    assert.equal(ids(6).includes('bob'), true, 'bob "PRs 5 and 6" for 6');
+    assert.equal(ids(1028).includes('carol'), true, 'review-pr 1,028 with a subject that does not name the PR');
+    assert.equal(ids(1028).includes('dave'), true, 'subject PR 1,028');
+    assert.equal(ids(269).includes('carol'), false, 'carol note is not about PR 269');
+    // function-level: Re-review PRs 269 names alice
+    assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: reqNote('alice', 'Re-review PRs 269') }], 269, 'mshall/kiorly-clinic'), ['alice']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('IR B1 0543Z wrapper: a legacy PRs 5 and 6 subject names its requester for PR 5 (self-approval refused)', () => {
+  const fx = makeFixture({
+    risk: 3, files: CODE, headRef: 'kimi/q749-dsar', commitAuthor: { name: 'Kimi Bot', email: 'kimi@kiorly.local' },
+    verdicts: [approve('deepseek', 'd1'), approve('claude-reviewer', 'c1')],
+    extraMailbox: [{ name: '202612300410Z-deepseek-to-all-REQUEST-prs.md', text: reqNote('deepseek', 'Review PRs 5 and 6') }],
+  });
+  const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '3'] });
+  assert.notEqual(r.code, 0, r.out);
+  assert.equal(fx.mergeLog(), '');
+});
+test('IR B2 0543Z: an ordinary word before PR does not drop the requester (account/lab/dental/marketplace/pharmacy)', () => {
+  const mk = (subject, extra = {}) => [{ path: 'x', text: reqNote('alice', subject, extra) }];
+  for (const [s, extra] of [
+    ['Review account deletion PR 269', {}],
+    ['Fix lab result export, PR 269', {}],
+    ['Review dental chart PR 269', { 'review-repo': 'mshall/kiorly-clinic' }],
+    ['Review marketplace listing sync PR 269', { 'review-repo': 'mshall/kiorly-clinic' }],
+    ['Review pharmacy queue PR 269', { 'review-repo': 'mshall/kiorly-clinic' }],
+    ['Review pharmacy queue PR 269', { 'review-pr': 268, 'review-repo': 'mshall/kiorly-clinic' }],
+    ['Review hub migration PR 269', {}],
+  ]) {
+    assert.deepEqual(authorIdsFromMailbox(mk(s, extra), 269, 'mshall/kiorly-clinic'), ['alice'], s);
+  }
+  // a repo word DIRECTLY before PR still qualifies that repo
+  assert.deepEqual(authorIdsFromMailbox(mk('Review Marketplace PR 269'), 269, 'mshall/kiorly-clinic'), [], 'direct Marketplace qualifier names another repo');
+  assert.deepEqual(authorIdsFromMailbox(mk('Review Marketplace PR 269'), 269, 'mshall/kiorly-marketplace'), ['alice']);
+  // a word between the repo word and PR makes it unqualified (direct-word rule)
+  assert.deepEqual(authorIdsFromMailbox(mk('Review Marketplace draft PR 269'), 269, 'mshall/kiorly-clinic'), ['alice']);
+  // (a clean review-repo naming the merging repo is never overridden by a subject qualifier)
+  assert.deepEqual(authorIdsFromMailbox(mk('Review Marketplace PR 269', { 'review-repo': 'mshall/kiorly-clinic' }), 269, 'mshall/kiorly-clinic'), ['alice'], 'review-repo names the merging repo');
+});
+test('IR B3 0543Z: only matched parentheses are removed (a stray ( keeps the rest of the subject)', () => {
+  const subj = (s) => [{ path: 's', text: reqNote('alice', s) }];
+  assert.deepEqual(authorIdsFromMailbox(subj('Fix the :( state, review PR 269'), 269, 'mshall/kiorly-clinic'), ['alice']);
+  assert.deepEqual(authorIdsFromMailbox(subj('Step 1( of 2 review PR 269'), 269, 'mshall/kiorly-clinic'), ['alice']);
+  // matched pairs still remove their content (nested too)
+  assert.deepEqual(authorIdsFromMailbox(subj('Review PR 270 (see PR 269)'), 269, 'mshall/kiorly-clinic'), []);
+  assert.deepEqual(authorIdsFromMailbox(subj('Review PR 268 (fix (x)) and PR 269'), 269, 'mshall/kiorly-clinic'), ['alice']);
 });
