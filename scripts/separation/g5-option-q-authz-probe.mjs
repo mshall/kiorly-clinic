@@ -7,6 +7,7 @@
 //   node g5-option-q-authz-probe.mjs [--json]                  -> run all offline identity (runProbe) and OIDC trust cases; exit 0 all met, 1 any unmet, 2 internal
 //   node g5-option-q-authz-probe.mjs --check <file> <trust|permission>  -> exact canonical allow-list lint; exit 0 OK, 1 findings, 2 usage/read error
 //   node g5-option-q-authz-probe.mjs --hash <trust|permission> [--account <12 digits>]  -> semantic policy sha256 (placeholder <ACCOUNT> if --account omitted)
+//   <trust json>  | node g5-option-q-authz-probe.mjs --verify-live revoked  -> same output, compared with REVOCATION_TRUST_DOCUMENT
 //   <policy json> | node g5-option-q-authz-probe.mjs --verify-live <trust|permission> [--account <12 digits>]  -> prints MATCH (exit 0) or MISMATCH (exit 1), or INVALID_POLICY_INPUT (exit 2); never prints policy content
 import { readFileSync, realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -374,10 +375,10 @@ export function main(argv) {
   }
   if (a[0] === '--verify-live' && a.length >= 2) {
     const kind = a[1];
-    if (kind !== 'trust' && kind !== 'permission') { process.stderr.write('USAGE_VERIFY_KIND\n'); return 2; }
+    if (kind !== 'trust' && kind !== 'permission' && kind !== 'revoked') { process.stderr.write('USAGE_VERIFY_KIND\n'); return 2; }
     const parsed = parsePolicyStdin(readStdin());
     if (!parsed) { process.stderr.write('INVALID_POLICY_INPUT\n'); return 2; }
-    const want = policySha256(kind === 'trust' ? buildTrustPolicy(account) : buildPermissionPolicy(account));
+    const want = policySha256(kind === 'revoked' ? REVOCATION_TRUST_DOCUMENT : kind === 'trust' ? buildTrustPolicy(account) : buildPermissionPolicy(account));
     const match = policySha256(parsed) === want;
     process.stdout.write(match ? 'MATCH\n' : 'MISMATCH\n');
     return match ? 0 : 1;

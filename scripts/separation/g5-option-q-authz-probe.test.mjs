@@ -459,3 +459,134 @@ test('T21 all sitting bash blocks are comment-free, have no set -e and no unfill
     assert.ok(!/__[A-Z]{3,}__/.test(f), 'bash block contains placeholder token');
   }
 });
+
+// Sitting-block execution harness: runs the design doc's own bash blocks against strict aws/gh shims.
+// The shims reject what the real CLIs reject (gh 2.63.2: no --limit on `variable list`, --jq needs --json;
+// IAM Role has no InstanceProfile member) so a broken command cannot pass here.
+const AWS_SHIM = `#!/usr/bin/env node
+const S = JSON.parse(process.env.SHIM_STATE || '{}');
+const a = process.argv.slice(2);
+const opt = (n) => { const i = a.indexOf(n); return i < 0 ? undefined : a[i + 1]; };
+const out = (s) => { process.stdout.write(String(s) + '\\n'); process.exit(0); };
+const fail = (code, op) => { process.stderr.write('\\nAn error occurred (' + code + ') when calling the ' + op + ' operation: shim\\n'); process.exit(254); };
+const q = opt('--query');
+const op = a[0] + ' ' + a[1];
+if (op === 'cloudformation describe-stacks') out(S.fnName ?? 'kiorly-clinics-management-demo-DbSeedFnShim-1');
+if (op === 'iam get-role') {
+  if (S.getRoleError) fail(S.getRoleError, 'GetRole');
+  if (q === 'Role.AssumeRolePolicyDocument') out(JSON.stringify(S.trust ?? {}));
+  if (q === 'Role.MaxSessionDuration') out(1800);
+  if (q === 'Role.InstanceProfile') out('None');
+}
+if (op === 'iam get-role-policy') out('{}');
+if (op === 'iam list-instance-profiles-for-role' && q === 'length(InstanceProfiles)') out(S.instanceProfiles ?? 0);
+if (op === 'iam list-role-policies') out(1);
+if (op === 'iam list-attached-role-policies') out(0);
+if (op === 'iam update-assume-role-policy') { if (S.updateError) fail(S.updateError, 'UpdateAssumeRolePolicy'); process.exit(0); }
+if (op === 'iam delete-role') { if (S.deleteError) fail(S.deleteError, 'DeleteRole'); process.exit(0); }
+if (op === 'iam simulate-principal-policy') out(S.decision ?? 'implicitDeny');
+process.stderr.write('aws: unsupported shim call\\n'); process.exit(252);
+`;
+
+const GH_SHIM = `#!/usr/bin/env node
+const { spawnSync } = require('node:child_process');
+const S = JSON.parse(process.env.SHIM_STATE || '{}');
+const a = process.argv.slice(2);
+const bad = (m) => { process.stderr.write(m + '\\n'); process.exit(1); };
+const takes = a[0] === 'variable' ? ['--repo', '--json', '--jq'] : ['--jq'];
+const flags = {}; const pos = [];
+for (let i = 0; i < a.length; i++) {
+  if (!a[i].startsWith('--')) { pos.push(a[i]); continue; }
+  if (a[i] === '--paginate' && a[0] === 'api') continue;
+  if (!takes.includes(a[i])) bad('unknown flag: ' + a[i]);
+  flags[a[i]] = a[++i];
+}
+let data;
+if (pos[0] === 'variable' && pos[1] === 'list') {
+  if (flags['--jq'] && !flags['--json']) bad('cannot use --jq without specifying --json');
+  if (S.ghError) bad('HTTP 401');
+  data = S.variables ?? [];
+} else if (pos[0] === 'api') {
+  if (S.ghError) bad('HTTP 401');
+  if (pos[1] === 'user') data = { login: 'dispatcher' };
+  else if (pos[1].endsWith('/deployment-branch-policies')) data = S.policies;
+  else if (pos[1].endsWith('/environments')) data = { environments: (S.environments ?? []).map((name) => ({ name })) };
+  else data = S.environment;
+} else bad('unsupported shim call');
+const r = spawnSync('jq', ['-rc', flags['--jq']], { input: JSON.stringify(data), encoding: 'utf8' });
+process.stdout.write(r.stdout); process.exit(r.status);
+`;
+
+function runBlock(marker, state = {}) {
+  const found = bashFencesOf(docSections456()).filter((b) => b.includes(marker));
+  assert.equal(found.length, 1, `exactly one sitting block containing ${marker}, found ${found.length}`);
+  const dir = mkdtempSync(join(tmpdir(), 'q880-shim-'));
+  writeFileSync(join(dir, 'aws'), AWS_SHIM, { mode: 0o755 });
+  writeFileSync(join(dir, 'gh'), GH_SHIM, { mode: 0o755 });
+  const r = spawnSync('bash', ['--noprofile', '--norc'], {
+    input: found[0].replaceAll('<12-digit TEST account id>', SUB_ACCT),
+    cwd: join(HERE, '../..'),
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, SHIM_STATE: JSON.stringify(state) },
+  });
+  rmSync(dir, { recursive: true, force: true });
+  return { out: r.stdout.trim().split('\n'), all: r.stdout + r.stderr };
+}
+
+test('T22 step 4 post-rollback block prints variable count, environment presence and role absent only on NoSuchEntity', () => {
+  const gone = runBlock('VARIABLE_COUNT', { getRoleError: 'NoSuchEntity' });
+  assert.deepEqual(gone.out, ['VARIABLE_COUNT 0', 'ENVIRONMENT_PRESENT false', 'ROLE_ABSENT'], gone.all);
+  const there = runBlock('VARIABLE_COUNT', { variables: [{ name: 'G5_J2_CLASS_D_CHOICE' }], environments: ['demo-direct-site'] });
+  assert.deepEqual(there.out, ['VARIABLE_COUNT 1', 'ENVIRONMENT_PRESENT true', 'ROLE_PRESENT'], there.all);
+  for (const getRoleError of ['AccessDenied', 'ExpiredToken', 'InvalidClientTokenId']) {
+    assert.equal(runBlock('VARIABLE_COUNT', { getRoleError }).out[2], 'STOP_ROLE_STATE_UNKNOWN', getRoleError);
+  }
+  const noGh = runBlock('VARIABLE_COUNT', { ghError: true, getRoleError: 'NoSuchEntity' });
+  assert.deepEqual(noGh.out.slice(0, 2), ['STOP_VARIABLE_READ_FAILED', 'STOP_ENVIRONMENT_READ_FAILED'], noGh.all);
+});
+
+test('T23 attached instance profiles are really counted (Role.InstanceProfile does not exist in the IAM API)', () => {
+  assert.ok(!readFileSync(join(HERE, '../../_docs/separation/G5_OPTION_Q_VERIFICATION_PRINCIPAL_DESIGN_2026-12-31.md'), 'utf8').includes("--query 'Role.InstanceProfile'"));
+  assert.equal(runBlock('MaxSessionDuration\' --output text 2>/dev/null\naws iam', { instanceProfiles: 0 }).out.at(-1), '0');
+  assert.equal(runBlock('MaxSessionDuration\' --output text 2>/dev/null\naws iam', { instanceProfiles: 1 }).out.at(-1), '1');
+});
+
+test('T24 trust revocation reports the update exit status and reads the trust document back', () => {
+  const ok = runBlock('update-assume-role-policy', { trust: probeNs.REVOCATION_TRUST_DOCUMENT });
+  assert.deepEqual(ok.out, ['TRUST_UPDATE_OK', 'MATCH'], ok.all);
+  const failed = runBlock('update-assume-role-policy', { updateError: 'AccessDenied', trust: buildTrustPolicy(SUB_ACCT) });
+  assert.deepEqual(failed.out, ['STOP_TRUST_UPDATE_FAILED', 'MISMATCH'], failed.all);
+});
+
+test('T25 role deletion block never hides a failed delete', () => {
+  assert.deepEqual(runBlock('iam delete-role --role-name').out, ['ROLE_DELETE_OK']);
+  assert.deepEqual(runBlock('iam delete-role --role-name', { deleteError: 'NoSuchEntity' }).out, ['ROLE_ALREADY_ABSENT']);
+  assert.deepEqual(runBlock('iam delete-role --role-name', { deleteError: 'AccessDenied' }).out, ['STOP_ROLE_DELETE_FAILED']);
+});
+
+test('T26 revoke simulation cannot pass vacuously when the Demo function name is unresolved', () => {
+  const good = runBlock('REVOKE_SIM_FAIL_COUNT');
+  assert.deepEqual(good.out, ['DEMO_FN_RESOLVED true', 'A01 PASS', 'A03 PASS', 'A04 PASS', 'REVOKE_SIM_FAIL_COUNT 0'], good.all);
+  for (const fnName of ['', 'None', 'some-other-function']) {
+    const r = runBlock('REVOKE_SIM_FAIL_COUNT', { fnName });
+    assert.deepEqual(r.out, ['DEMO_FN_RESOLVED false', 'A01 STOP', 'A03 STOP', 'A04 STOP', 'REVOKE_SIM_FAIL_COUNT 3'], `${fnName}: ${r.all}`);
+  }
+});
+
+test('T27 reviewer check refuses Team reviewers and branch policy readback shows the policy type', () => {
+  const env = (reviewers) => ({ environment: { protection_rules: [{ type: 'required_reviewers', reviewers }] } });
+  const user = { type: 'User', reviewer: { login: 'human' } };
+  assert.deepEqual(runBlock('REVIEWER_DISTINCT_FROM_DISPATCH', env([user])).out, ['REVIEWER_DISTINCT_FROM_DISPATCH true']);
+  assert.deepEqual(runBlock('REVIEWER_DISTINCT_FROM_DISPATCH', env([user, { type: 'Team', reviewer: { slug: 't' } }])).out, ['REVIEWER_DISTINCT_FROM_DISPATCH false']);
+  const r = runBlock('deployment-branch-policies', { environment: { protection_rules: [], deployment_branch_policy: {} }, policies: { total_count: 1, branch_policies: [{ name: 'main', type: 'tag' }] } });
+  assert.ok(r.out.at(-1).includes('"type":"tag"'), r.all);
+});
+
+test('T28 --verify-live revoked matches only the revocation trust document', () => {
+  const ok = cli(['--verify-live', 'revoked'], JSON.stringify(probeNs.REVOCATION_TRUST_DOCUMENT));
+  assert.equal(ok.stdout, 'MATCH\n', ok.stderr);
+  const live = cli(['--verify-live', 'revoked'], JSON.stringify(buildTrustPolicy(SUB_ACCT)));
+  assert.equal(live.status, 1);
+  assert.equal(live.stdout, 'MISMATCH\n');
+  assert.equal(cli(['--verify-live', 'revoked'], '').status, 2);
+});
