@@ -4,7 +4,7 @@
     "status": "AUTHORED, REVIEW PENDING: one review line per pinned blob, written from the blob contents by a Claude sub-agent; NOT an independent review, NOT accepted, NOT evidence; C14 stays NOT MET",
     "ruling": "_docs/agent-mailbox/20261228T0800Z-claude-coordinator-to-cursor-deepseek-claude-independent-reviewer-ANSWER-c14-inputs-and-REQUEST-workspace-639-640.md section 1 (a file that cannot be reviewed stays unacknowledged)",
     "method": "git show <blobSha> in the local checkout of each repo (read only); every blob sha below is the same sha pinned in ah-c2-c14-declared.json repos.<k>.reviewedWorkflows; the guard test fails when a pin and a line disagree",
-    "limits": "A line says what the workflow does and why the scanner throws on it. It does not claim the workflow ran green, is required, or is safe beyond what the file text shows. No gh call, no collect, no workflow_dispatch. The coordinator or a reviewer must confirm or amend each line; a pin change (any edit of the file) re-opens its line.",
+    "limits": "A line says what the workflow does and why the scanner throws on it. It does not claim the workflow ran green, is required, or is safe beyond what the file text shows. No gh call, no collect, no workflow_dispatch. The coordinator or a reviewer must confirm or amend each line; a pin change (any edit of the file) re-opens its line. Q-831 (2026-12-30): three pins moved after one-line diffs (see each reviewLine); status stays AUTHORED_PENDING_CONFIRMATION, nothing is confirmed.",
     "authoredBy": "claude sub-agent (c14 declared-guards), 2026-12-28",
     "reviewConfirmations": []
   },
@@ -12,10 +12,10 @@
     {
       "repo": "clinic",
       "file": "business-only-journey.yml",
-      "blobSha": "c0de2aad892ceadae98faee99cd8ebc4558ed9a7",
+      "blobSha": "9bcb0dfef4dce396ccaa125099e9333709caa85c",
       "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
       "requiredInCiRequired": false,
-      "reviewLine": "Read in full: triggers are pull_request on 6 business-only paths plus workflow_dispatch; permissions contents: read; a private Postgres service container and synthetic data; builds the API and runs the 20-step journey and a 127.0.0.1-only TEST-window runner stand-in; no AWS credentials, no deploy, no secrets. It is a real test, outside ci-required by design (header says additive, path-filtered); the paths: filter is why the scanner throws. It is not a skip, bypass or allow-failure.",
+      "reviewLine": "Read in full: triggers are pull_request on 6 business-only paths plus workflow_dispatch; permissions contents: read; a private Postgres service container and synthetic data; builds the API and runs the 20-step journey and a 127.0.0.1-only TEST-window runner stand-in; no AWS credentials, no deploy, no secrets. It is a real test, outside ci-required by design (header says additive, path-filtered); the paths: filter is why the scanner throws. It is not a skip, bypass or allow-failure. Q-831 2026-12-30: pin moved after a one-line diff (the unit-test step's `node --test` line gains s11-direct, pricing-fixture and v225-status test files); the rest of the file is unchanged, so the earlier review line still describes it. Re-confirmation pending.",
       "exitCondition": "Remove when the workflow joins ci-required's needs (its journey gate then becomes a required check) or is retired; any edit re-opens the acknowledgement because it is pinned to this blob sha.",
       "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
     },
@@ -72,10 +72,10 @@
     {
       "repo": "marketplace",
       "file": "infra-plan.yml",
-      "blobSha": "ae9f704224245eab5e3d69feb76d1549b4e61c36",
+      "blobSha": "d2a83c4a9b191e3da712d0305b0e43c75b372ddd",
       "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
       "requiredInCiRequired": false,
-      "reviewLine": "Read: pull_request on infra/tofu/**, platform/** and itself; fmt, validate, tflint, trivy then a read-only OIDC plan with PR comments; nothing applied. It differs from the Clinic copy (different blob): it adds a soft-skip step that, when vars.AWS_TOFU_PLAN_ROLE_ARN is empty, skips the live plan with a notice so infra PRs stay mergeable, and it lacks the tflint GITHUB_TOKEN env. The soft-skip means the plan job can pass without planning; that is a conditional bypass to record. Outside ci-required by design; the paths: filter is why the scanner throws.",
+      "reviewLine": "Read: pull_request on infra/tofu/**, platform/** and itself; fmt, validate, tflint, trivy then a read-only OIDC plan with PR comments; nothing applied. It differs from the Clinic copy (different blob): it adds a soft-skip step that, when vars.AWS_TOFU_PLAN_ROLE_ARN is empty, skips the live plan with a notice so infra PRs stay mergeable, and it lacks the tflint GITHUB_TOKEN env. The soft-skip means the plan job can pass without planning; that is a conditional bypass to record. Outside ci-required by design; the paths: filter is why the scanner throws. Q-831 2026-12-30: pin moved after a one-line diff (the aws-actions/configure-aws-credentials pin changes from dc15517b to 78968351, both labelled v6); the rest of the file is unchanged. Re-confirmation pending.",
       "exitCondition": "Remove when infra-plan joins ci-required's aggregate or is retired, or the scanner's reviewed trigger list accepts a paths: filter; any edit re-opens the acknowledgement (blob sha pin).",
       "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
     },
@@ -102,10 +102,10 @@
     {
       "repo": "backend-components",
       "file": "release-platform-artifact.yml",
-      "blobSha": "dd030be5cace28ca078c4baf392f9954c224e806",
+      "blobSha": "b1ee2aacca2b7b69adcd84bc79077acdd5a839d9",
       "guard": "scanner throws on a paths:/tags: filter; reviewed as a path-filtered or tag-triggered workflow outside ci-required",
       "requiredInCiRequired": false,
-      "reviewLine": "Read: workflow_dispatch (source_ref, mode build-only or release) and push of tags platform-v*; build job runs only from main or a platform-v tag and its guard step requires the source commit to be on origin/main and a ci-required success check run (exits 1 otherwise); a publish job (contents: write) runs only for a tag or mode release and refuses when the release already exists (immutable). This is a release workflow, not a test gate, outside ci-required by design; the tags: filter is why the scanner throws. The ci-required-green guard on the source commit is a real control, not a bypass.",
+      "reviewLine": "Read: workflow_dispatch (source_ref, mode build-only or release) and push of tags platform-v*; build job runs only from main or a platform-v tag and its guard step requires the source commit to be on origin/main and a ci-required success check run (exits 1 otherwise); a publish job (contents: write) runs only for a tag or mode release and refuses when the release already exists (immutable). This is a release workflow, not a test gate, outside ci-required by design; the tags: filter is why the scanner throws. The ci-required-green guard on the source commit is a real control, not a bypass. Q-831 2026-12-30: pin moved after a one-line diff (the ip-exposure-gate action ref changes from fd63191e to 2f2ad35c); the rest of the file is unchanged. Re-confirmation pending.",
       "exitCondition": "Remove when the release moves to workflow_dispatch-only or the scanner's reviewed trigger list accepts a tags: filter; the on-main/ci-required guard stays; any edit re-opens the acknowledgement (blob sha pin).",
       "reviewStatus": "AUTHORED_PENDING_CONFIRMATION"
     }

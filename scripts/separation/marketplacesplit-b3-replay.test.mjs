@@ -26,7 +26,7 @@ test('no new SSM document: the replay steps ride in the approved switch-remove-e
   assert.equal(existsSync(join(dir, 'marketplacesplit-b3-replay.tf')), false, 'the standalone .tf is gone');
   const names = [...tf.matchAll(/resource "aws_ssm_document" "([a-z0-9_]+)"/g)].map((m) => m[1]);
   assert.equal(names.length, 5, 'still the five switch documents, no sixth');
-  assert.ok(names.every((n) => EXPECTED_ADD.includes(n) || EXPECTED_CHANGE.includes(n)), 'every document is one of the 28');
+  assert.ok(names.every((n) => EXPECTED_ADD.includes(n) || EXPECTED_CHANGE.includes(n)), 'every document is one of the 29');
   assert.doesNotMatch(tf, /aws_iam_|aws_ssm_(parameter|association)|aws_ssm_document_permission/);
   assert.equal((tf.match(/allowedPattern = "\^\(remove-env\|replay\|replay-verify\)\$"/g) ?? []).length, 1, 'step is allow-listed');
   assert.match(tf, /step = \{ type = "String"[^\n]*default = "remove-env"/, 'the default step keeps the old behaviour');
@@ -36,13 +36,13 @@ test('no new SSM document: the replay steps ride in the approved switch-remove-e
   assert.match(tf, /mp_sw_remove_lines = "\$\{local\.mp_sw_lib\}/, 'the lib runs first, so the TEST-host refusal precedes every step');
 });
 
-test('B1 proof (same rule as Clinic PR 1053): the G-2 permission set stays at 28 names; the resource set defined here passes checkAgentRolesPlan strict and a 29th document STOPs', () => {
-  assert.equal(printTargets().length, 28);
+test('B1 proof (same rule as Clinic PR 1053): the G-2 permission set stays at 29 names (includes b4-verify from PR 1056); the full targeted plan passes checkAgentRolesPlan strict and an extra document STOPs', () => {
+  assert.equal(printTargets().length, 29);
   assert.equal(printTargets().some((t) => /b3[_-]replay/.test(t)), false);
   const rc = (n, a) => ({ address: `aws_ssm_document.${n}`, type: 'aws_ssm_document', change: { actions: [a], before: {}, after: {} } });
   const plan = JSON.stringify({ resource_changes: [...EXPECTED_ADD.map((n) => rc(n, 'create')), ...EXPECTED_CHANGE.map((n) => rc(n, 'update'))] });
   const ok = checkAgentRolesPlan(plan, { planSha256: 'c'.repeat(64) });
-  assert.equal(ok.verdict, 'PASS'); assert.deepEqual(ok.counts, { add: 14, change: 14, destroy: 0, noop: 0, other: 0 });
+  assert.equal(ok.verdict, 'PASS'); assert.deepEqual(ok.counts, { add: 15, change: 14, destroy: 0, noop: 0, other: 0 });
   const extra = JSON.stringify({ resource_changes: [...JSON.parse(plan).resource_changes, rc('marketplace_split_b3_replay', 'create')] });
   assert.equal(checkAgentRolesPlan(extra, { planSha256: 'c'.repeat(64) }).verdict, 'STOP');
 });

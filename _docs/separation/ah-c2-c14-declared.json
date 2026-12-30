@@ -6,19 +6,19 @@
     "toolVersion": "ci-gate-inventory/0.2.0",
     "toolSchema": "validateInput() in scripts/separation/ci-gate-inventory.mjs: repos.<k>.requiredChecks non-empty string[], checkAppId integer, exclusions[{id, exitCondition}], reviewedWorkflows[{file, blobSha(40 hex), reason, exitCondition}], acceptedDirectPushes[{sha(40 hex), ruling}]; top-level negativeControls[{id, repo, command, workflow, event, failingJob}] with one per repo and unique ids; event in workflow_dispatch|pull_request|push|schedule",
     "provenance": {
-      "collectedFromRemote": false,
+      "collectedFromRemote": true,
       "collectorRun": false,
-      "ghCalls": 0,
+      "ghCalls": 63,
       "workflowDispatchRuns": 0,
-      "method": "OFFLINE ONLY: local git (git ls-tree / git show of the four local origin/main refs) plus the pure exported scanWorkflowExclusions() of ci-gate-inventory.mjs. No gh call, no --collect, no workflow_dispatch, no mutation. Scanner output is MEASURED locally on those contents, not an inventory against live GitHub.",
-      "scannedAtUtc": "2026-12-28T04:12:59Z",
+      "method": "Q-831 REFRESH (claude-kiorly-master, 2026-12-30): read-only gh api GETs (63: 4 main heads, 4 workflow listings, 49 workflow files at those heads, 6 blobs for the 3 changed pins) fed to the pure exported scanWorkflowExclusions() and gitBlobSha() of ci-gate-inventory.mjs. No --collect, no workflow_dispatch, no write. Scanner output is MEASURED on those file contents at those heads; it is not the live collect and not an inventory against live GitHub check runs. The earlier 28 Dec method was offline local git only.",
+      "scannedAtUtc": "2026-12-30T11:51:41Z",
       "scannedRefs": {
-        "clinic": "0290b6e28f6553c7ee0cc084ed89c2c1e3f1833b",
-        "marketplace": "431731685c430e551dee61b46642ac001a312669",
-        "provider-services": "c1063c65bc7c768447a2b4a626d62176a2cecfae",
-        "backend-components": "8b463004f913adf9208d88029946c40c07f0da70"
+        "clinic": "8e71892ce2b4042344d1d688f91f6c6205a36a33",
+        "marketplace": "8d9debcecf658800532679e2c144e8432b404a7c",
+        "provider-services": "d236340ccf88ecca2a50195aafc5b9cd0fadc1fa",
+        "backend-components": "b6d4f83bc7c232d4e4e468873c7ff10b9d850771"
       },
-      "freshness": "Local origin/main refs as read at scan time (git fetch origin main for the four repos immediately before the scan). These are NOT candidate heads and must not be used as heads.json: per the 20261228T0800Z ruling Cursor re-reads the four current main SHAs at collect time. If a head moved and a workflow file changed, its blobSha pin no longer matches and collect exits 3 until it is re-reviewed."
+      "freshness": "Main heads as read at scan time (2026-12-30). NOT candidate heads and must not be used as heads.json (20261228T0800Z ruling: the four current main SHAs are re-read at collect time). Any workflow edit after this scan moves its blob pin and re-opens it. Previous scan (28 Dec) refs: clinic 0290b6e2, marketplace 43173168, provider-services c1063c65, backend-components 8b463004."
     },
     "flags": {
       "requiredChecks": "PROPOSAL: all four requiredChecks lists are names proposed for the coordinator ruling (G4); GitHub publishes no required-check list on any of the four repos. Each repo object carries requiredChecksStatus=PROPOSAL and requiredChecksProposal=true.",
@@ -26,16 +26,16 @@
       "exclusions": "PROPOSAL: every exclusion the scanner observed at the scanned refs is listed once with a proposed exitCondition and proposal=true. This is NOT an accepted allowlist: the coordinator accepts, amends or rejects each entry. Declaring an exclusion here changes no workflow, gate, threshold or tool behaviour. An exclusion without a non-empty exitCondition counts as undeclared_exclusions in the tool, and a new observed id not listed here is counted (fail closed).",
       "reviewedWorkflows": "PROPOSAL pins only: the 10 workflow files the scanner throws on at the scanned refs, each pinned to its git blob sha of the exact content. The 20261228T0800Z ruling assigns the honest one-line review and the written acknowledgement to Cursor in _docs/separation/ah-c2-c14-declared-guards.json; this draft supplies proposed file/blobSha/reason/exitCondition and stays UNVERIFIED as human-reviewed until that review lands. Any edit to a file re-opens it because the pin is the content hash.",
       "acceptedDirectPushes": "PROPOSAL: the five known direct commits of 26 Dec 2026 in clinic only (W599 e933fe635 and revert 6713ca4e8; PR 733 rebased copies 51071a648, 30554d729, a727fe2e9) with coordinator ruling 20261227T2300Z item 1 as the ruling text; the 20261228T0800Z ruling sets the start commit and keeps these as accepted historical exceptions. Listing them accepts nothing by itself: the coordinator rules.",
-      "negativeControls": "PROPOSAL names only, for Q-093: per repo id nc-<repo>, workflow c14-negative-control.yml, event workflow_dispatch, failingJob c14-negative-control. No such control workflow exists today (G3) and NO workflow_dispatch is authorised (20261228T0800Z ruling; plan section 6 R1). No run id exists, so negative_controls_not_red will be nonzero and C14 stays NOT MET until the founder or a later ruling authorises a controlled failing run. The declared job name c14-negative-control is the contract Q-093 must give its failing job.",
+      "negativeControls": "PROPOSAL names, now with MERGED control workflows: the c14-negative-control.yml workflow exists on main in all four repos (Marketplace PR 725 merge 18d9cdbf, provider-services PR 201 merge 9916a41f, backend-components PR 254 merge 3398e610, Clinic main). Per repo: id nc-<repo>, workflow c14-negative-control.yml, event workflow_dispatch, failingJob c14-negative-control (read from each file, see each control status). NO run exists: no workflow_dispatch was run (dispatch sweep is Q-439 and needs coordinator authorisation), so no run id and negative_controls_not_red stays 4: UNVERIFIED.",
       "headsStartsControls": "NOT in this file: heads.json, starts.json and controls.json are separate inputs written by Cursor under the 20261228T0800Z ruling (G2). Nothing here is a candidate head, start commit or control run id."
     },
     "observedExclusionCounts": {
       "clinic": 72,
-      "marketplace": 116,
+      "marketplace": 119,
       "provider-services": 43,
       "backend-components": 17
     },
-    "observedExclusionTotal": 248,
+    "observedExclusionTotal": 251,
     "scannerThrowCounts": {
       "clinic": 5,
       "marketplace": 2,
@@ -44,16 +44,17 @@
     },
     "scannerThrowTotal": 10,
     "workflowFileCounts": {
-      "clinic": 17,
-      "marketplace": 14,
-      "provider-services": 9,
-      "backend-components": 5
+      "clinic": 18,
+      "marketplace": 15,
+      "provider-services": 10,
+      "backend-components": 6
     },
     "notes": [
       "Generated by Q-092 (deepseek-q092-c14-declared-json) in worktree _worktrees/kiorly-clinic/deepseek-q092-c14-declared-json; docs/data-only draft.",
       "Scanner classes are the tool 0.2.0 classes: if-unreviewed, if-event-narrowed, if-false, pull_request-only, trigger-narrowed, continue-on-error, run-or-fallback, run-exit-zero, reusable-workflow, shell-override. An exitCondition states what must change before the exclusion can be removed; none of those changes is made by this draft.",
       "The four immutable no-copies migration artifacts (G02 option B, provider-services no-copies job) are guards inside the no-copies job, not an exclusion; the draft does not weaken them.",
-      "This draft makes no claim that any exclusion is justified or accepted, and no count of zero."
+      "This draft makes no claim that any exclusion is justified or accepted, and no count of zero.",
+      "Q-831 refresh 2026-12-30: delta vs the 28 Dec scan MEASURED = marketplace deploy-kx-test.yml gains the Q-456 gate job (3 new if-unreviewed ids, 1 new build-push:if-false at the proceed != 'false' condition, build-push:if-unreviewed no longer observed); 3 pins moved (clinic business-only-journey.yml: extra node --test files; marketplace infra-plan.yml: aws-actions/configure-aws-credentials SHA bump; backend-components release-platform-artifact.yml: ip-exposure-gate action SHA bump); the four c14-negative-control.yml files produce 0 scanner ids. Nothing else changed. Accepting any id, pin or requiredChecks value remains a coordinator ruling; R3 (COORDINATOR_RULINGS_BATCH_2026-12-28.md) rules ci-required app 15368 and lists security-scan, ip-exposure, c14-negative-control as declared exclusions, but the 251 scanner ids stay unaccepted until accepted per id."
     ]
   },
   "repos": {
@@ -504,7 +505,7 @@
       "reviewedWorkflows": [
         {
           "file": "business-only-journey.yml",
-          "blobSha": "c0de2aad892ceadae98faee99cd8ebc4558ed9a7",
+          "blobSha": "9bcb0dfef4dce396ccaa125099e9333709caa85c",
           "status": "PROPOSAL",
           "reason": "Path-filtered pull_request + workflow_dispatch; runs the 20-step business-only journey on a throwaway Postgres; header says it is not part of ci-required. Scanner throws on the paths: filter.",
           "exitCondition": "Remove when the workflow joins ci-required's needs (its journey gate then becomes a required check) or is retired; any edit re-opens the acknowledgement because it is pinned to this blob sha."
@@ -1023,12 +1024,6 @@
           "exitCondition": "Remove when the shared kx-test release call is inlined or the scanner's review covers pinned cross-repo reusable workflow calls; pinned to a full commit SHA and manual-only."
         },
         {
-          "id": "deploy-kx-test.yml#build-push:if-unreviewed",
-          "kind": "if-unreviewed",
-          "proposal": true,
-          "exitCondition": "Remove when the build-push job's multi-line workflow_run/dispatch condition is expressed with reviewed atoms or the TEST deploy workflow is retired; it gates the automatic TEST deploy on a green main `ci` run (or manual dispatch)."
-        },
-        {
           "id": "deploy-kx-test.yml#build-push:run-or-fallback",
           "kind": "run-or-fallback",
           "proposal": true,
@@ -1267,6 +1262,30 @@
           "kind": "run-or-fallback",
           "proposal": true,
           "exitCondition": "Remove when the inline Node script that converts npm audit JSON to SARIF moves to a reviewed script file (its JavaScript `||` operators are not shell fallbacks); weekly schedule/dispatch scan only, not ci-required."
+        },
+        {
+          "id": "deploy-kx-test.yml#gate:if-unreviewed",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the gate job's workflow_dispatch/workflow_run success-on-main condition (deploy-kx-test.yml:44-48) is expressed with reviewed atoms or the TEST deploy workflow is retired; the gate is the Q-456 state-only dedupe check (actions: read, contents: read) in front of the automatic TEST deploy."
+        },
+        {
+          "id": "deploy-kx-test.yml#gate:if-unreviewed#2",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the checkout step's `github.event_name != 'workflow_dispatch'` condition (deploy-kx-test.yml:56) becomes a reviewed atom or the gate job is retired; it only skips the checkout on manual dispatch, where the gate proceeds unconditionally."
+        },
+        {
+          "id": "deploy-kx-test.yml#gate:if-unreviewed#3",
+          "kind": "if-unreviewed",
+          "proposal": true,
+          "exitCondition": "Remove when the decision step's `github.event_name != 'workflow_dispatch'` condition (deploy-kx-test.yml:61) becomes a reviewed atom or the gate job is retired; on manual dispatch the step is skipped and proceed stays empty, which build-push treats as proceed."
+        },
+        {
+          "id": "deploy-kx-test.yml#build-push:if-false",
+          "kind": "if-false",
+          "proposal": true,
+          "exitCondition": "Remove when build-push's `needs.gate.outputs.proceed != 'false'` (deploy-kx-test.yml:80) is replaced by a reviewed atom or the gate is retired; the comment at deploy-kx-test.yml:71-73 says an empty or failed gate fails open (deploys), only an explicit 'false' skips a run (already-deployed or ancestor sha); TEST scope."
         }
       ],
       "reviewedWorkflows": [
@@ -1279,7 +1298,7 @@
         },
         {
           "file": "infra-plan.yml",
-          "blobSha": "ae9f704224245eab5e3d69feb76d1549b4e61c36",
+          "blobSha": "d2a83c4a9b191e3da712d0305b0e43c75b372ddd",
           "status": "PROPOSAL",
           "reason": "OpenTofu PR validation (fmt, validate, tflint, trivy, read-only plan); pull_request paths infra/tofu/**, platform/** and the workflow file only; not part of ci-required. Scanner throws on the paths: filter.",
           "exitCondition": "Remove when infra-plan joins ci-required's aggregate or is retired, or the scanner's reviewed trigger list accepts a paths: filter; any edit re-opens the acknowledgement (blob sha pin)."
@@ -1692,7 +1711,7 @@
       "reviewedWorkflows": [
         {
           "file": "release-platform-artifact.yml",
-          "blobSha": "dd030be5cace28ca078c4baf392f9954c224e806",
+          "blobSha": "b1ee2aacca2b7b69adcd84bc79077acdd5a839d9",
           "status": "PROPOSAL",
           "reason": "Immutable @kiorly/platform release build on push of a platform-v* tag or workflow_dispatch; the build job's own guard requires the source commit to be on main with ci-required green. Scanner throws on the tags: filter.",
           "exitCondition": "Remove when the release moves to workflow_dispatch-only or the scanner's reviewed trigger list accepts a tags: filter; the on-main/ci-required guard stays; any edit re-opens the acknowledgement (blob sha pin)."
@@ -1709,7 +1728,7 @@
       "workflow": "c14-negative-control.yml",
       "event": "workflow_dispatch",
       "failingJob": "c14-negative-control",
-      "status": "PROPOSAL — NOT RUN, control workflow does not exist yet (G3/Q-093); no workflow_dispatch is authorised by the 20261228T0800Z ruling, so there is no run id and negative_controls_not_red stays nonzero: UNVERIFIED"
+      "status": "PROPOSAL — NOT RUN, control workflow MERGED (kiorly-clinic merge main; read at kiorly-clinic main 8e71892c: .github/workflows/c14-negative-control.yml:12-13 on: workflow_dispatch, :15-16 permissions: contents: read, :19 job c14-negative-control). No workflow_dispatch is authorised, so there is no run id and negative_controls_not_red stays nonzero: UNVERIFIED"
     },
     {
       "id": "nc-marketplace",
@@ -1718,7 +1737,7 @@
       "workflow": "c14-negative-control.yml",
       "event": "workflow_dispatch",
       "failingJob": "c14-negative-control",
-      "status": "PROPOSAL — NOT RUN, control workflow does not exist yet (G3/Q-093); no workflow_dispatch is authorised by the 20261228T0800Z ruling, so there is no run id and negative_controls_not_red stays nonzero: UNVERIFIED"
+      "status": "PROPOSAL — NOT RUN, control workflow MERGED (kiorly-marketplace merge 18d9cdbf (PR 725); read at kiorly-marketplace main 8d9debce: .github/workflows/c14-negative-control.yml:13-14 on: workflow_dispatch, :16-17 permissions: contents: read, :20 job c14-negative-control). No workflow_dispatch is authorised, so there is no run id and negative_controls_not_red stays nonzero: UNVERIFIED"
     },
     {
       "id": "nc-provider-services",
@@ -1727,7 +1746,7 @@
       "workflow": "c14-negative-control.yml",
       "event": "workflow_dispatch",
       "failingJob": "c14-negative-control",
-      "status": "PROPOSAL — NOT RUN, control workflow does not exist yet (G3/Q-093); no workflow_dispatch is authorised by the 20261228T0800Z ruling, so there is no run id and negative_controls_not_red stays nonzero: UNVERIFIED"
+      "status": "PROPOSAL — NOT RUN, control workflow MERGED (kiorly-provider-services merge 9916a41f (PR 201); read at kiorly-provider-services main d236340c: .github/workflows/c14-negative-control.yml:14-15 on: workflow_dispatch, :17-18 permissions: contents: read, :21 job c14-negative-control). No workflow_dispatch is authorised, so there is no run id and negative_controls_not_red stays nonzero: UNVERIFIED"
     },
     {
       "id": "nc-backend-components",
@@ -1736,7 +1755,7 @@
       "workflow": "c14-negative-control.yml",
       "event": "workflow_dispatch",
       "failingJob": "c14-negative-control",
-      "status": "PROPOSAL — NOT RUN, control workflow does not exist yet (G3/Q-093); no workflow_dispatch is authorised by the 20261228T0800Z ruling, so there is no run id and negative_controls_not_red stays nonzero: UNVERIFIED"
+      "status": "PROPOSAL — NOT RUN, control workflow MERGED (kiorly-backend-components merge 3398e610 (PR 254); read at kiorly-backend-components main b6d4f83b: .github/workflows/c14-negative-control.yml:14-15 on: workflow_dispatch, :17-18 permissions: contents: read, :21 job c14-negative-control). No workflow_dispatch is authorised, so there is no run id and negative_controls_not_red stays nonzero: UNVERIFIED"
     }
   ]
 }
