@@ -80,3 +80,27 @@ test('Q-736 hygiene: the separate plan-check document founder block is still onl
   assert.equal(founder.body.trim(), 'bash scripts/separation/provider-edge-apply.sh');
   assert.equal(founder.body.includes('#'), false);
 });
+
+test('Q-736 hygiene (IR B1 on 2735ce25): retirement text says only the certificate/SNS/alarms were applied on 18 Dec; the rest is not applied yet', () => {
+  // exactly what was applied on 18 Dec 2026; the edge/KVS/etc stay pending in the 11-add plan
+  assert.match(runbook, /Only the certificate, the SNS topic and the three expiry alarms were applied on 18 Dec 2026/);
+  assert.match(runbook, /KVS\/function\/policies, connection group, wildcard tenant and wildcard DNS are \*\*not applied yet\*\* — they are still the 11-add plan/);
+  // the retired paragraph must NOT claim the seven steps were run
+  assert.equal(/seven targeted `tofu apply` steps[^.]*were run on 18 Dec 2026/.test(runbook), false);
+  assert.equal(runbook.includes('**Not applied**: plan is **11 add, 0 change, 0 destroy**'), true, 'state table still says the edge is not applied');
+  // no stale claim about -target steps below (B3)
+  assert.equal(runbook.includes('The `-target` steps below are FRESH-ACCOUNT ONLY'), false);
+  assert.equal(runbook.includes('FRESH-ACCOUNT ONLY** (labelled per command)'), false);
+});
+
+test('Q-736 hygiene (IR B2 on 2735ce25): key rotation and custom tenants have no checked apply path yet; no pre-rotation secret change is advised', () => {
+  assert.equal((runbook.match(/no checked apply path exists yet/g) || []).length, 2, 'rotation and custom tenants both say no checked apply path yet');
+  assert.match(runbook, /an update of `aws_cloudfrontkeyvaluestore_key\.ingress_secret` is refused with STOP/);
+  assert.match(runbook, /A reviewed checker change for an update plan is needed before rotation is run/);
+  assert.match(runbook, /do not put `<new>` in Secrets Manager and do not remove `<old>` from the origin/);
+  assert.match(runbook, /adding a key to `custom_tenants` produces an extra create that the current checker refuses with STOP/);
+  assert.match(runbook, /a reviewed checker change is needed before a custom tenant is added/);
+  // neither paragraph tells the founder to apply through the script as if it worked today
+  assert.equal(/then put `<new>` in Secrets Manager and apply the checked plan through `bash scripts\/separation\/provider-edge-apply\.sh`/.test(runbook), false);
+  assert.equal(/then create a new checked plan through `bash scripts\/separation\/provider-edge-apply\.sh`/.test(runbook), false);
+});
