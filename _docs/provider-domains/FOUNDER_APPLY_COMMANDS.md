@@ -17,7 +17,7 @@ MEASURED; full evidence in [`Q448_PROVIDER_SITE_INFRA_VALIDATION_2026-12-29.md`]
 - The existing TEST hosted zone for `test.kiorly.com` and its zone id (MEASURED 29 Dec: `Z09450272NB6O70TDDFKF`, NS delegation matches).
 - The shared renderer origin host (`sites-origin.test.kiorly.com` in TEST; the S10 API edge is applied).
 - An ingress signing key stored in Secrets Manager (at least 32 characters, no commas or whitespace), with the same value set as the first entry of `PROVIDER_SITE_INGRESS_SECRETS` on the origin. The origin's `/kx/test/sites` secret has **not** been created yet (D-AG step 3, about 0.4 USD/month fixed).
-- The OpenTofu state bucket of the TEST account: `kx-tofu-state-990597228737-eu-central-1`.
+- The OpenTofu state bucket of the TEST account: `kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1`.
 - Use the TEST account and MFA session. Do not use these against production. Do not run on a laptop without the plan review below.
 
 Run from the repository root, in one shell. Fill the value in angle brackets. **Do not** derive the state bucket from the Clinic stack's `backend.tf`: `kiorex-tofu-state-staging-euc1` does not hold this stack's state, and pointing at it produces a 16-add plan on an empty state (MEASURED 29 Dec). **Do not** set `TF_ENCRYPTION`: this stack's state is plaintext with SSE-S3 bucket encryption, and enforced client-side encryption fails to load it (`encountered unencrypted payload without unencrypted method configured`, MEASURED 29 Dec).
@@ -26,7 +26,7 @@ Run from the repository root, in one shell. Fill the value in angle brackets. **
 
 ```bash
 export AWS_PROFILE=aws-kiorly-profile
-export STATE_BUCKET="kx-tofu-state-990597228737-eu-central-1"
+export STATE_BUCKET="kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1"
 unset TF_ENCRYPTION
 export TF_VAR_origin_edge_secret="$(aws secretsmanager get-secret-value --region eu-central-1 --secret-id '<edge-secret-id>' --query SecretString --output text)"
 export TF_VAR_origin_domain='sites-origin.test.kiorly.com'
@@ -62,7 +62,7 @@ The TEST stack does not own the certificate validation CNAME (`create_validation
 
 ### Certificate alarms (unmonitored today)
 
-The three expiry alarms publish to the stack-created topic `kiorly-provider-sites-test-cert-alerts`, which has **zero subscriptions**; the monitored TEST sink `kx-test-alerts-edge` has the `admin@kiorly.com` email subscription. This row does **not** switch the alarms. The follow-up is to pass `alarm_topic_arn = "arn:aws:sns:us-east-1:990597228737:kx-test-alerts-edge"` in the TEST `terraform.tfvars`; the measured plan for that change is 11 add, 3 change (alarm actions), 1 destroy (the empty topic). Because it adds a destroy, it needs a coordinator/founder decision before it is folded into an apply.
+The three expiry alarms publish to the stack-created topic `kiorly-provider-sites-test-cert-alerts`, which has **zero subscriptions**; the monitored TEST sink `kx-test-alerts-edge` has the `admin@kiorly.com` email subscription. This row does **not** switch the alarms. The follow-up is to pass `alarm_topic_arn = "arn:aws:sns:us-east-1:<TEST-ACCOUNT-ID>:kx-test-alerts-edge"` in the TEST `terraform.tfvars`; the measured plan for that change is 11 add, 3 change (alarm actions), 1 destroy (the empty topic). Because it adds a destroy, it needs a coordinator/founder decision before it is folded into an apply.
 
 ## Apply order
 

@@ -236,6 +236,11 @@ test('Q-736 review fix: public doc has no 12-digit run, no false redaction claim
   assert.match(doc, /module\.provider_site_edge\.aws_cloudfront_cache_policy\.per_host\[0\]/);
   assert.match(doc, /tofu apply "\$TMP\/plan\.tfplan"|tofu apply "\$TMP\/plan\.tfplan"/);
   assert.match(doc, /F9|Q-616/);
+  const runbook = readFileSync(join(D, '..', '..', '_docs', 'provider-domains', 'FOUNDER_APPLY_COMMANDS.md'), 'utf8');
+  assert.equal(/[0-9]{12}/.test(runbook), false);
+  assert.equal(runbook.includes('PROVIDER_EDGE_PLAN_CHECK_2026-12-29.md'), false);
+  assert.match(runbook, /module\.provider_site_edge\.aws_cloudfront_cache_policy\.per_host\[0\]/);
+  assert.match(runbook, /Apply the checked plan file|PROVIDER_EDGE_PLAN_CHECK_2026-12-30\.md/);
 });
 
 test('Q-736 purity: the checker is pure (no network, shell, AWS, or secret reads) and never applies anything', () => {
