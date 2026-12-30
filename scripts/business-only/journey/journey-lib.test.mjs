@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import net from "node:net";
 import { describe, it } from "node:test";
-import { PILOT_HOSTS, isTestBaseUrl, egressVerdict, forbiddenEnvKeys, gate, parseLsof, refuses, scrubbedEnv } from "./lib.mjs";
+import { PILOT_HOSTS, classifyBaseUrl, isTestBaseUrl, egressVerdict, forbiddenEnvKeys, gate, parseLsof, refuses, scrubbedEnv } from "./lib.mjs";
 import fs from "node:fs";
+import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { REPO } from "./lib.mjs";
 
@@ -132,5 +133,43 @@ describe("Q-787 pilot-host denial (fail closed, no real data)", () => {
       assert.equal(isTestBaseUrl("https://d1abc.cloudfront.net./api/v1"), false);
       assert.equal(isTestBaseUrl("https://d1abc.cloudfront.net.evil.example/api/v1"), false);
     });
+  });
+});
+
+/** Q-787 review B1: URL-parsing tricks must never reach a pilot host. Offline parsing only: nothing here opens a socket. One parser (lib.mjs) serves Node and both shell guards. */
+describe("Q-787 B1: authority-delimiter and encoding tricks fail closed against every pilot host", () => {
+  const forms = (h) => [
+    `https://${h}?@a.test.kiorly.com`, `https://${h}?x=@a.test.kiorly.com`, `https://${h}#@a.test.kiorly.com`, `https://${h}\\@a.test.kiorly.com`, `https://${h}\\a.test.kiorly.com`,
+    `https://${h}%40a.test.kiorly.com`, `https://${h}%2e`, `https://${h}%2E/api/v1`, `https://${h.replace(/\./g, "%2e")}/api/v1`, `https://%63linics.test.kiorly.com/api/v1`,
+    `https://a.test.kiorly.com@${h}`, `https://a.test.kiorly.com:x@${h}/api/v1`, `https://user:pw@${h}/api/v1`, `https://@${h}/api/v1`,
+    `https://${h}\t/api/v1`, `https://${h}\n/api/v1`, `https://${h}\r\n/api/v1`, `https://${h}\u0000/api/v1`, `https://${h}\u00a0/api/v1`, ` https://${h}/api/v1`, `https://${h} /api/v1`, `ht\ttps://${h}/api/v1`,
+    `https://${h}.`, `https://${h}./api/v1`, `https://${h.toUpperCase()}/api/v1`, `https://${h.toUpperCase()}.:443/api/v1`, `https://${h}:443/api/v1`, `https://${h}:8443`, `https://${h}:`, `https://${h}:99999/x`,
+    `https://x.${h}/api/v1`, `https://x.y.${h}/api/v1`, `https://${h}/api/v1?host=a.test.kiorly.com`, `https://${h}/api/v1#a.test.kiorly.com`,
+    `//${h}/api/v1`, `https:${h}/api/v1`, `https:\\\\${h}`, `HTTPS://${h}/`,
+  ];
+  it("every form is refused by isTestBaseUrl and classified pilot or refuse, with and without BO_EXTRA_TEST_HOSTS naming the pilot", () => {
+    const withEnvX = (v, fn) => { const old = process.env.BO_EXTRA_TEST_HOSTS; if (v === undefined) delete process.env.BO_EXTRA_TEST_HOSTS; else process.env.BO_EXTRA_TEST_HOSTS = v; try { fn(); } finally { if (old === undefined) delete process.env.BO_EXTRA_TEST_HOSTS; else process.env.BO_EXTRA_TEST_HOSTS = old; } };
+    for (const env of [undefined, PILOT_HOSTS.join(","), PILOT_HOSTS.map((h) => `x.${h}`).join(",")]) withEnvX(env, () => {
+      for (const h of PILOT_HOSTS) for (const f of forms(h)) { assert.equal(isTestBaseUrl(f), false, JSON.stringify(f)); assert.notEqual(classifyBaseUrl(f), "ok", JSON.stringify(f)); }
+    });
+  });
+  it("a plain pilot host is classified pilot; a delimiter form naming a pilot host is also labelled pilot (never ok)", () => {
+    for (const h of PILOT_HOSTS) { assert.equal(classifyBaseUrl(`https://${h}/api/v1`), "pilot"); assert.equal(classifyBaseUrl(`https://${h}?@a.test.kiorly.com`), "pilot"); assert.equal(classifyBaseUrl(`https://${h}%40a.test.kiorly.com`), "pilot"); }
+  });
+  it("non-pilot odd forms are refused too: query, fragment, backslash, percent, whitespace, control, non-ASCII, userinfo, IPv4 and IPv6 literals", () => {
+    for (const bad of ["https://staging.test.kiorly.com?x=1", "https://staging.test.kiorly.com/api#f", "https://staging.test.kiorly.com\\api", "https://staging.test.kiorly.com/%2e%2e/x", "https://staging.test.kiorly.com/a b",
+      "https://staging.test.kiorly.com/\tapi", "https://staging.test.kiorly.com/\napi", "https://staging.test.kiorly.com/\u0000", "https://staging.test.kiorly.com/\u00e9", "https://a@staging.test.kiorly.com/api", "https://127.0.0.1/api", "http://[::1]:3000/api", "http://[::ffff:127.0.0.1]:3000/api", "http://127.0.0.1@clinics.test.kiorly.com:3000/api", "http://2130706433/api", "http://0x7f.0.0.1:3000/api"])
+      assert.notEqual(classifyBaseUrl(bad), "ok", JSON.stringify(bad));
+  });
+  it("designated forms still classify ok", () => {
+    for (const good of ["http://127.0.0.1:3000/api/v1", "https://staging.test.kiorly.com/api/v1", "https://STAGING.test.kiorly.com:8443/api/v1", "https://staging.test.kiorly.com"]) assert.equal(classifyBaseUrl(good), "ok", good);
+  });
+  it("CLI: node lib.mjs --classify-url prints the class (exit 0 only for ok), so the shell guards share this one parser", () => {
+    const lib = path.join(path.dirname(new URL(import.meta.url).pathname), "lib.mjs");
+    const run = (u, env = {}) => spawnSync("node", [lib, "--classify-url", u], { encoding: "utf8", env: { ...process.env, BO_EXTRA_TEST_HOSTS: "", ...env } });
+    const ok = run("https://staging.test.kiorly.com/api/v1"); assert.equal(ok.status, 0); assert.equal(ok.stdout.trim(), "ok");
+    const p = run("https://d92iz83i79c05.cloudfront.net?@a.test.kiorly.com", { BO_EXTRA_TEST_HOSTS: "d92iz83i79c05.cloudfront.net" }); assert.equal(p.status, 3); assert.equal(p.stdout.trim(), "pilot");
+    const r = run("https://evil.example/api"); assert.equal(r.status, 3); assert.equal(r.stdout.trim(), "refuse");
+    const none = spawnSync("node", [lib, "--classify-url"], { encoding: "utf8" }); assert.equal(none.status, 3); assert.equal(none.stdout.trim(), "refuse");
   });
 });

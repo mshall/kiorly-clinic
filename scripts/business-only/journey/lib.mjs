@@ -43,22 +43,41 @@ export function scrubbedEnv(base, extra = {}, { refusing = false } = {}) {
 export const PILOT_HOSTS = Object.freeze(["clinics.test.kiorly.com", "d92iz83i79c05.cloudfront.net"]);
 export const PILOT_HOST = PILOT_HOSTS[0];
 
-export function isTestBaseUrl(base) {
-  let u; try { u = new URL(base); } catch { return false; }
-  if (u.username || u.password) return false;
+/**
+ * Q-787 B1: ONE parser for Node and both shell guards (`node lib.mjs --classify-url <url>`), so no layer can read a different host than another. Returns "ok" (a designated TEST origin), "pilot" (names or resolves to a pilot host, or a malformed
+ * string that mentions one) or "refuse". The raw string must be plain ASCII `http(s)://<host>[:port][/path]`: any whitespace, control or non-ASCII character, backslash, `%`, `@`, `?` or `#` is refused before parsing (WHATWG strips tabs and newlines, turns `\` into `/`
+ * and decodes `%`, which is how a second parser would see a different host). The deny list cannot see an alias: a CNAME of the pilot under `*.test.kiorly.com` is not detectable by name (policy: operators name TEST stacks exactly).
+ */
+export function classifyBaseUrl(base) {
+  if (typeof base !== "string" || base === "") return "refuse";
+  const lower = base.toLowerCase();
+  const mentionsPilot = PILOT_HOSTS.some((p) => lower.includes(p));
+  const refuse = () => (mentionsPilot ? "pilot" : "refuse");
+  if (/[^\x21-\x7e]|[\\%@?#]/.test(base)) return refuse();
+  const m = /^(https?):\/\/([^/]*)(\/.*)?$/.exec(base);
+  if (!m || !/^[A-Za-z0-9.-]+(:[0-9]*)?$/.test(m[2])) return refuse();
+  let u; try { u = new URL(base); } catch { return refuse(); }
+  if (u.username || u.password) return refuse();
   const host = u.hostname.toLowerCase();
   // Fail closed on shapes that hide a host: empty host, trailing dot, empty label, or an IDN/punycode label (lookalike risk).
-  if (!host || host.endsWith(".") || host.includes("..") || host.split(".").some((l) => l.startsWith("xn--"))) return false;
+  if (!host || host.endsWith(".") || host.includes("..") || host.split(".").some((l) => l.startsWith("xn--"))) return refuse();
   // Q-787: pilot denial first, before every accept branch (loopback, operator list, `.test.` pattern).
-  if (PILOT_HOSTS.some((p) => host === p || host.endsWith(`.${p}`))) return false;
-  if (u.protocol === "http:" && u.hostname === "127.0.0.1") return true;
-  if (u.protocol !== "https:") return false;
-  if (/(prod|huawei|live|pilot)/i.test(u.hostname)) return false;
+  if (PILOT_HOSTS.some((p) => host === p || host.endsWith(`.${p}`))) return "pilot";
+  // Loopback only as the literal 127.0.0.1 in the raw string (no decimal, hex or IPv6 spelling).
+  if (u.protocol === "http:") return m[2].split(":")[0] === "127.0.0.1" ? "ok" : refuse();
+  if (u.protocol !== "https:") return refuse();
+  if (/(prod|huawei|live|pilot)/i.test(u.hostname)) return refuse();
   // W529: the separate synthetic Demo TEST stack is served from its own CloudFront name (no `.test.` label). The operator names that exact host in BO_EXTRA_TEST_HOSTS (comma list, exact match, never a pattern).
   const extra = (process.env.BO_EXTRA_TEST_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
-  if (extra.includes(host)) return true;
+  if (extra.includes(host)) return "ok";
   // Q-787: the pattern is pinned to the kiorly.com TEST zone; any other `<x>.test.<domain>` host is refused (use BO_EXTRA_TEST_HOSTS with the exact host).
-  return /^[a-z0-9-]+\.test\.kiorly\.com$/.test(host);
+  return /^[a-z0-9-]+\.test\.kiorly\.com$/.test(host) ? "ok" : refuse();
+}
+export function isTestBaseUrl(base) { return classifyBaseUrl(base) === "ok"; }
+
+// CLI used by the shell guards: `node lib.mjs --classify-url <url>` prints ok|pilot|refuse (exit 0 only for ok, 3 otherwise; a missing argument is refuse).
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]) && process.argv[2] === "--classify-url") {
+  const c = classifyBaseUrl(process.argv[3]); console.log(c); process.exit(c === "ok" ? 0 : 3);
 }
 
 export function freePort() {
