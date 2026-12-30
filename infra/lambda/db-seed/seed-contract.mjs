@@ -245,10 +245,12 @@ export const FIXTURE_OPERATIONS = {
 /**
  * Q-440 G5: TEST-only issuer of one synthetic DIRECT_SITE client (apps/api/prisma/direct-site-synth.seed.ts). Defined here so every runtime shares one
  * contract, but NOT part of FIXTURE_OPERATIONS: only the Demo seed handler registers it, and no function lists it in SEED_ALLOWED_OPERATIONS yet.
- * The secret never crosses this contract: no argument carries it, the child creates it in memory, and only sanitizeDirectSiteSynthResult() output leaves the handler.
+ * No argument carries a secret: a hash, never a secret, may cross (action `issue`: the runner sends a bcrypt hash it computed itself, G5 J2' design rev 1,
+ * `_docs/separation/G5_J2_RUNNER_PATH_DESIGN_2026-12-31.md`). The child never creates a secret for `issue`, and only sanitizeDirectSiteSynthResult() output leaves
+ * the handler; the client key and ids appear in the response of `issue` only and in no log line (directSiteSynthLogLine is the only logged projection).
  */
 export const DIRECT_SITE_SYNTH_OPERATION = "fixture.direct-site-synth";
-export const DIRECT_SITE_SYNTH_ACTIONS = Object.freeze(["ensure", "verify-pre", "verify-post", "retire", "describe"]);
+export const DIRECT_SITE_SYNTH_ACTIONS = Object.freeze(["ensure", "verify-pre", "verify-post", "retire", "describe", "issue"]);
 export const DIRECT_SITE_SYNTH_TEST_ENVIRONMENTS = Object.freeze(["test", "demo", "kx-test"]);
 /** The live pilot Clinic (clinic-platform-cell); same list in apps/api/prisma/direct-site-synth.seed.ts (a test pins both). */
 export const DIRECT_SITE_SYNTH_PILOT_HOSTS = Object.freeze(["clinics.test.kiorly.com", "d92iz83i79c05.cloudfront.net"]);
@@ -274,14 +276,34 @@ const directSiteSynthBaseUrl = (v, key) => {
   return v.trim();
 };
 
+/** bcryptjs output at cost 12 (22 salt + 31 hash characters). Fixed error text: the value is never echoed. */
+const DIRECT_SITE_SECRET_HASH = /^\$2[ab]\$12\$[./A-Za-z0-9]{53}$/;
+const directSiteSynthSecretHash = (v, key) => {
+  if (typeof v !== "string" || !DIRECT_SITE_SECRET_HASH.test(v)) fail("MALFORMED_ARGUMENT", `args.${key} must be a bcrypt hash at cost 12`);
+  return v;
+};
+/** A GitHub run id (or 0 for a manual break-glass run). Correlation only: it is asserted by the caller, never authenticated. Stored as a string. */
+const directSiteSynthRunId = (v, key) => {
+  const text = typeof v === "number" ? (Number.isSafeInteger(v) && v >= 0 ? String(v) : "") : v;
+  if (typeof text !== "string" || !/^[0-9]{1,20}$/.test(text)) fail("MALFORMED_ARGUMENT", `args.${key} must be 1 to 20 digits`);
+  return text;
+};
+
 export const DIRECT_SITE_SYNTH_OPERATIONS = {
   [DIRECT_SITE_SYNTH_OPERATION]: {
     kind: "fixture",
     writes: true,
-    args: { action: { required: true, validate: arg.enumOf([...DIRECT_SITE_SYNTH_ACTIONS]) }, baseUrl: { validate: directSiteSynthBaseUrl } },
+    args: {
+      action: { required: true, validate: arg.enumOf([...DIRECT_SITE_SYNTH_ACTIONS]) },
+      runId: { required: true, validate: directSiteSynthRunId },
+      baseUrl: { validate: directSiteSynthBaseUrl },
+      secretHash: { validate: directSiteSynthSecretHash },
+    },
     refine: (a) => {
       if (isVerify(a.action) && a.baseUrl === undefined) fail("MISSING_ARGUMENT", "args.baseUrl is required for actions verify-pre and verify-post");
-      if ((a.action === "ensure" || a.action === "retire") && a.baseUrl !== undefined) fail("UNKNOWN_ARGUMENT", "args.baseUrl is accepted only for verify-pre, verify-post and describe");
+      if ((a.action === "ensure" || a.action === "retire" || a.action === "issue") && a.baseUrl !== undefined) fail("UNKNOWN_ARGUMENT", "args.baseUrl is accepted only for verify-pre, verify-post and describe");
+      if (a.action === "issue" && a.secretHash === undefined) fail("MISSING_ARGUMENT", "args.secretHash is required for action issue");
+      if (a.action !== "issue" && a.secretHash !== undefined) fail("UNKNOWN_ARGUMENT", "args.secretHash is accepted only for action issue");
     },
     steps: (a) => [{ name: `fixture-direct-site-synth:${a.action}`, writes: a.action !== "describe", effect: "synthetic [TEST] DIRECT_SITE client and tenant B only; status codes only" }],
   },
@@ -308,6 +330,9 @@ export function parseDirectSiteSynthResult(stdout) {
 }
 
 const SAFE_TOKEN = /^[A-Za-z0-9._-]{1,80}$/;
+const ISSUED_KEY = /^ic_[A-Za-z0-9_-]{4,100}$/;
+const ISSUED_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const ISSUED_ID_FIELDS = Object.freeze(["clinicIdA", "clinicIdB", "clinicIdC", "clinicianId", "typeId"]);
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const count = (v) => (Number.isInteger(v) && v >= 0 ? v : undefined);
 const boolOrNull = (v) => (typeof v === "boolean" ? v : null);
@@ -319,6 +344,13 @@ export function sanitizeDirectSiteSynthResult(raw) {
   if (typeof raw.code === "string" && /^[A-Z_]{1,64}$/.test(raw.code)) out.code = raw.code;
   for (const k of ["activeDirectSiteClients", "deactivated", "tenantBOrgOffRemoved"]) if (count(raw[k]) !== undefined) out[k] = raw[k];
   for (const k of ["syntheticClientActive", "tenantBOrgOff"]) if (typeof raw[k] === "boolean") out[k] = raw[k];
+  if (raw.action === "issue" && out.ok) {
+    // response projection of `issue` only (never logged): the client key and the synthetic ids the runner needs for its probe. Any other shape fails closed.
+    const i = isPlainObject(raw.issued) ? raw.issued : null;
+    const good = i && ISSUED_KEY.test(String(i.clientKey)) && ISSUED_ID_FIELDS.every((f) => ISSUED_UUID.test(String(i[f])));
+    if (!good) return { action: "issue", ok: false, code: "ISSUED_MALFORMED" };
+    out.issued = { clientKey: i.clientKey, ...Object.fromEntries(ISSUED_ID_FIELDS.map((f) => [f, i[f]])) };
+  }
   if (isVerify(raw.action)) {
     if (raw.phase === "pre" || raw.phase === "post") out.phase = raw.phase;
     if (typeof raw.pass === "boolean") out.pass = raw.pass;
@@ -343,6 +375,21 @@ export function sanitizeDirectSiteSynthResult(raw) {
     for (const f of ["servedBuildId", "seedArtifactVersion"]) if (f in raw) out[f] = typeof raw[f] === "string" && SAFE_TOKEN.test(raw[f]) && !raw[f].startsWith("ic_") ? raw[f] : null;
   }
   return out;
+}
+
+/**
+ * The ONLY projection of a direct-site-synth result that may be logged: action, exit, runId, ok, a stable code and counts or booleans. Built field by field,
+ * never from the result object, so a hash, a client key or an id can not reach a log line (the `issued` fields exist in the response projection only).
+ */
+export function directSiteSynthLogLine({ action, exit, runId, result }) {
+  const head = `[demo-seed] direct-site-synth ${DIRECT_SITE_SYNTH_ACTIONS.includes(action) ? action : "unknown"} exit ${Number.isInteger(exit) ? exit : "?"} runId ${/^[0-9]{1,20}$/.test(String(runId)) ? runId : "?"}`;
+  if (!isPlainObject(result)) return `${head} result=none`;
+  const parts = [`ok=${result.ok === true}`];
+  if (typeof result.code === "string" && /^[A-Z_]{1,64}$/.test(result.code)) parts.push(`code=${result.code}`);
+  for (const k of ["activeDirectSiteClients", "deactivated", "tenantBOrgOffRemoved"]) if (count(result[k]) !== undefined) parts.push(`${k}=${result[k]}`);
+  for (const k of ["syntheticClientActive", "tenantBOrgOff"]) if (typeof result[k] === "boolean") parts.push(`${k}=${result[k]}`);
+  if (typeof result.pass === "boolean") parts.push(`pass=${result.pass}`);
+  return `${head} ${parts.join(" ")}`;
 }
 
 /** The two documented legacy fixture shapes. Exact key sets only; anything else (including a full-seed request) is not mapped. */
