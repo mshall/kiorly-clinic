@@ -14,11 +14,14 @@
  *
  * BO_DIRECT_PHASE=n0: before the founder gate, signed slots for clinic A must be the 403 FEATURE_DISABLED scope global shape (row S11-N0).
  * BO_DIRECT_PHASE=booking (default): P1 slots, P2 hold twice, P3 confirm twice, P4 read by ref, N1 slots for clinic B (tenant B org OFF: 403 scope org).
- * S11 is PASS only when all of those hold AND S11-N0 PASS is recorded earlier in journey.tsv of the same run id; then the synthetic booking is cancelled (row S11c).
+ * S11 is PASS only when all of those hold AND S11-N0 PASS is recorded earlier in the same run dir (current journey.tsv or a rotated journey.<n>.tsv from
+ * test-window.sh aws_phase; regular files only, never symlinks/other folders); then the synthetic booking is cancelled (row S11c).
+ * Direct exit code: 0 ONLY when an S11 PASS row was emitted and every emitted row in this run is PASS. Phase n0 alone (S11-N0 only, no S11 row) exits 1
+ * by design; aws-test-journey.sh ignores the helper exit code and grades its own journey.tsv rows, so a clean N0 shell step still exits 0 there.
  * Prints `ROW <id> <status> <detail>` lines; appends step, method, route template, status and ms to requests.tsv. The client secret comes from the environment,
  * stays in memory and is never printed or recorded; ids, bodies and headers are never recorded.
  */
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -29,7 +32,8 @@ const TIMEOUT_MS = 20_000;
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 const env = process.env;
-const row = (id, status, detail) => process.stdout.write(`ROW\t${id}\t${status}\t${String(detail).replace(/[\t\r\n]+/g, " ")}\n`);
+const emittedRows = [];
+const row = (id, status, detail) => { emittedRows.push({ id, status }); process.stdout.write(`ROW\t${id}\t${status}\t${String(detail).replace(/[\t\r\n]+/g, " ")}\n`); };
 const isFeatureDisabled = (r, scope) => r.status === S11_EXPECT.featureDisabled && r.json?.code === "FEATURE_DISABLED" && r.json?.key === DIRECT_SITE_FLAG_KEY && r.json?.scope === scope;
 const shape = (r) => `${r.status || "000"}${r.json?.code ? ` ${r.json.code}` : ""}${r.json?.scope ? ` scope ${r.json.scope}` : ""}`;
 
@@ -90,8 +94,18 @@ async function phaseN0(call) {
 }
 
 function n0Recorded() {
-  const f = join(env.FI_OUT, "journey.tsv");
-  return existsSync(f) && readFileSync(f, "utf8").split("\n").some((l) => l.startsWith("S11-N0\tPASS\t"));
+  if (!env.FI_OUT) return false;
+  let names;
+  try { names = readdirSync(env.FI_OUT); } catch { return false; }
+  const archives = names.filter((n) => /^journey(?:\.\d+)?\.tsv$/.test(n)).sort();
+  for (const name of archives) {
+    try {
+      const full = join(env.FI_OUT, name);
+      if (!lstatSync(full).isFile()) continue;
+      if (readFileSync(full, "utf8").split("\n").some((l) => l.startsWith("S11-N0\tPASS\t"))) return true;
+    } catch { /* unreadable entry ignored; never read outside FI_OUT */ }
+  }
+  return false;
 }
 
 async function phaseBooking(call) {
@@ -163,4 +177,12 @@ async function main() {
   else await phaseBooking(call);
 }
 
-main().catch((e) => { row((env.BO_DIRECT_PHASE || "").trim() === "n0" ? "S11-N0" : "S11", "FAIL", `helper error ${e?.name ?? "Error"}`); });
+main().catch((e) => { row((env.BO_DIRECT_PHASE || "").trim() === "n0" ? "S11-N0" : "S11", "FAIL", `helper error ${e?.name ?? "Error"}`); })
+  .then(() => {
+    const hasS11Pass = emittedRows.some((r) => r.id === "S11" && r.status === "PASS");
+    const allPass = emittedRows.length > 0 && emittedRows.every((r) => r.status === "PASS");
+    if (!hasS11Pass || !allPass) {
+      process.exitCode = 1;
+      process.stderr.write("s11-direct: direct exit requires an S11 PASS row and zero non-PASS rows (n0 phase records S11-N0 only)\n");
+    }
+  });

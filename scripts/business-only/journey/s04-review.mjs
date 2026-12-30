@@ -68,7 +68,7 @@ async function registerProvider(label, { syndicate } = {}) {
 }
 const pdf = (marker) => { const f = new FormData(); f.append("file", new Blob([`%PDF-1.4 synthetic fixture ${marker}, not a real document`], { type: "application/pdf" }), "synthetic.pdf"); return f; };
 async function uploadDocs(p) { for (const k of ["SYNDICATE_CARD", "SPECIALTY_CERTIFICATE"]) expectStatus(await p.http.call("POST", `/clinicians/me/verification/documents/${k}`, pdf(p.marker)), 201, `${p.label} upload ${k}`); }
-async function submit(p) { return expectStatus(await p.http.call("POST", "/clinicians/me/verification", { syndicateNumber: p.syndicate, specialty: "GENERAL_MEDICINE", nationalId: "29001011234567", submit: true }), 201, `${p.label} submit`); }
+async function submit(p) { return expectStatus(await p.http.call("POST", "/clinicians/me/verification", { syndicateNumber: p.syndicate, specialty: "GENERAL_MEDICINE", nationalId: "SYN-NID-000000", submit: true }), 201, `${p.label} submit`); }
 const FULL = ["documents_readable", "syndicate_card", "specialty_match", "national_id_present"];
 const decide = (tok, id, body) => new Http(api.base).call("POST", `/admin/platform/verifications/${id}/decision`, body, { token: tok });
 async function login(creds) { const r = expectStatus(await new Http(api.base).call("POST", "/auth/login", creds), 200, "reviewer login"); return r.accessToken; }

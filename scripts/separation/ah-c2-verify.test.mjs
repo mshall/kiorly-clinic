@@ -191,6 +191,6 @@ test('real manifest: criterion 4 attaches a hashed evidence file and is never ME
   const cs = codes(c4);
   assert.ok(!cs.includes('NO_EVIDENCE') && !cs.includes('HASH_MISMATCH') && !cs.includes('EVIDENCE_FILE_MISSING'), cs.join(','));
   assert.ok(cs.includes('CANDIDATE_HEAD_UNSET'));
-  assert.ok(cs.includes('NO_VERIFIER'));
+  assert.ok(cs.includes('NO_REVIEW_RECORD') && !cs.includes('NO_VERIFIER'), cs.join(','));
   assert.equal(rep.summary.metOf14, 0);
 });

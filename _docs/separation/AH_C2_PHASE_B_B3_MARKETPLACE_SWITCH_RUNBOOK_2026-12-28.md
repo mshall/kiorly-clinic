@@ -29,6 +29,12 @@ Window numbering (coordinator ruling, ORDER `20261227T2346Z` item D5, `_docs/age
 | 5 | release with profile `marketplace-split` | container up on port 4010 (compose service not in this PR) |
 | 6 | `switch-verify` | `database=kiorly_marketplace role=kiorly_marketplace_runtime`, `marketplace_pay_owner_port_remote=true`, `marketplace_jobs_enabled=false`, ready 200 |
 
+C13 sequencing note (Q-376; docs only, no threshold, gate, freeze or window rule change): B1 appended `kiorly_marketplace` to `KX_DATABASES` early (B1 run sheet step 1); a scheduled dump after B1 alone holds an empty database and does not count. The counted dump for C13 backup-count evidence (`dumpKind` `daily-uploaded`) is the **first scheduled backup run after B2 or B3** (the daily `kx-backup.timer` run of `kx-backup.sh`, reading `KX_DATABASES` from `/etc/kx/host.env` on start) after `kiorly_marketplace` holds copied rows (B2 copy, better after B3 switch). The `switch-snapshot mode=apply` dump of step 1 above is a pre-switch custom-format snapshot for switch and rollback checks, not a scheduled daily upload, so it is not the counted dump; nor is a manual/on-demand `kx-backup.sh` run or a same-UTC-day re-run that replaces the same object key (`AH_C13_KX_BACKUP_SOURCE_Q374_2026-12-28.md` section 3). Before C13-2 lists `dumps/test/kiorly_marketplace/`, C13 preflight P6 (`C13_WINDOW_RUNBOOK_2026-12-28.md` section 0, table not edited by this row) reads for Marketplace:
+
+| # | Check | Command or proof | Stop if |
+|---|---|---|---|
+| P6 | Marketplace only: B1 to B3 done and `b2-verify view=restore` was green, and the counted dump from the first scheduled run after B2 or B3 has landed | wait for the next dump, then list | no new scheduled daily object after B2 or B3 yet: skip `kiorly_marketplace`, report `NOT_RUN`; never substitute an on-demand dump |
+
 ## 3. Design points
 
 - **Freeze without stopping the Pay owner.** `platform-api` is the Pay owner and the kernel (DR-2 P-A) and must keep running. The freeze therefore stops only the dormant container and measures quietness: the newest `updatedAt` over the Marketplace-owned tables (names taken from the catalog of `kiorly_marketplace`) in the shared database must not move across two reads 10 s apart (exit 10). The edge default and `*_MARKETPLACE_SERVE=false` on the owner (decision doc risk 7) must be in force before the freeze; whether they are is UNVERIFIED.

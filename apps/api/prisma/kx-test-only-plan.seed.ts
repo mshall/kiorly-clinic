@@ -86,7 +86,7 @@ export async function ensureTestOnlyPricingFixture(prisma: PrismaClient, ownerPa
     await prisma.clinic.create({
       data: {
         tenantId: tenant.id, nameEn: "[TEST_ONLY] KX Pricing Fixture Clinic", nameAr: "[للاختبار فقط] عيادة تسعير تجريبية", country: "EG", city: "Cairo",
-        addressEn: "Synthetic address (throwaway)", addressAr: "عنوان تجريبي", locationUrl: "https://maps.google.com/?q=30.0444,31.2357", latitude: 30.0444, longitude: 31.2357, phone: "201000000198", email: `clinic@${TEST_ONLY_EMAIL_DOMAIN}`, licenseNumber: LICENSE,
+        addressEn: "Synthetic address (throwaway)", addressAr: "عنوان تجريبي", locationUrl: "https://maps.google.com/?q=30.0444,31.2357", latitude: 30.0444, longitude: 31.2357, phone: "20000000000" /* Q-785: synthetic, never-dialable Egyptian mobile prefix (invalid operator) */, email: `clinic@${TEST_ONLY_EMAIL_DOMAIN}`, licenseNumber: LICENSE,
         defaultCurrency: TEST_ONLY_CURRENCY, defaultLanguage: "en", clinicalSpecialty: ClinicalSpecialty.POLYCLINIC,
       },
     });

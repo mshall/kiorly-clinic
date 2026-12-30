@@ -225,7 +225,7 @@
       "title": "Non-owned models accounted",
       "risk": 2,
       "planState": "PARTIAL",
-      "knownGap": "verifier script built and foreign-family record accepted by the coordinator (criterion 4 ANSWER); threshold amended 153 to 152 (149 transitional + 3 contract) per coordinator ruling; candidate heads not fixed; no verifier bound to a review record",
+      "knownGap": "verifier script built and foreign-family record accepted by the coordinator (criterion 4 ANSWER); threshold amended 153 to 152 (149 transitional and 3 contract) per coordinator ruling; heads frozen at H0; kimi is the C4 verifier of record",
       "evidenceSource": "local script: independent verifier script that does not reuse the derive script",
       "threshold": {
         "text": "0 unowned; 0 without expiry; 152 non-owned accounted (149 transitional and 3 contract) reproduced; digest fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a",
@@ -282,12 +282,17 @@
       "reducedIndependence": false,
       "evidence": [
         {
-          "file": "evidence/c4-non-owned-accounted.json",
-          "sha256": "92dfcbf47e1f2997004ef3645724b05401c0e00e68b73218de468a41c5524486"
+          "file": "evidence/c4-non-owned-accounted-20261228.json",
+          "sha256": "b723007a4c92b5650431ffeb59ff47f61da41ebf34b292d94a77fd6efdfeb4c7"
         }
       ],
-      "verifiers": [],
-      "blocker": "candidate head fixing and a verifier review record bound to the candidate head",
+      "verifiers": [
+        {
+          "agent": "kimi",
+          "session": "kimi-c4-verifier-20261230-38d8d88a7ceb"
+        }
+      ],
+      "blocker": null,
       "founderGate": false
     },
     {

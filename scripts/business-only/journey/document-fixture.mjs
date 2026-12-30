@@ -12,6 +12,8 @@ export const APPLICANT_EMAIL = "applicant@kx-test-only.kiorly.test";
 /**
  * `withNationalId: false` skips the national id field. MEASURED on the TEST Demo stack (25 Dec 2026): submitting WITH a national id answered 500 while the same submission
  * without it answered 201 PENDING; the encrypted-field path is not configured there (finding, recorded in the W529 separation page). A re-run finds the applicant already PENDING and reports it.
+ * Q-785: when a national id is sent it is the marked synthetic value `SYN-NID-000000` (the DTO accepts any string up to 32 chars), never a
+ * well-formed Egyptian id.
  */
 export async function runDocumentSubmission({ makeHttp, email = APPLICANT_EMAIL, password, stamp, review, withNationalId = true }) {
   const http = makeHttp();
@@ -25,7 +27,7 @@ export async function runDocumentSubmission({ makeHttp, email = APPLICANT_EMAIL,
     return `applicant already ${before.json.status} from an earlier run (documents uploaded and submitted before); review queue refused to the provider; the review decision is a human platform step (privileged MFA): NOT performed`;
   }
   for (const kind of ["SYNDICATE_CARD", "SPECIALTY_CERTIFICATE"]) expectStatus(await http.call("POST", `/clinicians/me/verification/documents/${kind}`, fd()), 201, `upload ${kind}`);
-  const sub = expectStatus(await http.call("POST", "/clinicians/me/verification", { syndicateNumber: `SYN-${stamp}`, specialty: "GENERAL_MEDICINE", ...(withNationalId ? { nationalId: "29001011234567" } : {}), submit: true }), 201, "submit");
+  const sub = expectStatus(await http.call("POST", "/clinicians/me/verification", { syndicateNumber: `SYN-${stamp}`, specialty: "GENERAL_MEDICINE", ...(withNationalId ? { nationalId: "SYN-NID-000000" } : {}), submit: true }), 201, "submit");
   check(sub.status === "PENDING", `a submitted verification must be PENDING, got ${sub.status}`);
   check((await http.call("GET", "/admin/platform/verifications")).status === 403, "a provider must not list the platform review queue");
   if (!review) return `synthetic documents uploaded, submitted, PENDING, review queue refused to the provider; the review decision is a human platform step (privileged MFA): NOT performed`;

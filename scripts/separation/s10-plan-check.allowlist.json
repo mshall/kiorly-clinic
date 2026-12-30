@@ -1,0 +1,31 @@
+{
+  "status": "PLACEHOLDER",
+  "TODO": "UNVERIFIED. Replace with the real S10 addresses once Q-791's reconcile read (founder `tofu state list` + `tofu plan -lock=false`) defines the exact adds. The 11 addresses below are copied from scripts/separation/provider-edge-plan-check.mjs (Q-736) and the 31 Dec founder checklist section 4.4; nobody has verified them against a saved plan. Set status to REVIEWED only in a PR that an independent reviewer approves.",
+  "allowedActions": ["create", "no-op", "read"],
+  "allowedAddresses": [
+    "module.provider_site_edge.aws_acm_certificate_validation.wildcard[0]",
+    "module.provider_site_edge.aws_cloudfront_key_value_store.ingress[0]",
+    "module.provider_site_edge.aws_cloudfrontkeyvaluestore_key.ingress_secret[0]",
+    "module.provider_site_edge.aws_cloudfront_function.host_header[0]",
+    "module.provider_site_edge.aws_cloudfront_cache_policy.per_host[0]",
+    "module.provider_site_edge.aws_cloudfront_origin_request_policy.ingress_signature[0]",
+    "module.provider_site_edge.aws_cloudfront_origin_request_policy.journey[0]",
+    "module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites[0]",
+    "module.provider_site_edge.aws_cloudfront_connection_group.sites[0]",
+    "module.provider_site_edge.aws_cloudfront_distribution_tenant.wildcard[0]",
+    "module.provider_site_edge.aws_route53_record.wildcard[0]"
+  ],
+  "allowedTypes": [
+    "aws_acm_certificate_validation",
+    "aws_cloudfront_key_value_store",
+    "aws_cloudfrontkeyvaluestore_key",
+    "aws_cloudfront_function",
+    "aws_cloudfront_cache_policy",
+    "aws_cloudfront_origin_request_policy",
+    "aws_cloudfront_multitenant_distribution",
+    "aws_cloudfront_connection_group",
+    "aws_cloudfront_distribution_tenant",
+    "aws_route53_record"
+  ],
+  "iamKmsPolicyAllowedAddresses": []
+}

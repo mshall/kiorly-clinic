@@ -12,7 +12,7 @@ Read-only integration preparation. Nothing in the shared contract was modified; 
 - Isolation: send only Kiorly context; labels are untrusted accounting headers; project label `kiorly`, weight 50 (priority only, not quota).
 
 Gaps and concerns for Kiorly (reported, not changed):
-1. The earlier Kiorly pilot (one bounded Aesthetics test-generation task) used `qwen3-coder:30b`, which the contract now marks BLOCKED. Stop using it. That evidence is promising-initial only and does not count as qualification.
+1. The earlier Kiorly pilot (one bounded beauty-vertical test-generation task) used `qwen3-coder:30b`, which the contract now marks BLOCKED. Stop using it. That evidence is promising-initial only and does not count as qualification.
 2. gpt-oss:20b needs 22.85 GiB available memory; this host often has about 9 GiB free plus load above 60 during CI. A Kiorly delegation will rarely be admitted until CI load is managed; no task may force it.
 3. No enforcement: our own discipline is the only guard. The existing load gate 60 stays in force on top of the contract floors.
 4. G2 qualification covers no test generation or tool use; Kiorly tasks must stay within repo_summary, docs_prep, review_prep, codegen, with independent validation and normal CI/review gates.

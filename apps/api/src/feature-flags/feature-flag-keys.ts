@@ -394,7 +394,7 @@ export const CLINIC_FLAG_DEFINITIONS: readonly FlagDefinition[] = [
     class: "Launch-locked",
     dependsOn: [],
     launchLocked: true,
-    gate: "Security approval (W104, founder decision 5): the first DIRECT_SITE client, its per-client secret and its clinic allowlist are reviewed and recorded in the control plane before any organisation is enabled",
+    gate: "Security approval (W104, founder decision 5): the first DIRECT_SITE client, its per-client secret and its clinic allowlist are reviewed and recorded in the control plane before any organisation is enabled (gate W104-DSITE)",
     descriptionEn:
       "Direct provider-site booking API (/direct/v1): a provider website reads slots and holds/confirms bookings with its OWN HMAC credential (scope DIRECT_SITE, per-client clinic allowlist), with no Kiorly Marketplace credential. Bookings are forced to the commission-free CLINIC_LINK source. New authentication scope: classified as security-sensitive access, so it is created OFF and never swept on",
     descriptionAr:

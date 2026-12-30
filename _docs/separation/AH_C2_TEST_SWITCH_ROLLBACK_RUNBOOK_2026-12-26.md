@@ -64,7 +64,7 @@ Run the steps in order inside one window. A step that does not print the stated 
 | R6 | Release the same pinned Provider image (step 8 command) | Provider recreated on `platform.env` only; `/health/ready` 200; database name `platform` |
 | R7 | `SSM kiorly-test-provider-split-read view=platformhash` | catalog md5, table count and ledger rows equal to step 2 |
 
-Known limits of the rollback (stated, not hidden): rows DELETED in `kiorly_provider` after the cut are not replayed; rows written after the cut into the three `ProviderAvailability*` tables have no table in `platform` and are not replayed (`--exclude`); the Provider must be stopped (a replay while it writes is only detected on a row it hits). `kiorly_provider` itself is never dropped by a rollback.
+Known limits of the rollback (stated, not hidden): rows DELETED in `kiorly_provider` after the cut are not replayed; rows written after the cut into the three Provider-only tables `ProviderAvailabilityAudit`, `ProviderAvailabilityPolicy` and `ProviderAvailabilityPolicySet` have no table in `platform` and are not replayed (`--exclude ProviderAvailabilityAudit,ProviderAvailabilityPolicy,ProviderAvailabilityPolicySet`); the Provider must be stopped (a replay while it writes is only detected on a row it hits). `kiorly_provider` itself is never dropped by a rollback.
 
 ## 4. Evidence needed to flip the AH-C2 criteria to MET (after the switch)
 
@@ -183,7 +183,7 @@ The documented rollback R1 to R7 was run for real on TEST against the switched P
 | R6 release `image_tag=cce5b387-provider-svc` | run 51851987965 success, dispatch 21:40:18, new container started 21:42:20.29, run completed 21:43:24 |
 | R7 | `platformhash`: md5 `8a894168e733276024c7bbf0b8eaa335`, 606 tables, 233 ledger rows, equal to the values before; `switch-verify`: Provider `role=platform database=platform`, ready 200, env file absent, `provider_pay_owner_port_remote=unset`, flag snapshot `UNMANAGED` (pre-switch state), `platform-api` start time unchanged (20:27:10) |
 | Rollback downtime (Provider writes) | **209.9 s** from container stop (21:38:50.4) to the new container start (21:42:20.3); ready confirmed at the latest 394 s after the stop (release run completed 21:43:24); whole rollback from the first freeze call to the release run completion 4 min 37 s |
-| Rollback RPO | 0 for every row present at the freeze: all rows the Provider wrote after the cut (10 row writes) were replayed and verified. Stated limits unchanged: rows deleted in `kiorly_provider` after the cut and the three `ProviderAvailability*` tables are not replayed |
+| Rollback RPO | 0 for every row present at the freeze: all rows the Provider wrote after the cut (10 row writes) were replayed and verified. Stated limits unchanged: rows deleted in `kiorly_provider` after the cut and the three tables `ProviderAvailabilityAudit`, `ProviderAvailabilityPolicy`, `ProviderAvailabilityPolicySet` are not replayed |
 | Conflicts | none (`KEPT_TARGET_NEWER 1` is the documented newer-wins rule on a `KvState` row that `platform` changed later, not a conflict) |
 | Re-apply: `switch-preflight` | `switch_preflight=PASS passed=25 failed=0` |
 | Re-apply: freeze, final delta | freeze apply: container finished 21:46:19.23, exit code 0; `delta final` `asof_utc=2026-12-25 21:46:29.530`, copy `APPLIED` written 264 (256 INSERT, 1 UPDATE, 7 TOUCH) of 16,591 rows over 123 tables, verify `equal --as-of` `VERIFIED` `bad=[]`, 4.42 s, `delta_gate=PASS`; `platformhash` equal again |

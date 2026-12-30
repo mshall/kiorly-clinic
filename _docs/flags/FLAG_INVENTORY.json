@@ -233,7 +233,7 @@
       "class": "Launch-locked",
       "category": "SECURITY_SENSITIVE_ACCESS",
       "launchLocked": true,
-      "gate": "Security approval (W104, founder decision 5): the first DIRECT_SITE client, its per-client secret and its clinic allowlist are reviewed and recorded in the control plane before any organisation is enabled",
+      "gate": "Security approval (W104, founder decision 5): the first DIRECT_SITE client, its per-client secret and its clinic allowlist are reviewed and recorded in the control plane before any organisation is enabled (gate W104-DSITE)",
       "codeDefault": "OFF_UNTIL_GATE",
       "unmanagedEffective": "OFF",
       "managedNoEvidenceEffective": "OFF",

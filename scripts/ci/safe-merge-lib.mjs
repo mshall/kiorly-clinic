@@ -128,13 +128,202 @@ export function authorIdsFromCommits(commits) {
   }
   return [...ids];
 }
-/** Mailbox author fields: `from` of REQUEST files whose subject names the PR (the author asking for review). */
-export function authorIdsFromMailbox(files, pr) {
-  const re = new RegExp(`\\bpr\\s*#?${pr}\\b`, 'i');
+/** Canonical repo identity: strip wrapping quotes/backticks, owner and the kiorly-/kiorex- prefix — `mshall/kiorly-x`, `kiorly-x` and `x` are one repo. */
+const repoCanon = (v) => String(v ?? '').trim().replace(/^["'`]+|["'`]+$/g, '').toLowerCase().split('/').pop().replace(/^(?:kiorly|kiorex)-/, '');
+/** Known repository short names (after the kiorly-/kiorex- prefix is removed). An unknown token keeps the requester as an author (fail closed). */
+const KNOWN_REPOS = new Set(['clinic', 'backend-components', 'marketplace', 'workspace', 'provider-services', 'pharmacy', 'provider-sites', 'ui-components', 'lab', 'radiology', 'dental', 'contracts', 'account', 'migration-hub', 'pay-contract']);
+/** Repo words that qualify a PR reference in a subject (`Clinic PR 945`, `bc PR 211`, `Marketplace PR 685`, `Hub PR 26`). */
+const REPO_ALIASES = new Map([
+  ['clinic', 'clinic'], ['backend-components', 'backend-components'], ['bc', 'backend-components'], ['marketplace', 'marketplace'], ['mp', 'marketplace'],
+  ['hub', 'migration-hub'], ['migration-hub', 'migration-hub'], ['workspace', 'workspace'], ['provider-services', 'provider-services'],
+  ['provider-sites', 'provider-sites'], ['pharmacy', 'pharmacy'], ['lab', 'lab'], ['radiology', 'radiology'], ['dental', 'dental'],
+  ['contracts', 'contracts'], ['account', 'account'], ['ui-components', 'ui-components'], ['pay-contract', 'pay-contract'],
+]);
+/** One repo token: URL form, wrapping brackets/parens/quotes/backticks, trailing punctuation, `.git`, `#<n>` and `@<sha>` are stripped. A token
+ *  with `/` is known only as `mshall/<repo>` / `kiorex/<repo>` or a GitHub URL (IR B3); anything else is unknown and keeps the author. */
+function repoToken(raw) {
+  let v = String(raw ?? '').trim();
+  const url = /^https?:\/\/[^/\s]+\/[^/\s]+\/([^/\s#?]+)(?:[/?#].*)?$/i.exec(v);
+  if (url) return repoCanon(url[1]);
+  v = v.replace(/^[`'"\[(<]+/, '').replace(/[`'"\])>,;.:]+$/, '');
+  v = v.replace(/#\d+$/, '').replace(/@[0-9a-f]{6,}$/i, '').replace(/\.git$/i, '');
+  if (v.includes('/')) {
+    const m = /^([^/]+)\/([^/]+)$/.exec(v);
+    if (!m || !/^(?:mshall|kiorex)$/i.test(m[1])) return '__unknown__';
+    v = m[2];
+  }
+  return repoCanon(v);
+}
+/** Repo tokens of `review-repo`: parenthesised labels removed (unless the whole value is parenthesised), split on commas/semicolons/whitespace/plus. */
+function repoListOf(v) {
+  const raw = String(v ?? '');
+  const unlabelled = raw.replace(/\([^)]*\)/g, ' ').trim();
+  return (unlabelled || raw).split(/[\s,;+]+/).map(repoToken).filter(Boolean);
+}
+/**
+ * Clean state of `review-repo`: a parenthesised label holding digits or a known repo makes it ambiguous; a token containing `/` is known only
+ * as `mshall/<repo>` / `kiorex/<repo>` or a GitHub URL. `clean` is true only for a non-empty list of KNOWN repos.
+ */
+function repoState(rrRaw, mergingRepo) {
+  if (rrRaw === undefined || String(rrRaw).trim() === '') return { present: false, clean: false, merging: false, tokens: [] };
+  const raw = String(rrRaw);
+  for (const m of raw.matchAll(/\(([^)]*)\)/g)) {
+    if (/\d/.test(m[1])) return { present: true, clean: false, merging: false, tokens: [] };
+    const words = m[1].toLowerCase().match(/[a-z][a-z0-9-]*/g) ?? [];
+    if (words.some((w) => KNOWN_REPOS.has(w) || REPO_ALIASES.has(w) || /kiorly-|kiorex-/.test(w))) return { present: true, clean: false, merging: false, tokens: [] };
+  }
+  const tokens = repoListOf(raw);
+  if (tokens.length === 0 || !tokens.every((t) => KNOWN_REPOS.has(t))) return { present: true, clean: false, merging: false, tokens };
+  return { present: true, clean: true, merging: Boolean(mergingRepo) && tokens.includes(mergingRepo), tokens };
+}
+/**
+ * PR numbers of `review-pr`, or null when the value is ambiguous/unparseable (IR B1/B3): a parenthesised label holding digits or a known repo,
+ * a `#` not followed by a digit (`270, PR # 269`, `269 # note`), the `1,028` thousands form, a range (`267-270` names only 267 and 270, not 268/269), `Q-749`, `TBD`, or a
+ * `mshall/...` path. For an ambiguous value the requester stays an author of a PR only when the raw value or the subject names it. Clean forms allowed: wrapping brackets/parens/quotes/backticks,
+ * `PR`/`#` prefixes, `and`/`+`/`,`/`;` separators, a word-only parenthesised label, and `#269`.
+ */
+function prListOf(v) {
+  let s = String(v ?? '').trim();
+  s = s.replace(/^[`'"\[(]+/, '').replace(/[`'"\])]+$/, '');
+  for (const m of s.matchAll(/\(([^)]*)\)/g)) {
+    if (/\d/.test(m[1])) return null;
+    const words = m[1].toLowerCase().match(/[a-z][a-z0-9-]*/g) ?? [];
+    if (words.some((w) => KNOWN_REPOS.has(w) || REPO_ALIASES.has(w) || /kiorly-|kiorex-/.test(w))) return null;
+  }
+  s = s.replace(/\([^)]*\)/g, ' ').trim();
+  if (!s) return null;
+  if (/#(?![0-9])/.test(s)) return null; // `# ` / `#comment` is ambiguous
+  if (/\d,\d{3}\b/.test(s)) return null; // `1,028` thousands form
+  s = s.replace(/\bpr\b/gi, ' ').replace(/\band\b/gi, ' ');
+  if (!/^[0-9\s,;+#]+$/.test(s)) return null;
+  const nums = [...s.matchAll(/\d+/g)].map((m) => Number(m[0]));
+  return nums.length ? nums : null;
+}
+/** Replace each matched balanced parenthesised group (nested included) with a non-word placeholder; a stray `(` or `)` stays (IR B3 0543Z). */
+function stripBalancedParens(text) {
+  const s = String(text ?? '');
+  const out = [];
+  const stack = [];
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '(') { stack.push(out.length); out.push('('); continue; }
+    if (ch === ')' && stack.length) {
+      const at = stack.pop();
+      out.length = at; // drop the '(' and everything inside; nested pairs already collapsed
+      out.push('\uFFFC'); // placeholder: breaks whitespace-only adjacency for a repo qualifier (IR B2 0609Z)
+      continue;
+    }
+    out.push(ch);
+  }
+  return out.join('');
+}
+const NUM_TOKEN = '(\\d{1,3}(?:,\\d{3})+|\\d+)';
+const SUBJECT_PR = new RegExp(`\\b(prs?)\\s*#?\\s*${NUM_TOKEN}`, 'gi');
+const parseNum = (t) => Number(String(t).replace(/,/g, ''));
+/** Readings of a number token: a plain number is itself; a `d,ddd` token yields the joined number AND each comma-separated part (IR B1 0609Z). */
+function numReadings(tok) {
+  const raw = String(tok);
+  if (!raw.includes(',')) return [Number(raw)];
+  const out = new Set([Number(raw.replace(/,/g, ''))]);
+  for (const part of raw.split(',')) out.add(Number(part));
+  return [...out];
+}
+/**
+ * PR references in a subject after removing matched parentheses (placeholders keep the gap): every `PR <n>` / `PRs <n>`, chains
+ * `PRs <n> and <m>`, `PRs <n>, <m>, and <k>`, `PRs <n>/<m>`, `PRs #<n> and #<m>`, and a `d,ddd` token's readings. A repo qualifier counts
+ * only when the alias is separated from `PR`/`PRs` by WHITESPACE ALONE (`Export results to the lab, PR 269` and `Review dental (new) PR 269`
+ * are unqualified — IR B2 0609Z); a bare lowercase English word that is also an alias (`account`, `hub`, `lab`) is unqualified, while a
+ * capitalised (`Clinic`, `Marketplace`) or hyphenated (`backend-components`) repo word and `bc`/`mp` qualify (RULING 0624Z item 3). The
+ * measured 0410Z note still names 270 only (its `Q-749 PR 269` cross-reference is parenthesised).
+ * `allowParens` is the IR 0623Z fallback: used only when there is no `review-pr` and no PR reference OUTSIDE parentheses in the subject.
+ */
+function subjectPrRefs(subject, allowParens = false) {
+  const s = allowParens ? String(subject ?? '') : stripBalancedParens(subject);
+  const refs = [];
+  const chain = new RegExp(`^\\s*(?:,\\s*(?:and\\b\\s*)?|;|\\/|\\+|&|\\band\\b)\\s*(?:#\\s*)?${NUM_TOKEN}`, 'i');
+  SUBJECT_PR.lastIndex = 0;
+  let m;
+  while ((m = SUBJECT_PR.exec(s))) {
+    const before = s.slice(0, m.index);
+    const wm = /([A-Za-z][A-Za-z0-9-]*)[ \t]+$/.exec(before);
+    const word = wm ? wm[1] : '';
+    const lower = word.toLowerCase();
+    const canon = repoCanon(lower);
+    // RULING 0624Z item 3: a bare lowercase English word (`account`, `hub`, `lab`) is not a repo qualifier; a single-word alias
+    // qualifies only when capitalised (`Clinic`, `Marketplace`, `Hub`), plus the conventional short forms `bc`/`mp`; hyphenated repo
+    // names (`backend-components`, `ui-components`, `kiorly-clinic`) always qualify. A review-repo naming the merging repo protects the
+    // requester anyway. `named` is the repo the word names even when it cannot exclude (IR B1 0644Z: `clinic PR 269` / `kiorly-clinic
+    // PR 269` must still override a clean review-repo naming another repo via `explicitMatch`, fail closed).
+    const isAlias = REPO_ALIASES.has(canon);
+    const qualifies = isAlias && (word !== lower || lower === 'bc' || lower === 'mp' || lower.includes('-'));
+    const repo = qualifies ? REPO_ALIASES.get(canon) : null;
+    const named = isAlias ? REPO_ALIASES.get(canon) : null;
+    for (const n of numReadings(m[2])) refs.push({ n, repo, named });
+    if (/^prs$/i.test(m[1])) {
+      let rest = s.slice(m.index + m[0].length);
+      for (;;) {
+        const cm = chain.exec(rest);
+        if (!cm) break;
+        for (const n of numReadings(cm[1])) refs.push({ n, repo, named });
+        rest = rest.slice(cm[0].length);
+      }
+    }
+  }
+  return refs;
+}
+
+/**
+ * Mailbox author fields: `from` of REQUEST files asking for review of this PR.
+ * ORDER 20261230T0432Z + IR B1/B2/B3 (0503Z, 0521Z): the author request is the UNION of (a) the clean `review-pr` number list and (b) every
+ * `PR <n>` / `PRs <n>` reference (including `and` / `, and` / `/` / `#` chains and both readings of a `d,ddd` token) in the subject after
+ * removing balanced parentheses (IR B1/B2; a union can only add authors, the
+ * fail-closed direction, and the measured 0410Z note still names 270 only); when `review-pr` is absent/empty and the subject has no PR
+ * reference outside parentheses, the parenthesised references are read too (IR B1 0623Z). A subject reference qualified with a repo (`Clinic PR 945`,
+ * `Marketplace PR 685`) names that repo only; an unqualified one names the PR when `review-repo` does not cleanly name another known repo.
+ * `review-repo` drops on repo only when it is a clean list of known repos and none is the merging repo; parenthesised labels holding digits
+ * or a known repo, unknown tokens (including `clinic/backend-components`), a `#` followed by a space, the `1,028` form, `Q-749`, `267-270`
+ * and other ambiguous values keep the requester as an author (fail closed). Branch and commit authorship exclusion are unchanged.
+ */
+export function authorIdsFromMailbox(files, pr, repo = '') {
+  const mergingRepo = repoCanon(repo);
+  const target = Number(pr);
   const ids = [];
   for (const { text } of files) {
     const fm = parseFrontMatter(text);
-    if ((fm.type ?? '').toUpperCase() === 'REQUEST' && re.test(fm.subject ?? '') && fm.from) ids.push(norm(fm.from));
+    if ((fm.type ?? '').toUpperCase() !== 'REQUEST' || !fm.from) continue;
+    const rpRaw = fm['review-pr'];
+    const rrRaw = fm['review-repo'];
+    const refsOutside = subjectPrRefs(fm.subject ?? '');
+    // IR B1 0623Z: when review-pr is absent/empty AND the subject has no PR reference outside parentheses, read the parenthesised
+    // references too (a PR named only inside parentheses is then the request's subject). 0410Z has PR 270 outside, so no fallback.
+    const rpEmpty = rpRaw === undefined || String(rpRaw).replace(/["'`\s]/g, '') === ''; // absent, empty or only quotes/whitespace
+    const refs = (rpEmpty && refsOutside.length === 0) ? subjectPrRefs(fm.subject ?? '', true) : refsOutside;
+    const rs = repoState(rrRaw, mergingRepo);
+    const mismatch = rs.clean && Boolean(mergingRepo) && !rs.merging;
+    const repoMatchesMerging = rs.clean && rs.merging;
+    // a mention that NAMES the merging repo (even a lowercase or kiorly-* word that cannot exclude) overrides a review-repo naming another repo
+    const explicitMatch = Boolean(mergingRepo) && refs.some((r) => r.n === target && (r.named === mergingRepo || r.repo === mergingRepo));
+    // a subject reference counts when unqualified, qualified with this repo, or when a clean review-repo itself names this repo (IR B2)
+    const subjectMatch = refs.some((r) => r.n === target && (r.repo === null || r.repo === mergingRepo || repoMatchesMerging));
+    if (!rpEmpty) {
+      const rps = prListOf(rpRaw);
+      if (rps === null) {
+        // Ambiguous/unparseable review-pr: keep the requester only when this PR is one of the numbers the raw value names (including a
+        // `1,028` thousands form) or the subject names it; an ambiguous note about other PRs does not make its author an author here.
+        const raw = String(rpRaw);
+        const nums = new Set([...raw.matchAll(/\d+/g)].map((m) => Number(m[0])));
+        for (const m of raw.matchAll(/\d{1,3}(?:,\d{3})+/g)) nums.add(parseNum(m[0]));
+        if (nums.has(target) || explicitMatch || subjectMatch) ids.push(norm(fm.from));
+        continue;
+      }
+      if (rps.includes(target)) {
+        if (mismatch && !explicitMatch) continue;
+        ids.push(norm(fm.from)); continue;
+      }
+      if (explicitMatch || (subjectMatch && !mismatch)) ids.push(norm(fm.from));
+      continue;
+    }
+    if (explicitMatch || (subjectMatch && !mismatch)) ids.push(norm(fm.from));
   }
   return ids;
 }
@@ -200,10 +389,12 @@ function readVerdictFiles(root, baseRef, pr) {
   });
 }
 
-function readSubjectFiles(root, baseRef, pr) {
+// REQUEST files: every REQUEST note on the trusted base is read and `authorIdsFromMailbox` decides (IR B1 0543Z: the old grep missed
+// `PRs <n> and <n>`, later chain numbers and `1,028` forms, so a requester could be dropped before the function ever saw the note).
+function readSubjectFiles(root, baseRef) {
   const run = (args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   let listed = '';
-  try { listed = run(['grep', '-l', '-i', '-E', `^subject:.*pr[[:space:]]*#?${pr}([^0-9]|$)`, baseRef, '--', MAILBOX_DIR]); } catch (e) { if (e.status !== 1) throw e; }
+  try { listed = run(['grep', '-l', '-i', '-E', '^type:[[:space:]]*request[[:space:]]*$', baseRef, '--', MAILBOX_DIR]); } catch (e) { if (e.status !== 1) throw e; }
   return listed.split('\n').filter(Boolean).map((line) => { const path = line.replace(/^[^:]+:/, ''); return { path, text: run(['show', `${baseRef}:${path}`]) }; });
 }
 
@@ -250,7 +441,7 @@ function cli(argv) {
       const root = opt('--root'); const pr = Number(opt('--pr'));
       const ids = new Set(authorIdsFromBranch(opt('--branch')));
       for (const id of authorIdsFromCommits(parseConcatenatedJson(readFileSync(opt('--commits'), 'utf8')))) ids.add(id);
-      for (const id of authorIdsFromMailbox(readSubjectFiles(root, opt('--base') ?? 'origin/main', pr), pr)) ids.add(id);
+      for (const id of authorIdsFromMailbox(readSubjectFiles(root, opt('--base') ?? 'origin/main'), pr, opt('--repo') ?? '')) ids.add(id);
       console.log([...ids].join(','));
       return 0;
     }

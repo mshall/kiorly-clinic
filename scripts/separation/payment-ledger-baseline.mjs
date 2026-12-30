@@ -15,12 +15,13 @@
 //
 // Usage:
 //   node scripts/separation/payment-ledger-baseline.mjs selftest                          fixture run with 8 mutations (exit 0 only when every expectation holds)
-//   node scripts/separation/payment-ledger-baseline.mjs snapshot --url-env NAME [--out f] read-only snapshot of a LOCAL scratch database (host must be localhost, 127.0.0.1 or ::1)
+//   node scripts/separation/payment-ledger-baseline.mjs snapshot --url-env NAME [--out f] [--exclude-tenants-file f] read-only snapshot of a LOCAL scratch database (host must be localhost, 127.0.0.1 or ::1); R9.1/R9.2 optional tenant exclusion
 //   node scripts/separation/payment-ledger-baseline.mjs compare before.json after.json    exit 0 equal digest, 1 differences, 2 usage or unreadable input
 import { createHash } from 'node:crypto';
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { chmodSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runReadOnlyPsql } from './scratch-db-guard.mjs';
+import { loadTenantExclusionFile, EXCLUSION_METHOD } from './identity-consent-db-snapshot.mjs';
 
 export const TOOL_VERSION = '1.0.0-t9a';
 
@@ -135,10 +136,310 @@ export function doubleEntry(tx, entry) {
   };
 }
 
-export function buildReport(input, { label = 'unlabelled' } = {}) {
-  const body = aggregate(input);
-  const digest = sha256hex(canonical(body));
-  return { tool: 'payment-ledger-baseline', version: TOOL_VERSION, label, evidence: 'SNAPSHOT_COUNTS_AND_SUMS_ONLY', digest, ...body };
+// Declared C9 link/tenant map derived from real Marketplace schema `apps/api/prisma/schema.prisma` at pinned commit `93852bf0` (read via git show; verified field by field).
+// Every entry has uniform shape: orgCols (direct tenant/org columns matched against private tenantIds), ownerRules (polymorphic owner kind+ref rules with knownKinds for completeness),
+// links (child links cascaded from excluded parent values to fixed point), arrayLinks (JSON array columns checked in post-check without dropping multi-tenant rows silently).
+export const C9_SCHEMA_PIN = Object.freeze({ repo: 'mshall/kiorly-marketplace', sha: '93852bf045936d247f7ff2c6a6297137fcfbdc42', path: 'apps/api/prisma/schema.prisma' });
+const MAP_ROWS = [
+  ['PaymentIntent', ['clinicId'], [], [], []],
+  ['PaymentAttempt', [], [], [['paymentId', 'PaymentIntent', 'id']], []],
+  ['PaymentDispute', [], [], [['paymentId', 'PaymentIntent', 'id']], []],
+  ['PaymentMethodToken', [], [{ kindCol: 'ownerKind', refCol: 'ownerRef', kinds: ['ORGANISATION'], knownKinds: ['PATIENT', 'ORGANISATION'] }], [], []],
+  ['Refund', [], [], [['paymentId', 'PaymentIntent', 'id']], []],
+  ['Payout', ['clinicId'], [], [], [['paymentRefs', 'PaymentIntent', 'id']]],
+  ['LedgerTx', ['clinicId'], [], [['paymentId', 'PaymentIntent', 'id']], []],
+  ['LedgerEntry', [], [], [['txId', 'LedgerTx', 'id']], []],
+  ['PayLink', ['clinicId'], [], [['paymentIntentId', 'PaymentIntent', 'id']], []],
+  ['PayLinkIssue', ['organisationId'], [], [['paymentIntentId', 'PaymentIntent', 'id']], []],
+  ['PayRoutingDecision', [], [], [['paymentId', 'PaymentIntent', 'id']], []],
+  ['PayWebhookInbox', [], [], [['paymentRef', 'PaymentIntent', 'id'], ['paymentRef', 'PaymentIntent', 'pspRef']], []],
+  ['PspSettlementFile', [], [], [], []],
+  ['PspSettlementLine', [], [], [['pspRef', 'PaymentIntent', 'pspRef'], ['pspRef', 'Refund', 'pspRefundRef'], ['payoutRef', 'Payout', 'payoutRef']], []],
+];
+export const C9_LINK_MAP = Object.freeze(Object.fromEntries(MAP_ROWS.map(([n, orgCols, ownerRules, links, arrayLinks]) => [
+  n,
+  Object.freeze({
+    orgCols: Object.freeze([...orgCols]),
+    ownerRules: Object.freeze(ownerRules.map((r) => Object.freeze({ kindCol: r.kindCol, refCol: r.refCol, kinds: Object.freeze([...r.kinds]), knownKinds: Object.freeze([...r.knownKinds]) }))),
+    links: Object.freeze(links.map((l) => Object.freeze([...l]))),
+    arrayLinks: Object.freeze(arrayLinks.map((l) => Object.freeze([...l]))),
+  }),
+])));
+
+// Validate map completeness at import time (fail fast if a table is unmapped or a link references an unknown parent table/column type).
+(function validateC9LinkMapStatic() {
+  const keys = Object.keys(C9_LINK_MAP);
+  if (keys.length !== TABLE_NAMES.length || TABLE_NAMES.some((n) => !C9_LINK_MAP[n])) throw new Error('C9 link map does not cover all 14 money tables');
+  for (const [name, e] of Object.entries(C9_LINK_MAP)) {
+    for (const l of [...e.links, ...e.arrayLinks]) {
+      if (!Array.isArray(l) || l.length !== 3 || typeof l[0] !== 'string' || !TABLE_NAMES.includes(l[1]) || typeof l[2] !== 'string') throw new Error(`invalid C9 link entry on ${name}`);
+    }
+  }
+})();
+
+/** Columns that must be present in a table's `columns` and on every row object when table has rows (own link columns + parent columns read by children). */
+function requiredColumnsOn(name) {
+  const e = C9_LINK_MAP[name];
+  const set = new Set([...e.orgCols, ...e.arrayLinks.map((l) => l[0])]);
+  for (const r of e.ownerRules) { set.add(r.kindCol); set.add(r.refCol); }
+  for (const l of e.links) set.add(l[0]);
+  for (const e2 of Object.values(C9_LINK_MAP)) {
+    for (const l of [...e2.links, ...e2.arrayLinks]) if (l[1] === name) set.add(l[2]);
+  }
+  return [...set].sort();
+}
+const REQUIRED_ON = Object.freeze(Object.fromEntries(TABLE_NAMES.map((n) => [n, Object.freeze(requiredColumnsOn(n))])));
+
+/** B2 fail-closed: a non-empty table whose declared link/org/parent-read columns are absent from projected columns or missing on a row is refused (never silently kept). */
+export function assertExclusionColumnsPresent(input) {
+  for (const name of TABLE_NAMES) {
+    const t = input[name];
+    if (!t) continue;
+    if (!Array.isArray(t.rows) || !Array.isArray(t.columns)) throw new Error(`tenant exclusion refused: malformed table projection for ${name}`);
+    if (t.rows.length === 0) continue;
+    for (const col of REQUIRED_ON[name]) {
+      if (!t.columns.includes(col)) throw new Error(`tenant exclusion refused: table ${name} lacks declared exclusion column ${col}`);
+      for (const r of t.rows) {
+        if (!r || typeof r !== 'object' || !Object.hasOwn(r, col)) throw new Error(`tenant exclusion refused: table ${name} row lacks declared exclusion column ${col}`);
+      }
+    }
+  }
+}
+
+const parseRefsArray = (v) => {
+  if (v === null || v === undefined) return [];
+  if (Array.isArray(v)) return v.filter((x) => typeof x === 'string');
+  if (typeof v === 'string') {
+    try { const p = JSON.parse(v); return Array.isArray(p) ? p.filter((x) => typeof x === 'string') : null; } catch { return null; }
+  }
+  return null;
+};
+
+const rowMatchesOrgOrOwner = (r, e, tenantSet) => {
+  for (const c of e.orgCols) if (typeof r[c] === 'string' && tenantSet.has(r[c])) return true;
+  for (const or of e.ownerRules) if (or.kinds.includes(r[or.kindCol]) && typeof r[or.refCol] === 'string' && tenantSet.has(r[or.refCol])) return true;
+  return false;
+};
+
+/**
+ * Q-502 R9.1 declared-map tenant exclusion (fixed-point cascade over C9_LINK_MAP). Tenant ids NEVER enter SQL or outputs. Only non-null string
+ * child values matching an excluded parent's value are followed; `arrayLinks` are NOT cascaded (multi-tenant parent rows are never dropped blindly) —
+ * they are enforced to 0 by the post-check in buildExclusionProof.
+ */
+export function applyTenantExclusion(input, tenantIds) {
+  if (!Array.isArray(tenantIds) || tenantIds.length === 0 || tenantIds.some((t) => typeof t !== 'string' || t.length === 0)) {
+    throw new Error('tenant exclusion needs a non-empty array of tenant id strings');
+  }
+  assertExclusionColumnsPresent(input);
+  const tenantSet = new Set(tenantIds);
+  const exIdx = Object.fromEntries(TABLE_NAMES.map((n) => [n, new Set()]));
+  for (let pass = 0; pass < 200; pass++) {
+    let changed = false;
+    // direct org / polymorphic owner matches
+    for (const name of TABLE_NAMES) {
+      const t = input[name];
+      if (!t) continue;
+      const e = C9_LINK_MAP[name];
+      for (let i = 0; i < t.rows.length; i++) {
+        if (exIdx[name].has(i)) continue;
+        if (rowMatchesOrgOrOwner(t.rows[i], e, tenantSet)) { exIdx[name].add(i); changed = true; }
+      }
+    }
+    // link cascade from currently excluded parent values
+    const exValsCache = new Map();
+    const exValsOf = (pt, pc) => {
+      const key = `${pt}.${pc}`;
+      if (exValsCache.has(key)) return exValsCache.get(key);
+      const ptRows = input[pt]?.rows ?? [];
+      const s = new Set();
+      for (const i of exIdx[pt]) { const v = ptRows[i]?.[pc]; if (typeof v === 'string' && v.length > 0) s.add(v); }
+      exValsCache.set(key, s);
+      return s;
+    };
+    exValsCache.clear();
+    for (const name of TABLE_NAMES) {
+      const t = input[name];
+      if (!t) continue;
+      for (const [childCol, parentTable, parentCol] of C9_LINK_MAP[name].links) {
+        const exVals = exValsOf(parentTable, parentCol);
+        for (let i = 0; i < t.rows.length; i++) {
+          if (exIdx[name].has(i)) continue;
+          const v = t.rows[i][childCol];
+          if (typeof v === 'string' && v.length > 0 && exVals.has(v)) { exIdx[name].add(i); changed = true; }
+        }
+      }
+    }
+    if (!changed) {
+      const kept = {};
+      for (const name of TABLE_NAMES) {
+        const t = input[name];
+        kept[name] = t ? { columns: [...t.columns], rows: t.rows.filter((_, i) => !exIdx[name].has(i)) } : undefined;
+      }
+      return { kept };
+    }
+  }
+  throw new Error('tenant exclusion cascade did not converge');
+}
+
+const rowHash = (r) => sha256hex(canonical(r));
+function excludedRowsOf(allRows, keptRows) {
+  const counts = new Map();
+  for (const r of keptRows) { const h = rowHash(r); counts.set(h, (counts.get(h) ?? 0) + 1); }
+  const out = [];
+  for (const r of allRows) {
+    const h = rowHash(r);
+    const c = counts.get(h) ?? 0;
+    if (c > 0) counts.set(h, c - 1);
+    else out.push(r);
+  }
+  for (const c of counts.values()) if (c !== 0) throw new Error('tenant exclusion post-check failed: kept set is not a subset of source rows');
+  return out;
+}
+const digestExcluded = (rows) => sha256hex(rows.map(rowHash).sort(cmp).join(''));
+
+/**
+ * R9.2 proof + complete post-check across EVERY declared link (links, arrayLinks) and (when tenantIds given) every declared org/owner column.
+ * Also refuses unattributable residuals rather than implying tenant completeness: global PspSettlementFile rows, unattributed kept settlement
+ * lines (resolving to neither a kept payment/refund pspRef nor a kept payout payoutRef), both-null unattributed kept LedgerTx headers, and unknown
+ * PaymentMethodToken ownerKind values. All refusals carry fixed text and numbers only (never ids, refs, names or scope paths).
+ */
+export function buildExclusionProof(allInput, keptInput, scopeFileSha256, tenantIds = undefined) {
+  if (typeof scopeFileSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(scopeFileSha256)) throw new Error('tenant exclusion proof needs the private scope file sha256');
+  const tables = {};
+  const rowDeltas = {};
+  const exByTable = {};
+  let excludedRows = 0;
+  for (const name of TABLE_NAMES) {
+    const t = allInput[name];
+    if (!t) continue;
+    const keptRows = keptInput[name]?.rows ?? [];
+    const ex = excludedRowsOf(t.rows, keptRows);
+    exByTable[name] = ex;
+    tables[name] = { excludedCount: ex.length, excludedDigest: digestExcluded(ex) };
+    rowDeltas[name] = keptRows.length - t.rows.length;
+    excludedRows += ex.length;
+  }
+
+  // all declared parent value sets from excluded rows
+  const exValSets = new Map();
+  for (const e of Object.values(C9_LINK_MAP)) {
+    for (const l of [...e.links, ...e.arrayLinks]) {
+      const key = `${l[1]}.${l[2]}`;
+      if (!exValSets.has(key)) {
+        const s = new Set();
+        for (const r of (exByTable[l[1]] ?? [])) { const v = r[l[2]]; if (typeof v === 'string' && v.length > 0) s.add(v); }
+        exValSets.set(key, s);
+      }
+    }
+  }
+  const tenantSet = Array.isArray(tenantIds) ? new Set(tenantIds) : null;
+  let keptLinked = 0;
+  for (const name of TABLE_NAMES) {
+    const e = C9_LINK_MAP[name];
+    for (const r of (keptInput[name]?.rows ?? [])) {
+      let bad = false;
+      for (const [childCol, pt, pc] of e.links) {
+        const v = r[childCol];
+        if (typeof v === 'string' && v.length > 0 && exValSets.get(`${pt}.${pc}`)?.has(v)) { bad = true; break; }
+      }
+      if (!bad) {
+        for (const [arrayCol, pt, pc] of e.arrayLinks) {
+          if (r[arrayCol] === null || r[arrayCol] === undefined) continue;
+          const arr = parseRefsArray(r[arrayCol]);
+          if (arr === null || arr.some((x) => exValSets.get(`${pt}.${pc}`)?.has(x))) { bad = true; break; }
+        }
+      }
+      if (!bad && tenantSet && rowMatchesOrgOrOwner(r, e, tenantSet)) bad = true;
+      if (bad) keptLinked++;
+    }
+  }
+  if (keptLinked !== 0) throw new Error(`tenant exclusion post-check failed: keptRowsLinkedToExcluded=${keptLinked}`);
+
+  // residual completeness guards (R9.2 / review item 4: never imply completeness on unattributable or global rows)
+  const keptGlobalFiles = keptInput.PspSettlementFile?.rows?.length ?? 0;
+  if (keptGlobalFiles > 0) throw new Error(`tenant exclusion refuses global PspSettlementFile rows without coordinator ruling: ${keptGlobalFiles}`);
+
+  const keptPayPspRefs = new Set();
+  for (const r of (keptInput.PaymentIntent?.rows ?? [])) if (typeof r.pspRef === 'string' && r.pspRef) keptPayPspRefs.add(r.pspRef);
+  for (const r of (keptInput.Refund?.rows ?? [])) if (typeof r.pspRefundRef === 'string' && r.pspRefundRef) keptPayPspRefs.add(r.pspRefundRef);
+  const keptPayoutRefs = new Set();
+  for (const r of (keptInput.Payout?.rows ?? [])) if (typeof r.payoutRef === 'string' && r.payoutRef) keptPayoutRefs.add(r.payoutRef);
+  let unattributedSl = 0;
+  for (const r of (keptInput.PspSettlementLine?.rows ?? [])) {
+    const mPsp = typeof r.pspRef === 'string' && r.pspRef.length > 0 && keptPayPspRefs.has(r.pspRef);
+    const mPo = typeof r.payoutRef === 'string' && r.payoutRef.length > 0 && keptPayoutRefs.has(r.payoutRef);
+    if (!mPsp && !mPo) unattributedSl++;
+  }
+  if (unattributedSl > 0) throw new Error(`tenant exclusion refuses unattributed kept settlement lines: ${unattributedSl}`);
+
+  let unattributedTx = 0;
+  for (const r of (keptInput.LedgerTx?.rows ?? [])) {
+    if ((r.clinicId === null || r.clinicId === undefined) && (r.paymentId === null || r.paymentId === undefined)) unattributedTx++;
+  }
+  if (unattributedTx > 0) throw new Error(`tenant exclusion refuses unattributed kept LedgerTx rows (clinicId and paymentId both null): ${unattributedTx}`);
+
+  const knownTokenKinds = new Set(C9_LINK_MAP.PaymentMethodToken.ownerRules.flatMap((r) => r.knownKinds));
+  let unknownKind = 0;
+  for (const r of (keptInput.PaymentMethodToken?.rows ?? [])) if (!knownTokenKinds.has(r.ownerKind)) unknownKind++;
+  if (unknownKind > 0) throw new Error(`tenant exclusion refuses unknown PaymentMethodToken ownerKind rows: ${unknownKind}`);
+
+  if (excludedRows === 0) throw new Error('tenant exclusion proof is void: the filter removed 0 rows');
+  return { method: EXCLUSION_METHOD, scopeFileSha256, excludedRows, keptRowsLinkedToExcluded: keptLinked, rowDeltas, tables };
+}
+
+const EXCLUSION_PROOF_KEYS = ['method', 'scopeFileSha256', 'excludedRows', 'keptRowsLinkedToExcluded', 'rowDeltas', 'tables'].sort();
+
+/** Strict shape check of the exclusion proof: exact keys (no room for tenantIds/paths), hex sha/digests, integer counts/deltas consistent, non-void. */
+export function validateExclusionProof(x) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return false;
+  let keys;
+  try { keys = Object.keys(x); } catch { return false; }
+  if (keys.length !== EXCLUSION_PROOF_KEYS.length || keys.some((k) => !EXCLUSION_PROOF_KEYS.includes(k))) return false;
+  if (x.method !== EXCLUSION_METHOD) return false;
+  if (typeof x.scopeFileSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(x.scopeFileSha256)) return false;
+  if (!Number.isSafeInteger(x.excludedRows) || x.excludedRows <= 0) return false;
+  if (x.keptRowsLinkedToExcluded !== 0) return false;
+  if (!x.tables || typeof x.tables !== 'object' || Array.isArray(x.tables) || !x.rowDeltas || typeof x.rowDeltas !== 'object' || Array.isArray(x.rowDeltas)) return false;
+  const tk = Object.keys(x.tables), rk = Object.keys(x.rowDeltas);
+  if (tk.length !== rk.length || tk.some((n) => !TABLE_NAMES.includes(n) || !rk.includes(n))) return false;
+  let sum = 0;
+  for (const n of tk) {
+    const e = x.tables[n];
+    if (!e || typeof e !== 'object' || Array.isArray(e)) return false;
+    const ek = Object.keys(e);
+    if (ek.length !== 2 || !ek.includes('excludedCount') || !ek.includes('excludedDigest')) return false;
+    if (!Number.isSafeInteger(e.excludedCount) || e.excludedCount < 0) return false;
+    if (typeof e.excludedDigest !== 'string' || !/^[0-9a-f]{64}$/.test(e.excludedDigest)) return false;
+    if (!Number.isSafeInteger(x.rowDeltas[n]) || x.rowDeltas[n] > 0 || x.rowDeltas[n] !== -e.excludedCount) return false;
+    sum += e.excludedCount;
+  }
+  return sum === x.excludedRows;
+}
+
+/** True when two reports are directly comparable for tenant exclusion: both omit exclusion, or both carry the same method and scope-file sha256. */
+export function sameExclusionScope(a, b) {
+  const ea = a?.exclusion, eb = b?.exclusion;
+  if (ea === undefined && eb === undefined) return true;
+  if (ea === undefined || eb === undefined || !ea || !eb) return false;
+  return ea.method === eb.method && ea.scopeFileSha256 === eb.scopeFileSha256;
+}
+
+const bodyDigest = (body, exclusion) => sha256hex(canonical(exclusion === undefined ? { tables: body.tables, double_entry: body.double_entry } : { tables: body.tables, double_entry: body.double_entry, exclusion }));
+
+export function buildReport(input, { label = 'unlabelled', tenantExclusion = undefined } = {}) {
+  if (tenantExclusion === undefined) {
+    const body = aggregate(input);
+    const digest = bodyDigest(body, undefined);
+    return { tool: 'payment-ledger-baseline', version: TOOL_VERSION, label, evidence: 'SNAPSHOT_COUNTS_AND_SUMS_ONLY', digest, ...body };
+  }
+  if (!tenantExclusion || typeof tenantExclusion !== 'object' || typeof tenantExclusion.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(tenantExclusion.sha256) || !Array.isArray(tenantExclusion.tenantIds)) {
+    throw new Error('tenantExclusion option needs { tenantIds, sha256 } from the private scope file');
+  }
+  const { kept } = applyTenantExclusion(input, tenantExclusion.tenantIds);
+  const proof = buildExclusionProof(input, kept, tenantExclusion.sha256, tenantExclusion.tenantIds);
+  const body = aggregate(kept);
+  const digest = bodyDigest(body, proof);
+  return { tool: 'payment-ledger-baseline', version: TOOL_VERSION, label, evidence: 'SNAPSHOT_COUNTS_AND_SUMS_ONLY', digest, ...body, exclusion: proof };
 }
 
 /** Differences between two reports as a list of short paths; empty list means equal. Never prints values of single rows (there are none). */
@@ -169,12 +470,14 @@ export function fixtureInput() {
   }
   for (let i = 0; i < 3; i++) refunds.push({ id: `rf_${i}`, paymentId: `pay_${i}`, amountMinor: 1000, status: 'SETTLED', idempotencyKey: `rfidem_${i}` });
   const input = {};
-  for (const n of TABLE_NAMES) input[n] = mk(MONEY_TABLES[n].sums.concat(['id', MONEY_TABLES[n].status, MONEY_TABLES[n].currency, MONEY_TABLES[n].tenant, MONEY_TABLES[n].idem].filter(Boolean)), []);
+  for (const n of TABLE_NAMES) input[n] = mk([...new Set([...MONEY_TABLES[n].sums, 'id', MONEY_TABLES[n].status, MONEY_TABLES[n].currency, MONEY_TABLES[n].tenant, MONEY_TABLES[n].idem, ...REQUIRED_ON[n]].filter(Boolean))], []);
+  const fillLinkNulls = (t, n) => { for (const r of t.rows) for (const c of REQUIRED_ON[n]) if (!Object.hasOwn(r, c)) r[c] = null; };
   input.PaymentIntent.rows = intents;
   input.LedgerTx.rows = tx;
   input.LedgerEntry.columns = [...input.LedgerEntry.columns, 'txId', 'account'];
   input.LedgerEntry.rows = entries;
   input.Refund.rows = refunds;
+  for (const n of TABLE_NAMES) fillLinkNulls(input[n], n);
   return input;
 }
 
@@ -218,6 +521,14 @@ export function selftest() {
   const absent = clone(base); absent.Payout = undefined;
   const ra = buildReport(absent);
   results.push({ name: 'an absent table is reported absent, not as empty', ok: ra.tables.Payout.present === false && diffReports(r0, ra).some((p) => p.startsWith('tables.Payout')) });
+  {
+    const exIn = clone(base);
+    exIn.PaymentIntent.rows.push({ ...exIn.PaymentIntent.rows[0], id: 'pay_canary_excl', clinicId: 'clinic_excl_probe' });
+    const exRep = buildReport(exIn, { tenantExclusion: { tenantIds: ['clinic_excl_probe'], sha256: 'a'.repeat(64) } });
+    const voidRefused = (() => { try { buildReport(exIn, { tenantExclusion: { tenantIds: ['clinic_missing_probe'], sha256: 'a'.repeat(64) } }); return false; } catch { return true; } })();
+    results.push({ name: 'tenant exclusion removes the probe rows with 0 kept links and refuses a 0-row void exclusion without echoing ids',
+      ok: exRep.exclusion.excludedRows > 0 && exRep.exclusion.keptRowsLinkedToExcluded === 0 && validateReport(exRep) && !JSON.stringify(exRep).includes('clinic_excl_probe') && voidRefused });
+  }
   return { ok: results.every((r) => r.ok), results };
 }
 
@@ -250,7 +561,7 @@ export function buildStatements() {
   const lines = [];
   for (const name of TABLE_NAMES) {
     const spec = MONEY_TABLES[name];
-    const keys = [...new Set(['id', 'txId', 'account', spec.status, spec.currency, spec.tenant, spec.idem, ...spec.sums].filter(Boolean))].map((k) => `'${k}'`).join(',');
+    const keys = [...new Set(['id', 'txId', 'account', 'paymentId', spec.status, spec.currency, spec.tenant, spec.idem, ...spec.sums, ...REQUIRED_ON[name]].filter(Boolean))].map((k) => `'${k}'`).join(',');
     lines.push(`SELECT 'C|${name}|' || coalesce((SELECT json_agg(column_name ORDER BY column_name) FROM information_schema.columns WHERE table_schema='public' AND table_name='${name}'),'[]')::text;`);
     // sums and every other column are selected as text (jsonb_each_text), so no value above 2^53 is rounded by JSON.parse
     lines.push(`SELECT format($q$SELECT 'R|%1$s|' || coalesce(json_agg(r),'[]')::text FROM (SELECT (SELECT json_object_agg(key, value) FROM jsonb_each_text(to_jsonb(t)) WHERE key IN (${keys})) AS r FROM public.%2$I t) q$q$, '${name}', '${name}') WHERE to_regclass('public."${name}"') IS NOT NULL \\gexec`);
@@ -271,7 +582,7 @@ export function snapshotFromDatabase(url, label, opts = {}) {
   }
   const input = {};
   for (const name of TABLE_NAMES) input[name] = cols[name] && cols[name].length ? { columns: cols[name], rows: (rows[name] ?? []).map((r) => r ?? {}) } : undefined;
-  return buildReport(input, { label });
+  return buildReport(input, { label, tenantExclusion: opts.tenantExclusion });
 }
 
 /** Strict report check used by compare: tool name, 64-hex digest, object tables, digest recomputed from the body. */
@@ -281,7 +592,8 @@ export function validateReport(r) {
   if (typeof r.digest !== 'string' || !/^[0-9a-f]{64}$/.test(r.digest)) return false;
   if (!r.tables || typeof r.tables !== 'object' || Array.isArray(r.tables)) return false;
   if (!r.double_entry || typeof r.double_entry !== 'object' || Array.isArray(r.double_entry)) return false;
-  return sha256hex(canonical({ tables: r.tables, double_entry: r.double_entry })) === r.digest;
+  if (r.exclusion !== undefined && !validateExclusionProof(r.exclusion)) return false;
+  return bodyDigest(r, r.exclusion) === r.digest;
 }
 
 // ---------------------------------------------------------------- CLI
@@ -296,11 +608,18 @@ function main(argv) {
   }
   if (cmd === 'snapshot') {
     const envName = arg('--url-env');
-    if (!envName || !process.env[envName]) { console.error('usage: snapshot --url-env NAME [--label L] [--out file]  (NAME must be an environment variable holding a local scratch URL)'); return 2; }
+    if (!envName || !process.env[envName]) { console.error('usage: snapshot --url-env NAME [--label L] [--out file] [--exclude-tenants-file F]  (NAME must be an environment variable holding a local scratch URL)'); return 2; }
     const outFile = arg('--out');
     if (outFile !== undefined && (!outFile || outFile.startsWith('-'))) { console.error('--out needs a file path'); return 2; }
+    const ef = arg('--exclude-tenants-file');
+    if (rest.includes('--exclude-tenants-file') && (!ef || ef.startsWith('-'))) { console.error('--exclude-tenants-file needs a private file path outside every repository'); return 2; }
+    let tenantExclusion;
+    if (ef) {
+      // R9.1 validated and loaded BEFORE any psql call: file outside every repo, sha256 of raw bytes; error text never contains path or tenant ids
+      try { tenantExclusion = loadTenantExclusionFile(ef); } catch (e) { console.error(String(e.message)); return 2; }
+    }
     let rep;
-    try { rep = snapshotFromDatabase(process.env[envName], arg('--label') ?? 'snapshot'); } catch (e) { console.error(String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '<url>')); return 2; }
+    try { rep = snapshotFromDatabase(process.env[envName], arg('--label') ?? 'snapshot', { tenantExclusion }); } catch (e) { console.error(String(e.message).replace(/postgres(ql)?:\/\/\S+/g, '<url>')); return 2; }
     const text = `${JSON.stringify(rep, null, 2)}\n`;
     if (outFile) { writeFileSync(outFile, text, { mode: 0o600 }); chmodSync(outFile, 0o600); } else process.stdout.write(text);
     return 0;
@@ -311,12 +630,18 @@ function main(argv) {
     try { a = JSON.parse(readFileSync(rest[0], 'utf8')); b = JSON.parse(readFileSync(rest[1], 'utf8')); } catch { console.error('unreadable input'); return 2; }
     if (!validateReport(a) || !validateReport(b)) { console.error('invalid or tampered report (tool, digest, tables or digest recomputation)'); return 2; }
     if (a.version !== b.version) { console.error('reports come from different tool versions'); return 2; }
+    if (!sameExclusionScope(a, b)) { console.error('reports use different tenant exclusion scopes (both omit or share the same scope file sha256)'); return 2; }
     const d = diffReports(a, b);
     console.log(JSON.stringify({ equal: d.length === 0 && a.digest === b.digest, before_digest: a.digest, after_digest: b.digest, differences: d }, null, 2));
     return d.length === 0 && a.digest === b.digest ? 0 : 1;
   }
-  console.error('usage: selftest | snapshot --url-env NAME | compare before.json after.json');
+  console.error('usage: selftest | snapshot --url-env NAME [--exclude-tenants-file F] | compare before.json after.json');
   return 2;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) { process.exitCode = main(process.argv.slice(2)); } // exitCode, not exit(): lets a piped stdout drain
+// realpath both sides so symlink invocation still runs main() (never a silent exit 0 with no report); unresolved paths fall back to false
+function isDirectRun() {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]); } catch { return false; }
+}
+if (isDirectRun()) { process.exitCode = main(process.argv.slice(2)); } // exitCode, not exit(): lets a piped stdout drain

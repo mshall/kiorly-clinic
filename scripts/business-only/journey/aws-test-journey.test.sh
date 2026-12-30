@@ -36,6 +36,7 @@ const srv = createServer((req, res) => {
   let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => {
     if (req.method === "POST" && req.url.endsWith("/publication")) { published = JSON.parse(b).publication === "PUBLISHED"; res.statusCode = 200; return res.end("{}"); }
     const host = req.headers.host?.split(":")[0]; const h = req.headers["host-override"]; void h;
+    if (process.env.STUB_HOSTAWARE === "1" && host === "bo-synth-unknown.invalid") { res.statusCode = 404; return res.end("x"); }
     res.statusCode = failopen ? 200 : published ? 200 : 404; res.end("x");
   });
 });
@@ -187,4 +188,16 @@ dstub strict on; g6run g6prod booking BO_DIRECT_BASE_URL=https://api.prod.exampl
 [ "$r" = 3 ] && [ ! -s "$T/dlog" ] && ok "a prod-looking BO_DIRECT_BASE_URL is refused (rc=3, 0 calls)" || bad "prod direct URL (rc=$r)"
 dstub strict on; g6run g6nophone booking BO_DIRECT_PATIENT_PHONE=
 grep -q "^S11 BLOCKED" "$T/out" && ok "S11 BLOCKED (not green) without the synthetic patient phone" || { bad "S11 should be BLOCKED without inputs"; grep "^S11" "$T/out" | sed 's/^/     /'; }
+# exit code (the gate evidence): with a host-aware site double S10 passes, so only S11 decides the exit status
+STUB_HOSTAWARE=1 node "$T/stub.mjs" "$T/port-h" & SRVH=$!; for _ in $(seq 1 30); do [ -s "$T/port-h" ] && break; sleep 0.1; done; PORTH=$(cat "$T/port-h")
+trap 'kill $SRV $E1 $E2 $DSRV $SRVH 2>/dev/null; rm -rf "$T"' EXIT
+H=(BO_PROVIDER_BASE_URL="http://127.0.0.1:$PORTH" BO_EDGE_BASE_URL="http://127.0.0.1:$PORTH")
+dstub strict off; g6run g6rc n0 "${H[@]}"; r=$?
+[ "$r" = 0 ] && grep -q "^S10 PASS" "$T/out" && ok "exit 0 when S10 and S11-N0 pass (control)" || bad "control N0 run (rc=$r)"
+dstub strict on; g6run g6rc booking "${H[@]}"; r=$?
+[ "$r" = 0 ] && s11_is PASS && ok "exit 0 when S10 and S11 pass (control)" || bad "control booking run (rc=$r)"
+dstub strict on; g6run g6rc booking "${H[@]}" BO_DIRECT_CLIENT_KEY=; r=$?
+[ "$r" != 0 ] && grep -q "^S10 PASS" "$T/out" && grep -q "^S11 BLOCKED" "$T/out" && ok "S11 BLOCKED without the DIRECT_SITE credential exits non-zero" || bad "missing credential must not exit 0 (rc=$r)"
+dstub strict on; g6run g6rc booking "${H[@]}" BO_DIRECT_PATIENT_PHONE=; r=$?
+[ "$r" != 0 ] && grep -q "^S10 PASS" "$T/out" && grep -q "^S11 BLOCKED" "$T/out" && ok "S11 BLOCKED without synthetic inputs exits non-zero" || bad "missing synthetic input must not exit 0 (rc=$r)"
 echo "---- $PASS passed, $FAILN failed"; [ "$FAILN" = 0 ]

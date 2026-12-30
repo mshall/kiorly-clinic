@@ -33,7 +33,7 @@ Yes. Every "Proposed minimal fix" is worded as a proposal, section 4 says each i
 The row claims only the new file by name ("file only; the rest of `_docs/separation` stays with its other claimants") plus the mailbox glob and the row itself. A brand-new additively named file in a folder claimed by W596 is acceptable under the conflict rule: no existing file is edited, no overlap on content, no merge conflict possible. Nits (non-blocking): the row says risk 1 and "IN PROGRESS ... PR opened next", while the PR is open and rated risk 2 here; the author should update the row to PR 823 with the exact head when merging or on the next touch, and it must be released when the PR merges.
 
 ## 5. Secrets, private names, paths
-Grep of the document for Aesthetics, `_private-findings`, key and token patterns, passwords: no hits. No real data. Repo names are public Kiorly names.
+Grep of the document for beauty-vertical, `_private-findings`, key and token patterns, passwords: no hits. No real data. Repo names are public Kiorly names.
 
 ## 6. Skip token
 None in the head commit message or PR title. (The merge commit should follow the Clinic docs rule at the coordinator's discretion; this is a docs-only PR.)

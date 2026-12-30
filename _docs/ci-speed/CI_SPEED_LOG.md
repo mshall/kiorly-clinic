@@ -333,3 +333,118 @@ Nothing to workflows. ci.yml has active lanes (V22.4, superseded-run order to cu
 2. Rebalance two-service shards by duration: about 1 to 2 min.
 3. growth-performance p95 test: move to a less noisy lane without changing the threshold.
 4. Phase C: record triage verdicts and add the base-run comparison proposed in `20261227T1701Z`, so pre-existing main failures are not counted as candidates.
+
+## 2026-12-29T00:45Z - daily review 7 - Phase A (formal), Phase C recorder collecting
+
+No mailbox line starting `SEPARATION VERIFIED on TEST |` was found, so the formal phase stays A. No workflow changed by this review. MEASURED with gh unless marked ESTIMATE. `[creative-tools]` not applicable: no UI/UX or design work. Disk free 103 GiB, below the 150 GiB floor (only light API work was run).
+
+### CI wall minutes, primary workflow (success + failure; main = push up to 20, PR up to 10; before = review 6)
+| Repo | main P50 | main P95 | PR P50 | PR P95 | runner min P50 main / PR | new main/PR | fail main/PR |
+|---|---|---|---|---|---|---|---|
+| marketplace | 23.7 > 18.1 | 68.0 > 48.5 | 15.7 > 14.1 | 31.8 > 24.8 | 132.5 / 114.2 | 20/10 | 2/1 |
+| provider-services | 19.6 > 17.4 | 25.5 > 25.5 | 17.4 > 12.5 | 26.0 > 18.8 (n=9) | 29.6 / 32.7 | 3/6 | 0/0 |
+| clinic (CI test) | no push runs | n/a | 12.0 > 8.8 | 16.9 > 10.0 | n/a / 38.6 | 0/10 | n/a/1 |
+| account | 12.7 > 12.7 | 27.3 > 27.3 | 10.6 > 10.6 | 13.6 > 13.6 | 14.9 / 14.9 | 0/0 | 1/1 |
+| pharmacy | 13.3 > 13.3 | 20.0 > 20.5 | 11.4 > 12.2 | 14.6 > 17.3 | 16.8 / 16.9 | 4/6 | 2/1 |
+| lab | 14.1 > 14.1 | 29.6 > 29.6 | 12.1 > 12.1 | 16.8 > 17.3 | 19.7 / 19.4 | 1/2 | 0/0 |
+| radiology | 10.9 > 10.9 | 26.8 > 26.8 | 11.4 > 11.6 | 13.9 > 14.0 | 6.8 / 7.8 | 1/1 | 0/1 |
+| dental | 9.5 > 9.5 | 23.1 > 23.1 | 9.2 > 9.2 | 11.5 > 11.5 | 5.9 / 5.5 | 1/1 | 0/0 |
+| workspace (architecture) | 2.2 > 2.1 | 5.4 > 4.7 | 3.5 > 2.2 | 4.6 > 3.2 | 1.8 / 1.9 | 20/10 | 0/1 |
+| backend-components | 8.3 > 8.2 | 11.0 > 10.9 | 7.9 > 6.1 | 15.0 > 8.4 | 9.9 / 10.0 | 16/10 | 0/0 |
+| ui-components | 7.8 > 7.9 | 26.3 > 26.3 | 6.9 > 6.4 | 11.6 > 10.8 | 2.1 / 2.0 | 1/1 | 1/0 |
+
+- "new" = sample runs created after review 6. Small "new" means the window did not move.
+- Provider PR run 52314667940 is excluded from P50/P95: conclusion failure, no jobs, 408 min timestamp span (artefact).
+- The PR improvements are observed, not attributed to a change: no speed change to a workflow was identified since review 6.
+- Target "normal PR P95 <= 8 min" NOT met (not segmented by risk): marketplace 24.8, provider 18.8, clinic 10.0, backend-components 8.4.
+- PR created-to-merged minutes since review 6, P50 / P95 (n): marketplace 161 / 499 (34), clinic 51 / 278 (100), backend-components 43 / 425 (16), pharmacy 180 / 449 (4), provider 408 / 437 (3). This includes review waiting; the earlier "merge ready" definition may differ, so no trend is claimed.
+
+### Two-service watch (marketplace)
+- Shard max P50 / P95: main 6.1 / 6.6 (was 5.6 / 6.2), PR 6.2 / 7.6 (was 6.3 / 6.6). Imbalance P50 main 2.6, PR 2.5 (was 2.2 / 2.6).
+- The provider-flow test step is the cost (P50 3.5 to 3.7 min per shard); provider restore is 0.1 min.
+- Two main failures, one test each, flaky suspects (UNVERIFIED): 52346726957 shard 10, lab bookings "flag OFF" case; 52335115233 shard 7, Kiorly Pay lifecycle [E10] chargeback.
+- Job queue P50 / P95: main 0.9 / 9.9 min, PR 0.7 / 8.6 min; 41 jobs per main run against the account 20-job cap (R1).
+
+### Phase C (stats.mjs from main, live ledger from phase-c-ledger)
+3.72 of 7 days; 130 PRs recorded, 85 narrowed, 68 of 30 compared (6 shadow, 62 main reused), 14 waiting; class minimums met; missed 0 confirmed, 5 open candidates (594, 593, 648, 673, 697); false-positive selections 2; accuracy 0.926 (was 0.932); not ready.
+- 697 (new): PR changed only `public-site-seo.int.spec.ts`; the full run failed 2 tests in `audit-outbox-replay-chain.int.spec.ts`. Unrelated (INFERRED). No triage event is in the ledger for any candidate.
+- NEW BLOCKER for shadow comparisons: `shadow dispatch FAILED` with HTTP 403 "Resource not accessible by integration" on creating `phase-c-shadow/pr-<N>` (first 2026-12-27T22:27Z, again 28T06:56Z and 28T22:40Z; PRs 645, 647, 637, 646, 603). Likely cause (INFERRED): the old merge commit's workflow files differ from main, and GITHUB_TOKEN cannot create such a ref. The collect job still ends green. Owner: recorder owner.
+
+### Item 12
+- Full-suite execution: two-service on 20 of 20 main runs, 9 of 10 PR runs. Legitimately skipped: 85 of 130 recorded PRs narrowed something.
+- Missed regressions: 0 confirmed. Contract failures: none seen (no consumer contract suite).
+- Risk R2: primary workflows of marketplace, provider, clinic (reusable), backend-components, account, pharmacy have no job without `timeout-minutes` (other workflows not audited). R3 to R6 not checked this run.
+- Not measured: cache hit rate, dependency install, Prisma, DB init, provider restarts, jest time per suite, artifact handling, agent waiting and blocked time.
+- Open PRs: clinic 6 (was 12), backend-components 6, marketplace 4, workspace 4; no repo at the 10 PR rule.
+- Collector: 17 rows added for 29 Dec, dashboard updated, no error seen.
+
+### Applied this run
+Nothing to workflows.
+
+### Remaining improvements (ESTIMATE)
+1. Fix the 403 in the Phase C shadow dispatch, or the 14 waiting comparisons will lean on main runs only.
+2. Cut concurrent jobs per marketplace run (benchmark two-service 8 shards against 10 first): less queue, possibly 3 to 8 min.
+3. Rebalance two-service shards by duration: about 1 to 2 min.
+4. Stabilise the two flaky suspects without relaxing assertions.
+5. Record Phase C triage verdicts for the 5 candidates.
+
+## 2026-12-30T00:35Z - daily review 8 - Phase A (formal), Phase C recorder collecting
+
+No mailbox line starting `SEPARATION VERIFIED on TEST |` was found, so the formal phase stays A. No workflow changed by this review. MEASURED with gh unless marked ESTIMATE. `[creative-tools]` not applicable: no UI/UX or design work. Disk free 214 GiB.
+
+Method note: the GitHub runs query filtered by event and branch returned stale marketplace main runs, so runs were listed per workflow and filtered locally. The local `origin/phase-c-ledger` ref was stale too; the ledger below was read through the contents API.
+
+### CI wall minutes, primary workflow (success + failure; main = push up to 20, PR up to 10; before = review 7)
+| Repo | main P50 | main P95 | PR P50 | PR P95 | runner min P50 main / PR | new main/PR | fail main/PR |
+|---|---|---|---|---|---|---|---|
+| marketplace | 18.1 > 16.3 | 48.5 > 48.5 | 14.1 > 14.0 | 24.8 > 14.7 | 132.6 / 124.4 | 8/10 | 2/1 |
+| provider-services | 17.4 > 15.2 | 25.5 > 24.8 | 12.5 > 10.4 | 18.8 > 17.2 (n=9) | 30.3 / 31.5 | 3/4 | 0/2 |
+| clinic (CI test) | no push runs | n/a | 8.8 > 9.4 | 10.0 > 10.0 | n/a / 40.3 | 0/10 | n/a/0 |
+| account | 12.7 > 12.0 | 27.3 > 27.3 | 10.6 > 10.6 | 13.6 > 13.6 | 14.9 / 14.9 | 1/0 | 1/1 |
+| pharmacy | 13.3 > 13.2 | 20.5 > 20.5 | 12.2 > 11.1 | 17.3 > 17.3 | 16.9 / 16.3 | 1/3 | 2/1 |
+| lab | 14.1 > 13.8 | 29.6 > 29.6 | 12.1 > 12.1 | 17.3 > 17.3 | 19.6 / 19.4 | 1/0 | 0/0 |
+| radiology | 10.9 > 10.4 | 26.8 > 20.4 | 11.6 > 11.4 | 14.0 > 13.0 | 7.0 / 7.8 | 2/3 | 0/1 |
+| dental | 9.5 > 9.5 | 23.1 > 23.1 | 9.2 > 9.2 | 11.5 > 11.5 | 6.0 / 5.5 | 1/0 | 0/0 |
+| workspace (architecture) | 2.1 > 2.2 | 4.7 > 5.0 | 2.2 > 1.6 | 3.2 > 1.7 | 1.9 / 1.7 | 1/10 | 0/3 |
+| backend-components | 8.2 > 6.0 | 10.9 > 10.2 | 6.1 > 5.6 | 8.4 > 9.3 | 10.8 / 10.2 | 8/10 | 0/0 |
+| ui-components | 7.9 > 7.5 | 26.3 > 18.7 | 6.4 > 5.3 | 10.8 > 8.7 | 2.1 / 2.1 | 2/2 | 1/0 |
+
+- "new" = sample runs created after review 7. Where it is small, the window barely moved.
+- Changes are observed, not attributed: no speed change to a workflow was identified. Marketplace PR queue P95 fell 8.6 > 3.4 min.
+- Target "normal PR P95 <= 8 min" NOT met (not segmented by risk): marketplace 14.7, provider 17.2, clinic 10.0, backend-components 9.3.
+- Against the pre-separation baseline: marketplace about 45 min > PR P50 14.0 / main P50 16.3; clinic about 25 min > 9.4.
+- PR created-to-merged minutes since review 7, P50 / P95 (n): marketplace 84 / 258 (8), clinic 71 / 452 (24), backend-components 62 / 647 (9), provider 522 / 594 (3). Includes review waiting.
+- Open PRs: backend-components 7, clinic 7, workspace 7, marketplace 6; no repo at the 10 PR rule.
+
+### Two-service watch (marketplace)
+- Ran on 20 of 20 main and 10 of 10 PR sample runs. Shard max P50 / P95: main 6.0 / 6.6 (was 6.1 / 6.6), PR 6.4 / 6.7 (was 6.2 / 7.6). Imbalance P50 main 2.5, PR 2.8 (was 2.6 / 2.5).
+- Job queue P50 / P95: main 0.4 / 8.5 min, PR 0.1 / 3.4 min; 42 jobs per main run against the account 20-job cap (R1).
+- Prepare and aggregate step times were not re-measured.
+- The 2 failed main runs are the same two as review 7 (52346726957, 52335115233). No new main failure.
+
+### Failures since review 7
+- Marketplace PR 52623978525 (`kimi/q309-s3b-consent-port`): api-integration shard 6, one test (growth touch, visitor consent Q-693). In the area the PR changes (INFERRED real failure, not flaky).
+- Provider PR 52433711329 (`claude/q308-pin-bump`): integration shards 2 and 4 failed; not classified.
+- Workspace PR: 3 `fitness` failures (52640856221, 52637859138, 52623867106); not classified.
+
+### Phase C (stats.mjs from main, ledger from phase-c-ledger)
+4.72 of 7 days; 136 PRs recorded, 87 narrowed, 70 of 30 compared (6 shadow, 64 main reused), 14 waiting; class minimums met; missed 0 confirmed, 5 open candidates; false-positive selections 2; accuracy 0.929 (was 0.926); not ready.
+- No triage event exists in the ledger. The 5 open candidates alone block "zero unexplained misses", even after day 7 (about 2027-01-01T07:17Z).
+- Shadow dispatch still failing: 8 `shadow_dispatch_failed` events since review 7, 0 new shadow comparisons (total stays 6, 709 runner-min). Owner: recorder owner.
+- PR run mean 85.1 runner-min (marketplace main run P50 132.6; different populations, no saving claimed).
+
+### Item 12
+- Full-suite execution: two-service 20/20 main, 10/10 PR sample runs. Legitimately skipped: 87 of 136 recorded PRs narrowed something.
+- Missed regressions: 0 confirmed. Contract failures: none seen (no consumer contract suite).
+- Workspace now has a `ci-required` workflow (PR 656 merged).
+- Not measured: cache hit rate, provider preparation, dependency install, Prisma, DB init, provider restarts, jest time per suite, artifact handling, agent waiting and blocked time. R2 to R6 not re-checked.
+- Collector: 17 rows added for 30 Dec, dashboard updated, no error seen.
+
+### Applied this run
+Nothing to workflows.
+
+### Remaining improvements (ESTIMATE)
+1. Triage the 5 Phase C candidates (`stats.mjs triage`) before day 7.
+2. Fix the shadow dispatch 403.
+3. Cut concurrent jobs per marketplace run (benchmark 8 two-service shards against 10): possibly 3 to 8 min.
+4. Rebalance two-service shards by duration: about 1 to 2 min.

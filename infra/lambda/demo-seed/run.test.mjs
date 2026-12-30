@@ -386,7 +386,7 @@ describe("demo seed Lambda: fixture.kx-s04-reviewer (W642 gate 3)", () => {
     const here = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
     const cdk = here("../../src/kiorly-clinics-management-stack.ts").match(/SEED_ALLOWED_OPERATIONS:\s*isDemoEnv\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/);
     assert.ok(cdk, "the CDK allow-list expression is found");
-    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", OP], "Demo: existing entries unchanged, one appended");
+    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", OP, "fixture.kx-s04-applicant"], "Demo: existing entries unchanged, both fixture operations appended (Q-786)");
     assert.deepEqual(cdk[2].split(","), ["migrate", "seed"], "pilot/prod branch unchanged and without the operation");
     assert.equal(here("../../src/kiorly-clinics-management-stack.ts").split(OP).length - 1, 1, "named exactly once in the CDK stack");
     assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP), "tofu staging demo seed list untouched");
@@ -564,5 +564,134 @@ describe("demo seed Lambda: fixture.direct-site-synth (Q-440 G5)", () => {
     assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP));
     assert.ok(!here("../../tofu/modules/product-stack/seed.tf").includes(OP));
     assert.ok(!here("../db-seed/run.mjs").includes("direct-site-synth"), "the pilot db-seed handler does not register it");
+  });
+});
+
+// Q-786: operation fixture.kx-s04-applicant (Demo-only FRESH synthetic verification applicant; no reset/delete; password handling = W609 F3).
+describe("demo seed Lambda: fixture.kx-s04-applicant (Q-786 fresh synthetic applicant)", () => {
+  const OP = "fixture.kx-s04-applicant";
+  const PW = "Zq7!synthetic-applicant-pw-4821";
+  const ENV = {
+    DEMO_SEED_ALLOWED: "true", KIORLY_ENV: "demo", SEED_TARGET_ENV: "demo", SEED_EXPECTED_DB_NAME: "clinic", SEED_ARTIFACT_VERSION: "v-1",
+    SEED_ALLOWED_OPERATIONS: `demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org,${OP}`,
+  };
+  const target = { environment: "demo", database: "clinic" };
+  const v2 = (args, extra = {}) => ({ protocol: 2, operation: OP, target, artifactVersion: "v-1", args, ...extra });
+  const capture = async (f) => {
+    const out = [];
+    const keep = { log: console.log, error: console.error, warn: console.warn, info: console.info, so: process.stdout.write, se: process.stderr.write };
+    const sink = (...a) => { out.push(a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ")); };
+    console.log = console.error = console.warn = console.info = sink;
+    process.stdout.write = (c) => { out.push(String(c)); return true; };
+    process.stderr.write = (c) => { out.push(String(c)); return true; };
+    try { return { result: await f(), out }; } finally { console.log = keep.log; console.error = keep.error; console.warn = keep.warn; console.info = keep.info; process.stdout.write = keep.so; process.stderr.write = keep.se; }
+  };
+  const rig = (env = ENV, { spawnLeaks = false, exit = 0 } = {}) => {
+    const calls = []; const childEnvs = [];
+    const spawn = (file, args, opts) => {
+      calls.push({ file, args, opts: { ...opts, env: undefined } });
+      childEnvs.push(opts.env);
+      const leak = spawnLeaks ? `${opts.env.KX_S04_APPLICANT_PASSWORD} ${encodeURIComponent(opts.env.KX_S04_APPLICANT_PASSWORD)}\n` : "";
+      return { status: exit, stdout: `kx-s04-applicant: created applicant-20261230T101500Z-abcdef@kx-test-only.kiorly.test ${leak}`, stderr: `child err ${leak}` };
+    };
+    return {
+      calls, childEnvs,
+      run: (event, db = "clinic") => capture(() => handler(event, {
+        env,
+        sm: async () => ({}),
+        databaseUrl: async () => ({ databaseName: db, url: "postgresql://u:dbpass-123456@h/db" }),
+        runtimeSecrets: async () => ({}),
+        run: (name, args, e, input) => runChild(name, args, e, input, spawn),
+      })),
+    };
+  };
+  const leaked = (x) => [PW, encodeURIComponent(PW), Buffer.from(PW).toString("base64")].some((p) => x.includes(p));
+
+  it("is registered as a fixture write, create-only, with a fresh-applicant step effect", () => {
+    assert.ok(Object.keys(SPEC.operations).includes(OP));
+    assert.equal(SPEC.operations[OP].kind, "fixture");
+    assert.equal(SPEC.operations[OP].writes, true);
+    assert.equal(SPEC.operations[OP].steps({ action: "create" })[0].name, "fixture-kx-s04-applicant:create");
+    assert.match(SPEC.operations[OP].steps({ action: "create" })[0].effect, /fresh synthetic verification applicant/i);
+  });
+
+  it("create runs only the applicant CLI with the password in the child environment, never in argv or stdin", async () => {
+    const r = rig();
+    const { result } = await r.run(v2({ action: "create", applicantPassword: PW }));
+    assert.equal(result.ok, true, JSON.stringify(result));
+    assert.equal(r.calls.length, 1);
+    assert.deepEqual([r.calls[0].file, ...r.calls[0].args], ["npx", "tsx", "prisma/kx-s04-applicant.cli.ts"]);
+    assert.ok(!r.calls[0].args.some((a) => leaked(a)), "no password in argv");
+    assert.ok(!/migrate|seed-demo|prisma\/seed|kx-s04-reviewer/.test(JSON.stringify(r.calls)), "never migrates, seeds or touches the reviewer CLI");
+    assert.equal(r.calls[0].opts.input, undefined, "no stdin");
+    assert.equal(r.childEnvs[0].KX_S04_APPLICANT_ACTION, "create");
+    assert.equal(r.childEnvs[0].KX_S04_APPLICANT_PASSWORD, PW);
+    assert.equal(r.childEnvs[0].KX_S04_REVIEWER_ACTION, undefined, "the reviewer action is not set");
+  });
+
+  it("dry run validates and runs nothing", async () => {
+    const r = rig();
+    const { result } = await r.run(v2({ action: "create", applicantPassword: PW }, { dryRun: true }));
+    assert.equal(result.ok, true);
+    assert.equal(result.dryRun, true);
+    assert.equal(r.calls.length, 0);
+    assert.deepEqual(result.plan.argKeys, ["action", "applicantPassword"], "only key names are returned");
+  });
+
+  it("refuses missing password, unknown action, extra args and unknown operations without running the child", async () => {
+    for (const event of [
+      v2({ action: "create" }),
+      v2({ action: "wipe", applicantPassword: PW }),
+      v2({ action: "create", applicantPassword: "too-short" }),
+      v2({ action: "create", applicantPassword: PW, extra: 1 }),
+      { ...v2({ action: "create", applicantPassword: PW }), artifactVersion: "v-2" },
+    ]) {
+      const r = rig();
+      const { result, out } = await r.run(event);
+      assert.equal(result.ok, false, JSON.stringify(result));
+      assert.equal(r.calls.length, 0, `no child call for ${JSON.stringify(event.args)}`);
+      assert.ok(!leaked(out.join("\n")) && !leaked(JSON.stringify(result)), "no password in output/result");
+    }
+  });
+
+  it("production-class demos are refused before any child call", async () => {
+    for (const env of [
+      { ...ENV, KIORLY_ENV: "production", SEED_TARGET_ENV: "production" },
+      { ...ENV, DEMO_SEED_ALLOWED: "false" },
+      { ...ENV, KIORLY_ENV: "", SEED_TARGET_ENV: "" },
+    ]) {
+      const r = rig(env);
+      let result;
+      try { const out = await r.run(v2({ action: "create", applicantPassword: PW })); result = out.result; assert.ok(!leaked(out.out.join("\n"))); }
+      catch (e) { assert.match(String((e && e.message) || e), /production|DEMO_SEED_ALLOWED|declared|refus/i); }
+      if (result) assert.equal(result.ok, false);
+      assert.equal(r.calls.length, 0, "never runs the child for a non-Demo environment");
+    }
+  });
+
+  it("the password is absent from plan, result, command line and every log line even if the child prints it; the created synthetic e-mail is logged", async () => {
+    const r = rig(ENV, { spawnLeaks: true });
+    const { result, out } = await r.run(v2({ action: "create", applicantPassword: PW }));
+    assert.equal(result.ok, true, JSON.stringify(result));
+    assert.deepEqual(result.plan.argKeys, ["action", "applicantPassword"]);
+    assert.ok(!leaked(JSON.stringify(result)), "result");
+    assert.ok(!leaked(JSON.stringify(r.calls)), "command line");
+    assert.ok(out.some((l) => l.includes("kx-s04-applicant: created applicant-")), "the created e-mail log line is kept");
+    for (const line of out) assert.ok(!leaked(line), `log line leaks the password: ${line.slice(0, 80)}`);
+    assert.ok(!out.join("\n").includes("dbpass-123456"), "the database password is not logged either");
+  });
+
+  // ---- infrastructure: additive on the Demo function only, never the pilot / LIVE seed function
+  it("the Demo function (CDK isDemoEnv branch) allow-list names the operation, the pilot/prod branch and every tofu list do not", () => {
+    const here = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
+    const cdk = here("../../src/kiorly-clinics-management-stack.ts").match(/SEED_ALLOWED_OPERATIONS:\s*isDemoEnv\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/);
+    assert.ok(cdk, "the CDK allow-list expression is found");
+    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", "fixture.kx-s04-reviewer", OP], "Demo: existing entries unchanged, the applicant operation appended");
+    assert.deepEqual(cdk[2].split(","), ["migrate", "seed"], "pilot/prod branch unchanged and without the operation");
+    assert.equal(here("../../src/kiorly-clinics-management-stack.ts").split(OP).length - 1, 1, "named exactly once in the CDK stack");
+    assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP), "tofu staging demo seed list untouched (TEST Demo uses the CDK stack)");
+    assert.ok(!here("../../tofu/modules/product-stack/seed.tf").includes(OP), "pilot/LIVE seed.tf untouched");
+    assert.ok(!here("../db-seed/run.mjs").includes("kx-s04-applicant"), "the pilot db-seed handler does not know the operation");
+    assert.ok(!here("../db-seed/seed-contract.mjs").includes("kx-s04-applicant"), "the shared contract does not register it");
   });
 });
