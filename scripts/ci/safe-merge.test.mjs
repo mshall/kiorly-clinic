@@ -468,3 +468,34 @@ test('ORDER 0432Z wrapper: a REQUEST for this PR number but another review-repo 
   assert.equal(r.code, 0, r.out);
   assert.match(fx.mergeLog(), /--squash/);
 });
+
+// kimi ORDER 0432Z measured finding: a legacy REQUEST WITHOUT review-pr must use the FIRST PR reference in the subject (a later
+// parenthesised cross-reference to another PR is not the request's subject PR). Reproduces the 0410Z note for BC 270 / Q-749 PR 269.
+test('ORDER 0432Z fallback: without review-pr only the FIRST PR reference in the subject counts', () => {
+  const crossRef = [{ path: 'a', text: reqNote('deepseek', 'Review requested — backend-components PR 270 (...); slot pending (0.106.0 taken by Q-749 PR 269)') }];
+  assert.deepEqual(authorIdsFromMailbox(crossRef, 269, 'mshall/kiorly-backend-components'), []);
+  assert.deepEqual(authorIdsFromMailbox(crossRef, 270, 'mshall/kiorly-backend-components'), ['deepseek']);
+  const firstIsTarget = [{ path: 'a', text: reqNote('kimi', 'Re-review of PR 269 (earlier note about PR 270)') }];
+  assert.deepEqual(authorIdsFromMailbox(firstIsTarget, 269, 'mshall/kiorly-clinic'), ['kimi']);
+  assert.deepEqual(authorIdsFromMailbox(firstIsTarget, 270, 'mshall/kiorly-clinic'), []);
+});
+test('ORDER 0432Z wrapper (0410Z shape): a review REQUEST without review-pr whose first PR reference is the next PR does not make its author an author of this PR', () => {
+  const fx = makeFixture({
+    risk: 3, files: CODE, headRef: 'kimi/q749-dsar', commitAuthor: { name: 'Kimi Bot', email: 'kimi@kiorly.local' },
+    verdicts: [approve('deepseek', 'd1'), approve('claude-reviewer', 'c1')],
+    extraMailbox: [{ name: '202612300410Z-deepseek-to-all-REQUEST-review-bc-pr6.md', text: reqNote('deepseek', 'Review requested — backend-components PR 6 (...); slot pending (0.106.0 taken by Q-749 PR 5)') }],
+  });
+  const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '3'] });
+  assert.equal(r.code, 0, r.out);
+  assert.match(fx.mergeLog(), /--squash/);
+});
+test('ORDER 0432Z wrapper: a legacy review REQUEST whose first PR reference is this PR is still an author request', () => {
+  const fx = makeFixture({
+    risk: 3, files: CODE, headRef: 'kimi/q749-dsar', commitAuthor: { name: 'Kimi Bot', email: 'kimi@kiorly.local' },
+    verdicts: [approve('deepseek', 'd1'), approve('claude-reviewer', 'c1')],
+    extraMailbox: [{ name: '202612300410Z-deepseek-to-all-REQUEST-review-bc-pr5.md', text: reqNote('deepseek', 'Re-review of PR 5 (after PR 6 was handled)') }],
+  });
+  const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '3'] });
+  assert.notEqual(r.code, 0, r.out);
+  assert.equal(fx.mergeLog(), '');
+});

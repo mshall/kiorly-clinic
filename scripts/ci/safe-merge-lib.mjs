@@ -133,10 +133,11 @@ export function authorIdsFromCommits(commits) {
  * ORDER 20261230T0432Z: when a REQUEST has `review-pr` front matter it is authoritative — the author is counted only when review-pr equals this PR
  * (and review-repo, when present, equals the merging repo; an unknown merging repo fails closed). A REQUEST for another PR whose subject merely
  * mentions this PR (for example "slot taken by Q-749 PR 269") is NOT an author request for this PR. The subject match is only the fallback when
- * `review-pr` is absent. Branch and commit authorship exclusion are unchanged.
+ * `review-pr` is absent, and then only the FIRST `PR <n>` reference in the subject counts: a later cross-reference in parentheses
+ * (for example "Review requested — BC PR 270 (... taken by Q-749 PR 269)") is not the request's subject PR. Branch and commit authorship
+ * exclusion are unchanged.
  */
 export function authorIdsFromMailbox(files, pr, repo = '') {
-  const re = new RegExp(`\\bpr\\s*#?${pr}\\b`, 'i');
   const repoN = String(repo ?? '').trim().toLowerCase();
   const ids = [];
   for (const { text } of files) {
@@ -152,7 +153,9 @@ export function authorIdsFromMailbox(files, pr, repo = '') {
       ids.push(norm(fm.from));
       continue;
     }
-    if (re.test(fm.subject ?? '')) ids.push(norm(fm.from));
+    // review-pr absent: fallback is the FIRST `PR <n>` in the subject; a later cross-reference to another PR is not the subject PR.
+    const first = /\bpr\s*#?(\d+)\b/i.exec(fm.subject ?? '');
+    if (first && Number(first[1]) === Number(pr)) ids.push(norm(fm.from));
   }
   return ids;
 }
