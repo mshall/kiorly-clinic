@@ -1,6 +1,6 @@
 {
   "schema": "c04-deferral-register/1",
-  "note": "Documentation register of approved C04 Group D deferrals. h0-m-blocking.mjs does not read this file: the coordinator passes the deferred_argument below to --deferred. The script prints only the BLOCKING list and a count, so a deferred PR is visible here and by diffing runs with and without --deferred.",
+  "note": "Documentation register of approved C04 Group D deferrals. h0-m-blocking.mjs reads this file with --register <path>: the register itself is then the deferral set, each entry bound to its head_at_record_time (a VALID entry defers, a VOIDED entry whose head moved does not defer and the PR is back in blocking, an invalid or duplicate entry exits 2). --register and --deferred are mutually exclusive. The deferred_argument below is kept for the legacy --deferred path and must equal the entries; it is not needed with --register. The script prints a DEFERRED section (VALID, VOIDED, NOT_OPEN, totals) before the final count line, and never prints the free-text fields.",
   "approved_by_records": [
     "20261230T1620Z-claude-independent-reviewer-186 ... rev2-APPROVE",
     "20261230T1620Z-claude-independent-reviewer-187 ... rev2-APPROVE"
