@@ -248,18 +248,23 @@ function subjectPrRefs(subject, allowParens = false) {
     const wm = /([A-Za-z][A-Za-z0-9-]*)[ \t]+$/.exec(before);
     const word = wm ? wm[1] : '';
     const lower = word.toLowerCase();
+    const canon = repoCanon(lower);
     // RULING 0624Z item 3: a bare lowercase English word (`account`, `hub`, `lab`) is not a repo qualifier; a single-word alias
     // qualifies only when capitalised (`Clinic`, `Marketplace`, `Hub`), plus the conventional short forms `bc`/`mp`; hyphenated repo
-    // names (`backend-components`, `ui-components`) always qualify. A review-repo naming the merging repo protects the requester anyway.
-    const qualifies = REPO_ALIASES.has(lower) && (word !== lower || lower === 'bc' || lower === 'mp' || lower.includes('-'));
-    const repo = qualifies ? REPO_ALIASES.get(lower) : null;
-    for (const n of numReadings(m[2])) refs.push({ n, repo });
+    // names (`backend-components`, `ui-components`, `kiorly-clinic`) always qualify. A review-repo naming the merging repo protects the
+    // requester anyway. `named` is the repo the word names even when it cannot exclude (IR B1 0644Z: `clinic PR 269` / `kiorly-clinic
+    // PR 269` must still override a clean review-repo naming another repo via `explicitMatch`, fail closed).
+    const isAlias = REPO_ALIASES.has(canon);
+    const qualifies = isAlias && (word !== lower || lower === 'bc' || lower === 'mp' || lower.includes('-'));
+    const repo = qualifies ? REPO_ALIASES.get(canon) : null;
+    const named = isAlias ? REPO_ALIASES.get(canon) : null;
+    for (const n of numReadings(m[2])) refs.push({ n, repo, named });
     if (/^prs$/i.test(m[1])) {
       let rest = s.slice(m.index + m[0].length);
       for (;;) {
         const cm = chain.exec(rest);
         if (!cm) break;
-        for (const n of numReadings(cm[1])) refs.push({ n, repo });
+        for (const n of numReadings(cm[1])) refs.push({ n, repo, named });
         rest = rest.slice(cm[0].length);
       }
     }
@@ -291,15 +296,16 @@ export function authorIdsFromMailbox(files, pr, repo = '') {
     const refsOutside = subjectPrRefs(fm.subject ?? '');
     // IR B1 0623Z: when review-pr is absent/empty AND the subject has no PR reference outside parentheses, read the parenthesised
     // references too (a PR named only inside parentheses is then the request's subject). 0410Z has PR 270 outside, so no fallback.
-    const rpEmpty = rpRaw === undefined || String(rpRaw).trim() === '';
+    const rpEmpty = rpRaw === undefined || String(rpRaw).replace(/["'`\s]/g, '') === ''; // absent, empty or only quotes/whitespace
     const refs = (rpEmpty && refsOutside.length === 0) ? subjectPrRefs(fm.subject ?? '', true) : refsOutside;
     const rs = repoState(rrRaw, mergingRepo);
     const mismatch = rs.clean && Boolean(mergingRepo) && !rs.merging;
     const repoMatchesMerging = rs.clean && rs.merging;
-    const explicitMatch = Boolean(mergingRepo) && refs.some((r) => r.n === target && r.repo === mergingRepo);
+    // a mention that NAMES the merging repo (even a lowercase or kiorly-* word that cannot exclude) overrides a review-repo naming another repo
+    const explicitMatch = Boolean(mergingRepo) && refs.some((r) => r.n === target && (r.named === mergingRepo || r.repo === mergingRepo));
     // a subject reference counts when unqualified, qualified with this repo, or when a clean review-repo itself names this repo (IR B2)
     const subjectMatch = refs.some((r) => r.n === target && (r.repo === null || r.repo === mergingRepo || repoMatchesMerging));
-    if (rpRaw !== undefined && String(rpRaw).trim() !== '') {
+    if (!rpEmpty) {
       const rps = prListOf(rpRaw);
       if (rps === null) {
         // Ambiguous/unparseable review-pr: keep the requester only when this PR is one of the numbers the raw value names (including a

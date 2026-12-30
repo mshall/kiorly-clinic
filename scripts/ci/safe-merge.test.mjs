@@ -850,3 +850,21 @@ test('RULING 0624Z item 3: English words that are also repo aliases keep the req
     assert.deepEqual(authorIdsFromMailbox(subj(s), 269, 'mshall/kiorly-clinic'), repo === 'clinic' ? ['alice'] : [], s);
   }
 });
+test('IR B1 0644Z: a subject mention naming the merging repo overrides a clean review-repo naming another repo (lowercase and kiorly-* included)', () => {
+  const note = (subject, extra = {}) => [{ path: 'x', text: reqNote('deepseek', subject, extra) }];
+  const rows = [
+    ['Review marketplace PR 744 and clinic PR 269', { 'review-repo': 'mshall/kiorly-marketplace' }],
+    ['Review marketplace PR 744 and clinic PR 269', { 'review-pr': 744, 'review-repo': 'mshall/kiorly-marketplace' }],
+    ['Review clinic PR 269 (companion of marketplace 744)', { 'review-pr': 744, 'review-repo': 'mshall/kiorly-marketplace' }],
+    ['Review clinic PR 269', { 'review-repo': 'mshall/kiorly-marketplace' }],
+    ['Review kiorly-clinic PR 269', { 'review-repo': 'mshall/kiorly-marketplace' }],
+  ];
+  for (const [subject, extra] of rows) assert.deepEqual(authorIdsFromMailbox(note(subject, extra), 269, 'mshall/kiorly-clinic'), ['deepseek'], subject);
+  // the named override is only for the repo the word names: the same note does not make deepseek an author of marketplace PR 269
+  assert.deepEqual(authorIdsFromMailbox(note('Review marketplace PR 744 and clinic PR 269', { 'review-repo': 'mshall/kiorly-marketplace' }), 269, 'mshall/kiorly-marketplace'), ['deepseek'], 'review-repo names the merging marketplace repo, fail closed');
+});
+test('IR 0644Z: review-pr empty or quoted-empty with a parenthesised-only subject still names the requester', () => {
+  for (const rp of ['', '""', "''"]) {
+    assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: reqNote('deepseek', 'Rereview (PR 269)', { 'review-pr': rp, 'review-repo': 'mshall/kiorly-clinic' }) }], 269, 'mshall/kiorly-clinic'), ['deepseek'], JSON.stringify(rp));
+  }
+});
