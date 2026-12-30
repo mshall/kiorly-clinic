@@ -233,9 +233,10 @@ function numReadings(tok) {
  * `PRs <n> and <m>`, `PRs <n>, <m>, and <k>`, `PRs <n>/<m>`, `PRs #<n> and #<m>`, and a `d,ddd` token's readings. A repo qualifier counts
  * only when the alias is separated from `PR`/`PRs` by WHITESPACE ALONE (`Export results to the lab, PR 269` and `Review dental (new) PR 269`
  * are unqualified — IR B2 0609Z). The measured 0410Z note still names 270 only (its `Q-749 PR 269` cross-reference is parenthesised).
+ * `allowParens` is the IR 0623Z fallback: used only when there is no `review-pr` and no PR reference OUTSIDE parentheses in the subject.
  */
-function subjectPrRefs(subject) {
-  const s = stripBalancedParens(subject);
+function subjectPrRefs(subject, allowParens = false) {
+  const s = allowParens ? String(subject ?? '') : stripBalancedParens(subject);
   const refs = [];
   const chain = new RegExp(`^\\s*(?:,\\s*(?:and\\b\\s*)?|;|\\/|\\+|&|\\band\\b)\\s*(?:#\\s*)?${NUM_TOKEN}`, 'i');
   SUBJECT_PR.lastIndex = 0;
@@ -264,7 +265,8 @@ function subjectPrRefs(subject) {
  * ORDER 20261230T0432Z + IR B1/B2/B3 (0503Z, 0521Z): the author request is the UNION of (a) the clean `review-pr` number list and (b) every
  * `PR <n>` / `PRs <n>` reference (including `and` / `, and` / `/` / `#` chains and both readings of a `d,ddd` token) in the subject after
  * removing balanced parentheses (IR B1/B2; a union can only add authors, the
- * fail-closed direction, and the measured 0410Z note still names 270 only). A subject reference qualified with a repo (`Clinic PR 945`,
+ * fail-closed direction, and the measured 0410Z note still names 270 only); when `review-pr` is absent/empty and the subject has no PR
+ * reference outside parentheses, the parenthesised references are read too (IR B1 0623Z). A subject reference qualified with a repo (`Clinic PR 945`,
  * `Marketplace PR 685`) names that repo only; an unqualified one names the PR when `review-repo` does not cleanly name another known repo.
  * `review-repo` drops on repo only when it is a clean list of known repos and none is the merging repo; parenthesised labels holding digits
  * or a known repo, unknown tokens (including `clinic/backend-components`), a `#` followed by a space, the `1,028` form, `Q-749`, `267-270`
@@ -279,7 +281,11 @@ export function authorIdsFromMailbox(files, pr, repo = '') {
     if ((fm.type ?? '').toUpperCase() !== 'REQUEST' || !fm.from) continue;
     const rpRaw = fm['review-pr'];
     const rrRaw = fm['review-repo'];
-    const refs = subjectPrRefs(fm.subject ?? '');
+    const refsOutside = subjectPrRefs(fm.subject ?? '');
+    // IR B1 0623Z: when review-pr is absent/empty AND the subject has no PR reference outside parentheses, read the parenthesised
+    // references too (a PR named only inside parentheses is then the request's subject). 0410Z has PR 270 outside, so no fallback.
+    const rpEmpty = rpRaw === undefined || String(rpRaw).trim() === '';
+    const refs = (rpEmpty && refsOutside.length === 0) ? subjectPrRefs(fm.subject ?? '', true) : refsOutside;
     const rs = repoState(rrRaw, mergingRepo);
     const mismatch = rs.clean && Boolean(mergingRepo) && !rs.merging;
     const repoMatchesMerging = rs.clean && rs.merging;

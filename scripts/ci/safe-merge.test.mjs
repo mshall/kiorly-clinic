@@ -724,6 +724,7 @@ test('IR B1 0543Z: PRs/chains/1,028 notes are read by the author-ids CLI (no req
       ['d.md', reqNote('dave', 'Review PR 1,028')],
       ['e.md', reqNote('erin', 'Review PRs 268, 269')],
       ['f.md', reqNote('frank', 'Review PRs 268,269')],
+      ['g.md', reqNote('gina', 'Review the fix (PR 269)')],
     ];
     for (const [n, t] of notes) writeFileSync(join(dir, '_docs', 'agent-mailbox', n), t);
     git(['add', '-A']); git(['commit', '-q', '-m', 'mailbox']);
@@ -737,6 +738,7 @@ test('IR B1 0543Z: PRs/chains/1,028 notes are read by the author-ids CLI (no req
     assert.equal(ids(1028).includes('dave'), true, 'subject PR 1,028');
     assert.equal(ids(269).includes('carol'), false, 'carol note is not about PR 269');
     for (const n of [268, 269]) assert.equal(ids(n).includes('frank'), true, `frank "PRs 268,269" for ${n}`);
+    assert.equal(ids(269).includes('gina'), true, 'gina "Review the fix (PR 269)" via the parenthesised-only fallback');
     // function-level: Re-review PRs 269 names alice
     assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: reqNote('alice', 'Re-review PRs 269') }], 269, 'mshall/kiorly-clinic'), ['alice']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -812,4 +814,23 @@ test('IR B3 0609Z: #, ", and" and / chain forms name the later numbers (incl. th
   for (const n of [268, 269]) assert.deepEqual(authorIdsFromMailbox(subj('Review PRs 268/269'), n, 'mshall/kiorly-clinic'), ['alice'], `268/269 for ${n}`);
   for (const n of [995, 996, 997, 998]) assert.deepEqual(authorIdsFromMailbox(subj('Review request — Clinic PRs 995/996/997/998 (Q-431 stack)'), n, 'mshall/kiorly-clinic'), ['alice'], `995/996/997/998 for ${n}`);
   assert.deepEqual(authorIdsFromMailbox(subj('Review request — Clinic PRs 995/996/997/998 (Q-431 stack)'), 994, 'mshall/kiorly-clinic'), []);
+});
+
+// IR 0623Z on ae11ca2c: a PR named only inside parentheses is read when review-pr is absent/empty and the subject has no PR
+// reference outside parentheses; 0410Z keeps PR 270 outside so 269 stays out.
+test('IR B1 0623Z: a PR named only inside parentheses is read when there is no outside PR reference', () => {
+  const subj = (s) => [{ path: 's', text: reqNote('alice', s) }];
+  for (const s of ['Review the fix (PR 269)', 'Review safe-merge fix (PR #269) at abc', 'Rereview (PR 269, risk 3)', 'Fix Q-1 :) (see PR 269)']) {
+    assert.deepEqual(authorIdsFromMailbox(subj(s), 269, 'mshall/kiorly-clinic'), ['alice'], s);
+  }
+  // real parenthesised subjects with a repo qualifier inside the parentheses
+  assert.deepEqual(authorIdsFromMailbox(subj('(backend-components PR 199, 0.48.0), independent review requested'), 199, 'mshall/kiorly-backend-components'), ['alice']);
+  assert.deepEqual(authorIdsFromMailbox(subj('(backend-components PR 199, 0.48.0), independent review requested'), 199, 'mshall/kiorly-clinic'), [], 'the parenthesised ref is qualified backend-components');
+  assert.deepEqual(authorIdsFromMailbox(subj('(Marketplace PR 628)'), 628, 'mshall/kiorly-marketplace'), ['alice']);
+  // 0410Z: PR 270 is outside the parentheses, so the fallback does not run and 269 stays out
+  const cross = subj('Review requested — backend-components PR 270 (Q-715 slice 3: audit age alert + operator recovery read), DRAFT / UNRELEASED at 193130ca1b0ab613739eb8d3833397f921d5fb3c; slot pending (0.106.0 taken by Q-749 PR 269)');
+  assert.deepEqual(authorIdsFromMailbox(cross, 269, 'mshall/kiorly-backend-components'), []);
+  assert.deepEqual(authorIdsFromMailbox(cross, 270, 'mshall/kiorly-backend-components'), ['alice']);
+  // review-pr present but empty behaves like absent
+  assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: reqNote('alice', 'Review the fix (PR 269)', { 'review-pr': '' }) }], 269, 'mshall/kiorly-clinic'), ['alice']);
 });
