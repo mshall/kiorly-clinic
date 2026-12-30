@@ -31,19 +31,22 @@ unset TF_ENCRYPTION
 export TF_VAR_origin_edge_secret="$(aws secretsmanager get-secret-value --region eu-central-1 --secret-id '<edge-secret-id>' --query SecretString --output text)"
 export TF_VAR_origin_domain='sites-origin.test.kiorly.com'
 export TF_VAR_wildcard_zone_id="$(aws route53 list-hosted-zones-by-name --dns-name test.kiorly.com --query "HostedZones[?Name=='test.kiorly.com.'].Id | [0]" --output text | sed 's|/hostedzone/||')"
-echo "$STATE_BUCKET $TF_VAR_wildcard_zone_id"   # both must be non-empty and not "None"
+echo "$STATE_BUCKET $TF_VAR_wildcard_zone_id"
 
 cd infra/tofu/live/staging/frankfurt/provider-sites
 tofu init -backend-config="bucket=$STATE_BUCKET" -backend-config="key=staging/frankfurt/provider-sites/terraform.tfstate" -backend-config="region=eu-central-1"
-tofu state list | sort                          # expected: 5 instances (certificate, SNS topic, three alarms)
-tofu plan -out plan.tfplan
+tofu state list | sort
 ```
+
+`echo` must print two non-empty values, neither `None`; `tofu state list | sort` must show the 5 instances already applied (certificate, SNS topic, the three alarms). `tofu init` runs once here with the TEST state backend.
+
+**Do not run `tofu plan` by hand in this section:** `tofu plan -out plan.tfplan` would leave a saved plan holding the signing key in the stack directory and is not the checked plan. After `tofu init`, go back to the repository root and run `bash scripts/separation/provider-edge-apply.sh` (rules and exact steps: `_docs/provider-domains/PROVIDER_EDGE_PLAN_CHECK_2026-12-30.md`). The script `cd`s to the stack itself, creates the only saved plan in a private temp dir, runs the checker, stops for the typed confirmation and applies **that checked file**.
 
 ### Expected plan (on the state above)
 
 **11 to add, 0 to change, 0 to destroy**: `aws_acm_certificate_validation.wildcard` (wait only; the certificate is already ISSUED), `aws_cloudfront_key_value_store.ingress`, `aws_cloudfrontkeyvaluestore_key.ingress_secret`, `aws_cloudfront_function.host_header`, `aws_cloudfront_cache_policy.per_host`, `aws_cloudfront_origin_request_policy.ingress_signature`, `aws_cloudfront_origin_request_policy.journey`, `aws_cloudfront_multitenant_distribution.sites`, `aws_cloudfront_connection_group.sites`, `aws_cloudfront_distribution_tenant.wildcard`, `aws_route53_record.wildcard`.
 
-Stop unless the plan is exactly those 11 adds and 0 change / 0 destroy — in particular, a 16-add plan means the wrong state bucket (empty state) and an apply would try to create a second certificate, a duplicate SNS topic name and duplicate alarms. A change or destroy outside this list is also a stop; the old "first apply = 16 adds" text described an empty state and is no longer the current expectation.
+Stop unless the plan the script creates is exactly those 11 adds and 0 change / 0 destroy (a hand-run `tofu plan` is not the checked plan and is not used) — in particular, a 16-add plan means the wrong state bucket (empty state) and an apply would try to create a second certificate, a duplicate SNS topic name and duplicate alarms. A change or destroy outside this list is also a stop; the old "first apply = 16 adds" text described an empty state and is no longer the current expectation.
 
 Before applying, confirm the zone still has no wildcard record (the first command must print nothing; Route 53 returns the `*` of a wildcard record name octal-escaped as `\052`, and some tools show a literal `*`, so the query matches **both** `052.` and a name starting with `*`; an exact record such as `www` matches neither) and no other distribution claims it (nor must the second):
 
