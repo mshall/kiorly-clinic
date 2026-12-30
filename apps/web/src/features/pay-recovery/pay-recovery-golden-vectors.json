@@ -1,0 +1,591 @@
+{
+  "schema": "kiorly.pay-recovery.view-model-vectors.v1",
+  "task": "W585-K7",
+  "synthetic": true,
+  "caseCount": 38,
+  "cases": [
+    {
+      "id": "flag-omit-default-on",
+      "kind": "flag",
+      "input": {
+        "omit": true
+      },
+      "expected": true
+    },
+    {
+      "id": "flag-null-default-on",
+      "kind": "flag",
+      "input": {
+        "value": null
+      },
+      "expected": true
+    },
+    {
+      "id": "flag-true-on",
+      "kind": "flag",
+      "input": {
+        "value": true
+      },
+      "expected": true
+    },
+    {
+      "id": "flag-false-off",
+      "kind": "flag",
+      "input": {
+        "value": false
+      },
+      "expected": false
+    },
+    {
+      "id": "gate-same-active",
+      "kind": "gate",
+      "input": {
+        "gate": {
+          "country": "EG",
+          "state": "ACTIVE",
+          "missingKeys": []
+        },
+        "providerCountry": "EG"
+      },
+      "expected": {
+        "country": "EG",
+        "state": "ACTIVE",
+        "missingKeys": []
+      }
+    },
+    {
+      "id": "gate-same-unvalidated",
+      "kind": "gate",
+      "input": {
+        "gate": {
+          "country": "EG",
+          "state": "INACTIVE_UNVALIDATED",
+          "missingKeys": [
+            "EG.recoveryCapMinor"
+          ]
+        },
+        "providerCountry": "EG"
+      },
+      "expected": {
+        "country": "EG",
+        "state": "INACTIVE_UNVALIDATED",
+        "missingKeys": [
+          "EG.recoveryCapMinor"
+        ]
+      }
+    },
+    {
+      "id": "gate-cross-country-active-forced-unvalidated",
+      "kind": "gate",
+      "input": {
+        "gate": {
+          "country": "SA",
+          "state": "ACTIVE",
+          "missingKeys": []
+        },
+        "providerCountry": "EG"
+      },
+      "expected": {
+        "country": "EG",
+        "state": "INACTIVE_UNVALIDATED",
+        "missingKeys": [
+          "EG.countryOverlay"
+        ]
+      }
+    },
+    {
+      "id": "gate-cross-country-unvalidated",
+      "kind": "gate",
+      "input": {
+        "gate": {
+          "country": "FR",
+          "state": "INACTIVE_UNVALIDATED",
+          "missingKeys": [
+            "FR.x"
+          ]
+        },
+        "providerCountry": "EG"
+      },
+      "expected": {
+        "country": "EG",
+        "state": "INACTIVE_UNVALIDATED",
+        "missingKeys": [
+          "EG.countryOverlay"
+        ]
+      }
+    },
+    {
+      "id": "fmt-zero",
+      "kind": "minorFormat",
+      "input": {
+        "minor": 0
+      },
+      "expected": {
+        "throws": false,
+        "value": "0.00"
+      }
+    },
+    {
+      "id": "fmt-five-minor",
+      "kind": "minorFormat",
+      "input": {
+        "minor": 5
+      },
+      "expected": {
+        "throws": false,
+        "value": "0.05"
+      }
+    },
+    {
+      "id": "fmt-balanced",
+      "kind": "minorFormat",
+      "input": {
+        "minor": 120000
+      },
+      "expected": {
+        "throws": false,
+        "value": "1,200.00"
+      }
+    },
+    {
+      "id": "fmt-grouped",
+      "kind": "minorFormat",
+      "input": {
+        "minor": 125000
+      },
+      "expected": {
+        "throws": false,
+        "value": "1,250.00"
+      }
+    },
+    {
+      "id": "fmt-millions",
+      "kind": "minorFormat",
+      "input": {
+        "minor": 123456789
+      },
+      "expected": {
+        "throws": false,
+        "value": "1,234,567.89"
+      }
+    },
+    {
+      "id": "fmt-negative-throws",
+      "kind": "minorFormat",
+      "input": {
+        "minor": -1
+      },
+      "expected": {
+        "throws": true
+      }
+    },
+    {
+      "id": "fmt-fraction-throws",
+      "kind": "minorFormat",
+      "input": {
+        "minor": 10.5
+      },
+      "expected": {
+        "throws": true
+      }
+    },
+    {
+      "id": "payout-consistent",
+      "kind": "payout",
+      "input": {
+        "amountMinor": 50000,
+        "deductionMinor": 12000,
+        "netMinor": 38000
+      },
+      "expected": {
+        "throws": false,
+        "consistent": true
+      }
+    },
+    {
+      "id": "payout-mismatch-high",
+      "kind": "payout",
+      "input": {
+        "amountMinor": 50000,
+        "deductionMinor": 12000,
+        "netMinor": 39000
+      },
+      "expected": {
+        "throws": false,
+        "consistent": false
+      }
+    },
+    {
+      "id": "payout-mismatch-low",
+      "kind": "payout",
+      "input": {
+        "amountMinor": 50000,
+        "deductionMinor": 12000,
+        "netMinor": 37000
+      },
+      "expected": {
+        "throws": false,
+        "consistent": false
+      }
+    },
+    {
+      "id": "payout-negative-throws",
+      "kind": "payout",
+      "input": {
+        "amountMinor": -100,
+        "deductionMinor": 0,
+        "netMinor": -100
+      },
+      "expected": {
+        "throws": true
+      }
+    },
+    {
+      "id": "idem-basic",
+      "kind": "idempotency",
+      "input": {
+        "providerRef": "prov-1",
+        "action": "dispute",
+        "subjectRef": "po-100"
+      },
+      "expected": {
+        "throws": false,
+        "key": "pview|prov-1|dispute|po-100"
+      }
+    },
+    {
+      "id": "idem-encoded-space-slash",
+      "kind": "idempotency",
+      "input": {
+        "providerRef": "prov 1",
+        "action": "dispute",
+        "subjectRef": "po/1"
+      },
+      "expected": {
+        "throws": false,
+        "key": "pview|prov%201|dispute|po%2F1"
+      }
+    },
+    {
+      "id": "idem-encoded-appeal-unicode",
+      "kind": "idempotency",
+      "input": {
+        "providerRef": "prové",
+        "action": "appeal",
+        "subjectRef": "مرجع-1"
+      },
+      "expected": {
+        "throws": false,
+        "key": "pview|prov%C3%A9|appeal|%D9%85%D8%B1%D8%AC%D8%B9-1"
+      }
+    },
+    {
+      "id": "idem-empty-part-throws",
+      "kind": "idempotency",
+      "input": {
+        "providerRef": "",
+        "action": "dispute",
+        "subjectRef": "po-1"
+      },
+      "expected": {
+        "throws": true
+      }
+    },
+    {
+      "id": "val-valid-dispute",
+      "kind": "validate",
+      "input": {
+        "form": "dispute",
+        "draft": {
+          "providerRef": "prov-1",
+          "country": "EG",
+          "subjectRef": "po-123_ABC",
+          "reasonCode": "DUPLICATE_DEDUCTION"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "errorKind": "none"
+      }
+    },
+    {
+      "id": "val-digits-only-rejected",
+      "kind": "validate",
+      "input": {
+        "form": "dispute",
+        "draft": {
+          "providerRef": "prov-1",
+          "country": "EG",
+          "subjectRef": "12345",
+          "reasonCode": "DUPLICATE_DEDUCTION"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "errorKind": "subject"
+      }
+    },
+    {
+      "id": "val-too-short-rejected",
+      "kind": "validate",
+      "input": {
+        "form": "dispute",
+        "draft": {
+          "providerRef": "prov-1",
+          "country": "EG",
+          "subjectRef": "ab",
+          "reasonCode": "DUPLICATE_DEDUCTION"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "errorKind": "subject"
+      }
+    },
+    {
+      "id": "val-space-rejected",
+      "kind": "validate",
+      "input": {
+        "form": "dispute",
+        "draft": {
+          "providerRef": "prov-1",
+          "country": "EG",
+          "subjectRef": "bad ref",
+          "reasonCode": "DUPLICATE_DEDUCTION"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "errorKind": "subject"
+      }
+    },
+    {
+      "id": "val-too-long-rejected",
+      "kind": "validate",
+      "input": {
+        "form": "dispute",
+        "draft": {
+          "providerRef": "prov-1",
+          "country": "EG",
+          "subjectRef": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "reasonCode": "DUPLICATE_DEDUCTION"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "errorKind": "subject"
+      }
+    },
+    {
+      "id": "val-reason-not-allowed-for-dispute",
+      "kind": "validate",
+      "input": {
+        "form": "dispute",
+        "draft": {
+          "providerRef": "prov-1",
+          "country": "EG",
+          "subjectRef": "po-123",
+          "reasonCode": "HOLD_REVIEW"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "errorKind": "reason"
+      }
+    },
+    {
+      "id": "val-appeal-reason-allowed-for-appeal",
+      "kind": "validate",
+      "input": {
+        "form": "appeal",
+        "draft": {
+          "providerRef": "prov-1",
+          "country": "EG",
+          "subjectRef": "hd-9",
+          "reasonCode": "HOLD_REVIEW"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "errorKind": "none"
+      }
+    },
+    {
+      "id": "val-amount-diff-allowed-for-dispute",
+      "kind": "validate",
+      "input": {
+        "form": "dispute",
+        "draft": {
+          "providerRef": "prov-1",
+          "country": "EG",
+          "subjectRef": "po-777",
+          "reasonCode": "AMOUNT_MISMATCH"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "errorKind": "none"
+      }
+    },
+    {
+      "id": "hold-validated-shows",
+      "kind": "hold",
+      "input": {
+        "hold": {
+          "id": "h1",
+          "currency": "EGP",
+          "amountMinor": 100,
+          "status": "HOLD_ACTIVE",
+          "templateValidated": true,
+          "classKey": "kClassX",
+          "reasonKey": "kReasonY",
+          "reviewDueIso": "2027-01-10T00:00:00.000Z"
+        }
+      },
+      "expected": {
+        "showClassAndReason": true,
+        "classLabelKey": "kClassX",
+        "reasonLabelKey": "kReasonY",
+        "legalKey": "noticeValidated"
+      }
+    },
+    {
+      "id": "hold-unvalidated-suppresses",
+      "kind": "hold",
+      "input": {
+        "hold": {
+          "id": "h2",
+          "currency": "EGP",
+          "amountMinor": 100,
+          "status": "HOLD_REVIEW",
+          "templateValidated": false,
+          "classKey": "kClassTiming",
+          "reasonKey": "kReasonWindow",
+          "reviewDueIso": "2027-01-10T00:00:00.000Z"
+        }
+      },
+      "expected": {
+        "showClassAndReason": false,
+        "classLabelKey": null,
+        "reasonLabelKey": null,
+        "legalKey": "noticeUnvalidated"
+      }
+    },
+    {
+      "id": "hold-validated-null-key-suppresses",
+      "kind": "hold",
+      "input": {
+        "hold": {
+          "id": "h3",
+          "currency": "EGP",
+          "amountMinor": 100,
+          "status": "HOLD_ACTIVE",
+          "templateValidated": true,
+          "classKey": "kClassX",
+          "reasonKey": null,
+          "reviewDueIso": "2027-01-10T00:00:00.000Z"
+        }
+      },
+      "expected": {
+        "showClassAndReason": false,
+        "classLabelKey": null,
+        "reasonLabelKey": null,
+        "legalKey": "noticeValidated"
+      }
+    },
+    {
+      "id": "attempt-invalid-zero-api-calls",
+      "kind": "attemptDispute",
+      "input": {
+        "draft": {
+          "providerRef": "prov-9",
+          "country": "EG",
+          "subjectRef": "99999",
+          "reasonCode": "AMOUNT_MISMATCH"
+        },
+        "apiResult": {
+          "ok": false,
+          "code": "NOT_INTEGRATED"
+        }
+      },
+      "expected": {
+        "apiCalls": 0,
+        "outcome": {
+          "state": "validation",
+          "errorKind": "subject"
+        }
+      }
+    },
+    {
+      "id": "attempt-not-integrated-honest",
+      "kind": "attemptDispute",
+      "input": {
+        "draft": {
+          "providerRef": "prov-9",
+          "country": "EG",
+          "subjectRef": "po-async-1",
+          "reasonCode": "AMOUNT_MISMATCH"
+        },
+        "apiResult": {
+          "ok": false,
+          "code": "NOT_INTEGRATED"
+        }
+      },
+      "expected": {
+        "apiCalls": 1,
+        "outcome": {
+          "state": "done",
+          "ok": false,
+          "code": "NOT_INTEGRATED",
+          "idempotencyKey": "pview|prov-9|dispute|po-async-1"
+        }
+      }
+    },
+    {
+      "id": "attempt-accepted-propagates-ok",
+      "kind": "attemptDispute",
+      "input": {
+        "draft": {
+          "providerRef": "prov-9",
+          "country": "EG",
+          "subjectRef": "po-async-1",
+          "reasonCode": "AMOUNT_MISMATCH"
+        },
+        "apiResult": {
+          "ok": true,
+          "code": "CASE-77"
+        }
+      },
+      "expected": {
+        "apiCalls": 1,
+        "outcome": {
+          "state": "done",
+          "ok": true,
+          "code": "CASE-77",
+          "idempotencyKey": "pview|prov-9|dispute|po-async-1"
+        }
+      }
+    },
+    {
+      "id": "attempt-download-not-integrated",
+      "kind": "attemptDownload",
+      "input": {
+        "statementId": "st-9",
+        "providerRef": "prov-9",
+        "apiResult": {
+          "ok": false,
+          "code": "NOT_INTEGRATED"
+        }
+      },
+      "expected": {
+        "apiCalls": 1,
+        "outcome": {
+          "state": "done",
+          "ok": false,
+          "code": "NOT_INTEGRATED",
+          "idempotencyKey": "pview|prov-9|statement|st-9"
+        }
+      }
+    }
+  ]
+}
