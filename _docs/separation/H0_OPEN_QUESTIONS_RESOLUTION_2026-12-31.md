@@ -36,7 +36,7 @@ Rule: deferrable only if the PR touches no evidence path of C01-C14 (manifest ro
 | clinic 1082 (Q-881 designated TEST equivalence plan) | `c859ac4a` | 1 new doc, `_docs/separation/` | DEFER (docs, no criterion path) |
 | clinic 1081 (Q-884 ADM-2 prerequisites) | `bd3969ca` | 1 new doc, `_docs/separation/` | DEFER (ADM-2 is not C01-C14) |
 | clinic 1079 (Q-882 Q-782 redacted preflight) | `d4bb6b9a` | 1 doc + `scripts/business-only/s04-reviewer/q782-preflight.mjs` + test | DEFER (wrapper over existing preflight; no criterion path). Cost: the S04 sitting would run the branch copy, coordinator may prefer merge-before-H0 (risk 2) |
-| clinic 1077 (AH-C2 open definitions D-a..D-d) | `a9e6a724` | `ah-c2-manifest.json`, verifier tests | BLOCKER / MUST-LAND before H0 (the manifest is the verifier input) |
+| clinic 1077 (AH-C2 open definitions D-a..D-d) | `a9e6a724` | `ah-c2-manifest.json`, verifier tests | BLOCKER / MUST-LAND before H0 (the manifest is the verifier input). **MERGED `0090d7243` (30 Dec 2026): this H0 prerequisite is met.** Follow-up Q-901 (enforce D-b, pin C11 fields), not a freeze blocker |
 | clinic 1076 (H0 blockers verdicts, register r3) | `01a2c186` | register, 2 docs | BLOCKER / MUST-LAND before H0 (register and verdicts are inputs; two APPROVEs first) |
 | clinic 1062 (S04/C12 equivalence verdict tool) | `d4cebaf0` | C12 code | BLOCKER / MUST-LAND (unchanged from the blockers report) |
 | clinic 1075 | `966d5aa3` | see Q2 | MERGE-BEFORE-H0 preferred, DEFER fallback |
