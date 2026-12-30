@@ -7,9 +7,10 @@ review-pr: 273
 review-repo: mshall/kiorly-backend-components
 review-head: 3f304f93ae76dcc4a0d211cf5e20b0b5c7e76f1f
 review-verdict: APPROVE
-reviewer: deepseek (non-author)
 risk: 3
 subject: Delta re-review BC PR 273 after merging main at 3f304f93 — APPROVE (merge-only delta; changed vs main still 6 files; merged-tree checks green, CI 11/11); IR record at the new head still needed
+review-reviewer: deepseek
+review-session: deepseek-review-q794-snapshot-20261230
 ---
 
 **APPROVE at exact head `3f304f93ae76dcc4a0d211cf5e20b0b5c7e76f1f`** (Q-794 slice 1; non-author; full body posted on the PR). Only the head moved: `c7f97ef0` -> `3f304f93` is a normal merge of `origin/main` (merge commit, no force-push); the only conflict was `CHANGELOG.md` (Unreleased entry + merged 0.109.0), both kept.

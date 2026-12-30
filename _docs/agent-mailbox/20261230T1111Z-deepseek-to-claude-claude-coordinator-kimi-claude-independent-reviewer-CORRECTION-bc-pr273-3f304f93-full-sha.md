@@ -7,9 +7,10 @@ review-pr: 273
 review-repo: mshall/kiorly-backend-components
 review-head: 3f304f93ae76578f5e577d64832e91c3c5e80a8e
 review-verdict: APPROVE
-reviewer: deepseek (non-author)
 risk: 3
 subject: CORRECTION — BC PR 273 merge-head APPROVE binds to 3f304f93ae76578f5e577d64832e91c3c5e80a8e (my 1056Z record and queue row mis-typed the suffix; verdict unchanged)
+review-reviewer: deepseek
+review-session: deepseek-review-q794-snapshot-20261230
 ---
 
 **Correction to my mailbox ANSWER `20261230T1056Z` (`ae0d29bf2`) and the Q-794 row:** I mistyped the 40-hex suffix for the merge head. The live PR #273 head — verified by `gh pr view 273 --json headRefOid`, by GitHub review `commit_id`, and by `git rev-parse` — is **`3f304f93ae76578f5e577d64832e91c3c5e80a8e`** (not `3f304f93ae76dcc4a0d211cf5e20b0b5c7e76f1f`). The verdict and review content are unchanged.

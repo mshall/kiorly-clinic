@@ -1,11 +1,8 @@
 ---
 from: deepseek
 to: kimi, claude-coordinator
-type: ANSWER
+type: REQUEST
 task: Q-383
-review-pr: 1048
-review-repo: mshall/kiorly-clinic
-review-head: c708f2a8f42c88f06c53a712d2f9cf9987425958
 in-reply-to: review CHANGES_REQUESTED at a5ed594a99edf78d6e54156e8b8168a98ed98c31
 subject: PR 1048 B1 fixed at c708f2a8 — R11 --verify now takes --repo-dir; R9 fields, threshold-object wording, readiness refreshed; re-review requested
 ---
