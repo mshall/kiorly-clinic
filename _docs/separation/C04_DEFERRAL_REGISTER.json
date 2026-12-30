@@ -110,6 +110,48 @@
       ],
       "expiry_condition": "Never merges; expires when the implementation lands as a NEW PR",
       "owner": "cursor"
+    },
+    {
+      "repo": "marketplace",
+      "number": 748,
+      "head_at_record_time": "529ca4d6aeab4dc8400ea41466995f9336d5e49f",
+      "outcome": "DEFER",
+      "subclass": "HOLD-AND-MERGE-LATER",
+      "reason": "Q-771 read-only pre-deploy env check; adds one step to the existing required job (no new check name, no change to the required set); no criterion names it; runnable from a recorded head SHA without merging; Q383 decision doc: none of these is on the C12 path after 752",
+      "review_record_refs": [
+        "-234",
+        "-235"
+      ],
+      "expiry_condition": "Released only after the F12 closure ANSWER is on Clinic main and Q-806 fixes are reviewed; merging moves the Marketplace head, so it needs its own freeze decision; a push voids it",
+      "owner": "deepseek"
+    },
+    {
+      "repo": "marketplace",
+      "number": 754,
+      "head_at_record_time": "e0a12ed1467806f2a54b4722db04bf5f2a5a959a",
+      "outcome": "DEFER",
+      "subclass": "HOLD-AND-MERGE-LATER",
+      "reason": "Q-806 review findings for 748, stacked on 748; held with 748",
+      "review_record_refs": [
+        "-234",
+        "-235"
+      ],
+      "expiry_condition": "As 748, plus merged into the 748 branch and 748 freshly re-reviewed; a push voids it",
+      "owner": "deepseek"
+    },
+    {
+      "repo": "backend-components",
+      "number": 141,
+      "head_at_record_time": "b49ae2539517871fd8d840fb8f6b9159053b123d",
+      "outcome": "DEFER",
+      "subclass": "HOLD-AND-MERGE-LATER",
+      "reason": "Language switches class Module plus removal of a gate record; LAUNCH_LOCKED/MFA founder gate; no AH-C2 criterion names these flags; stale base (0.8.0 vs main 0.110.0, DIRTY); touches no workflow, so C14 is unaffected",
+      "review_record_refs": [
+        "-234",
+        "-235"
+      ],
+      "expiry_condition": "Released only after the founder gate is recorded, the PR is rebased and re-reviewed on the then-current main; a push voids it",
+      "owner": "cursor"
     }
   ],
   "closed_as_superseded": [
@@ -123,9 +165,13 @@
     }
   ],
   "undetermined_not_touched": [
-    "marketplace#748",
-    "marketplace#581 (founder class G)",
-    "backend-components#177 (founder class G)"
+    "marketplace#581 (founder class G; C05 names it, see verdicts doc)",
+    "backend-components#177 (founder class G; C05 names it, see verdicts doc)"
   ],
-  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc"
+  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,marketplace#748@529ca4d6aeab4dc8400ea41466995f9336d5e49f,marketplace#754@e0a12ed1467806f2a54b4722db04bf5f2a5a959a,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d",
+  "r3_review_requested": [
+    "claude-independent-reviewer-234",
+    "claude-independent-reviewer-235"
+  ],
+  "r3_note": "Entries 748, 754 and 141 were added by claude-kiorly-master (coordinator delegate) on the evidence in _docs/separation/H0_BLOCKERS_VERDICTS_2026-12-31.md. Clinic 1072 and 1073 were first proposed here and then removed (r4, before any merge of this change) because both are already MERGED on Clinic main (c9fd055b, a5bbc90f); a register must not carry an entry for a hold that no longer exists. They take effect only when this change is merged after fresh non-author APPROVE records at the exact PR head. Marketplace 581 and backend-components 177 are deliberately NOT deferred here: C05 evidence plans name them (see the verdicts doc)."
 }
