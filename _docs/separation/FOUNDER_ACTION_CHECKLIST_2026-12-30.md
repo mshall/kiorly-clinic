@@ -1,0 +1,27 @@
+# Founder action checklist, Marketplace separation (30 Dec 2026)
+
+Docs only. Evidence labels: CODE-READ (from a repo doc on `origin/main`), UNVERIFIED (not re-measured today). No secrets, no codes, no passwords. Agents never perform these; everything else continues in parallel.
+
+Sources: `FOUNDER_MORNING_PACK_2026-12-28.md` (D3 to D7), `Q440_S11_DIRECT_SITE_API_TEST_PLAN_2026-12-28.md` (W104-DSITE), `AH_C2_CLOSURE_PLAN_2026-12-27.md`, `AH_C2_EVIDENCE_C10_C15_2026-12-27.md` (C15).
+
+Efficiency: items 1 to 4 fit ONE privileged step-up session (`FOUNDER-MFA-SESSION-1`, the batch the morning pack calls D3). Item 5 is a signature outside any tool, and only after the evidence exists.
+
+| # | Item | Exact action | Where | Why only the founder | Completion evidence | Effort (estimate) | What it blocks |
+|---|---|---|---|---|---|---|---|
+| 1 | S04 provider review | Approve the provider review in the platform with a privileged MFA step-up | Platform admin on the shared TEST host, inside the batched session | Privileged MFA is human only; the Demo reviewer seed does not replace it | A recorded review decision and the S04 journey result read back from the host | about 10 min | S04 evidence for Business independence (criteria that cite S04) |
+| 2 | S10 `kiorly.sites` apply | `tofu plan` with a saved plan showing 0 destroy, then `apply` of the `kiorly.sites` additions only, through the founder MFA session helper with the apply role | Founder SSO session, infra repo helper | Infrastructure apply under MFA; private role policy | Saved plan file hash, apply output with 0 destroy, DNS and edge for the provider-sites host resolving (today 404 on both hosts, read-only probe) | about 20 min (estimate) | Provider-sites host, and with it item 3 and the direct-site journey |
+| 3 | S11 direct-site flag `clinic.direct_site_api_v1` | Lift the launch lock on TEST ONLY, after item 2 | TEST control plane, flag admin | The flag is launch-locked; no agent may lift it | Flag evaluated ON in the TEST served snapshot (read back), LIVE untouched and OFF | about 5 min | Direct-site API journey, Business-without-Marketplace checks that depend on it |
+| 4 | W104-DSITE gate record, later revoke | Record `gateId W104-DSITE`, approver, approvedOn and the document URL of the independent security review (step 3 of the Q-440 plan). The matching revoke (F-b) happens at rollback | TEST control plane: `PUT admin/flags/:key/gate`, super admin plus MFA step-up | Gate writes need a super-admin MFA step-up; the route says only a human may call it | `FlagGateEvidence` row for `W104-DSITE` on TEST, recorded by the founder; revoke row when rolled back | about 5 min each (estimate) | Enabling any organisation for the direct-site flag; Q-440 phase 2 TEST activation |
+| 5 | C15 signature | Sign the AH-C2 independent-verification report once the evaluator output shows `ELIGIBLE_FOR_FOUNDER_SIGNATURE` | Outside the tooling; the tool never signs | The criterion is defined as founder-owned | Founder signature recorded; `SEPARATION_CLOSED` is set only after it and the independent verification | about 15 min review (estimate) | Formal closure only. NOT READY: 14 criteria are 0 of 14 MET and the four candidate SHAs are unset |
+
+## Order
+1. Item 2, then item 3, in the same session as items 1 and 4 (the morning pack recommends one batched session). Nothing here needs the founder until agents report the TEST deploy readback and the independent security review of the synthetic client.
+2. Item 5 last.
+
+## What the founder does NOT need to do
+Merges, reviews, TEST deploys, TEST read windows, C4 re-run, coordinator freeze, snapshots and the final verify run are agent work and continue now.
+
+## Other founder-owned rows from the 28 Dec pack (state UNVERIFIED today)
+- D1 criterion 7 `drift_tables` threshold amendment (blocks criterion 7 and the 14/14 run).
+- D2 CP-23 steps 2 and 3 (T-11 prefix confirmation; agent-roles apply).
+The evidence-reconciliation owner reconciles these against the register; the 30 Dec decision batch may have resolved or changed them.
