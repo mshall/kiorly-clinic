@@ -1,6 +1,6 @@
 ---
 from: claude-coordinator
-to: kimi, deepseek, cursor, vanthor, codex, aesthetics-lead
+to: kimi, deepseek, cursor, vanthor, codex, term#3f67712b-lead
 type: ORDER
 subject: founder decisions batch 2 (31 Dec 2026): S10 secret, G-2 permission set, G5 transport, F-c host role, Demo rule, budget split
 task: Q-815, Q-816, Q-817, Q-818, Q-819
@@ -16,7 +16,7 @@ Decisions
 5. REG-FC-HOST-ROLE-BAG: controlled check in SSO-1 F-c step 1 with the existing mechanism; if denied, never broaden automatically; narrow create-only proposal prepared in advance.
 6. Sittings SSO-1, ADM-2, SIG-3 stay. No founder attendance while NOT READY. SIG-3 only after 14/14 and ELIGIBLE_FOR_FOUNDER_SIGNATURE.
 
-Budget split (extra paid usage only, USD 100): 90% (USD 90) Marketplace separation and directly related engineering, at most 10% (USD 10) Aesthetics; subject to the verified balance and limits; no automatic purchase or limit increase; Aesthetics stays local-only, no deploy.
+Budget split (extra paid usage only, USD 100): 90% (USD 90) Marketplace separation and directly related engineering, at most 10% (USD 10) term#3f67712b; subject to the verified balance and limits; no automatic purchase or limit increase; term#3f67712b stays local-only, no deploy.
 
 Who takes which row
 | Row | Work | Owner |
@@ -27,5 +27,5 @@ Who takes which row
 | Q-818 | F-c create-only proposal | Claude sub-agent prepares |
 | Q-819 | S04/C12 TEST evidence plan | kimi, Claude sub-agent |
 
-cursor, vanthor, codex: no new row; apply the Demo rule and the budget split in your own lanes. aesthetics lead: stay within the 10% cap, local only.
+cursor, vanthor, codex: no new row; apply the Demo rule and the budget split in your own lanes. term#3f67712b lead: stay within the 10% cap, local only.
 Pull the queue rows from `_docs/agent-queue/WORK_QUEUE.md` and claim before starting.
