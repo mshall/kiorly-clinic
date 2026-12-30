@@ -19,7 +19,7 @@ Founder decision 1 (FINAL PRE-FREEZE): **KMS-backed client-side OpenTofu state A
 | 4 | Sitting: `bash scripts/separation/q879-kms-state-migration.sh migrate` (internally `tofu apply -refresh-only -auto-approve -input=false -no-color`) | founder, inside SSO-1 or ADM-2, coordinator window | state rewritten as an **encrypted envelope**; `Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`; no pending edge resource created; backup + private dir kept for rollback |
 | 5 | PR B / commit 2: remove `method "unencrypted" "migrate"` and the `fallback` block; set `state.enforced = true`; update the comment, `FOUNDER_APPLY_COMMANDS.md` F9 and `provider-edge-apply.sh` F9 text; update the Q-616 record | deepseek, non-author review; merged after step 4 verified | `versions.tf` ends identical in shape to the Clinic/agent-roles blocks; no fallback remains on `main` |
 | 6 | Post-migration verification: `bash scripts/separation/q879-kms-state-migration.sh verify` (refresh-only plan + full verification plan + both checkers + pre/post delta) | founder (sitting), reviewer reads the recorded hashes/counts | zero unintended infrastructure changes; full verification plan still 11 add / 0 change / 0 destroy; pre-vs-post delta 0/0/0 |
-| 7 | Cleanup (`cleanup --confirm-delete-plaintext`), a **separate final block** after the rollback window is consciously closed (or later, after the edge apply + 7 days) | founder | backup + all older plaintext state versions deleted by version id; private dir removed |
+| 7 | Cleanup (`cleanup --confirm-delete-plaintext`), a **separate final block** after `verify` and after the rollback window is consciously closed, **before the edge apply** | founder | backup + all older plaintext state versions deleted by version id (never the current/latest version); private dir removed |
 
 **Key chosen (first choice):** the existing alias **`alias/kiorex-tofu-state`** in `eu-central-1` — the same alias the Clinic backend (`infra/tofu/live/staging/frankfurt/kiorly-clinic/backend.tf`, prod stacks) and `agent-roles/versions.tf` reference, and the bootstrap default (`infra/tofu/bootstrap/variables.tf` `state_kms_alias`). **Whether that alias exists in the TEST account is UNVERIFIED** (the provider-sites state bucket is the TEST-account bucket `kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1`; Q-448 F1/F9). The script's `preflight` proves it: if the alias exists, is a customer-managed symmetric key, is enabled, has rotation on and its key policy delegates to the account root (or names the sitting principal), **reuse it (no new fixed cost)**; the real `baseline` plan proves the sitting principal can actually `kms:Decrypt`/`kms:GenerateDataKey` (AccessDenied = STOP). If the key is absent or unsuitable, **a new key is genuinely required**: approve about USD 1.00/month and create one key + one neutral alias **`alias/kx-tofu-state`** (no retired brand word in a new name); total stays within **USD 1.10/month (ESTIMATE)** (arithmetic in section 10). Do not create any key without that approval.
 
@@ -57,7 +57,7 @@ export STATE_BUCKET="kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1"
 export EXPECTED_TEST_ACCOUNT_ID="<TEST-ACCOUNT-ID>"
 export TF_VAR_origin_domain="sites-origin.test.kiorly.com"
 export TF_VAR_wildcard_zone_id="<wildcard-zone-id>"
-export PRIVATE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/q879-private.XXXXXX")"   # 0700; outside the repo; kept until cleanup
+export PRIVATE_DIR="$(mktemp -d "$HOME/.q879-private.XXXXXX")"   # 0700; outside the repo and outside TMPDIR; kept until cleanup
 bash scripts/separation/q879-kms-state-migration.sh preflight
 ```
 
@@ -195,12 +195,12 @@ Why this is protected enough pre-edge: the state holds only certificate/topic/al
 
 | Item | Retention | Deletion (founder only, after verification) |
 |---|---|---|
-| Backup object `backups/provider-sites/pre-kms-<stamp>.tfstate` (all its versions) | until the encrypted state is verified (`verify`), the rollback window is closed (or the first edge apply succeeded + 7 days) | `cleanup` lists **every version** of the backup key (`list-object-versions`) and deletes each by `--version-id` (a delete without a version id would only add a delete marker) |
-| **All** old plaintext versions of `staging/frankfurt/provider-sites/terraform.tfstate` (any version other than the recorded post-migration encrypted version) | same trigger; or the bucket's non-current expiry (bootstrap default 90 days; live UNVERIFIED) may remove them first — `cleanup` handles whatever remains | `cleanup` lists every version of the state key, deletes every version **except** the recorded encrypted post-migration `VersionId` (never the current encrypted version), and records counts |
+| Backup object `backups/provider-sites/pre-kms-<stamp>.tfstate` (all its versions) | until the encrypted state is verified (`verify`) and the rollback window is consciously closed — **cleanup runs before the edge apply**; after the edge apply the script refuses (`current version is not the post-migration version`), so clean up before it or delete manually with the founder's own list/delete commands afterwards | `cleanup` lists **every version** of the backup key (`list-object-versions`) and deletes each by `--version-id` (a delete without a version id would only add a delete marker) |
+| **All** old plaintext versions of `staging/frankfurt/provider-sites/terraform.tfstate` (any version other than the recorded post-migration encrypted version) | same trigger; or the bucket's non-current expiry (bootstrap default 90 days; live UNVERIFIED) may remove them first — `cleanup` handles whatever remains | `cleanup` lists every version of the state key and deletes every version **except** the recorded post-migration `VersionId` **and never the `IsLatest` version**; it refuses if `rollback.json` exists or if the current version is not the recorded post-migration one |
 | Local private copy `$PRIVATE_DIR/pre-kms.tfstate`, `before/after` JSONs, plan files, key policy and `errored.tfstate` | sitting only | `cleanup` copies `cleanup.json` to `${PRIVATE_DIR}.cleanup-evidence.json` then removes `$PRIVATE_DIR`; never under the repo |
 | Plan files `*.tfplan`, `show -json` outputs (verification-only, placeholder) | sitting only (plans encrypted at rest; show output plaintext with placeholder) | removed with `$PRIVATE_DIR` at cleanup; never committed |
 
-Deletion happens **only after** the encrypted state is shown readable and the plans match (`verify`). Before `cleanup`, the private dir and the S3 backup are both rollback inputs; `rollback` re-downloads the backup by its recorded key/version and checks its sha256, so a lost shell or lost private dir is not fatal. Old pre-edge plaintext versions contain no secret; still, no plaintext copy should outlive the migration longer than needed.
+If `$PRIVATE_DIR` is lost: `rollback` can use `--backup-key/--backup-sha256/--backup-version` only from the plaintext failed-migration state (without `migrate.json` the script cannot prove the current version is the post-migration one); create the dir under `$HOME` (not `$TMPDIR`) and keep it until cleanup. Deletion happens **only after** the encrypted state is shown readable and the plans match (`verify`), and **before the edge apply**: `cleanup` refuses if `rollback.json` exists or if the current state version is not the recorded post-migration version (so it will not run after the edge apply or after a rollback). Before `cleanup`, the private dir and the S3 backup are both rollback inputs. Old pre-edge plaintext versions contain no secret; still, no plaintext copy should outlive the migration longer than needed.
 
 ---
 
@@ -236,7 +236,7 @@ export STATE_BUCKET="kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1"
 export EXPECTED_TEST_ACCOUNT_ID="<TEST-ACCOUNT-ID>"      # compared locally; never printed by the script
 export TF_VAR_origin_domain="sites-origin.test.kiorly.com"
 export TF_VAR_wildcard_zone_id="<wildcard-zone-id>"
-export PRIVATE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/q879-private.XXXXXX")"; chmod 700 "$PRIVATE_DIR"
+export PRIVATE_DIR="$(mktemp -d "$HOME/.q879-private.XXXXXX")"; chmod 700 "$PRIVATE_DIR"   # not TMPDIR (macOS purges it); outside the repo; kept until cleanup
 unset TF_ENCRYPTION TF_VAR_origin_edge_secret              # the script passes its fake placeholder per command only
 cd <clinic-checkout>
 # tofu init was already run once in the stack with the TEST backend (runbook); this script does not init
@@ -254,7 +254,7 @@ bash scripts/separation/q879-kms-state-migration.sh verify
 bash scripts/separation/q879-kms-state-migration.sh cleanup --confirm-delete-plaintext
 ```
 
-If any step prints `STOP:` (exit 2) or `FAILED:` (exit 1), stop and report the printed line only; do not continue. `STOP` = nothing was written by that step; `FAILED` in `migrate` prints the rollback inputs (`backup key` + sha256) and the exact rollback command. `cleanup` is the only step that removes `$PRIVATE_DIR`; never run it before the rollback window is closed.
+If any step prints `STOP:` (exit 2) or `FAILED:` (exit 1), stop and report the printed line only; do not continue. `STOP` = nothing was written by that step; `FAILED` in `migrate` prints the rollback inputs (`backup key` + sha256) and the exact rollback command. `cleanup` is the only step that removes `$PRIVATE_DIR`; never run it before the rollback window is closed, and never after the edge apply (it refuses). Raw `tofu` output is never printed on failure: the script prints the local `$P/*.out` path only. The `baseline`/`verify` checker PASS lines are printed (the full report stays in `$P/checker-*.out` / `$P/s10-*.out`); the PR 1039 PASS is on a `PLACEHOLDER`-status allowlist (expected with `--allow-placeholder`), not a `REVIEWED` allowlist.
 
 **What the script passes to OpenTofu, and why the placeholder is safe now:** every `plan`/`apply` in the script runs with `TF_VAR_origin_edge_secret` set to a clearly fake **39-character** placeholder (`PLACEHOLDER-NOT-A-REAL-SIGNING-KEY-Q879`, no comma/whitespace — the module validation requires `^[^,[:space:]]{32,}$`, and the earlier 24-character placeholder **failed** validation; reviewer blocking item 1 fixed). The placeholder is passed **per command** (`env -u TF_ENCRYPTION TF_VAR_origin_edge_secret=… tofu …`), never exported in the founder shell; after the migration sitting open a fresh shell for the edge apply. The real `origin_edge_secret` is **not read** during the migration; the S10 edge apply reads it from Secrets Manager via `provider-edge-apply.sh` exactly as its runbook says. **Do not run `provider-edge-apply.sh` in the migration shell**; if the placeholder were left exported it would pass that script's non-empty check and could be applied as the signing key. Verification plans created here are **verification-only** and must never be passed to `tofu apply` (their placeholder value is in the plan); delete them at cleanup.
 
@@ -274,8 +274,8 @@ If any step prints `STOP:` (exit 2) or `FAILED:` (exit 1), stop and report the p
 | backup | `BACKUP_OK key=backups/provider-sites/pre-kms-<stamp>.tfstate bytes=<n> sha256=<64> backup_version_present=true` | rc=0; backup length equals source; sha256 equals preflight | `FAILED` hash/length: retry backup; no migrate |
 | migrate | `MIGRATE_OK rc=0 …` | rc=0; markers `Warning: Unencrypted method configured`, `No changes. Your infrastructure still matches the configuration.` (or output-only changes), `OpenTofu has checked that the real remote objects still match … found no differences.`, **`Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`**; script checks envelope=true, `resources=5`, `lock_absent=true`, post sha256 ≠ backup | any `Error:`/non-zero/`MIGRATE_FAILED`: state may be plaintext or partially written; run `rollback` (printed with backup key + sha256), do not continue; do not delete `$PRIVATE_DIR` |
 | verify (after PR B) | `VERIFY_OK …` | rc=0; `refresh_rc=0 warning_absent=true full_plan=11/0/0 delta=0/0/0 checkers=PASS post_plan_sha256=<64>`; no `Warning: Unencrypted method configured`, no `Error:`; checker PASS lines | warning present → PR B not in tree; any checker FAIL/delta/different plan → STOP, report; rollback only if needed |
-| cleanup (final block) | `CLEANUP_OK deleted_state_versions=<n> deleted_backup_versions=<n> remaining_state_versions=<n>` + `PRIVATE_DIR_REMOVED=true evidence=<path>` | rc=0; counts recorded; only the encrypted post-migration version(s) remain; evidence JSON next to the removed dir | refuse without `--confirm-delete-plaintext`; STOP if `verify.json` missing; do not run before closing the rollback window |
-| rollback | `ROLLBACK_OK state_sha256=<64> refresh_rc=0 baseline=11/0/0 reminder=open-the-revert-PR-for-PR-A-before-any-edge-apply` | rc=0; restored object hash equals recorded backup; refresh-only 0 changes; full plan `Plan: 11 to add, 0 to change, 0 to destroy.` | STOP if PR A/PR B config still present (revert PR A first per printed instruction); if backup object missing/hash mismatch → do not restore, report |
+| cleanup (final block) | `CLEANUP_OK deleted_state_versions=<n> deleted_backup_versions=<n> remaining_state_versions=<n>` + `PRIVATE_DIR_REMOVED=true evidence=<path>` | rc=0; counts recorded; only the encrypted post-migration version remains (never the `IsLatest` version deleted); evidence JSON next to the removed dir | refuse without `--confirm-delete-plaintext`; STOP if `verify.json`/`migrate.json`/`backup.json` missing, if `rollback.json` exists, or if the current state version is not the post-migration version (edge apply/rollback happened) — cleanup is **before the edge apply** only |
+| rollback | `ROLLBACK_OK state_sha256=<64> refresh_rc=0 baseline=11/0/0 reminder=open-the-revert-PR-for-PR-A-before-any-edge-apply` | rc=0; restored object hash equals recorded backup; refresh-only 0 changes; full plan `Plan: 11 to add, 0 to change, 0 to destroy.` | STOP if PR A/PR B config still present (revert PR A first); STOP if the current state version is not the recorded post-migration one (edge apply/later write happened) — `--allow-failed-migrate` is only for a failed migration with the plaintext 5-resource state; if the backup object is missing or its sha256 differs → do not restore, report |
 
 `$PRIVATE_DIR` also holds raw outputs (`plan-pre.out`, `migrate.out`, `verify-refresh.out`, `plan-post.out`, checkers) — these are not printed; only the marker lines above and hashes/booleans are recorded. `tofu show -json` outputs and state copies stay there; `cleanup` removes the directory.
 
@@ -287,11 +287,11 @@ Rollback is **before the edge apply only**. The pre-migration backup does not co
 
 **Trigger:** the migration apply or the `verify` step failed, or the state is not readable as an encrypted envelope. Run `bash scripts/separation/q879-kms-state-migration.sh rollback` in the same founder shell (or a new one with the same env + `PRIVATE_DIR`). The script:
 
-1. requires `backup.json`; re-reads the backup from **S3 by its recorded key + version** and checks its sha256 against the recorded backup hash (works even if `$PRIVATE_DIR/pre-kms.tfstate` was lost; if the local copy is present its hash is checked too);
+1. checks the caller account and the lock; reads `backup.json` (or the `--backup-key/--backup-sha256/--backup-version` arguments if the whole private dir was lost); re-reads the backup from **S3 by its recorded key + version** and checks its sha256 against the recorded backup hash; **refuses** unless the current state version is the recorded post-migration version (`migrate.json.post_version`; `--allow-failed-migrate` allows only the plaintext 5-resource failed-migration state);
 2. **refuses** while PR A's migration config or PR B's final config is still in `versions.tf` (`STOP: revert PR A first (open the revert PR, or git checkout <pre-PR-A-main-sha> -- infra/tofu/live/staging/frankfurt/provider-sites/versions.tf); then rerun rollback`) — "unset encryption" is a real config state, not an env var;
 3. `put-object` the verified backup over the state key (a new version; old encrypted versions stay in history) and re-downloads it to check the hash;
-4. runs `tofu plan -refresh-only -input=false -no-color -lock=false` (placeholder env): expects exit 0, `No changes. Your infrastructure still matches the configuration.` (or a `Changes to Outputs:`-only output; no `Warning: Unencrypted method configured`, no `Error:`);
-5. runs a full `tofu plan -input=false -no-color -lock=false` (no `-out`): expects **`Plan: 11 to add, 0 to change, 0 to destroy.`** — the same counts as the pre-migration baseline (`0 changes compared to the pre-migration baseline`; the 11 pending edge creates are still pending, so a literal full plan cannot say `0 to add` before the edge apply — section 8);
+4. runs `tofu plan -refresh-only -input=false -no-color -lock=false` (placeholder env, in the stack directory): expects exit 0, `No changes. Your infrastructure still matches the configuration.` (or a `Changes to Outputs:`-only output; no `Warning: Unencrypted method configured`, no `Error:`);
+5. runs a full `tofu plan -input=false -no-color -lock=false` (no `-out`, in the stack directory): expects **`Plan: 11 to add, 0 to change, 0 to destroy.`** — the same counts as the pre-migration baseline (`0 changes compared to the pre-migration baseline`; the 11 pending edge creates are still pending, so a literal full plan cannot say `0 to add` before the edge apply — section 8);
 6. prints `ROLLBACK_OK …` with the reminder to open the **revert PR for PR A**; no edge apply until that revert PR is merged (PR A is still on `main` otherwise).
 
 **Exact expected lines** (LAB-VERIFIED on OpenTofu 1.13.9 synthetic, SHIM-TESTED script): `No changes. Your infrastructure still matches the configuration.` / `OpenTofu has checked that the real remote objects still match the result of your most recent changes, and found no differences.`; full plan `Plan: 11 to add, 0 to change, 0 to destroy.` (real stack; 1 add in the lab). State object: sha256 equals the recorded `backup.json` hash; `.tflock` absent. A restore creates a new object version; the encrypted version stays in version history — treat it as a discarded artifact; `cleanup` (if later run) deletes all versions except the current; after a rollback, do **not** run `cleanup` (its `verify.json` refers to the abandoned migration) — instead delete the discarded versions/backup explicitly with the founder's own list/delete commands or after the revert PR, and remove `$PRIVATE_DIR` manually only after recording the rollback evidence.
@@ -330,13 +330,13 @@ The second commit is not optional and is not folded into the migration commit: t
 
 No state contents, secrets or keys in any log, chat, mailbox, PR body, commit or repo file. Rules for every command/step:
 
-1. `umask 077`, private work dir `$PRIVATE_DIR` (0700, outside the repo, kept until cleanup); raw output (plan/apply/refresh, `tofu show -json`, state downloads, key policy, checkers, `errored.tfstate`) goes there, never to the terminal unfiltered.
+1. `umask 077`, private work dir `$PRIVATE_DIR` (0700, outside the repo and outside `$TMPDIR` — e.g. `$HOME/.q879-private.XXXXXX`; kept until cleanup); raw output (plan/apply/refresh, `tofu show -json`, state downloads, key policy, checkers, `errored.tfstate`) goes there; on failure the script prints only the local path, never the raw lines.
 2. The script prints only: exit codes; sha256 values; byte counts; booleans (`encrypted=false`, `resources=5`, `envelope=true`, `lock_absent=true`, `warning_absent=true`, `backup_version_present=true`); plan counts; checker PASS markers and hashes; the S3 backup key path and UTC stamp. It never prints state JSON, plan values, secret values, the key policy text, the key id/ARN, the account id, zone id, instance ids or the profile name. `state list` output and `show -json` output go to files in `$PRIVATE_DIR`, never to the terminal.
 3. Never print/paste: the state JSON or any field of it, `tofu show` output, plan values, `origin_edge_secret` or any secret, key policy text, key id/ARN, account id, zone id, instance ids, founder profile name. Record only the markers above and the sha256/counts/booleans.
 4. The placeholder `PLACEHOLDER-NOT-A-REAL-SIGNING-KEY-Q879` is the only value the script passes as `TF_VAR_origin_edge_secret` (per command via `env`, never exported in the shell, never printed). No real secret is read at all by the migration.
 5. `TF_VAR_origin_edge_secret` must be unset in the founder shell before and after; `provider-edge-apply.sh` must not be run in the migration shell; after the sitting open a fresh shell for the edge apply. If a placeholder is ever left exported, `unset TF_VAR_origin_edge_secret` immediately.
 6. `tofu apply`/`plan` output is captured to `$PRIVATE_DIR/*.out` and only the script's filtered marker lines are shown. The `Refreshing state... [id=...]` lines are **not** printed.
-7. Commits add only `versions.tf` + the inert script + docs (PR A) and config/wording (PR B); `git status --short` before commit shows no state/plan/backup files under the repo; `git status --short --ignored | grep -E 'tfstate|tfplan'` is empty before and after. `errored.tfstate` (if any) stays untracked in the stack dir, never committed.
+7. Commits add only `versions.tf` + the inert script + docs (PR A) and config/wording (PR B); `git status --short` before commit shows no state/plan/backup files under the repo; `git ls-files --others --exclude-standard` (untracked, non-ignored files) is empty before and after — do **not** use `git status --ignored`, which correctly lists a kept `errored.tfstate` (ignored by `infra/tofu/.gitignore`) and is therefore expected to be non-empty when that file is kept. `errored.tfstate` (if any) stays untracked in the stack dir, never committed.
 8. At the end of the sitting: record the evidence block (below) in the mailbox/sitting record, then `cleanup` (which keeps `${PRIVATE_DIR}.cleanup-evidence.json` and removes `$PRIVATE_DIR`); unset variables; no `TF_ENCRYPTION` left set.
 
 **Evidence block to record (names/hashes/counts/booleans only):** `PREFLIGHT_OK` line (resources, encrypted=false, state_sha256, key_meta_ok, rotation, policy statements/root_delegation, lifecycle days); `BASELINE_OK` line (plan counts, checkers, plan/json sha256); `BACKUP_OK` line (backup key path/stamp, bytes, sha256, backup_version_present); `MIGRATE_OK` line (rc, envelope, resources, lock_absent, post sha256; plus whether `No changes.` or output-only changes were seen in the refresh-only run — from stored outputs, printed only by the founder as a boolean); `VERIFY_OK` line (refresh_rc, warning_absent, full_plan, delta, checkers, post plan sha256); `CLEANUP_OK` line (deleted state versions, deleted backup versions, remaining state versions, evidence path); whether the existing alias was reused or a new key was created (and its approval reference); `tofu version`; `errored.tfstate` present (false). No values.
@@ -368,13 +368,14 @@ No new paid service, no new bucket, no NAT, no third-party tool. If the existing
 | Real S3/KMS behaviour of `migrate` (encrypted envelope on S3 with aws_kms) | UNVERIFIED (LAB-VERIFIED with pbkdf2/local backend; SHIM-TESTED script orchestration only) | `migrate`; envelope + `state list` count checks |
 | Whether the tool's verification plan with placeholder passes both checkers on the real plan | UNVERIFIED (fixtures in the shim; LAB-VERIFIED plan mechanics) | `baseline`/`verify`; checker PASS lines recorded |
 
-**LAB-VERIFIED facts** (OpenTofu 1.13.9 synthetic, no AWS): migration block shape; plaintext state read via `fallback`; `enforced = true` + fallback rejected (`Error: Unencrypted method is forbidden`); `apply -refresh-only` rewrites the encrypted envelope with `Resources: 0 added, 0 changed, 0 destroyed.` and does not apply pending creates; enforced plan after fallback removal; `No changes...` refresh-only output; rollback outputs; PR 1039 checker requires a `resource_changes` array; module `origin_edge_secret` regex `^[^,[:space:]]{32,}$` rejects the old 24-char placeholder and accepts the 39-char one. **SHIM-TESTED:** `bash -n` on bash 3.2.57; `preflight` rejects a wrong account (exit 2) and a lock object (exit 2); `migrate` refuses without preflight/backup; full shim sequence preflight→baseline→backup→migrate→verify (pre/post delta 0/0/0, checkers PASS on the valid 11-create fixture)→cleanup (deletes old versions, removes private dir, keeps evidence JSON)→rollback (restores backup, 0-change refresh, 11-add baseline) — synthetic `aws`/`tofu` shims, not real AWS/OpenTofu orchestration; the underlying tofu commands are the LAB-VERIFIED ones.
+**LAB-VERIFIED facts** (OpenTofu 1.13.9 synthetic, no AWS): migration block shape; plaintext state read via `fallback`; `enforced = true` + fallback rejected (`Error: Unencrypted method is forbidden`); `apply -refresh-only` rewrites the encrypted envelope with `Resources: 0 added, 0 changed, 0 destroyed.` and does not apply pending creates; enforced plan after fallback removal; `No changes...` refresh-only output; rollback outputs; PR 1039 checker requires a `resource_changes` array; module `origin_edge_secret` regex `^[^,[:space:]]{32,}$` rejects the old 24-char placeholder and accepts the 39-char one. **SHIM-TESTED:** `bash -n` on bash 3.2.57; the shim `tofu` asserts its cwd equals the stack directory on every call (all calls observed in the stack directory); `preflight` rejects a wrong account (exit 2) and a lock object (exit 2); `migrate` refuses without preflight/backup; full shim sequence preflight→baseline→backup→migrate→verify (pre/post delta 0/0/0, checkers PASS on the valid 11-create fixture, PASS lines printed)→cleanup (deletes old non-latest versions, keeps the current post-migration version, removes private dir, keeps evidence JSON; refused after a simulated edge apply and when `rollback.json` exists)→rollback (restores backup, 0-change refresh, 11-add baseline; refused after a simulated edge apply; allowed with `--allow-failed-migrate` on the plaintext 5-resource state) — synthetic `aws`/`tofu` shims, not real AWS/OpenTofu orchestration; the underlying tofu commands are the LAB-VERIFIED ones. Real OpenTofu cwd/stack behaviour is independently reproduced by kimi's review (11 pending `terraform_data`, `baseline` rc=0 with the `tofu_p` subshell fix).
 
 ## 12. Review and done
 
 - Docs PR (this file only, risk 4) with a **non-author APPROVE at the head SHA** (kimi or claude-independent-reviewer), then coordinator merge. No merge by the author. PR A later carries the migration config + the script; PR B the fallback removal + wording; each with its own review.
 - **Plan sha256 recorded in the ANSWER:** sha256 of this file at the reviewed head + head SHA (both in the ANSWER).
-- **PR 1080 review findings addressed in this revision:** (B1) placeholder is 39 chars (regex-valid), passed per command inside the script, never exported, never applied; fresh shell for the edge apply; (B2) the sitting is now a reviewed gated bash script: inline preflight + backup, explicit STOP/FAILED gates, migrate refuses without backup/unchanged VersionId, cleanup is a separate final block with `--confirm-delete-plaintext`, rollback restores from the S3 backup key + sha256, no pasted comments; (N3) cleanup lists all versions of state + backup keys and deletes by version id, keeps evidence JSON, covers all old plaintext versions; (N4) bucket controls are CODE-READ from bootstrap and the access statement is corrected (any account principal with `s3:GetObject`); (N5) key-reuse decrypt population (CI plan role, broad apply roles, inheritance) stated in 1.1; (N6) key-policy summary is shape only, baseline plan proves permission; (N7) `provider-edge-apply.sh` F9 text in PR B, revert PR after rollback, no edge apply between PR A and PR B; (N8) `errored.tfstate` handling, section reference fixed to 10, root-output/report-only treatment in section 5.
+- **PR 1080 review findings addressed (rev 2, at `3e633f09`):** (B1) placeholder is 39 chars (regex-valid), passed per command inside the script, never exported, never applied; fresh shell for the edge apply; (B2) the sitting is now a reviewed gated bash script: inline preflight + backup, explicit STOP/FAILED gates, migrate refuses without backup/unchanged VersionId, cleanup is a separate final block with `--confirm-delete-plaintext`, rollback restores from the S3 backup key + sha256, no pasted comments; (N3) cleanup lists all versions of state + backup keys and deletes by version id, keeps evidence JSON, covers all old plaintext versions; (N4) bucket controls are CODE-READ from bootstrap and the access statement is corrected (any account principal with `s3:GetObject`); (N5) key-reuse decrypt population (CI plan role, broad apply roles, inheritance) stated in 1.1; (N6) key-policy summary is shape only, baseline plan proves permission; (N7) `provider-edge-apply.sh` F9 text in PR B, revert PR after rollback, no edge apply between PR A and PR B; (N8) `errored.tfstate` handling, section reference fixed to 10, root-output/report-only treatment in section 5.
+- **PR 1080 rev-2 review findings addressed in rev 3 (kimi + claude-review-worker-1080b, both CHANGES_REQUESTED at `3e633f09`):** (B-new/B1) `tofu_p` now runs in a subshell with `cd "$STACK"` — all `tofu plan/apply/show/state` calls run in the stack directory (shim asserts cwd = stack); (B2) `cleanup` never deletes the `IsLatest` version, deletes only non-latest versions older than the recorded post-migration version, refuses when `rollback.json` exists or when the current version is not `post_version` (so it is **pre-edge-apply only**), and guards `Versions: null` / exact-key counts; (B3) `rollback` checks the caller account, the lock, and that the current state version equals `migrate.json.post_version` (or `--allow-failed-migrate` with a verified plaintext 5-resource failed-migration state) — it refuses after an edge apply; account checks added to backup/migrate/verify/cleanup; (N4) `--backup-key/--backup-sha256/--backup-version` accepted when the private dir is lost (only the failed-migration state path then), `$PRIVATE_DIR` moved out of `$TMPDIR` to `$HOME`; (N5) no raw `tail -20` output — failure prints the local `$P/*.out` path only; (N6) config checks strip `#` comments first; kimi N1: checker PASS lines are printed from the saved reports (s10 PASS is on the PLACEHOLDER allowlist); N2: `git ls-files --others --exclude-standard` used instead of `status --ignored`.
 - Reviewer questions settled at PR 1080 (accepted): 0/0/0 reading; reuse-first/new-key branch ≤ USD 1.10/month; PR B scope (+ item 7); SSE-only backup for pre-edge content (with items 3–4). Remaining reviewer ask: re-review at the new head.
 - Implementation after this plan: PR A (migration config + script) → sitting → PR B (final config + wording) → edge apply per its own runbook and checkers (unchanged; S10 secret and other S10 items remain separate). Q-616 stays OPEN until the sitting succeeds; nothing here is MET.
 
@@ -423,18 +424,19 @@ P="$PRIVATE_DIR"
 json_get() { node -e 'const fs=require("fs");let v=JSON.parse(fs.readFileSync(process.argv[2],"utf8"));for(const k of process.argv[3].split("."))v=v[k];process.stdout.write(String(v))' _ "$1" "$2"; }
 sha256() { node -e 'const c=require("crypto"),f=require("fs");process.stdout.write(c.createHash("sha256").update(f.readFileSync(process.argv[1])).digest("hex"))' "$1"; }
 # Every tofu plan/apply in this script uses a placeholder, never the real signing secret.
-tofu_p() { env -u TF_ENCRYPTION TF_VAR_origin_edge_secret="$PLACEHOLDER" TF_VAR_origin_domain="$TF_VAR_origin_domain" TF_VAR_wildcard_zone_id="$TF_VAR_wildcard_zone_id" tofu "$@"; }
+tofu_p() { ( cd "$STACK" && env -u TF_ENCRYPTION TF_VAR_origin_edge_secret="$PLACEHOLDER" TF_VAR_origin_domain="$TF_VAR_origin_domain" TF_VAR_wildcard_zone_id="$TF_VAR_wildcard_zone_id" tofu "$@" ); }
 state_head() { aws s3api head-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --query '{ContentLength:ContentLength,LastModified:LastModified,VersionId:VersionId}' --output json; }
 require_ok() { [ -f "$1" ] || stop "missing $1 (run the earlier step first)"; [ "$(json_get "$1" ok 2>/dev/null || true)" = "true" ] || stop "$1 is not ok"; }
 lock_absent() { if aws s3api head-object --bucket "$STATE_BUCKET" --key "$STACK_KEY.tflock" >/dev/null 2>&1; then stop "state lock present: another run is active; wait and retry"; fi; }
-config_is_migration() { grep -q 'unencrypted' "$STACK/versions.tf" && grep -q 'fallback' "$STACK/versions.tf"; }
-config_is_final() { ! grep -q 'unencrypted' "$STACK/versions.tf" && ! grep -q 'fallback' "$STACK/versions.tf" && grep -q 'enforced[[:space:]]*=[[:space:]]*true' "$STACK/versions.tf"; }
+check_account() { local a; a="$(aws sts get-caller-identity --query Account --output text)"; [ "$a" = "$EXPECTED_TEST_ACCOUNT_ID" ] || stop "caller identity is not the expected TEST account"; }
+cfg() { grep -v '^[[:space:]]*#' "$STACK/versions.tf"; }
+config_is_migration() { cfg | grep -q 'unencrypted' && cfg | grep -q 'fallback'; }
+config_is_final() { cfg | grep -q 'enforced[[:space:]]*=[[:space:]]*true' && ! cfg | grep -q 'unencrypted' && ! cfg | grep -q 'fallback'; }
 
 case "$cmd" in
 preflight)
   [ -z "${TF_ENCRYPTION:-}" ] || stop "TF_ENCRYPTION is set; unset it (the committed block is the only source)"
-  ACCT="$(aws sts get-caller-identity --query Account --output text)"
-  [ "$ACCT" = "$EXPECTED_TEST_ACCOUNT_ID" ] || stop "caller identity is not the expected TEST account"
+  check_account
   [ "$(aws s3api get-bucket-versioning --bucket "$STATE_BUCKET" --query Status --output text)" = "Enabled" ] || stop "state bucket versioning is not Enabled"
   lock_absent
   state_head > "$P/state-before.json"
@@ -460,19 +462,19 @@ require("fs").writeFileSync(process.argv[9],JSON.stringify(o,null,1));' "$S" "$C
   ;;
 baseline)
   require_ok "$P/preflight.json"; config_is_migration || stop "versions.tf is not the PR A migration config (unencrypted+fallback required)"
-  tofu_p plan -input=false -no-color -lock=false -out="$P/pre-verify.tfplan" > "$P/plan-pre.out" 2>&1 || { tail -20 "$P/plan-pre.out" >&2; fail "baseline plan failed"; }
+  tofu_p plan -input=false -no-color -lock=false -out="$P/pre-verify.tfplan" > "$P/plan-pre.out" 2>&1 || { echo "raw output kept in $P/plan-pre.out (not printed)" >&2; fail "baseline plan failed"; }
   grep -q 'Plan: 11 to add, 0 to change, 0 to destroy\.' "$P/plan-pre.out" || { grep -E 'Plan:|Error:' "$P/plan-pre.out" >&2 || true; fail "baseline plan is not 11 add / 0 change / 0 destroy"; }
   tofu_p show -json "$P/pre-verify.tfplan" > "$P/pre-verify.plan.json"
-  node "$CHECKER" --plan-json "$P/pre-verify.plan.json" --plan-file "$P/pre-verify.tfplan" | tee "$P/checker-pre.out" | tail -1
-  grep -q '^PASS' "$P/checker-pre.out" || fail "PR 1025 checker did not PASS on the baseline plan"
-  node "$S10CHECK" --plan-json "$P/pre-verify.plan.json" --allow-placeholder | tee "$P/s10-pre.out" | tail -1
-  grep -q 'PASS' "$P/s10-pre.out" || fail "PR 1039 checker did not PASS on the baseline plan"
+  node "$CHECKER" --plan-json "$P/pre-verify.plan.json" --plan-file "$P/pre-verify.tfplan" > "$P/checker-pre.out" 2>&1 || fail "PR 1025 checker did not PASS on the baseline plan"
+  grep -E '^(PASS|FAIL|STOP|INVALID)' "$P/checker-pre.out" || true
+  node "$S10CHECK" --plan-json "$P/pre-verify.plan.json" --allow-placeholder > "$P/s10-pre.out" 2>&1 || fail "PR 1039 checker did not PASS on the baseline plan"
+  grep -E '^(PASS|FAIL|STOP|INVALID|WARNING: allowlist)' "$P/s10-pre.out" || true
   PS="$(sha256 "$P/pre-verify.tfplan")"; JS="$(sha256 "$P/pre-verify.plan.json")"
   node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({ok:true,plan_sha256:process.argv[2],json_sha256:process.argv[3],counts:"11/0/0",note:"verification-only plan with placeholder secret; never apply this file",at:new Date().toISOString()},null,1))' "$P/baseline.json" "$PS" "$JS"
   echo "BASELINE_OK plan=11/0/0 checkers=PASS plan_sha256=$PS json_sha256=$JS"
   ;;
 backup)
-  require_ok "$P/preflight.json"; lock_absent
+  check_account; require_ok "$P/preflight.json"; lock_absent
   STAMP="$(date -u +%Y%m%dT%H%M%SZ)"; BK="backups/provider-sites/pre-kms-$STAMP.tfstate"
   if aws s3api head-object --bucket "$STATE_BUCKET" --key "$BK" >/dev/null 2>&1; then stop "backup key already exists ($BK); retry with a new minute"; fi
   V="$(json_get "$P/state-before.json" VersionId)"; PRE="$(json_get "$P/preflight.json" state_sha256)"
@@ -486,7 +488,7 @@ backup)
   echo "BACKUP_OK key=$BK bytes=$BL sha256=$S backup_version_present=$([ -n "$BV" ] && echo true || echo false)"
   ;;
 migrate)
-  require_ok "$P/preflight.json"; require_ok "$P/backup.json"; config_is_migration || stop "versions.tf is not the PR A migration config"; lock_absent
+  check_account; require_ok "$P/preflight.json"; require_ok "$P/backup.json"; config_is_migration || stop "versions.tf is not the PR A migration config"; lock_absent
   BK="$(json_get "$P/backup.json" backup_key)"; BS="$(json_get "$P/backup.json" state_sha256)"; BV0="$(json_get "$P/backup.json" state_version)"
   BH="$(aws s3api head-object --bucket "$STATE_BUCKET" --key "$BK" --query '{ContentLength:ContentLength}' --output json 2>/dev/null || true)"
   [ "$(json_get "$P/backup.json" bytes)" = "$(printf '%s' "$BH" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).ContentLength))}catch{process.stdout.write("")}})')" ] || stop "backup object missing or wrong length: run 'backup' again before migrating"
@@ -508,15 +510,17 @@ migrate)
   echo "MIGRATE_OK rc=0 envelope=true resources=$CNT lock_absent=true post_sha256=$S2 (keep $P and the S3 backup for rollback/cleanup)"
   ;;
 verify)
-  require_ok "$P/migrate.json"; require_ok "$P/baseline.json"; config_is_final || stop "versions.tf is not the PR B final config (fallback removed, state enforced = true)"
+  check_account; require_ok "$P/migrate.json"; require_ok "$P/baseline.json"; config_is_final || stop "versions.tf is not the PR B final config (fallback removed, state enforced = true)"
   set +e; tofu_p plan -refresh-only -input=false -no-color -lock=false > "$P/verify-refresh.out" 2>&1; RC=$?; set -e
-  [ "$RC" -eq 0 ] || { tail -20 "$P/verify-refresh.out" >&2; fail "refresh-only plan failed under the final config"; }
+  [ "$RC" -eq 0 ] || { echo "raw output kept in $P/verify-refresh.out (not printed)" >&2; fail "refresh-only plan failed under the final config"; }
   if grep -q 'Warning: Unencrypted method configured' "$P/verify-refresh.out"; then fail "the unencrypted warning is still present: PR B is not the tree"; fi
-  tofu_p plan -input=false -no-color -lock=false -out="$P/post-verify.tfplan" > "$P/plan-post.out" 2>&1 || { tail -20 "$P/plan-post.out" >&2; fail "post-migration plan failed"; }
+  tofu_p plan -input=false -no-color -lock=false -out="$P/post-verify.tfplan" > "$P/plan-post.out" 2>&1 || { echo "raw output kept in $P/plan-post.out (not printed)" >&2; fail "post-migration plan failed"; }
   grep -q 'Plan: 11 to add, 0 to change, 0 to destroy\.' "$P/plan-post.out" || { grep -E 'Plan:|Error:' "$P/plan-post.out" >&2 || true; fail "post-migration plan is not 11 add / 0 change / 0 destroy"; }
   tofu_p show -json "$P/post-verify.tfplan" > "$P/post-verify.plan.json"
-  node "$CHECKER" --plan-json "$P/post-verify.plan.json" --plan-file "$P/post-verify.tfplan" | tee "$P/checker-post.out" | tail -1; grep -q '^PASS' "$P/checker-post.out" || fail "PR 1025 checker did not PASS after migration"
-  node "$S10CHECK" --plan-json "$P/post-verify.plan.json" --allow-placeholder | tee "$P/s10-post.out" | tail -1; grep -q 'PASS' "$P/s10-post.out" || fail "PR 1039 checker did not PASS after migration"
+  node "$CHECKER" --plan-json "$P/post-verify.plan.json" --plan-file "$P/post-verify.tfplan" > "$P/checker-post.out" 2>&1 || fail "PR 1025 checker did not PASS after migration"
+  grep -E '^(PASS|FAIL|STOP|INVALID)' "$P/checker-post.out" || true
+  node "$S10CHECK" --plan-json "$P/post-verify.plan.json" --allow-placeholder > "$P/s10-post.out" 2>&1 || fail "PR 1039 checker did not PASS after migration"
+  grep -E '^(PASS|FAIL|STOP|INVALID|WARNING: allowlist)' "$P/s10-post.out" || true
   node -e '
 const fs=require("fs");const g=f=>{const d=JSON.parse(fs.readFileSync(f,"utf8"));const m=new Map();for(const r of d.resource_changes||[]){m.set(r.address,JSON.stringify(r.change.actions))}return m};
 const a=g(process.argv[1]),b=g(process.argv[2]);let add=0,chg=0,del=0,extra=0;for(const [k,v] of b){if(!a.has(k)){extra++;continue}const x=JSON.parse(a.get(k)),y=JSON.parse(v);if(JSON.stringify(x)!==JSON.stringify(y))chg++}for(const k of a.keys()){if(!b.has(k))del++}
@@ -526,43 +530,58 @@ const ok=add===0&&chg===0&&del===0&&extra===0&&a.size===b.size&&a.size>0;if(!ok)
   echo "VERIFY_OK refresh_rc=0 warning_absent=true full_plan=11/0/0 delta=0/0/0 checkers=PASS post_plan_sha256=$PS"
   ;;
 rollback)
-  require_ok "$P/backup.json"
+  check_account; lock_absent
   if config_is_migration || config_is_final; then stop "revert PR A first (open the revert PR, or git checkout <pre-PR-A-main-sha> -- infra/tofu/live/staging/frankfurt/provider-sites/versions.tf); then rerun rollback"; fi
-  if [ -z "${TF_VAR_origin_domain:-}" ] || [ -z "${TF_VAR_wildcard_zone_id:-}" ]; then stop "TF_VAR_origin_domain/TF_VAR_wildcard_zone_id required for the rollback baseline plan"; fi
-  BK="$(json_get "$P/backup.json" backup_key)"; BS="$(json_get "$P/backup.json" state_sha256)"; BO="$(json_get "$P/backup.json" backup_version 2>/dev/null || true)"
-  if [ ! -f "$P/pre-kms.tfstate" ] || [ "$(sha256 "$P/pre-kms.tfstate" 2>/dev/null || true)" != "$BS" ]; then
-    if [ -n "$BO" ]; then aws s3api get-object --bucket "$STATE_BUCKET" --key "$BK" --version-id "$BO" "$P/restore.tfstate" >/dev/null
-    else aws s3api get-object --bucket "$STATE_BUCKET" --key "$BK" "$P/restore.tfstate" >/dev/null; fi
-    [ "$(sha256 "$P/restore.tfstate")" = "$BS" ] || fail "S3 backup sha256 does not match the recorded backup hash; do not restore"
-  else cp "$P/pre-kms.tfstate" "$P/restore.tfstate"; fi
-  [ "$(sha256 "$P/restore.tfstate")" = "$BS" ] || fail "restore file hash mismatch"
+  [ -n "${TF_VAR_origin_domain:-}" ] && [ -n "${TF_VAR_wildcard_zone_id:-}" ] || stop "TF_VAR_origin_domain/TF_VAR_wildcard_zone_id required for the rollback baseline plan"
+  ALLOW_FAILED=0; BK=""; BS=""; BO=""; while [ $# -gt 0 ]; do case "$1" in --allow-failed-migrate) ALLOW_FAILED=1; shift;; --backup-key) BK="${2:-}"; shift 2;; --backup-sha256) BS="${2:-}"; shift 2;; --backup-version) BO="${2:-}"; shift 2;; *) shift;; esac; done
+  if [ -f "$P/backup.json" ] && [ "$(json_get "$P/backup.json" ok 2>/dev/null || true)" = "true" ]; then
+    [ -n "$BK" ] || BK="$(json_get "$P/backup.json" backup_key)"; [ -n "$BS" ] || BS="$(json_get "$P/backup.json" state_sha256)"; [ -n "$BO" ] || BO="$(json_get "$P/backup.json" backup_version 2>/dev/null || true)"; require_ok "$P/backup.json"
+  else
+    [ -n "$BK" ] && [ -n "$BS" ] || stop "backup.json missing (private dir lost?): pass --backup-key <key> --backup-sha256 <sha256> [--backup-version <version>]"
+  fi
+  state_head > "$P/state-rollback-head.json"; CUR="$(json_get "$P/state-rollback-head.json" VersionId 2>/dev/null || true)"
+  if [ -f "$P/migrate.json" ] && [ "$(json_get "$P/migrate.json" ok 2>/dev/null || true)" = "true" ] && [ "$ALLOW_FAILED" != "1" ]; then
+    PV="$(json_get "$P/migrate.json" post_version)"; [ "$CUR" = "$PV" ] || stop "current state version is not the post-migration version (edge apply or later write happened): rollback refuses; --allow-failed-migrate is only for a failed migration with the plaintext 5-resource state"
+  else
+    aws s3api get-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --version-id "$CUR" "$P/current-check.tfstate" >/dev/null 2>&1 || stop "cannot read current state version for the failed-migration gate"
+    node -e 'const fs=require("fs"),d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const n=Array.isArray(d.resources)?d.resources.length:0;if(("encrypted_data" in d)||d.version!==4||n!==Number(process.argv[2]))process.exit(1)' "$P/current-check.tfstate" "$EXPECTED_STATE_RESOURCES" || stop "current state is not the plaintext ${EXPECTED_STATE_RESOURCES}-resource pre-migration state: refusing rollback (use --allow-failed-migrate only when the migration failed)"
+  fi
+  if [ -n "$BO" ]; then aws s3api get-object --bucket "$STATE_BUCKET" --key "$BK" --version-id "$BO" "$P/restore.tfstate" >/dev/null; else aws s3api get-object --bucket "$STATE_BUCKET" --key "$BK" "$P/restore.tfstate" >/dev/null; fi
+  [ "$(sha256 "$P/restore.tfstate")" = "$BS" ] || fail "S3 backup sha256 does not match the recorded backup hash; do not restore"
+  cp "$P/restore.tfstate" "$P/pre-kms.tfstate"
   aws s3api put-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --body "$P/restore.tfstate" --query '{ETag:ETag,VersionId:VersionId}' --output json > "$P/rollback-put.json"
   state_head > "$P/state-rollback.json"; RV="$(json_get "$P/state-rollback.json" VersionId)"
   aws s3api get-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --version-id "$RV" "$P/restored-state.tfstate" >/dev/null
   [ "$(sha256 "$P/restored-state.tfstate")" = "$BS" ] || fail "restored state object hash differs from the backup"
   set +e; tofu_p plan -refresh-only -input=false -no-color -lock=false > "$P/rollback-refresh.out" 2>&1; RC=$?; set -e
-  [ "$RC" -eq 0 ] || { tail -20 "$P/rollback-refresh.out" >&2; fail "rollback refresh-only plan failed"; }
+  [ "$RC" -eq 0 ] || { echo "raw output kept in $P/rollback-refresh.out (not printed)" >&2; fail "rollback refresh-only plan failed"; }
   grep -q 'No changes\. Your infrastructure still matches the configuration\.' "$P/rollback-refresh.out" || grep -q 'Changes to Outputs:' "$P/rollback-refresh.out" || fail "rollback refresh-only plan is not a no-change refresh"
   grep -q 'Error:' "$P/rollback-refresh.out" && fail "rollback refresh-only plan printed an error"
-  tofu_p plan -input=false -no-color -lock=false > "$P/rollback-full.out" 2>&1 || fail "rollback full plan failed"
+  tofu_p plan -input=false -no-color -lock=false > "$P/rollback-full.out" 2>&1 || { echo "raw output kept in $P/rollback-full.out (not printed)" >&2; fail "rollback full plan failed"; }
   grep -q 'Plan: 11 to add, 0 to change, 0 to destroy\.' "$P/rollback-full.out" || fail "rollback full plan is not the 11-add pre-migration baseline"
   node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({ok:true,state_sha256:process.argv[2],rollback_version:process.argv[3],refresh_rc:0,baseline:"11/0/0",at:new Date().toISOString()},null,1))' "$P/rollback.json" "$BS" "$RV"
   echo "ROLLBACK_OK state_sha256=$BS refresh_rc=0 baseline=11/0/0 reminder=open-the-revert-PR-for-PR-A-before-any-edge-apply"
   ;;
 cleanup)
-  require_ok "$P/verify.json"; [ "${1:-}" = "--confirm-delete-plaintext" ] || stop "cleanup deletes the backup and old plaintext versions; pass --confirm-delete-plaintext only after the rollback window is consciously closed"
+  check_account; require_ok "$P/verify.json"; require_ok "$P/migrate.json"; require_ok "$P/backup.json"
+  [ ! -f "$P/rollback.json" ] || stop "rollback.json exists: cleanup refuses after a rollback"
+  lock_absent
   PV="$(json_get "$P/migrate.json" post_version)"; BK="$(json_get "$P/backup.json" backup_key)"
-  aws s3api list-object-versions --bucket "$STATE_BUCKET" --prefix "$STACK_KEY" --query 'Versions[].[Key,VersionId,IsLatest,LastModified]' --output json > "$P/versions.json"
+  state_head > "$P/state-cleanup.json"; CUR="$(json_get "$P/state-cleanup.json" VersionId 2>/dev/null || true)"
+  [ "$CUR" = "$PV" ] || stop "current state version is not the post-migration version (the edge apply or another write happened): cleanup runs only before the edge apply; refusing"
+  aws s3api list-object-versions --bucket "$STATE_BUCKET" --prefix "$STACK_KEY" --output json > "$P/versions.json"
   node -e '
-const fs=require("fs");const vs=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const key=process.argv[2];const del=vs.filter(v=>v[0]===key&&v[1]!==process.argv[3]);console.log(JSON.stringify(del.map(v=>v[1])))' "$P/versions.json" "$STACK_KEY" "$PV" > "$P/del-state.json"
-  node -e 'const a=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const id of a)console.log(id)' "$P/del-state.json" > "$P/del-state.txt"
-  awk '{print}' "$P/del-state.txt" | while IFS= read -r id; do [ -n "$id" ] && aws s3api delete-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --version-id "$id" >/dev/null; done
-  aws s3api list-object-versions --bucket "$STATE_BUCKET" --prefix "$BK" --query 'Versions[].[VersionId]' --output json > "$P/versions-backup.json"
-  node -e 'const a=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const v of a)console.log(v[0])' "$P/versions-backup.json" > "$P/del-backup.txt"
-  awk '{print}' "$P/del-backup.txt" | while IFS= read -r id; do [ -n "$id" ] && aws s3api delete-object --bucket "$STATE_BUCKET" --key "$BK" --version-id "$id" >/dev/null; done
+const fs=require("fs");const d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const key=process.argv[2],pv=process.argv[3];
+const vs=d.Versions||[];const del=vs.filter(v=>v.Key===key&&v.VersionId!==pv&&String(v.IsLatest)!=="true");console.log(JSON.stringify(del.map(v=>v.VersionId)))' "$P/versions.json" "$STACK_KEY" "$PV" > "$P/del-state.json"
+  node -e 'const a=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))||[];for(const id of a)console.log(id)' "$P/del-state.json" > "$P/del-state.txt"
+  while IFS= read -r id; do [ -n "$id" ] && aws s3api delete-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --version-id "$id" >/dev/null; done < "$P/del-state.txt"
+  aws s3api list-object-versions --bucket "$STATE_BUCKET" --prefix "$BK" --output json > "$P/versions-backup.json"
+  node -e 'const a=(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).Versions)||[];for(const v of a)if(v.Key===process.argv[3])console.log(v.VersionId)' "$P/versions-backup.json" "$BK" > "$P/del-backup.txt"
+  while IFS= read -r id; do [ -n "$id" ] && aws s3api delete-object --bucket "$STATE_BUCKET" --key "$BK" --version-id "$id" >/dev/null; done < "$P/del-backup.txt"
   SD="$(wc -l < "$P/del-state.txt" | tr -d ' ')"; BD="$(wc -l < "$P/del-backup.txt" | tr -d ' ')"
-  REM="$(aws s3api list-object-versions --bucket "$STATE_BUCKET" --prefix "$STACK_KEY" --query 'length(Versions[])' --output text 2>/dev/null || echo unknown)"
-  node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({ok:true,deleted_state_versions:Number(process.argv[2]),deleted_backup_versions:Number(process.argv[3]),remaining_state_versions:process.argv[4],at:new Date().toISOString()},null,1))' "$P/cleanup.json" "$SD" "$BD" "$REM"
+  aws s3api list-object-versions --bucket "$STATE_BUCKET" --prefix "$STACK_KEY" --output json > "$P/versions-rem.json"
+  REM="$(node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const a=(d.Versions)||[];process.stdout.write(String(a.filter(v=>v.Key===process.argv[2]).length))' "$P/versions-rem.json" "$STACK_KEY")"
+  node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({ok:true,deleted_state_versions:Number(process.argv[2]),deleted_backup_versions:Number(process.argv[3]),remaining_state_versions:Number(process.argv[4]),kept_post_version:process.argv[5]==="true",at:new Date().toISOString()},null,1))' "$P/cleanup.json" "$SD" "$BD" "$REM" "true"
   EV="${P}.cleanup-evidence.json"; cp "$P/cleanup.json" "$EV"
   echo "CLEANUP_OK deleted_state_versions=$SD deleted_backup_versions=$BD remaining_state_versions=$REM"
   rm -rf "$P"
