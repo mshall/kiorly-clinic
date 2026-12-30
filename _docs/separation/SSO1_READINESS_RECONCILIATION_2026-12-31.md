@@ -16,6 +16,22 @@ Basis: Clinic `origin/main` `e47cc7966` (fresh worktree), `gh pr view` reads of 
 
 Merged since the last reconciliation (MEASURED, `gh pr view`): Clinic 1041 (`5ca1feb5`), 1051 (`8d78c044`), 1065 (`7b49e25a`), 1061 (`f4f002aa`, Q-795), 1063, 1066 (Q-383 C04 rev 2), 1054, 1048, 1047, 1044, 1039, 1037; Marketplace 752 (`531602fa`); backend-components 276 (`a421d52c`); Provider-services 205 (`fb755cb0`). Still open: workspace 660 (draft, head `670fe9b8`), Clinic 1062 (draft, CHANGES_REQUESTED), Marketplace 753.
 
+## 0a. Update after the FINAL PRE-FREEZE directive (31 Dec 2026, batch 3; rows below are history where they disagree, this section wins)
+
+Source: founder directive in chat, register section "FINAL PRE-FREEZE DECISIONS" (`FOUNDER_PENDING_DECISIONS.md`), queue rows Q-879 to Q-888. Docs only; nothing executed; no AWS call; no credential; no AH-C2 criterion marked MET. **SSO-1 stays NOT READY** (approval is not completion).
+
+| Item | Before | Now (batch 3) | Dependent task / owner |
+|---|---|---|---|
+| Q-616 state encryption (step 8, P4) | OPEN, SSE-S3 fallback = class D question | **RESOLVED, Option A**: KMS-backed client-side state AND plan encryption BEFORE the edge apply; reuse existing key first, cap USD 1.10 per month (ESTIMATE) if a new key is required | **P13**: reviewed migration plan, backup, key recovery, rollback, fallback removal, zero-change proof (Q-879, deepseek). The 11-add apply now also waits for the executed migration. P4 is CLOSED as a ruling (Q-613 and Q-615 already accepted) |
+| G5 transport (step 9, P10) | Option A / J2 via the existing runner, class D CI-role choice OPEN | **Option Q chosen**: dedicated narrowly scoped TEST verification principal (not the broad deployment role); specific exception to the no-new-principal restriction; NAT NOT approved | **P14**: principal design, OIDC trust by repo, branch and environment, positive and negative authorisation tests, independent security review, supersede the J2 premise (Q-880, kimi). Creating the principal is a privileged apply, to be placed in a sitting; NOT assumed |
+| Designated TEST (step 10, F2) | PENDING APPROVAL, F2 founder-only | **CONDITIONALLY APPROVED Option A** (existing demo stack, never renamed, designation only after equivalence and isolation pass; not acceptance evidence; Demo results do not auto-count) | **P15**: verification plan with an independent reviewer (Q-881, deepseek). F2 is CLOSED as a founder ask. If the gate cannot pass: name the gap, propose the lowest-cost alternative, provision nothing paid |
+| Q-782 AWS reads (step 10, F3) | Founder-only, no agent role grants them | **Read-only preflight APPROVED**; use an existing authorised read-only principal if one exists, else the consolidated founder session | **P16**: redacted-output procedure (Q-882, kimi). F3 shrinks to "only if no authorised read-only principal exists" |
+| G-2 permission set (step 1, F1) | Option B preferred | **Reaffirmed**: B; A only as fallback with all compensating controls independently verified | Q-816 procedure refresh (P8) unchanged. F1 stays a one-line chat answer; do not assume the capability; never use or collect founder credentials |
+| F-c host role bag (step 7) | Check first, proposal only if refused | **Reaffirmed** (constrained check first; never auto-grant) | P2, P3 unchanged |
+| Clinical Safety Lead | PENDING_QUALIFIED_HUMAN_APPOINTMENT | Unchanged; F2 delegation stays inactive; must not block unrelated separation provided the restricted capability is independently verified inactive and isolated | Q-807, Q-811 |
+
+Prerequisite count after this update: agent-completable P1 to P3 (P3 ruled), P5 to P11 plus new **P13 to P16** (P4 closed); same-day P12 unchanged; founder-only **F1** (capability statement) and **F3** (conditional). F2 is closed as a decision. The new founder-authenticated EXECUTION steps (KMS state migration run, creation of the Q principal) are sitting contents inside SSO-1 or ADM-2, not new asks; their exact commands are written only after the reviewed plans (Q-879, Q-880) are approved. Founder sessions stay consolidated (REG-SITTINGS-AND-PRIORITY).
+
 ## 1. Per-step reconciliation
 
 Common rules: TEST only, LIVE untouched, the founder authenticates personally, no value (account id, bucket, ARN, key, secret, policy body) in chat, repo, mailbox or log; stop at the first non-expected reading and report names and counts only.
