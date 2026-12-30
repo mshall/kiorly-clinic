@@ -2,13 +2,22 @@
 // Q-383 step G1 / F0: compute M_blocking (open PRs that would break the registration chain or strict head equality after H0).
 // Read-only (gh api list calls only). Classification is pure and reuses the chain's own path rules, so it cannot drift from them.
 // Usage: node h0-m-blocking.mjs [--deferred repo#n[@headsha],...]      repo in clinic|marketplace|provider-services|backend-components
-// Exit: 0 M_blocking empty, 1 non-empty, 2 bad input. Fail closed: an unreadable file list or unknown repo counts as in M.
+// Exit: 0 M_blocking empty, 1 non-empty, 2 bad input, 3 ERROR (any gh failure, non-JSON, truncation, partial result). Fail closed: never prints an empty/OK blocker list on error.
+// Draft rule (documented): drafts are NOT exempt; a draft PR is classified like any other and counts in M unless deferred in writing.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isDocsPath, inputPathHits, MAILBOX_PREFIX } from './ah-c2-registration-chain.mjs';
 
-export const KEYS = Object.freeze(['clinic', 'marketplace', 'provider-services', 'backend-components']);
-const REPO_OF = (k) => `mshall/kiorly-${k}`;
+// The single declared repo list (tests assert it exactly; the deferral regex and the lister both derive from it).
+export const REPOS = Object.freeze({
+  clinic: 'mshall/kiorly-clinic',
+  marketplace: 'mshall/kiorly-marketplace',
+  'provider-services': 'mshall/kiorly-provider-services',
+  'backend-components': 'mshall/kiorly-backend-components',
+});
+export const KEYS = Object.freeze(Object.keys(REPOS));
+export const PR_LIMIT = 300; // pr list --limit; a result with length >= PR_LIMIT is treated as truncated (ERROR)
+export const FILES_API_CAP = 3000; // GitHub's pulls/files hard cap; a list this long may be truncated (ERROR)
 const HEX40 = /^[0-9a-f]{40}$/;
 
 // pr = { repo, number, isDraft?, headRefOid?, files?: [{ filename, status, previous_filename? }] }
@@ -33,7 +42,7 @@ export function classifyPr(pr, extra = {}) {
 // deferred entries: `repo#n` (any head) or `repo#n@<40 hex>` (only that head).
 export function parseDeferred(list) {
   return list.map((s) => {
-    const m = /^(clinic|marketplace|provider-services|backend-components)#(\d+)(?:@([0-9a-f]{40}))?$/.exec(s);
+    const m = new RegExp(`^(${KEYS.join('|')})#(\\d+)(?:@([0-9a-f]{40}))?$`).exec(s);
     if (!m) throw new Error(`bad deferral ${JSON.stringify(s)}`);
     return { repo: m[1], number: Number(m[2]), head: m[3] };
   });
@@ -46,15 +55,33 @@ export function evaluate(prs, { deferred = [], extra = {} } = {}) {
   return { inM, blocking };
 }
 
-const gh = (args) => JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
-export function listOpenPrs() {
+export class ListError extends Error {}
+
+// Default runner: returns raw stdout; throws on non-zero exit (rate limit, auth, network).
+export const defaultGh = (args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+
+function parseJson(text, what) {
+  try { return JSON.parse(text); } catch { throw new ListError(`${what}: gh output is not JSON`); }
+}
+
+// gh is injectable: gh(args) -> stdout string (throws on failure). Any failure throws ListError (fail closed, never an empty list).
+export function listOpenPrs(gh = defaultGh) {
+  const call = (args, what) => { try { return gh(args); } catch (err) { throw new ListError(`${what}: gh failed (${String(err?.message ?? err).split('\n')[0].slice(0, 200)})`); } };
   const out = [];
   for (const repo of KEYS) {
-    const prs = gh(['pr', 'list', '-R', REPO_OF(repo), '--state', 'open', '--limit', '300', '--json', 'number,isDraft,headRefOid']);
+    const prs = parseJson(call(['pr', 'list', '-R', REPOS[repo], '--state', 'open', '--limit', String(PR_LIMIT), '--json', 'number,isDraft,headRefOid,state'], `${repo} pr list`), `${repo} pr list`);
+    if (!Array.isArray(prs)) throw new ListError(`${repo} pr list: not an array`);
+    if (prs.length >= PR_LIMIT) throw new ListError(`${repo} pr list: ${prs.length} >= limit ${PR_LIMIT}, possibly truncated`);
     for (const p of prs) {
+      if (!p || !Number.isInteger(p.number) || p.state !== 'OPEN') throw new ListError(`${repo} pr list: unexpected item ${JSON.stringify(p)} (want state OPEN)`);
       let files;
       if (repo === 'clinic') {
-        try { files = gh(['api', '--paginate', `repos/${REPO_OF(repo)}/pulls/${p.number}/files`]); } catch { files = undefined; }
+        const what = `${repo}#${p.number} files`;
+        const raw = parseJson(call(['api', '--paginate', '--slurp', `repos/${REPOS[repo]}/pulls/${p.number}/files`], what), what);
+        if (!Array.isArray(raw)) throw new ListError(`${what}: not an array`);
+        files = raw.flat(); // --slurp yields one array per page
+        if (files.length >= FILES_API_CAP) throw new ListError(`${what}: ${files.length} files reaches the API cap ${FILES_API_CAP}, possibly truncated`);
+        if (!files.every((x) => x && typeof x.filename === 'string')) throw new ListError(`${what}: malformed file entry`);
       }
       out.push({ repo, number: p.number, isDraft: p.isDraft, headRefOid: p.headRefOid, files });
     }
@@ -66,8 +93,9 @@ export function run(argv, list = listOpenPrs, write = console.log) {
   const i = argv.indexOf('--deferred');
   let deferred = [];
   if (i >= 0) deferred = (argv[i + 1] ?? '').split(',').filter(Boolean);
+  try { parseDeferred(deferred); } catch (err) { write(`bad input: ${err.message}`); return 2; }
   let e;
-  try { e = evaluate(list(), { deferred }); } catch (err) { write(`bad input: ${err.message}`); return 2; }
+  try { e = evaluate(list(), { deferred }); } catch (err) { write(`ERROR: cannot compute M_blocking, failing closed: ${err.message}`); return 3; }
   for (const b of e.blocking) write(`BLOCKING ${b.repo}#${b.number}${HEX40.test(b.headRefOid ?? '') ? `@${b.headRefOid}` : ''}${b.isDraft ? ' (draft)' : ''}: ${b.reasons.join('; ')}`);
   write(`M_blocking count: ${e.blocking.length} (in M: ${e.inM.length})`);
   return e.blocking.length === 0 ? 0 : 1;

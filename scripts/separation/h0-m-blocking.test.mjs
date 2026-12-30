@@ -61,3 +61,88 @@ test('run: exit 1 and prints the count when M_blocking is non-empty, exit 0 when
   assert.equal(run(['--deferred', 'marketplace#1'], list, w), 0); assert.match(out.at(-1), /M_blocking count: 0/);
   assert.equal(run(['--deferred', 'nonsense'], list, w), 2);
 });
+
+// ---- Review -159 fixes: hermetic gh stub (no network), fail-closed, paging, state, repo list, drafts ----
+import { listOpenPrs, REPOS, KEYS, PR_LIMIT } from './h0-m-blocking.mjs';
+
+const sha = (c) => c.repeat(40);
+const pr = (number, extra = {}) => ({ number, isDraft: false, headRefOid: sha('d'), state: 'OPEN', ...extra });
+// stub: lists = { repoSlug: [prs] }, files = { number: [pages] }; records every call.
+function stub({ lists = {}, files = {}, fail = () => false, raw = {} } = {}) {
+  const calls = [];
+  const gh = (args) => {
+    calls.push(args);
+    if (fail(args)) throw new Error('HTTP 403: API rate limit exceeded');
+    if (args[0] === 'pr') { const slug = args[args.indexOf('-R') + 1]; return raw[slug] ?? JSON.stringify(lists[slug] ?? []); }
+    const m = /pulls\/(\d+)\/files$/.exec(args.at(-1));
+    return raw[`files${m[1]}`] ?? JSON.stringify(files[m[1]] ?? [[]]);
+  };
+  return { gh, calls };
+}
+
+test('repo list is one declared constant covering all four repos (S5)', () => {
+  assert.deepEqual({ ...REPOS }, { clinic: 'mshall/kiorly-clinic', marketplace: 'mshall/kiorly-marketplace', 'provider-services': 'mshall/kiorly-provider-services', 'backend-components': 'mshall/kiorly-backend-components' });
+  assert.deepEqual([...KEYS], Object.keys(REPOS));
+  const { gh, calls } = stub();
+  listOpenPrs(gh);
+  const queried = calls.filter((c) => c[0] === 'pr').map((c) => c[c.indexOf('-R') + 1]);
+  assert.deepEqual(queried, Object.values(REPOS));
+});
+test('listOpenPrs requests state open explicitly and a limit, and verifies items are OPEN (S2, S4)', () => {
+  const { gh, calls } = stub();
+  listOpenPrs(gh);
+  for (const c of calls.filter((x) => x[0] === 'pr')) {
+    assert.equal(c[c.indexOf('--state') + 1], 'open');
+    assert.equal(c[c.indexOf('--limit') + 1], String(PR_LIMIT));
+  }
+  const { gh: g2 } = stub({ lists: { 'mshall/kiorly-marketplace': [pr(1, { state: 'MERGED' })] } });
+  assert.throws(() => listOpenPrs(g2), /want state OPEN/);
+});
+test('a pr list at or over the limit is truncated, so it errors (S2)', () => {
+  const many = Array.from({ length: PR_LIMIT }, (_, i) => pr(i + 1));
+  const { gh } = stub({ lists: { 'mshall/kiorly-marketplace': many } });
+  assert.throws(() => listOpenPrs(gh), /possibly truncated/);
+  const { gh: ok } = stub({ lists: { 'mshall/kiorly-marketplace': many.slice(1) } });
+  assert.equal(listOpenPrs(ok).length, PR_LIMIT - 1);
+});
+test('files are fetched with --paginate --slurp and pages are merged (S3)', () => {
+  const { gh, calls } = stub({ lists: { 'mshall/kiorly-clinic': [pr(7)] }, files: { 7: [[{ filename: 'a.md' }], [{ filename: 'b.md' }]] } });
+  const r = listOpenPrs(gh);
+  const c = calls.find((x) => x[0] === 'api');
+  assert.ok(c.includes('--paginate') && c.includes('--slurp'));
+  assert.deepEqual(r.find((x) => x.repo === 'clinic').files.map((x) => x.filename), ['a.md', 'b.md']);
+});
+test('a failing gh pr list or gh api never yields "no blockers": throws, and run() exits 3 with ERROR (S1)', () => {
+  for (const fail of [(a) => a[0] === 'pr', (a) => a[0] === 'api']) {
+    const { gh } = stub({ lists: { 'mshall/kiorly-clinic': [pr(7)] }, fail });
+    assert.throws(() => listOpenPrs(gh), /gh failed/);
+    const out = [];
+    assert.equal(run([], () => listOpenPrs(gh), (l) => out.push(l)), 3);
+    assert.match(out.join('\n'), /^ERROR:/m);
+    assert.doesNotMatch(out.join('\n'), /M_blocking count: 0/);
+  }
+});
+test('non-JSON, non-array, malformed and capped results fail closed', () => {
+  const clinic = 'mshall/kiorly-clinic';
+  const cases = [
+    { raw: { [clinic]: 'rate limited <html>' }, re: /not JSON/ },
+    { raw: { [clinic]: '{"message":"API rate limit exceeded"}' }, re: /not an array/ },
+    { lists: { [clinic]: [pr(7)] }, raw: { files7: 'Bad gateway' }, re: /not JSON/ },
+    { lists: { [clinic]: [pr(7)] }, raw: { files7: '{"message":"x"}' }, re: /not an array/ },
+    { lists: { [clinic]: [pr(7)] }, raw: { files7: '[[{"nofilename":1}]]' }, re: /malformed file entry/ },
+    { lists: { [clinic]: [pr(7)] }, raw: { files7: JSON.stringify([Array.from({ length: 3000 }, (_, i) => ({ filename: `f${i}` }))]) }, re: /API cap/ },
+  ];
+  for (const { re, ...s } of cases) assert.throws(() => listOpenPrs(stub(s).gh), re);
+});
+test('drafts are not exempt: evaluate counts a draft like any other PR (documented rule) (S6)', () => {
+  const docsOnly = [{ repo: 'clinic', number: 1, isDraft: true, files: [f('_docs/LLM_HANDOFF.md')] }];
+  assert.equal(evaluate(docsOnly).inM.length, 0);
+  for (const repo of ['marketplace', 'provider-services', 'backend-components']) {
+    assert.equal(evaluate([{ repo, number: 2, isDraft: true }]).blocking.length, 1, repo);
+  }
+  const code = [{ repo: 'clinic', number: 3, isDraft: true, files: [f('apps/x.ts')] }];
+  assert.equal(evaluate(code).blocking.length, 1);
+  assert.equal(evaluate(code, { deferred: ['clinic#3'] }).blocking.length, 0);
+  const out = []; run([], () => [{ repo: 'marketplace', number: 2, isDraft: true }], (l) => out.push(l));
+  assert.match(out[0], /marketplace#2 \(draft\)/);
+});
