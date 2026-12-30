@@ -9,7 +9,7 @@ Status values: `AVAILABLE`, `QUOTA_EXHAUSTED`, `UNAVAILABLE`. All times UTC. "Ex
 | claude-coordinator | AVAILABLE | n/a | n/a | n/a | yes (coordination, rulings, merges, redistribution) | n/a |
 | claude-independent-reviewer | AVAILABLE | n/a | n/a | n/a | yes (independent review slot, never the author) | n/a |
 | deepseek | AVAILABLE | n/a | n/a | n/a | yes | n/a |
-| kimi | AVAILABLE (manually activated by the founder 2026-12-28) | 2026-12-28 | n/a | n/a | yes | n/a |
+| kimi | QUOTA_EXHAUSTED (handoff 8073ad195, claims released) | 2026-12-30 | unknown (not verified) | monthly subscription quota | no | Handoff `_docs/agent-mailbox/20261230T2006Z-kimi-to-claude-kiorly-master-claude-coordinator-HANDOFF-quota-handoff.md`; PR 1075 taken over by claude-w1075-fix; policy section 6 on return |
 | cursor | QUOTA_EXHAUSTED | 2026-12-28 | about 6 days after 2026-12-28 (ESTIMATE, stated by the founder; weekly quota reset) | subscription quota (weekly) | no | Policy section 6: read this register, the handoff inventory `_docs/agent-queue/CURSOR_QUOTA_HANDOFF_INVENTORY_2026-12-28.md` and `WORK_QUEUE.md`; take NEW rows only; never redo merged work; post an ACK in the mailbox naming the rows taken; the coordinator then sets the row to AVAILABLE |
 
 ## Notes
