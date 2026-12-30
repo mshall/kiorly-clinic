@@ -9861,6 +9861,22 @@ model MhJobLink {
   @@index([kind, externalId])
 }
 
+/// Hub handover step 2 (Q-332, flag migration.hub.delegate): a job created through the Migration Hub. The Hub is its single writer;
+/// Clinic keeps only the Hub job id. clinicJobId is the Idempotency-Key sent to the Hub (re-read by key on timeout, never re-minted).
+/// status: PENDING (sent, response not yet confirmed) | LINKED | REJECTED. No job fields, no PHI, and no relation to MhMigrationJob.
+model MhHubJobRef {
+  clinicJobId String   @id
+  hubJobId    String?  @unique
+  status      String   @default("PENDING")
+  tenantId    String?
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
+  @@index([status, createdAt])
+}
+
 model MhStageEvent {
   id             String         @id @default(cuid())
   migrationJobId String

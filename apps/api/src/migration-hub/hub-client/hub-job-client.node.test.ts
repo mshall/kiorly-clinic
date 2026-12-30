@@ -44,13 +44,13 @@ const INPUT: HubCreateJobInput = {
   metadata: { organizationName: "Fixture Clinic Org", vertical: "PHARMACY", sourceKind: "CSV" },
 };
 const CONFIG: MigrationHubClientConfig = {
-  baseUrl: "http://hub.fixture.invalid:3040",
+  baseUrl: "https://hub.fixture.invalid:3040",
   serviceToken: "fixture-token",
   residencyCell: "fixture-cell",
   timeoutMs: 1234,
 };
 const ENV = {
-  MIGRATION_HUB_URL: "http://hub.fixture.invalid:3040/",
+  MIGRATION_HUB_URL: "https://hub.fixture.invalid:3040/",
   MIGRATION_HUB_TOKEN: "fixture-token",
   MIGRATION_HUB_RESIDENCY_CELL: "fixture-cell",
 };
@@ -138,6 +138,16 @@ describe("Q-332 migrationHubClientConfig (env only; no secret in code)", () => {
     assert.equal(migrationHubClientConfig({ ...ENV, MIGRATION_HUB_TOKEN: "fixture-token\nx" }), null);
   });
 
+  it("IR finding 3: plain http is refused outside loopback; https is accepted anywhere; http is accepted only for loopback", () => {
+    assert.equal(migrationHubClientConfig({ ...ENV, MIGRATION_HUB_URL: "http://hub.fixture.invalid:3040" }), null);
+    assert.equal(migrationHubClientConfig({ ...ENV, MIGRATION_HUB_URL: "http://10.0.0.5:3040" }), null);
+    assert.equal(migrationHubClientConfig({ ...ENV, MIGRATION_HUB_URL: "http://[2001:db8::1]:3040" }), null);
+    assert.equal(migrationHubClientConfig({ ...ENV, MIGRATION_HUB_URL: "https://hub.example.test:3040/" })?.baseUrl, "https://hub.example.test:3040");
+    for (const loop of ["http://127.0.0.1:3040", "http://localhost:3040", "http://[::1]:3040"]) {
+      assert.equal(migrationHubClientConfig({ ...ENV, MIGRATION_HUB_URL: loop })?.baseUrl, loop, loop);
+    }
+  });
+
   it("createMigrationHubJobClientFromEnv returns null for incomplete env and a client otherwise", () => {
     assert.equal(createMigrationHubJobClientFromEnv({}), null);
     assert.ok(createMigrationHubJobClientFromEnv(ENV) instanceof MigrationHubJobClient);
@@ -157,7 +167,7 @@ describe("Q-332 MigrationHubJobClient wire contract (Q-422)", () => {
     assert.equal(calls.length, 1);
     const req = calls[0]!;
     assert.equal(req.method, "POST");
-    assert.equal(req.url, "http://hub.fixture.invalid:3040/api/v1/migration/jobs");
+    assert.equal(req.url, "https://hub.fixture.invalid:3040/api/v1/migration/jobs");
     assert.equal(req.timeoutMs, 1234);
     assert.equal(req.headers.authorization, "Bearer fixture-token");
     assert.equal(req.headers["content-type"], "application/json");
@@ -192,7 +202,7 @@ describe("Q-332 MigrationHubJobClient wire contract (Q-422)", () => {
     const out = await client.getJobByKey("mhc_a/b");
     assert.equal(out.kind, "ok");
     assert.equal(calls[0]!.method, "GET");
-    assert.equal(calls[0]!.url, "http://hub.fixture.invalid:3040/api/v1/migration/jobs/mhc_a%2Fb");
+    assert.equal(calls[0]!.url, "https://hub.fixture.invalid:3040/api/v1/migration/jobs/mhc_a%2Fb");
     assert.equal(calls[0]!.headers["idempotency-key"], "mhc_a/b");
     assert.equal(calls[0]!.headers.authorization, "Bearer fixture-token");
   });
@@ -457,6 +467,61 @@ describe("Q-332 createHubJobIdempotent: create once, re-read by the same key, ne
     }
   });
 
+  it("IR finding 1: after an ambiguous POST (timeout/5xx/network/408/429) a later refusal of the retried POST is unavailable, never rejected", async () => {
+    const ambiguousFirst = [
+      { kind: "unavailable" as const, reason: "timeout" as const },
+      { kind: "unavailable" as const, reason: "network" as const },
+      { kind: "unavailable" as const, reason: "server" as const, status: 503 },
+      { kind: "rejected" as const, status: 408, code: "REQUEST_TIMEOUT" },
+      { kind: "rejected" as const, status: 429, code: "RATE_LIMITED" },
+    ];
+    const laterRefusals = [
+      { kind: "rejected" as const, status: 401, code: "UNAUTHORIZED" },
+      { kind: "rejected" as const, status: 403, code: "FORBIDDEN" },
+      { kind: "rejected" as const, status: 400, code: "METADATA_INVALID" },
+      { kind: "rejected" as const, status: 409, code: "IDEMPOTENCY_KEY_REUSED" },
+      { kind: "not_found" as const },
+    ];
+    for (const first of ambiguousFirst) {
+      for (const second of laterRefusals) {
+        const { api, calls } = scriptedApi([first, { kind: "not_found" }, second]);
+        const out = await createHubJobIdempotent(api, INPUT, "mhc_ambiguous");
+        assert.deepEqual(out, { ok: false, reason: "unavailable", posts: 2, reads: 1 }, `${first.kind}/${first.reason ?? first.status} then ${second.kind}/${second.status ?? second.code}`);
+        assert.deepEqual(calls.map((c) => c.method), ["POST", "GET", "POST"]);
+        assert.deepEqual(new Set(calls.map((c) => c.key)), new Set(["mhc_ambiguous"]));
+      }
+    }
+  });
+
+  it("IR finding 1 control: a refusal on the FIRST unambiguous POST is still final (no re-read, no retry)", async () => {
+    for (const [status, code, reason] of [[401, "UNAUTHORIZED", "rejected"], [403, "FORBIDDEN", "rejected"], [400, "METADATA_INVALID", "invalid_request"], [409, "IDEMPOTENCY_KEY_REUSED", "idempotency_key_reused"]] as const) {
+      const { api, calls } = scriptedApi([{ kind: "rejected", status, code }, jobReply("hub_job_never")]);
+      const out = await createHubJobIdempotent(api, INPUT, "mhc_final");
+      assert.deepEqual(out, { ok: false, reason, status, code, posts: 1, reads: 0 }, `${status}`);
+      assert.deepEqual(calls.map((c) => c.method), ["POST"]);
+    }
+  });
+
+  it("IR finding 2: the tenant is compared strictly — a tenant-carrying stored job never matches a tenant-less request, and vice versa", async () => {
+    const TENANTLESS = { ...INPUT, requestedTenantId: null };
+    const stored = (key: string, tenantId: string | null): HubCallResult => ({
+      kind: "ok",
+      job: { id: key, projectId: INPUT.projectId, residencyCell: INPUT.residencyCell, tenantId, metadata: { organizationName: "Fixture Clinic Org", vertical: "PHARMACY", sourceKind: "CSV", scope: {} } },
+    });
+    // tenant-less request + stored job carrying a tenant -> mismatch, never linked
+    const a = await createHubJobIdempotent(scriptedApi([{ kind: "unavailable", reason: "timeout" }, stored("mhc_tenant_x", "tenant_fixture")]).api, TENANTLESS, "mhc_tenant_x");
+    assert.deepEqual(a, { ok: false, reason: "duplicate_job_mismatch", status: 409, code: "DUPLICATE_JOB", posts: 1, reads: 1 });
+    // tenant-less request + tenant-less stored job -> accepted as the original
+    const b = await createHubJobIdempotent(scriptedApi([{ kind: "unavailable", reason: "timeout" }, stored("mhc_tenant_y", null)]).api, TENANTLESS, "mhc_tenant_y");
+    assert.deepEqual(b, { ok: true, hubJobId: "mhc_tenant_y", replayed: true, posts: 1, reads: 1 });
+    // tenant request + tenant-less stored job -> mismatch
+    const c = await createHubJobIdempotent(scriptedApi([{ kind: "unavailable", reason: "timeout" }, stored("mhc_tenant_z", null)]).api, INPUT, "mhc_tenant_z");
+    assert.deepEqual(c, { ok: false, reason: "duplicate_job_mismatch", status: 409, code: "DUPLICATE_JOB", posts: 1, reads: 1 });
+    // tenant request + different tenant stored job -> mismatch (existing behaviour, re-pinned)
+    const d = await createHubJobIdempotent(scriptedApi([{ kind: "unavailable", reason: "timeout" }, stored("mhc_tenant_w", "other_tenant")]).api, INPUT, "mhc_tenant_w");
+    assert.deepEqual(d, { ok: false, reason: "duplicate_job_mismatch", status: 409, code: "DUPLICATE_JOB", posts: 1, reads: 1 });
+  });
+
   it("refuses an empty idempotency key and never calls the Hub", async () => {
     const { api, calls } = scriptedApi([jobReply("hub_job_unused")]);
     await assert.rejects(() => createHubJobIdempotent(api, INPUT, "   "), /idempotency_key_required/);
@@ -483,6 +548,23 @@ describe("Q-332 InMemoryHubJobRefStore (fixture-level mapping seam)", () => {
     const read = (await store.find("mhc_fixture"))!;
     read.hubJobId = "mutated_by_caller";
     assert.equal((await store.find("mhc_fixture"))?.hubJobId, "hub_job_A", "find returns a copy");
+  });
+
+  it("IR finding 4: reapStalePending marks only stale PENDING refs REJECTED, bounded by limit, and leaves LINKED/REJECTED alone", async () => {
+    const store = new InMemoryHubJobRefStore();
+    await store.createPending({ clinicJobId: "mhc_reap_a", tenantId: "t", createdBy: "u" });
+    await store.createPending({ clinicJobId: "mhc_reap_b", tenantId: "t", createdBy: "u" });
+    await store.createPending({ clinicJobId: "mhc_reap_linked", tenantId: "t", createdBy: "u" });
+    await store.link("mhc_reap_linked", "hub_job_linked");
+    const future = new Date(Date.now() + 1000);
+    assert.equal(await store.reapStalePending(new Date(0), 10), 0, "nothing is older than epoch");
+    assert.equal(await store.reapStalePending(future, 1), 1, "bounded batch of one");
+    assert.equal(await store.reapStalePending(future, 10), 1, "second call reaps the remaining stale PENDING row");
+    assert.equal(await store.reapStalePending(future, 10), 0, "idempotent: already REJECTED rows are not reaped again");
+    assert.equal((await store.find("mhc_reap_linked"))?.status, "LINKED");
+    const statuses = [(await store.find("mhc_reap_a"))?.status, (await store.find("mhc_reap_b"))?.status].sort();
+    assert.deepEqual(statuses, ["REJECTED", "REJECTED"]);
+    await assert.rejects(() => store.reapStalePending(new Date("not a date")), /older_than_required/);
   });
 
   it("refuses duplicate refs and unknown links", async () => {

@@ -276,6 +276,26 @@ export class MigrationHubService {
     };
   }
 
+  /**
+   * Q-332 IR finding 4 (PENDING recovery/reaper): a delegated create writes the ref PENDING before calling the Hub; after a 503 (ambiguous
+   * POST) the row stays PENDING with no Hub job id. This bounded, idempotent maintenance path marks PENDING refs older than the window as
+   * REJECTED so a later retry with a fresh Clinic job id is not blocked by an orphaned PENDING row. Platform super-admin only; no HTTP
+   * route is added here (a future scheduler/operator calls it). Only PENDING rows move; LINKED/REJECTED rows are untouched.
+   */
+  async reapStalePendingRefs(user: JwtUser, opts: { olderThanMs?: number; limit?: number } = {}): Promise<{ reaped: number }> {
+    this.requireOperator(user);
+    if (!isPlatformSuperAdmin(user)) throw new ForbiddenException("platform_super_admin_required");
+    const refStore = this.hubJobRefs;
+    if (!refStore) throw new ServiceUnavailableException({ code: "MIGRATION_HUB_JOB_REF_STORE_NOT_CONFIGURED" });
+    const olderThanMs = opts.olderThanMs ?? 24 * 60 * 60 * 1000;
+    if (!Number.isFinite(olderThanMs) || olderThanMs < 60_000) throw new BadRequestException({ code: "MIGRATION_HUB_REAP_WINDOW_INVALID" });
+    const limit = opts.limit ?? 100;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 1000) throw new BadRequestException({ code: "MIGRATION_HUB_REAP_LIMIT_INVALID" });
+    const reaped = await refStore.reapStalePending(new Date(Date.now() - olderThanMs), limit);
+    await this.audit(user.userId, "DELEGATE_REAP_STALE_PENDING", "MhHubJobRef", "stale-pending", null, { reaped, olderThanMs, limit });
+    return { reaped };
+  }
+
   async listJobs(user: JwtUser, opts?: { stage?: string; tenantId?: string }) {
     this.requireOperator(user);
     const subject = this.accessSubject(user);
