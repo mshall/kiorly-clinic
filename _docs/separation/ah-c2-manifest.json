@@ -225,7 +225,7 @@
       "title": "Non-owned models accounted",
       "risk": 2,
       "planState": "PARTIAL",
-      "knownGap": "verifier script built and foreign-family record accepted by the coordinator (criterion 4 ANSWER); threshold amended 153 to 152 (149 transitional + 3 contract) per coordinator ruling; candidate heads not fixed; no verifier bound to a review record",
+      "knownGap": "verifier script built and foreign-family record accepted by the coordinator (criterion 4 ANSWER); threshold amended 153 to 152 (149 transitional and 3 contract) per coordinator ruling; heads frozen at H0; kimi is the C4 verifier of record",
       "evidenceSource": "local script: independent verifier script that does not reuse the derive script",
       "threshold": {
         "text": "0 unowned; 0 without expiry; 152 non-owned accounted (149 transitional and 3 contract) reproduced; digest fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a",
@@ -286,8 +286,13 @@
           "sha256": "b723007a4c92b5650431ffeb59ff47f61da41ebf34b292d94a77fd6efdfeb4c7"
         }
       ],
-      "verifiers": [],
-      "blocker": "candidate head fixing and a verifier review record bound to the candidate head",
+      "verifiers": [
+        {
+          "agent": "kimi",
+          "session": "kimi-c4-verifier-20261230-38d8d88a7ceb"
+        }
+      ],
+      "blocker": null,
       "founderGate": false
     },
     {
@@ -803,7 +808,7 @@
       "knownGap": "first uploaded kiorly_provider dump not restored; Marketplace and platform rehearsal needs Phase B",
       "evidenceSource": "TEST window: restore-verify.mjs on uploaded dumps; rollback rehearsal",
       "threshold": {
-        "text": "3 of 3 databases equal; RTO at most 300 s (PROPOSAL, coordinator states the target)",
+        "text": "3 of 3 databases equal; RTO at most 300 s per TEST database",
         "checks": [
           {
             "metric": "databases_equal",

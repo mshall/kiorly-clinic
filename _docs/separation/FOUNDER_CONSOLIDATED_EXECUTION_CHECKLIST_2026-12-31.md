@@ -15,8 +15,8 @@ Companion files being written concurrently by other workers (not duplicated here
 | # | Action (founder directive of 30 Dec) | Verdict | Sitting | Main blocker |
 |---|---|---|---|---|
 | 1 | REG-Q732 option C (founder runs the agent-roles apply for the Q-436 revoke) | NOT READY, **merged into action 8** (same stack, same state, one apply) | SSO-1 | plan checker not on main; same-day measurements |
-| 2 | S04 synthetic provider review | NOT READY | SSO-1 (fallback ADM-2) | Demo function `CodeSha256` and applicant `PENDING` unread; Demo versus TEST ruling for C12 |
-| 3 | S10 provider-sites edge (the `kiorly.sites` part is already applied, reconcile first) | NOT READY | SSO-1 (fallback ADM-2) | three open decisions, secret cost approval, identity ruling, no saved plan yet |
+| 2 | S04 synthetic provider review | NOT READY | SSO-1 (fallback ADM-2) | Demo function `CodeSha256` and applicant `PENDING` unread; Demo versus TEST ruling for C12 (RULED 31 Dec, batch 2: Demo is not TEST for formal acceptance, see register) |
+| 3 | S10 provider-sites edge (the `kiorly.sites` part is already applied, reconcile first) | NOT READY | SSO-1 (fallback ADM-2) | three open decisions, secret cost approval (APPROVED 31 Dec, batch 2, Option A, provisioning still pending), identity ruling, no saved plan yet |
 | 4 | S11 TEST-only flag lift for `clinic.direct_site_api_v1` | NOT READY, **is the effect of action 5 (F-a), not a separate step** | ADM-2 | action 5 prerequisites |
 | 5 | W104-DSITE gate record (F-a), later revoke (F-b) | NOT READY | ADM-2 | F-c, snapshot route 404, G5 transport, persisted-row readback, N0 row |
 | 6 | C15 signature | NOT READY, **not requested** | none (signature outside any tool) | verifier: 0 of 14 MET, candidate SHAs null |
@@ -33,7 +33,7 @@ Minimal number of sittings: **two founder sittings plus one signature** (section
 - The cycle in the older text: CP-23 step 3 listed "apply route settled (Q-732)" as a prerequisite, and Q-732 waited for a founder run that was filed as a separate item. Both point at one founder apply.
 - **Resolution (PROPOSAL for the coordinator to record, row Q-449): one saved plan and one founder apply serve both.** The Q-732 option C targeted plan (two in-place updates of `provider_split_rolesplit` and `provider_split_rolecheck`) becomes a **subset assertion inside the CP-23 step 3 plan**, not a second apply and not a second authentication. Option A (widening the agent role, a security policy change) and option B (agent using the admin profile, refused 30 Dec) are not used. The route is "settled" by the founder-run ruling, so the Q-732 prerequisite in the CP-23 list is satisfied by that ruling, not by another session.
 - The untargeted plan is the only way to also create the 12 Marketplace documents (`marketplacesplit-*.tf`) and the platform split documents. A `-target` plan of two documents would force a second apply later (an extra authenticated session). Therefore the founder plan is **untargeted**, with a hard rule instead of targets: 0 destroy, 0 replace, and every add or change is an `aws_ssm_document` whose name is on the checker's named list; any other resource type or address is STOP.
-- Expected counts: the older "1 add / 0 change / 0 destroy" covers only `platform_split_rolesplit`. The companion file `CP23_Q019_SSO_SITTING_PREP_2026-12-31.md` (on `origin/main`, CODE-DERIVED from the source and the 26 Dec state write time) states **14 add, 14 change in place, 0 destroy, 28 documents, all `aws_ssm_document`**; the 14 changes include the two Q-732 provider documents. That is an expectation, not a plan: which documents already exist in state is UNVERIFIED (no state read by an agent), and only the founder's saved plan plus the checker (`D2-G1`, claimed by deepseek, row Q-732, not on main at this head) turns it into evidence. Rule that does not move: 0 destroy, 0 replace, and every add or change is a named `aws_ssm_document`; any other resource type is STOP.
+- Expected counts: the older "1 add / 0 change / 0 destroy" covers only `platform_split_rolesplit`. The companion file `CP23_Q019_SSO_SITTING_PREP_2026-12-31.md` (on `origin/main`, CODE-DERIVED from the source and the 26 Dec state write time) states **15 add, 14 change in place, 0 destroy, 29 documents, all `aws_ssm_document`** (after PR 1056 added `marketplace_split_b4_verify`); the 14 changes include the two Q-732 provider documents. That is an expectation, not a plan: which documents already exist in state is UNVERIFIED (no state read by an agent), and only the founder's saved plan plus the checker (`D2-G1`, claimed by deepseek, row Q-732, not on main at this head) turns it into evidence. Rule that does not move: 0 destroy, 0 replace, and every add or change is a named `aws_ssm_document`; any other resource type is STOP.
 
 ### 2.2 Edges
 
@@ -99,7 +99,7 @@ Common to every action: TEST only; LIVE untouched; no secret value typed into ch
 | Purpose | Create the `kiorly-test-marketplace-split-*` and platform split documents (CP-23 step 3, gates B1) and in the same apply update `provider_split_rolesplit` and `provider_split_rolecheck` so the Q-436 revoke of `PayWebhookInbox` from `kiorly_provider_jobs` can run (Q-732) |
 | Where | Founder machine with the Clinic `origin/main` checkout at the head the coordinator names; directory `infra/tofu/live/staging/frankfurt/agent-roles/` |
 | Prepared command text (final form comes from the D2-G1 doc; **never run by an agent**) | `cd infra/tofu/live/staging/frankfurt/agent-roles` then `tofu init -input=false -backend-config="bucket=<staging-state-bucket>"`; export `TF_VAR_aws_account_id`, `TF_VAR_principal_arn`, `TF_VAR_policy_dir=<private policy folder>`, `TF_VAR_review_date` (no value is typed into chat); `tofu plan -out="$TMP/agent-roles.tfplan"` where `$TMP` is a private `mktemp -d` (no `-target`); `tofu show -json "$TMP/agent-roles.tfplan" > "$TMP/plan.json"`; `node scripts/separation/agent-roles-plan-check.mjs --plan-json "$TMP/plan.json" --plan-file "$TMP/agent-roles.tfplan"` (name from the D2-G1 claim, **not on main yet**); only after PASS and the independent plan review: `tofu apply "$TMP/agent-roles.tfplan"` |
-| Expected result | checker PASS: 0 destroy, 0 replace, every add or change is a named `aws_ssm_document`; expectation 14 add and 14 change (CODE-DERIVED, see 2.1), including the 2 provider updates (Q-732); apply exit 0 with 0 destroy |
+| Expected result | checker PASS: 0 destroy, 0 replace, every add or change is a named `aws_ssm_document`; expectation 15 add and 14 change (CODE-DERIVED, see 2.1; includes `b4-verify`), including the 2 provider updates (Q-732); apply exit 0 with 0 destroy |
 | Authentication | Founder SSO session able to read and write the state object, its lock object and the state KMS key. The agent role `kiorly-test-tofu-apply` is **not** used and **not** widened |
 | Risk | The documents are inert until a coordinator window invokes them. Residual risks: (a) a wrong state bucket gives a misleading plan (the checker's named-address rule catches an empty-state plan as many extra adds); (b) a plan that includes anything other than SSM documents (STOP); (c) the apply session identity is broader than needed (see auth gates) |
 | Rollback | Documents are inert: leave unused, or `tofu apply` of the previous state version; never invoke a document with `action=apply` as a test. For Q-436 the previous SQL documents are in git history. State object versioning is expected on the bucket (UNVERIFIED, read by the founder in the session) |
@@ -153,7 +153,7 @@ Prerequisites with state:
 | Deployed Demo image carries `fixture.kx-s04-reviewer` | NOT READY (UNVERIFIED) | deploy run `52103516577`, head `8033eedb`, contains PR 742; whether the function carries it is unread (S04-G1) |
 | Applicant `PENDING` on the Demo database | NOT READY (UNVERIFIED) | last measured 26 Dec (S04-G2) |
 | Founder e2e-seed role may call `lambda:GetFunctionConfiguration` (gate 6) | NOT READY (UNVERIFIED, policy private) | the founder confirms in the session; no agent can |
-| Ruling that Demo evidence counts for C12 (env TEST) or a TEST design | NOT READY | S04-G4: ORDER `20261231T0330Z` assigns the ruling to the coordinator; no ruling found on `origin/main` |
+| Ruling that Demo evidence counts for C12 (env TEST) or a TEST design | RULED (31 Dec, batch 2): Demo is NOT TEST for formal AH-C2 acceptance; supplementary only; designated TEST evidence needed (Q-819) | S04-G4 closed by the founder ruling in `FOUNDER_PENDING_DECISIONS.md` section "2026-12-31 founder decisions (batch 2)" |
 | Optional: fixture clinic phone not marked synthetic (finding P5) | not a blocker | deepseek offers a small fixture PR if the coordinator asks |
 
 ### 4.4 Action 3: S10 provider-sites edge (reconcile first)
@@ -179,7 +179,7 @@ The directive names "S10 `kiorly.sites` with saved plan 0 destroy". **Reconcilia
 | Decision Q-616 (state protection F9: migrate to KMS state or accept SSE-S3) | NOT READY | row OPEN; proposed answer 30 Dec in `20261230T0326Z` |
 | Decision Q-615 (`www` / `mail`: exact records or accept unknown-host 404) | NOT READY | row OPEN; proposal: accept the 404 for this TEST edge apply |
 | Decision Q-613 (alarm topic, variant 11 add / 3 change / 1 destroy) | NOT READY | row OPEN; the variant adds a destroy, so it needs its own plan review and is out of the 11-add apply |
-| Founder approval of the `/kx/test/sites` secret cost (about 0.4 USD per month) | NOT READY | not recorded; needs row (route to Q-449) |
+| Founder approval of the `/kx/test/sites` secret cost (about 0.4 USD per month) | APPROVED (31 Dec batch 2, Option A, resource-specific); creation NOT_STARTED | `REG-S10-SECRET-COST` in the register; runbook Q-817; no longer a founder ask |
 | Identity that applies the stack confirmed (S10-G6) | NOT READY | deepseek recommends the founder's own profile; coordinator ruling not recorded |
 | Reconcile read of the workspace stack for `kiorly.sites` (R) | NOT READY | MEASURED only on 29 Dec; same-day read is part of the sitting |
 | Checker for a non-zero workspace plan (only if R is not 0/0/0) | MISSING | needs row |
@@ -210,7 +210,7 @@ The directive names "S10 `kiorly.sites` with saved plan 0 destroy". **Reconcilia
 | **F-c** register `kiorly-clinic` and write its secret (founder, SSO-1) | text READY, **step NOT READY** | commands file `FOUNDER_FC_REGISTRATION_COMMANDS_2026-12-30.md`, commit `c632bec9a`, Q-738 DONE. Two preconditions in that file are unanswered: the snapshot-serving container and its database (route decision), and the founder's host role may write the secret bag |
 | Snapshot route resolved (404 today: `platform-api` runs the Marketplace role) | NOT READY | proposal merged (Q-737 DONE, Clinic PR 1024 `1dc854451`, snapshot-only owner module recommended); **no implementation row exists** (needs row), and the coordinator decision is not recorded |
 | **P1** persisted `kiorly-clinic` snapshot row read back: `launchLocked: true`, `gateSatisfied: false` | NOT READY | needs F-c, the route, and a read path for the persisted row (Q-710 follow-up, needs row) |
-| G5 transport decision: `fixture.direct-site-synth` is in no `SEED_ALLOWED_OPERATIONS`; enabling it is an IAM or infra change | NOT READY | founder-only decision; no register row found on `origin/main`: needs row |
+| G5 transport decision: `fixture.direct-site-synth` is in no `SEED_ALLOWED_OPERATIONS`; enabling it is an IAM or infra change | DECIDED (31 Dec, batch 2): Option A via reviewed PR, J2 first, J1 second, J3 NAT not approved; implementation NOT READY (Q-815) | register row REG-S11-G5-TRANSPORT, batch 2 |
 | **P2** N0: signed slot request before the gate returns 403 `FEATURE_DISABLED`, scope `global`, with an `S11-N0 PASS` row recorded | NOT READY | needs G5 and an issued synthetic client; the gate checks the row, not the `n0` exit code |
 | Fresh no-deploy-in-progress and deploy lock free, disk above the floor | NOT READY | stale by design; coordinator checks on the day |
 
@@ -241,7 +241,7 @@ The directive names "S10 `kiorly.sites` with saved plan 0 destroy". **Reconcilia
 | E7 | Same-day host and disk measurement is stale by design: re-measure on the day | actions 8, 3 | coordinator | Q-019 area |
 | E8 | S04: read `CodeSha256`, handler and `status` (founder reads, agents run the offline preflight), record the expected value | action 2 | deepseek (preflight), founder (reads) | Q-782 |
 | E9 | S04-G4 ruling: Demo evidence counts for C12, or a TEST design | action 2 | coordinator | Q-449 |
-| E10 | S10 decisions Q-616, Q-615, Q-613; approval of the `/kx/test/sites` secret cost; S10-G6 identity ruling; corrected scope text | action 3 | coordinator then founder | Q-616, Q-615, Q-613 (OPEN); secret cost and identity: Q-798; text under Q-449 |
+| E10 | S10 decisions Q-616, Q-615, Q-613; secret cost approved (31 Dec, REG-S10-SECRET-COST); S10-G6 identity ruling; corrected scope text | action 3 | coordinator then founder | Q-616, Q-615, Q-613 (OPEN); secret cost and identity: Q-798; text under Q-449 |
 | E11 | Checker or procedure for a non-zero workspace `kiorly.sites` plan, only if the reconcile read is not 0/0/0 | action 3 | deepseek | Q-791 (reconcile read), Q-792 (checker) |
 | E12 | P0 delta check from `90f10237` to the candidate head and commit-pinned `documentUrl` | action 5 | kimi or independent reviewer | Q-793 |
 | E13 | Snapshot route implementation after the coordinator decision on Q-737 | actions 5, 4 (P1) | deepseek | Q-794 |
@@ -271,3 +271,14 @@ Nothing was applied, activated, recorded or contacted. No AH-C2 criterion is mar
 - `CP23_Q019_SSO_SITTING_PREP_2026-12-31.md` (on `origin/main` when this file was pushed): the CP-23 steps 2 and 3 and Q-019 detail, expected plan counts and the host reads. This file does not duplicate it; where the two differ, that file wins for the CP-23 and Q-019 details and this file wins for the cross-action ordering and sittings.
 - `C13_RTO_AND_C14_DISPATCH_DRAFT_2026-12-31.md` (on `origin/main`): C13 RTO and C14 dispatch authority, not founder sittings.
 - `FOUNDER_ACTION_CHECKLIST_2026-12-30.md` (31 Dec block) and `FOUNDER_MFA_SESSION_1_READINESS_2026-12-30.md` are not edited; this file supersedes their ordering for the eight actions. Folding it into the single founder list is row Q-449.
+
+## Batch 2 update (31 Dec 2026 founder decisions)
+
+Recorded in `_docs/architecture-hardening/FOUNDER_PENDING_DECISIONS.md`, section "2026-12-31 founder decisions (batch 2)". Rows E4, E9, E10, E15 and E16 above are superseded as follows; nothing was applied or executed.
+
+- E4 (G-2 permission set): Option B approved as preferred, Option A only as conditional fallback with G-3 to G-7 independently verified (Q-816).
+- E9 (S04-G4): ruled, Demo is not TEST for formal AH-C2 acceptance; TEST evidence row Q-819.
+- E10 (S10): `/kx/test/sites` secret approved (Option A, about USD 0.40 per month, resource-specific); provisioning runbook and cleanup Q-817. The S10-G6 identity ruling is unchanged.
+- E15 (G5 transport): Option A via reviewed PR, J2 first (Q-815).
+- E16 (F-c host role): controlled check in SSO-1 F-c step 1; if denied never broaden automatically; create-only proposal prepared in advance (Q-818).
+- Sittings SSO-1, ADM-2, SIG-3 unchanged; SIG-3 only after 14/14 and ELIGIBLE_FOR_FOUNDER_SIGNATURE; no founder attendance while NOT READY.

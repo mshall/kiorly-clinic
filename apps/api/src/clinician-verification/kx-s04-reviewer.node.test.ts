@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   S04_FIXTURE_APPLICANT_EMAIL, S04_GRACE_BACKDATE_DAYS, S04_REVIEWER_EMAIL, assertAcceptablePassword, assertDemoFixtureDatabase, assertDemoSeedEnvironment,
-  ensureS04Reviewer, retireS04Reviewer, s04ReviewerStatus,
+  ensureS04Reviewer, retireS04Reviewer, s04AuditChecklistKeys, s04AuditReviewDurationMs, s04ReviewerStatus,
 } from "../../prisma/kx-s04-reviewer.seed";
 import { privilegedMfaGraceDays_forTest } from "./kx-s04-reviewer.test-helpers";
 
@@ -11,9 +11,9 @@ type Row = Record<string, any>;
 const DEMO = { DEMO_SEED_ALLOWED: "true", KIORLY_ENV: "demo" };
 const GOOD_PASSWORD = "Synthetic-Only-Passw0rd-xyz";
 
-function fake(opts: { fixture?: boolean; applicant?: boolean; reviewer?: Row | null; clash?: boolean } = {}) {
+function fake(opts: { fixture?: boolean; applicant?: boolean; reviewer?: Row | null; clash?: boolean; auditGroups?: Row[]; latestApproved?: Row | null; applicantRow?: Row | null } = {}) {
   const { fixture = true, applicant = true } = opts;
-  const state = { reviewer: opts.reviewer ?? null as Row | null, sessions: 2, audits: [] as Row[], created: [] as Row[] };
+  const state = { reviewer: opts.reviewer ?? null as Row | null, sessions: 2, audits: [] as Row[], created: [] as Row[], auditGroups: opts.auditGroups ?? [] as Row[], latestApproved: opts.latestApproved ?? null as Row | null, calls: [] as Row[] };
   const prisma = {
     market: { findFirst: async () => (fixture ? { id: "m1", status: "DRAFT" } : null) },
     tenant: { findFirst: async () => (fixture ? { id: "t1" } : null) },
@@ -28,8 +28,18 @@ function fake(opts: { fixture?: boolean; applicant?: boolean; reviewer?: Row | n
       update: async ({ data }: { data: Row }) => { state.reviewer = { ...state.reviewer, ...data }; return state.reviewer; },
     },
     userSession: { updateMany: async () => { state.sessions = 0; return { count: 1 }; } },
-    auditLog: { create: async ({ data }: { data: Row }) => { state.audits.push(data); return data; } },
-    clinicianVerification: { findFirst: async () => ({ status: "PENDING" }), count: async () => 1 },
+    auditLog: {
+      create: async ({ data }: { data: Row }) => { state.audits.push(data); return data; },
+      groupBy: async (args: Row) => { state.calls.push({ op: "auditGroupBy", where: args.where }); return state.auditGroups; },
+      findFirst: async (args: Row) => { state.calls.push({ op: "auditFindFirst", where: args.where }); return state.latestApproved; },
+    },
+    clinicianVerification: {
+      findFirst: async () => {
+        if (opts.applicantRow !== undefined) return opts.applicantRow;
+        return applicant ? { status: "PENDING", tenantId: "t1", tenant: { name: "[TEST_ONLY] KX Pricing Fixture (removable)" } } : null;
+      },
+      count: async () => 1,
+    },
   };
   return { prisma: prisma as never, state };
 }
@@ -121,7 +131,68 @@ describe("S04 reviewer: retire and status", () => {
   it("status reports booleans and counts only", async () => {
     const f = fake({ reviewer: { id: "r1", tenantId: null, mfaEnabled: false, deactivatedAt: null } });
     const s = await silent(() => s04ReviewerStatus(f.prisma, DEMO));
-    assert.deepEqual(s, { reviewerExists: true, reviewerActive: true, reviewerMfaEnabled: false, applicantStatus: "PENDING", pendingTotal: 1, pendingSynthetic: 1 });
+    assert.deepEqual(s, { reviewerExists: true, reviewerActive: true, reviewerMfaEnabled: false, applicantStatus: "PENDING", pendingTotal: 1, pendingSynthetic: 1, audit: { scope: "TEST_ONLY_TENANT", actions: { "clinician.verification.approved": { count: 0, latestAt: null }, "s04.reviewer.provisioned": { count: 0, latestAt: null }, "s04.reviewer.retired": { count: 0, latestAt: null } }, approvedRow: null } });
     assert.ok(!JSON.stringify(s).includes("@"), "no address or name in the status");
+  });
+});
+
+describe("Q-783: read-only tenant-scoped audit summary on status", () => {
+  const T1 = "[TEST_ONLY] KX Pricing Fixture (removable)";
+  it("counts and latest timestamps per action; approved checklist KEY NAMES and reviewDurationMs only; metadata free text never printed", async () => {
+    const at = new Date("2026-12-30T10:00:00.000Z");
+    const f = fake({
+      auditGroups: [
+        { action: "clinician.verification.approved", _count: { _all: 1 }, _max: { createdAt: at } },
+        { action: "s04.reviewer.provisioned", _count: { _all: 2 }, _max: { createdAt: new Date("2026-12-29T09:00:00.000Z") } },
+        { action: "s04.reviewer.retired", _count: { _all: 0 }, _max: { createdAt: null } },
+        { action: "some.other.action", _count: { _all: 99 }, _max: { createdAt: at } },
+      ],
+      latestApproved: { metadata: { checklist: { specialtyCertificate: "secret-doc-ref-FREE", syndicateCard: true, degree: { ref: "x" } }, reviewDurationMs: 1234.6, reason: "FREE TEXT REASON SECRET", profession: "PHYSICIAN", nextReverifyAt: "2027-01-01T00:00:00.000Z" } },
+    });
+    const s = await silent(() => s04ReviewerStatus(f.prisma, DEMO));
+    assert.deepEqual(s.audit.actions, {
+      "clinician.verification.approved": { count: 1, latestAt: "2026-12-30T10:00:00.000Z" },
+      "s04.reviewer.provisioned": { count: 2, latestAt: "2026-12-29T09:00:00.000Z" },
+      "s04.reviewer.retired": { count: 0, latestAt: null },
+    });
+    assert.deepEqual(s.audit.approvedRow, { checklistKeys: ["degree", "specialtyCertificate", "syndicateCard"], reviewDurationMs: 1235 });
+    assert.equal(s.audit.scope, "TEST_ONLY_TENANT");
+    const printed = JSON.stringify(s);
+    for (const secret of ["FREE TEXT REASON SECRET", "secret-doc-ref-FREE", "PHYSICIAN", "2027-01-01", "some.other.action"]) assert.ok(!printed.includes(secret), `audit output must not contain ${secret}`);
+    // both audit queries are filtered by the exact fixture tenant and the three allowed actions
+    const g = f.state.calls.find((c) => c.op === "auditGroupBy") as Row;
+    assert.equal(g.where.tenantId, "t1");
+    assert.deepEqual(g.where.action.in, ["clinician.verification.approved", "s04.reviewer.provisioned", "s04.reviewer.retired"]);
+    const ff = f.state.calls.find((c) => c.op === "auditFindFirst") as Row;
+    assert.deepEqual(ff.where, { tenantId: "t1", action: "clinician.verification.approved" });
+  });
+
+  it("fails closed: no applicant, a non-TEST_ONLY tenant or a missing tenant id issues no audit query and returns zeros/null", async () => {
+    for (const applicantRow of [null, { status: "PENDING", tenantId: "t9", tenant: { name: "Real Clinic" } }, { status: "PENDING", tenantId: null, tenant: null }, { status: "PENDING", tenantId: "t1" }]) {
+      const f = fake({ applicantRow });
+      const s = await silent(() => s04ReviewerStatus(f.prisma, DEMO));
+      assert.equal(s.audit.scope, "TEST_ONLY_TENANT");
+      assert.equal(s.audit.approvedRow, null);
+      assert.equal(s.audit.actions["clinician.verification.approved"].count, 0);
+      assert.equal(f.state.calls.filter((c) => String(c.op).startsWith("audit")).length, 0, "no audit query without a [TEST_ONLY] tenant");
+    }
+  });
+
+  it("malformed metadata and checklist keys fail safe (keys bounded/sorted/filtered; duration only finite 0..24h)", () => {
+    assert.deepEqual(s04AuditChecklistKeys(null), []);
+    assert.deepEqual(s04AuditChecklistKeys({ checklist: null }), []);
+    assert.deepEqual(s04AuditChecklistKeys({ checklist: ["a"] }), []);
+    assert.deepEqual(s04AuditChecklistKeys({ checklist: { "<bad key>": true, good_key: 1, "a.b:c": 2 } }), ["a.b:c", "good_key"]);
+    assert.deepEqual(s04AuditChecklistKeys({ checklist: Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`k${String(i).padStart(3, "0")}`, true])) }).length, 64);
+    for (const bad of [-1, NaN, Infinity, 86_400_001, "5", null]) assert.equal(s04AuditReviewDurationMs({ reviewDurationMs: bad }), null);
+    assert.equal(s04AuditReviewDurationMs({ reviewDurationMs: 0 }), 0);
+    assert.equal(s04AuditReviewDurationMs({ reviewDurationMs: 86_400_000 }), 86_400_000);
+    assert.equal(s04AuditReviewDurationMs(null), null);
+  });
+
+  it("an approved row with null metadata still reports the row as present with empty keys and null duration", async () => {
+    const f = fake({ latestApproved: { metadata: null } });
+    const s = await silent(() => s04ReviewerStatus(f.prisma, DEMO));
+    assert.deepEqual(s.audit.approvedRow, { checklistKeys: [], reviewDurationMs: null });
   });
 });

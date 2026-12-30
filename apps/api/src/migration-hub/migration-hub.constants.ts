@@ -11,6 +11,14 @@ export const MIGRATION_HUB_FLAG = "clinic.migration_hub_v1" as const;
 /** Canonical independent-service flag (Hub). Not enabled in Clinic production by this façade. */
 export const MIGRATION_HUB_PLATFORM_FLAG = "migration.hub.enabled" as const;
 
+/**
+ * Hub handover step 2 (Q-332): when ON, createJob delegates to the Hub (`POST /jobs`, Idempotency-Key = Clinic job id)
+ * and Clinic stores only the Hub job id. Proposed launch-locked default OFF; OFF keeps the legacy façade path unchanged.
+ * NOT registered in the flag catalogue yet: Q-332 flag-default REQUEST (launch-locked default OFF vs 26 Dec default ON)
+ * is pending the coordinator's answer. Until then the real FeatureFlagsService evaluates it as not effective (OFF).
+ */
+export const MIGRATION_HUB_DELEGATE_FLAG = "migration.hub.delegate" as const;
+
 export const MH_DURABLE_OWNER_REPO = "mshall/kiorly-migration-hub" as const;
 export const MH_FACADE_ROLE = "temporary_facade" as const;
 
