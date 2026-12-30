@@ -1,0 +1,71 @@
+# Provider-edge plan checker — founder commands, rules and proposed answers for Q-613/Q-615/Q-616 (Q-736 / Q-448, S10-G1)
+
+Status: **TOOLING ONLY — nothing applied, no state or secret read, no cloud call, no decision recorded.** Built by `deepseek` for the founder-session readiness pack gap **S10-G1** (ORDER `20261231T0330Z` item 2; Q-736). Docs plus one read-only Node script and its fixtures; no flag, gate, IAM, schema or deploy change.
+
+## What it is
+
+`scripts/separation/provider-edge-plan-check.mjs` is a **pure, read-only checker** for the saved plan of the provider-sites edge apply. It reads the JSON produced by `tofu show -json <saved plan>` and the sha256 of the saved plan file, then prints **PASS** or **STOP** (exit 0 / 1; invalid input or arguments exit 2). It never reads the real secret, state bucket or any cloud API; it never applies anything; it prints changed **key names only**, never before/after values.
+
+It exists because a saved plan embeds variable values (including the ingress signing key), so the founder creates the only valid saved plan in session; an agent must not create it or read the secret. The checker is the review gate for that plan.
+
+## Rules (what PASS requires)
+
+1. **Exactly the 11 expected creates and nothing else** (the runbook's list, order not significant):
+   `aws_acm_certificate_validation.wildcard`, `aws_cloudfront_key_value_store.ingress`, `aws_cloudfrontkeyvaluestore_key.ingress_secret`, `aws_cloudfront_function.host_header`, `aws_cloudfront_cache_policy.per_host`, `aws_cloudfront_origin_request_policy.ingress_signature`, `aws_cloudfront_origin_request_policy.journey`, `aws_cloudfront_multitenant_distribution.sites`, `aws_cloudfront_connection_group.sites`, `aws_cloudfront_distribution_tenant.wildcard`, `aws_route53_record.wildcard`.
+2. **No update, no delete, no replace** (`delete+create` or `create+delete`), no other action: each is a STOP with the address, actions and per-resource modification impact (top-level changed/removed key names only). A delete or replace counts as a destroy.
+3. **No extra create, no missing expected create, no duplicate create.** A **16-add** plan (empty state / wrong state bucket) stops with `extra creates: 5`.
+4. `no-op` (and data `read`) entries are ignored and counted; they never turn a pass into a stop or hide a change.
+5. **Plan hash recorded:** the sha256 of the saved **plan file** (binary `.tfplan`, not the JSON) is validated (64 hex) and printed on the PASS/STOP line (`plan-sha256=…`).
+6. The PASS line also prints the rollback pointer: no existing resource is changed or destroyed; to undo the 11 additions use the ordered rollback in `FOUNDER_APPLY_COMMANDS.md`.
+
+Fixtures and red-first tests: `scripts/separation/provider-edge-plan-check.test.mjs` + `scripts/separation/fixtures/provider-edge-plan/` (11-create pass with/without no-ops; update; delete; replace both orders; 16-add empty state; 12-add extra; 10-add missing; no-op only; malformed input; CLI exit codes and hash; purity guard). CI runs `scripts/separation/*.test.mjs`.
+
+## Exact founder commands (founder only, own MFA session — never an agent)
+
+Run in the founder's own TEST session with the stack's real variables (the signing key is read from the founder's secure store; never paste it into chat, a repo or the command line):
+
+```bash
+# 1) Same prerequisites/state as FOUNDER_APPLY_COMMANDS.md "Plan" (the TEST account, MFA session, the provider-sites
+#    state bucket kx-tofu-state-990597228737-eu-central-1, TF_VAR_origin_domain=sites-origin.test.kiorly.com,
+#    TF_VAR_wildcard_zone_id, and TF_VAR_origin_edge_secret from the founder's own secret store).
+cd infra/tofu/live/staging/frankfurt/provider-sites
+tofu state list | sort                # must print the 5 instances already applied (certificate, SNS topic, 3 alarms)
+tofu plan -out plan.tfplan            # only valid on that state; the plan embeds variable values — keep it local
+
+# 2) Produce the review JSON and the plan-file hash, then run the checker from the Clinic repo root:
+tofu show -json plan.tfplan > /tmp/provider-sites.plan.json
+sha256sum plan.tfplan
+node <path-to-clinic-checkout>/scripts/separation/provider-edge-plan-check.mjs \
+  --plan-json /tmp/provider-sites.plan.json --plan-file plan.tfplan
+```
+
+- **Exit 0** prints `PASS provider-edge plan: 11 expected creates, 0 change, 0 destroy, 0 replace; plan-sha256=<hash>`. Record the hash and that line in the session evidence; only then continue to the runbook's apply steps (which include the STOP checks for the certificate alarms and `www`/`mail` below).
+- **Exit 1** prints `STOP provider-edge plan: …` with every violation (update/delete/replace impact keys, extra/missing creates). **Do not apply.** A 16-add plan means the wrong state bucket/empty state.
+- **Exit 2** means the input or arguments are invalid (not a plan JSON, unreadable file, bad hash); nothing was checked.
+- Keep `plan.tfplan` and `/tmp/provider-sites.plan.json` local; a saved plan carries variable values. Never commit either. The JSON's sensitive values are redacted by the tool, but treat it as sensitive too.
+- Do not pass the secret on the command line; use the founder's environment/secret store as in the runbook. Agents never run this against the real secret.
+
+## Rollback (unchanged; see `FOUNDER_APPLY_COMMANDS.md` `## Rollback`)
+
+The 11 expected changes are all creates: no existing resource is updated or destroyed, so there is no in-place change to undo. `KX_SITES_ROUTE=off` + caddy recreate is the instant off switch; to revert the edge, follow the runbook's ordered targeted destroys (wildcard DNS first; certificate and alarms last), and for the image use `ecr-protect.sh restore --manifest` before the older tag. The checker refuses any plan that would delete or replace a resource (that is a STOP, not a rollback path).
+
+## Proposed answers for Q-613, Q-615, Q-616 (for coordinator/founder ruling — none recorded here)
+
+These are proposals only; the three rows stay OPEN until the coordinator/founder decides. They are written so the 11-create pass above remains the 11-add / 0-change / 0-destroy plan.
+
+**Q-613 — certificate expiry alarms publish to a topic with zero subscriptions.**
+- Proposal: **accept the unmonitored stack topic for this edge apply** (it keeps the plan at exactly 11 add / 0 change / 0 destroy) and record the gap; open a separate reviewed change to re-point the three alarms to the monitored TEST sink `kx-test-alerts-edge`. That re-point is MEASURED as **11 add, 3 change, 1 destroy** (the empty stack topic), so it **must not** be folded into this plan — the checker would (correctly) STOP on the destroy and it needs its own decision/window.
+- Alternative: re-point first, in a separate reviewed window; more monitoring, more change and a destroy, later edge apply.
+- Why not silently fold it in: a plan with 1 destroy is refused by design; zero-destroy is a hard rule, not an oversight.
+
+**Q-615 — `www.test.kiorly.com` and `mail.test.kiorly.com` have no exact records; `create_wildcard_dns = true` would resolve them to the provider edge (empty 404).**
+- Proposal: **accept the unknown-host 404 for `www` and `mail`** for this TEST edge apply (do not add exact records in this plan: extra DNS resources would break the 11-create rule and touch shared names), record the acceptance, and keep `www`/`mail` out of provider slug issuance. Revisit before any production/live use.
+- Alternative: add exact A/AAAA records in a separately reviewed change after this apply; still keep them out of slug issuance.
+
+**Q-616 — provider-sites state is plaintext JSON with SSE-S3 only; this apply writes the ingress signing key into that state.**
+- Options: (a) **migrate the stack to the KMS-encrypted state backend first** (separate reviewed change/window; state migration with founder approval; the cleanest protection for the signing key at rest), or (b) **accept SSE-S3 for TEST** with the existing bucket controls (public access blocked, versioning enabled), restrict bucket access, record the acceptance, and rotate the signing key after the exercise (treat it as TEST-only).
+- Proposal/ranking: **prefer (a) if the migration can be done in its own reviewed window before the edge apply**; otherwise (b) with recorded rationale and post-apply rotation. Do not migrate state as part of this plan, and do not let an agent migrate it.
+
+## What this does not do
+
+No apply, no plan creation by an agent, no secret read, no state read, no AWS call, no flag/gate/launch change, no TEST/LIVE claim. Q-736 is the checker tooling; Q-613/615/616 remain OPEN decisions and Q-448 readiness is unchanged by this file.
