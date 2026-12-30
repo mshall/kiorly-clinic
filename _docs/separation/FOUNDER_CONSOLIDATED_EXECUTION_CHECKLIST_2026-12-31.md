@@ -228,26 +228,26 @@ The directive names "S10 `kiorly.sites` with saved plan 0 destroy". **Reconcilia
 
 ## 5. Engineering tasks that make each prerequisite READY
 
-"Needs row" means no queue row was found on `origin/main` `d943091f3`; this worker created none.
+"Needs row" means no queue row was found on `origin/main` `d943091f3`; rows Q-788 to Q-800 were added afterwards (Q-799 S11 TEST journey tests, Q-800 post-apply DNS/TLS/edge checks).
 
 | # | Task | Makes READY | Owner (proposed) | Queue row |
 |---|---|---|---|---|
 | E1 | Agent-roles plan checker (named `aws_ssm_document` adds/updates only, 0 destroy), recomputed expected counts or the exact missing input, founder command block in private-temp style | actions 1, 8 (G-3, G-6) | deepseek | claimed under Q-732 / D2-G1 (`_docs/LLM_HANDOFF.md`); file not on main |
 | E2 | Record ruling "founder applies via option C, losing doc corrected, Q-732 subsumed in CP-23 step 3" and the Q-436 follow-through | actions 1, 8 (G-1) | coordinator | Q-449 (D2-G2) |
-| E3 | Positive and negative auth test text, post-apply re-test of the agent role, optional IAM simulation | action 8 (G-4, G-5) | deepseek or kimi (read only) | needs row |
-| E4 | Decision on a narrower founder permission set for this apply (state object, lock, state key, named SSM documents) or recorded acceptance of the broader session | action 8 (G-2) | coordinator, then founder (class D) | needs row |
-| E5 | Independent reviewer on standby for the saved-plan review during SSO-1 | actions 8, 3 (G-7) | claude-independent-reviewer or kimi | needs row |
+| E3 | Positive and negative auth test text, post-apply re-test of the agent role, optional IAM simulation | action 8 (G-4, G-5) | deepseek or kimi (read only) | Q-788 |
+| E4 | Decision on a narrower founder permission set for this apply (state object, lock, state key, named SSM documents) or recorded acceptance of the broader session | action 8 (G-2) | coordinator, then founder (class D) | Q-789 |
+| E5 | Independent reviewer on standby for the saved-plan review during SSO-1 | actions 8, 3 (G-7) | claude-independent-reviewer or kimi | Q-790 |
 | E6 | CP-03 window grant, host lock, disk at least 12 GiB, memory reading plan (Q-019 `view=host`); recorded same day | action 8 | coordinator | Q-019 |
 | E7 | Same-day host and disk measurement is stale by design: re-measure on the day | actions 8, 3 | coordinator | Q-019 area |
-| E8 | S04: read `CodeSha256`, handler and `status` (founder reads, agents run the offline preflight), record the expected value | action 2 | deepseek (preflight), founder (reads) | Q-447 follow-up: needs row |
+| E8 | S04: read `CodeSha256`, handler and `status` (founder reads, agents run the offline preflight), record the expected value | action 2 | deepseek (preflight), founder (reads) | Q-782 |
 | E9 | S04-G4 ruling: Demo evidence counts for C12, or a TEST design | action 2 | coordinator | Q-449 |
-| E10 | S10 decisions Q-616, Q-615, Q-613; approval of the `/kx/test/sites` secret cost; S10-G6 identity ruling; corrected scope text | action 3 | coordinator then founder | Q-616, Q-615, Q-613 (OPEN); secret cost and identity need rows; text under Q-449 |
-| E11 | Checker or procedure for a non-zero workspace `kiorly.sites` plan, only if the reconcile read is not 0/0/0 | action 3 | deepseek | needs row |
-| E12 | P0 delta check from `90f10237` to the candidate head and commit-pinned `documentUrl` | action 5 | kimi or independent reviewer | needs row (Q-440 follow-up) |
-| E13 | Snapshot route implementation after the coordinator decision on Q-737 | actions 5, 4 (P1) | deepseek | needs row (Q-737 was proposal only) |
-| E14 | Read path for the persisted snapshot row | action 5 (P1) | deepseek | Q-710 follow-up: needs row |
-| E15 | G5 transport founder decision and, if approved, the IAM or infra change plan | action 5 (P2) | coordinator then founder | needs row |
-| E16 | Answer the two F-c preconditions (snapshot container and database; host role may write the bag) | action 5 (F-c) | coordinator, founder | Q-738 (DONE text); decisions need row |
+| E10 | S10 decisions Q-616, Q-615, Q-613; approval of the `/kx/test/sites` secret cost; S10-G6 identity ruling; corrected scope text | action 3 | coordinator then founder | Q-616, Q-615, Q-613 (OPEN); secret cost and identity: Q-798; text under Q-449 |
+| E11 | Checker or procedure for a non-zero workspace `kiorly.sites` plan, only if the reconcile read is not 0/0/0 | action 3 | deepseek | Q-791 (reconcile read), Q-792 (checker) |
+| E12 | P0 delta check from `90f10237` to the candidate head and commit-pinned `documentUrl` | action 5 | kimi or independent reviewer | Q-793 |
+| E13 | Snapshot route implementation after the coordinator decision on Q-737 | actions 5, 4 (P1) | deepseek | Q-794 |
+| E14 | Read path for the persisted snapshot row | action 5 (P1) | deepseek | Q-795 |
+| E15 | G5 transport founder decision and, if approved, the IAM or infra change plan | action 5 (P2) | coordinator then founder | Q-796 |
+| E16 | Answer the two F-c preconditions (snapshot container and database; host role may write the bag) | action 5 (F-c) | coordinator, founder | Q-738 (DONE text); decisions Q-797 |
 | E17 | Q-383 freeze with PR 731, BC 264 to 266, Marketplace 739/740 settled (all MERGED per matrix), workspace 646/649/650 and Clinic 981 | registration of every record, action 6 | coordinator | Q-383, Q-428 |
 | E18 | 14 of 14 MET path to `ELIGIBLE_FOR_FOUNDER_SIGNATURE` | action 6 | all | see `AH_C2_MATRIX_2026-12-31.md` section 3 |
 
