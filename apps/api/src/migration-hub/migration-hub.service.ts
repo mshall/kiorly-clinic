@@ -3,23 +3,38 @@
  * Durable orchestration owner is mshall/kiorly-migration-hub (`migration.hub.enabled`).
  * Fail-closed: do not add new orchestration engines here — expand Hub after cutover.
  */
+import { randomUUID } from "node:crypto";
 import {
+  BadGatewayException,
   BadRequestException,
+  ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
+  Optional,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
 import type { JwtUser } from "../auth/jwt-user";
 import { hasRole } from "../common/effective-roles";
 import { isPlatformSuperAdmin } from "../common/platform-super-admin";
+import { FeatureFlagsService } from "../feature-flags/feature-flags-public";
 import { PrismaService } from "../prisma/prisma.service";
 import { listMhConnectors } from "./connectors/connector-catalog.core";
 import { stampFacadeOwnership } from "./facade-ownership.core";
+import {
+  createHubJobIdempotent,
+  MIGRATION_HUB_JOB_CLIENT,
+  type HubJobApi,
+  type HubJobMetadata,
+} from "./hub-client/hub-job-client";
+import { MIGRATION_HUB_JOB_REF_STORE, type HubJobRefStore } from "./hub-client/hub-job-ref.store";
 import { suggestFieldMappings } from "./mapping/field-mapping.core";
 import {
   MH_DURABLE_OWNER_REPO,
   MH_FACADE_ROLE,
+  MIGRATION_HUB_DELEGATE_FLAG,
   MIGRATION_HUB_FLAG,
   MIGRATION_HUB_PLATFORM_FLAG,
   MH_JOB_LINK_KINDS,
@@ -44,9 +59,28 @@ export type CreateMhJobInput = {
   assessmentJson?: unknown;
 };
 
+/** Hub `metadata` from the Clinic job fields. Free-form `scopeJson` / `assessmentJson` never leave Clinic (no-PHI rule). */
+function hubJobMetadata(organizationName: string, input: CreateMhJobInput): HubJobMetadata {
+  return { organizationName: organizationName.trim(), vertical: input.vertical.trim(), sourceKind: input.sourceKind.trim() };
+}
+
 @Injectable()
 export class MigrationHubService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly flags?: FeatureFlagsService,
+    @Optional() @Inject(MIGRATION_HUB_JOB_CLIENT) private readonly hubClient?: HubJobApi | null,
+    @Optional() @Inject(MIGRATION_HUB_JOB_REF_STORE) private readonly hubJobRefs?: HubJobRefStore | null,
+  ) {}
+
+  /**
+   * Default OFF: no flag service (unit-built) or a non-effective flag (including the not-yet-registered key, which the
+   * real FeatureFlagsService evaluates as `effective: false` without a DB read) keeps the legacy Clinic path.
+   */
+  private async delegateOn(user: JwtUser): Promise<boolean> {
+    if (!this.flags) return false;
+    return (await this.flags.evaluate(user.tenantId ?? null, MIGRATION_HUB_DELEGATE_FLAG)).effective;
+  }
 
   requireOperator(user: JwtUser) {
     if (isPlatformSuperAdmin(user)) return;
@@ -126,6 +160,14 @@ export class MigrationHubService {
       await this.assertSwitchProjectLinkable(user, input.switchProjectId);
     }
 
+    if (await this.delegateOn(user)) {
+      return this.createJobViaHub(user, {
+        tenantId: tenant.tenantId,
+        switchProjectId: input.switchProjectId?.trim() || null,
+        metadata: hubJobMetadata(organizationName, input),
+      });
+    }
+
     const assessmentJson = stampFacadeOwnership(input.assessmentJson ?? {});
 
     const job = await this.prisma.mhMigrationJob.create({
@@ -167,6 +209,71 @@ export class MigrationHubService {
     }
 
     return job;
+  }
+
+  /**
+   * Hub handover step 2 (Q-332): the Hub creates and owns the job. The Clinic job id is minted once and is the
+   * Idempotency-Key; the reference row is written PENDING before the call so a lost response is re-read by that key,
+   * never re-minted. A final Hub refusal marks the reference REJECTED and is audited by code only (no request content).
+   * Zero Clinic job-domain writes: the only Clinic write on this path is the ADR-025 audit helper.
+   */
+  private async createJobViaHub(
+    user: JwtUser,
+    input: { tenantId: string | null; switchProjectId: string | null; metadata: HubJobMetadata },
+  ) {
+    const hub = this.hubClient;
+    if (!hub) throw new ServiceUnavailableException({ code: "MIGRATION_HUB_NOT_CONFIGURED" });
+    const refStore = this.hubJobRefs;
+    if (!refStore) throw new ServiceUnavailableException({ code: "MIGRATION_HUB_JOB_REF_STORE_NOT_CONFIGURED" });
+
+    const clinicJobId = `mhc_${randomUUID()}`;
+    await refStore.createPending({ clinicJobId, tenantId: input.tenantId, createdBy: user.userId });
+
+    const outcome = await createHubJobIdempotent(
+      hub,
+      {
+        projectId: input.switchProjectId ?? clinicJobId,
+        residencyCell: hub.residencyCell,
+        requestedTenantId: input.tenantId,
+        metadata: input.metadata,
+      },
+      clinicJobId,
+    );
+    if (!outcome.ok && outcome.reason === "unavailable") {
+      throw new ServiceUnavailableException({ code: "MIGRATION_HUB_UNAVAILABLE", clinicJobId });
+    }
+    if (!outcome.ok) {
+      await refStore.markRejected(clinicJobId);
+      await this.audit(user.userId, "DELEGATE_CREATE_JOB_REFUSED", "MhHubJobRef", clinicJobId, null, {
+        reason: outcome.reason,
+        hubStatus: outcome.status,
+        hubCode: outcome.code,
+      });
+      const refusal = { clinicJobId, hubStatus: outcome.status, hubCode: outcome.code };
+      if (outcome.reason === "idempotency_key_reused") {
+        throw new ConflictException({ code: "MIGRATION_HUB_IDEMPOTENCY_KEY_REUSED", ...refusal });
+      }
+      if (outcome.reason === "duplicate_job_mismatch") {
+        throw new ConflictException({ code: "MIGRATION_HUB_DUPLICATE_JOB_MISMATCH", ...refusal });
+      }
+      if (outcome.reason === "invalid_request") {
+        throw new BadGatewayException({ code: "MIGRATION_HUB_REQUEST_INVALID", ...refusal });
+      }
+      throw new BadGatewayException({ code: "MIGRATION_HUB_REJECTED", ...refusal });
+    }
+
+    await refStore.link(clinicJobId, outcome.hubJobId);
+    await this.audit(user.userId, "DELEGATE_CREATE_JOB", "MhHubJobRef", clinicJobId, null, {
+      hubJobId: outcome.hubJobId,
+      replayed: outcome.replayed,
+    });
+    return {
+      delegated: true as const,
+      clinicJobId,
+      hubJobId: outcome.hubJobId,
+      stage: "REQUESTED" as const,
+      owner: MH_DURABLE_OWNER_REPO,
+    };
   }
 
   async listJobs(user: JwtUser, opts?: { stage?: string; tenantId?: string }) {
