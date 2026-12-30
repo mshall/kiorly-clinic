@@ -43,6 +43,8 @@ Objective rule (1.1), applied live: `node scripts/separation/h0-m-blocking.mjs -
 
 UPDATE: PR 981 MERGED as `aa8424e1c2f9acc220509e78e8668cc98e12c7ee` via `safe-merge.sh` (struck from the must-land list; no AH-C2 criterion marked MET by this entry). Counts below predate it (ANALYSIS of the table): 5 deferrable, **5 not** (981, 1051, 1062, 1067, 1068). Criteria that need code carried by those 5: C01, C02, C12 directly; C13 and C14 per the gap map (UNVERIFIED which of them still needs a specific PR now that 650, 750, 204, 1041, 1048 are merged). 1041 merged, so SSO-1 sitting prep docs are in.
 
+UPDATE: PR 1068 MERGED as `c6c868461621a035b2fac2206f29aeffdef2e75d` via `safe-merge.sh` (verified head `4108ea87`, risk 3, IR-174/175 APPROVE, `ci-required` success; struck from the must-land list; no AH-C2 criterion marked MET by this entry). Remaining Clinic must-land: 1051, 1062, 1067.
+
 ### 1.2 Under an early freeze (H1 reading): what is the risk to AH-C2 evidence validity?
 
 1. **Clinic is strict through the chain.** Any Clinic commit outside `_docs/` after H0 is refused (`R1_INPUT_PATH_CHANGED` / "path(s) outside _docs/"). So the 5 non-deferrable Clinic PRs could merge only through a new freeze (H1). MEASURED from the manifest: **14 of 15 rows list `clinic` in `applicableRepos`** (all except C11), so an H1 that moves Clinic invalidates the `shaSet.clinic` pin of every one of those 13 criteria (C01 to C10, C12 to C14), not just C12.
