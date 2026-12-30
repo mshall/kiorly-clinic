@@ -46,23 +46,37 @@ const HEX64 = /^[0-9a-f]{64}$/;
 const OK_LINE = "Q782 PREFLIGHT OK (redacted: booleans, hashes, counts and key names only)";
 const STOP_LINE = "Q782 PREFLIGHT STOP (refused; do not proceed with fixture or journey steps)";
 
+const STACK_ENV_KEYS_FOR_TEST = [
+  "DB_SECRET_ARN",
+  "SECRETS_MANAGER_VPCE_HOST",
+  "KMS_VPCE_HOST",
+  "PRISMA_SEED_ENSURE_DEMO_PASSWORDS",
+  "SEED_HANDLER_PROTOCOL",
+  "SEED_TARGET_ENV",
+  "SEED_EXPECTED_DB_NAME",
+  "SEED_ARTIFACT_VERSION",
+  "SEED_ALLOWED_OPERATIONS",
+  "DEMO_SEED_ALLOWED",
+  "KIORLY_ENV",
+];
+
 function fullEnv(overrides = {}) {
   return {
+    DB_SECRET_ARN: "arn:aws:secretsmanager:eu-central-1:000000000000:secret:CANARY_DB_PASSWORD_9f8e7d",
+    SECRETS_MANAGER_VPCE_HOST: "CANARY_JWT_SECRET_VALUE.vpce.internal",
+    KMS_VPCE_HOST: "vpce-kms.test.example",
+    PRISMA_SEED_ENSURE_DEMO_PASSWORDS: "false",
     SEED_HANDLER_PROTOCOL: "2",
     SEED_TARGET_ENV: "demo",
-    KIORLY_ENV: "test",
-    ENV_TAG: "demo",
-    DEMO_SEED_ALLOWED: "true",
-    SEED_ALLOWED_OPERATIONS: `fixture.other-op,${DEFAULT_OPERATION},fixture.direct-site-synth,CANARY_OPS_EXTRA_VALUE`,
     SEED_EXPECTED_DB_NAME: "CANARY_DB_NAME_VALUE",
     SEED_ARTIFACT_VERSION: EXPECTED_ARTIFACT,
-    DATABASE_URL: "postgres://user:CANARY_DB_PASSWORD_9f8e7d@dbhost:5432/x",
-    JWT_SIGNING_SECRET: "CANARY_JWT_SECRET_VALUE",
+    SEED_ALLOWED_OPERATIONS: `fixture.other-op,${DEFAULT_OPERATION},fixture.direct-site-synth,CANARY_OPS_EXTRA_VALUE`,
+    DEMO_SEED_ALLOWED: "true",
+    KIORLY_ENV: "demo",
     ...overrides,
   };
 }
 
-// Real DbSeedFn is lambda.DockerImageFunction (stack.ts:285,291): PackageType Image, NO Handler field, command in ImageConfigResponse.ImageConfig.Command.
 function fullLambdaCfg(envOverrides = {}) {
   return {
     CodeSha256: SHA_B64,
@@ -124,6 +138,11 @@ function makeFakeAws(opts = {}) {
       return { status: 0, stdout: (opts.stsArn ?? `arn:aws:sts::${ACCT}:assumed-role/kiorly-test-e2e-seed/kx-e2e-test123`) + "\n" };
     }
     if (sub === "lambda get-function-configuration") {
+      const qVal = args[args.indexOf("--query") + 1];
+      if (qVal === "CodeSha256") {
+        if (opts.postCodeShaExit) return { status: opts.postCodeShaExit, stdout: "" };
+        return { status: 0, stdout: (opts.postCodeSha256 ?? fullLambdaCfg().CodeSha256) + "\n" };
+      }
       if (opts.cfgExit) return { status: opts.cfgExit, stdout: "" };
       if (opts.cfgStdoutRaw !== undefined) return { status: 0, stdout: opts.cfgStdoutRaw };
       const full = fullLambdaCfg(opts.envOverrides ?? {});
@@ -255,7 +274,7 @@ test("4. happy collect on DockerImageFunction shape (no Handler field): exit 0, 
     const rep = JSON.parse(r.stdout);
     assert.equal(rep.ok, true);
     assert.equal(rep.codeSha256, SHA_HEX);
-    assert.equal(rep.counts.otherEnvKeyCount, 2);
+    assert.equal(rep.counts.otherEnvKeyCount, 4);
     assert.equal(rep.status.applicantStatus, "PENDING");
     assertSafeReport(rep);
     assert.ok(rep.checks.every((c) => c.pass === true));
@@ -281,7 +300,7 @@ test("4. happy collect on DockerImageFunction shape (no Handler field): exit 0, 
     for (const c of fake.calls) {
       assert.ok(!c.includes("list-functions"));
       if (c[0] === "lambda") assert.ok(c.includes(FN));
-      if (c[1] === "get-function-configuration") assert.equal(c[c.indexOf("--query") + 1], CFG_QUERY);
+      if (c[1] === "get-function-configuration") { const qv = c[c.indexOf("--query") + 1]; assert.ok(qv === CFG_QUERY || qv === "CodeSha256", `unexpected config query: ${qv}`); }
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -697,4 +716,64 @@ test("17. SIGINT during running lambda invoke cleans 0700 temp dir immediately a
 test("18. SIGTERM during running lambda invoke cleans 0700 temp dir immediately and exits 143 with fixed stderr code", async () => {
   const r = await runSignalCleanupCase("SIGTERM");
   assert.equal(r.code, 143);
+});
+
+
+test("19. B3 stack-derived key set: no ENV_TAG happy passes with 7 envKeys, optional ENV_TAG prod-class refused without invoke", async () => {
+  assert.deepEqual(Object.keys(fullEnv()), STACK_ENV_KEYS_FOR_TEST, "fixture keys must be exactly CDK stack env keys");
+  assert.equal(Q782_ENV_KEYS.length, 7);
+  assert.ok(!Q782_ENV_KEYS.includes("ENV_TAG"));
+
+  // no ENV_TAG at all (the real CDK Demo function shape)
+  const f0 = makeFakeAws();
+  const r0 = await runMain(baseArgs(), { exec: f0.exec });
+  assert.equal(r0.code, 0, r0.stdout);
+  const j0 = JSON.parse((await runMain(baseArgs(["--json"]), { exec: makeFakeAws().exec })).stdout);
+  assert.equal(j0.envKeys.length, 7);
+  assert.ok(j0.envKeys.every((k) => k.pass));
+  assert.equal(j0.counts.otherEnvKeyCount, 4);
+  assert.ok(!r0.stdout.includes("FAIL KEY ENV_TAG"));
+  assert.ok(!r0.lines.some((l) => l.includes("KEY ENV_TAG")));
+
+  // ENV_TAG present and non-production -> all pass, envKeys still 7, otherEnvKeyCount still 4
+  const r1 = await runMain(baseArgs(), { exec: makeFakeAws({ envOverrides: { ENV_TAG: "demo" } }).exec });
+  assert.equal(r1.code, 0, r1.stdout);
+  const j1 = JSON.parse((await runMain(baseArgs(["--json"]), { exec: makeFakeAws({ envOverrides: { ENV_TAG: "demo" } }).exec })).stdout);
+  assert.equal(j1.envKeys.length, 7);
+  assert.equal(j1.counts.otherEnvKeyCount, 4);
+
+  // ENV_TAG present and production-class -> ENV_NOT_PRODUCTION_CLASS STOP, ENV_KEYS still pass, ZERO invokes
+  const f3 = makeFakeAws({ envOverrides: { ENV_TAG: "production" } });
+  const r3 = await runMain(baseArgs(), { exec: f3.exec });
+  assert.equal(r3.code, 1);
+  assert.ok(r3.lines.includes("STOP ENV_NOT_PRODUCTION_CLASS"));
+  assert.ok(r3.lines.includes("PASS ENV_KEYS"));
+  assert.ok(r3.lines.includes("STOP INVOKE_PRECONDITIONS"));
+  assert.equal(f3.invokeCalls.length, 0);
+  assertSafeReport(JSON.parse((await runMain(baseArgs(["--json"]), { exec: makeFakeAws({ envOverrides: { ENV_TAG: "production" } }).exec })).stdout));
+});
+
+test("20. CODE_SHA_UNCHANGED detects post-invoke function code drift and post-read failure (fail closed, hash only)", async () => {
+  const otherShaHex = "c".repeat(64);
+  const f1 = makeFakeAws({ postCodeSha256: Buffer.from(otherShaHex, "hex").toString("base64") });
+  const r1 = await runMain(baseArgs(), { exec: f1.exec });
+  assert.equal(r1.code, 1);
+  assert.ok(r1.lines.includes("PASS STATUS_READ"));
+  assert.ok(r1.lines.includes("STOP CODE_SHA_UNCHANGED"));
+  assert.equal(r1.lines.at(-1), STOP_LINE);
+  const j1 = JSON.parse((await runMain(baseArgs(["--json"]), { exec: makeFakeAws({ postCodeSha256: Buffer.from(otherShaHex, "hex").toString("base64") }).exec })).stdout);
+  assertSafeReport(j1);
+
+  const f2 = makeFakeAws({ postCodeShaExit: 254 });
+  const r2 = await runMain(baseArgs(), { exec: f2.exec });
+  assert.equal(r2.code, 1);
+  assert.ok(r2.lines.includes("STOP CODE_SHA_UNCHANGED"));
+
+  const f3 = makeFakeAws();
+  const r3 = await runMain(baseArgs(), { exec: f3.exec });
+  assert.equal(r3.code, 0);
+  assert.ok(r3.lines.includes("PASS CODE_SHA_UNCHANGED"));
+  // narrow query on second config read (never raw Environment.Variables)
+  const qVals = f3.calls.filter((c) => c[1] === "get-function-configuration").map((c) => c[c.indexOf("--query") + 1]);
+  assert.ok(qVals.includes("CodeSha256") && qVals.includes(CFG_QUERY));
 });

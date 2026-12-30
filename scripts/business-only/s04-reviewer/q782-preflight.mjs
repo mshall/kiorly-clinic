@@ -20,16 +20,18 @@ import {
 } from "./s04-founder-session-preflight.mjs";
 import { buildPayload, preflight as donorPreflight } from "../../seed-invoke.mjs";
 
+// Required key names set by CDK DbSeedFn (infra/src/kiorly-clinics-management-stack.ts:301-321). ENV_TAG is NOT set by CDK
+// (it is a tofu-function tag) and is therefore OPTIONAL: never required for presence, still checked for prod-class when present.
 export const Q782_ENV_KEYS = Object.freeze([
   "SEED_HANDLER_PROTOCOL",
   "SEED_TARGET_ENV",
   "KIORLY_ENV",
-  "ENV_TAG",
   "DEMO_SEED_ALLOWED",
   "SEED_ALLOWED_OPERATIONS",
   "SEED_EXPECTED_DB_NAME",
   "SEED_ARTIFACT_VERSION",
 ]);
+const KNOWN_ENV_KEYS = new Set([...Q782_ENV_KEYS, "ENV_TAG"]);
 
 const CFG_FIELDS = Object.freeze([
   ["protocol", "SEED_HANDLER_PROTOCOL"],
@@ -85,6 +87,7 @@ export const Q782_CHECK_IDS = Object.freeze([
   "ENV_KEYS",
   "INVOKE_PRECONDITIONS",
   "STATUS_READ",
+  "CODE_SHA_UNCHANGED",
   "FIXTURE_AVAILABLE",
   "APPLICANT_STATUS",
   "CANDIDATE_VERSION",
@@ -274,14 +277,15 @@ function computePreconditions(opts, metaObj, accountObserved) {
     metaValid && hostPass && codeFormatPass && codeMatchPass && handlerPass && donorContractPass && allEnvChecksPass && envKeysPass && candidatePass && accountPass,
   );
 
-  const otherEnvKeyCount = envKeyNames.filter((k) => !Q782_ENV_KEYS.includes(k)).length;
+  const otherEnvKeyCount = envKeyNames.filter((k) => !KNOWN_ENV_KEYS.has(k)).length;
   return {
     metaValid, vars, envKeys, envKeysPass, otherEnvKeyCount, codeSha256, codeFormatPass, codeMatchPass, hostPass, handlerPass,
-    envPassFlags, donorContractPass, candidatePass, accountRequired, accountPass, invokePreconditionsPass,
+    envPassFlags, donorContractPass, candidatePass, accountRequired, accountPass, invokePreconditionsPass, codeShaUnchanged: true,
   };
 }
 
-function evaluateReport(opts, pre, statusObj, principalScoped) {
+function evaluateReport(opts, pre, statusObj, principalScoped, codeShaUnchanged = true) {
+  pre = { ...pre, codeShaUnchanged };
   const checks = [];
   checks.push({ id: "FUNCTION_DEMO", pass: true });
   checks.push({ id: "HOST_ISOLATION", pass: pre.hostPass });
@@ -296,6 +300,7 @@ function evaluateReport(opts, pre, statusObj, principalScoped) {
 
   const statusValid = Boolean(statusObj && typeof statusObj === "object" && !Array.isArray(statusObj));
   checks.push({ id: "STATUS_READ", pass: statusValid });
+  checks.push({ id: "CODE_SHA_UNCHANGED", pass: pre.codeShaUnchanged });
 
   const reviewerPresent = statusValid && statusObj.reviewerExists === true;
   const reviewerActive = statusValid && statusObj.reviewerActive === true;
@@ -422,13 +427,17 @@ async function collectStatusInvoke(opts, deps, pre) {
           statusObj = parseStatusFromLogTail(invMeta.LogResult);
         }
       }
+      // Post-invoke CodeSha stability check (detects function code update between config read and status read; hash held in memory only).
+      const postCfg = await exec(["lambda", "get-function-configuration", "--function-name", fn, "--region", opts.region, "--query", "CodeSha256", "--output", "text", ...pArgs], { timeoutMs: 30_000 });
+      const postSha = postCfg.status === 0 ? normalizeCodeSha256(postCfg.stdout) : null;
+      computed.codeShaUnchanged = postSha !== null && postSha === computed.codeSha256;
     } finally {
       process.removeListener("SIGINT", onSigint);
       process.removeListener("SIGTERM", onSigterm);
       cleanup();
     }
   }
-  return { metaObj, statusObj, accountObserved, computed, principalScoped };
+  return { metaObj, statusObj, accountObserved, computed, principalScoped, codeShaUnchanged: computed.codeShaUnchanged };
 }
 
 export async function main(argv, io = { out: (s) => process.stdout.write(s + "\n"), err: (s) => process.stderr.write(s + "\n") }, deps = {}) {
@@ -452,8 +461,8 @@ export async function main(argv, io = { out: (s) => process.stdout.write(s + "\n
       const pre = computePreconditions(opts, metaObj, accountObserved);
       report = evaluateReport(opts, pre, statusObj, Boolean(parsed.principalScopedSession));
     } else {
-      const { statusObj, computed, principalScoped } = await collectStatusInvoke(opts, deps);
-      report = evaluateReport(opts, computed, statusObj, principalScoped);
+      const { statusObj, computed, principalScoped, codeShaUnchanged } = await collectStatusInvoke(opts, deps);
+      report = evaluateReport(opts, computed, statusObj, principalScoped, codeShaUnchanged);
     }
     if (opts.json) io.out(JSON.stringify(report));
     else for (const line of renderText(report)) io.out(line);
