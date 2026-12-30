@@ -7,8 +7,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import {
   buildPermissionPolicy, buildTrustPolicy, canonicalPolicyForm, policySha256, lintPolicyText,
-  evaluateTrust, runOfflineProbe, main, SUBJECT, WORKFLOW_REF, AUDIENCE, MAX_SESSION_DURATION, ROLE_NAME, ENVIRONMENT_NAME, OIDC_PROVIDER_SUFFIX,
+  evaluateTrust, runOfflineProbe, main, buildExpectations, PRINCIPAL_LABEL, SUBJECT, WORKFLOW_REF, AUDIENCE, MAX_SESSION_DURATION, ROLE_NAME, ENVIRONMENT_NAME, OIDC_PROVIDER_SUFFIX,
 } from './g5-option-q-authz-probe.mjs';
+import * as probeNs from './g5-option-q-authz-probe.mjs';
+import { runProbe, globMatch, evaluateRequest } from './agent-roles-authz-probe.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = realpathSync(join(HERE, 'g5-option-q-authz-probe.mjs'));
@@ -60,12 +62,12 @@ test('trust policy shape: exact sub/aud StringEquals, exact no-wildcard job_work
   for (const v of Object.values(s.Condition.StringLike)) assert.ok(!/[*?]/.test(v));
 });
 
-test('offline probe passes all identity and OIDC cases (counts pinned to 39 identity + 21 trust)', () => {
+test('offline probe passes all identity and OIDC cases (counts pinned to 65 identity + 23 trust)', () => {
   const r = runOfflineProbe();
-  assert.equal(r.identityTotal, 39, JSON.stringify(r));
-  assert.equal(r.trustTotal, 21, JSON.stringify(r));
-  assert.equal(r.identityMet, 39);
-  assert.equal(r.trustMet, 21);
+  assert.equal(r.identityTotal, 65, JSON.stringify(r));
+  assert.equal(r.trustTotal, 23, JSON.stringify(r));
+  assert.equal(r.identityMet, 65);
+  assert.equal(r.trustMet, 23);
   assert.equal(r.ok, true);
   assert.deepEqual(r.identityFailedIds, []);
   assert.deepEqual(r.trustFailedIds, []);
@@ -163,12 +165,12 @@ test('policySha256 normalization: scalar vs 1-element array, Sid presence and st
 test('CLI default, --json and --hash modes work and report exact summary lines and hashes', () => {
   const d = cli();
   assert.equal(d.status, 0, d.stderr);
-  assert.match(d.stdout, /identity expectations 39\/39 met/);
-  assert.match(d.stdout, /oidc trust cases 21\/21 met/);
+  assert.match(d.stdout, /identity expectations 65\/65 met/);
+  assert.match(d.stdout, /oidc trust cases 23\/23 met/);
   const j = JSON.parse(cli(['--json']).stdout);
   assert.equal(j.ok, true);
-  assert.equal(j.identityMet, 39);
-  assert.equal(j.trustMet, 21);
+  assert.equal(j.identityMet, 65);
+  assert.equal(j.trustMet, 23);
   assert.equal(j.trustSha256, policySha256(buildTrustPolicy('<ACCOUNT>')));
   assert.equal(j.permissionSha256, policySha256(buildPermissionPolicy('<ACCOUNT>')));
   assert.match(cli(['--hash', 'trust']).stdout.trim(), /^policy-sha256=[0-9a-f]{64}$/);
@@ -220,9 +222,12 @@ test('CLI --verify-live compares live tofu/IAM-shaped readback hashes without pr
 
 test('probe module is offline pure (no child_process, no fetch or http client calls)', () => {
   const src = readFileSync(SCRIPT, 'utf8');
-  assert.ok(!/from\s+['"]node:child_process['"]/.test(src));
-  assert.ok(!src.includes('fetch('));
-  assert.ok(!/from\s+['"]node:https?['"]/.test(src));
+  const codeOnly = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  assert.ok(!/from\s+['"]node:child_process['"]/.test(codeOnly));
+  assert.ok(!/\b(execSync|execFileSync|spawnSync|spawn|exec)\s*\(/.test(codeOnly));
+  assert.ok(!/\bfetch\s*\(/.test(codeOnly));
+  assert.ok(!/from\s+['"]node:(https?|net|dgram|child_process)['"]/.test(codeOnly));
+  assert.ok(!/\brequire\s*\(\s*['"]/.test(codeOnly));
 });
 
 test('CLI --print emits exact builder JSON that passes --check (roundtrip) and is rejected if mutated', () => {
@@ -241,4 +246,153 @@ test('CLI --print emits exact builder JSON that passes --check (roundtrip) and i
 test('module entry point check works when invoked through symlink-free real path (pathToFileURL sanity)', () => {
   assert.ok(SCRIPT.startsWith('/'));
   assert.equal(typeof pathToFileURL(SCRIPT).href, 'string');
+});
+
+test('T14 revocation trust document has no Resource or Not* fields and is embedded verbatim in design doc', () => {
+  const rev = probeNs.REVOCATION_TRUST_DOCUMENT;
+  assert.ok(rev, 'REVOCATION_TRUST_DOCUMENT export must exist');
+  assert.equal(typeof probeNs.lintTrustDocumentForResource, 'function');
+  assert.deepEqual(probeNs.lintTrustDocumentForResource(rev), []);
+  for (const s of rev.Statement) {
+    assert.equal(s.Effect, 'Deny');
+    assert.ok(!('Resource' in s) && !('NotResource' in s) && !('NotPrincipal' in s) && !('NotAction' in s));
+  }
+  const bad = JSON.parse(JSON.stringify(rev));
+  bad.Statement[0].Resource = '*';
+  assert.ok(probeNs.lintTrustDocumentForResource(bad).some((e) => e.includes('Resource')));
+  const docPath = join(HERE, '../../_docs/separation/G5_OPTION_Q_VERIFICATION_PRINCIPAL_DESIGN_2026-12-31.md');
+  const doc = readFileSync(docPath, 'utf8');
+  assert.ok(doc.includes(JSON.stringify(rev, null, 2)), 'design doc must embed REVOCATION_TRUST_DOCUMENT pretty JSON verbatim');
+});
+
+test('T15 policySha256 canonical form never drops unknown keys, NotAction semantics or missing Version', () => {
+  const perm = buildPermissionPolicy(SUB_ACCT);
+  const baseHash = policySha256(perm);
+  const withUnknownStmt = JSON.parse(JSON.stringify(perm));
+  withUnknownStmt.Statement[0].ExtraUnknown = 'canary-value-1';
+  assert.notEqual(policySha256(withUnknownStmt), baseHash);
+  const withUnknownTop = JSON.parse(JSON.stringify(perm));
+  withUnknownTop.Id = 'unexpected-policy-id';
+  assert.notEqual(policySha256(withUnknownTop), baseHash);
+  const noVer = JSON.parse(JSON.stringify(perm));
+  delete noVer.Version;
+  assert.notEqual(policySha256(noVer), baseHash);
+
+  for (const doc of [withUnknownStmt, withUnknownTop, noVer]) {
+    const r = cli(['--verify-live', 'permission', '--account', SUB_ACCT], JSON.stringify(doc));
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout.trim(), 'MISMATCH');
+  }
+  // NotAction scalar vs array normalise identically; changed NotAction changes hash
+  const n1 = { Version: '2012-10-17', Statement: [{ Effect: 'Deny', Action: 'lambda:*', NotAction: 's3:*', Resource: '*' }] };
+  const n2 = { Version: '2012-10-17', Statement: [{ Effect: 'Deny', Action: ['lambda:*'], NotAction: ['s3:*'], Resource: ['*'] }] };
+  const n3 = { Version: '2012-10-17', Statement: [{ Effect: 'Deny', Action: 'lambda:*', NotAction: 'ec2:*', Resource: '*' }] };
+  assert.equal(policySha256(n1), policySha256(n2));
+  assert.notEqual(policySha256(n1), policySha256(n3));
+  // semantic builder equivalence still holds (Sid drop and statement order differences)
+  const reordered = JSON.parse(JSON.stringify(perm));
+  reordered.Statement.reverse();
+  reordered.Statement.forEach((s) => { delete s.Sid; });
+  assert.equal(policySha256(reordered), baseHash);
+});
+
+test('T16 evaluateTrust denies explicit Deny with wildcard Action (sts:*, *) and fails closed on Deny Not* fields', () => {
+  const base = { aud: AUDIENCE, sub: SUBJECT, job_workflow_ref: WORKFLOW_REF };
+  const trust = buildTrustPolicy(SUB_ACCT);
+  const prov = `arn:aws:iam::${SUB_ACCT}:${OIDC_PROVIDER_SUFFIX}`;
+  for (const extra of [
+    { Effect: 'Deny', Action: 'sts:*', Principal: { Federated: prov } },
+    { Effect: 'Deny', Action: '*', Principal: '*' },
+    { Effect: 'Deny', Action: 'sts:AssumeRoleWithWebIdentity', NotPrincipal: { Federated: '*' } },
+    { Effect: 'Deny', Action: 'sts:AssumeRoleWithWebIdentity', NotAction: 's3:*', Principal: { Federated: prov } },
+    { Effect: 'Deny', Action: 'sts:AssumeRoleWithWebIdentity', NotResource: '*', Principal: { Federated: prov } },
+  ]) {
+    const doc = { ...trust, Statement: [...trust.Statement, extra] };
+    assert.equal(evaluateTrust(doc, base, prov), 'deny', JSON.stringify(extra));
+  }
+  // Real IAM: Deny with a matching-shape condition that does NOT match claims is skipped (Allow applies)
+  const nonMatchCondDeny = { ...trust, Statement: [...trust.Statement, { Effect: 'Deny', Action: 'sts:*', Principal: { Federated: prov }, Condition: { StringEquals: { 'token.actions.githubusercontent.com:sub': 'repo:other/x:ref:refs/heads/dev' } } }] };
+  assert.equal(evaluateTrust(nonMatchCondDeny, base, prov), 'allow');
+  // Unmodelled Deny condition operator (e.g. ArnLike) fails closed to deny rather than ignoring Deny
+  const unmodelledOpDeny = { ...trust, Statement: [...trust.Statement, { Effect: 'Deny', Action: 'sts:AssumeRoleWithWebIdentity', Principal: { Federated: prov }, Condition: { ArnLike: { 'token.actions.githubusercontent.com:sub': '*' } } }] };
+  assert.equal(evaluateTrust(unmodelledOpDeny, base, prov), 'deny');
+});
+
+test('T17 buildExpectations has concrete requests only and covers all named neighbouring actions and resource boundaries', () => {
+  const exp = buildExpectations();
+  assert.ok(exp.length >= 60);
+  for (const e of exp) {
+    assert.ok(!/[*?]/.test(e.action), `wildcard request action not allowed in runProbe rows: ${e.id}`);
+    assert.ok(!/[*?]/.test(e.resource), `wildcard request resource not allowed in runProbe rows: ${e.id}`);
+    assert.ok(e.expect === 'allow' || e.expect === 'deny');
+  }
+  const actions = new Set(exp.map((e) => e.action));
+  const requiredActions = [
+    'lambda:InvokeFunction', 'lambda:GetFunctionConfiguration', 'lambda:UpdateFunctionCode', 'lambda:UpdateFunctionConfiguration',
+    'lambda:CreateFunction', 'lambda:DeleteFunction', 'lambda:PublishVersion', 'lambda:AddPermission', 'lambda:RemovePermission',
+    'lambda:UpdateAlias', 'lambda:PutFunctionConcurrency', 'lambda:SetReservedConcurrency', 'lambda:InvokeAsync', 'lambda:ListFunctions',
+    'cloudformation:DescribeStacks', 'cloudformation:DescribeStackResources', 'cloudformation:CreateStack', 'cloudformation:UpdateStack', 'cloudformation:DeleteStack',
+    'iam:PassRole', 'iam:CreateRole', 'iam:PutRolePolicy', 'iam:AttachRolePolicy', 'iam:UpdateAssumeRolePolicy', 'iam:CreateAccessKey', 'iam:DeleteRole',
+    'secretsmanager:GetSecretValue', 'secretsmanager:PutSecretValue', 'secretsmanager:CreateSecret',
+    's3:GetObject', 's3:PutObject', 's3:DeleteObject', 's3:ListBucket',
+    'dynamodb:GetItem', 'rds:DescribeDBInstances', 'logs:FilterLogEvents', 'logs:PutLogEvents',
+    'kms:Decrypt', 'kms:Encrypt', 'kms:GenerateDataKey', 'ssm:SendCommand', 'ssm:GetParameter', 'ssm:GetParameters',
+    'sts:AssumeRole', 'ec2:DescribeInstances', 'ec2:RunInstances', 'ecs:RunTask', 'apprunner:StartDeployment',
+  ];
+  for (const a of requiredActions) assert.ok(actions.has(a), `required action missing from buildExpectations: ${a}`);
+  // named specific cases
+  const ids = new Set(exp.map((e) => e.id));
+  for (const id of ['allow-invoke-demo-fn-qualified-version', 'allow-invoke-demo-fn-qualified-alias', 'deny-describe-sibling-prefix-stack-demo2', 'deny-describe-demo-name-no-stack-id', 'deny-describe-cross-account-demo-name']) {
+    assert.ok(ids.has(id), `missing expectation id ${id}`);
+  }
+  // stack resource pattern boundary via globMatch (includes string patterns stack/* style queries without wildcard request in runProbe)
+  const cfnPat = buildPermissionPolicy(SUB_ACCT).Statement[1].Resource;
+  assert.equal(cfnPat, `arn:aws:cloudformation:eu-central-1:${SUB_ACCT}:stack/kiorly-clinics-management-demo/*`);
+  assert.ok(globMatch(cfnPat, `arn:aws:cloudformation:eu-central-1:${SUB_ACCT}:stack/kiorly-clinics-management-demo/some-stack-id`, false));
+  assert.ok(!globMatch(cfnPat, `arn:aws:cloudformation:eu-central-1:${SUB_ACCT}:stack/kiorly-clinics-management-demo-other/some-stack-id`, false));
+  assert.ok(!globMatch(cfnPat, `arn:aws:cloudformation:eu-central-1:${SUB_ACCT}:stack/kiorly-clinics-management-demo`, false));
+  assert.ok(!globMatch(cfnPat, `arn:aws:cloudformation:eu-central-1:${SUB_ACCT}:stack/platform-split-stack/some-id`, false));
+  // shipped policy itself has NO wildcard Action and NO bare function:* or stack/* resource
+  const perm = buildPermissionPolicy(SUB_ACCT);
+  for (const s of perm.Statement) {
+    const acts = Array.isArray(s.Action) ? s.Action : [s.Action];
+    for (const a of acts) assert.ok(!/[*?]/.test(a), `policy action wildcard forbidden: ${a}`);
+    const rs = Array.isArray(s.Resource) ? s.Resource : [s.Resource];
+    for (const r of rs) {
+      assert.ok(!r.endsWith(':function:*') && !r.endsWith(':stack/*'), `bare wildcard resource forbidden: ${r}`);
+      assert.equal((r.match(/\*/g) || []).length, 1, 'exactly one trailing suffix wildcard per resource pattern');
+    }
+  }
+});
+
+test('T18 runProbe flags widened wildcard policy grants against deny expectations (red-positive oracle control)', () => {
+  assert.equal(typeof probeNs.buildOfflinePolicies, 'function');
+  const basePol = probeNs.buildOfflinePolicies(SUB_ACCT);
+  const fnA = `arn:aws:lambda:eu-central-1:${SUB_ACCT}:function:kiorly-clinics-management-demo-DbSeedFnAbC123-XyZ`;
+  // wildcard policy-grant mutants must be CAUGHT by runProbe comparing against concrete deny expectations
+  const widenedCases = [
+    { name: 'lambda:*', mutate: (s) => { s.Statement[0].Action = 'lambda:*'; }, action: 'lambda:DeleteFunction', resource: fnA },
+    { name: 'iam:*', mutate: (s) => { s.Statement.push({ Effect: 'Allow', Action: 'iam:*', Resource: '*' }); }, action: 'iam:PassRole', resource: `arn:aws:iam::${SUB_ACCT}:role/some-other-role` },
+    { name: 'cloudformation:*', mutate: (s) => { s.Statement[1].Action = 'cloudformation:*'; }, action: 'cloudformation:DeleteStack', resource: `arn:aws:cloudformation:eu-central-1:${SUB_ACCT}:stack/kiorly-clinics-management-demo/some-id` },
+    { name: 'secretsmanager:*', mutate: (s) => { s.Statement.push({ Effect: 'Allow', Action: 'secretsmanager:*', Resource: '*' }); }, action: 'secretsmanager:PutSecretValue', resource: `arn:aws:secretsmanager:eu-central-1:${SUB_ACCT}:secret:test/x` },
+    { name: 's3:*', mutate: (s) => { s.Statement.push({ Effect: 'Allow', Action: 's3:*', Resource: '*' }); }, action: 's3:PutObject', resource: 'arn:aws:s3:::synthetic-bucket/x' },
+    { name: 'bare stack/* resource grant', mutate: (s) => { s.Statement[1].Resource = `arn:aws:cloudformation:eu-central-1:${SUB_ACCT}:stack/*`; }, action: 'cloudformation:DescribeStacks', resource: `arn:aws:cloudformation:eu-central-1:${SUB_ACCT}:stack/platform-split-stack/some-id` },
+    { name: 'bare function:* resource grant', mutate: (s) => { s.Statement[0].Resource = `arn:aws:lambda:eu-central-1:${SUB_ACCT}:function:*`; }, action: 'lambda:InvokeFunction', resource: `arn:aws:lambda:eu-central-1:${SUB_ACCT}:function:pilot-DbSeedFn-x` },
+  ];
+  for (const wc of widenedCases) {
+    const policies = JSON.parse(JSON.stringify(basePol));
+    const polDoc = policies.principals[PRINCIPAL_LABEL].identityPolicies[0];
+    wc.mutate(polDoc);
+    const ex = [{ id: `wc-${wc.name}`, principal: PRINCIPAL_LABEL, action: wc.action, resource: wc.resource, expect: 'deny', category: 'deny' }];
+    const r = runProbe(policies, ex);
+    assert.equal(r.ok, false, `widened wildcard grant was NOT caught: ${wc.name}`);
+    assert.equal(r.results[0].actual, 'allow', `oracle must show widened policy actually grants ${wc.name}`);
+    // unmutated policy must still deny that exact concrete request
+    const clean = runProbe(basePol, ex);
+    assert.equal(clean.ok, true, `clean policy unexpectedly allowed ${wc.name}`);
+    assert.equal(clean.results[0].actual, 'deny');
+    // and wildcard requests themselves are explicitly indeterminate in donor evaluateRequest (never counted as verified deny)
+    assert.equal(evaluateRequest(basePol, { principal: PRINCIPAL_LABEL, action: 'lambda:*', resource: fnA }).decision, 'indeterminate');
+    assert.equal(evaluateRequest(basePol, { principal: PRINCIPAL_LABEL, action: 'lambda:InvokeFunction', resource: `arn:aws:cloudformation:eu-central-1:${SUB_ACCT}:stack/*` }).decision, 'indeterminate');
+  }
 });

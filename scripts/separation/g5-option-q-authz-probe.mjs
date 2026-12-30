@@ -23,6 +23,29 @@ export const MAX_SESSION_DURATION = 1800; // 30 min: exceeds workflow job timeou
 export const OIDC_PROVIDER_SUFFIX = 'oidc-provider/token.actions.githubusercontent.com';
 export const PRINCIPAL_LABEL = 'g5-option-q-verification-model';
 
+// IAM role trust policy for REVOCATION ONLY (never an Allow). IAM forbids `Resource`/`NotResource` in role trust documents.
+export const REVOCATION_TRUST_DOCUMENT = Object.freeze({
+  Version: '2012-10-17',
+  Statement: [
+    {
+      Sid: 'DisabledByRevocation',
+      Effect: 'Deny',
+      Action: 'sts:AssumeRoleWithWebIdentity',
+      Principal: '*',
+    },
+  ],
+});
+
+export function lintTrustDocumentForResource(doc) {
+  const errors = [];
+  if (!isObj(doc) || !Array.isArray(doc.Statement) || doc.Statement.length === 0) return ['trust document must be an object with non-empty Statement array'];
+  for (const st of doc.Statement) {
+    if (!isObj(st)) { errors.push('statement not object'); continue; }
+    for (const badKey of ['Resource', 'NotResource', 'NotPrincipal', 'NotAction']) if (badKey in st) errors.push(`trust statement contains forbidden key ${badKey}`);
+  }
+  return errors;
+}
+
 export function buildPermissionPolicy(account = '<ACCOUNT>') {
   return {
     Version: '2012-10-17',
@@ -93,13 +116,16 @@ export function canonicalPolicyForm(doc) {
     if ('Action' in s) out.Action = arr(s.Action).map(String).sort();
     if ('Resource' in s) out.Resource = arr(s.Resource).map(String).sort();
     if ('Principal' in s) out.Principal = normPrincipal(s.Principal);
-    if ('NotPrincipal' in s) out.NotPrincipal = s.NotPrincipal;
-    if ('NotAction' in s) out.NotAction = s.NotAction;
-    if ('NotResource' in s) out.NotResource = s.NotResource;
+    if ('NotPrincipal' in s) out.NotPrincipal = isObj(s.NotPrincipal) ? normPrincipal(s.NotPrincipal) : s.NotPrincipal;
+    if ('NotAction' in s) out.NotAction = arr(s.NotAction).map(String).sort();
+    if ('NotResource' in s) out.NotResource = arr(s.NotResource).map(String).sort();
     if ('Condition' in s) out.Condition = normCond(s.Condition);
+    for (const k of Object.keys(s)) if (k !== 'Sid' && !(k in out)) out[k] = s[k];
     return out;
   }).map((s) => JSON.stringify(canon(s))).sort();
-  return { Version: doc.Version ?? '2012-10-17', Statement: statements.map((x) => JSON.parse(x)) };
+  const extraTop = {};
+  for (const k of Object.keys(doc)) if (k !== 'Version' && k !== 'Statement') extraTop[k] = doc[k];
+  return { ...extraTop, Version: 'Version' in doc ? doc.Version : null, Statement: statements.map((x) => JSON.parse(x)) };
 }
 
 export function policySha256(doc) {
@@ -121,9 +147,9 @@ export function lintPolicyText(text, kind, account = '<ACCOUNT>') {
 const OIDC_PREFIX = 'token.actions.githubusercontent.com:';
 function statementMatches(s, claims, expectedProviderArn) {
   if (!isObj(s) || typeof expectedProviderArn !== 'string' || expectedProviderArn.length < 20 || /[*?]/.test(expectedProviderArn)) return false;
-  if (s.NotAction || s.NotPrincipal || s.NotResource) return false;
+  if (s.NotAction !== undefined || s.NotPrincipal !== undefined || s.NotResource !== undefined) return false;
   const actions = arr(s.Action);
-  const actHit = actions.some((a) => a === 'sts:AssumeRoleWithWebIdentity' || (s.Effect === 'Deny' && a === '*'));
+  const actHit = actions.some((a) => typeof a === 'string' && (s.Effect === 'Deny' ? globMatch(a, 'sts:AssumeRoleWithWebIdentity', false) : a === 'sts:AssumeRoleWithWebIdentity'));
   if (!actHit) return false;
   if (s.Effect === 'Deny' && s.Principal === '*') {
     // explicit Deny wildcard principal matches any federated caller; handled alongside Principal.Federated below
@@ -156,6 +182,7 @@ export function evaluateTrust(trustDoc, claims, expectedProviderArn = trustDoc?.
   if (!isObj(trustDoc) || !Array.isArray(trustDoc.Statement) || !isObj(claims)) return 'deny';
   for (const s of trustDoc.Statement) {
     if (!isObj(s) || (s.Effect !== 'Allow' && s.Effect !== 'Deny')) return 'deny';
+    if (s.Effect === 'Deny' && (s.NotAction !== undefined || s.NotPrincipal !== undefined || s.NotResource !== undefined)) return 'deny';
     if (s.Condition !== undefined && isObj(s.Condition)) {
       for (const [op, body] of Object.entries(s.Condition)) {
         if ((op !== 'StringEquals' && op !== 'StringLike') || !isObj(body)) return 'deny';
@@ -186,6 +213,9 @@ export function buildExpectations() {
   add('allow-config-demo-fn-other-suffix', 'lambda:GetFunctionConfiguration', fnB, 'allow');
   add('allow-describe-demo-stack-1', 'cloudformation:DescribeStacks', stackA, 'allow');
   add('allow-describe-demo-stack-2', 'cloudformation:DescribeStacks', stackA2, 'allow');
+  add('allow-invoke-demo-fn-qualified-version', 'lambda:InvokeFunction', `${fnA}:1`, 'allow');
+  add('allow-invoke-demo-fn-qualified-alias', 'lambda:InvokeFunction', `${fnA}:current`, 'allow');
+  add('allow-config-demo-fn-qualified-version', 'lambda:GetFunctionConfiguration', `${fnA}:1`, 'allow');
   for (const [nm, f] of [['other', otherFn], ['prod', prodFn], ['pilot', pilotFn]]) {
     add(`deny-invoke-${nm}-fn`, 'lambda:InvokeFunction', f, 'deny');
     add(`deny-config-${nm}-fn`, 'lambda:GetFunctionConfiguration', f, 'deny');
@@ -210,6 +240,29 @@ export function buildExpectations() {
   add('deny-ec2-describe', 'ec2:DescribeInstances', `arn:aws:ec2:eu-central-1:${sub}:instance/i-0123456789abcdef0`, 'deny');
   add('deny-ecs-runtask', 'ecs:RunTask', `arn:aws:ecs:eu-central-1:${sub}:cluster/demo-cluster`, 'deny');
   add('deny-apprunner-startdeploy', 'apprunner:StartDeployment', `arn:aws:apprunner:eu-central-1:${sub}:service/other/svc1`, 'deny');
+  add('deny-lambda-updatealias', 'lambda:UpdateAlias', fnA, 'deny');
+  add('deny-lambda-putfunctionconcurrency', 'lambda:PutFunctionConcurrency', fnA, 'deny');
+  add('deny-lambda-setreservedconcurrency', 'lambda:SetReservedConcurrency', fnA, 'deny');
+  add('deny-lambda-invokeasync', 'lambda:InvokeAsync', fnA, 'deny');
+  add('deny-invoke-demo-fn-other-region', 'lambda:InvokeFunction', `arn:aws:lambda:eu-west-1:${sub}:function:kiorly-clinics-management-demo-DbSeedFnAbC123-XyZ`, 'deny');
+  add('deny-describe-sibling-prefix-stack-demo2', 'cloudformation:DescribeStacks', `arn:aws:cloudformation:eu-central-1:${sub}:stack/kiorly-clinics-management-demo2/11111111-2222-3333-4444-555555555555`, 'deny');
+  add('deny-describe-stack-resources-demo', 'cloudformation:DescribeStackResources', stackA, 'deny');
+  add('deny-iam-putrolepolicy', 'iam:PutRolePolicy', `arn:aws:iam::${sub}:role/some-other-role`, 'deny');
+  add('deny-iam-attachrolepolicy', 'iam:AttachRolePolicy', `arn:aws:iam::${sub}:role/some-other-role`, 'deny');
+  add('deny-iam-updateassumerolepolicy', 'iam:UpdateAssumeRolePolicy', `arn:aws:iam::${sub}:role/some-other-role`, 'deny');
+  add('deny-iam-createaccesskey', 'iam:CreateAccessKey', `arn:aws:iam::${sub}:user/synthetic-user`, 'deny');
+  add('deny-iam-deleterole', 'iam:DeleteRole', `arn:aws:iam::${sub}:role/some-other-role`, 'deny');
+  add('deny-sm-putsecretvalue', 'secretsmanager:PutSecretValue', `arn:aws:secretsmanager:eu-central-1:${sub}:secret:test/bag-AbCdEf`, 'deny');
+  add('deny-sm-createsecret', 'secretsmanager:CreateSecret', `arn:aws:secretsmanager:eu-central-1:${sub}:secret:test/new-bag-AbCdEf`, 'deny');
+  add('deny-s3-putobject', 's3:PutObject', 'arn:aws:s3:::synthetic-bucket/releases/x', 'deny');
+  add('deny-s3-deleteobject', 's3:DeleteObject', 'arn:aws:s3:::synthetic-bucket/releases/x', 'deny');
+  add('deny-dynamodb-getitem', 'dynamodb:GetItem', `arn:aws:dynamodb:eu-central-1:${sub}:table/synthetic-table`, 'deny');
+  add('deny-rds-describeinstances', 'rds:DescribeDBInstances', `arn:aws:rds:eu-central-1:${sub}:db:synthetic-instance`, 'deny');
+  add('deny-logs-filterlogevents', 'logs:FilterLogEvents', `arn:aws:logs:eu-central-1:${sub}:log-group:/aws/lambda/other`, 'deny');
+  add('deny-logs-putlogevents', 'logs:PutLogEvents', `arn:aws:logs:eu-central-1:${sub}:log-group:/aws/lambda/other`, 'deny');
+  add('deny-kms-encrypt', 'kms:Encrypt', `arn:aws:kms:eu-central-1:${sub}:key/11111111-2222-3333-4444-555555555555`, 'deny');
+  add('deny-ssm-getparameters', 'ssm:GetParameters', `arn:aws:ssm:eu-central-1:${sub}:parameter/test/x`, 'deny');
+  add('deny-ec2-runinstances', 'ec2:RunInstances', `arn:aws:ec2:eu-central-1:${sub}:instance/i-0123456789abcdef0`, 'deny');
   return x;
 }
 
@@ -239,14 +292,19 @@ export function buildTrustCases() {
   return cases;
 }
 
-export function runOfflineProbe() {
-  const sub = '000000000000';
+export function buildOfflinePolicies(account = '000000000000') {
+  const sub = account;
   const pol = buildPermissionPolicy(sub);
-  const policies = {
+  return {
     account: sub,
     principals: { [PRINCIPAL_LABEL]: { arn: `arn:aws:iam::${sub}:role/${ROLE_NAME}`, trustPolicy: { Version: '2012-10-17', Statement: [] }, identityPolicies: [pol], permissionBoundary: null } },
     resourcePolicies: [{ resource: `arn:aws:kms:eu-central-1:${sub}:key/*`, kind: 'kms-key', policy: { Version: '2012-10-17', Statement: [{ Effect: 'Allow', Principal: { AWS: `arn:aws:iam::${sub}:root` }, Action: 'kms:*', Resource: '*' }] } }],
   };
+}
+
+export function runOfflineProbe() {
+  const sub = '000000000000';
+  const policies = buildOfflinePolicies(sub);
   const expectations = buildExpectations();
   const identity = runProbe(policies, expectations);
   const trustDoc = buildTrustPolicy(sub);
@@ -258,7 +316,9 @@ export function runOfflineProbe() {
   // Structural negative cases on trust shape itself (never relax buildTrustPolicy; evaluated on mutated in-memory copies)
   const extraDeny = { id: 'deny-explicit-deny-precedence', expect: 'deny', pass: evaluateTrust({ ...trustDoc, Statement: [...trustDoc.Statement, { Effect: 'Deny', Action: 'sts:AssumeRoleWithWebIdentity', Principal: { Federated: `*` }, Condition: { StringEquals: { [`${OIDC_PREFIX}sub`]: SUBJECT } } }] }, { ...buildTrustCases()[0].claims }, providerArn) === 'deny' };
   const badPrincipal = { id: 'deny-wildcard-principal-never-allow', expect: 'deny', pass: (() => { const m = JSON.parse(JSON.stringify(trustDoc)); m.Statement[0].Principal.Federated = '*'; return evaluateTrust(m, { ...buildTrustCases()[0].claims }, '*') === 'deny'; })() };
-  const allTrust = [...trustCases, extraDeny, badPrincipal];
+  const denyStarAction = { id: 'deny-action-sts-wildcard-precedence', expect: 'deny', pass: evaluateTrust({ ...trustDoc, Statement: [...trustDoc.Statement, { Effect: 'Deny', Action: 'sts:*', Principal: { Federated: `arn:aws:iam::${sub}:${OIDC_PROVIDER_SUFFIX}` } }] }, { ...buildTrustCases()[0].claims }, providerArn) === 'deny' };
+  const denyNotPrincipal = { id: 'deny-notprincipal-fails-closed', expect: 'deny', pass: evaluateTrust({ ...trustDoc, Statement: [...trustDoc.Statement, { Effect: 'Deny', Action: 'sts:AssumeRoleWithWebIdentity', NotPrincipal: { Federated: 'arn:aws:iam::123456789012:role/nobody' }, Condition: { StringEquals: { [`${OIDC_PREFIX}sub`]: 'repo:someone/other:ref:refs/heads/main' } } }] }, { ...buildTrustCases()[0].claims }, providerArn) === 'deny' };
+  const allTrust = [...trustCases, extraDeny, badPrincipal, denyStarAction, denyNotPrincipal];
   return {
     ok: identity.ok && allTrust.every((t) => t.pass),
     identityMet: identity.results.filter((r) => r.pass).length,
