@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -288,4 +289,132 @@ test('Q5 pending migrations on DEMO only (or TEST only) is NOT_EQUIVALENT', () =
     assert.equal(verdictOf(rep, 'Q5'), NOT_EQUIVALENT);
     assert.match(rep.rows[4].reasons.join(';'), new RegExp(`${s} has 2 pending`));
   }
+});
+
+// ---- review 134/135 fixes (red-first): strict canonical hosts, string-typed Q4 MODE, and five killing tests.
+const PILOT_BYPASS = [
+  '\uFF43linics.test.kiorly.com', // fullwidth c
+  'clinics\uFF0Etest\uFF0Ekiorly\uFF0Ecom', // fullwidth dots
+  'clinics%2Etest.kiorly.com', // percent-encoded dot
+  'clinics.test.kiorly.com\u200B', // zero-width space
+  'clinics\u3002test\u3002kiorly\u3002com', // ideographic dots
+  'https://clinics%2Etest.kiorly.com/x',
+  'Clinics.Test.Kiorly.Com.',
+];
+test('Q8 pilot host cannot be hidden by fullwidth, percent-encoded, ideographic-dot or zero-width hosts (never EQUIVALENT)', () => {
+  for (const o of PILOT_BYPASS) {
+    const [t, d] = pair(); t.rows.Q8.cloudfrontOrigins = [o]; d.rows.Q8.cloudfrontOrigins = [o]; bind(t.rows); bind(d.rows);
+    const rep = evaluate(t, d);
+    assert.notEqual(verdictOf(rep, 'Q8'), EQUIVALENT, o);
+    assert.notEqual(rep.verdict, EQUIVALENT, o);
+  }
+});
+test('Q8 unparseable origin (non-string, backslash, whitespace inside, bracketed IPv6, empty label) fails closed', () => {
+  for (const o of [5, 'a\\b.example.test', 'a b.example.test', '[::1]', 'a..example.test', 'a_b.example.test', '%zz.example.test', 'a%252Eb.example.test']) {
+    const [t, d] = pair(); t.rows.Q8.cloudfrontOrigins = ['origin.example.test', o]; d.rows.Q8.cloudfrontOrigins = ['origin.example.test', o];
+    const rep = evaluate(t, d);
+    assert.notEqual(rep.verdict, EQUIVALENT, String(o));
+  }
+});
+test('Q8 ordinary distinct origins with scheme, port and path remain EQUIVALENT', () => {
+  const [t, d] = pair(); t.rows.Q8.cloudfrontOrigins = ['https://Origin.Example.Test:443/p']; d.rows.Q8.cloudfrontOrigins = ['https://Origin.Example.Test:443/p']; bind(t.rows); bind(d.rows);
+  assert.equal(verdictOf(evaluate(t, d), 'Q8'), EQUIVALENT);
+});
+test('Q1 self-comparison is not bypassed by fullwidth, percent-encoded, backslash, scheme-relative or decimal-IP hosts', () => {
+  const pairs = [
+    ['test.example.test', 'test\uFF0Eexample\uFF0Etest'],
+    ['test.example.test', '\uFF54est.example.test'],
+    ['test.example.test', 'test%2Eexample.test'],
+    ['test.example.test', 'test.example.test\\x'],
+    ['test.example.test', '//test.example.test'],
+    ['127.0.0.1', '2130706433'],
+    ['127.0.0.1', '0x7f000001'],
+  ];
+  for (const [a, b] of pairs) {
+    const [t, d] = pair(); t.rows.Q1.host = a; d.rows.Q1.host = b; bind(t.rows); bind(d.rows);
+    const rep = evaluate(t, d);
+    assert.notEqual(verdictOf(rep, 'Q1'), EQUIVALENT, `${a} vs ${b}`);
+    assert.notEqual(rep.verdict, EQUIVALENT, `${a} vs ${b}`);
+  }
+});
+test('Q1 percent-encoded and fullwidth forms of the same host are caught as the same host (NOT_EQUIVALENT self-comparison)', () => {
+  for (const b of ['test%2Eexample.test', 'test\uFF0Eexample\uFF0Etest', '//test.example.test']) {
+    const [t, d] = pair(); d.rows.Q1.host = b; bind(d.rows);
+    const rep = evaluate(t, d);
+    assert.equal(verdictOf(rep, 'Q1'), NOT_EQUIVALENT, b);
+    assert.match(rep.rows[0].reasons.join(';'), /self-comparison/, b);
+  }
+});
+test('Q1 host that is not a plain LDH host after NFKC (non-ASCII, residual percent, double-encoded) is UNVERIFIED', () => {
+  for (const h of ['t\u00E9st.example.test', 'test%252Eexample.test', 'test.example.test\u200B', 'a_b.example.test', 'a b.test']) {
+    const [t, d] = pair(); d.rows.Q1.host = h; bind(d.rows);
+    assert.equal(verdictOf(evaluate(t, d), 'Q1'), UNVERIFIED, h);
+  }
+});
+test('Q1 userinfo is stripped before comparing (user@host is the same host)', () => {
+  const [t, d] = pair(); d.rows.Q1.host = `user:pw@${t.rows.Q1.host}`; bind(d.rows);
+  const rep = evaluate(t, d);
+  assert.equal(verdictOf(rep, 'Q1'), NOT_EQUIVALENT);
+  assert.match(rep.rows[0].reasons.join(';'), /self-comparison/);
+});
+test('Q4 MODE that is not a string fails closed (false, 0, null, object, empty) and never EQUIVALENT', () => {
+  for (const m of [false, 0, null, {}, [], '']) {
+    const [t, d] = pair(); t.rows.Q4.seedVariables.MODE = m; d.rows.Q4.seedVariables.MODE = m; bind(t.rows); bind(d.rows);
+    const rep = evaluate(t, d);
+    assert.notEqual(verdictOf(rep, 'Q4'), EQUIVALENT, JSON.stringify(m));
+    assert.notEqual(rep.verdict, EQUIVALENT, JSON.stringify(m));
+  }
+});
+test('Q4 MODE non-string on one side only is never EQUIVALENT', () => {
+  for (const s of ['TEST', 'DEMO']) {
+    const [t, d] = pair(); (s === 'TEST' ? t : d).rows.Q4.seedVariables.MODE = false; bind(t.rows); bind(d.rows);
+    assert.notEqual(evaluate(t, d).verdict, EQUIVALENT);
+  }
+});
+// killing tests for the five surviving mutants
+test('Q10 hash of Q9 is checked (last of the nine hashes)', () => {
+  for (const s of ['TEST', 'DEMO']) {
+    const [t, d] = pair(); (s === 'TEST' ? t : d).rows.Q10.outputSha256.Q9 = H('f');
+    const rep = evaluate(t, d);
+    assert.equal(verdictOf(rep, 'Q10'), NOT_EQUIVALENT);
+    assert.match(rep.rows[9].reasons.join(';'), /outputSha256\.Q9/);
+  }
+});
+test('Q10 hash of every one of Q1..Q9 is checked individually', () => {
+  for (const k of ROW_IDS.slice(0, 9)) {
+    const [t, d] = pair(); t.rows.Q10.outputSha256[k] = H('f');
+    const rep = evaluate(t, d);
+    assert.equal(verdictOf(rep, 'Q10'), NOT_EQUIVALENT, k);
+    assert.match(rep.rows[9].reasons.join(';'), new RegExp(`outputSha256\\.${k} `), k);
+  }
+});
+test('Q9 mode is case- and whitespace-exact: MOCK, " mock " and Mock are NOT_EQUIVALENT', () => {
+  for (const m of ['MOCK', ' mock ', 'Mock']) {
+    const [t, d] = pair(); t.rows.Q9.mode = m; d.rows.Q9.mode = m; t.rows.Q4.seedVariables.MODE = m; d.rows.Q4.seedVariables.MODE = m; bind(t.rows); bind(d.rows);
+    assert.equal(verdictOf(evaluate(t, d), 'Q9'), NOT_EQUIVALENT, m);
+  }
+});
+test('Q7 launchLockedUnchanged false on DEMO only (and on TEST only) is NOT_EQUIVALENT naming that side', () => {
+  for (const s of ['TEST', 'DEMO']) {
+    const [t, d] = pair(); (s === 'TEST' ? t : d).rows.Q7.launchLockedUnchanged = false; bind(t.rows); bind(d.rows);
+    const rep = evaluate(t, d);
+    assert.equal(verdictOf(rep, 'Q7'), NOT_EQUIVALENT, s);
+    assert.match(rep.rows[6].reasons.join(';'), new RegExp(`${s} LAUNCH_LOCKED`), s);
+  }
+});
+test('key order never changes equivalence: reordered nested objects compare equal and hash identically', () => {
+  const [t, d] = pair();
+  t.rows.Q7.flags = { 'clinic.a': true, 'clinic.b': { x: 1, y: [{ p: 1, q: 2 }] } };
+  d.rows.Q7.flags = { 'clinic.b': { y: [{ q: 2, p: 1 }], x: 1 }, 'clinic.a': true };
+  t.rows.Q6.trustShape = { a: 1, b: { c: 2, d: 3 } }; d.rows.Q6.trustShape = { b: { d: 3, c: 2 }, a: 1 };
+  bind(t.rows); bind(d.rows);
+  const rep = evaluate(t, d);
+  assert.equal(verdictOf(rep, 'Q7'), EQUIVALENT); assert.equal(verdictOf(rep, 'Q6'), EQUIVALENT);
+  assert.equal(verdictOf(rep, 'Q10'), EQUIVALENT);
+  assert.equal(rowDigest({ b: { y: 1, x: 2 }, a: [{ n: 1, m: 2 }] }), rowDigest({ a: [{ m: 2, n: 1 }], b: { x: 2, y: 1 } }));
+});
+test('rowDigest is the sha256 of the sorted-key canonical JSON and changes with any value', () => {
+  assert.equal(rowDigest({ b: 2, a: { d: 1, c: 0 } }), createHash('sha256').update('{"a":{"c":0,"d":1},"b":2}').digest('hex'));
+  assert.notEqual(rowDigest({ a: 1 }), rowDigest({ a: 2 }));
+  assert.notEqual(rowDigest({ a: [1, 2] }), rowDigest({ a: [2, 1] }));
 });
