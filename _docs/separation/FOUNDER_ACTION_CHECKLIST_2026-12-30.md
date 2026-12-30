@@ -25,3 +25,14 @@ Merges, reviews, TEST deploys, TEST read windows, C4 re-run, coordinator freeze,
 - D1 criterion 7 `drift_tables` threshold amendment (blocks criterion 7 and the 14/14 run).
 - D2 CP-23 steps 2 and 3 (T-11 prefix confirmation; agent-roles apply).
 The evidence-reconciliation owner reconciles these against the register; the 30 Dec decision batch may have resolved or changed them.
+
+## Classification (founder steer 30 Dec: separation is NOT blocked only by founder actions)
+| Class | Items | Note |
+|---|---|---|
+| Immediately executable by the founder | none today | Every founder step needs an engineering prerequisite first |
+| Needs engineering prerequisites first | Item 2 S10 (provider-sites host plan with 0 destroy, review of the saved plan); item 3 S11 (needs item 2 and the TEST deploy readback); item 4 W104-DSITE (needs the independent security review of the synthetic client, Kimi step 0 and review); item 1 S04 (needs the Demo reviewer path and TEST host window) | Agents prepare these; the founder is called once the evidence is attached |
+| Needs professional validation | legal, privacy, accounting and clinical validations from the 30 Dec decision batch (retention, DSAR, display names, guardian authority) | They do not block the engineering foundation; tracked by function in the register |
+| Final acceptance only | item 5 C15 signature | After the evaluator reports `ELIGIBLE_FOR_FOUNDER_SIGNATURE` and independent verification exists |
+| Other founder-owned rows from the 28 Dec pack | D1 criterion 7 threshold; D2 CP-23 steps 2 and 3 | State UNVERIFIED after the 30 Dec batch; check before asking |
+
+Independent engineering work that continues now: Q-381 snapshot source, Q-383 freeze after PR 731, BC 264 to 266 and Marketplace 739/740 settle, Q-382 restore, Q-384/385 baselines, C4 re-run, C3 readback (Q-597), PR 1020, BC 0.101.0 adoption on PR 731.
