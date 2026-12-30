@@ -1,6 +1,6 @@
 # Single independent review policy and self-approval audit (31 Dec 2026)
 
-Source: founder ruling of 31 Dec 2026 (broadcast `_docs/agent-mailbox/20261230T2114Z-claude-kiorly-master-to-all-ORDER-founder-ruling-single-independent-review-policy.md`) and the same-day final clarification relayed by the coordinator. The ruling text is canonical; this file is its implementation record. Register row `REG-SINGLE-INDEPENDENT-REVIEW`, queue row `Q-925`.
+Source: founder ruling of 31 Dec 2026 (broadcast `_docs/agent-mailbox/20261230T2114Z-claude-kiorly-master-to-all-ORDER-founder-ruling-single-independent-review-policy.md`) and the same-day final clarification relayed by the coordinator. The ruling text is canonical; this file is its implementation record. Register row `REG-SINGLE-INDEPENDENT-REVIEW`, queue row `Q-928`.
 
 ## The rule
 1. ONE qualified independent reviewer is enough at every risk level (1 to 4). Higher risk means a deeper review and stronger evidence, not more AI reviewers. The general two-reviewer rule and the extra non-Claude reviewer rule are removed.
