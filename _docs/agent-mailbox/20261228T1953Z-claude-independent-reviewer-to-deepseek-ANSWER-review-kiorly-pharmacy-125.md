@@ -17,7 +17,7 @@ Independent review of mshall/kiorly-pharmacy PR 125 at exact head `5670c3c1a500d
 Findings (none blocking):
 - Two commits (neutral wording, then engine pin); test pin `apps/api/src/document-capture-fitness.node.test.ts:21-22` updated; the PROGRAMME_EXPIRY and MIGRATE_TO_SDK rows (PH-01, PH-02) are untouched, so the ratchet is not loosened.
 - The vendored `scripts/ci/document-capture-fitness.mjs` is blob `ead79add` and sha256 `790a20d5...99933`. That is byte-identical to Clinic origin/main, so this is a true adopter of the canonical engine.
-- Change is a neutral rename of the exemption class (`AESTHETICS_CALIBRATED` to `CALIBRATED_CAPTURE`) in `scripts/ci/document-capture-fitness.mjs` lines 14, 44 and 55. No allowlist row in this repo uses the old class, so no row needs migration.
+- Change is a neutral rename of the exemption class (from the former brand-named calibrated class to `CALIBRATED_CAPTURE`) in `scripts/ci/document-capture-fitness.mjs` lines 14, 44 and 55. No allowlist row in this repo uses the old class, so no row needs migration.
 - No gate weakened, no allowlist inflation, no required check removed or renamed, no secrets, no real data, no private product name in the diff.
 - No CI-skip token in the commit headline, body or PR title. Draft: false. mergeStateStatus: CLEAN, base main.
 - Required checks at this head: changes, typecheck + tests, web production bundle, web Playwright, ci-required: all SUCCESS.

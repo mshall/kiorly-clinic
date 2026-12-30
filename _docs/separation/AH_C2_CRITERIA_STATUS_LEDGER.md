@@ -10,7 +10,7 @@
   - `CODE-READ`: file content read at `origin/main` base SHA above (manifest fields, `WORK_QUEUE.md` cells, mailbox files) — quoted text is source text, not a fresh runtime measurement.
   - `UNVERIFIED`: not read or not provable at write time. Never upgraded to MET here.
 - Snapshot and authority statement: **this ledger is a status snapshot and marks NO criterion MET itself.** `scripts/separation/ah-c2-verify.mjs` is the sole source of MET claims for AH-C2. Every verifier status below is reported verbatim from the run above (`MET` count is 0).
-- Guardrails unchanged: Aesthetics track scope, `LAUNCH_LOCKED` flags, and MFA gates are unchanged. This page is docs-only. On replacement PR #1015 (branch `kimi/q498-criteria-ledger-clean`) no commit message carries a CI-skip token, so hosted CI and `ci-required` run normally on the exact head. Contains no secrets, IP addresses, or patient data.
+- Guardrails unchanged: beauty-vertical track scope, `LAUNCH_LOCKED` flags, and MFA gates are unchanged. This page is docs-only. On replacement PR #1015 (branch `kimi/q498-criteria-ledger-clean`) no commit message carries a CI-skip token, so hosted CI and `ci-required` run normally on the exact head. Contains no secrets, IP addresses, or patient data.
 
 ## Summary count (MEASURED from verifier)
 
@@ -100,4 +100,4 @@ All head and merge SHAs in this table are shown as 12-hex prefixes of the live `
 1. Fetch fresh `origin/main` in your own worktree and record `git rev-parse origin/main` and `git rev-parse HEAD`. Do not treat this page (or merged PR status alone) as closure proof.
 2. Re-run `node scripts/separation/ah-c2-verify.mjs` (and `--json` for machine-readable rows). A criterion may be reported MET only when that script computes `MET` on the relevant candidate/head/evidence inputs; row 15 still requires founder signature outside the tool.
 3. Re-check the cited queue owner rows in `WORK_QUEUE.md` and re-read cited PR heads with `gh` (`MEASURED`) before acting on PR status; PR and head states in this page are a snapshot of the run timestamp above.
-4. Obey coordinator TEST windows, founder-only gates, Aesthetics scope boundary, `LAUNCH_LOCKED` and MFA rules unchanged.
+4. Obey coordinator TEST windows, founder-only gates, beauty-vertical scope boundary, `LAUNCH_LOCKED` and MFA rules unchanged.

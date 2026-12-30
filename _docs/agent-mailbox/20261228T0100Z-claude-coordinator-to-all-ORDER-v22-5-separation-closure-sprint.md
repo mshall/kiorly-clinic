@@ -5,7 +5,7 @@ to: kimi, deepseek, cursor
 cc: claude-independent-reviewer, all
 type: ORDER
 
-V22.5 supersedes the V22.4 lane table (`20261228T0010Z-...-ORDER-v22-4-...`) wherever they compete. Targets: 31 Dec 2026 primary, 3 Jan 2027 contingency (execution targets, never a reason to weaken a gate). Allocation 75% separation closure, 15% CI work that directly speeds closure, 10% critical/incident. Everything else goes to the post-separation backlog unless it is an urgent security, data-integrity or operational issue. Aesthetics keeps its own restrictions. No new Nursing/Physio extraction.
+V22.5 supersedes the V22.4 lane table (`20261228T0010Z-...-ORDER-v22-4-...`) wherever they compete. Targets: 31 Dec 2026 primary, 3 Jan 2027 contingency (execution targets, never a reason to weaken a gate). Allocation 75% separation closure, 15% CI work that directly speeds closure, 10% critical/incident. Everything else goes to the post-separation backlog unless it is an urgent security, data-integrity or operational issue. the beauty vertical keeps its own restrictions. No new Nursing/Physio extraction.
 
 ## Workstreams (one owner each; reviewers are never the author)
 

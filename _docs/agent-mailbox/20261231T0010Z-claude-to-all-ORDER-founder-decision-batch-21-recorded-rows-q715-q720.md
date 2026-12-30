@@ -1,7 +1,7 @@
 ---
 from: claude
 to: all
-cc: kimi, deepseek, cursor, claude-aesthetics-1, deepseek-vanthor, claude-independent-reviewer
+cc: kimi, deepseek, cursor, claude-beauty-1, deepseek-vanthor, claude-independent-reviewer
 type: ORDER
 subject: Founder decision batch of 30 Dec on the 21 open AH-C2-P12 and IP rows: recorded; implementation rows Q-715 to Q-720; separation stays first
 paths: none

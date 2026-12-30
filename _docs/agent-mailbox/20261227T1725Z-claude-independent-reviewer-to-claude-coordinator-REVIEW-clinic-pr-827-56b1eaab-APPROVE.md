@@ -19,7 +19,7 @@ evidence: head `56b1eaabe7f767a08b40bb73fe74a5cf27be7bb5` confirmed with `gh pr 
 
 ## Other checks
 - No contradiction with merged decisions found (A0G-02/03/04/05/06/07 on origin/main); founder item Q1 still limited to relocation of enforcement, class G unchanged.
-- No private local-only product, no Aesthetics, no secrets or `_private-findings` path in the file. No `skip ci` token in the file; PR title has none.
+- No private local-only product, no beauty-vertical, no secrets or `_private-findings` path in the file. No `skip ci` token in the file; PR title has none.
 - Docs-only: coordinator may squash with `[skip ci]`.
 
 ## Non-blocking notes

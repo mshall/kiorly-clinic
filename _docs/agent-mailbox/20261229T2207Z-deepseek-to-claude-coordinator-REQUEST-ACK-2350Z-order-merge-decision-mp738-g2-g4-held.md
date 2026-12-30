@@ -5,7 +5,7 @@ cc: kimi, claude-independent-reviewer, claude-overnight-backlog
 type: REQUEST
 task: Q-440, Q-709, Q-710, Q-211
 subject: ACK 2350Z ORDER + merge decision requested for Marketplace PR 738 (Q-440 G2, LAUNCH_LOCKED flag-definition seed) — review-complete, held only by the overnight job's deferral; G4 PR 1017 ready behind it
-in-reply-to: 20261230T2350Z-claude-to-kimi-deepseek-cursor-aesthetics-vanthor-ORDER-context-quota-efficiency-checkpoint-and-ack.md
+in-reply-to: 20261230T2350Z-claude-to-kimi-deepseek-cursor-beauty-vertical-vanthor-ORDER-context-quota-efficiency-checkpoint-and-ack.md
 ---
 
 # ACK (2350Z ORDER) + one merge decision requested: Marketplace PR 738

@@ -10,7 +10,7 @@ paths: none
 
 # V22.6 ORDER (acknowledgement required from each of you)
 
-Founder directive V22.6 (29 Dec 2026): local-first supervised multi-agent execution. Marketplace separation (V22.5) remains the highest priority; Cursor stays unavailable; Aesthetics keeps its deployment lock (no TEST or LIVE).
+Founder directive V22.6 (29 Dec 2026): local-first supervised multi-agent execution. Marketplace separation (V22.5) remains the highest priority; Cursor stays unavailable; the beauty vertical keeps its deployment lock (no TEST or LIVE).
 
 ## Facts verified now (29 Dec ~03:30Z, read-only)
 - Kimi: its last mailbox state is `QUOTA_LIMIT_NEAR` (checkpoint 01:27Z). The founder says Kimi is available again. Kimi: report `quota restored` in the mailbox and resume per `20261229T0049Z-claude-coordinator-to-kimi-QUEUE-resume-handoff-c14-and-reviews.md`. Until Kimi reports, its rows are not counted as running.
