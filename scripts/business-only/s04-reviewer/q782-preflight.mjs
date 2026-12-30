@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Q-882 / Q-782: redacted read-only preflight wrapper for the S04 Demo reviewer check.
-// Extends s04-founder-session-preflight.mjs (imports checkFunctionEnvironment, classifyHost and constants unchanged; never edits it)
-// and reuses buildPayload from seed-invoke.mjs. Runs ONLY read-only Lambda config read and the `status` action (writes: false in run.mjs).
+// Reuses s04-founder-session-preflight.mjs (checkFunctionEnvironment, classifyHost and constants, unchanged) and seed-invoke.mjs
+// (preflight strict contract gate, buildPayload and strict handler rules, unchanged). Runs ONLY read-only Lambda config read and the
+// `status` action (writes: false in run.mjs), and NEVER invokes Lambda unless every precondition below passes BEFORE the call.
 // Raw environment variables NEVER leave the AWS CLI --query projection; raw responses, logs, stderr and error messages are NEVER printed.
-// Output is strictly booleans, hashes, counts and fixed key/check vocabulary (see procedure doc _docs/separation/Q782_REDACTED_PREFLIGHT_PROCEDURE_2026-12-31.md).
+// Output is strictly booleans, hashes, counts and fixed key/check vocabulary (procedure doc: _docs/separation/Q782_REDACTED_PREFLIGHT_PROCEDURE_2026-12-31.md).
 
 import { mkdtempSync, writeFileSync, readFileSync, chmodSync, rmSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   checkFunctionEnvironment,
@@ -17,7 +18,7 @@ import {
   DEMO_HANDLER,
   DEFAULT_OPERATION,
 } from "./s04-founder-session-preflight.mjs";
-import { buildPayload } from "../../seed-invoke.mjs";
+import { buildPayload, preflight as donorPreflight } from "../../seed-invoke.mjs";
 
 export const Q782_ENV_KEYS = Object.freeze([
   "SEED_HANDLER_PROTOCOL",
@@ -41,8 +42,10 @@ const CFG_FIELDS = Object.freeze([
   ["artifactVersion", "SEED_ARTIFACT_VERSION"],
 ]);
 
+// DbSeedFn is a DockerImageFunction: strict command lives in ImageConfigResponse.ImageConfig.Command, NOT Handler.
 export const CFG_QUERY =
-  "{codeSha256:CodeSha256,handler:Handler,version:Version,state:State,lastUpdateStatus:LastUpdateStatus,packageType:PackageType," +
+  "{codeSha256:CodeSha256,version:Version,state:State,lastUpdateStatus:LastUpdateStatus,packageType:PackageType," +
+  "cmd:ImageConfigResponse.ImageConfig.Command," +
   "envKeyNames:keys(Environment.Variables)," +
   "cfg:{protocol:Environment.Variables.SEED_HANDLER_PROTOCOL,targetEnv:Environment.Variables.SEED_TARGET_ENV," +
   "kiorlyEnv:Environment.Variables.KIORLY_ENV,envTag:Environment.Variables.ENV_TAG," +
@@ -80,6 +83,7 @@ export const Q782_CHECK_IDS = Object.freeze([
   "HANDLER",
   ...ENV_CHECK_IDS,
   "ENV_KEYS",
+  "INVOKE_PRECONDITIONS",
   "STATUS_READ",
   "FIXTURE_AVAILABLE",
   "APPLICANT_STATUS",
@@ -144,15 +148,39 @@ export function parseArgs(argv) {
   return out;
 }
 
-export function defaultAwsExec(args, { timeoutMs = 60_000 } = {}) {
-  const r = spawnSync("aws", [...args, "--no-cli-pager"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    timeout: timeoutMs,
-    maxBuffer: 4 * 1024 * 1024,
-    env: { ...process.env, AWS_PAGER: "" },
+export function defaultAwsExec(args, { timeoutMs = 60_000, onSpawn } = {}) {
+  return new Promise((resolve) => {
+    let child;
+    try {
+      child = spawn("aws", [...args, "--no-cli-pager"], {
+        stdio: ["ignore", "pipe", "ignore"],
+        env: { ...process.env, AWS_PAGER: "" },
+      });
+    } catch {
+      resolve({ status: -1, stdout: "" });
+      return;
+    }
+    if (typeof onSpawn === "function") onSpawn(child);
+    let out = "";
+    let settled = false;
+    let timer = null;
+    const finish = (status) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      resolve({ status, stdout: out });
+    };
+    timer = setTimeout(() => {
+      try { child.kill("SIGKILL"); } catch { /* best effort */ }
+      finish(-1);
+    }, timeoutMs);
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      if (out.length < 8 * 1024 * 1024) out += chunk;
+    });
+    child.on("error", () => finish(-1));
+    child.on("close", (code) => finish(typeof code === "number" ? code : -1));
   });
-  return { status: typeof r.status === "number" ? r.status : -1, stdout: typeof r.stdout === "string" ? r.stdout : "" };
 }
 
 function profileArgs(opts) {
@@ -205,7 +233,8 @@ function parseStatusFromLogTail(b64) {
   return null;
 }
 
-function evaluate({ opts, metaObj, statusObj, accountObserved, principalScoped }) {
+/** Single pure source of truth for all pre-invocation gates (shared by collect decision and report). */
+function computePreconditions(opts, metaObj, accountObserved) {
   const metaValid = Boolean(metaObj && typeof metaObj.cfg === "object" && metaObj.cfg !== null && !Array.isArray(metaObj.cfg));
   const vars = {};
   if (metaValid) {
@@ -216,27 +245,54 @@ function evaluate({ opts, metaObj, statusObj, accountObserved, principalScoped }
   }
   const envKeyNames = metaValid && Array.isArray(metaObj.envKeyNames) ? metaObj.envKeyNames.filter((x) => typeof x === "string") : [];
   const envKeySet = new Set(envKeyNames);
+  const envKeys = Q782_ENV_KEYS.map((key) => ({ key, pass: metaValid && envKeySet.has(key) }));
+  const envKeysPass = envKeys.every((k) => k.pass);
 
   const codeSha256 = metaValid ? normalizeCodeSha256(metaObj.codeSha256) : null;
-  const hostCheck = classifyHost(opts.host ?? DEMO_HOST);
-
-  const checks = [];
-  checks.push({ id: "FUNCTION_DEMO", pass: true });
-  checks.push({ id: "HOST_ISOLATION", pass: hostCheck.kind === "demo" });
-  if (opts["expected-account-id"] !== undefined) {
-    checks.push({ id: "ACCOUNT_MATCH", pass: typeof accountObserved === "string" && accountObserved.trim() === opts["expected-account-id"] });
-  }
-  checks.push({ id: "CONFIG_READ", pass: metaValid });
-  checks.push({ id: "CODE_SHA_FORMAT", pass: codeSha256 !== null });
-  checks.push({ id: "CODE_SHA_MATCH", pass: codeSha256 !== null && codeSha256 === opts.expectedCodeSha256 });
-  checks.push({ id: "HANDLER", pass: metaValid && metaObj.handler === DEMO_HANDLER });
+  const codeFormatPass = codeSha256 !== null;
+  const codeMatchPass = codeSha256 !== null && codeSha256 === opts.expectedCodeSha256;
+  const hostPass = classifyHost(opts.host ?? DEMO_HOST).kind === "demo";
+  // Exact single command element equal to strict Demo handler (CDK stack.ts:291 cmd: ["demo-seed-v2.handler"]).
+  const handlerPass = metaValid && Array.isArray(metaObj.cmd) && metaObj.cmd.length === 1 && metaObj.cmd[0] === DEMO_HANDLER;
 
   const envChecks = metaValid ? checkFunctionEnvironment(vars, DEFAULT_OPERATION) : [];
   const envById = new Map(envChecks.map((r) => [r.id, Boolean(r.ok)]));
-  for (const id of ENV_CHECK_IDS) checks.push({ id, pass: metaValid && envById.get(id) === true });
+  const envPassFlags = ENV_CHECK_IDS.map((id) => ({ id, pass: metaValid && envById.get(id) === true }));
+  const allEnvChecksPass = envPassFlags.every((e) => e.pass);
 
-  const envKeys = Q782_ENV_KEYS.map((key) => ({ key, pass: metaValid && envKeySet.has(key) }));
-  checks.push({ id: "ENV_KEYS", pass: envKeys.every((k) => k.pass) });
+  // Donor seed-invoke.mjs strict contract gate (throws on non-strict handler, non-protocol-2, unallowed op, prod tag or local artifact).
+  let donorContractPass = false;
+  if (metaValid) {
+    try { donorPreflight(vars, DEFAULT_OPERATION, metaObj.cmd); donorContractPass = true; } catch { donorContractPass = false; }
+  }
+
+  const candidatePass = metaValid && typeof vars.SEED_ARTIFACT_VERSION === "string" && vars.SEED_ARTIFACT_VERSION === opts.expectedArtifactVersion;
+  const accountRequired = opts["expected-account-id"] !== undefined;
+  const accountPass = !accountRequired || (typeof accountObserved === "string" && accountObserved.trim() === opts["expected-account-id"]);
+
+  const invokePreconditionsPass = Boolean(
+    metaValid && hostPass && codeFormatPass && codeMatchPass && handlerPass && donorContractPass && allEnvChecksPass && envKeysPass && candidatePass && accountPass,
+  );
+
+  const otherEnvKeyCount = envKeyNames.filter((k) => !Q782_ENV_KEYS.includes(k)).length;
+  return {
+    metaValid, vars, envKeys, envKeysPass, otherEnvKeyCount, codeSha256, codeFormatPass, codeMatchPass, hostPass, handlerPass,
+    envPassFlags, donorContractPass, candidatePass, accountRequired, accountPass, invokePreconditionsPass,
+  };
+}
+
+function evaluateReport(opts, pre, statusObj, principalScoped) {
+  const checks = [];
+  checks.push({ id: "FUNCTION_DEMO", pass: true });
+  checks.push({ id: "HOST_ISOLATION", pass: pre.hostPass });
+  if (pre.accountRequired) checks.push({ id: "ACCOUNT_MATCH", pass: pre.accountPass });
+  checks.push({ id: "CONFIG_READ", pass: pre.metaValid });
+  checks.push({ id: "CODE_SHA_FORMAT", pass: pre.codeFormatPass });
+  checks.push({ id: "CODE_SHA_MATCH", pass: pre.codeMatchPass });
+  checks.push({ id: "HANDLER", pass: pre.handlerPass });
+  for (const e of pre.envPassFlags) checks.push({ id: e.id, pass: e.pass });
+  checks.push({ id: "ENV_KEYS", pass: pre.envKeysPass });
+  checks.push({ id: "INVOKE_PRECONDITIONS", pass: pre.invokePreconditionsPass });
 
   const statusValid = Boolean(statusObj && typeof statusObj === "object" && !Array.isArray(statusObj));
   checks.push({ id: "STATUS_READ", pass: statusValid });
@@ -249,30 +305,22 @@ function evaluate({ opts, metaObj, statusObj, accountObserved, principalScoped }
 
   checks.push({ id: "FIXTURE_AVAILABLE", pass: statusValid && applicantFixturePresent });
   checks.push({ id: "APPLICANT_STATUS", pass: statusValid && statusObj.applicantStatus === opts.applicantExpected });
-  checks.push({ id: "CANDIDATE_VERSION", pass: metaValid && typeof vars.SEED_ARTIFACT_VERSION === "string" && vars.SEED_ARTIFACT_VERSION === opts.expectedArtifactVersion });
+  checks.push({ id: "CANDIDATE_VERSION", pass: pre.candidatePass });
 
-  const otherEnvKeyCount = envKeyNames.filter((k) => !Q782_ENV_KEYS.includes(k)).length;
-  const report = {
+  return {
     ok: checks.every((c) => c.pass),
     mode: opts.collect ? "collect" : "stdin",
-    codeSha256,
+    codeSha256: pre.codeSha256,
     checks,
-    envKeys,
+    envKeys: pre.envKeys,
     counts: {
-      otherEnvKeyCount,
+      otherEnvKeyCount: pre.otherEnvKeyCount,
       pendingTotal: statusValid ? safeCount(statusObj.pendingTotal) : null,
       pendingSynthetic: statusValid ? safeCount(statusObj.pendingSynthetic) : null,
     },
-    status: {
-      reviewerPresent,
-      reviewerActive,
-      reviewerMfaEnabled,
-      applicantFixturePresent,
-      applicantStatus,
-    },
+    status: { reviewerPresent, reviewerActive, reviewerMfaEnabled, applicantFixturePresent, applicantStatus },
     principalScopedSession: Boolean(principalScoped),
   };
-  return report;
 }
 
 function renderText(r) {
@@ -292,47 +340,55 @@ function renderText(r) {
   return lines;
 }
 
-function collectInputs(opts, deps) {
+async function collectStatusInvoke(opts, deps, pre) {
   const exec = deps.exec ?? defaultAwsExec;
   const pArgs = profileArgs(opts);
   const fn = opts["function-name"];
 
   let accountObserved = null;
   if (opts["expected-account-id"] !== undefined) {
-    const r = exec(["sts", "get-caller-identity", "--query", "Account", "--output", "text", ...pArgs], { timeoutMs: 30_000 });
+    const r = await exec(["sts", "get-caller-identity", "--query", "Account", "--output", "text", ...pArgs], { timeoutMs: 30_000 });
     if (r.status === 0) accountObserved = r.stdout;
   }
   let principalScoped = false;
   {
-    const r = exec(["sts", "get-caller-identity", "--query", "Arn", "--output", "text", ...pArgs], { timeoutMs: 30_000 });
+    const r = await exec(["sts", "get-caller-identity", "--query", "Arn", "--output", "text", ...pArgs], { timeoutMs: 30_000 });
     if (r.status === 0) principalScoped = SCOPED_ROLE_SESSION_RE.test(r.stdout.trim());
   }
 
   let metaObj = null;
-  const cfgRes = exec(["lambda", "get-function-configuration", "--function-name", fn, "--region", opts.region, "--query", CFG_QUERY, "--output", "json", ...pArgs], { timeoutMs: 60_000 });
+  const cfgRes = await exec(["lambda", "get-function-configuration", "--function-name", fn, "--region", opts.region, "--query", CFG_QUERY, "--output", "json", ...pArgs], { timeoutMs: 60_000 });
   if (cfgRes.status === 0) metaObj = safeParseObj(cfgRes.stdout);
 
-  // Host isolation and Demo function name gate whether we may invoke anything at all:
-  // only the status action (read-only) on the Demo function is ever allowed, never when config or host preconditions are refused.
+  const computed = computePreconditions(opts, metaObj, accountObserved);
+
   let statusObj = null;
-  const cfgOk = Boolean(metaObj && metaObj.cfg && typeof metaObj.cfg === "object" && !Array.isArray(metaObj.cfg));
-  if (cfgOk && classifyHost(opts.host ?? DEMO_HOST).kind === "demo") {
-    const vars = {};
-    for (const [short, full] of CFG_FIELDS) {
-      const val = metaObj.cfg[short];
-      if (typeof val === "string") vars[full] = val;
-    }
-    const built = buildPayload(vars, DEFAULT_OPERATION, { dryRun: true, args: { action: "status" } });
+  // B1 hard gate: never invoke unless ALL contract/environment/identity/CodeSha/candidate/(account) preconditions pass AND host is Demo.
+  if (computed.invokePreconditionsPass) {
+    const built = buildPayload(computed.vars, DEFAULT_OPERATION, { dryRun: true, args: { action: "status" } });
     const payload = { ...built, dryRun: false };
     const tmpRoot = deps.tmpRoot ?? tmpdir();
     const dir = mkdtempSync(join(tmpRoot, "q782-preflight-"));
+    let cleaned = false;
+    const cleanup = () => {
+      if (!cleaned) {
+        cleaned = true;
+        try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
+      }
+    };
+    let activeChild = null;
+    const killChild = () => { if (activeChild) { try { activeChild.kill("SIGKILL"); } catch { /* best effort */ } } };
+    const onSigint = () => { killChild(); cleanup(); process.stderr.write("Q782_INTERRUPTED\n"); process.exit(130); };
+    const onSigterm = () => { killChild(); cleanup(); process.stderr.write("Q782_INTERRUPTED\n"); process.exit(143); };
+    process.once("SIGINT", onSigint);
+    process.once("SIGTERM", onSigterm);
     try {
       chmodSync(dir, 0o700);
       const payloadFile = join(dir, "payload.json");
       const outFile = join(dir, "out.json");
       writeFileSync(payloadFile, JSON.stringify(payload), { mode: 0o600 });
       chmodSync(payloadFile, 0o600);
-      const inv = exec(
+      const inv = await exec(
         [
           "lambda",
           "invoke",
@@ -355,8 +411,9 @@ function collectInputs(opts, deps) {
           "json",
           ...pArgs,
         ],
-        { timeoutMs: 960_000 },
+        { timeoutMs: 960_000, onSpawn: (ch) => { activeChild = ch; } },
       );
+      activeChild = null;
       if (inv.status === 0) {
         const invMeta = safeParseObj(inv.stdout);
         let body = null;
@@ -366,18 +423,20 @@ function collectInputs(opts, deps) {
         }
       }
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      process.removeListener("SIGINT", onSigint);
+      process.removeListener("SIGTERM", onSigterm);
+      cleanup();
     }
   }
-  return { metaObj, statusObj, accountObserved, principalScoped };
+  return { metaObj, statusObj, accountObserved, computed, principalScoped };
 }
 
-export function main(argv, io = { out: (s) => process.stdout.write(s + "\n"), err: (s) => process.stderr.write(s + "\n") }, deps = {}) {
+export async function main(argv, io = { out: (s) => process.stdout.write(s + "\n"), err: (s) => process.stderr.write(s + "\n") }, deps = {}) {
   let opts;
   try {
     opts = parseArgs(argv);
   } catch (e) {
-    io.err(e instanceof InputRefusal ? "Q782_INPUT_INVALID" : "Q782_USAGE_ERROR");
+    io.err(e instanceof UsageRefusal ? "Q782_USAGE_ERROR" : "Q782_INPUT_INVALID");
     return 2;
   }
 
@@ -389,10 +448,12 @@ export function main(argv, io = { out: (s) => process.stdout.write(s + "\n"), er
       if (!parsed) throw new InputRefusal();
       const metaObj = parsed.meta && typeof parsed.meta === "object" && !Array.isArray(parsed.meta) ? parsed.meta : null;
       const statusObj = parsed.status && typeof parsed.status === "object" && !Array.isArray(parsed.status) ? parsed.status : null;
-      report = evaluate({ opts, metaObj, statusObj, accountObserved: parsed.account ?? null, principalScoped: Boolean(parsed.principalScopedSession) });
+      const accountObserved = typeof parsed.account === "string" ? parsed.account : null;
+      const pre = computePreconditions(opts, metaObj, accountObserved);
+      report = evaluateReport(opts, pre, statusObj, Boolean(parsed.principalScopedSession));
     } else {
-      const { metaObj, statusObj, accountObserved, principalScoped } = collectInputs(opts, deps);
-      report = evaluate({ opts, metaObj, statusObj, accountObserved, principalScoped });
+      const { statusObj, computed, principalScoped } = await collectStatusInvoke(opts, deps);
+      report = evaluateReport(opts, computed, statusObj, principalScoped);
     }
     if (opts.json) io.out(JSON.stringify(report));
     else for (const line of renderText(report)) io.out(line);
@@ -411,4 +472,9 @@ function isMain() {
   }
 }
 
-if (isMain()) process.exitCode = main(process.argv.slice(2));
+if (isMain()) {
+  main(process.argv.slice(2)).then(
+    (code) => { process.exitCode = code; },
+    () => { process.stderr.write("Q782_INTERNAL_ERROR\n"); process.exitCode = 2; },
+  );
+}
