@@ -7,23 +7,63 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, chmodSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { EXPECTED_ADD, EXPECTED_CHANGE, printTargets, checkAgentRolesPlan } from './agent-roles-plan-check.mjs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '../../infra/tofu/live/staging/frankfurt/agent-roles');
 const rd = (n) => readFileSync(join(dir, n), 'utf8');
 const lib = rd('marketplacesplit-switch-lib.sh');
-const tf = rd('marketplacesplit-switch-preflight.tf');
+const tf = existsSync(join(dir, 'marketplacesplit-switch-preflight.tf')) ? rd('marketplacesplit-switch-preflight.tf') : '';
 const sh = rd('marketplacesplit-switch-preflight.sh');
 const code = (x) => x.split('\n').filter((l) => !/^\s*(#|--)/.test(l)).join('\n');
 
-test('one fixed T-11 document under the switch prefix, no parameters, no IAM or permission resource, script wired by file()', () => {
-  assert.deepEqual([...tf.matchAll(/name\s+=\s+"([a-z0-9-]+)"/g)].map((m) => m[1]), ['kiorly-test-marketplace-split-switch-preflight']);
-  assert.equal((tf.match(/Purpose = "T-11"/g) ?? []).length, 1);
-  assert.doesNotMatch(tf, /aws_iam_|aws_ssm_(parameter|association)|aws_ssm_document_permission/);
-  assert.doesNotMatch(tf, /parameters\s*=/, 'no parameter selects a database, container, mode or name');
-  assert.match(tf, /file\("\$\{path\.module\}\/marketplacesplit-switch-preflight\.sh"\)/);
-  assert.match(tf, /file\("\$\{path\.module\}\/marketplacesplit-switch-lib\.sh"\)/);
+const sw = rd('marketplacesplit-switch.tf');
+const verify = rd('marketplacesplit-switch-verify.sh');
+const checker = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'agent-roles-plan-check.mjs'), 'utf8');
+
+test('B1 (PR 1053 review): NO new aws_ssm_document: the preflight rides in the approved switch-verify slot, the standalone .tf is gone, the document set stays at five', () => {
+  assert.equal(existsSync(join(dir, 'marketplacesplit-switch-preflight.tf')), false, 'no standalone preflight .tf');
+  assert.doesNotMatch(tf, /./, 'the preflight .tf file reads as empty');
+  assert.deepEqual([...sw.matchAll(/resource "aws_ssm_document" "([a-z0-9_]+)"/g)].map((m) => m[1]).sort(),
+    ['marketplace_split_switch_freeze', 'marketplace_split_switch_remove_env', 'marketplace_split_switch_snapshot', 'marketplace_split_switch_verify', 'marketplace_split_switch_write_env']);
+  assert.doesNotMatch(sw + rd('marketplacesplit-roles.tf'), /switch[-_]preflight"/, 'no document named switch-preflight');
+  assert.equal((sw.match(/Purpose = "T-11"/g) ?? []).length, 5);
+  assert.doesNotMatch(sw, /aws_iam_|aws_ssm_(parameter|association)|aws_ssm_document_permission/);
+  // the verify document is an approved name in the saved-plan checker
+  assert.match(checker, /'marketplace_split_switch_verify'/);
+});
+
+test('verify document: allow-listed parameter check=state|preflight (default state), preflight script wired by file(), dispatch after the lib, both views read only', () => {
+  assert.match(sw, /check = \{ type = "String", description = "state \| preflight", allowedPattern = "\^\(state\|preflight\)\$", default = "state" \}/);
+  assert.match(sw, /file\("\$\{path\.module\}\/marketplacesplit-switch-preflight\.sh"\)/);
+  assert.match(sw, /file\("\$\{path\.module\}\/marketplacesplit-switch-verify\.sh"\)/);
+  assert.match(sw, /mp_sw_verify_lines = "\$\{local\.mp_sw_lib\}\\nCHK=\\"\{\{check\}\}\\"\\nif \[ \\"\$CHK\\" = preflight \]/);
+  assert.match(sw, /runCommand = split\("\\n", trimspace\(local\.mp_sw_verify_lines\)\)/);
+});
+
+function assembled(check) { // what SSM runs: lib, CHK, dispatch (the tf string, unescaped)
+  const m = sw.match(/mp_sw_verify_lines = "(.*)"\n/)[1].replace(/\\n/g, '\n').replace(/\\"/g, '"')
+    .replace('${local.mp_sw_lib}', () => lib).replace('${local.mp_sw_script_preflight}', () => sh).replace('${local.mp_sw_script_verify}', () => verify).replace('{{check}}', () => check);
+  return m;
+}
+test('assembled verify document parses with bash -n for both check values', () => {
+  for (const c of ['state', 'preflight']) execFileSync('bash', ['-n'], { input: assembled(c) });
+});
+
+test('N1: manual rows are keyed by the spec row numbers and names (10 rows, 8-13 and 15-18), the row-16 sub-ops are a separate list', () => {
+  const spec = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../_docs/separation/B3_PREFLIGHT_PROCEDURE_2026-12-31.md'), 'utf8');
+  const specRows = new Map([...spec.matchAll(/^\| (\d+) \| `([^`]+)`/gm)].map((m) => [Number(m[1]), m[2]]));
+  const line = (k) => (sh.match(new RegExp(`^echo "${k}=([^"]*)"`, 'm')) ?? [])[1];
+  const rows = line('manual_pending_rows').split(',').map(Number);
+  assert.deepEqual(rows, [8, 9, 10, 11, 12, 13, 15, 16, 17, 18]);
+  const names = line('manual_pending').split(',');
+  assert.equal(names.length, 10);
+  names.forEach((n, i) => assert.equal(specRows.get(rows[i]).replace(/\.<op>$/, ''), n, `row ${rows[i]}`));
+  assert.deepEqual(line('row16_subops').split(','), ['getIntent', 'createIntent', 'refund', 'release', 'capture', 'hold', 'requestPayout', 'createPayLink']);
+  const auto = [...sh.matchAll(/row ([a-z_]+) (?:PASS|FAIL)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(auto)].map((n) => [...specRows].find(([, v]) => v === n)?.[0]).sort((x, y) => x - y), [1, 2, 3, 4, 5, 6, 7, 14]);
+  assert.equal(specRows.get(19), 'restore_point');
 });
 
 test('lib plus script parse with bash -n and contain no double braces', () => {
@@ -43,7 +83,7 @@ test('read only: no write, stop, start, remove, state marker, lock take, dump or
 // ---------------- behaviour ----------------
 const MP = 'kx-test-platform-marketplace-1';
 const OWNER = 'kx-test-platform-api-1';
-function run({ mpState = 'absent', ownerDb = 'platform', envFile = false, disk = 50000000, mem = 4000000, lockFree = true, wm = 'stable', snapshot = false, dockerDown = false, dfBroken = false, memMissing = false, wmFail = 0 } = {}) {
+function run({ mpState = 'absent', ownerDb = 'platform', envFile = false, disk = 50000000, mem = 4000000, lockFree = true, wm = 'stable', snapshot = false, dockerDown = false, dfBroken = false, memMissing = false, wmFail = 0, check = 'preflight' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'mpq833-'));
   const bin = join(root, 'bin'); mkdirSync(bin); mkdirSync(join(root, 'run')); mkdirSync(join(root, 'sw')); mkdirSync(join(root, 'tmp'));
   const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
@@ -70,7 +110,7 @@ esac`);
   if (snapshot) writeFileSync(join(root, 'sw', 'snapshot.ok'), 'verified_utc=2026-12-30 09:00:00\n');
   const envPath = join(root, 'marketplace-split.env');
   if (envFile) writeFileSync(envPath, 'DATABASE_URL=stub\n');
-  writeFileSync(join(root, 'run.sh'), `${lib}\n${sh}`);
+  writeFileSync(join(root, 'run.sh'), assembled(check));
   const r = spawnSync('bash', [join(root, 'run.sh')], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, TMPDIR: join(root, 'tmp'), KX_LIB: join(root, 'kxlib.sh'), KX_DOCKER: join(bin, 'docker'), KX_LOCK: join(root, 'lock'), KX_RUN: join(root, 'run'), KX_MARKETPLACE_ENV_FILE: envPath, KX_MARKETPLACE_SWITCH_STATE: join(root, 'sw'), KX_MEMINFO: join(root, 'meminfo') } });
   const res = { status: r.status, out: `${r.stdout}${r.stderr}`, log: existsSync(join(root, 'docker.log')) ? readFileSync(join(root, 'docker.log'), 'utf8') : '', sw: readdirSync(join(root, 'sw')), runLeft: readdirSync(join(root, 'run')), envExists: existsSync(envPath) };
   rmSync(root, { recursive: true, force: true });
@@ -133,4 +173,23 @@ test('a non-TEST host is refused by the lib before any row runs', () => {
   rmSync(root, { recursive: true, force: true });
   assert.equal(r.status, 2);
   assert.doesNotMatch(r.stdout, /switch_preflight_automated/);
+});
+
+test('check=state still runs the verify view and never the preflight rows', () => {
+  const r = run({ check: 'state' });
+  assert.match(r.out, /switch_verify=DONE/);
+  assert.doesNotMatch(r.out, /switch_preflight_automated|^check /m);
+});
+
+test('B1 proof: the checker and the G-2 permission set stay at 28 names; the resource set this PR defines passes checkAgentRolesPlan strict', () => {
+  assert.equal(printTargets().length, 28);
+  assert.equal(printTargets().some((t) => t.includes('preflight') && t.includes('marketplace')), false);
+  const names = [...rd('marketplacesplit-switch.tf').matchAll(/resource "aws_ssm_document" "([a-z0-9_]+)"/g)].map((m) => m[1]);
+  assert.ok(names.every((n) => EXPECTED_ADD.includes(n) || EXPECTED_CHANGE.includes(n)), 'every document this PR touches is already one of the 28');
+  const rc = (n, a) => ({ address: `aws_ssm_document.${n}`, type: 'aws_ssm_document', change: { actions: [a], before: {}, after: {} } });
+  const plan = JSON.stringify({ resource_changes: [...EXPECTED_ADD.map((n) => rc(n, 'create')), ...EXPECTED_CHANGE.map((n) => rc(n, 'update'))] });
+  const ok = checkAgentRolesPlan(plan, { planSha256: 'c'.repeat(64) });
+  assert.equal(ok.verdict, 'PASS'); assert.deepEqual(ok.counts, { add: 14, change: 14, destroy: 0, noop: 0, other: 0 });
+  const extra = JSON.stringify({ resource_changes: [...JSON.parse(plan).resource_changes, rc('marketplace_split_switch_preflight', 'create')] });
+  assert.equal(checkAgentRolesPlan(extra, { planSha256: 'c'.repeat(64) }).verdict, 'STOP', 'a 29th document would STOP: this is why there is none');
 });
