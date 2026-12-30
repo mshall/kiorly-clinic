@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import net from "node:net";
 import { describe, it } from "node:test";
-import { PILOT_HOSTS, classifyBaseUrl, isTestBaseUrl, egressVerdict, forbiddenEnvKeys, gate, parseLsof, refuses, scrubbedEnv } from "./lib.mjs";
+import { PILOT_HOSTS, classifyBaseUrl, classifyComposedUrl, isTestBaseUrl, egressVerdict, forbiddenEnvKeys, gate, parseLsof, refuses, scrubbedEnv } from "./lib.mjs";
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
@@ -171,5 +171,36 @@ describe("Q-787 B1: authority-delimiter and encoding tricks fail closed against 
     const p = run("https://d92iz83i79c05.cloudfront.net?@a.test.kiorly.com", { BO_EXTRA_TEST_HOSTS: "d92iz83i79c05.cloudfront.net" }); assert.equal(p.status, 3); assert.equal(p.stdout.trim(), "pilot");
     const r = run("https://evil.example/api"); assert.equal(r.status, 3); assert.equal(r.stdout.trim(), "refuse");
     const none = spawnSync("node", [lib, "--classify-url"], { encoding: "utf8" }); assert.equal(none.status, 3); assert.equal(none.stdout.trim(), "refuse");
+  });
+});
+
+// Q-787 review P2-1: the URL that is actually fetched is base + suffix. The composed URL is parsed and its hostname must be the guarded base host.
+describe("classifyComposedUrl (Q-787 P2-1: composed URL, not only the base)", () => {
+  const BASE = "https://good.test.kiorly.com";
+  it("the userinfo trick through the API prefix is refused and labelled pilot (the composed host would be the pilot)", () => {
+    assert.equal(classifyBaseUrl(BASE), "ok");
+    for (const h of PILOT_HOSTS) {
+      assert.equal(classifyComposedUrl(BASE, `@${h}/x/provider/website/sites/S1/publication`), "pilot", h);
+      assert.equal(classifyComposedUrl(BASE, `@${h}`), "pilot", h);
+    }
+  });
+  it("every suffix that can change the authority is refused: @ backslash : ? # % whitespace control non-ASCII, no leading slash, '//' network-path", () => {
+    for (const sfx of ["@evil.example/x", "\\\\evil.example", "\\@x", ":8443/x", ":@x", "?x=1", "#f", "%40x", "/a b", "/a\tb", "/a\nb", "/\u00e9", "api/v1", "x", "/a@b", "/a:b"])
+      assert.notEqual(classifyComposedUrl(BASE, sfx), "ok", JSON.stringify(sfx));
+  });
+  it("a base that is already refused stays refused whatever the suffix", () => {
+    for (const b of ["https://evil.example", "https://clinics.test.kiorly.com", "", undefined]) assert.notEqual(classifyComposedUrl(b, "/api/v1"), "ok", String(b));
+  });
+  it("designated bases with a normal prefix and path stay ok, and the composed hostname equals the base hostname", () => {
+    for (const [b, sfx] of [[BASE, "/api/v1/provider/website/sites/site-1/publication"], [`${BASE}/`, "/api/v1/health/ready"], ["http://127.0.0.1:3000", "/api/v1/health/ready"], [BASE, ""], [BASE, "/"]])
+      assert.equal(classifyComposedUrl(b, sfx), "ok", `${b} + ${sfx}`);
+  });
+  it("a non-string suffix is refused", () => { assert.notEqual(classifyComposedUrl(BASE, undefined), "ok"); assert.notEqual(classifyComposedUrl(BASE, 5), "ok"); });
+  it("CLI: --classify-composed <base> <suffix> shares the parser (exit 0 only for ok)", () => {
+    const lib = path.join(path.dirname(new URL(import.meta.url).pathname), "lib.mjs");
+    const run = (b, x) => spawnSync("node", [lib, "--classify-composed", b, x], { encoding: "utf8", env: { ...process.env, BO_EXTRA_TEST_HOSTS: "" } });
+    const ok = run(BASE, "/api/v1/x"); assert.equal(ok.status, 0); assert.equal(ok.stdout.trim(), "ok");
+    const p = run(BASE, "@clinics.test.kiorly.com/x"); assert.equal(p.status, 3); assert.equal(p.stdout.trim(), "pilot");
+    const none = spawnSync("node", [lib, "--classify-composed", BASE], { encoding: "utf8" }); assert.equal(none.status, 3); assert.notEqual(none.stdout.trim(), "ok");
   });
 });

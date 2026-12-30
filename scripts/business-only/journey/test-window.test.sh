@@ -58,6 +58,12 @@ bypass_forms() { local h="$1" H; H="$(printf '%s' "$1" | tr 'a-z' 'A-Z')"; print
   "https://x.$h/api/v1" "https://$h/api/v1?host=a.test.kiorly.com" "https://$h/api/v1#a.test.kiorly.com" "//$h/api/v1" "https:$h/api/v1" "HTTPS://$h/" "https://$h /api/v1" " https://$h/api/v1"
   printf 'https://%s\t/api/v1\n' "$h"; printf 'https://%s\r/api/v1\n' "$h"; printf 'ht\ttps://%s/api/v1\n'  "$h"; }
 other_bad_forms() { printf '%s\n' "https://127.0.0.1/api" "http://127.0.0.1@clinics.test.kiorly.com:3000/api" "http://[::1]:3000/api" "http://[::ffff:127.0.0.1]:3000/api" "http://2130706433/api" "http://0x7f.0.0.1:3000/api" "https://staging.test.kiorly.com?x=1" "https://staging.test.kiorly.com/api#f" "https://staging.test.kiorly.com/%2e%2e/x" "https://staging.test.kiorly.com/a b" "https://a@staging.test.kiorly.com/api" "https://staging.test.kiorly.com\\api"; }
+# Q-787 review P2-1: the preflight fetches BO_PROVIDER_BASE_URL + BO_API_PREFIX + /health/ready; the COMPOSED URL is guarded (userinfo trick through the prefix).
+for ph in clinics.test.kiorly.com d92iz83i79c05.cloudfront.net; do for pfx in "@$ph/x" "@$ph" ":443@$ph/x" "\\\\$ph" "?@$ph" "#@$ph" "%40$ph" "api/v1" "/a b" "//$ph/x"; do
+  : > "$T/seen"; env BO_PROVIDER_BASE_URL=https://good.test.kiorly.com BO_API_PREFIX="$pfx" bash "$W" preflight --execute --run-id w1 >"$T/out" 2>&1; r=$?
+  { [ "$r" = 3 ] && grep -q "composed" "$T/out" && [ ! -s "$T/seen" ]; } && : || bad "BO_API_PREFIX $(printf '%q' "$pfx") must be refused by the composed-URL guard before any request (rc=$r)"
+done; done
+ok "composed-URL guard: userinfo and authority tricks through BO_API_PREFIX refused (rc 3, no request recorded)"
 nb=0
 for ph in clinics.test.kiorly.com d92iz83i79c05.cloudfront.net; do
   while IFS= read -r f; do nb=$((nb+1))

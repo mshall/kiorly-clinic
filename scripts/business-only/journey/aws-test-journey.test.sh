@@ -34,6 +34,16 @@ bypass_forms() { local h="$1" H; H="$(printf '%s' "$1" | tr 'a-z' 'A-Z')"; print
   "https://x.$h/api/v1" "https://$h/api/v1?host=a.test.kiorly.com" "https://$h/api/v1#a.test.kiorly.com" "//$h/api/v1" "https:$h/api/v1" "HTTPS://$h/" "https://$h /api/v1" " https://$h/api/v1"
   printf 'https://%s\t/api/v1\n' "$h"; printf 'https://%s\r/api/v1\n' "$h"; printf 'ht\ttps://%s/api/v1\n'  "$h"; }
 other_bad_forms() { printf '%s\n' "https://127.0.0.1/api" "http://127.0.0.1@clinics.test.kiorly.com:3000/api" "http://[::1]:3000/api" "http://[::ffff:127.0.0.1]:3000/api" "http://2130706433/api" "http://0x7f.0.0.1:3000/api" "https://staging.test.kiorly.com?x=1" "https://staging.test.kiorly.com/api#f" "https://staging.test.kiorly.com/%2e%2e/x" "https://staging.test.kiorly.com/a b" "https://a@staging.test.kiorly.com/api" "https://staging.test.kiorly.com\\api"; }
+# Q-787 review P2-1: the fetched URL is base + BO_API_PREFIX (+ site id); the COMPOSED URL is guarded, so the userinfo trick through the prefix never reaches the pilot. Offline: refused before any call.
+for ph in clinics.test.kiorly.com d92iz83i79c05.cloudfront.net; do for pfx in "@$ph/x" "@$ph" ":443@$ph/x" "\\\\$ph" "?@$ph" "#@$ph" "%40$ph" "/api/v1?x=@$ph" "api/v1" "/a b" "//$ph/x"; do
+  BO_API_PREFIX="$pfx" BO_PROVIDER_BASE_URL=https://good.test.kiorly.com BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example bash "$S" --execute --run-id r1 --lock-file "$T/m" >"$T/out" 2>&1; r=$?
+  { [ "$r" = 3 ] && grep -q "composed" "$T/out"; } && : || bad "BO_API_PREFIX $(printf '%q' "$pfx") must be refused by the composed-URL guard (rc=$r)"
+done; done
+for sid in "a@clinics.test.kiorly.com" "a/../../b" "a?x" "a#x" "a b" "a%40b" 'a\\b'; do
+  BO_SITE_ID="$sid" BO_PROVIDER_BASE_URL=https://good.test.kiorly.com BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example bash "$S" --execute --run-id r1 --lock-file "$T/m" >"$T/out" 2>&1; r=$?
+  { [ "$r" = 3 ] && grep -q "composed" "$T/out"; } && : || bad "BO_SITE_ID $(printf '%q' "$sid") must be refused by the composed-URL guard (rc=$r)"
+done
+ok "composed-URL guard: userinfo, authority and path tricks through BO_API_PREFIX and BO_SITE_ID refused (rc 3)"
 nb=0
 for ph in clinics.test.kiorly.com d92iz83i79c05.cloudfront.net; do
   while IFS= read -r f; do nb=$((nb+1))

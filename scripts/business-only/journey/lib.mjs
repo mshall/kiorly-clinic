@@ -75,9 +75,32 @@ export function classifyBaseUrl(base) {
 }
 export function isTestBaseUrl(base) { return classifyBaseUrl(base) === "ok"; }
 
+/**
+ * Q-787 review P2-1: the URL that is actually fetched is `base + suffix` (API prefix, site id, health path), so the COMPOSED URL is classified, not only the base. The suffix must be a plain path: it starts with `/` and has only
+ * [A-Za-z0-9._/-], which excludes every character that can open userinfo (`@`), a port (`:`), a query, a fragment, an escape or a backslash (`BO_API_PREFIX='@clinics.test.kiorly.com/x'` would otherwise make the host the pilot). The composed string is then
+ * parsed with the same parser and its hostname, port and protocol must equal the guarded base's (fail closed). Returns "ok" | "pilot" | "refuse".
+ */
+export function classifyComposedUrl(base, suffix) {
+  const b = classifyBaseUrl(base);
+  if (b !== "ok") return b;
+  if (typeof suffix !== "string") return "refuse";
+  const composed = base + suffix;
+  const mentionsPilot = PILOT_HOSTS.some((p) => composed.toLowerCase().includes(p));
+  const refuse = () => (mentionsPilot ? "pilot" : "refuse");
+  if (suffix !== "" && !/^\/(?!\/)[A-Za-z0-9._\/-]*$/.test(suffix) && suffix !== "/") return refuse();
+  const c = classifyBaseUrl(composed);
+  if (c !== "ok") return c;
+  let ub, uc; try { ub = new URL(base); uc = new URL(composed); } catch { return refuse(); }
+  if (ub.protocol !== uc.protocol || ub.hostname !== uc.hostname || ub.port !== uc.port || uc.username || uc.password) return refuse();
+  return "ok";
+}
+
 // CLI used by the shell guards: `node lib.mjs --classify-url <url>` prints ok|pilot|refuse (exit 0 only for ok, 3 otherwise; a missing argument is refuse).
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]) && process.argv[2] === "--classify-url") {
   const c = classifyBaseUrl(process.argv[3]); console.log(c); process.exit(c === "ok" ? 0 : 3);
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]) && process.argv[2] === "--classify-composed") {
+  const c = classifyComposedUrl(process.argv[3], process.argv[4]); console.log(c); process.exit(c === "ok" ? 0 : 3);
 }
 
 export function freePort() {

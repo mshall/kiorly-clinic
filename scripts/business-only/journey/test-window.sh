@@ -61,6 +61,9 @@ fi
 for v in BO_CLINIC_API_URL BO_PROVIDER_BASE_URL BO_EDGE_BASE_URL BO_MARKETPLACE_HOSTS BO_RELEASE_ENV_FILE; do [ -n "${!v:-}" ] || die "$v is required"; done
 # Q-787 N1: every URL the window can contact is origin-guarded, not just the three required ones.
 for u in "$BO_CLINIC_API_URL" "$BO_PROVIDER_BASE_URL" "$BO_EDGE_BASE_URL" ${BO_DIRECT_BASE_URL:+"$BO_DIRECT_BASE_URL"} ${BO_PROVIDER_HEALTH_URL:+"$BO_PROVIDER_HEALTH_URL"} ${BO_EDGE_HEALTH_URL:+"$BO_EDGE_HEALTH_URL"} ${BO_READY_URL:+"$BO_READY_URL"} ${BO_MARKETPLACE_READY_URL:+"$BO_MARKETPLACE_READY_URL"}; do bo_origin_guard "$u"; done
+# Q-787 P2-1: guard the composed health URL (base + API prefix) before any request.
+bo_composed_guard "${BO_PROVIDER_BASE_URL%/}" "${BO_API_PREFIX:-/api/v1}/health/ready"
+[ -z "${BO_SITE_ID:-}" ] || echo "$BO_SITE_ID" | grep -Eq '^[A-Za-z0-9._-]+$' || bo_composed_guard "${BO_PROVIDER_BASE_URL%/}" "/@invalid-site-id"
 if [ "$PHASE" != preflight ] && [ "$PHASE" != restore ]; then
   [ -n "$FI_LOCK_FILE" ] && [ -f "$FI_LOCK_FILE" ] || die "--lock-file <marker kind=$BO_LOCK_KIND> is required (fi-window.sh open --kind $BO_LOCK_KIND, after the hold)"
   [ "$(fi_marker_value kind)" = "$BO_LOCK_KIND" ] || die "marker kind must be '$BO_LOCK_KIND' (an s3-lock marker holds the deploy lock and would block the hold and the release)"

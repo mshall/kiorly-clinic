@@ -56,6 +56,9 @@ fi_guard "$BO_LOCK_KIND"
 grep -qi '^approved-by: *coordinator' "$BO_APPROVAL_FILE" || die "the approval file has no 'approved-by: coordinator' line"
 for v in BO_PROVIDER_BASE_URL BO_SITE_HOST BO_PROVIDER_TOKEN BO_EDGE_BASE_URL BO_MARKETPLACE_HOSTS; do [ -n "${!v:-}" ] || die "$v is required"; done
 for u in "$BO_PROVIDER_BASE_URL" "$BO_EDGE_BASE_URL" ${BO_DIRECT_BASE_URL:+"$BO_DIRECT_BASE_URL"} ${BO_READY_URL:+"$BO_READY_URL"}; do bo_origin_guard "$u"; done
+# Q-787 P2-1: guard the composed fetch URLs (base + API prefix + site path) before any request.
+[ -z "${BO_SITE_ID:-}" ] || echo "$BO_SITE_ID" | grep -Eq '^[A-Za-z0-9._-]+$' || bo_composed_guard "$BO_PROVIDER_BASE_URL" "/@invalid-site-id"
+bo_composed_guard "$BO_PROVIDER_BASE_URL" "${BO_API_PREFIX:-/api/v1}/provider/website/sites/${BO_SITE_ID:-}/publication"
 echo "$BO_SITE_HOST" | grep -Eqi '^bo-synth-[a-z0-9-]+\.' || die "BO_SITE_HOST must be a synthetic host named bo-synth-*"
 
 OUT="$FI_OUT"; touch "$OUT/journey.tsv" "$OUT/requests.tsv"   # appended to by every invocation of one window (one file set per run id)
