@@ -23,6 +23,7 @@ Status: **PROPOSAL ONLY — no source, schema, SDK, generated-file or baseline e
 - **Capture mode**: `apps/api/src/document-capture/capture-modes.ts` defines `ORIGINAL_FIDELITY_MODES` (includes `<OLD_CAPTURE_MODE>`) and `ORIGINAL_ROUTE_FOR`; the SDK contract is the vendored **`@kiorly/document-capture` 0.3.1** (`vendor/kiorly-document-capture-0.3.1.tgz` + `.sha256`; `package/dist/esm/modes.js`, `dist/types/modes.d.ts`). Only Clinic `apps/web` depends on that tarball in this workspace; no other checkout carries the mode value (CODE-READ).
 - **Other consumers of the same values in Clinic:** `apps/api/src/common/clinical-specialties.ts`; `apps/api/src/clinical/clinical-default-form-templates.ts` (specialty labels and switch); `apps/api/src/clinical/specialty-packs.service.ts`; `apps/api/src/clinical/clinical.controller.ts`; `apps/api/src/signup/signup-appointment-types.ts`; `apps/api/src/document-capture/capture-modes.ts` + tests; `apps/api/src/entitlements/plans-matrix.ts` (the `pack_*` plan key / plan add-on, see section 7); `apps/api/prisma/demo/demo-data.ts`; `apps/web/src/lib/clinical-specialties.ts`; `apps/web/src/lib/document-capture/capture-mode-map.ts` (+ tests); `apps/web/src/locales/{ar,en,es,fr}.json`; `Docs/guides/clinic/inventory/labels.{ar,en,es,fr}.json`, `plans.json`, `held-critical-keys.json`. Historical/applied migration the 2026-11-13 `hr_specialty_commission_clinic_tax` migration (applied) contains the original `CREATE TYPE` list (never edit an applied migration).
 - **Marketplace** (CODE-READ at `origin/main` `f8580f0a`): `apps/web/src/lib/specialties.ts` (label map keyed by the lowercase word), `apps/web/src/components/SpecialtyIcon.tsx`, `apps/web/src/__tests__/specialties.test.ts` (`KIORLY_ENUM` parity list), and test/e2e fixtures that carry Clinic specialty codes: `apps/api/test/fake-kiorly.ts`, `apps/api/test/provider-rows.ts`, `apps/web/e2e/apply/stack.mjs`, `apps/web/e2e/feedback/stack.mjs`.
+- **Marketplace stores specialty codes as plain strings (not the Postgres enum):** CODE-READ at Marketplace `origin/main` `f8580f0a`, `apps/api/prisma/schema.prisma`: `Provider.specialty` (String?), `Provider.subSpecialties` (String[]), `Lead.specialties` (String[]), `AnalyticsEvent.specialtyCode` (String?), `GrowthMetricDaily.specialty` (String, default `""`), `SurgicalProcedure.specialty` (String), `RegistryPractitioner.specialty` (String), `RegistryPractitioner.subSpecialties` (String[]), `PassportLaunchScope.specialty` (String?), `PatientContact.specialty` (String?). Marketplace's label map (`apps/web/src/lib/specialties.ts`) and icon map (`SpecialtyIcon.tsx`) are keyed by the lowercase stored codes (`polyclinic`, `general_medicine`, ...). **The Stage 0 pre-check and the data move cover these columns too (section 4b)**; the Clinic-only pre-check would report zero while the Marketplace rows still hold the old code.
 - **Other repos:** `kiorly-provider-sites`, `kiorly-provider-services`, `kiorly-contracts`, `kiorly-backend-components` carry **no** occurrence of the two contract values (only `kiorly-contracts` carries the held vertical as a separate flag product `kiorly-<HELD>` / `<HELD>.*` keys, and `kiorly-account` brand tokens; both are separate exposures, see section 7).
 - Applied migrations/historical docs: the applied migration file and the mailbox/history already contain the word; they are baselined and are **not** edited or rewritten here (no history rewrite).
 
@@ -42,7 +43,7 @@ Status: **PROPOSAL ONLY — no source, schema, SDK, generated-file or baseline e
 
 **Stage 0 — ruling and read-only pre-checks (no change yet).**
 1. Coordinator/founder fix the replacement names (section 2) and the record-check/approval route.
-2. Read-only per-database pre-check (section 4) on every database that holds the Clinic schema; record row counts per column and capture-mode counts. No writes.
+2. Read-only per-database pre-check (section 4) on every database that holds the Clinic schema, **plus the Marketplace and any other database with stored specialty-code strings (section 4b: discovery query + per-column distinct counts)**; record counts per column and capture-mode counts. No writes.
 3. Contract/compatibility check: list external API consumers of Clinic v1 `clinicalSpecialty` / `specialty` / capture `mode` (integration clients, Marketplace, any mobile client). The enum rename is a **breaking wire change** for any consumer that sends or switches on the old value; pre-launch/`TEST` is not a licence to assume zero consumers — the contract owner confirms.
 4. Backup/snapshot of each database that will get DDL/DML; record table sizes/locks (section 4).
 5. Decision point on the pre-check result (section 5): zero old rows everywhere → fully literal-free path; any old rows → a data step is required, and the only ways to avoid a new tracked old literal are the private operator step or keeping the old value (both have consequences; see section 5).
@@ -53,9 +54,10 @@ Status: **PROPOSAL ONLY — no source, schema, SDK, generated-file or baseline e
 - Consumers move to the new value; new records are written with the new value.
 
 **Stage 2 — data move (only if the Stage 0 pre-check found rows with the old value).**
-- For each such column and for `CaptureUpload.mode`: update rows to the new value in a maintenance window, with a pre/post count, backup and verification. **This statement names the old value and cannot be a tracked migration** (a new tracked file containing it is a new `ip-exposure` finding; the ruling forbids a new baseline entry/exception). Options are in section 5.
+- For each such Clinic column and for `CaptureUpload.mode`, **and for every stored string/array column in Marketplace and any other database that the section 4b pre-check found carrying the old code** (scalar UPDATE or array elements; same literal-free rule — private operator step, not a tracked migration): update rows to the new value in a maintenance window, with a pre/post count, backup and verification. **This statement names the old value and cannot be a tracked migration** (a new tracked file containing it is a new `ip-exposure` finding; the ruling forbids a new baseline entry/exception). Options are in section 5.
 
 **Stage 3 — retirement (the change that makes `ip-exposure` green).**
+- Order: the Clinic retirement, the Marketplace parity PR (section 7) and the stored-value data move (if any) land in the same approved window; a stored row must not keep pointing at a removed label key longer than that window.
 - Clinic: remove the old member from the Prisma schema and every source/label/test mapping; remove the old capture mode from the policy, the API DTOs and the SDK (release removing it); update `vendor/` tarball + checksum and `apps/web/package.json`; regenerate `apps/api/openapi/openapi.json` (`npm run openapi:export -w api`) and `apps/web/src/lib/openapi-types.gen.ts` (`npm run codegen -w web`) — never hand-edit; run the local gate with the private denylist; tighten the baseline (shrink-only, via `--write-baseline` locally) in the same reviewed change; run the checker/separation tests and the full API/web unit suites.
 - The Prisma retirement migration is **literal-free** (section 4): it rebuilds the enum from the new member list and casts existing column values through text, which fails closed if any old row remains (no data loss, transaction rollback). It is a new tracked migration containing only the new literal(s).
 - Expected `ip-exposure` result: the generated-file group drops **7 → 0** (baseline 6 → 0, shrink allowed) and `openapi.json` **7 → 0**; source files shrink; no file grows; other baselined historical occurrences (docs, mailbox, applied migration, plan key/labels, Marketplace files) stay at or below baseline. Main goes green only after the hosted `ip-exposure` run on that main commit; until then it is reported red (7 lines).
@@ -118,9 +120,65 @@ COMMIT;
 - **Capture mode DDL:** none (`CaptureUpload.mode` is a `String` column). `CaptureUpload.mode` rows are covered by the pre-check; no schema change.
 - **No data loss:** the rebuild moves values by the same label name; existing rows keep their meaning (the label is unchanged except the retired one, which must be zero). The additive Stage 1 + rebuild can be done in one window if no compatibility window is needed: `ADD VALUE` cannot be used in the same transaction in older Postgres; if Stage 1 is skipped, the `CREATE TYPE` list above is the only place the new literal appears.
 
+### 4b. Stored values outside the Clinic enum — Marketplace and any other database (IR B1 on PR 1027)
+
+The Postgres enum type is Clinic's, but **specialty codes are also stored as plain strings outside Clinic**; the Stage 0 pre-check and the data move must cover them, otherwise existing rows silently lose label, icon and filter match.
+
+**CODE-READ inventory (Marketplace `origin/main` `f8580f0a`, `apps/api/prisma/schema.prisma`)** — every string / string[] column that can hold a specialty code:
+
+| Model.column | Type (line) | Notes |
+|---|---|---|
+| `Provider.specialty` | `String?` (495) | provider specialty code (scalar) |
+| `Provider.subSpecialties` | `String[]` (496) | array of codes (element match) |
+| `Lead.specialties` | `String[]` (4578) | array of codes (element match) |
+| `AnalyticsEvent.specialtyCode` | `String?` (544) | analytics events; validated against `SPECIALTY_CODES` |
+| `GrowthMetricDaily.specialty` | `String @default("")` (2413) | daily aggregate dimension; `''` = not applicable |
+| `SurgicalProcedure.specialty` | `String` (6590) | medical-travel catalogue |
+| `RegistryPractitioner.specialty` | `String` (7036) | registry |
+| `RegistryPractitioner.subSpecialties` | `String[]` (7047) | registry array |
+| `PassportLaunchScope.specialty` | `String?` (9582) | launch scope |
+| `PatientContact.specialty` | `String?` (11274) | patient-organiser contact |
+
+- Marketplace keeps the codes in its own label map (`apps/web/src/lib/specialties.ts`, lowercase/snake keys such as `polyclinic`; the held code's stored form is the lowercase key — the exact spelling comes from the distinct-value listing below, not guessed here) and icon map (`SpecialtyIcon.tsx`).
+- The table is the **candidate set**: a column may be free text for some rows; the Stage 0 distinct listing decides which columns actually carry the old code. **Only columns with matching rows need a move; a zero result is recorded per column.**
+- No other checkout in this workspace defines a specialty-code column (CODE-READ: Clinic = the 6 enum columns + `CaptureUpload.mode`; provider-services has no Prisma schema and no `specialt*` occurrence; `kiorly-contracts`, `kiorly-account`, `kiorly-backend-components`, `kiorly-provider-sites`: none). Other TEST databases (`passport`, `pharmacy`, `lab`, `radiology`, `dental`, provider) are covered by the discovery query below; a database with no `specialt*` column needs nothing.
+- **TEST database names (MEASURED read-only, `kiorly-test-db-split-read` view `dbs`, host `kx-test-host-0`):** databases present are `dental`, `kiorly_provider`, `lab`, `passport`, `pharmacy`, `platform`, `postgres`, `radiology`, `split_marketplace`, `split_platform`, `split_provider`. The Clinic/kernel database is **`platform`**; the real TEST split databases are **`split_marketplace`, `split_platform`, `split_provider`** (the legacy `kiorly_provider` name is also present). In other environments use the database each service's `DATABASE_URL` names. (No arbitrary-SQL agent route exists for these counts; see the Stage 0 report `20261230T0423Z`: a coordinator/founder read-only window is needed.)
+
+**Literal-free read-only discovery and counts (Stage 0, run per database; no old literal; code values + counts only):**
+
+```sql
+-- Which columns can hold a specialty value (names only, no rows).
+SELECT table_name, column_name, data_type FROM information_schema.columns
+ WHERE table_schema = 'public' AND column_name ILIKE '%specialt%' ORDER BY 1, 2;
+
+-- Scalar columns: distinct values + counts ('' = empty default; no old literal needed).
+SELECT 'Provider.specialty' AS src, "specialty"::text AS v, count(*) FROM "Provider" GROUP BY 2
+UNION ALL SELECT 'SurgicalProcedure.specialty', "specialty"::text, count(*) FROM "SurgicalProcedure" GROUP BY 2
+UNION ALL SELECT 'RegistryPractitioner.specialty', "specialty"::text, count(*) FROM "RegistryPractitioner" GROUP BY 2
+UNION ALL SELECT 'AnalyticsEvent.specialtyCode', "specialtyCode"::text, count(*) FROM "AnalyticsEvent" GROUP BY 2
+UNION ALL SELECT 'GrowthMetricDaily.specialty', "specialty"::text, count(*) FROM "GrowthMetricDaily" GROUP BY 2
+UNION ALL SELECT 'PassportLaunchScope.specialty', "specialty"::text, count(*) FROM "PassportLaunchScope" GROUP BY 2
+UNION ALL SELECT 'PatientContact.specialty', "specialty"::text, count(*) FROM "PatientContact" GROUP BY 2
+ORDER BY 1, 2;
+
+-- Array columns: element values + counts.
+SELECT 'Provider.subSpecialties' AS src, unnest("subSpecialties") AS v, count(*) FROM "Provider" GROUP BY 2
+UNION ALL SELECT 'Lead.specialties', unnest("specialties"), count(*) FROM "Lead" GROUP BY 2
+UNION ALL SELECT 'RegistryPractitioner.subSpecialties', unnest("subSpecialties"), count(*) FROM "RegistryPractitioner" GROUP BY 2
+ORDER BY 1, 2;
+```
+
+The operator runs the discovery query first on each database (`platform`, `split_marketplace`, and every other database listed above) and adapts the counts query to the columns it returns; the distinct listing shows the stored spelling (lowercase key) and which columns actually carry it.
+
+**How the stored rows move, and when (the literal-free rule applies to every database and repo):**
+
+- Any `UPDATE` / `array_replace` that names the old code in a **tracked migration** is a new `ip-exposure` finding in whichever public repo tracks that migration (Marketplace's Prisma migrations are tracked in the public Marketplace repo, whose own gate/baseline applies) → not allowed without an exception (refused by ruling `0357Z`). So exactly as for the Clinic enum: **zero rows → nothing to move**; **any rows → a private operator data step** (approved, backup, pre/post counts, verification; founder/DB-owner row) or keeping the old code (not recommended: existing rows lose label/icon/filter match). No obfuscated SQL and no dual-accept alias in tracked code are proposed.
+- **Order:** (1) pre-checks on every database (section 4 + 4b); (2) Clinic additive Stage 1 (if a window is used); (3) Marketplace label/icon maps gain the new code while the old code is kept while rows may still carry it (the old key already exists in the Marketplace repo/baseline; no new old literal is introduced); (4) the private data step moves the Marketplace/other stored rows **before** the Clinic retirement (same approved window); (5) Clinic Stage 3 retirement + regenerate, Marketplace parity removes the old key/label/icon and updates test/e2e fixtures; (6) `ip-exposure` on Clinic main and the Marketplace gate are run and recorded.
+- **Historical/append-only payloads are not rewritten:** Clinic `AuditLog.metadata`, `OutboxEvent.payload`, stored DSAR export results (`DataRequest.result`) and other append-only records may carry the old code/label from before the change; they are not read as live specialty codes and are recorded as residual (no data loss, no history rewrite). `AnalyticsEvent` / `GrowthMetricDaily` are historical/aggregate rows and are in the candidate list: if they carry the old code, decide explicitly between the private move, an aggregate recompute, or a recorded analytics residual — do not silently skip them.
+
 ## 5. The old-literal condition (direct answer to ruling item 3)
 
-**"No new tracked file needs the old literal" can be met only if every database holds zero rows with the old member/mode.**
+**"No new tracked file needs the old literal" can be met only if every database holds zero rows with the old member/mode — including the Marketplace/other stored specialty-code strings of section 4b.**
 
 - **Zero old rows everywhere (expected for a pre-launch TEST, UNVERIFIED — section 4 pre-check):** Stage 1 is additive with only the new literal; Stage 3 is the literal-free enum rebuild above; `CaptureUpload.mode` needs no DDL; no compatibility alias accepting the old value is shipped (an alias / UPDATE / `RENAME VALUE` in tracked code would put the old literal in a new tracked file and fail the gate). The generated OpenAPI/client drop to 0 matches and `ip-exposure` goes green (baseline shrinks). **No new tracked file contains the old literal.**
 - **Any old row exists:** moving it to the new value requires naming the old value somewhere. Two possibilities, both with a cost:
@@ -138,9 +196,10 @@ COMMIT;
 
 ## 7. Marketplace parity step and residual exposures
 
-**Marketplace (`mshall/kiorly-marketplace`) parity PR (after the Clinic change lands):**
+**Marketplace (`mshall/kiorly-marketplace`) parity PR (after the Clinic change lands; the data side is section 4b):**
 - `apps/web/src/lib/specialties.ts` — label map key (lowercase old → `aesthetic_medicine`) with neutral en/ar labels; `apps/web/src/components/SpecialtyIcon.tsx` — icon key; `apps/web/src/__tests__/specialties.test.ts` — `KIORLY_ENUM` list.
 - Fixtures/e2e carrying Clinic specialty codes: `apps/api/test/fake-kiorly.ts`, `apps/api/test/provider-rows.ts`, `apps/web/e2e/apply/stack.mjs`, `apps/web/e2e/feedback/stack.mjs` (check each; replace with the new code/labels).
+- Carry the Stage 0 stored-value result (section 4b): zero old rows → no data change in this PR; rows present → the private operator data step above runs in the same window before the old label key is removed; `AnalyticsEvent`/`GrowthMetricDaily` historical rows are explicitly decided (move / recompute / recorded residual).
 - Run Marketplace's own `ip-exposure` gate/baseline after the change (replacements shrink counts or stay within baseline; no new old literal is added). This parity PR is independent of the BC platform pin (Q-715's pin is a separate PR).
 - Note: Marketplace's label map today is keyed by the lowercase word and shows the held product name in en and "التجميل" in ar; the new neutral labels are a user-visible change (founder row).
 
@@ -156,12 +215,13 @@ COMMIT;
 2. **User-visible specialty/pack label change and the breaking v1 API enum value** (contract owner + founder row): external API consumers must move; CHANGELOG/contract note required.
 3. **Database migration / data step on a live or TEST database** (if Stage 0 finds old rows, or for the retirement migration window): founder/DB-owner row, backup, maintenance window and `ACCESS EXCLUSIVE` lock awareness (section 4); if old rows exist, the **private operator data step** choice from section 5.
 4. **SDK release** (`@kiorly/document-capture` 0.4.0): SDK owner/founder approval and release.
-5. **Marketplace parity PR** (and the plan-key/label residuals if the founder wants them renamed): coordinator/owner assignment.
-6. **Ledger/queue:** Q-751 stays with the contract owner until the proposal is ruled; Q-754 stays **BLOCKED**; main `ip-exposure` stays reported **red on the 7 lines**, never green, until Stage 3 lands and a hosted run confirms it.
+5. **Marketplace (and any other database) stored-value data step** if the section 4b pre-check finds old-code rows: founder/DB-owner row, backup, pre/post counts, same approved window as the Clinic retirement; and an explicit decision for historical `AnalyticsEvent` / `GrowthMetricDaily` rows (move, recompute, or recorded residual).
+6. **Marketplace parity PR** (and the plan-key/label residuals if the founder wants them renamed): coordinator/owner assignment.
+7. **Ledger/queue:** Q-751 stays with the contract owner until the proposal is ruled; Q-754 stays **BLOCKED**; main `ip-exposure` stays reported **red on the 7 lines**, never green, until Stage 3 lands and a hosted run confirms it.
 
 ## 9. Evidence and labels
 
-- **CODE-READ (at the heads above):** source chain (generated client ← `openapi.json` ← DTOs/Prisma), the 7 schema/field occurrences, 6 enum columns, capture-mode SDK dependency, consumer inventory in Clinic, Marketplace, and the absence in other checkouts.
+- **CODE-READ (at the heads above):** Marketplace stored specialty-code columns (section 4b, schema lines) and the absence in other checkouts; source chain (generated client ← `openapi.json` ← DTOs/Prisma), the 7 schema/field occurrences, 6 enum columns, capture-mode SDK dependency, consumer inventory in Clinic, Marketplace, and the absence in other checkouts.
 - **MEASURED (local, no terms printed):** baseline key allowance 6 vs current 7 for the generated file; `openapi.json` 7/7; the candidate replacement names have 0 matches against the private denylist with the gate's own parser.
 - **NOT RUN / UNVERIFIED:** row counts and database inventory (no database was read; section 4 queries are for the owner/operator), hosted CI, Marketplace gate result, SDK release availability, any hosted `ip-exposure` result after the change.
 - **No change made:** no source, schema, migration, generated file, SDK dependency, labels or baseline were edited by this proposal; no apply, no DB access, no secret read.
