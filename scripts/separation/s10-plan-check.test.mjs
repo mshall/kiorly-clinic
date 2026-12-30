@@ -207,3 +207,18 @@ test('F2: non-access cloudfront cache/origin-request policies of the shipped all
   assert.equal(rule(r, 'R3-iam-kms-policy-allowlist').pass, true, JSON.stringify(rule(r, 'R3-iam-kms-policy-allowlist')));
   assert.equal(r.verdict, 'PASS');
 });
+
+for (const acts of [['no-op', 'delete'], ['update', 'delete'], ['DELETE', 'no-op']]) {
+  test(`R1: a delete mixed with other actions (${acts.join('+')}) fails R1 and counts as destroy`, () => {
+    const r = run(plan(rc('module.m.aws_route53_record.rec[0]', acts)));
+    assert.equal(r.verdict, 'FAIL');
+    assert.equal(rule(r, 'R1-no-destroy-or-replace').pass, false);
+    assert.equal(r.counts.destroy, 1);
+  });
+}
+
+for (const bad of ['delete', 'DELETE', 'forget']) {
+  test(`allowlist that lists ${bad} in allowedActions is INVALID (fail closed)`, () => {
+    assert.throws(() => run(plan(rc('module.m.aws_route53_record.rec[0]', ['create'])), { ...ALLOW, allowedActions: ['create', bad] }), /allowedActions/);
+  });
+}

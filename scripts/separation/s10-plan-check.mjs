@@ -51,7 +51,9 @@ export function loadAllowlist(file) {
 }
 function validateAllowlist(a) {
   if (!isObj(a)) throw new Error('allowlist must be a JSON object');
-  strList(a.allowedActions, 'allowedActions'); strList(a.allowedAddresses, 'allowedAddresses');
+  strList(a.allowedActions, 'allowedActions');
+  if (a.allowedActions.some((x) => ['delete', 'forget'].includes(x.toLowerCase()))) throw new Error('allowlist.allowedActions must not contain delete or forget');
+  strList(a.allowedAddresses, 'allowedAddresses');
   strList(a.allowedTypes, 'allowedTypes'); strList(a.iamKmsPolicyAllowedAddresses ?? [], 'iamKmsPolicyAllowedAddresses');
   return a;
 }
@@ -99,10 +101,10 @@ export function checkS10Plan(planJsonText, opts) {
     if (key === 'no-op' || key === 'read') { counts.noop++; if (!actOk.has(key)) f.R4.push(`${a}: action ${key} not allowed`); return; }
     const isReplace = actions.includes('delete') && actions.includes('create');
     if (isReplace) { counts.replace++; counts.destroy++; f.R1.push(`${a}: replace [${key}]`); }
-    else if (key === 'delete') { counts.destroy++; f.R1.push(`${a}: delete`); }
+    else if (actions.includes('delete')) { counts.destroy++; f.R1.push(`${a}: delete [${key}]`); }
     else if (key === 'create') counts.add++;
     else if (key === 'update') counts.change++;
-    if (!isReplace && key !== 'delete') {
+    if (!isReplace && !actions.includes('delete')) {
       if (!actions.every((x) => actOk.has(x))) f.R4.push(`${a}: action ${key} not in allowedActions`);
     }
     if (!SAFE_ADDR.test(address) || !addrOk.has(address)) f.R2.push(`${a}: address not in allowlist`);
