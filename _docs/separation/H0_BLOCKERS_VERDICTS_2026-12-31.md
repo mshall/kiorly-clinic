@@ -27,7 +27,7 @@ Source: `C04_GROUP_D_DEFERRAL_PROPOSAL_2026-12-31.md` section 1 and `C04_FREEZE_
 
 ## 3. Counts
 
-`h0-m-blocking.mjs --register` with these entries (MEASURED): `DEFERRED totals: in_M=16 valid=12 voided=0 not_open=0 blocking=4`, `M_blocking count: 4`. The four: Clinic 1062 (must-land), Marketplace 581, backend-components 177 (C05 ruling), and (by the script's key rule) none else; verify the live list when H0 is run. Marketplace moved (753 merged), so heads of 748/754 are unchanged but the base moved; their CI is not re-run by this change.
+`h0-m-blocking.mjs --register` with these entries (MEASURED at 19:30Z, PR 1076 open): `DEFERRED totals: in_M=17 valid=12 voided=0 not_open=0 blocking=5`, `M_blocking count: 5`. The five: Clinic 1062 (must-land, C12 code); Clinic 1076 (this change, a verifier input path; clears when it merges after the two APPROVEs); **Clinic 1075 (new since the plan: Q-880 G5 Option Q design and offline authz probe, kimi, `scripts/separation/g5-option-q-authz-probe*` plus a `_docs/separation/` doc; no AH-C2 criterion row names it, it serves S11/G5 (SSO-1 class D); it was not in my task list so I wrote no entry: it needs the coordinator's merge-or-defer call)**; Marketplace 581 and backend-components 177 (C05 ruling above). Marketplace moved (753 merged) but the heads of 748/754 are unchanged.
 
 Still needed before H0 beyond 1062 (ANALYSIS): (1) coordinator C05 ruling for 581/177 above; (2) the manifest definitions PR (draft, separate); (3) the `ip-exposure` P9 ruling entry (`H0_IP_EXPOSURE_P9_RULING_PROPOSAL_2026-12-31.md`); (4) two non-author APPROVEs on this change; (5) re-read all heads on the day, and re-record 748/754 if the Q-806 fix has landed.
 
