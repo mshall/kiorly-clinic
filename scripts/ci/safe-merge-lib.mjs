@@ -60,9 +60,14 @@ export function resolveRisk(labelRisk, argRisk) {
   const vals = [labelRisk, argRisk].filter((v) => Number.isInteger(v) && v >= 1 && v <= 4);
   return vals.length ? Math.max(...vals) : null;
 }
-export function requiredReviewCount(risk) {
-  return risk >= 3 ? 2 : 1;
+/** Founder ruling 31 Dec 2026: ONE qualified independent exact-head review at EVERY risk level (higher risk = deeper review, not more reviewers). */
+export function requiredReviewCount(_risk) {
+  return 1;
 }
+/** Operational reviewer pool (founder ruling 31 Dec 2026): claude, deepseek, kimi, cursor and their numbered/named sub-identities. ChatGPT/Codex/OpenAI are never in it. */
+export const REVIEWER_FAMILIES = ['claude', 'deepseek', 'kimi', 'cursor'];
+const EXCLUDED_REVIEWER_TOKENS = ['chatgpt', 'codex', 'openai', 'gpt'];
+export const INDEPENDENCE_LABELS = ['SAME_FAMILY_INDEPENDENT', 'CROSS_FAMILY_INDEPENDENT'];
 
 /** Simple `key: value` front matter between the first two `---` lines. */
 export function parseFrontMatter(text) {
@@ -95,6 +100,7 @@ export function parseVerdictRecords(files) {
       verdict: (fm['review-verdict'] ?? '').toUpperCase(),
       reviewer: (fm['review-reviewer'] ?? '').toLowerCase(),
       session: (fm['review-session'] ?? '').toLowerCase(),
+      independence: (fm['review-independence'] ?? '').toUpperCase(),
     });
   }
   return records;
@@ -109,6 +115,12 @@ export function branchBelongsToAgent(branch, agent) {
 const norm = (v) => String(v ?? '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const workerOf = (id) => /(?:^|-)(w\d+)(?:-|$)/.exec(id)?.[1] ?? null;
 const familyOf = (id) => id.split('-')[0];
+/** Reviewer family when the identity is in the operational pool (and carries no ChatGPT/Codex/OpenAI token); otherwise null. */
+const poolFamily = (id) => {
+  const n = norm(id);
+  if (!n || n.split('-').some((t) => EXCLUDED_REVIEWER_TOKENS.includes(t))) return null;
+  return REVIEWER_FAMILIES.includes(familyOf(n)) ? familyOf(n) : null;
+};
 
 /** Author identities from a PR branch: `<agent>/<task>` gives the agent, `<family>/<wNNN>-<task>` gives `<family>-<wNNN>` and `<wNNN>`. */
 export function authorIdsFromBranch(branch) {
@@ -367,12 +379,17 @@ export function evaluateReviews({ records, repo, pr, head, risk, agent, authors 
   const approvals = [];
   for (const r of byReviewer.values()) {
     if (isAuthorIdentity(r.reviewer, blocked) || isAuthorIdentity(r.session, blocked)) { problems.push(`${r.path}: reviewer ${r.reviewer} is the invoking agent or the PR author (self-review never counts)`); continue; }
-    if (r.verdict === 'APPROVE') approvals.push(r);
-    else problems.push(`${r.path}: ${r.reviewer} latest verdict on this head is ${r.verdict || '(none)'}, not APPROVE` + (noRepo(r) ? ' (record has no review-repo; a blocking verdict still counts)' : ''));
+    if (r.verdict === 'APPROVE') {
+      const fam = poolFamily(r.reviewer);
+      if (!fam) { problems.push(`${r.path}: reviewer ${r.reviewer} is not in the operational reviewer pool (claude, deepseek, kimi, cursor); ChatGPT/Codex/OpenAI and unlisted identities never count`); continue; }
+      if (!INDEPENDENCE_LABELS.includes(r.independence)) { problems.push(`${r.path}: review-independence must be SAME_FAMILY_INDEPENDENT or CROSS_FAMILY_INDEPENDENT (found ${r.independence || 'none'}); a different session name alone is not independence`); continue; }
+      if (r.independence === 'CROSS_FAMILY_INDEPENDENT' && blocked.some((a) => poolFamily(a) === fam)) { problems.push(`${r.path}: labelled CROSS_FAMILY_INDEPENDENT but reviewer family ${fam} is the author family; the label cannot override identity`); continue; }
+      approvals.push(r);
+    } else problems.push(`${r.path}: ${r.reviewer} latest verdict on this head is ${r.verdict || '(none)'}, not APPROVE` + (noRepo(r) ? ' (record has no review-repo; a blocking verdict still counts)' : ''));
   }
   const need = requiredReviewCount(risk);
   if (approvals.length < need) {
-    problems.push(`risk ${risk} needs ${need} APPROVE record(s) from distinct reviewers (by name, not by session) bound to head ${head.slice(0, 8)}; found ${approvals.length}` +
+    problems.push(`risk ${risk} needs ${need} APPROVE record(s) from an independent pool reviewer with a review-independence label (one voice per reviewer name, not per session) bound to head ${head.slice(0, 8)}; found ${approvals.length}` +
       (stale.length ? ` (${stale.length} approval(s) are for an older head and are void)` : ''));
   }
   return { ok: problems.length === 0, problems, approvals };

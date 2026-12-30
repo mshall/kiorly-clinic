@@ -61,7 +61,7 @@ test('prFacts rejects a missing sha and odd branch names', () => {
   assert.throws(() => prFacts({ head: { sha: 'abc', ref: 'x' }, base: { ref: 'main' } }));
   assert.throws(() => prFacts({ head: { sha: H1, ref: 'x;rm -rf' }, base: { ref: 'main' } }));
 });
-const rec = (over = {}) => ({ path: '2026/a', repo: REPO, pr: 5, head: H1, verdict: 'APPROVE', reviewer: 'kimi', session: 'k1', ...over });
+const rec = (over = {}) => ({ path: '2026/a', repo: REPO, pr: 5, head: H1, verdict: 'APPROVE', reviewer: 'kimi', session: 'k1', independence: 'CROSS_FAMILY_INDEPENDENT', ...over });
 const ev = (records, over = {}) => evaluateReviews({ records, repo: REPO, pr: 5, head: H1, risk: 2, agent: 'w604', ...over });
 test('review evaluation: one approval for risk 2, none fails, stale head fails, self fails, same session counts once', () => {
   assert.equal(ev([rec()]).ok, true);
@@ -69,11 +69,10 @@ test('review evaluation: one approval for risk 2, none fails, stale head fails, 
   assert.equal(ev([rec({ head: H2 })]).ok, false, 'approval for another head is void');
   assert.match(ev([rec({ head: H2 })]).problems.join(' '), /older head/);
   assert.equal(ev([rec({ reviewer: 'w604', session: 'w604' })]).ok, false, 'self review');
-  assert.equal(ev([rec(), rec({ path: '2026/b', session: 'k2' })], { risk: 3 }).ok, false, 'two sessions of the SAME reviewer name are one reviewer');
-  assert.match(ev([rec(), rec({ path: '2026/b', session: 'k2' })], { risk: 3 }).problems.join(' '), /distinct reviewers/);
+  assert.equal(ev([rec(), rec({ path: '2026/b', session: 'k2' })], { risk: 3 }).approvals.length, 1, 'two sessions of the SAME reviewer name are one voice');
   assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1' })], { risk: 3 }).ok, true);
   assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1' })], { risk: 4 }).ok, true);
-  assert.equal(ev([rec()], { risk: 4 }).ok, false);
+  assert.equal(ev([rec()], { risk: 4 }).ok, true, 'ruling 31 Dec 2026: one review at risk 4');
   assert.equal(ev([rec()], { risk: null }).ok, false, 'no risk');
   assert.equal(ev([rec({ pr: 6 })]).ok, false, 'other PR');
   assert.equal(ev([rec({ repo: 'other/repo' })]).ok, false, 'other repo');
@@ -115,6 +114,72 @@ test('a later changes-requested from one session blocks even with two approvals;
   assert.equal(ev([rec({ path: '2026/a', verdict: 'CHANGES_REQUESTED' }), rec({ path: '2026/b', verdict: 'APPROVE' })]).ok, true);
 });
 
+// ---------- founder ruling 31 Dec 2026: ONE independent exact-head review at every risk level ----------
+test('single-review ruling: risk 3 and risk 4 accept exactly one valid independent exact-head review; zero is refused', () => {
+  for (const risk of [1, 2, 3, 4]) {
+    assert.equal(ev([rec()], { risk }).ok, true, `risk ${risk}, one review`);
+    assert.equal(ev([], { risk }).ok, false, `risk ${risk}, zero reviews`);
+    assert.equal(ev([rec({ head: H2 })], { risk }).ok, false, `risk ${risk}, stale head`);
+  }
+  assert.match(ev([], { risk: 4 }).problems.join(' '), /needs 1 APPROVE/);
+  assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1' })], { risk: 4 }).ok, true, 'two reviews still fine');
+});
+test('single-review ruling: self-approval closes (same name, session, claude-independent-reviewer-N as author, commit author) and fails the whole gate', () => {
+  const good = rec({ reviewer: 'deepseek', session: 'd1' });
+  for (const risk of [3, 4]) {
+    const selfRec = rec({ path: '2026/b', reviewer: 'claude-independent-reviewer-250', session: 'cir250' });
+    assert.equal(ev([good, selfRec], { risk, authors: ['claude-independent-reviewer-250'] }).ok, false, 'author is that reviewer identity');
+    assert.equal(ev([good, rec({ path: '2026/b', reviewer: 'claude-independent-reviewer-9', session: 'cir250' })], { risk, authors: ['cir250'] }).ok, false, 'author session equals review session');
+    assert.equal(ev([good, rec({ path: '2026/b', reviewer: 'claude-w604', session: 'x1' })], { risk }).ok, false, 'same worker token as invoking agent');
+    assert.equal(ev([good, rec({ path: '2026/b', reviewer: 'deepseek', session: 'd9' })], { risk, authors: ['deepseek'] }).ok, false, 'same name as author');
+    assert.equal(ev([selfRec], { risk, authors: ['claude-independent-reviewer-250'] }).ok, false, 'only a self review');
+  }
+  assert.equal(ev([good], { risk: 3, authors: ['claude-independent-reviewer-250'] }).ok, true, 'control: a different reviewer passes');
+});
+test('single-review ruling: reviewer pool is claude, deepseek, kimi, cursor only; ChatGPT, Codex, OpenAI and unlisted identities are refused', () => {
+  for (const reviewer of ['chatgpt', 'codex', 'openai-reviewer', 'gpt-5', 'claude-codex', 'chatgpt-reviewer-1', 'gemini', 'someone', 'w999', 'human-reviewer', '']) {
+    const r = ev([rec({ reviewer, session: 's1' })], { risk: 3 });
+    assert.equal(r.ok, false, `reviewer "${reviewer}"`);
+  }
+  for (const reviewer of ['claude', 'claude-independent-reviewer-250', 'claude-review-worker-B', 'deepseek', 'deepseek-1', 'kimi', 'kimi-bk-04', 'cursor', 'Cursor (non-Claude, non-author)']) {
+    assert.equal(ev([rec({ reviewer, session: 's1' })], { risk: 4 }).ok, true, `reviewer "${reviewer}"`);
+  }
+  assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'chatgpt', session: 'g1' })], { risk: 3 }).ok, false, 'a pool-less record next to a good one still fails the gate (fail closed)');
+});
+test('single-review ruling: CHANGES_REQUESTED or REJECT at the live head still blocks; missing front matter is not evidence', () => {
+  for (const risk of [3, 4]) {
+    assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1', verdict: 'CHANGES_REQUESTED' })], { risk }).ok, false);
+    assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'cursor', session: 'c1', verdict: 'REJECT' })], { risk }).ok, false);
+  }
+  assert.equal(ev(parseVerdictRecords([{ path: 'x', text: 'type: ANSWER\nreview-pr: 5\n' }]), { risk: 3 }).ok, false, 'no front matter');
+  assert.equal(ev([rec({ session: '' })], { risk: 3 }).ok, false, 'no review-session');
+});
+
+test('independence label: review-independence is parsed and REQUIRED on every counted approval (SAME_FAMILY_INDEPENDENT or CROSS_FAMILY_INDEPENDENT)', () => {
+  const recs = parseVerdictRecords([{ path: 'x', text: ['---', 'type: ANSWER', `review-repo: ${REPO}`, 'review-pr: 5', `review-head: ${H1}`, 'review-verdict: APPROVE', 'review-reviewer: kimi', 'review-session: k1', 'review-independence: same_family_independent', '---', ''].join('\n') }]);
+  assert.equal(recs[0].independence, 'SAME_FAMILY_INDEPENDENT');
+  for (const risk of [1, 3, 4]) {
+    assert.equal(ev([rec({ independence: 'SAME_FAMILY_INDEPENDENT', reviewer: 'claude-independent-reviewer-250' })], { risk }).ok, true, 'same family label');
+    assert.equal(ev([rec({ independence: 'CROSS_FAMILY_INDEPENDENT' })], { risk }).ok, true, 'cross family label');
+    for (const bad of [undefined, '', 'INDEPENDENT', 'DIFFERENT_SESSION', 'SAME_FAMILY', 'NONE', 'true']) {
+      assert.equal(ev([rec({ independence: bad })], { risk }).ok, false, `label ${JSON.stringify(bad)} refused at risk ${risk}`);
+    }
+  }
+  assert.match(ev([rec({ independence: undefined })], { risk: 3 }).problems.join(' '), /review-independence/);
+  assert.equal(ev([rec(), rec({ path: '2026/b', reviewer: 'deepseek', session: 'd1', independence: undefined })], { risk: 3 }).ok, false, 'one unlabeled approval next to a good one fails closed');
+});
+test('independence label cannot override self-review or lie about family', () => {
+  for (const label of ['SAME_FAMILY_INDEPENDENT', 'CROSS_FAMILY_INDEPENDENT']) {
+    assert.equal(ev([rec({ reviewer: 'w604', session: 'w604', independence: label })], { risk: 3 }).ok, false, 'invoking agent with label');
+    assert.equal(ev([rec({ independence: label }), rec({ path: '2026/b', reviewer: 'claude-independent-reviewer-250', session: 'c250', independence: label })], { risk: 4, authors: ['claude-independent-reviewer-250'] }).ok, false, 'author identity with label fails the whole gate');
+    assert.equal(ev([rec({ reviewer: 'deepseek', session: 'd1', independence: label })], { risk: 3, authors: ['d1'] }).ok, false, 'author session with label');
+  }
+  assert.equal(ev([rec({ reviewer: 'deepseek', session: 'd1', independence: 'CROSS_FAMILY_INDEPENDENT' })], { risk: 3, authors: ['deepseek-w700'] }).ok, false, 'CROSS_FAMILY label but reviewer is the same family as the author');
+  assert.equal(ev([rec({ reviewer: 'deepseek-2', session: 'd2', independence: 'SAME_FAMILY_INDEPENDENT' })], { risk: 3, authors: ['deepseek-w700'] }).ok, true, 'honest same-family label, distinct identity');
+  assert.equal(ev([rec({ reviewer: 'claude-independent-reviewer-250', session: 'c250', independence: 'CROSS_FAMILY_INDEPENDENT' })], { risk: 3, authors: ['claude-w700'] }).ok, false, 'claimed cross-family but author is Claude too');
+  assert.equal(ev([rec({ reviewer: 'claude-independent-reviewer-250', session: 'c250', independence: 'SAME_FAMILY_INDEPENDENT' })], { risk: 3, authors: ['claude-w700'] }).ok, true, 'Claude reviewing Claude with an honest same-family label');
+});
+
 // ---------- the real wrapper against fixtures ----------
 const GATE_PROBLEM_STUBS = {
   // CLI path imports a module that does not exist: exit non-zero with MODULE_NOT_FOUND (the W582 shape). Exports stay valid so the lib still loads.
@@ -137,7 +202,7 @@ function makeFixture({ gateStub, risk = 2, files = ['_docs/x.md'], headRef = 'cl
   writeFileSync(join(work, 'scripts', 'ci', 'package.json'), '{"type":"module"}\n'); // fixture-only, so .mjs resolves the same as in the repo
   for (const [i, v] of verdicts.entries()) {
     const body = ['---', 'from: ' + v.reviewer, 'to: all', 'type: ANSWER', `review-repo: ${v.repo ?? REPO}`, `review-pr: ${v.pr ?? 5}`, `review-head: ${v.head ?? head}`,
-      `review-verdict: ${v.verdict ?? 'APPROVE'}`, `review-reviewer: ${v.reviewer}`, `review-session: ${v.session}`, '---', 'record', ''].join('\n');
+      `review-verdict: ${v.verdict ?? 'APPROVE'}`, `review-reviewer: ${v.reviewer}`, `review-session: ${v.session}`, ...(v.independence === null ? [] : [`review-independence: ${v.independence ?? 'CROSS_FAMILY_INDEPENDENT'}`]), '---', 'record', ''].join('\n');
     writeFileSync(join(work, '_docs', 'agent-mailbox', `2026122700${String(i).padStart(2, '0')}Z-${v.reviewer}-to-all-ANSWER-review.md`), body);
   }
   for (const m of extraMailbox) writeFileSync(join(work, '_docs', 'agent-mailbox', m.name), m.text);
@@ -234,20 +299,27 @@ test('wrapper: no review record at all is rejected; a verdict that exists only i
   const r = runWrapper(fx);
   assert.notEqual(r.code, 0, r.out); assert.match(r.out, /needs 1 APPROVE/); assert.equal(fx.mergeLog(), '');
 });
-test('wrapper: risk 3 needs two distinct sessions (one is refused, two merge); the PR label sets the risk', () => {
+test('wrapper: risk 3 needs ONE independent labelled exact-head approval (zero, unlabeled, pool-less and self refused; one merges); the PR label sets the risk', () => {
+  const none = makeFixture({ risk: 3, files: CODE, verdicts: [] });
+  assert.notEqual(runWrapper(none, { subject: 'feat: x' }).code, 0); assert.equal(none.mergeLog(), '');
+  const unlabeled = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1', { independence: null })] });
+  const ru = runWrapper(unlabeled, { subject: 'feat: x' });
+  assert.notEqual(ru.code, 0, ru.out); assert.match(ru.out, /review-independence/); assert.equal(unlabeled.mergeLog(), '');
+  const gpt = makeFixture({ risk: 4, files: CODE, verdicts: [approve('chatgpt', 'g1')] });
+  assert.notEqual(runWrapper(gpt, { subject: 'feat: x' }).code, 0, 'ChatGPT is not a reviewer'); assert.equal(gpt.mergeLog(), '');
   const one = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1')] });
   const r1 = runWrapper(one, { subject: 'feat: x' });
-  assert.notEqual(r1.code, 0, r1.out); assert.match(r1.out, /risk 3 needs 2/); assert.equal(one.mergeLog(), '');
-  const dup = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1'), approve('kimi', 'k1')] });
-  assert.notEqual(runWrapper(dup, { subject: 'feat: x' }).code, 0, 'one session twice is one review');
-  const two = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1'), approve('deepseek', 'd1')] });
-  const r2 = runWrapper(two, { subject: 'feat: x' });
-  assert.equal(r2.code, 0, r2.out); assert.match(two.mergeLog(), /--squash --match-head-commit/);
+  assert.equal(r1.code, 0, r1.out); assert.match(one.mergeLog(), /--squash --match-head-commit/);
+  const four = makeFixture({ risk: 4, files: CODE, verdicts: [approve('deepseek', 'd1', { independence: 'SAME_FAMILY_INDEPENDENT' })] });
+  assert.equal(runWrapper(four, { subject: 'feat: x' }).code, 0, 'risk 4, one review');
+  const selfToo = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1'), approve('w604', 'w604')] });
+  assert.notEqual(runWrapper(selfToo, { subject: 'feat: x' }).code, 0, 'a self-review record fails the whole gate'); assert.equal(selfToo.mergeLog(), '');
 });
 test('wrapper: the author cannot downgrade risk with --risk below the label', () => {
-  const fx = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1')] });
+  const fx = makeFixture({ risk: 3, files: CODE, verdicts: [] });
   const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '1'] });
   assert.notEqual(r.code, 0, r.out); assert.equal(fx.mergeLog(), '');
+  assert.equal(resolveRisk(3, 1), 3, 'the higher risk still wins (deeper review is a procedural duty at risk 3-4)');
 });
 test('wrapper: --risk supplies the level when no label exists; with neither the wrapper refuses', () => {
   const none = makeFixture({ risk: null, verdicts: [approve('kimi', 'k1')] });
@@ -399,10 +471,10 @@ test('HIGH: author identity matching is exact enough: another worker of the same
   assert.deepEqual(authorIdsFromCommits([{ commit: { author: { name: 'Kimi Bot', email: 'k@x.invalid' }, committer: { name: 'Kimi Bot', email: 'k@x.invalid' }, message: 'm\n\nCo-authored-by: DeepSeek <d@x.invalid>' } }]).sort(), ['d', 'deepseek', 'k', 'kimi-bot']);
   assert.deepEqual(authorIdsFromMailbox([{ path: 'a', text: '---\nfrom: claude-w604\ntype: REQUEST\nsubject: Re-review of PR 726\n---\n' }, { path: 'b', text: '---\nfrom: kimi\ntype: ANSWER\nsubject: PR 726 verdict\n---\n' }, { path: 'c', text: '---\nfrom: x\ntype: REQUEST\nsubject: PR 7261\n---\n' }], 726), ['claude-w604']);
 });
-test('MEDIUM: risk 3-4 counts distinct reviewer names, not sessions: one reviewer with two sessions is refused', () => {
-  const same = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1'), approve('kimi', 'k2')] });
+test('MEDIUM: one voice per reviewer NAME, not per session: a later CHANGES_REQUESTED by the same reviewer name in another session blocks', () => {
+  const same = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1'), approve('kimi', 'k2', { verdict: 'CHANGES_REQUESTED' })] });
   const r = runWrapper(same, { subject: 'feat: x' });
-  assert.notEqual(r.code, 0, r.out); assert.match(r.out, /distinct reviewers/); assert.equal(same.mergeLog(), '');
+  assert.notEqual(r.code, 0, r.out); assert.equal(same.mergeLog(), '');
   const two = makeFixture({ risk: 3, files: CODE, verdicts: [approve('kimi', 'k1'), approve('deepseek', 'd1')] });
   assert.equal(runWrapper(two, { subject: 'feat: x' }).code, 0);
 });
