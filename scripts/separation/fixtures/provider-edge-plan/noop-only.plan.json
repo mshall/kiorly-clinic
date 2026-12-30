@@ -6,7 +6,7 @@
   },
   "resource_changes": [
     {
-      "address": "aws_sns_topic.cert_alerts",
+      "address": "module.provider_site_edge.aws_sns_topic.cert_alerts",
       "mode": "managed",
       "type": "aws_sns_topic",
       "name": "cert_alerts",
@@ -27,10 +27,10 @@
       }
     },
     {
-      "address": "aws_cloudwatch_metric_alarm.cert_expiry_30",
+      "address": "module.provider_site_edge.aws_cloudwatch_metric_alarm.cert_expiry[\"30\"]",
       "mode": "managed",
       "type": "aws_cloudwatch_metric_alarm",
-      "name": "cert_expiry_30",
+      "name": "cert_expiry",
       "provider_name": "registry.opentofu.org/hashicorp/aws",
       "change": {
         "actions": [

@@ -6,7 +6,7 @@
   },
   "resource_changes": [
     {
-      "address": "aws_acm_certificate_validation.wildcard",
+      "address": "module.provider_site_edge.aws_acm_certificate_validation.wildcard[0]",
       "mode": "managed",
       "type": "aws_acm_certificate_validation",
       "name": "wildcard",
@@ -25,7 +25,7 @@
       }
     },
     {
-      "address": "aws_cloudfront_key_value_store.ingress",
+      "address": "module.provider_site_edge.aws_cloudfront_key_value_store.ingress[0]",
       "mode": "managed",
       "type": "aws_cloudfront_key_value_store",
       "name": "ingress",
@@ -44,7 +44,7 @@
       }
     },
     {
-      "address": "aws_cloudfrontkeyvaluestore_key.ingress_secret",
+      "address": "module.provider_site_edge.aws_cloudfrontkeyvaluestore_key.ingress_secret[0]",
       "mode": "managed",
       "type": "aws_cloudfrontkeyvaluestore_key",
       "name": "ingress_secret",
@@ -63,7 +63,7 @@
       }
     },
     {
-      "address": "aws_cloudfront_function.host_header",
+      "address": "module.provider_site_edge.aws_cloudfront_function.host_header[0]",
       "mode": "managed",
       "type": "aws_cloudfront_function",
       "name": "host_header",
@@ -82,7 +82,7 @@
       }
     },
     {
-      "address": "aws_cloudfront_cache_policy.per_host",
+      "address": "module.provider_site_edge.aws_cloudfront_cache_policy.per_host[0]",
       "mode": "managed",
       "type": "aws_cloudfront_cache_policy",
       "name": "per_host",
@@ -101,7 +101,7 @@
       }
     },
     {
-      "address": "aws_cloudfront_origin_request_policy.ingress_signature",
+      "address": "module.provider_site_edge.aws_cloudfront_origin_request_policy.ingress_signature[0]",
       "mode": "managed",
       "type": "aws_cloudfront_origin_request_policy",
       "name": "ingress_signature",
@@ -120,7 +120,7 @@
       }
     },
     {
-      "address": "aws_cloudfront_origin_request_policy.journey",
+      "address": "module.provider_site_edge.aws_cloudfront_origin_request_policy.journey[0]",
       "mode": "managed",
       "type": "aws_cloudfront_origin_request_policy",
       "name": "journey",
@@ -139,7 +139,7 @@
       }
     },
     {
-      "address": "aws_cloudfront_multitenant_distribution.sites",
+      "address": "module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites[0]",
       "mode": "managed",
       "type": "aws_cloudfront_multitenant_distribution",
       "name": "sites",
@@ -158,7 +158,7 @@
       }
     },
     {
-      "address": "aws_cloudfront_connection_group.sites",
+      "address": "module.provider_site_edge.aws_cloudfront_connection_group.sites[0]",
       "mode": "managed",
       "type": "aws_cloudfront_connection_group",
       "name": "sites",
@@ -177,7 +177,7 @@
       }
     },
     {
-      "address": "aws_cloudfront_distribution_tenant.wildcard",
+      "address": "module.provider_site_edge.aws_cloudfront_distribution_tenant.wildcard[0]",
       "mode": "managed",
       "type": "aws_cloudfront_distribution_tenant",
       "name": "wildcard",
@@ -196,7 +196,7 @@
       }
     },
     {
-      "address": "aws_route53_record.wildcard",
+      "address": "module.provider_site_edge.aws_route53_record.wildcard[0]",
       "mode": "managed",
       "type": "aws_route53_record",
       "name": "wildcard",
@@ -215,7 +215,7 @@
       }
     },
     {
-      "address": "aws_acm_certificate.wildcard",
+      "address": "module.provider_site_edge.aws_acm_certificate.wildcard[0]",
       "mode": "managed",
       "type": "aws_acm_certificate",
       "name": "wildcard",
@@ -234,7 +234,7 @@
       }
     },
     {
-      "address": "aws_sns_topic.cert_alerts",
+      "address": "module.provider_site_edge.aws_sns_topic.cert_alerts",
       "mode": "managed",
       "type": "aws_sns_topic",
       "name": "cert_alerts",
@@ -253,10 +253,10 @@
       }
     },
     {
-      "address": "aws_sns_topic_subscription.cert_expiry_30",
+      "address": "module.provider_site_edge.aws_cloudwatch_metric_alarm.cert_expiry[\"30\"]",
       "mode": "managed",
-      "type": "aws_sns_topic_subscription",
-      "name": "cert_expiry_30",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "cert_expiry",
       "provider_name": "registry.opentofu.org/hashicorp/aws",
       "change": {
         "actions": [
@@ -264,7 +264,7 @@
         ],
         "before": null,
         "after": {
-          "protocol": "email"
+          "alarm_name": "a"
         },
         "after_unknown": {},
         "before_sensitive": false,
@@ -272,7 +272,7 @@
       }
     },
     {
-      "address": "aws_cloudfront_distribution.sites",
+      "address": "module.provider_site_edge.aws_cloudfront_distribution.sites[0]",
       "mode": "managed",
       "type": "aws_cloudfront_distribution",
       "name": "sites",
@@ -291,7 +291,7 @@
       }
     },
     {
-      "address": "aws_route53_zone.test",
+      "address": "module.provider_site_edge.aws_route53_zone.test",
       "mode": "managed",
       "type": "aws_route53_zone",
       "name": "test",

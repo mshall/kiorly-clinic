@@ -10,40 +10,75 @@ It exists because a saved plan embeds variable values (including the ingress sig
 
 ## Rules (what PASS requires)
 
-1. **Exactly the 11 expected creates and nothing else** (the runbook's list, order not significant):
-   `aws_acm_certificate_validation.wildcard`, `aws_cloudfront_key_value_store.ingress`, `aws_cloudfrontkeyvaluestore_key.ingress_secret`, `aws_cloudfront_function.host_header`, `aws_cloudfront_cache_policy.per_host`, `aws_cloudfront_origin_request_policy.ingress_signature`, `aws_cloudfront_origin_request_policy.journey`, `aws_cloudfront_multitenant_distribution.sites`, `aws_cloudfront_connection_group.sites`, `aws_cloudfront_distribution_tenant.wildcard`, `aws_route53_record.wildcard`.
+1. **Exactly the 11 expected creates and nothing else** — in the real plan-address form, with the module prefix and the count index (read at Clinic `origin/main` `7337ac2b`: `infra/tofu/live/staging/frankfurt/provider-sites/main.tf:34` `module "provider_site_edge"`; `infra/tofu/modules/aws/provider-site-edge/main.tf` uses `count` on each of these, lines 57, 99, 105, 112, 129, 148, 182, 209, 298, 306, 363):
+   - `module.provider_site_edge.aws_acm_certificate_validation.wildcard[0]`
+   - `module.provider_site_edge.aws_cloudfront_key_value_store.ingress[0]`
+   - `module.provider_site_edge.aws_cloudfrontkeyvaluestore_key.ingress_secret[0]`
+   - `module.provider_site_edge.aws_cloudfront_function.host_header[0]`
+   - `module.provider_site_edge.aws_cloudfront_cache_policy.per_host[0]`
+   - `module.provider_site_edge.aws_cloudfront_origin_request_policy.ingress_signature[0]`
+   - `module.provider_site_edge.aws_cloudfront_origin_request_policy.journey[0]`
+   - `module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites[0]`
+   - `module.provider_site_edge.aws_cloudfront_connection_group.sites[0]`
+   - `module.provider_site_edge.aws_cloudfront_distribution_tenant.wildcard[0]`
+   - `module.provider_site_edge.aws_route53_record.wildcard[0]`
+   Bare `<type>.<name>` addresses are not accepted (a plan using them stops as 1 extra + 11 missing): the module prefix + count index is the real saved-plan form.
 2. **No update, no delete, no replace** (`delete+create` or `create+delete`), no other action: each is a STOP with the address, actions and per-resource modification impact (top-level changed/removed key names only). A delete or replace counts as a destroy.
 3. **No extra create, no missing expected create, no duplicate create.** A **16-add** plan (empty state / wrong state bucket) stops with `extra creates: 5`.
-4. `no-op` (and data `read`) entries are ignored and counted; they never turn a pass into a stop or hide a change.
-5. **Plan hash recorded:** the sha256 of the saved **plan file** (binary `.tfplan`, not the JSON) is validated (64 hex) and printed on the PASS/STOP line (`plan-sha256=…`).
-6. The PASS line also prints the rollback pointer: no existing resource is changed or destroyed; to undo the 11 additions use the ordered rollback in `FOUNDER_APPLY_COMMANDS.md`.
+4. `no-op` (and data `read`) entries are ignored and counted — **unless** they carry `change.importing` (an import) or `previous_address` (a state move): both change state and are a STOP (`STATE_CHANGE`).
+5. **Refuse a plan that is not a complete, error-free run:** `errored: true` (`PLAN_ERRORED`), `complete: false` (`PLAN_INCOMPLETE`) or any non-empty `deferred_changes` (`DEFERRED_CHANGES`) is a STOP.
+6. **Plan hash recorded:** the sha256 of the saved **plan file** (binary `.tfplan`, not the JSON) is validated (64 hex) and printed on the PASS/STOP line (`plan-sha256=…`).
+7. The PASS line also prints the rollback pointer: no existing resource is changed or destroyed; to undo the 11 additions use the ordered rollback in `FOUNDER_APPLY_COMMANDS.md`. **A PASS binds only the hashed plan file it was given — see "Apply the checked plan file" below.**
 
-Fixtures and red-first tests: `scripts/separation/provider-edge-plan-check.test.mjs` + `scripts/separation/fixtures/provider-edge-plan/` (11-create pass with/without no-ops; update; delete; replace both orders; 16-add empty state; 12-add extra; 10-add missing; no-op only; malformed input; CLI exit codes and hash; purity guard). CI runs `scripts/separation/*.test.mjs`.
+Fixtures and red-first tests: `scripts/separation/provider-edge-plan-check.test.mjs` + `scripts/separation/fixtures/provider-edge-plan/` (11-create pass with/without no-ops; update; delete; replace both orders; 16-add empty state; 12-add extra; 10-add missing; no-op only; **no-op importing; no-op previous_address; errored; incomplete; deferred**; malformed input; CLI exit codes and hash; adversarial newline injection; doc hygiene; purity guard). CI runs `scripts/separation/*.test.mjs`.
+ `scripts/separation/provider-edge-plan-check.test.mjs` + `scripts/separation/fixtures/provider-edge-plan/` (11-create pass with/without no-ops; update; delete; replace both orders; 16-add empty state; 12-add extra; 10-add missing; no-op only; malformed input; CLI exit codes and hash; purity guard). CI runs `scripts/separation/*.test.mjs`.
 
 ## Exact founder commands (founder only, own MFA session — never an agent)
 
-Run in the founder's own TEST session with the stack's real variables (the signing key is read from the founder's secure store; never paste it into chat, a repo or the command line):
+Run in the founder's own TEST session with the stack's real variables (the signing key is read from the founder's secure store; never paste it into chat, a repo or the command line). One chained block, private temp dir (`umask 077`), fail fast (`set -euo pipefail`), no stale plan can be re-used, and both the JSON and the plan file come from the same `tofu show -json` source. Run from the Clinic **repository root**:
 
 ```bash
-# 1) Same prerequisites/state as FOUNDER_APPLY_COMMANDS.md "Plan" (the TEST account, MFA session, the provider-sites
-#    state bucket kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1, TF_VAR_origin_domain=sites-origin.test.kiorly.com,
-#    TF_VAR_wildcard_zone_id, and TF_VAR_origin_edge_secret from the founder's own secret store).
-cd infra/tofu/live/staging/frankfurt/provider-sites
-tofu state list | sort                # must print the 5 instances already applied (certificate, SNS topic, 3 alarms)
-tofu plan -out plan.tfplan            # only valid on that state; the plan embeds variable values — keep it local
+set -euo pipefail
+umask 077
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
 
-# 2) Produce the review JSON and the plan-file hash, then run the checker from the Clinic repo root:
-tofu show -json plan.tfplan > /tmp/provider-sites.plan.json
-sha256sum plan.tfplan
-node <path-to-clinic-checkout>/scripts/separation/provider-edge-plan-check.mjs \
-  --plan-json /tmp/provider-sites.plan.json --plan-file plan.tfplan
+# 1) Prerequisites exactly as FOUNDER_APPLY_COMMANDS.md "Plan": TEST account + MFA session, the provider-sites state
+#    bucket kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1, TF_VAR_origin_domain=sites-origin.test.kiorly.com,
+#    TF_VAR_wildcard_zone_id, and TF_VAR_origin_edge_secret read from the founder's own secret store (never on argv).
+cd infra/tofu/live/staging/frankfurt/provider-sites
+tofu state list | sort                 # must print the 5 instances already applied (certificate, SNS topic, 3 alarms)
+
+# 2) One chain: plan -> JSON -> hash -> check (a failed step stops the whole block; nothing older can be hashed)
+tofu plan -out="$TMP/plan.tfplan"
+tofu show -json "$TMP/plan.tfplan" > "$TMP/plan.json"
+HASH="$(sha256sum "$TMP/plan.tfplan" | awk '{print $1}')"
+node "$OLDPWD/scripts/separation/provider-edge-plan-check.mjs" --plan-json "$TMP/plan.json" --plan-file "$TMP/plan.tfplan"
+
+# 3) Only after exit 0: record the PASS line + hash, then apply THE CHECKED FILE (re-hash immediately first)
+[ "$(sha256sum "$TMP/plan.tfplan" | awk '{print $1}')" = "$HASH" ]
+tofu apply "$TMP/plan.tfplan"
 ```
 
-- **Exit 0** prints `PASS provider-edge plan: 11 expected creates, 0 change, 0 destroy, 0 replace; plan-sha256=<hash>`. Record the hash and that line in the session evidence; only then continue to the runbook's apply steps (which include the STOP checks for the certificate alarms and `www`/`mail` below).
-- **Exit 1** prints `STOP provider-edge plan: …` with every violation (update/delete/replace impact keys, extra/missing creates). **Do not apply.** A 16-add plan means the wrong state bucket/empty state.
+- **Exit 0** prints `PASS provider-edge plan: 11 expected creates, 0 change, 0 destroy, 0 replace; plan-sha256=<hash>`. Record the hash and that line in the session evidence. **Apply the checked file** (`tofu apply "$TMP/plan.tfplan"`), not fresh `-target` commands — see below. Before that apply, resolve the F9 state-protection STOP (Q-616), the `www`/`mail` decision (Q-615) and the certificate-alarm decision (Q-613) as recorded in `FOUNDER_APPLY_COMMANDS.md`.
+- **Exit 1** prints `STOP provider-edge plan: …` with every violation (update/delete/replace impact keys, extra/missing creates, state-change no-ops, errored/incomplete/deferred plan). **Do not apply.** A 16-add plan means the wrong state bucket/empty state.
 - **Exit 2** means the input or arguments are invalid (not a plan JSON, unreadable file, bad hash); nothing was checked.
-- Keep `plan.tfplan` and `/tmp/provider-sites.plan.json` local; a saved plan carries variable values and `tofu show -json` keeps them in plain text (including the ingress signing key). This checker never rewrites or redacts the JSON. Never commit either file, and delete both when the session is done.
+- Keep `plan.tfplan` and `plan.json` inside the private temp dir; a saved plan carries variable values and `tofu show -json` keeps them in plain text (including the ingress signing key). This checker never rewrites or redacts the JSON. Never commit either file; the `trap` deletes both when the block exits.
 - Do not pass the secret on the command line; use the founder's environment/secret store as in the runbook. Agents never run this against the real secret.
+
+## Apply the checked plan file (the plan that PASSed is the plan that is applied)
+
+The PASS line and `plan-sha256` bind **only** the saved plan file. The runbook's "Apply order" below uses fresh `tofu apply -target=...` commands; those would build a **different** plan from the one checked, so for this edge apply **do not use the `-target` steps** — apply the checked saved plan instead:
+
+```bash
+# still in infra/tofu/live/staging/frankfurt/provider-sites, TMP + HASH from the block above:
+[ "$(sha256sum "$TMP/plan.tfplan" | awk '{print $1}')" = "$HASH" ]   # unchanged since PASS
+tofu apply "$TMP/plan.tfplan"
+```
+
+- A re-plan or any new `-target` apply is a new plan and needs a new hash/PASS.
+- `FOUNDER_APPLY_COMMANDS.md` "Apply order" is annotated with this rule; its target steps remain only for fresh-account/other cases.
+- `plan.tfplan` is git-ignored under `infra/tofu`; keep the JSON in the private temp dir too.
 
 ## Rollback (unchanged; see `FOUNDER_APPLY_COMMANDS.md` `## Rollback`)
 

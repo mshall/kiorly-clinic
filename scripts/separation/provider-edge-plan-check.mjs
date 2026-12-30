@@ -5,8 +5,10 @@
  * This script NEVER applies anything, never calls a cloud API, never reads a secret or a state file: it only reads the
  * JSON produced by `tofu show -json <saved plan>` plus the sha256 of the saved plan file, and prints PASS or STOP.
  *
- * A plan PASSES only when its resource changes are EXACTLY the 11 expected creates below, with no update, delete or
- * replace (a replace is delete+create or create+delete) and no extra or missing address. `no-op` entries are ignored.
+ * A plan PASSES only when its resource changes are EXACTLY the 11 expected creates below (the real plan addresses: the
+ * `module.provider_site_edge.` prefix plus the `[0]` count index), with no update, delete or replace (a replace is
+ * delete+create or create+delete) and no extra or missing address. `no-op` entries are ignored UNLESS they import or move
+ * state (`change.importing` or `previous_address`), which is a STOP, and an errored, incomplete or deferred plan is a STOP.
  * Any in-place update is reported with the top-level keys that change — never with any before/after value.
  *
  * Founder commands to save, hash and check the plan are in
@@ -25,17 +27,17 @@ import path from 'node:path';
 
 /** The 11 expected additions for the provider-sites edge apply (the runbook's list; order is not significant). */
 export const EXPECTED_PROVIDER_EDGE_CREATES = Object.freeze([
-  'aws_acm_certificate_validation.wildcard',
-  'aws_cloudfront_key_value_store.ingress',
-  'aws_cloudfrontkeyvaluestore_key.ingress_secret',
-  'aws_cloudfront_function.host_header',
-  'aws_cloudfront_cache_policy.per_host',
-  'aws_cloudfront_origin_request_policy.ingress_signature',
-  'aws_cloudfront_origin_request_policy.journey',
-  'aws_cloudfront_multitenant_distribution.sites',
-  'aws_cloudfront_connection_group.sites',
-  'aws_cloudfront_distribution_tenant.wildcard',
-  'aws_route53_record.wildcard',
+  'module.provider_site_edge.aws_acm_certificate_validation.wildcard[0]',
+  'module.provider_site_edge.aws_cloudfront_key_value_store.ingress[0]',
+  'module.provider_site_edge.aws_cloudfrontkeyvaluestore_key.ingress_secret[0]',
+  'module.provider_site_edge.aws_cloudfront_function.host_header[0]',
+  'module.provider_site_edge.aws_cloudfront_cache_policy.per_host[0]',
+  'module.provider_site_edge.aws_cloudfront_origin_request_policy.ingress_signature[0]',
+  'module.provider_site_edge.aws_cloudfront_origin_request_policy.journey[0]',
+  'module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites[0]',
+  'module.provider_site_edge.aws_cloudfront_connection_group.sites[0]',
+  'module.provider_site_edge.aws_cloudfront_distribution_tenant.wildcard[0]',
+  'module.provider_site_edge.aws_route53_record.wildcard[0]',
 ]);
 
 const HEX64 = /^[0-9a-f]{64}$/i;
@@ -59,6 +61,18 @@ function changedKeys(before, after) {
 }
 
 function zeroCounts() { return { create: 0, noop: 0, update: 0, delete: 0, replace: 0, other: 0, destroy: 0, total: 0 }; }
+
+function planLevelStop(planSha256, code, note) {
+  const counts = { ...zeroCounts(), extraCreates: 0, missing: 0 };
+  return {
+    verdict: 'STOP',
+    planSha256,
+    counts,
+    creates: [],
+    violations: [{ code, address: null, actions: [], impact: { note } }],
+    rollback: null,
+  };
+}
 
 /**
  * Check one plan JSON string. Pure: no filesystem write, no network, no secret, no apply.
@@ -87,6 +101,12 @@ export function checkProviderEdgePlan(planJsonText, opts) {
     };
   }
 
+  if (plan.errored === true) return planLevelStop(planSha256, 'PLAN_ERRORED', 'plan JSON is marked errored: true; refuse it');
+  if (plan.complete === false) return planLevelStop(planSha256, 'PLAN_INCOMPLETE', 'plan JSON is marked complete: false; refuse it');
+  if (plan.deferred_changes !== undefined && plan.deferred_changes !== null && (!Array.isArray(plan.deferred_changes) || plan.deferred_changes.length > 0)) {
+    return planLevelStop(planSha256, 'DEFERRED_CHANGES', 'plan JSON has deferred_changes; refuse a partial plan');
+  }
+
   const expected = new Set(EXPECTED_PROVIDER_EDGE_CREATES);
   const seenCreates = new Set();
   const changes = plan.resource_changes;
@@ -103,7 +123,15 @@ export function checkProviderEdgePlan(planJsonText, opts) {
     const safe = safeActions(actions);
     const change = rc.change;
     const actionsKey = actions.join('+');
-    if (actionsKey === 'no-op' || actionsKey === 'read') { counts.noop++; continue; }
+    if (actionsKey === 'no-op' || actionsKey === 'read') {
+      const imports = Object.prototype.hasOwnProperty.call(change, 'importing') && change.importing !== undefined && change.importing !== null;
+      const moved = rc.previous_address !== undefined && rc.previous_address !== null;
+      if (imports || moved) {
+        counts.other++;
+        violations.push({ code: 'STATE_CHANGE', address, actions: safe, impact: { note: imports ? 'no-op entry imports existing state (change.importing)' : 'no-op entry moves state (previous_address)' } });
+      } else { counts.noop++; }
+      continue;
+    }
     if (actionsKey === 'create') {
       counts.create++;
       if (!expected.has(address)) {
@@ -177,6 +205,7 @@ export function formatReport(r) {
     else if (v.code === 'EXTRA_CREATE') lines.push(`- extra create ${addr}${act}`);
     else if (v.code === 'DUPLICATE_CREATE') lines.push(`- duplicate create ${addr}${act}`);
     else if (v.code === 'MISSING') lines.push(`- missing expected create ${addr}`);
+    else if (v.code === 'STATE_CHANGE') lines.push(`- state change ${addr}${act}${v.impact && v.impact.note ? ' ' + v.impact.note : ''}`);
     else lines.push(`- ${v.code.toLowerCase()} ${addr}${act}${v.impact && v.impact.note ? ' ' + v.impact.note : ''}`);
   }
   lines.push('This plan is refused. Do not apply it: review every line above with the runbook expected plan.');

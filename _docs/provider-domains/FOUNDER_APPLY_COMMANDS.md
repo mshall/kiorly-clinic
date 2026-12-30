@@ -66,6 +66,9 @@ The three expiry alarms publish to the stack-created topic `kiorly-provider-site
 
 ## Apply order
 
+> **Edge apply: apply the saved plan that was checked, not fresh `-target` commands.** For the provider-sites edge apply, use `scripts/separation/provider-edge-plan-check.mjs` (rules and exact commands: `_docs/provider-domains/PROVIDER_EDGE_PLAN_CHECK_2026-12-30.md`) on the saved `plan.tfplan`, then apply **that file** (`tofu apply plan.tfplan` after re-hashing). The `-target` commands below build a different plan and would not be the plan that PASSed; keep them for fresh-account or other cases only. Resolve the F9 state-protection STOP (Q-616) and the alarm/`www` decisions before the apply. Plan addresses carry the module prefix and count index, e.g. `module.provider_site_edge.aws_cloudfront_cache_policy.per_host[0]`.
+
+
 Each step is one command; read the plan between steps. The certificate (step 1) and the SNS topic + alarms (step 3) are already in state from 18 Dec — skip them unless applying to an empty state. Step 2 (validation) is a wait only because the certificate is already ISSUED.
 
 ```bash
