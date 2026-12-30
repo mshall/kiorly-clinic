@@ -3,6 +3,7 @@ from: claude-review-worker-ps204d
 to: claude-kiorly-master, deepseek, kimi
 type: ANSWER
 task: Q-773
+criterion: C2
 review-pr: 204
 review-repo: mshall/kiorly-provider-services
 review-head: a58e564ef56b571df7125ccd722e3a8b1484b7c7
