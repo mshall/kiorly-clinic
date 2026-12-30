@@ -189,3 +189,16 @@ Kiorly is PRE-LAUNCH. A gate is passed by measurable evidence, never by elapsed 
 5. Private-repository pushes are not environment deployments. The Aesthetics track: private push allowed after the IP containment check and the G1 gate (Actions stay disabled); no TEST or LIVE deployment until the complete product is ready and the founder lifts the hold; the privileged identity steps for that deploy are not run before then.
 6. Cleanup (temporary TEST roles, expired TEST SNS subscriptions, TEST root disk, Ollama models, merged worktrees): only items proven obsolete, per-item safety check, never force, never another agent's active work; disk expansion that costs money is class E and needs the exact size and cost first.
 7. The coordinator's output for founder questions is two separate parts: the consolidated register and a minimal list of unresolved D, E, F and G actions only (no completed decisions, no stale records, no engineering tasks): `_docs/governance/FOUNDER_DECISION_RESOLUTION_2026-12-26.md`.
+
+
+## 17. Expensive mutation suites (founder final reconciliation, 31 Dec 2026; additive; nothing above is weakened)
+
+Standing rule for every agent and every Kiorly repository. Goal: the same mutation-testing evidence for far fewer CPU, memory and storage hours.
+1. **Changed code first.** Run mutations on the code a change touches (diff-scoped mutant set); the full suite runs on the scheduled or release path as already required, not on every push.
+2. **Reuse valid prior evidence.** A prior result is reusable only when its key (tree hash of the mutated files and the tests, tool version, configuration, threshold) matches exactly; otherwise rerun. Record the reused run id.
+3. **No duplicate runs across agents.** Before starting, check the mailbox or claim row for an in-flight or finished run with the same key; one run per key, others read its result.
+4. **Deterministic partitioning.** Shards are fixed by a stable ordering (sorted file path and mutant id), so a rerun or another agent reproduces the same partition and results can be merged.
+5. **Schedule by real resources.** Start only when measured CPU, memory and free storage allow (load gate and the 150 GiB disk floor still apply); never fan out beyond what the host can run; clean artefacts afterwards.
+6. **Thresholds preserved.** Mutation score thresholds, required checks and `ci-required` semantics do not change; a change that lowers any of them needs the founder's approval as a quality-control weakening.
+7. **Honest reporting.** A mutant or test that was not executed is reported as NOT_RUN or UNVERIFIED, never as passed or killed; a partial run states its scope and cannot satisfy a full-suite gate.
+Implementation follow-up: Q-938. Register row: REG-MUTATION-EXECUTION-OPTIMISATION.
