@@ -183,22 +183,8 @@
     },
     {
       "repo": "clinic",
-      "number": 1079,
-      "head_at_record_time": "db3d7fa78b1831b9e3b46c636969ca13fab1ee1c",
-      "outcome": "DEFER",
-      "subclass": "HOLD-AND-MERGE-LATER",
-      "reason": "Q-882: redacted read-only Q-782 preflight procedure doc plus one new wrapper script and its test (3 new files, 0 deletions), a wrapper over the already merged s04-founder-session-preflight.mjs. Criterion by criterion (C01-C14): no manifest row, verifier input or chain path names these files (grep of the manifest and ah-c2-verify.mjs for q782 and the new paths: 0 hits; no existing file is modified); C12 evidence is the evidence JSON of the test-window.sh run, not this wrapper; C14 CI reads are unaffected, no workflow changed. Cost: the S04 sitting would run the branch copy until merge; coordinator may merge before H0 instead (risk 2).",
-      "review_record_refs": [
-        "-242",
-        "-243"
-      ],
-      "expiry_condition": "After the F12 closure ANSWER is on Clinic main; a push voids it",
-      "owner": "deepseek"
-    },
-    {
-      "repo": "clinic",
       "number": 1081,
-      "head_at_record_time": "db0011b646fb042b7495af1fb497f3358077ea4f",
+      "head_at_record_time": "582cf70d21d5d9b2964fc43d5d7f7f6c6b63cf2d",
       "outcome": "DEFER",
       "subclass": "HOLD-AND-MERGE-LATER",
       "reason": "Q-884: docs-only ADM-2 prerequisites list (one new file under _docs/separation/, 94 additions, 0 deletions). Criterion by criterion (C01-C14): ADM-2 is outside C01-C14; no manifest row, evidence plan or verifier input names this file; no code, workflow or manifest path changed. A new file under _docs/separation/ is refused after H0 by the R1 catch-all, so deferral means merge after the final verifier run.",
@@ -212,7 +198,7 @@
     {
       "repo": "clinic",
       "number": 1082,
-      "head_at_record_time": "0b29e97fc4437840ad976e76d8af8646fb83a2d8",
+      "head_at_record_time": "d6a0c04c766ca0bd36258f135ffb606536c47b3c",
       "outcome": "DEFER",
       "subclass": "HOLD-AND-MERGE-LATER",
       "reason": "Q-881: docs-only designated Clinic TEST equivalence and isolation verification plan (one new file under _docs/separation/, 117 additions, 0 deletions). Criterion by criterion (C01-C14): no manifest row or evidence record names this file; it is a plan, not evidence, and changes no code, workflow or manifest path. A new file under _docs/separation/ is refused after H0 by the R1 catch-all, so deferral means merge after the final verifier run.",
@@ -238,7 +224,7 @@
     "marketplace#581 (founder class G; C05 names it, see verdicts doc)",
     "backend-components#177 (founder class G; C05 names it, see verdicts doc)"
   ],
-  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,marketplace#748@529ca4d6aeab4dc8400ea41466995f9336d5e49f,marketplace#754@e0a12ed1467806f2a54b4722db04bf5f2a5a959a,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d,marketplace#581@75b2a87256d19c5d0a707ac8442e9c6c174ff620,backend-components#177@5844b6812966a8e9b9ed6ab84eb3d2dd53e36930,clinic#1079@db3d7fa78b1831b9e3b46c636969ca13fab1ee1c,clinic#1081@db0011b646fb042b7495af1fb497f3358077ea4f,clinic#1082@0b29e97fc4437840ad976e76d8af8646fb83a2d8",
+  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,marketplace#748@529ca4d6aeab4dc8400ea41466995f9336d5e49f,marketplace#754@e0a12ed1467806f2a54b4722db04bf5f2a5a959a,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d,marketplace#581@75b2a87256d19c5d0a707ac8442e9c6c174ff620,backend-components#177@5844b6812966a8e9b9ed6ab84eb3d2dd53e36930,clinic#1081@582cf70d21d5d9b2964fc43d5d7f7f6c6b63cf2d,clinic#1082@d6a0c04c766ca0bd36258f135ffb606536c47b3c",
   "r3_review_requested": [
     "claude-independent-reviewer-234",
     "claude-independent-reviewer-235"
@@ -248,5 +234,5 @@
     "claude-independent-reviewer-242",
     "claude-independent-reviewer-243"
   ],
-  "r5_note": "Entries for Marketplace 581, backend-components 177, Clinic 1079, 1081 and 1082 were added by claude-kiorly-master (coordinator delegate) on H0_OPEN_QUESTIONS_RESOLUTION_2026-12-31.md and C05_581_177_FREEZE_FACTS_2026-12-31.md, heads re-read from gh on 31 Dec. They take effect only after fresh non-author APPROVE records at the exact PR head. The undetermined_not_touched list above is left as written (additive change only); the 581 and 177 entries supersede it once approved."
+  "r5_note": "Entries for Marketplace 581, backend-components 177, Clinic 1081 and 1082 were added by claude-kiorly-master (coordinator delegate) on H0_OPEN_QUESTIONS_RESOLUTION_2026-12-31.md and C05_581_177_FREEZE_FACTS_2026-12-31.md, heads re-read from gh on 31 Dec. Clinic 1079 was first proposed here and removed before any merge of this change because it is already MERGED on Clinic main (9f254c8e); a register must not carry an entry for a hold that no longer exists. They take effect only after fresh non-author APPROVE records at the exact PR head (a push to 1081 or 1082 voids its entry). The undetermined_not_touched list above is left as written (additive change only); the 581 and 177 entries supersede it once approved."
 }
