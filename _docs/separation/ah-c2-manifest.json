@@ -808,7 +808,7 @@
       "knownGap": "first uploaded kiorly_provider dump not restored; Marketplace and platform rehearsal needs Phase B",
       "evidenceSource": "TEST window: restore-verify.mjs on uploaded dumps; rollback rehearsal",
       "threshold": {
-        "text": "3 of 3 databases equal; RTO at most 300 s (PROPOSAL, coordinator states the target)",
+        "text": "3 of 3 databases equal; RTO at most 300 s per TEST database",
         "checks": [
           {
             "metric": "databases_equal",
