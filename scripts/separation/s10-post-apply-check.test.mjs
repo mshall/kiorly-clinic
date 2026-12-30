@@ -177,7 +177,7 @@ test('formatTable aligns a pass/fail table', () => {
   assert.match(t, /PASS/); assert.match(t, /FAIL/);
 });
 
-test('example config parses, uses only .invalid hosts, and CLI exits 1 offline-safe (no real host)', () => {
+test('example config parses, uses only .invalid hosts, and CLI exits 2 on a missing file', () => {
   const text = readFileSync(join(here, 's10-post-apply-targets.example.json'), 'utf8');
   const c = parseConfig(text);
   assert.equal(c.status, 'PLACEHOLDER_UNVERIFIED');
