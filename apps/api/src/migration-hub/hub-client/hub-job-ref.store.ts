@@ -43,6 +43,11 @@ export interface HubJobRefStore {
   link(clinicJobId: string, hubJobId: string): Promise<HubJobRef>;
   markRejected(clinicJobId: string): Promise<HubJobRef>;
   find(clinicJobId: string): Promise<HubJobRef | null>;
+  /**
+   * IR finding 4 (PENDING recovery/reaper): mark PENDING refs created before `olderThan` as REJECTED, at most `limit` rows per call.
+   * Only PENDING rows move (LINKED/REJECTED are untouched); returns the number actually reaped. Bounded and idempotent.
+   */
+  reapStalePending(olderThan: Date, limit?: number): Promise<number>;
 }
 
 /** Nest injection token for the link store (production: PrismaHubJobRefStore; tests may inject InMemoryHubJobRefStore). */
@@ -98,5 +103,19 @@ export class InMemoryHubJobRefStore implements HubJobRefStore {
   async find(clinicJobId: string): Promise<HubJobRef | null> {
     const ref = this.refs.get(clinicJobId);
     return ref ? this.copy(ref) : null;
+  }
+
+  async reapStalePending(olderThan: Date, limit = 100): Promise<number> {
+    if (!(olderThan instanceof Date) || Number.isNaN(olderThan.getTime())) throw new Error("hub_job_ref_older_than_required");
+    const cap = Number.isInteger(limit) && limit > 0 ? Math.min(limit, 1000) : 100;
+    let reaped = 0;
+    for (const ref of this.refs.values()) {
+      if (reaped >= cap) break;
+      if (ref.status !== "PENDING" || ref.createdAt.getTime() >= olderThan.getTime()) continue;
+      ref.status = "REJECTED";
+      ref.updatedAt = new Date();
+      reaped++;
+    }
+    return reaped;
   }
 }

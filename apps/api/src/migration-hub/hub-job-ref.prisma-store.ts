@@ -127,4 +127,21 @@ export class PrismaHubJobRefStore implements HubJobRefStore {
     });
     return row ? toRef(row) : null;
   }
+
+  async reapStalePending(olderThan: Date, limit = 100): Promise<number> {
+    if (!(olderThan instanceof Date) || Number.isNaN(olderThan.getTime())) throw new Error("hub_job_ref_older_than_required");
+    const cap = Number.isInteger(limit) && limit > 0 ? Math.min(limit, 1000) : 100;
+    // tenant-scope: system maintenance across tenants — a SYSTEM reaper over PENDING rows older than the cutoff, no caller-supplied id; bounded batch, moves only PENDING rows.
+    const stale = await this.prisma.mhHubJobRef.findMany({
+      where: { status: "PENDING", createdAt: { lt: olderThan } },
+      orderBy: { createdAt: "asc" },
+      take: cap,
+      select: { clinicJobId: true },
+    });
+    const ids = (Array.isArray(stale) ? stale : []).map((r) => r.clinicJobId).filter((id): id is string => typeof id === "string" && id.length > 0);
+    if (ids.length === 0) return 0;
+    // tenant-scope: system maintenance — idempotent status move for the bounded PENDING ids selected above; `status: "PENDING"` keeps a concurrent LINKED row untouched.
+    const res = await this.prisma.mhHubJobRef.updateMany({ where: { clinicJobId: { in: ids }, status: "PENDING" }, data: { status: "REJECTED" } });
+    return Number(res?.count ?? 0);
+  }
 }

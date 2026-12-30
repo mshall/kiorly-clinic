@@ -81,12 +81,17 @@ const JOBS_PATH = "/api/v1/migration/jobs";
 /** Q-422 error codes are upper-case tokens; anything else from the Hub is not surfaced. */
 const SAFE_ERROR_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
 
+/** IR finding 3: plain http is accepted ONLY for loopback (local stub/tests); every other host must be https. */
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
 function normalizeBaseUrl(raw: string | undefined): string | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;
   try {
     const url = new URL(trimmed);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    if (url.protocol === "http:") {
+      if (!LOOPBACK_HOSTS.has(url.hostname.toLowerCase())) return null;
+    } else if (url.protocol !== "https:") return null;
     if (url.username || url.password) return null;
     return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
   } catch {
@@ -171,8 +176,11 @@ function comparableMetadata(m: Partial<HubJobMetadata> | null | undefined, trimN
 function matchesRequest(job: HubJob, input: HubCreateJobInput, key: string): boolean {
   if (job.id !== key) return false;
   if (job.projectId !== input.projectId.trim() || job.residencyCell !== input.residencyCell.trim()) return false;
+  // IR finding 2: compare the tenant STRICTLY on both sides — a tenant-less request (null) accepts only a tenant-less stored job,
+  // and a tenant request accepts only that exact tenant. (Previously a tenant-carrying job matched a tenant-less request.)
   const tenant = (input.requestedTenantId ?? "").trim() || null;
-  if (tenant !== null && job.tenantId !== tenant) return false;
+  const jobTenant = typeof job.tenantId === "string" && job.tenantId.trim() ? job.tenantId.trim() : null;
+  if (jobTenant !== tenant) return false;
   return JSON.stringify(comparableMetadata(job.metadata, false)) === JSON.stringify(comparableMetadata(input.metadata, true));
 }
 
@@ -274,7 +282,10 @@ function refusalReason(r: { status: number; code: string }): HubCreateFailureRea
  *    when the key is confirmed absent; timeout/5xx retry it (same key and body, bounded by `maxPosts`) when the
  *    re-read says absent OR failed — the Hub's own (key, body) idempotency makes the same-body replay safe.
  *  - 409 DUPLICATE_JOB re-reads the key and is accepted only when the stored job matches this request.
- *  - Every other refusal is final: no re-read, no retry (409 IDEMPOTENCY_KEY_REUSED, 400s, auth).
+ *  - Every other refusal on the FIRST, unambiguous POST is final: no re-read, no retry (409 IDEMPOTENCY_KEY_REUSED, 400s, auth).
+ *  - **After ANY ambiguous POST** (timeout/network/5xx/`unavailable`, or a retryable 408/429 refusal), a later refusal of the retried POST
+ *    (or a `not_found` create reply) is NOT a create refusal: it returns `unavailable`, so the caller keeps the ref PENDING and the same
+ *    key remains recoverable — the first POST may still land late, so marking the ref REJECTED would orphan a real Hub job (IR finding 1).
  *  - A refused/failed re-read is NOT a create refusal: it returns `unavailable` (the caller keeps the ref PENDING and
  *    the same key remains recoverable), never `rejected` or `duplicate_job_mismatch` (nothing was compared); when the
  *    re-read itself returns a job, that job IS compared and a mismatch is `duplicate_job_mismatch`.
@@ -291,6 +302,8 @@ export async function createHubJobIdempotent(
   const maxPosts = Math.max(1, opts.maxPosts ?? 2);
   let posts = 0;
   let reads = 0;
+  // True once any POST was ambiguous (lost response/5xx/408/429): a later refusal must stay recoverable (IR finding 1).
+  let ambiguousPost = false;
 
   while (posts < maxPosts) {
     posts++;
@@ -299,11 +312,18 @@ export async function createHubJobIdempotent(
       return { ok: true, hubJobId: created.job.id, replayed: created.replayed === true, posts, reads };
     }
     if (created.kind === "not_found") {
+      // A 404 from a retried POST after an ambiguous POST is not proof that nothing was created: keep the ref PENDING.
+      if (ambiguousPost) return { ok: false, reason: "unavailable", posts, reads };
       return { ok: false, reason: "rejected", status: 404, code: "NOT_FOUND", posts, reads };
     }
-    // 408 / 429 on POST are retryable like a lost response; every other refusal is final (no re-read, no retry).
+    if (created.kind === "unavailable") ambiguousPost = true;
+    // 408 / 429 on POST are retryable like a lost response; every other refusal is final on an unambiguous POST only.
     const retryablePostRefusal = created.kind === "rejected" && (created.status === 408 || created.status === 429);
+    if (retryablePostRefusal) ambiguousPost = true;
     if (created.kind === "rejected" && created.code !== "DUPLICATE_JOB" && !retryablePostRefusal) {
+      // IR finding 1: after an ambiguous POST the Hub may already own the job; a later 401/403/400/409 refusal of the retried POST
+      // (or of the create call) is `unavailable`, never a final rejection that would mark the ref REJECTED.
+      if (ambiguousPost) return { ok: false, reason: "unavailable", posts, reads };
       return {
         ok: false,
         reason: refusalReason(created),

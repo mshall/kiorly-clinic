@@ -97,6 +97,31 @@ function fakePrisma(
       const row = rows.get(args.where.clinicJobId);
       return row ? project(row, args.select) : null;
     },
+    async findMany(args: { where: { status?: string; createdAt?: { lt?: Date } }; orderBy?: { createdAt?: "asc" | "desc" }; take?: number; select?: Select }): Promise<Row[]> {
+      calls.push({ op: "findMany", args });
+      let out = [...rows.values()].filter((r) => {
+        if (args.where.status !== undefined && r.status !== args.where.status) return false;
+        const lt = args.where.createdAt?.lt;
+        if (lt instanceof Date && !(r.createdAt.getTime() < lt.getTime())) return false;
+        return true;
+      });
+      out = out.sort((a, b) => (args.orderBy?.createdAt === "desc" ? b.createdAt.getTime() - a.createdAt.getTime() : a.createdAt.getTime() - b.createdAt.getTime()));
+      if (typeof args.take === "number") out = out.slice(0, args.take);
+      return out.map((r) => project(r, args.select));
+    },
+    async updateMany(args: { where: { clinicJobId?: { in?: string[] }; status?: string }; data: Record<string, unknown> }): Promise<{ count: number }> {
+      calls.push({ op: "updateMany", args });
+      const ids = args.where.clinicJobId?.in ?? [];
+      let count = 0;
+      for (const id of ids) {
+        const row = rows.get(id);
+        if (!row) continue;
+        if (args.where.status !== undefined && row.status !== args.where.status) continue;
+        rows.set(id, { ...row, ...(args.data as Partial<Row>), clinicJobId: row.clinicJobId, createdAt: row.createdAt, updatedAt: now() });
+        count++;
+      }
+      return { count };
+    },
   };
   return { prisma: { mhHubJobRef }, rows, calls };
 }
@@ -232,5 +257,38 @@ describe("Q-332 PrismaHubJobRefStore: durable PENDING → LINKED / REJECTED mapp
     const fake = fakePrisma([{ clinicJobId: "mhc_bad_status", status: "CORRUPT" }]);
     const store = storeWith(fake);
     await assert.rejects(() => store.find("mhc_bad_status"), /hub_job_ref_status_invalid/);
+  });
+});
+
+describe("Q-332 IR finding 4: PrismaHubJobRefStore.reapStalePending", () => {
+  it("moves only PENDING rows older than the cutoff to REJECTED, bounded by limit, leaving recent PENDING and LINKED rows untouched", async () => {
+    const old = new Date("2026-12-28T00:00:00.000Z");
+    const recent = new Date("2026-12-29T05:00:00.000Z");
+    const fake = fakePrisma([
+      { clinicJobId: "mhc_old_1", status: "PENDING", createdAt: old, updatedAt: old },
+      { clinicJobId: "mhc_old_2", status: "PENDING", createdAt: old, updatedAt: old },
+      { clinicJobId: "mhc_recent", status: "PENDING", createdAt: recent, updatedAt: recent },
+      { clinicJobId: "mhc_linked_old", status: "LINKED", hubJobId: "hub_job_L", createdAt: old, updatedAt: old },
+      { clinicJobId: "mhc_rejected_old", status: "REJECTED", createdAt: old, updatedAt: old },
+    ]);
+    const store = storeWith(fake);
+    const cutoff = new Date("2026-12-28T12:00:00.000Z");
+    assert.equal(await store.reapStalePending(cutoff, 1), 1, "limit 1: one oldest PENDING row reaped");
+    assert.equal(fake.rows.get("mhc_old_1")?.status, "REJECTED");
+    assert.equal(fake.rows.get("mhc_old_2")?.status, "PENDING");
+    assert.equal(await store.reapStalePending(cutoff, 10), 1, "second batch reaps the other old PENDING row");
+    assert.equal(fake.rows.get("mhc_old_2")?.status, "REJECTED");
+    assert.equal(fake.rows.get("mhc_recent")?.status, "PENDING");
+    assert.equal(fake.rows.get("mhc_linked_old")?.status, "LINKED");
+    assert.equal(fake.rows.get("mhc_linked_old")?.hubJobId, "hub_job_L");
+    assert.equal(fake.rows.get("mhc_rejected_old")?.status, "REJECTED");
+    assert.equal(await store.reapStalePending(cutoff, 10), 0, "idempotent: nothing left to reap");
+    const findMany = fake.calls.filter((c) => c.op === "findMany");
+    assert.equal(findMany[0]!.args.where && (findMany[0]!.args.where as Row).status, "PENDING");
+    assert.deepEqual((findMany[0]!.args.where as Row).createdAt, { lt: cutoff });
+    const updateMany = fake.calls.filter((c) => c.op === "updateMany");
+    assert.deepEqual((updateMany[0]!.args.where as Row).status, "PENDING");
+    assert.deepEqual((updateMany[0]!.args.data as Row).status, "REJECTED");
+    await assert.rejects(() => store.reapStalePending(new Date("not a date")), /older_than_required/);
   });
 });

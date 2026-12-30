@@ -43,6 +43,8 @@ const LEGACY_SITES: Record<string, number> = {
 const PRISMA_REF_SITES: Record<string, number> = {
   "mhHubJobRef.create": 1,
   "mhHubJobRef.update": 2,
+  // IR finding 4: the bounded stale-PENDING reaper marks orphaned PENDING refs REJECTED (updateMany; status PENDING guard; no other model).
+  "mhHubJobRef.updateMany": 1,
 };
 
 /** Legacy write-bearing method → the sites it holds (gap list rows). */

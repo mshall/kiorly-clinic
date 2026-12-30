@@ -177,6 +177,17 @@ function refStore() {
     async find(clinicJobId: string): Promise<Ref | null> {
       return refs.get(clinicJobId) ?? null;
     },
+    async reapStalePending(olderThan: Date, limit = 100): Promise<number> {
+      let reaped = 0;
+      for (const ref of refs.values()) {
+        if (reaped >= limit) break;
+        if (ref.status !== "PENDING" || ref.createdAt.getTime() >= olderThan.getTime()) continue;
+        ref.status = "REJECTED";
+        ref.updatedAt = now();
+        reaped++;
+      }
+      return reaped;
+    },
   };
 }
 
@@ -542,5 +553,38 @@ describe("Q-332 migration.hub.delegate ON: Hub is the single writer of the creat
     );
     assert.equal(hub.calls.length, 0, "no Hub job is minted when its id cannot be stored");
     assert.deepEqual(db.writes(), []);
+  });
+});
+
+describe("Q-332 IR finding 4: service reaper path for orphaned PENDING refs", () => {
+  const superAdmin = { userId: "user_fixture_super", tenantId: null, email: "super@fixture.invalid", role: UserRole.PLATFORM_SUPER_ADMIN };
+  it("platform super-admin reaps stale PENDING refs (not LINKED) and writes an audit row; non-super operators are refused", async () => {
+    const db = recordingPrisma();
+    const store = refStore();
+    await store.createPending({ clinicJobId: "mhc_stale_1", tenantId: "t", createdBy: "u" });
+    await store.createPending({ clinicJobId: "mhc_stale_2", tenantId: "t", createdBy: "u" });
+    await store.createPending({ clinicJobId: "mhc_live", tenantId: "t", createdBy: "u" });
+    await store.link("mhc_live", "hub_job_live");
+    const service = svc(db.prisma, flags([DELEGATE]).svc, undefined, store);
+    const res = await service.reapStalePendingRefs(superAdmin, { olderThanMs: 60_000, limit: 10 });
+    assert.deepEqual(res, { reaped: 2 });
+    assert.equal(store.refs.get("mhc_stale_1")?.status, "REJECTED");
+    assert.equal(store.refs.get("mhc_stale_2")?.status, "REJECTED");
+    assert.equal(store.refs.get("mhc_live")?.status, "LINKED");
+    const audit = db.writes().find((c) => c.model === "mhAuditEvent" && (c.args.data as Record<string, unknown>).action === "DELEGATE_REAP_STALE_PENDING");
+    assert.ok(audit, "reaper audit row written");
+    const auditData = audit.args.data as Record<string, unknown>;
+    assert.equal(auditData.actorUserId, superAdmin.userId);
+    assert.deepEqual(auditData.afterJson, { reaped: 2, olderThanMs: 60_000, limit: 10 });
+    // second call is a no-op; the stale rows are already REJECTED
+    assert.deepEqual(await service.reapStalePendingRefs(superAdmin, { olderThanMs: 60_000, limit: 10 }), { reaped: 0 });
+    // non-super operators are refused before touching the store
+    await assert.rejects(async () => service.reapStalePendingRefs(operator, { olderThanMs: 60_000 }), (e: unknown) => httpError(e).status === 403);
+    // no durable store -> fail closed 503
+    const noStore = svc(recordingPrisma().prisma, flags([DELEGATE]).svc, undefined, null);
+    await assert.rejects(async () => noStore.reapStalePendingRefs(superAdmin, { olderThanMs: 60_000 }), (e: unknown) => httpError(e).status === 503);
+    // invalid window / limit -> 400
+    await assert.rejects(async () => service.reapStalePendingRefs(superAdmin, { olderThanMs: 1000 }), (e: unknown) => httpError(e).status === 400);
+    await assert.rejects(async () => service.reapStalePendingRefs(superAdmin, { olderThanMs: 60_000, limit: 0 }), (e: unknown) => httpError(e).status === 400);
   });
 });
