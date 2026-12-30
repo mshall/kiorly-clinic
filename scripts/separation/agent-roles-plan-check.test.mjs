@@ -55,6 +55,25 @@ test('import, moved state, errored, incomplete, deferred stop', () => {
   assert.equal(run(good(), {}, { complete: false }).verdict, 'STOP');
   assert.equal(run(good(), {}, { deferred_changes: [{}] }).verdict, 'STOP');
 });
+test('a malformed entry beside 28 good ones stops, also with --loose-counts', () => {
+  const bad = [
+    { address: 'aws_ssm_document.db_split_read', type: 'aws_ssm_document', change: { actions: [] } },
+    { address: 'aws_ssm_document.db_split_read', type: 'aws_ssm_document', change: { actions: [1] } },
+    { address: 'aws_ssm_document.has space', type: 'aws_ssm_document', change: { actions: ['update'] } },
+    { address: 42, change: { actions: ['update'] } },
+    { address: 'aws_ssm_document.x' },
+    null,
+    'text',
+  ];
+  for (const m of bad) {
+    for (const o of [{}, { looseCounts: true }]) {
+      const r = run([...good(), m], o);
+      assert.equal(r.verdict, 'STOP', JSON.stringify(m));
+      assert.ok(codes(r).includes('MALFORMED_ENTRY'), JSON.stringify(m));
+      assert.ok(r.counts.other >= 1, JSON.stringify(m));
+    }
+  }
+});
 test('--loose-counts relaxes only the count, never destroy or policy', () => {
   assert.equal(run(good().slice(1), { looseCounts: true }).verdict, 'PASS');
   assert.equal(run([...good(), rc('db_split_read', ['delete'])], { looseCounts: true }).verdict, 'STOP');
