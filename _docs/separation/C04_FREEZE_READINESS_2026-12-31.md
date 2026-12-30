@@ -188,3 +188,28 @@ Not a freeze, not a registration, not a review record, not an approval of the ma
 ## 9. Addendum: Provider-services candidate head after PS 205 (2026-12-30)
 
 Provider-services PR 205 (test-only flaky-test fix, risk 2, one APPROVE required, three on record) was merged through `scripts/ci/safe-merge.sh --repo mshall/kiorly-provider-services` at verified head `22c9ffdf4dd0837b6e8ae750cb8ed99363073016`. New Provider-services main head: `fb755cb0e7321405e927f93daee23a6a83de80dd`. `ci` run 52803616696 on that head: completed success, `ci-required` success. This replaces `3d68e7203f114a9a18846a1cd9b07d5db78177f3` as the Provider-services candidate head. Evidence labels: MERGED, CI_GREEN (run-level); not a freeze, not a review record.
+
+## 10. Coordinator entry: R8 P9 `ip-exposure` for Clinic, bounded exception for H0 (recorded 31 Dec 2026, `claude-kiorly-master`)
+
+This is the explicit coordinator entry that the proposal `_docs/separation/H0_IP_EXPOSURE_P9_RULING_PROPOSAL_2026-12-31.md` (Clinic PR 1076, merged 39abccbc6, reviewed APPROVE by -238/-239) says it needs. Counts, paths and lines only; no denylisted term, matched text or claim class appears here.
+
+**Class: A (coordinator).** Basis: section 4 row "Waive or fix R8 P9" (coordinator if a waiver with a recorded reason and no gate removed). No gate, check, baseline, denylist or threshold is changed (below), so no control is weakened and G is not reached. The founder row `REG-IPEXPOSURE-RED-GATE` (class C, approved: classify, never suppress or weaken, contain confirmed exposure) is respected. The earlier reviewer reading of G (-234/-235) was conditional on a weakened control; the later APPROVE (-238/-239) is on the bounded wording below.
+
+**Ruling.** H0 candidate registration is NOT blocked by the red `ip-exposure` check at the Clinic head, because the check is ADVISORY (not part of `ci-required`) and the triage found 0 hits of IP-class content as far as VERIFIED.
+
+**Evidence (CODE-READ by me at origin/main 54c2590bc).**
+- `.github/workflows/ip-exposure.yml:5-8`: triggers are `push` to `main` and `workflow_dispatch` only; no `pull_request`.
+- `.github/workflows/ci-test.yml:124-127`: job `ci-required` has `needs: [changes, ci_test]`; `ip-exposure` is referenced by no job in it, and `.github/workflows` has the string only in `ip-exposure.yml`. Comment at `ci-test.yml:123`: not a required status via branch protection.
+- Latest measured run (from the proposal): `52822260773` at `7ad1915d`, 7 matches, all in `apps/web/src/lib/openapi-types.gen.ts` (lines 23566, 24016, 24168, 24328, 24401, 24422, 26975). Restate at the frozen head.
+- Triage `_docs/governance/IP_EXPOSURE_TRIAGE_2026-12-31.md`: 0 false positives, 0 configuration defects, 0 IP-class content found; every hit is one opaque term id.
+
+**VERIFIED:** the advisory status (lines above); hit locations and count as listed in the triage and run log.
+**UNVERIFIED:** that the term id is a legacy product-name word and the "0 IP-class" statement. They rest on the Q-733 diagnosis and line-number/shape reading; the check cannot run locally (private denylist secret). Stays UNVERIFIED until the denylist holder (founder or delegate) confirms without agents reading content. Also UNVERIFIED: `ip-exposure` state of the other three repos at the freeze day (re-read then).
+
+**What this does NOT do.** It does not waive, suppress, allowlist, baseline-refresh, edit or disable the gate; Q-733 stays open (with Q-751, Q-754, Q-758); no C14 exclusion is removed; the red result is never cited as evidence for C14 or any criterion; it decides nothing on history rewrite, key rotation or the denylist.
+
+**Conditions (all must hold at the frozen head, else the exception lapses and the freeze rule applies again):** (a) denylist-holder confirmation of the term class as above, plus a recorded triage by path and line; (b) the check is unchanged, enabled, not suppressed, allowlisted or baseline-refreshed; (c) Q-733 open; (d) Marketplace, provider-services and backend-components green on `ip-exposure` at their candidate heads; (e) counts restated at the frozen head.
+
+**END POINT.** `ip-exposure` must be green on Clinic `main`, or a founder-signed acceptance of the remaining hits must be recorded, BEFORE C15 is requested and BEFORE `SEPARATION_CLOSED`, any LIVE deploy or launch authorisation is claimed. Tracked by queue row Q-902.
+
+**Reversal.** A new hit of a different class, or any confirmed exposure of IP-class content, reverses this rule immediately and contains it (forward fixes now, escalate under policy section 12, founder-only items stay founder-only); no agent waits for the end point in that case.
