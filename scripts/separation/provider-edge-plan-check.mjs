@@ -47,10 +47,15 @@ function normalizeSha(v) {
   return v.toLowerCase();
 }
 
+const SAFE_KEY = /^[A-Za-z0-9_.:-]{1,80}$/;
+const safeKey = (k) => (SAFE_KEY.test(k) ? k : '(unprintable key)');
+const SAFE_ACTION = /^[a-z][a-z0-9_-]{0,31}$/;
+const safeActions = (actions) => (actions.every((a) => SAFE_ACTION.test(a)) ? actions : ['invalid']);
+
 function changedKeys(before, after) {
   if (!isObj(before) || !isObj(after)) return [];
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
-  return [...keys].filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k])).sort();
+  return [...new Set([...keys].filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k])).map(safeKey))].sort();
 }
 
 function zeroCounts() { return { create: 0, noop: 0, update: 0, delete: 0, replace: 0, other: 0, destroy: 0, total: 0 }; }
@@ -89,21 +94,22 @@ export function checkProviderEdgePlan(planJsonText, opts) {
     counts.total++;
     const rc = changes[i];
     if (!isObj(rc) || !isManagedAddress(rc.address) || !isObj(rc.change) || !Array.isArray(rc.change.actions) || rc.change.actions.length === 0 || !rc.change.actions.every((a) => typeof a === 'string')) {
-      violations.push({ code: 'MALFORMED_ENTRY', address: isObj(rc) && typeof rc.address === 'string' ? rc.address : null, actions: [], impact: { index: i } });
+      violations.push({ code: 'MALFORMED_ENTRY', address: isObj(rc) && isManagedAddress(rc.address) ? rc.address : null, actions: [], impact: { index: i } });
       counts.other++;
       continue;
     }
     const address = rc.address;
     const actions = rc.change.actions.map((a) => a.toLowerCase());
+    const safe = safeActions(actions);
     const change = rc.change;
     const actionsKey = actions.join('+');
     if (actionsKey === 'no-op' || actionsKey === 'read') { counts.noop++; continue; }
     if (actionsKey === 'create') {
       counts.create++;
       if (!expected.has(address)) {
-        violations.push({ code: 'EXTRA_CREATE', address, actions, impact: { note: 'create outside the 11 expected addresses' } });
+        violations.push({ code: 'EXTRA_CREATE', address, actions: safe, impact: { note: 'create outside the 11 expected addresses' } });
       } else if (seenCreates.has(address)) {
-        violations.push({ code: 'DUPLICATE_CREATE', address, actions, impact: { note: 'expected address created more than once' } });
+        violations.push({ code: 'DUPLICATE_CREATE', address, actions: safe, impact: { note: 'expected address created more than once' } });
       } else {
         seenCreates.add(address);
         creates.push(address);
@@ -112,21 +118,21 @@ export function checkProviderEdgePlan(planJsonText, opts) {
     }
     if (actionsKey === 'update') {
       counts.update++;
-      violations.push({ code: 'UPDATE', address, actions, impact: { changedKeys: changedKeys(change.before, change.after) } });
+      violations.push({ code: 'UPDATE', address, actions: safe, impact: { changedKeys: changedKeys(change.before, change.after) } });
       continue;
     }
     if (actionsKey === 'delete') {
       counts.delete++; counts.destroy++;
-      violations.push({ code: 'DELETE', address, actions, impact: { removedKeys: isObj(change.before) ? Object.keys(change.before).sort() : [] } });
+      violations.push({ code: 'DELETE', address, actions: safe, impact: { removedKeys: isObj(change.before) ? [...new Set(Object.keys(change.before).map(safeKey))].sort() : [] } });
       continue;
     }
     if (actionsKey === 'delete+create' || actionsKey === 'create+delete') {
       counts.replace++; counts.destroy++;
-      violations.push({ code: 'REPLACE', address, actions, impact: { changedKeys: changedKeys(change.before, change.after) } });
+      violations.push({ code: 'REPLACE', address, actions: safe, impact: { changedKeys: changedKeys(change.before, change.after) } });
       continue;
     }
     counts.other++;
-    violations.push({ code: 'OTHER_ACTION', address, actions, impact: { note: 'action is neither no-op nor one of the expected creates' } });
+    violations.push({ code: 'OTHER_ACTION', address, actions: safe, impact: { note: 'action is neither no-op nor one of the expected creates' } });
   }
 
   const missing = EXPECTED_PROVIDER_EDGE_CREATES.filter((a) => !seenCreates.has(a)).sort();
@@ -161,16 +167,17 @@ export function formatReport(r) {
     `STOP provider-edge plan: ${c.create} creates (extra creates: ${c.extraCreates}), ${c.update} change, ${c.delete} delete, ${c.replace} replace, destroy ${c.destroy}, ${c.missing} missing; plan-sha256=${sha}`,
   ];
   for (const v of r.violations) {
+    const addr = typeof v.address === 'string' && isManagedAddress(v.address) ? v.address : '(entry)';
     const keys = v.impact && (v.impact.changedKeys || v.impact.removedKeys);
     const suffix = Array.isArray(keys) && keys.length ? ` ${v.code === 'DELETE' ? 'removed keys' : 'changed keys'}: ${keys.join(', ')}` : '';
     const act = v.actions && v.actions.length ? ` [${v.actions.join(', ')}]` : '';
-    if (v.code === 'UPDATE') lines.push(`- update ${v.address}${act}${suffix}`);
-    else if (v.code === 'DELETE') lines.push(`- delete ${v.address}${act}${suffix}`);
-    else if (v.code === 'REPLACE') lines.push(`- replace ${v.address}${act}${suffix}`);
-    else if (v.code === 'EXTRA_CREATE') lines.push(`- extra create ${v.address}${act}`);
-    else if (v.code === 'DUPLICATE_CREATE') lines.push(`- duplicate create ${v.address}${act}`);
-    else if (v.code === 'MISSING') lines.push(`- missing expected create ${v.address}`);
-    else lines.push(`- ${v.code.toLowerCase()} ${v.address ?? '(entry)'}${act}${v.impact && v.impact.note ? ' ' + v.impact.note : ''}`);
+    if (v.code === 'UPDATE') lines.push(`- update ${addr}${act}${suffix}`);
+    else if (v.code === 'DELETE') lines.push(`- delete ${addr}${act}${suffix}`);
+    else if (v.code === 'REPLACE') lines.push(`- replace ${addr}${act}${suffix}`);
+    else if (v.code === 'EXTRA_CREATE') lines.push(`- extra create ${addr}${act}`);
+    else if (v.code === 'DUPLICATE_CREATE') lines.push(`- duplicate create ${addr}${act}`);
+    else if (v.code === 'MISSING') lines.push(`- missing expected create ${addr}`);
+    else lines.push(`- ${v.code.toLowerCase()} ${addr}${act}${v.impact && v.impact.note ? ' ' + v.impact.note : ''}`);
   }
   lines.push('This plan is refused. Do not apply it: review every line above with the runbook expected plan.');
   lines.push('');

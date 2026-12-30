@@ -142,6 +142,39 @@ test('Q-736: malformed plan JSON and bad hash inputs are rejected as invalid inp
   assert.throws(() => checkProviderEdgePlan(123, { planSha256: SHA }), /plan JSON/);
 });
 
+test('Q-736 review fix: adversarial address/actions/key newlines cannot inject report lines; malformed entries keep no raw address', () => {
+  const evil = JSON.stringify({ format_version: '1.2', resource_changes: [{ address: 'x\nFAKE-PASS-LINE', change: { actions: [] } }] });
+  const r = checkProviderEdgePlan(evil, { planSha256: SHA });
+  assert.equal(r.verdict, 'STOP');
+  assert.equal(r.violations.find((v) => v.code === 'MALFORMED_ENTRY').address, null);
+  const txt = formatReport(r);
+  assert.equal(txt.includes('FAKE-PASS-LINE'), false);
+  assert.equal(txt.includes('\nFAKE'), false);
+  assert.equal(JSON.stringify(r).includes('FAKE-PASS-LINE'), false);
+  assert.equal(txt.split('\n')[0].startsWith('STOP provider-edge plan:'), true);
+  const evil2 = JSON.stringify({
+    format_version: '1.2',
+    resource_changes: [
+      { address: 'aws_cloudfront_cache_policy.per_host', mode: 'managed', type: 'aws_cloudfront_cache_policy', name: 'per_host', change: { actions: ['update'], before: { 'a\nFAKE-KEY': 1 }, after: { 'a\nFAKE-KEY': 2 } } },
+      { address: 'aws_sns_topic.cert_alerts', mode: 'managed', type: 'aws_sns_topic', name: 'cert_alerts', change: { actions: ['up\ndate'], before: null, after: null } },
+    ],
+  });
+  const r2 = checkProviderEdgePlan(evil2, { planSha256: SHA });
+  assert.equal(r2.verdict, 'STOP');
+  assert.deepEqual(r2.violations.find((v) => v.code === 'UPDATE').impact.changedKeys, ['(unprintable key)']);
+  assert.deepEqual(r2.violations.find((v) => v.code === 'OTHER_ACTION').actions, ['invalid']);
+  const t2 = formatReport(r2);
+  assert.equal(t2.includes('FAKE-KEY'), false);
+  assert.equal(t2.includes('up\ndate'), false);
+});
+
+test('Q-736 review fix: public doc has no 12-digit run and no false "redacted by the tool" claim', () => {
+  const doc = readFileSync(join(D, '..', '..', '_docs', 'provider-domains', 'PROVIDER_EDGE_PLAN_CHECK_2026-12-30.md'), 'utf8');
+  assert.equal(/[0-9]{12}/.test(doc), false);
+  assert.equal(/sensitive values are redacted by the tool/i.test(doc), false);
+  assert.match(doc, /tofu show -json` keeps them in plain text/);
+});
+
 test('Q-736 CLI: exit 0 with PASS + recorded sha; exit 1 with STOP and modification impact; --json is machine readable', () => {
   const dir = mkdtempSync(join(tmpdir(), 'q736-'));
   try {

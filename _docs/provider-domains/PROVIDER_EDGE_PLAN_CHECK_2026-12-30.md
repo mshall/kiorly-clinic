@@ -26,7 +26,7 @@ Run in the founder's own TEST session with the stack's real variables (the signi
 
 ```bash
 # 1) Same prerequisites/state as FOUNDER_APPLY_COMMANDS.md "Plan" (the TEST account, MFA session, the provider-sites
-#    state bucket kx-tofu-state-990597228737-eu-central-1, TF_VAR_origin_domain=sites-origin.test.kiorly.com,
+#    state bucket kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1, TF_VAR_origin_domain=sites-origin.test.kiorly.com,
 #    TF_VAR_wildcard_zone_id, and TF_VAR_origin_edge_secret from the founder's own secret store).
 cd infra/tofu/live/staging/frankfurt/provider-sites
 tofu state list | sort                # must print the 5 instances already applied (certificate, SNS topic, 3 alarms)
@@ -42,7 +42,7 @@ node <path-to-clinic-checkout>/scripts/separation/provider-edge-plan-check.mjs \
 - **Exit 0** prints `PASS provider-edge plan: 11 expected creates, 0 change, 0 destroy, 0 replace; plan-sha256=<hash>`. Record the hash and that line in the session evidence; only then continue to the runbook's apply steps (which include the STOP checks for the certificate alarms and `www`/`mail` below).
 - **Exit 1** prints `STOP provider-edge plan: …` with every violation (update/delete/replace impact keys, extra/missing creates). **Do not apply.** A 16-add plan means the wrong state bucket/empty state.
 - **Exit 2** means the input or arguments are invalid (not a plan JSON, unreadable file, bad hash); nothing was checked.
-- Keep `plan.tfplan` and `/tmp/provider-sites.plan.json` local; a saved plan carries variable values. Never commit either. The JSON's sensitive values are redacted by the tool, but treat it as sensitive too.
+- Keep `plan.tfplan` and `/tmp/provider-sites.plan.json` local; a saved plan carries variable values and `tofu show -json` keeps them in plain text (including the ingress signing key). This checker never rewrites or redacts the JSON. Never commit either file, and delete both when the session is done.
 - Do not pass the secret on the command line; use the founder's environment/secret store as in the runbook. Agents never run this against the real secret.
 
 ## Rollback (unchanged; see `FOUNDER_APPLY_COMMANDS.md` `## Rollback`)
