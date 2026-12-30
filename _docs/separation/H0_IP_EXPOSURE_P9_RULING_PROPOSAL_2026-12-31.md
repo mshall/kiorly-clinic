@@ -19,7 +19,7 @@ Labels: MEASURED = command or `gh` read on 30 Dec 2026 (run ids cited). CODE-REA
 
 **Does not:** suppress, allowlist, baseline-refresh, edit or disable the check; waive or close Q-733 (it stays open, with Q-751/Q-754/Q-758); remove any C14 exclusion; or let the red result count as evidence for any criterion. It decides nothing about class, history rewrite, key rotation or the denylist.
 
-**Founder directive 31 Dec section 11 is respected:** classify, never suppress or weaken, contain confirmed exposure. Here the hits are classified (true positive, one term id, location known), the gate is untouched, and containment (forward fixes) stays open. If the coordinator reads the exception as weakening a security control, it is class G (founder-only, governance section 2 item 8); an AH-C2-reviewer view is that G is the safer reading. I do not decide the class.
+**Founder directive 31 Dec section 11 is respected:** classify, never suppress or weaken, contain confirmed exposure. Here the hits are classified (true positive, one term id, location known), the gate is untouched, and containment (forward fixes) stays open. If the coordinator reads the exception as weakening a security control, it is class G (founder-only, governance section 2 item 8); the independent reviewers (-234, -235) read it as G. I do not decide the class.
 
 ## 3. Proposed wording for the P9 exception (for the coordinator's explicit entry in the readiness doc)
 
