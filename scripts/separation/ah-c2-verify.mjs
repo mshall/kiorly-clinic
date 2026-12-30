@@ -22,6 +22,7 @@ import { dirname, join, resolve, isAbsolute, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { EVIDENCE_CLASSES, validateEvidenceClass } from './ah-c2-evidence-class.mjs';
 import { clinicDescendantAccepted } from './ah-c2-registration-chain.mjs';
+import { checkProvenance } from './ah-c2-record-provenance.mjs';
 
 export { validateEvidenceClass };
 
@@ -41,6 +42,21 @@ const OPS = { '==': (a, b) => a === b, '>=': (a, b) => a >= b, '<=': (a, b) => a
 // Rows whose evidence must carry an evidenceClass (C9 ledger and C10 identity, loopback restore, Q-476 / ruling R7). A hand-written
 // unclassed record is refused there; on every other row a class is optional but, when present, must validate.
 const CLASS_REQUIRED_ROWS = new Set([9, 10]);
+// Q-901 (open definition D-b, class A): criterion 7 accepts only a tool-written, unclassed, MEASURED, LOCAL record; a
+// FIXTURE_TESTED entry may only supplement. Fixed messages only: nothing from the record is ever echoed.
+export const C07_ROW = 7;
+export const C07_MESSAGES = Object.freeze({
+  C07_ENV_NOT_LOCAL: 'row 7 accepts only LOCAL scratch evidence (open definition D-b)',
+  C07_CLASS_NOT_ALLOWED: 'row 7 evidence is the unclassed record: no evidenceClass key is allowed (open definition D-b)',
+  C07_PROVENANCE_MISSING: 'row 7 evidence must be tool-written: provenance block missing',
+  C07_PROVENANCE_MALFORMED: 'row 7 evidence provenance block is malformed or odd-typed',
+  C07_PROVENANCE_DIGEST_MISMATCH: 'row 7 evidence was edited after the tool stamped it (body digest differs)',
+  C07_RESTORED_DUMP: 'row 7 scratch evidence must not come from a restored dump',
+  C07_TEST_OR_LIVE_CONTACT: 'row 7 scratch evidence must have no TEST or LIVE contact',
+  C07_SCRATCH_NOT_FRESH: 'row 7 scratch database must be fresh and empty per run',
+  C07_TOO_FEW_RUNS: 'row 7 needs at least 3 runs on each of the 4 databases',
+  C07_NO_TOOL_WRITTEN_MEASURED_RECORD: 'row 7 needs at least one tool-written MEASURED LOCAL record; FIXTURE_TESTED may only supplement',
+});
 const HEX40 = /^[0-9a-f]{40}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 
@@ -137,6 +153,13 @@ function latestRecord(reviews, row, v, repo) {
   return best;
 }
 
+// One MEASURED item of row 7 against the D-b clauses: null state when it is a tool-written, unclassed, LOCAL record.
+export function checkC07Item(ev) {
+  if (ev.environment !== 'LOCAL') return { state: 'NOT_MET', code: 'C07_ENV_NOT_LOCAL' };
+  if (Object.hasOwn(ev, 'evidenceClass')) return { state: 'NOT_MET', code: 'C07_CLASS_NOT_ALLOWED' };
+  return checkProvenance(ev);
+}
+
 // ---------------------------------------------------------------- one criterion
 export function evaluateRow(row, ctx) {
   const out = { id: row.id, title: row.title, planState: row.planState ?? null, state: 'MET', reasons: [] };
@@ -153,6 +176,7 @@ export function evaluateRow(row, ctx) {
   if (isStr(row.blocker)) add('BLOCKED', 'BLOCKER_RECORDED', `blocker recorded: ${row.blocker}`);
 
   // ---- evidence items
+  let c07Measured = false; // a MEASURED item was seen on row 7: each is judged by the D-b clauses below
   for (const ref of row.evidence) {
     const raw = ctx.readEvidence(ref.file);
     if (raw === null || raw === undefined) { /*mut:evidenceMissing:begin*/ add('NOT_RUN', 'EVIDENCE_FILE_MISSING', `${ref.file} not found`); /*mut:evidenceMissing:end*/ continue; }
@@ -161,6 +185,11 @@ export function evaluateRow(row, ctx) {
     try { ev = JSON.parse(String(raw)); } catch { /*mut:evidenceUnreadable:begin*/ add('NOT_MET', 'EVIDENCE_UNREADABLE', `${ref.file} is not JSON`); /*mut:evidenceUnreadable:end*/ continue; }
     if (!isObj(ev) || ev.criterion !== row.id) { add('NOT_MET', 'WRONG_CRITERION', `${ref.file} is not evidence of criterion ${row.id}`); continue; }
 
+    if (row.id === C07_ROW && ev.kind === 'MEASURED') {
+      const item = checkC07Item(ev);
+      c07Measured = true;
+      if (item.state !== null) add(item.state, item.code, C07_MESSAGES[item.code]);
+    }
     if (ev.mockOnly === true || ev.kind === 'MOCK') /*mut:mockOnly:begin*/ add('BLOCKED', 'MOCK_ONLY', 'mock-only evidence cannot support a real-world claim'); /*mut:mockOnly:end*/
     else if (!row.requiredEvidenceKinds.includes(ev.kind)) add('BLOCKED', 'KIND_NOT_ACCEPTED', `evidence kind ${ev.kind} not accepted (needs ${row.requiredEvidenceKinds.join('|')})`);
     if (!row.allowedEnvironments.includes(ev.environment)) add('NOT_MET', 'ENV_NOT_ALLOWED', `environment ${ev.environment} not allowed (${row.allowedEnvironments.join('|')})`);
@@ -210,6 +239,8 @@ export function evaluateRow(row, ctx) {
       if (/*mut:expired:begin*/ until <= now.getTime() || (now.getTime() - executed) / 3_600_000 > policy.maxEvidenceAgeHours /*mut:expired:end*/) add('STALE', 'EXPIRED', `evidence expired or older than ${policy.maxEvidenceAgeHours}h`);
     }
   }
+
+  if (row.id === C07_ROW && !c07Measured) add('NOT_MET', 'C07_NO_TOOL_WRITTEN_MEASURED_RECORD', C07_MESSAGES.C07_NO_TOOL_WRITTEN_MEASURED_RECORD);
 
   // ---- independence
   if (row.authors.length === 0) add('BLOCKED', 'NO_AUTHORS', 'no author recorded, independence cannot be judged');

@@ -16,12 +16,14 @@ import { dirname, join, relative, resolve, isAbsolute, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateManifest, sha256Hex } from './ah-c2-verify.mjs';
 import { CLASS_FIELDS, EVIDENCE_CLASSES, validateEvidenceClass } from './ah-c2-evidence-class.mjs';
+import { checkProvenance } from './ah-c2-record-provenance.mjs';
+export { stampRecord } from './ah-c2-record-provenance.mjs';
 export { CLASS_FIELDS, SOURCE_ENVIRONMENTS, EXECUTION_ENVIRONMENTS, EVIDENCE_CLASSES, validateEvidenceClass } from './ah-c2-evidence-class.mjs';
 
 export const RECORD_VERSION = 'ah-c2-evidence-record/1';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_MANIFEST = join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json');
-const KEYS = new Set(['criterion', 'kind', 'environment', 'command', 'expected', 'actual', 'skipped', 'measured', 'shaSet', 'executedAtUtc', 'validUntilUtc', 'mockOnly', 'runId', 'notes', ...CLASS_FIELDS]);
+const KEYS = new Set(['criterion', 'kind', 'environment', 'command', 'expected', 'actual', 'skipped', 'measured', 'shaSet', 'executedAtUtc', 'validUntilUtc', 'mockOnly', 'runId', 'notes', 'provenance', ...CLASS_FIELDS]);
 const REQUIRED = ['criterion', 'kind', 'environment', 'command', 'expected', 'actual', 'skipped', 'measured', 'shaSet', 'executedAtUtc', 'validUntilUtc'];
 const KINDS = new Set(['MEASURED', 'FIXTURE_TESTED', 'MOCK', 'CODE-READ', 'UNVERIFIED', 'DEPLOYED']);
 const HEX40 = /^[0-9a-f]{40}$/;
@@ -76,6 +78,7 @@ export function validateRecord(ev) {
   if ('mockOnly' in ev && typeof ev.mockOnly !== 'boolean') errs.push('mockOnly must be boolean');
   if (ev.mockOnly === true || ev.kind === 'MOCK') errs.push('mock-only evidence cannot support a real-world claim');
   for (const k of ['runId', 'notes']) if (k in ev && typeof ev[k] !== 'string') errs.push(`${k} must be a string`);
+  if ('provenance' in ev && !isObj(ev.provenance)) errs.push('provenance must be an object (written by stampRecord)');
   errs.push(...validateEvidenceClass(ev));
   if (looksSecret(JSON.stringify(ev).split('\\"').join('"'))) errs.push('record contains a credential-looking value; store digests and counts only');
   return errs;
@@ -90,6 +93,12 @@ export function checkAgainstRow(ev, manifest, now = new Date()) {
   if (!row.requiredEvidenceKinds.includes(ev.kind)) errs.push(`kind ${ev.kind} not accepted by row ${row.id} (needs ${row.requiredEvidenceKinds.join('|')})`);
   if (!row.allowedEnvironments.includes(ev.environment)) errs.push(`environment ${ev.environment} not allowed by row ${row.id} (${row.allowedEnvironments.join('|')}); a TEST criterion needs TEST output`);
   if (typeof ev.evidenceClass === 'string' && Object.hasOwn(EVIDENCE_CLASSES, ev.evidenceClass) && !EVIDENCE_CLASSES[ev.evidenceClass].criterionEvidence) errs.push(`evidenceClass ${ev.evidenceClass} is never criterion evidence (rehearsal and tool tests only)`);
+  // Q-901 (D-b): the row 7 record must be tool-stamped and satisfy the scratch clauses, the same rule the verifier enforces
+  if (row.id === 7 && ev.kind === 'MEASURED') {
+    if (ev.environment !== 'LOCAL') errs.push('row 7 accepts only LOCAL scratch evidence (open definition D-b)');
+    else if (Object.hasOwn(ev, 'evidenceClass')) errs.push('row 7 evidence is the unclassed record: no evidenceClass key is allowed (open definition D-b)');
+    else { const pv = checkProvenance(ev); if (pv.state !== null) errs.push(`row 7 provenance refused: ${pv.code}`); }
+  }
   for (const c of row.threshold.checks) {
     const v = ev.measured?.[c.metric];
     if (typeof v !== 'number') errs.push(`row ${row.id} metric ${c.metric} missing from measured`);
