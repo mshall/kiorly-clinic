@@ -12,7 +12,7 @@ Labels: MEASURED = live `gh` / script run in a fresh worktree of Clinic `origin/
 |---|---|
 | H0 vs H1 | Decision doc: **H0 = one freeze**, taken as a delayed single freeze once `M_blocking` is empty; **H1 = a second freeze** after an H0 that moved a candidate repo (exception only). Evidence selects **H0 (delayed)**: the objective rule (section 1.1 of the decision doc) returns "no freeze while `M_blocking` non-empty" and it is 10 today |
 | Can the four SHAs be frozen NOW with PRs deferred? | Mechanically yes for Marketplace, provider-services, backend-components (no open PR on a key after 4 written deferrals). **Not soundly for Clinic**: 5 of the 6 still-open Clinic PRs feed criteria; frozen out, they force H1 and a re-bind of 13 of 14 criteria. Also two of the four heads are red today (section 2) |
-| Real gating set | 10 blocking today. 5 are deferrable by written entry at zero criterion cost (Marketplace 748, 581; backend-components 177, 141; Clinic 1070). That leaves **5 Clinic PRs: 981, 1051, 1062, 1067, 1068**, plus one non-PR item: the provider-services red head (PS tree-gate fix branch) |
+| Real gating set | 10 blocking today. 5 are deferrable by written entry at zero criterion cost (Marketplace 748, 581; backend-components 177, 141; Clinic 1070). That leaves **5 Clinic PRs: ~~981~~ (MERGED `aa8424e1c2f9acc220509e78e8668cc98e12c7ee`, 2 exact-head APPROVEs 222/223 at `8630f6a4`, risk 4), 1051, 1062, 1067, 1068**, plus one non-PR item: the provider-services red head (PS tree-gate fix branch) |
 | Who grants | Freeze record, manifest and Q-381 read window: **coordinator** (class A/B/C; the founder approved the freeze principle on 28 Dec). Founder only: D to G items listed in section 4 (none is needed to freeze) |
 | Recommendation | **Do not freeze now. Take H0 after the 5 Clinic PRs and the PS fix land and the 5 deferrals are written.** Waiting costs 0 sunk evidence (14 of 15 manifest rows hold none). A second freeze later re-binds 13 of 14 criteria |
 
@@ -41,7 +41,7 @@ Objective rule (1.1), applied live: `node scripts/separation/h0-m-blocking.mjs -
 | clinic#1051 (`7cc08b40`, CHANGES_REQUESTED) | 1 doc under `_docs/separation/` | input path (`R1_INPUT_PATH_CHANGED`) | SSO-1 (G-2 Option B), feeds C02 tail and C12 steps | no (must land before F1; refused after) |
 | clinic#981 (`8630f6a4`, non-draft, CLEAN, 0 of 2 reviews at head) | 3 `scripts/separation/foreign-secret-audit*` | outside `_docs/` | C02 (foreign secrets 0), C01 per matrix; AH_C2_CODE_GAP_MAP section 4 lists it under "always before H0 (C1, C2, C4, C13, C14)" | no |
 
-Counts (ANALYSIS of the table): 5 deferrable, **5 not** (981, 1051, 1062, 1067, 1068). Criteria that need code carried by those 5: C01, C02, C12 directly; C13 and C14 per the gap map (UNVERIFIED which of them still needs a specific PR now that 650, 750, 204, 1041, 1048 are merged). 1041 merged, so SSO-1 sitting prep docs are in.
+UPDATE: PR 981 MERGED as `aa8424e1c2f9acc220509e78e8668cc98e12c7ee` via `safe-merge.sh` (struck from the must-land list; no AH-C2 criterion marked MET by this entry). Counts below predate it (ANALYSIS of the table): 5 deferrable, **5 not** (981, 1051, 1062, 1067, 1068). Criteria that need code carried by those 5: C01, C02, C12 directly; C13 and C14 per the gap map (UNVERIFIED which of them still needs a specific PR now that 650, 750, 204, 1041, 1048 are merged). 1041 merged, so SSO-1 sitting prep docs are in.
 
 ### 1.2 Under an early freeze (H1 reading): what is the risk to AH-C2 evidence validity?
 
