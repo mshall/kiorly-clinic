@@ -4,6 +4,8 @@ Author: `claude-kiorly-master` (docs only). **Plan only. No merge, no comment, n
 
 Labels: MEASURED = live `gh` / `h0-m-blocking.mjs` read at the time above (moves with every push and merge; re-run at F0). CODE-READ = file read at Clinic `origin/main` `0c79ea961`. FIXTURE_TESTED / UNVERIFIED as stated. UNKNOWN = not determinable from what I read; not guessed.
 
+**Revision note (30 Dec 2026, 16:05Z to 16:09Z, after review records 182/183 of the Group D proposal).** Live `node scripts/separation/h0-m-blocking.mjs` now prints **20** (exit 1), not 21 or 22: Clinic 1064 MERGED and Clinic 1038 CLOSED since this plan was written, so section 1 below is corrected to 20 (B = 2, E = 1). Other facts in this plan are as read at 15:52Z to 15:56Z; several heads moved (section 6 is historical: for example 1069, 1062 and 1041 have newer heads; use the live script). With the seven-entry `--deferred` argument of `C04_GROUP_D_DEFERRAL_PROPOSAL_2026-12-31.md` section 4 the live count is **13**; if Marketplace 726 is also closed as superseded (its three commits are on `main` through merged 749; a separate verified step) it is **12**. Marketplace 726 is no longer a deferral candidate (see the proposal); rows below that say "deferral" for 726 are superseded by that proposal.
+
 Source of the set: `node scripts/separation/h0-m-blocking.mjs` run LIVE from a fresh worktree of `origin/main` (rebuilt from `gh`, not from the earlier 20 / 21 / 22 counts). Two runs, ~2 minutes apart: 21 at 15:52Z, **22 at 15:56Z** (Clinic PR 1069 opened in between). Exit 1. All 22 are listed below; the plan uses the 22 count.
 
 Authors: GitHub login is the shared `mshall` for every PR, so "author agent" is taken from the branch prefix and the mailbox REQUESTs (CODE-READ). Merging is the coordinator's act through `scripts/ci/safe-merge.sh`; an author never merges their own PR.
@@ -13,13 +15,13 @@ Authors: GitHub login is the shared `mshall` for every PR, so "author agent" is 
 | Group | Meaning | Count | PRs |
 |---|---|---|---|
 | A | Merge-ready after one author step (undraft) | 2 | Clinic 1068, 1057 |
-| B | Needs a review at the current head | 3 | Clinic 981, 1064, 1069 |
+| B | Needs a review at the current head | 2 | Clinic 981, 1069 (1064 MERGED since) |
 | C | Needs an author fix | 4 | Clinic 1062, 1051, 1041, 1067 |
 | D | Founder-only or gated: defer in writing (coordinator) or wait for a gate | 11 | Clinic 995, 996, 997, 998; Marketplace 748, 726, 706, 581; backend-components 255, 240, 177 |
-| E | Close or supersede candidate | 2 | Clinic 1038; backend-components 141 |
-| | Total | **22** | |
+| E | Close or supersede candidate | 1 | backend-components 141 (Clinic 1038 CLOSED since) |
+| | Total | **20** (live, 16:05Z; was 22 at 15:56Z) | |
 
-Nothing is in A without the author's undraft step: **0 of 22 are merge-ready as they stand** (every A PR is still a draft; `safe-merge.sh` refuses a draft). Founder-only items: the P5b merge gate behind Marketplace 581 and backend-components 177 (D), and the sitting itself behind 1051 and 1041 (C); every other next action belongs to a named agent or the coordinator.
+Nothing is in A without the author's undraft step: **0 of 20 are merge-ready as they stand** (every A PR is still a draft; `safe-merge.sh` refuses a draft). Founder-only items: the P5b merge gate behind Marketplace 581 and backend-components 177 (D), and the sitting itself behind 1051 and 1041 (C); every other next action belongs to a named agent or the coordinator.
 
 ## 2. Per PR
 
@@ -99,7 +101,7 @@ Time gates: the F1 to F11 window and the freeze record expiry `2026-12-31T22:30:
 2. 1062: fix D1-D4 -> new head -> two fresh reviews -> undraft -> merge (5 steps, authored by me; independent of 1068).
 3. 1051 and 1041: fix -> new head -> two reviews -> merge (4 each). Both must be on `main` before F1 (SSO-1 docs under `_docs/separation/`).
 4. 981: two reviews only (no fix); 1057: undraft only; 1069: CI -> two reviews -> merge.
-5. **Last link for all of them:** the coordinator's written deferral ANSWER for the 11 in D (and E's two closed), then `h0-m-blocking.mjs --deferred ...` must exit 0, then F0/F1 (CODE-READ `Q383_REFREEZE_RUNBOOK_2026-12-31.md`). Chain 1 is therefore the critical path to the first candidate head, because every other chain can run in parallel.
+5. **Last link for all of them:** the coordinator's written deferral ANSWER for the Group D PRs that are deferrable (seven proposed; 726 closed as superseded instead; 748, 581, 177 undetermined; see the Group D proposal) and E's PR closed, then `h0-m-blocking.mjs --deferred ...` must exit 0, then F0/F1 (CODE-READ `Q383_REFREEZE_RUNBOOK_2026-12-31.md`). Chain 1 is therefore the critical path to the first candidate head, because every other chain can run in parallel.
 
 ## 5. What the first candidate head set could be (ANALYSIS, no SHA invented)
 
@@ -112,7 +114,7 @@ If A merged (1068 and 1057) and everything else were merged or deferred in writi
 | provider-services | `3d68e7203f114a9a18846a1cd9b07d5db78177f3` | No open PR. |
 | backend-components | `4b58270a8de55e981faf9d7601237df44b67dea9` | Only if 255, 240, 177 or 141 merge (D and E, not planned to). |
 
-So the first candidate head set is: the three non-Clinic SHAs above (unchanged if D is honoured) plus one Clinic `H0` that must be read after the last A, B and C merge. **A alone does not unblock C04**: it leaves 20 of 22 in M.
+So the first candidate head set is: the three non-Clinic SHAs above (unchanged if D is honoured) plus one Clinic `H0` that must be read after the last A, B and C merge. **A alone does not unblock C04**: it leaves 18 of 20 in M (live count).
 
 ## 6. Full head SHAs (MEASURED 15:55Z)
 
