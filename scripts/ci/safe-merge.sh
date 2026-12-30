@@ -3,7 +3,7 @@
 #   scripts/ci/safe-merge.sh <pr> --verified-sha <40-hex> --subject "<squash title>" --agent <your-agent-id> [--risk 1-4] [--repo owner/name]
 # Refuses unless: PR open, not draft, base main, head == verified sha, not authored by the invoking agent, exact-head-gate passes (exit status
 # checked explicitly, never piped), squash title carries no skip token for code PRs, and APPROVE records bound to the exact head exist on origin/main
-# (risk 3-4: two distinct reviewer sessions). Then `gh pr merge --squash --match-head-commit`. Limits: see _docs/runbooks/SAFE_MERGE.md.
+# (any risk: ONE independent pool reviewer with a review-independence label, founder ruling 31 Dec 2026). Then `gh pr merge --squash --match-head-commit`. Limits: see _docs/runbooks/SAFE_MERGE.md.
 set -euo pipefail
 
 die() { echo "safe-merge REFUSED: $*" >&2; exit 1; }
