@@ -534,7 +534,7 @@ test('F1: the test file builds runbook paths at runtime so the docs-only ratchet
 // the draft updates these pins, a silent edit of the draft does not pass.
 const PINNED_REVIEWED = {
   clinic: {
-    'business-only-journey.yml': 'c0de2aad892ceadae98faee99cd8ebc4558ed9a7',
+    'business-only-journey.yml': '9bcb0dfef4dce396ccaa125099e9333709caa85c',
     'business-only-s04-review.yml': '10c23d11e0feb1562cad291d7d7554a807e2e13d',
     'infra-plan.yml': '2af137ebd6825bf44b9b91c5cdfe75c65434faff',
     'launch-gates.yml': '527878f8bfd5ce4b42c1669702780fada44ad0d3',
@@ -542,14 +542,14 @@ const PINNED_REVIEWED = {
   },
   marketplace: {
     'cross-browser.yml': '9411e8312877f7c965557d5b16df00952ffa010d',
-    'infra-plan.yml': 'ae9f704224245eab5e3d69feb76d1549b4e61c36',
+    'infra-plan.yml': 'd2a83c4a9b191e3da712d0305b0e43c75b372ddd',
   },
   'provider-services': {
     'independence.yml': '2de48e171ada5b9f795f50f9be0e714a888a0ff5',
     'site-renderer.yml': '3a47b6442234fe48f05465b95e54e26a5982fe9e',
   },
   'backend-components': {
-    'release-platform-artifact.yml': 'dd030be5cace28ca078c4baf392f9954c224e806',
+    'release-platform-artifact.yml': 'b1ee2aacca2b7b69adcd84bc79077acdd5a839d9',
   },
 };
 const PINNED_DIRECT_PUSHES = [
@@ -559,7 +559,7 @@ const PINNED_DIRECT_PUSHES = [
   '30554d729b9758ca526c6218dbaacc3443b13357', // PR 733 rebased copy 2
   'a727fe2e95aebf0b1fa715401f715e57c0ad9c32', // PR 733 rebased copy 3
 ];
-const PINNED_EXCLUSION_COUNTS = { clinic: 72, marketplace: 116, 'provider-services': 43, 'backend-components': 17 };
+const PINNED_EXCLUSION_COUNTS = { clinic: 72, marketplace: 119, 'provider-services': 43, 'backend-components': 17 };
 // F1 (Cursor review 20261228T0430Z): the required check name and app id are pinned exactly, not only type-checked, so a
 // misspelled name or a wrong app id fails this test. The exclusion id list and the id -> exitCondition pairs are pinned
 // by sha256 so a typo in an id, a dropped/duplicated/renamed exclusion or a silent exitCondition edit is killed too.
@@ -570,22 +570,22 @@ const PINNED_REQUIRED = {
   'backend-components': { requiredChecks: ['ci-required'], checkAppId: 15368 },
 };
 const PINNED_SCANNED_REFS = {
-  clinic: '0290b6e28f6553c7ee0cc084ed89c2c1e3f1833b',
-  marketplace: '431731685c430e551dee61b46642ac001a312669',
-  'provider-services': 'c1063c65bc7c768447a2b4a626d62176a2cecfae',
-  'backend-components': '8b463004f913adf9208d88029946c40c07f0da70',
+  clinic: '8e71892ce2b4042344d1d688f91f6c6205a36a33',
+  marketplace: '8d9debcecf658800532679e2c144e8432b404a7c',
+  'provider-services': 'd236340ccf88ecca2a50195aafc5b9cd0fadc1fa',
+  'backend-components': 'b6d4f83bc7c232d4e4e468873c7ff10b9d850771',
 };
 // F2: real scan time (mtime of the offline scan output), before the head commit; never a later placeholder.
-const PINNED_SCANNED_AT_UTC = '2026-12-28T04:12:59Z';
+const PINNED_SCANNED_AT_UTC = '2026-12-30T11:51:41Z';
 const PINNED_EXCLUSION_ID_SHA256 = {
   clinic: 'f05e51c68c657af28008916c1e2bfa072501f58522b340806aba91cf01615233',
-  marketplace: '186b8ad59cd07b8185d11d6870b69d06c19e28fc030c1c61298e8a8f2ab6d52f',
+  marketplace: 'ad3b803d41d74c82529c310175bfaea6fb86d01876a9b20e4f0369d050f24d8c',
   'provider-services': '776037ee4ac284ffacc3a21a09f271f953f954d7c2f0537ec80a0a90e125a0ca',
   'backend-components': '9e28350e16355b6a25e86f41ddb2308105f8b4105750e69e20b87bf4d6e5775e',
 };
 const PINNED_EXIT_CONDITION_SHA256 = {
   clinic: '11bd5b339a0f692656478f4fedb14750bc650ff305feb6cec5a79c2e56cfae5d',
-  marketplace: '2240be953edce64ebb1aa952a794fe9bd42be9a18c55a5e6d48c6f8ece559eb0',
+  marketplace: 'f8a95b49120cf74af885103db5d0032c8f93bda3ae0a4c2e4988508040888398',
   'provider-services': '1be9e8ef9ab2e43339dac9569309bb8a74338ed5eddf7a062b09e5069816aeb2',
   'backend-components': 'b9443342b5f4c98711d8e404b41976380d18a2a229eb9912cd1e57df86e56247',
 };
@@ -595,9 +595,9 @@ test('Q-092: declared.json draft validates against the tool schema and every exc
   const d = JSON.parse(fs.readFileSync(file, 'utf8'));
   // Proposal only, offline: nothing was run against a remote and no control was dispatched.
   assert.match(d._meta.status, /^PROPOSAL/);
-  assert.equal(d._meta.provenance.collectedFromRemote, false);
+  assert.equal(d._meta.provenance.collectedFromRemote, true); // Q-831 refresh: read-only gh api GETs of workflow files at the four main heads
   assert.equal(d._meta.provenance.collectorRun, false);
-  assert.equal(d._meta.provenance.ghCalls, 0);
+  assert.equal(d._meta.provenance.ghCalls, 63); // 4 heads + 4 workflow lists + 49 workflow files + 6 blobs; no collect, no write
   assert.equal(d._meta.provenance.workflowDispatchRuns, 0);
   assert.match(d._meta.flags.requiredChecks, /PROPOSAL/);
   assert.deepEqual(d._meta.provenance.scannedRefs, PINNED_SCANNED_REFS);
@@ -668,6 +668,14 @@ test('Q-092: declared.json draft validates against the tool schema and every exc
   assert.equal(d._meta.observedExclusionTotal, Object.values(PINNED_EXCLUSION_COUNTS).reduce((a, b) => a + b, 0));
   assert.deepEqual(d._meta.observedExclusionCounts, PINNED_EXCLUSION_COUNTS);
   assert.equal(d._meta.scannerThrowTotal, 10);
+  assert.equal(d._meta.observedExclusionTotal, 251);
+  // Q-831: the delta against the 28 Dec scan is exactly the marketplace deploy-kx-test.yml gate job (Q-456); no id came from a c14-negative-control workflow.
+  const mids = new Set(d.repos.marketplace.exclusions.map((e) => e.id));
+  for (const id of ['deploy-kx-test.yml#gate:if-unreviewed', 'deploy-kx-test.yml#gate:if-unreviewed#2', 'deploy-kx-test.yml#gate:if-unreviewed#3', 'deploy-kx-test.yml#build-push:if-false']) assert.ok(mids.has(id), id);
+  assert.ok(!mids.has('deploy-kx-test.yml#build-push:if-unreviewed'));
+  for (const k of M.REPO_KEYS) assert.ok(!d.repos[k].exclusions.some((e) => e.id.startsWith('c14-negative-control.yml#')), k);
+  // The merged control workflows exist in all four repos (Marketplace 725, provider-services 201, backend-components 254, Clinic); still NOT RUN.
+  for (const c of d.negativeControls) assert.match(c.status, /control workflow MERGED/);
   // negativeControls: names only, one per repo, undispatched. They are the contract Q-093 must implement.
   const ncRepos = new Set();
   for (const c of d.negativeControls) {

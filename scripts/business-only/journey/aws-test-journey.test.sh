@@ -236,4 +236,10 @@ dstub strict on; g6run g6rc booking "${H[@]}" BO_DIRECT_CLIENT_KEY=; r=$?
 [ "$r" != 0 ] && grep -q "^S10 PASS" "$T/out" && grep -q "^S11 BLOCKED" "$T/out" && ok "S11 BLOCKED without the DIRECT_SITE credential exits non-zero" || bad "missing credential must not exit 0 (rc=$r)"
 dstub strict on; g6run g6rc booking "${H[@]}" BO_DIRECT_PATIENT_PHONE=; r=$?
 [ "$r" != 0 ] && grep -q "^S10 PASS" "$T/out" && grep -q "^S11 BLOCKED" "$T/out" && ok "S11 BLOCKED without synthetic inputs exits non-zero" || bad "missing synthetic input must not exit 0 (rc=$r)"
+# Q-799: when cases failed and the signer dependency is the cause, say so once (probe override is for the precondition test only).
+# KIORLY_JOURNEY_INJECT_FAIL=1 adds one deterministic failing case; KIORLY_JOURNEY_PROBE_ROOT points the real probe at another root (both for the precondition test only).
+[ "${KIORLY_JOURNEY_INJECT_FAIL:-}" = 1 ] && bad "injected failing case (precondition test)"
+contracts_probe() { case "${KIORLY_JOURNEY_CONTRACTS_PROBE:-}" in missing) return 1;; present) return 0;; esac
+  (cd "${KIORLY_JOURNEY_PROBE_ROOT:-$D/../../..}" && node -e 'require("node:module").createRequire(require("node:path").resolve("apps/api/package.json")).resolve("@kiorly/contracts")' >/dev/null 2>&1); }
+if [ "$FAILN" != 0 ] && ! contracts_probe; then echo "PRECONDITION: @kiorly/contracts is not resolvable from apps/api; run npm ci before this self-test (the S11 signed cases fail without it)"; fi
 echo "---- $PASS passed, $FAILN failed"; [ "$FAILN" = 0 ]

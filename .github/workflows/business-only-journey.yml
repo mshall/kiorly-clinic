@@ -46,6 +46,7 @@ jobs:
           node scripts/business-only/profile-check.mjs
           node --test scripts/business-only/journey/journey-lib.test.mjs scripts/business-only/journey/evidence.test.mjs scripts/business-only/journey/remote-journey.test.mjs scripts/business-only/journey/s11-direct.test.mjs scripts/business-only/journey/pricing-fixture.test.mjs scripts/business-only/journey/v225-status.test.mjs scripts/business-only/s04-acceptance/s04-pass-record.test.mjs
           bash scripts/business-only/journey/aws-test-journey.test.sh
+          bash scripts/business-only/journey/aws-test-journey.precondition.test.sh
           bash scripts/business-only/journey/test-window.test.sh
       - name: Build the API
         run: npm run build -w api
