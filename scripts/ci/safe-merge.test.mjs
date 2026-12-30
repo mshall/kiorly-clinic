@@ -423,7 +423,7 @@ test('MEDIUM: a renamed code file cannot pass as docs (the previous path counts)
 // the subject match is only the fallback when review-pr is absent. review-repo (when present) must equal the merging repo.
 const reqNote = (from, subject, extra = {}) => ['---', `from: ${from}`, 'to: all', 'type: REQUEST', `subject: ${subject}`, ...Object.entries(extra).map(([k, v]) => `${k}: ${v}`), '---', 'body', ''].join('\n');
 test('ORDER 0432Z: a REQUEST for another PR whose subject mentions this PR does not make its author an author', () => {
-  const files = [{ path: 'a', text: reqNote('deepseek', 'Review requested — BC PR 270 ... slot 0.106.0 taken by Q-749 PR 269', { 'review-pr': 270, 'review-repo': 'mshall/kiorly-backend-components' }) }];
+  const files = [{ path: 'a', text: reqNote('deepseek', 'Review requested — BC PR 270 ... (slot 0.106.0 taken by Q-749 PR 269)', { 'review-pr': 270, 'review-repo': 'mshall/kiorly-backend-components' }) }];
   assert.deepEqual(authorIdsFromMailbox(files, 269, 'mshall/kiorly-backend-components'), []);
   assert.deepEqual(authorIdsFromMailbox(files, 270, 'mshall/kiorly-backend-components'), ['deepseek']);
 });
@@ -445,7 +445,7 @@ test('ORDER 0432Z wrapper: a REQUEST for another PR whose subject mentions this 
   const fx = makeFixture({
     risk: 3, files: CODE, headRef: 'kimi/q749-dsar', commitAuthor: { name: 'Kimi Bot', email: 'kimi@kiorly.local' },
     verdicts: [approve('deepseek', 'd1'), approve('claude-reviewer', 'c1')],
-    extraMailbox: [{ name: '202612300410Z-deepseek-to-all-REQUEST-next.md', text: reqNote('deepseek', 'Review requested — BC PR 270 ... slot 0.106.0 taken by Q-749 PR 5', { 'review-pr': 6, 'review-repo': 'mshall/kiorly-backend-components' }) }],
+    extraMailbox: [{ name: '202612300410Z-deepseek-to-all-REQUEST-next.md', text: reqNote('deepseek', 'Review requested — BC PR 270 ... (slot 0.106.0 taken by Q-749 PR 5)', { 'review-pr': 6, 'review-repo': 'mshall/kiorly-backend-components' }) }],
   });
   const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '3'] });
   assert.equal(r.code, 0, r.out);
@@ -516,7 +516,7 @@ test('ORDER 0432Z/IR B1: non-canonical review-pr and review-repo forms are norma
     { path: 'note', text: r('269 # note', 'mshall/kiorly-clinic') },
     { path: 'list', text: r('269, 270', 'mshall/kiorly-clinic') },
     { path: 'list2', text: r('270, 269', 'mshall/kiorly-clinic, mshall/kiorly-marketplace') },
-    { path: 'otherlist', text: r('874, 240, 706', 'mshall/kiorly-clinic') },
+    { path: 'otherlist', text: reqNote('deepseek', 'Review requested of the listed PRs', { 'review-pr': '874, 240, 706', 'review-repo': 'mshall/kiorly-clinic' }) },
     { path: 'unparseable', text: r('TBD', 'mshall/kiorly-clinic') },
     { path: 'otherrepo', text: r('269', 'kiorly-marketplace') },
   ];
@@ -575,20 +575,24 @@ test('IR B1 remaining: review-pr values that are not wholly a clean number list 
   // an unparseable review-pr keeps the author even when review-repo cleanly names another repo
   assert.deepEqual(authorIdsFromMailbox([{ path: 'rp2', text: reqR('Q-749', 'mshall/kiorly-marketplace') }], 269, 'mshall/kiorly-clinic'), ['deepseek'], 'unparseable review-pr keeps author');
   // clean decorated forms still parse
-  for (const rp of ['[269, 270]', '"269"', '269 (Q-749)', '269 # note', 'PR 269', '(269)', '#269', '269, 270 # follow-up']) {
+  for (const rp of ['[269, 270]', '"269"', '269 (Q-749)', '269 # note', 'PR 269', '(269)', '#269', '269, 270 # follow-up', '270 (Q-749), 271']) {
     assert.deepEqual(authorIdsFromMailbox([{ path: 'ok', text: reqR(rp, 'mshall/kiorly-clinic') }], 269, 'mshall/kiorly-clinic'), ['deepseek'], rp);
   }
-  // a clean list that excludes this PR still drops even when decorated
-  for (const rp of ['[270, 271]', '270 (Q-749), 271', 'PR 270 and PR 271']) {
-    assert.deepEqual(authorIdsFromMailbox([{ path: 'no', text: reqR(rp, 'mshall/kiorly-clinic') }], 269, 'mshall/kiorly-clinic'), [], rp);
+  // a clean list that excludes this PR drops when the subject does not name it (a named PR would be unioned in)
+  for (const rp of ['[270, 271]', 'PR 270 and PR 271']) {
+    assert.deepEqual(authorIdsFromMailbox([{ path: 'no', text: reqNote('deepseek', 'Review requested of the listed PRs', { 'review-pr': rp, 'review-repo': 'mshall/kiorly-clinic' }) }], 269, 'mshall/kiorly-clinic'), [], rp);
   }
+  // but if the subject names this PR, the union keeps the requester (fail closed) even when review-pr lists other PRs
+  assert.deepEqual(authorIdsFromMailbox([{ path: 'no2', text: reqR('[270, 271]', 'mshall/kiorly-clinic') }], 269, 'mshall/kiorly-clinic'), ['deepseek'], 'subject PR 269 unioned with review-pr list');
 });
 test('IR B1 remaining: without review-pr, PRs chained to the first by and/comma/+ in the subject also count (and the 0410Z cross-reference stays out)', () => {
   const subj = (s) => [{ path: 's', text: reqNote('deepseek', s) }];
   assert.deepEqual(authorIdsFromMailbox(subj('Review requested — PR 184 (0.36.0) and PR 185'), 184, 'mshall/kiorly-clinic'), ['deepseek']);
   assert.deepEqual(authorIdsFromMailbox(subj('Review requested — PR 184 (0.36.0) and PR 185'), 185, 'mshall/kiorly-clinic'), ['deepseek']);
   assert.deepEqual(authorIdsFromMailbox(subj('Review requested — PR 184 (0.36.0) and PR 185'), 186, 'mshall/kiorly-clinic'), []);
-  for (const n of [747, 184, 753]) assert.deepEqual(authorIdsFromMailbox(subj('Review requested — Clinic PR 747, backend-components PR 184 and Clinic PR 753'), n, 'mshall/kiorly-clinic'), ['deepseek'], String(n));
+  for (const n of [747, 753]) assert.deepEqual(authorIdsFromMailbox(subj('Review requested — Clinic PR 747, backend-components PR 184 and Clinic PR 753'), n, 'mshall/kiorly-clinic'), ['deepseek'], String(n));
+  assert.deepEqual(authorIdsFromMailbox(subj('Review requested — Clinic PR 747, backend-components PR 184 and Clinic PR 753'), 184, 'mshall/kiorly-clinic'), [], 'PR 184 is qualified backend-components');
+  assert.deepEqual(authorIdsFromMailbox(subj('Review requested — Clinic PR 747, backend-components PR 184 and Clinic PR 753'), 184, 'mshall/kiorly-backend-components'), ['deepseek']);
   assert.deepEqual(authorIdsFromMailbox(subj('Review requested — Clinic PR 747, backend-components PR 184 and Clinic PR 753'), 748, 'mshall/kiorly-clinic'), []);
   // the measured 0410Z cross-reference inside parentheses after a semicolon is not part of the chain
   const cross = subj('Review requested — backend-components PR 270 (...); slot pending (0.106.0 taken by Q-749 PR 269)');
@@ -619,4 +623,85 @@ test('IR B1 remaining wrapper: an unparseable review-pr (Q-5) still counts the r
   const rc = runWrapper(clean, { subject: 'feat: x', extra: ['--risk', '3'] });
   assert.equal(rc.code, 0, rc.out);
   assert.match(clean.mergeLog(), /--squash/);
+});
+
+// IR 0521Z on fbab43c5: subject PRs after removing balanced parentheses (B1), union with review-pr (B2), and ambiguous
+// decorations that must keep the requester (B3). Real subject strings from the mailbox are replayed.
+test('IR B1 0521Z: subject PR references are read after removing balanced parentheses (real multi-PR REQUEST subjects)', () => {
+  const subj = (s) => [{ path: 's', text: reqNote('deepseek', s) }];
+  const clinic = 'mshall/kiorly-clinic';
+  const cases = [
+    ['Delta re-review Clinic PR 945 new head c98c9d844 and PR 949 new head 27e6fc8a5 (WORK_QUEUE.md restored to origin/main)', 949],
+    ['Exact-head RE-REVIEW REQUEST — Hub PR 26 at e7528a5 (F1) and PR 27 at 6205b4b (F2-F4 + F1 merged); Q-622 CHANGES_REQUESTED findings fixed', 27],
+    ['Review PRs 268 and 269', 269],
+    ['Review PR 268 (fix (x)) and PR 269', 269],
+    ['Delta re-review P12-11d: Clinic PR 794 at head 0d40c2b9 (F1 fixes + addendum); bc PR 211 at 0ca8fd37', 211],
+    ['Delta re-bind at new heads — backend-components PR 238 `3a27cb6f` (0.86.0, merged main 0.85.0 + conflicts resolved) and Marketplace PR 703 `3debe90d` (merged main, re-pinned eee8ec5 / 0.86.0); Q-040 / P12-30-F1', 703],
+    ['Review requested — backend-components PR 270 (...); slot pending (0.106.0 taken by Q-749 PR 269)', 270],
+  ];
+  const repoFor = (n) => (n === 703 ? 'mshall/kiorly-marketplace' : n === 211 || n === 270 ? 'mshall/kiorly-backend-components' : n === 27 ? 'mshall/kiorly-migration-hub' : clinic);
+  for (const [s, n] of cases) {
+    assert.deepEqual(authorIdsFromMailbox(subj(s), n, repoFor(n)), ['deepseek'], `${n}: ${s.slice(0, 70)}`);
+  }
+  // the measured 0410Z cross-reference inside parentheses still names 270 only
+  const cross = subj('Review requested — backend-components PR 270 (...); slot pending (0.106.0 taken by Q-749 PR 269)');
+  assert.deepEqual(authorIdsFromMailbox(cross, 269, 'mshall/kiorly-backend-components'), []);
+  // a repo-qualified reference to another repo does not make it an author request for this repo's same-number PR
+  const other = subj('Review Clinic PR 5 and backend-components PR 6');
+  assert.deepEqual(authorIdsFromMailbox(other, 5, 'mshall/kiorly-backend-components'), []);
+  assert.deepEqual(authorIdsFromMailbox(other, 5, 'mshall/kiorly-clinic'), ['deepseek']);
+  assert.deepEqual(authorIdsFromMailbox(other, 6, 'mshall/kiorly-backend-components'), ['deepseek']);
+});
+test('IR B2 0521Z: review-pr is unioned with subject PRs (real one-PR review-pr covering two PRs)', () => {
+  const note = (rp, subj, rr = 'mshall/kiorly-clinic') => [{ path: 'x', text: reqNote('kimi', subj, { 'review-pr': rp, 'review-repo': rr }) }];
+  // 20261228T0016Z kimi: review-pr 852, subject names 852 and 847
+  const s852 = 'Review requests Clinic PR 852 (S4b, 5 stale rows) at c405762d and PR 847 (S4, 19 rows) at b055d54c — both ci-required green, disjoint rows, unblocks item 5';
+  for (const n of [852, 847]) assert.deepEqual(authorIdsFromMailbox(note(852, s852), n, 'mshall/kiorly-clinic'), ['kimi'], `852/847 -> ${n}`);
+  // 20261227T1856Z: review-pr 229 (review-repo BC) covers BC 229 and Marketplace PR 685; the explicit Marketplace qualifier overrides the BC review-repo
+  const s229 = 'Risk-4 review — backend-components PR 229 (jit-grant-owner runtime + JitGrantReader guard seam, 0.76.0) and Marketplace PR 685 (P3 cut-over, pin 0.76.0)';
+  assert.deepEqual(authorIdsFromMailbox(note(229, s229, 'mshall/kiorly-backend-components'), 229, 'mshall/kiorly-backend-components'), ['kimi']);
+  assert.deepEqual(authorIdsFromMailbox(note(229, s229, 'mshall/kiorly-backend-components'), 685, 'mshall/kiorly-marketplace'), ['kimi']);
+  assert.deepEqual(authorIdsFromMailbox(note(229, s229, 'mshall/kiorly-backend-components'), 685, 'mshall/kiorly-backend-components'), [], 'Marketplace PR 685 is not an author request for a BC PR 685');
+  // 20261229T1246Z / 1709Z: review-pr 995 covers 996; review-pr 997 covers 998
+  const s995 = 'IR re-review reminder — Clinic PR 995 at 91421a25f (glob dotAll fixed) and PR 996 at 26e12d173 (--worktree pinned diff fixed); both kimi-APPROVED at exact head';
+  const s997 = 'Re-review Clinic PR 997 (`c455e1888`) + PR 998 (`79fab2310`) — P4/P5 stack merged onto new P3 with D5(b) hook wiring held out of main';
+  for (const [rp, s, ns] of [[995, s995, [995, 996]], [997, s997, [997, 998]]]) {
+    for (const n of ns) assert.deepEqual(authorIdsFromMailbox(note(rp, s), n, 'mshall/kiorly-clinic'), ['kimi'], `${rp}->${n}`);
+    assert.deepEqual(authorIdsFromMailbox(note(rp, s), 12345, 'mshall/kiorly-clinic'), [], 'an unrelated PR still drops');
+  }
+});
+test('IR B3 0521Z: ambiguous review-pr / review-repo decorations keep the requester as an author', () => {
+  const r = (rp, rr) => reqNote('deepseek', 'Review PR 269', { ...(rp !== undefined ? { 'review-pr': rp } : {}), ...(rr !== undefined ? { 'review-repo': rr } : {}) });
+  // # followed by a space, and the 1,028 thousands form, are unparseable -> keep the author
+  for (const [rp, pr, rr] of [['270, PR # 269', 269, 'mshall/kiorly-clinic'], ['270, PR # 269', 270, 'mshall/kiorly-clinic'], ['1,028', 1028, 'mshall/kiorly-clinic'], ['1,028', 269, 'mshall/kiorly-clinic']]) {
+    assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: r(rp, rr) }], pr, 'mshall/kiorly-clinic'), ['deepseek'], `${rp} for ${pr}`);
+  }
+  // parentheses holding a known repo or digits make review-repo ambiguous -> keep the author
+  assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: r('269', 'mshall/kiorly-marketplace (and mshall/kiorly-clinic)') }], 269, 'mshall/kiorly-backend-components'), ['deepseek']);
+  assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: r('269', 'mshall/kiorly-backend-components (PR 206, branch x)') }], 269, 'mshall/kiorly-clinic'), ['deepseek']);
+  // a slash token that is neither mshall/<repo> nor a URL is unknown -> keep the author
+  assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: r('269', 'clinic/backend-components') }], 269, 'mshall/kiorly-clinic'), ['deepseek']);
+  // URL and mshall/<repo> remain known
+  assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: r('269', 'https://github.com/mshall/kiorly-backend-components/pull/269') }], 269, 'mshall/kiorly-backend-components'), ['deepseek']);
+  assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: r('269', 'mshall/kiorly-marketplace, mshall/kiorly-workspace') }], 269, 'mshall/kiorly-clinic'), []);
+});
+test('IR B1/B2 wrapper: a review REQUEST for PR 6 whose subject also names PR 5 counts as an author of PR 5 (self-approval refused)', () => {
+  const fx = makeFixture({
+    risk: 3, files: CODE, headRef: 'kimi/q749-dsar', commitAuthor: { name: 'Kimi Bot', email: 'kimi@kiorly.local' },
+    verdicts: [approve('deepseek', 'd1'), approve('claude-reviewer', 'c1')],
+    extraMailbox: [{ name: '202612300410Z-deepseek-to-all-REQUEST-pr6.md', text: reqNote('deepseek', 'Review requests Clinic PR 6 and PR 5', { 'review-pr': 6, 'review-repo': 'mshall/kiorly-clinic' }) }],
+  });
+  const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '3'] });
+  assert.notEqual(r.code, 0, r.out);
+  assert.equal(fx.mergeLog(), '');
+});
+test('IR B1 wrapper: a legacy multi-PR subject (no review-pr) names its requester for each listed PR (self-approval refused)', () => {
+  const fx = makeFixture({
+    risk: 3, files: CODE, headRef: 'kimi/q749-dsar', commitAuthor: { name: 'Kimi Bot', email: 'kimi@kiorly.local' },
+    verdicts: [approve('deepseek', 'd1'), approve('claude-reviewer', 'c1')],
+    extraMailbox: [{ name: '202612300410Z-deepseek-to-all-REQUEST-multi.md', text: reqNote('deepseek', 'Delta re-review Clinic PR 5 at abc and PR 6 at def') }],
+  });
+  const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '3'] });
+  assert.notEqual(r.code, 0, r.out);
+  assert.equal(fx.mergeLog(), '');
 });
