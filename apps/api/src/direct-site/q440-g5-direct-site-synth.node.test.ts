@@ -141,3 +141,62 @@ describe("Q-440 G5 fixture.direct-site-synth: source-level guarantees", () => {
     assert.ok(!/createHmac/.test(s));
   });
 });
+
+// G5 J2' (design rev 1, review record 92a30d21a): action `issue` stores a runner-computed bcrypt HASH. No database, no network.
+describe("G5 J2' fixture.direct-site-synth issue: refusals before any database or network access", () => {
+  const exploding = new Proxy({}, { get: () => { throw new Error("database touched"); } });
+  // a syntactically valid cost-12 bcrypt hash of a throwaway value (not a real credential)
+  const HASH = "$2b$12$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234567890".slice(0, 60);
+  const fetchNever = (async () => { throw new Error("network touched"); }) as unknown as typeof globalThis.fetch;
+  it("`issue` is a declared action", async () => {
+    const m = await load();
+    assert.ok((m.DIRECT_SITE_SYNTH_ACTIONS as readonly string[]).includes("issue"));
+  });
+  it("issue in a production, pilot or undeclared environment returns ok false with a code and touches nothing", async () => {
+    const m = await load();
+    for (const env of [{ ENV_TAG: "production" }, { KIORLY_ENV: "pilot" }, {}, { SEED_TARGET_ENV: "clinic-platform-cell" }]) {
+      const r = await m.runDirectSiteSynth(exploding as never, "issue", { secretHash: HASH } as never, { env, fetch: fetchNever });
+      assert.equal(r.ok, false, JSON.stringify(env));
+      assert.match(String(r.code), /^ENV_(PRODUCTION|UNDECLARED|NOT_TEST)$/);
+    }
+  });
+  it("issue needs a well-formed cost-12 bcrypt hash; anything else is refused before the database", async () => {
+    const m = await load();
+    const bad = [undefined, "", "secret-not-a-hash", HASH.replace("$2b$12$", "$2y$12$"), HASH.replace("$2b$12$", "$2b$10$"), HASH.slice(0, 59), `${HASH}x`, HASH.slice(0, 30) + "!" + HASH.slice(31)];
+    for (const secretHash of bad) {
+      const r = await m.runDirectSiteSynth(exploding as never, "issue", { secretHash } as never, { env: { ENV_TAG: "test" }, fetch: fetchNever });
+      assert.equal(r.ok, false);
+      assert.equal(r.code, secretHash === undefined || secretHash === "" ? "SECRET_HASH_REQUIRED" : "SECRET_HASH_MALFORMED", String(secretHash));
+      if (secretHash) assert.ok(!JSON.stringify(r).includes(secretHash), "the value is never echoed");
+    }
+  });
+  it("a secretHash on any other action is refused before the database; a baseUrl on issue too", async () => {
+    const m = await load();
+    for (const action of ["ensure", "retire", "describe", "verify-pre", "verify-post"] as const) {
+      const r = await m.runDirectSiteSynth(exploding as never, action, { secretHash: HASH, baseUrl: "https://d1ah2uwlpk1js0.cloudfront.net" } as never, { env: { ENV_TAG: "test" }, fetch: fetchNever });
+      assert.equal(r.ok, false, action);
+      assert.equal(r.code, "SECRET_HASH_NOT_ACCEPTED", action);
+    }
+    const r = await m.runDirectSiteSynth(exploding as never, "issue", { secretHash: HASH, baseUrl: "https://d1ah2uwlpk1js0.cloudfront.net" } as never, { env: { ENV_TAG: "test" }, fetch: fetchNever });
+    assert.equal(r.code, "BASE_URL_NOT_ACCEPTED");
+  });
+  it("the CLI reads the hash from the environment only, validates it again and writes one line that never contains it", async () => {
+    const m = await load();
+    const lines: string[] = [];
+    const code = await m.runDirectSiteSynthCli({ ENV_TAG: "test", DIRECT_SITE_SYNTH_ACTION: "issue", DIRECT_SITE_SYNTH_SECRET_HASH: "not-a-hash", DIRECT_SITE_SYNTH_RUN_ID: "7" }, (l) => lines.push(l), (() => ({ $disconnect: async () => undefined })) as never);
+    assert.equal(code, 3, "a refusal");
+    assert.equal(lines.length, 1);
+    assert.ok(lines[0]!.startsWith(m.DIRECT_SITE_SYNTH_RESULT_PREFIX) && !lines[0]!.includes("not-a-hash"));
+    assert.match(lines[0]!, /SECRET_HASH_MALFORMED/);
+  });
+  it("source: the issue path never creates a secret, never logs, and the hash is read from the environment only (not argv)", () => {
+    const s = readFileSync(SEED, "utf8");
+    const cli = readFileSync(CLI, "utf8");
+    const fn = s.slice(s.indexOf("async function issue("), s.indexOf("type Probe"));
+    assert.ok(fn.length > 200, "the issue function is found");
+    assert.ok(!/generateClientSecret/.test(fn));
+    assert.ok(!/console\.|process\.std(out|err)|process\.argv/.test(fn));
+    assert.match(cli + s, /DIRECT_SITE_SYNTH_SECRET_HASH/);
+    assert.ok(!/process\.argv/.test(cli + s));
+  });
+});
