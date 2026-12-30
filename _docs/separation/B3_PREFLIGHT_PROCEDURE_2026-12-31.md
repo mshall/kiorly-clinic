@@ -10,7 +10,7 @@ Author: `claude`. **Docs only. DRAFT / PROCEDURE.** Nothing was run on TEST, LIV
 | Any `_docs/separation` preflight for B3 | none. `AH_C2_Q147_B2_B4_WINDOW_PREFLIGHT_SCRATCH_DRYRUN_2026-12-28.md` is a B2 to B4 scratch checklist (its section 3 row 11 leaves "Pay-owner eight operations, flag snapshot" UNVERIFIED), not a B3 gate |
 | Pattern to copy | `providersplit-switch2-preflight.sh` (CODE-READ): one table of PASS/FAIL rows, read only, final line `switch_preflight=PASS|FAIL passed=N failed=N total=N blockers=...` |
 
-So the executable document is MISSING. This file is the procedure plus the specification of the proposed document `kiorly-test-marketplace-split-switch-preflight` (name is a PROPOSAL; a new SSM document needs a code PR and the founder agent-roles `tofu apply`, not done here). Until it exists the window owner runs the manual read-only shapes in section 4.
+So the executable document is MISSING. This file is the procedure plus the specification of the read only preflight view. DECISION (PR 1053 review B1): it is NOT a new SSM document (a 29th `aws_ssm_document` is outside the 28-name `agent-roles-plan-check.mjs` set and the G-2 Option B permission set, which stay narrow). It is `kiorly-test-marketplace-split-switch-verify` with the allow-listed parameter `check=preflight` (default `state` = the old verify view); the code is in the PR, running it still needs the founder agent-roles `tofu apply` (not done here). Until it exists the window owner runs the manual read-only shapes in section 4.
 
 ## 2. Purpose
 
@@ -67,11 +67,11 @@ Each row is the check the proposed document prints as `CHECK RESULT DETAIL`. Unt
 
 Rows 15 to 18 need the Marketplace image to exist on the host; if it does not the rows are FAIL, not skipped (this is why the Provider run needed a redeploy first, rollback runbook lessons).
 
-Record: `switch_preflight=PASS|FAIL passed=N failed=N total=N blockers=...` with UTC time, the head set, host id omitted.
+Record the document's final line `switch_preflight_automated=PASS|FAIL passed=N failed=N total=N blockers=...` with UTC time, the head set, host id omitted.
 
 ## 5. Expected output
 
-All rows PASS except 19 INFO; final line `switch_preflight=PASS`. Any FAIL: stop, mailbox note, no B3 apply. Estimate about 1 min (ESTIMATE, not measured).
+Automated rows 1 to 7 and 14 all PASS (row 19 is INFO) and final line `switch_preflight_automated=PASS`. Rows 8 to 13 and 15 to 18 are NOT automated by the document (PF-2, PF-3): it prints them as `manual_pending=` and the window owner records each by hand; they are not counted in `passed` or `total`, so the automated PASS is never a complete preflight on its own. Do not look for the old string `switch_preflight=PASS`. Any FAIL (automated or manual): stop, mailbox note, no B3 apply. Estimate about 1 min (ESTIMATE, not measured).
 
 ## 6. Abort and rollback
 
