@@ -112,34 +112,6 @@
       "owner": "cursor"
     },
     {
-      "repo": "marketplace",
-      "number": 748,
-      "head_at_record_time": "529ca4d6aeab4dc8400ea41466995f9336d5e49f",
-      "outcome": "DEFER",
-      "subclass": "HOLD-AND-MERGE-LATER",
-      "reason": "Q-771 read-only pre-deploy env check; adds one step to the existing required job (no new check name, no change to the required set); no criterion names it; runnable from a recorded head SHA without merging; Q383 decision doc: none of these is on the C12 path after 752",
-      "review_record_refs": [
-        "-234",
-        "-235"
-      ],
-      "expiry_condition": "Released only after the F12 closure ANSWER is on Clinic main and Q-806 fixes are reviewed; merging moves the Marketplace head, so it needs its own freeze decision; a push voids it",
-      "owner": "deepseek"
-    },
-    {
-      "repo": "marketplace",
-      "number": 754,
-      "head_at_record_time": "e0a12ed1467806f2a54b4722db04bf5f2a5a959a",
-      "outcome": "DEFER",
-      "subclass": "HOLD-AND-MERGE-LATER",
-      "reason": "Q-806 review findings for 748, stacked on 748; held with 748",
-      "review_record_refs": [
-        "-234",
-        "-235"
-      ],
-      "expiry_condition": "As 748, plus merged into the 748 branch and 748 freshly re-reviewed; a push voids it",
-      "owner": "deepseek"
-    },
-    {
       "repo": "backend-components",
       "number": 141,
       "head_at_record_time": "b49ae2539517871fd8d840fb8f6b9159053b123d",
@@ -183,22 +155,8 @@
     },
     {
       "repo": "clinic",
-      "number": 1081,
-      "head_at_record_time": "582cf70d21d5d9b2964fc43d5d7f7f6c6b63cf2d",
-      "outcome": "DEFER",
-      "subclass": "HOLD-AND-MERGE-LATER",
-      "reason": "Q-884: docs-only ADM-2 prerequisites list (one new file under _docs/separation/, 94 additions, 0 deletions). Criterion by criterion (C01-C14): ADM-2 is outside C01-C14; no manifest row, evidence plan or verifier input names this file; no code, workflow or manifest path changed. A new file under _docs/separation/ is refused after H0 by the R1 catch-all, so deferral means merge only after the final verifier run (the R1 catch-all applies after H0; merge them last, never before it).",
-      "review_record_refs": [
-        "-242",
-        "-243"
-      ],
-      "expiry_condition": "After the F12 closure ANSWER is on Clinic main; a push voids it",
-      "owner": "deepseek"
-    },
-    {
-      "repo": "clinic",
       "number": 1082,
-      "head_at_record_time": "d6a0c04c766ca0bd36258f135ffb606536c47b3c",
+      "head_at_record_time": "5b431b1bc4ac946329e509024ce22789473b5091",
       "outcome": "DEFER",
       "subclass": "HOLD-AND-MERGE-LATER",
       "reason": "Q-881: docs-only designated Clinic TEST equivalence and isolation verification plan (one new file under _docs/separation/, 117 additions, 0 deletions). Criterion by criterion (C01-C14): no manifest row or evidence record names this file; it is a plan, not evidence, and changes no code, workflow or manifest path. A new file under _docs/separation/ is refused after H0 by the R1 catch-all, so deferral means merge only after the final verifier run (the R1 catch-all applies after H0; merge them last, never before it).",
@@ -218,11 +176,19 @@
       "superseded_by": "marketplace#749 (squash cbb6ba39d05724e13d136bb6280195611cc363ff)",
       "closed": "2026-12-30",
       "branch_deleted": false
+    },
+    {
+      "repo": "marketplace",
+      "number": 748,
+      "head": "529ca4d6aeab4dc8400ea41466995f9336d5e49f",
+      "superseded_by": "marketplace#754 (squash 8a4287bbbbdc083f7ec167f7c89f94dcd5ddebba)",
+      "closed": "2026-12-31",
+      "branch_deleted": false
     }
   ],
   "undetermined_not_touched": [],
   "undetermined_not_touched_note": "SUPERSEDED by r5: marketplace#581 and backend-components#177 were listed here before r5 and are now deferral entries above; the list is intentionally empty.",
-  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,marketplace#748@529ca4d6aeab4dc8400ea41466995f9336d5e49f,marketplace#754@e0a12ed1467806f2a54b4722db04bf5f2a5a959a,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d,marketplace#581@75b2a87256d19c5d0a707ac8442e9c6c174ff620,backend-components#177@5844b6812966a8e9b9ed6ab84eb3d2dd53e36930,clinic#1081@582cf70d21d5d9b2964fc43d5d7f7f6c6b63cf2d,clinic#1082@d6a0c04c766ca0bd36258f135ffb606536c47b3c",
+  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d,marketplace#581@75b2a87256d19c5d0a707ac8442e9c6c174ff620,backend-components#177@5844b6812966a8e9b9ed6ab84eb3d2dd53e36930,clinic#1082@5b431b1bc4ac946329e509024ce22789473b5091",
   "r3_review_requested": [
     "claude-independent-reviewer-234",
     "claude-independent-reviewer-235"
@@ -233,5 +199,9 @@
     "claude-independent-reviewer-243"
   ],
   "r5_note": "Entries for Marketplace 581, backend-components 177, Clinic 1081 and 1082 were added by claude-kiorly-master (coordinator delegate) on H0_OPEN_QUESTIONS_RESOLUTION_2026-12-31.md and C05_581_177_FREEZE_FACTS_2026-12-31.md, heads re-read from gh on 31 Dec. Clinic 1079 was first proposed here and removed before any merge of this change because it is already MERGED on Clinic main (9f254c8e); a register must not carry an entry for a hold that no longer exists. They take effect only after fresh non-author APPROVE records at the exact PR head (a push to 1081 or 1082 voids its entry). The undetermined_not_touched list is now empty (r6, Q-913), because the 581 and 177 entries supersede it.",
-  "r6_note": "Q-913 (low fixes from reviews 242 and 243 of PR 1083): stale 581/177 references marked superseded (undetermined_not_touched, r3_note, r5_note); 581 entry carries the harm of landing after F1 (head move needs H1 or a re-freeze); 1081 and 1082 must merge only after the final verifier run (R1 catch-all after H0). Entries whose heads still move (1081, 1082, 754) are NOT re-bound here; they are re-bound at H0 time. No head, entry or count changed."
+  "r6_note": "Q-913 (low fixes from reviews 242 and 243 of PR 1083): stale 581/177 references marked superseded (undetermined_not_touched, r3_note, r5_note); 581 entry carries the harm of landing after F1 (head move needs H1 or a re-freeze); 1081 and 1082 must merge only after the final verifier run (R1 catch-all after H0). Entries whose heads still move (1081, 1082, 754) are NOT re-bound here; they are re-bound at H0 time. No head, entry or count changed.",
+  "r7_review_requested": [
+    "claude-independent-reviewer-265"
+  ],
+  "r7_note": "r7 (31 Dec, final pre-H0 rebind): removed entries for marketplace 748 (closed as superseded, listed in closed_as_superseded), marketplace 754 (merged 8a4287bb), clinic 1081 (merged 375918e6). Clinic 1086, 1087, 1089 and marketplace 755 merged, so they need no entry. Clinic 1082 re-bound to its live head (previous entry was VOID after 10 revisions); it must not be pushed again, a push voids it. Clinic 1062 carries C12 code and is NOT deferred: it must be merged before H0. This register PR is itself a verifier input and must be merged before H0; it cannot defer itself. One reviewer (founder single-review policy)."
 }
