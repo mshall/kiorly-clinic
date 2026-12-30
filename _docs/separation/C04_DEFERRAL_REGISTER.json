@@ -159,7 +159,7 @@
       "head_at_record_time": "75b2a87256d19c5d0a707ac8442e9c6c174ff620",
       "outcome": "DEFER",
       "subclass": "HOLD-AND-MERGE-LATER",
-      "reason": "Draft P5a/P5b VerticalBooking schema and quarantine-migration change. Criterion by criterion (manifest rows C01-C14): C05 evidence is the catalog-ownership diffs on the three databases plus the SSM document kiorly-test-provider-split-p5a (already on Clinic main), none of which needs a file that exists only on this PR; C11 and C13 thresholds (other_service_non200_samples, provider_outage_seconds_max, databases_equal, restore_rto_seconds) name no delegate-removed boot; C04/C06/C07 are evaluated on the candidate heads frozen at F1, which do not include this PR; C01-C03, C08-C10, C12, C14 name no path it changes. Landing it BEFORE the P5a window (closure window 5) is harmful: its migration renames VerticalBooking to VerticalBooking_p5_retired, so the window precondition (table ACTIVE) and the 9663 rows / hash before-and-after comparison (C05 quarantine_rows, quarantine_hash_equal) would break, and the Marketplace candidate head would move (MOVED_REMOTE forces H1). It is therefore deferred until after the C05 and P5a windows (see C05_581_177_FREEZE_FACTS_2026-12-31.md sections 2, 4 and H0_OPEN_QUESTIONS_RESOLUTION_2026-12-31.md Q1). Stale and dirty vs main; pin to backend-components 177 is old.",
+      "reason": "Draft P5a/P5b VerticalBooking schema and quarantine-migration change. Criterion by criterion (manifest rows C01-C14): C05 evidence is the catalog-ownership diffs on the three databases plus the SSM document kiorly-test-provider-split-p5a (already on Clinic main), none of which needs a file that exists only on this PR; C11 and C13 thresholds (other_service_non200_samples, provider_outage_seconds_max, databases_equal, restore_rto_seconds) name no delegate-removed boot; C04/C06/C07 are evaluated on the candidate heads frozen at F1, which do not include this PR; C01-C03, C08-C10, C12, C14 name no path it changes. Landing it BEFORE the P5a window (closure window 5) is harmful: its migration renames VerticalBooking to VerticalBooking_p5_retired, so the window precondition (table ACTIVE) and the 9663 rows / hash before-and-after comparison (C05 quarantine_rows, quarantine_hash_equal) would break, and the Marketplace candidate head would move (MOVED_REMOTE forces H1). It is therefore deferred until after the C05 and P5a windows (see C05_581_177_FREEZE_FACTS_2026-12-31.md sections 2, 4 and H0_OPEN_QUESTIONS_RESOLUTION_2026-12-31.md Q1). Landing it AFTER the F1 freeze is equally harmful: it moves the Marketplace candidate head, so the frozen candidate no longer equals the head and needs H1 or a written re-freeze; merging 581 before the P5a window breaks that window's precondition. 581 and 177 are NOT freeze blockers (C05_581_177_FREEZE_FACTS_2026-12-31.md, H0_OPEN_QUESTIONS_RESOLUTION_2026-12-31.md Q1). Stale and dirty vs main; pin to backend-components 177 is old.",
       "review_record_refs": [
         "-242",
         "-243"
@@ -187,7 +187,7 @@
       "head_at_record_time": "582cf70d21d5d9b2964fc43d5d7f7f6c6b63cf2d",
       "outcome": "DEFER",
       "subclass": "HOLD-AND-MERGE-LATER",
-      "reason": "Q-884: docs-only ADM-2 prerequisites list (one new file under _docs/separation/, 94 additions, 0 deletions). Criterion by criterion (C01-C14): ADM-2 is outside C01-C14; no manifest row, evidence plan or verifier input names this file; no code, workflow or manifest path changed. A new file under _docs/separation/ is refused after H0 by the R1 catch-all, so deferral means merge after the final verifier run.",
+      "reason": "Q-884: docs-only ADM-2 prerequisites list (one new file under _docs/separation/, 94 additions, 0 deletions). Criterion by criterion (C01-C14): ADM-2 is outside C01-C14; no manifest row, evidence plan or verifier input names this file; no code, workflow or manifest path changed. A new file under _docs/separation/ is refused after H0 by the R1 catch-all, so deferral means merge only after the final verifier run (the R1 catch-all applies after H0; merge them last, never before it).",
       "review_record_refs": [
         "-242",
         "-243"
@@ -201,7 +201,7 @@
       "head_at_record_time": "d6a0c04c766ca0bd36258f135ffb606536c47b3c",
       "outcome": "DEFER",
       "subclass": "HOLD-AND-MERGE-LATER",
-      "reason": "Q-881: docs-only designated Clinic TEST equivalence and isolation verification plan (one new file under _docs/separation/, 117 additions, 0 deletions). Criterion by criterion (C01-C14): no manifest row or evidence record names this file; it is a plan, not evidence, and changes no code, workflow or manifest path. A new file under _docs/separation/ is refused after H0 by the R1 catch-all, so deferral means merge after the final verifier run.",
+      "reason": "Q-881: docs-only designated Clinic TEST equivalence and isolation verification plan (one new file under _docs/separation/, 117 additions, 0 deletions). Criterion by criterion (C01-C14): no manifest row or evidence record names this file; it is a plan, not evidence, and changes no code, workflow or manifest path. A new file under _docs/separation/ is refused after H0 by the R1 catch-all, so deferral means merge only after the final verifier run (the R1 catch-all applies after H0; merge them last, never before it).",
       "review_record_refs": [
         "-242",
         "-243"
@@ -220,19 +220,18 @@
       "branch_deleted": false
     }
   ],
-  "undetermined_not_touched": [
-    "marketplace#581 (founder class G; C05 names it, see verdicts doc)",
-    "backend-components#177 (founder class G; C05 names it, see verdicts doc)"
-  ],
+  "undetermined_not_touched": [],
+  "undetermined_not_touched_note": "SUPERSEDED by r5: marketplace#581 and backend-components#177 were listed here before r5 and are now deferral entries above; the list is intentionally empty.",
   "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,marketplace#748@529ca4d6aeab4dc8400ea41466995f9336d5e49f,marketplace#754@e0a12ed1467806f2a54b4722db04bf5f2a5a959a,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d,marketplace#581@75b2a87256d19c5d0a707ac8442e9c6c174ff620,backend-components#177@5844b6812966a8e9b9ed6ab84eb3d2dd53e36930,clinic#1081@582cf70d21d5d9b2964fc43d5d7f7f6c6b63cf2d,clinic#1082@d6a0c04c766ca0bd36258f135ffb606536c47b3c",
   "r3_review_requested": [
     "claude-independent-reviewer-234",
     "claude-independent-reviewer-235"
   ],
-  "r3_note": "Entries 748, 754 and 141 were added by claude-kiorly-master (coordinator delegate) on the evidence in _docs/separation/H0_BLOCKERS_VERDICTS_2026-12-31.md. Clinic 1072 and 1073 were first proposed here and then removed (r4, before any merge of this change) because both are already MERGED on Clinic main (c9fd055b, a5bbc90f); a register must not carry an entry for a hold that no longer exists. They take effect only when this change is merged after fresh non-author APPROVE records at the exact PR head. Marketplace 581 and backend-components 177 are deliberately NOT deferred here: C05 evidence plans name them (see the verdicts doc).",
+  "r3_note": "Entries 748, 754 and 141 were added by claude-kiorly-master (coordinator delegate) on the evidence in _docs/separation/H0_BLOCKERS_VERDICTS_2026-12-31.md. Clinic 1072 and 1073 were first proposed here and then removed (r4, before any merge of this change) because both are already MERGED on Clinic main (c9fd055b, a5bbc90f); a register must not carry an entry for a hold that no longer exists. They take effect only when this change is merged after fresh non-author APPROVE records at the exact PR head. [Superseded by r5: Marketplace 581 and backend-components 177 were not deferred at r3 and are deferred at r5; see r5_note.]",
   "r5_review_requested": [
     "claude-independent-reviewer-242",
     "claude-independent-reviewer-243"
   ],
-  "r5_note": "Entries for Marketplace 581, backend-components 177, Clinic 1081 and 1082 were added by claude-kiorly-master (coordinator delegate) on H0_OPEN_QUESTIONS_RESOLUTION_2026-12-31.md and C05_581_177_FREEZE_FACTS_2026-12-31.md, heads re-read from gh on 31 Dec. Clinic 1079 was first proposed here and removed before any merge of this change because it is already MERGED on Clinic main (9f254c8e); a register must not carry an entry for a hold that no longer exists. They take effect only after fresh non-author APPROVE records at the exact PR head (a push to 1081 or 1082 voids its entry). The undetermined_not_touched list above is left as written (additive change only); the 581 and 177 entries supersede it once approved."
+  "r5_note": "Entries for Marketplace 581, backend-components 177, Clinic 1081 and 1082 were added by claude-kiorly-master (coordinator delegate) on H0_OPEN_QUESTIONS_RESOLUTION_2026-12-31.md and C05_581_177_FREEZE_FACTS_2026-12-31.md, heads re-read from gh on 31 Dec. Clinic 1079 was first proposed here and removed before any merge of this change because it is already MERGED on Clinic main (9f254c8e); a register must not carry an entry for a hold that no longer exists. They take effect only after fresh non-author APPROVE records at the exact PR head (a push to 1081 or 1082 voids its entry). The undetermined_not_touched list is now empty (r6, Q-913), because the 581 and 177 entries supersede it.",
+  "r6_note": "Q-913 (low fixes from reviews 242 and 243 of PR 1083): stale 581/177 references marked superseded (undetermined_not_touched, r3_note, r5_note); 581 entry carries the harm of landing after F1 (head move needs H1 or a re-freeze); 1081 and 1082 must merge only after the final verifier run (R1 catch-all after H0). Entries whose heads still move (1081, 1082, 754) are NOT re-bound here; they are re-bound at H0 time. No head, entry or count changed."
 }
