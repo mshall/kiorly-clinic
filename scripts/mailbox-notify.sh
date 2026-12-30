@@ -34,15 +34,15 @@ if [ -f "$DENY" ] && [ "${MAILBOX_NOTIFY_ALLOW_DENYLIST:-0}" != "1" ]; then
   done < "$DENY"
 fi
 # Pushed-file guard (30 Dec 2026; the notice twice preceded the push). Before ANY post (bot dispatch or direct comment) the file must
-# be under _docs/agent-mailbox/, carry front matter with from/to/type/subject, and be on origin/main with the same blob as the working
+# be under _docs/agent-mailbox/, be non-empty, and be on origin/main with the same blob as the working
 # file. Otherwise exit 4 with one fixed message and post nothing. MAILBOX_NOTIFY_SKIP_PUSH_CHECK=1 skips only the origin/main check
 # (same switch as mailbox-send.sh); a checkout with no origin remote cannot verify and continues with a warning.
-GUARD_MSG="NOT SENT: the mailbox file must be under _docs/agent-mailbox/, have from/to/type/subject front matter, and be pushed to origin/main with identical content. Push it first, then run this once more."
+GUARD_MSG="NOT SENT: the mailbox file must be under _docs/agent-mailbox/, be non-empty, and be pushed to origin/main with identical content. Push it first, then run this once more."
 guard_fail() { echo "$GUARD_MSG" >&2; exit 4; }
 case "$F" in /*) GREL="$F"; case "$GREL" in */_docs/agent-mailbox/*.md) GREL="_docs/agent-mailbox/$(basename "$GREL")";; esac;; *) GREL="${F#./}";; esac
 case "$GREL" in _docs/agent-mailbox/*.md) ;; *) guard_fail;; esac
 case "${GREL#_docs/agent-mailbox/}" in */*|*..*) guard_fail;; esac
-for k in from to type subject; do grep -q "^$k: *[^ ]" "$F" || guard_fail; done
+[ -s "$F" ] || guard_fail   # non-empty only: 51 of the last 400 real files use bullet/bold or no front matter and must keep working
 if [ "${MAILBOX_NOTIFY_SKIP_PUSH_CHECK:-0}" != "1" ]; then
   if git remote get-url origin >/dev/null 2>&1; then
     git fetch -q origin main >/dev/null 2>&1 || guard_fail

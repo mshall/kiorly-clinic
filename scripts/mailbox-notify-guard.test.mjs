@@ -11,7 +11,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = process.env.MAILBOX_NOTIFY_UNDER_TEST || join(HERE, 'mailbox-notify.sh');
 const REL = '_docs/agent-mailbox/20261230T0000Z-claude-t-to-all-REQUEST-guard.md';
 const BODY = '---\nfrom: t\nto: all\ntype: FYI\nsubject: hello\n---\nx\n';
-const MSG = /^NOT SENT: the mailbox file must be under _docs\/agent-mailbox\/, have from\/to\/type\/subject front matter, and be pushed to origin\/main with identical content\. Push it first, then run this once more\.\n$/;
+const MSG = /^NOT SENT: the mailbox file must be under _docs\/agent-mailbox\/, be non-empty, and be pushed to origin\/main with identical content\. Push it first, then run this once more\.\n$/;
 const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' });
 
 function fixture({ pushed = true, body = BODY, rel = REL, localBody = body } = {}) {
@@ -49,10 +49,11 @@ test('refuses a path outside _docs/agent-mailbox even when it is pushed', () => 
   const rel3 = '20261230T0000Z-claude-t-to-all.md'; const i = fixture({ rel: rel3 }); refused(i.run(rel3), i);
   const h = fixture(); refused(h.run(`_docs/agent-mailbox/../agent-mailbox/${REL.split('/')[2]}`), h);
 });
-test('refuses a pushed file lacking from/to/type/subject front matter', () => {
-  for (const k of ['from', 'to', 'type', 'subject']) { const body = BODY.replace(new RegExp(`^${k}: .*\\n`, 'm'), ''); const f = fixture({ body }); refused(f.run(REL), f); }
+test('refuses an empty file, but keeps accepting pushed files with bullet-style or no front matter (51 of the last 400 real files)', () => {
+  const f = fixture({ body: '' }); refused(f.run(REL), f);
+  for (const body of ['# T\n\n- from: a\n- to: b\n', 'no header at all\n']) { const g = fixture({ body }); assert.equal(g.run(REL).status, 0); assert.equal(g.calls().length, 1); }
 });
-test('MAILBOX_NOTIFY_SKIP_PUSH_CHECK=1 skips only the origin/main check, not path or front matter', () => {
+test('MAILBOX_NOTIFY_SKIP_PUSH_CHECK=1 skips only the origin/main check, not path or content', () => {
   const f = fixture({ pushed: false }); process.env.MAILBOX_NOTIFY_SKIP_PUSH_CHECK = '1';
   try { assert.equal(f.run(REL).status, 0); const rel = 'x/a.md'; const g = fixture({ pushed: false, rel }); refused(g.run(rel), g); } finally { delete process.env.MAILBOX_NOTIFY_SKIP_PUSH_CHECK; }
 });
