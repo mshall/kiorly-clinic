@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 // Q-383 step G1 / F0: compute M_blocking (open PRs that would break the registration chain or strict head equality after H0).
 // Read-only (gh api list calls only). Classification is pure and reuses the chain's own path rules, so it cannot drift from them.
-// Usage: node h0-m-blocking.mjs [--deferred repo#n[@headsha],...]      repo in clinic|marketplace|provider-services|backend-components
+// Usage: node h0-m-blocking.mjs [--deferred repo#n[@headsha],...] [--register <C04_DEFERRAL_REGISTER.json>] [--json]   repo in clinic|marketplace|provider-services|backend-components
+// Deferral source (ONE semantics): with --register the deferral set IS the register, every entry bound to its recorded head (a VALID entry defers; a VOIDED entry, whose head moved, does NOT defer and the PR stays in blocking; an invalid, duplicate or unknown entry is exit 2).
+// Without --register, --deferred (backwards compatible) is the deferral set. --deferred together with --register is refused (exit 2, fail closed): two sources could disagree. Both add a DEFERRED report section derived from the same set, so status, in_blocking and the exit code always agree.
+// --json prints one object instead of the human lines (exits 2 and 3 print plain text, fail closed by exit code).
 // Exit: 0 M_blocking empty AND every PR known, 1 non-empty (includes any UNKNOWN_FILES PR, which --deferred can never remove), 2 bad input, 3 ERROR (any gh failure, non-JSON, truncation, partial result). Fail closed: never prints an empty/OK blocker list on error.
 // Draft rule (documented): drafts are NOT exempt; a draft PR is classified like any other and counts in M unless deferred in writing.
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { posix } from 'node:path';
 import { isDocsPath, inputPathHits, namedInputsOf, MAILBOX_PREFIX, INPUT_EXACT, INPUT_PREFIXES, DEFAULT_MANIFEST_PATH } from './ah-c2-registration-chain.mjs';
@@ -141,17 +145,86 @@ export function listOpenPrs(gh = defaultGh) {
   return out;
 }
 
+// ---- Deferred report (additive; report only, never feeds evaluate()) ----
+// Fixed output vocabulary: the register's free-text fields (reason, expiry_condition, owner, ...) are NEVER printed; only repo, number,
+// 8-hex heads and one of these class codes (anything else prints OTHER; --deferred without a register prints UNRECORDED).
+export const DEFERRAL_CLASSES = Object.freeze(['HOLD-AND-MERGE-LATER', 'NEVER-MERGE-RED-VEHICLE']);
+export const REGISTER_SCHEMA = 'c04-deferral-register/1';
+export class RegisterError extends Error { constructor(code) { super(code); this.code = code; } }
+const short = (h) => (HEX40.test(h ?? '') ? h.slice(0, 8) : 'unknown');
+
+// -> [{ repo, number, head?: 40hex, cls }] ; throws RegisterError with a FIXED code (never echoes file content).
+export function loadRegister(path) {
+  let text; try { text = readFileSync(path, 'utf8'); } catch { throw new RegisterError('REGISTER_UNREADABLE'); }
+  let j; try { j = JSON.parse(text); } catch { throw new RegisterError('REGISTER_NOT_JSON'); }
+  if (!j || typeof j !== 'object' || Array.isArray(j) || j.schema !== REGISTER_SCHEMA || !Array.isArray(j.deferrals)) throw new RegisterError('REGISTER_SCHEMA');
+  const seen = new Set();
+  return j.deferrals.map((d) => {
+    const ok = d && typeof d === 'object' && KEYS.includes(d.repo) && Number.isInteger(d.number) && d.number > 0 && HEX40.test(d.head_at_record_time ?? '') && d.outcome === 'DEFER' && typeof d.subclass === 'string';
+    if (!ok || seen.has(`${d.repo}#${d.number}`)) throw new RegisterError('REGISTER_ENTRY_INVALID');
+    seen.add(`${d.repo}#${d.number}`);
+    return { repo: d.repo, number: d.number, head: d.head_at_record_time, cls: DEFERRAL_CLASSES.includes(d.subclass) ? d.subclass : 'OTHER' };
+  });
+}
+
+// entries: [{ repo, number, head?, cls }] against the live open list prs and the evaluation e.
+// VALID = PR open and (no recorded head or head equals live head); VOIDED = open, head moved; NOT_OPEN = not in the open list.
+export function deferredReport(prs, e, entries) {
+  const list = entries.map((x) => {
+    const live = prs.find((p) => p.repo === x.repo && p.number === x.number);
+    const inBlocking = e.blocking.some((b) => b.repo === x.repo && b.number === x.number);
+    const status = !live ? 'NOT_OPEN' : (!x.head || x.head === live.headRefOid) ? 'VALID' : 'VOIDED';
+    return { pr: `${x.repo}#${x.number}`, status, class: x.cls, recorded_head: x.head ? short(x.head) : null, live_head: live ? short(live.headRefOid) : null, in_blocking: inBlocking };
+  });
+  const n = (s) => list.filter((d) => d.status === s).length;
+  return { list, totals: { in_m: e.inM.length, deferred_valid: n('VALID'), deferred_voided: n('VOIDED'), deferred_not_open: n('NOT_OPEN'), blocking: e.blocking.length } };
+}
+function deferredLines(r) {
+  const yn = (b) => (b ? 'yes' : 'no');
+  const lines = r.list.map((d) => {
+    if (d.status === 'NOT_OPEN') return `DEFERRED NOT_OPEN ${d.pr}${d.recorded_head ? ` recorded=${d.recorded_head}` : ''} class=${d.class}`;
+    if (d.status === 'VOIDED') return `DEFERRED VOIDED ${d.pr} recorded=${d.recorded_head} live=${d.live_head} class=${d.class} in_blocking=${yn(d.in_blocking)}`;
+    return `DEFERRED VALID ${d.pr}${d.recorded_head ? `@${d.recorded_head}` : ''} class=${d.class} in_blocking=${yn(d.in_blocking)}`;
+  });
+  const t = r.totals;
+  return [...lines, `DEFERRED totals: in_M=${t.in_m} valid=${t.deferred_valid} voided=${t.deferred_voided} not_open=${t.deferred_not_open} blocking=${t.blocking}`];
+}
+
 export function run(argv, list = listOpenPrs, write = console.log) {
   const i = argv.indexOf('--deferred');
+  const ri = argv.indexOf('--register');
+  if (i >= 0 && ri >= 0) { write('bad input: --deferred and --register are mutually exclusive'); return 2; }
   let deferred = [];
   if (i >= 0) deferred = (argv[i + 1] ?? '').split(',').filter(Boolean);
-  try { parseDeferred(deferred); } catch (err) { write(`bad input: ${err.message}`); return 2; }
-  let e;
-  try { e = evaluate(list(), { deferred }); } catch (err) { write(`ERROR: cannot compute M_blocking, failing closed: ${err.message}`); return 3; }
+  let parsed;
+  try { parsed = parseDeferred(deferred); } catch (err) { write(`bad input: ${err.message}`); return 2; }
+  const json = argv.includes('--json');
+  let entries = null; // null = no deferred section (old output, byte for byte)
+  if (ri >= 0) {
+    const path = argv[ri + 1];
+    try { entries = loadRegister(path); } catch (err) { if (err instanceof RegisterError) { write(`bad input: register ${err.code}`); return 2; } throw err; }
+    deferred = entries.map((x) => `${x.repo}#${x.number}@${x.head}`); // the register defers, each entry bound to its recorded head
+  } else if (parsed.length) {
+    entries = parsed.map((x) => ({ repo: x.repo, number: x.number, head: x.head, cls: 'UNRECORDED' }));
+  }
+  let e; let prs;
+  try { prs = list(); e = evaluate(prs, { deferred }); } catch (err) { write(`ERROR: cannot compute M_blocking, failing closed: ${err.message}`); return 3; }
+  const code = e.blocking.length === 0 && !e.inM.some((c) => c.unknown) ? 0 : 1;
+  const report = entries ? deferredReport(prs, e, entries) : null;
+  if (json) {
+    write(JSON.stringify({
+      exit: code,
+      totals: report?.totals ?? { in_m: e.inM.length, blocking: e.blocking.length },
+      blocking: e.blocking.map((b) => ({ pr: `${b.repo}#${b.number}`, head: HEX40.test(b.headRefOid ?? '') ? b.headRefOid : null, draft: b.isDraft, unknown: b.unknown === true })),
+      deferred: report?.list ?? [],
+    }));
+    return code;
+  }
   for (const b of e.blocking) write(`BLOCKING ${b.repo}#${b.number}${HEX40.test(b.headRefOid ?? '') ? `@${b.headRefOid}` : ''}${b.isDraft ? ' (draft)' : ''}: ${b.reasons.join('; ')}`);
   for (const b of e.ignoredDeferrals) write(`NOTE deferral ignored for ${b.repo}#${b.number}: UNKNOWN_FILES is not deferrable`);
+  if (report) for (const l of deferredLines(report)) write(l); // before the count line, which stays last
   write(`M_blocking count: ${e.blocking.length} (in M: ${e.inM.length})`);
-  return e.blocking.length === 0 && !e.inM.some((c) => c.unknown) ? 0 : 1;
+  return code;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) process.exit(run(process.argv.slice(2)));
