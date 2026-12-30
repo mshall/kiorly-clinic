@@ -173,6 +173,15 @@ node scripts/separation/ah-c2-verify.mjs --self-test
 # Exit contract: exit 0 = M_blocking empty; exit 1 = non-empty or any UNKNOWN_FILES PR present, never deferrable (STOP); exit 2 = bad input (malformed --deferred); exit 3 = ERROR, fail closed on any gh failure, non-JSON, truncation or partial list (STOP, never read as empty). Only exit 0 with "M_blocking count: 0" passes.
 node scripts/separation/h0-m-blocking.mjs --deferred <repo#n[@head40hex],...>   # every in-M PR must be merged or named in a written deferral ANSWER (exact repo#number, plus head if the deferral binds one)
 echo rc=$?                                                                       # must be 0 and print "M_blocking count: 0"
+# Deferred report (additive, report only; the blocking computation reads --deferred alone). --register <C04_DEFERRAL_REGISTER.json> and/or --deferred add lines printed BEFORE the final "M_blocking count" line, which stays last; with neither flag the output is unchanged.
+node scripts/separation/h0-m-blocking.mjs --register _docs/separation/C04_DEFERRAL_REGISTER.json --deferred <deferred_argument of the register>
+#   DEFERRED VALID <repo>#<n>@<8hex> class=<CLASS> in_blocking=<yes|no>          open, live head equals the recorded head
+#   DEFERRED VOIDED <repo>#<n> recorded=<8hex> live=<8hex> class=<CLASS> in_blocking=<yes|no>   head moved: the head-bound deferral no longer matches, the PR is back in blocking
+#   DEFERRED NOT_OPEN <repo>#<n> recorded=<8hex> class=<CLASS>                    named in the register but not an open PR (merged, closed or never opened); never counted as valid
+#   DEFERRED totals: in_M=<n> valid=<n> voided=<n> not_open=<n> blocking=<n>
+# CLASS is a fixed code: the register subclass when it is HOLD-AND-MERGE-LATER or NEVER-MERGE-RED-VEHICLE, else class=OTHER; with --deferred and no register class=UNRECORDED (an unbound repo#n entry is VALID while the PR is open). The register's free-text reason, expiry_condition and owner are never printed (see the register for them). in_blocking=yes on a VALID row means the entry was not passed in --deferred: the register alone defers nothing.
+# --json prints ONE object instead of the human lines: { exit, totals, blocking: [{pr, head, draft, unknown}], deferred: [{pr, status, class, recorded_head, live_head, in_blocking}] } (fixed fields only, no reasons, same exit codes).
+# A malformed register (unreadable, not JSON, wrong schema, invalid or duplicate entry) exits 2 with exactly "bad input: register <REGISTER_UNREADABLE|REGISTER_NOT_JSON|REGISTER_SCHEMA|REGISTER_ENTRY_INVALID>" and prints no blocking list (fail closed).
 gh pr view 981 -R mshall/kiorly-clinic --json state,mergeStateStatus,headRefOid
 
 # G2 / F1: read the four heads in one loop, record UTC
