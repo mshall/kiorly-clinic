@@ -57,6 +57,12 @@ export function fixturePolicies() {
         ],
         permissionBoundary: null,
       },
+      // The broker is modelled as a caller so assume expectations naming it validate (an unknown caller name is rejected, never defaulted).
+      'kiorly-test-agent-session-broker': {
+        trustPolicy: { Version: '2012-10-17', Statement: [] },
+        identityPolicies: [{ Version: '2012-10-17', Statement: [stmt('Allow', 'sts:AssumeRole', '*')] }],
+        permissionBoundary: null,
+      },
       'kiorly-test-agent-roles-founder-session': {
         trustPolicy: trust(ARN.role('kiorly-test-founder-sso')),
         identityPolicies: [],
@@ -71,9 +77,11 @@ export function fixturePolicies() {
       { resource: ARN.foreignKey, kind: 'kms-key', policy: { Version: '2012-10-17', Statement: [
         { Effect: 'Allow', Principal: { AWS: `arn:aws:iam::${ACCOUNT}:root` }, Action: 'kms:*', Resource: '*' },
       ] } },
-      { resource: 'arn:aws:s3:::kiorex-tofu-state-staging-euc1/*', kind: 's3-bucket', policy: { Version: '2012-10-17', Statement: [
+      // 'kiorex-tofu-state-staging-euc1' is the real existing AWS state-bucket name (already in infra/tofu), not a brand use; do not rename.
+      // The bucket policy is attached twice (bucket ARN and object glob) so bucket-level and object-level actions both consult it.
+      ...['arn:aws:s3:::kiorex-tofu-state-staging-euc1', 'arn:aws:s3:::kiorex-tofu-state-staging-euc1/*'].map((resource) => ({ resource, kind: 's3-bucket', policy: { Version: '2012-10-17', Statement: [
         { Effect: 'Allow', Principal: { AWS: ARN.role('kiorly-test-agent-roles-founder-session') }, Action: ['s3:GetObject', 's3:PutObject'], Resource: 'arn:aws:s3:::kiorex-tofu-state-staging-euc1/staging/frankfurt/agent-roles/*' },
-      ] } },
+      ] } })),
     ],
   };
 }

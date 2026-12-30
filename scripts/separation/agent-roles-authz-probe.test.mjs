@@ -234,15 +234,15 @@ const probeDeny = (pol, a, r) => runProbe(pol, [{ id: 'x', principal: 'r', actio
 
 test('conditional Allow can never satisfy expect deny (identity): indeterminate, not deny', () => {
   const p = mini(doc({ Effect: 'Allow', Action: 'iam:*', Resource: '*', Condition: COND }));
-  const e = decide(p, 'iam:CreateRole', '*');
+  const e = decide(p, 'iam:CreateRole', 'arn:aws:iam::000000000000:role/x');
   assert.equal(e.decision, 'indeterminate');
   assert.ok(e.reasons.includes('conditional-allow-may-grant'));
-  assert.equal(probeDeny(p, 'iam:CreateRole', '*').pass, false);
+  assert.equal(probeDeny(p, 'iam:CreateRole', 'arn:aws:iam::000000000000:role/x').pass, false);
 });
 
 test('conditional Allow via NotAction / NotResource also taints a deny expectation', () => {
   const na = mini(doc({ Effect: 'Allow', NotAction: 'iam:Get*', Resource: '*', Condition: COND }));
-  assert.equal(probeDeny(na, 'iam:CreateRole', '*').pass, false);
+  assert.equal(probeDeny(na, 'iam:CreateRole', 'arn:aws:iam::000000000000:role/x').pass, false);
   const nr = mini(doc({ Effect: 'Allow', Action: 's3:*', NotResource: 'arn:aws:s3:::other/*', Condition: COND }));
   assert.equal(probeDeny(nr, 's3:GetObject', 'arn:aws:s3:::b/x').pass, false);
   const outside = probeDeny(nr, 's3:GetObject', 'arn:aws:s3:::other/x');
@@ -252,7 +252,7 @@ test('conditional Allow via NotAction / NotResource also taints a deny expectati
 
 test('unrelated conditional Allow does not taint a genuine deny', () => {
   const p = mini(doc({ Effect: 'Allow', Action: 's3:GetObject', Resource: '*', Condition: COND }));
-  assert.equal(probeDeny(p, 'iam:CreateRole', '*').pass, true);
+  assert.equal(probeDeny(p, 'iam:CreateRole', 'arn:aws:iam::000000000000:role/x').pass, true);
 });
 
 test('conditional Allow in a permission boundary (identity Allow unconditional) taints a deny expectation', () => {
@@ -309,7 +309,7 @@ test('text output prints reasons on ok lines (operator sees why)', () => {
   try {
     const pf = join(dir, 'p.json'); const ef = join(dir, 'e.json');
     writeFileSync(pf, JSON.stringify(mini(doc({ Effect: 'Allow', Action: 's3:GetObject', Resource: '*' }))));
-    writeFileSync(ef, JSON.stringify([{ id: 'n1', principal: 'r', action: 'iam:CreateRole', resource: '*', expect: 'deny' }]));
+    writeFileSync(ef, JSON.stringify([{ id: 'n1', principal: 'r', action: 'iam:CreateRole', resource: 'arn:aws:iam::000000000000:role/x', expect: 'deny' }]));
     const out = spawnSync(process.execPath, [script, '--policies', pf, '--expectations', ef], { encoding: 'utf8' }).stdout;
     assert.match(out, /ok\s+n1 .*reasons=no-allow/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -325,4 +325,60 @@ test('globMatch: runs of * do not blow up (linear time)', () => {
   const t0 = Date.now();
   assert.equal(globMatch('*'.repeat(40) + 'z', 'a'.repeat(300), false), false);
   assert.ok(Date.now() - t0 < 1000);
+});
+
+const WILD = [
+  ['action wildcard *', 'iam:*', 'arn:aws:iam::000000000000:role/x'],
+  ['action wildcard ?', 'iam:CreateRol?', 'arn:aws:iam::000000000000:role/x'],
+  ['resource wildcard *', 's3:GetObject', '*'],
+  ['resource wildcard in arn', 's3:GetObject', 'arn:aws:s3:::b/*'],
+  ['resource wildcard ?', 's3:GetObject', 'arn:aws:s3:::b/k?'],
+];
+for (const [name, action, resource] of WILD) {
+  test(`wildcard request (${name}) is indeterminate and never satisfies deny or allow`, () => {
+    const p = mini(doc({ Effect: 'Allow', Action: ['iam:CreateRole', 's3:GetObject'], Resource: ['arn:aws:iam::000000000000:role/x', 'arn:aws:s3:::b/k1'] }));
+    assert.equal(req(p, 'r', action, resource), 'indeterminate');
+    for (const expect of ['deny', 'allow']) {
+      const r = runProbe(p, [{ id: 'w', principal: 'r', action, resource, expect }]).results[0];
+      assert.equal(r.pass, false);
+      assert.ok(r.reasons.includes('wildcard-request-not-modelled'));
+    }
+  });
+}
+
+test('assume expectation requires a known principal (typo cannot pass a deny expectation)', () => {
+  const p = { account: '000000000000', principals: {
+    caller: { identityPolicies: [doc({ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: '*' })], permissionBoundary: null },
+    tgt: { trustPolicy: doc({ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::000000000000:role/caller' }, Action: 'sts:AssumeRole' }), identityPolicies: [], permissionBoundary: null } } };
+  assert.throws(() => runProbe(p, [{ id: 't', kind: 'assume', principal: 'typo-role', target: 'tgt', expect: 'deny' }]), ProbeInputError);
+  assert.throws(() => runProbe(p, [{ id: 't', kind: 'assume', principal: 'constructor', target: 'tgt', expect: 'deny' }]), ProbeInputError);
+  assert.equal(runProbe(p, [{ id: 't', kind: 'assume', principal: 'caller', target: 'tgt', expect: 'allow' }]).ok, true);
+});
+
+test('conditional resource-policy Deny turns expect allow into indeterminate (non-KMS and KMS; kills M5)', () => {
+  const rp = (res, kind, st) => [{ resource: res, kind, policy: doc(st) }];
+  const d = mini(doc({ Effect: 'Allow', Action: 's3:*', Resource: '*' }), null,
+    rp('arn:aws:s3:::b/*', 's3-bucket', { Effect: 'Deny', Principal: '*', Action: 's3:*', Resource: 'arn:aws:s3:::b/*', Condition: COND }));
+  assert.equal(req(d, 'r', 's3:GetObject', 'arn:aws:s3:::b/x'), 'indeterminate');
+  const key = 'arn:aws:kms:eu-central-1:000000000000:key/00000000-0000-0000-0000-000000000000';
+  const k = mini(doc({ Effect: 'Allow', Action: 'kms:*', Resource: '*' }), null, [{ resource: key, kind: 'kms-key', policy: doc(
+    { Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::000000000000:root' }, Action: 'kms:*', Resource: '*' },
+    { Effect: 'Deny', Principal: '*', Action: 'kms:*', Resource: '*', Condition: COND }) }]);
+  assert.equal(req(k, 'r', 'kms:Decrypt', key), 'indeterminate');
+});
+
+test('identity and boundary documents must not carry Principal', () => {
+  const st = { Effect: 'Allow', Principal: '*', Action: 's3:*', Resource: '*' };
+  assert.throws(() => runProbe(mini(doc(st)), [{ id: 'p', principal: 'r', action: 's3:GetObject', resource: 'arn:aws:s3:::b/k', expect: 'allow' }]), ProbeInputError);
+  assert.throws(() => runProbe(mini(doc({ Effect: 'Allow', Action: 's3:*', Resource: '*' }), doc(st)), [{ id: 'p', principal: 'r', action: 's3:GetObject', resource: 'arn:aws:s3:::b/k', expect: 'allow' }]), ProbeInputError);
+});
+
+test('fixture bucket policy is attached to the bucket ARN and the object glob (bucket-level actions consult it)', () => {
+  const attached = fixturePolicies().resourcePolicies.filter((r) => r.kind === 's3-bucket').map((r) => r.resource);
+  assert.ok(attached.includes('arn:aws:s3:::kiorex-tofu-state-staging-euc1'));
+  assert.ok(attached.includes('arn:aws:s3:::kiorex-tofu-state-staging-euc1/*'));
+  const pol = fixturePolicies();
+  pol.resourcePolicies.find((r) => r.resource === 'arn:aws:s3:::kiorex-tofu-state-staging-euc1').policy.Statement.push(
+    { Effect: 'Deny', Principal: '*', Action: 's3:ListBucket', Resource: 'arn:aws:s3:::kiorex-tofu-state-staging-euc1' });
+  assert.equal(req(pol, 'kiorly-test-agent-roles-founder-session', 's3:ListBucket', 'arn:aws:s3:::kiorex-tofu-state-staging-euc1'), 'deny');
 });

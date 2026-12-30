@@ -20,6 +20,9 @@
 //     if the result would be "deny" but a matching conditional Allow could grant it, or the result would be "allow" but a matching
 //     conditional Deny could block it, the decision is "indeterminate" (reasons conditional-allow-may-grant / conditional-deny-may-not-apply).
 //     A conditional statement therefore can never make an expectation pass in EITHER direction; evaluate it live;
+//   - a request whose action or resource contains * or ? is "indeterminate" (wildcard-request-not-modelled): ask for concrete names;
+//   - NOT MODELLED, all UNVERIFIED offline: SCPs, session policies, VPC-endpoint policies, S3 ACLs and Block Public Access, KMS grants,
+//     and aws:* / service condition keys. An SCP Deny could make an offline allow wrong live; permission boundaries ARE modelled;
 //   - "indeterminate" never satisfies an expectation. Anything this model cannot decide fails closed (for both expect allow and expect deny);
 //   - resourcePolicies are selected by the attachment `resource` glob matched against the REQUEST resource: a bucket policy must be
 //     attached as 'arn:aws:s3:::bucket' AND 'arn:aws:s3:::bucket/*' (two entries) or with a pattern covering objects, else it is not consulted.
@@ -68,7 +71,7 @@ export function globMatch(pattern, value, ignoreCase) {
 const arr = (x) => (x === undefined ? [] : Array.isArray(x) ? x : [x]);
 const anyGlob = (patterns, v, ic) => arr(patterns).some((p) => globMatch(p, v, ic));
 
-function validateDoc(doc, where, { needResource }) {
+function validateDoc(doc, where, { needResource, noPrincipal = false }) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) bad(`${where}: policy document must be an object`);
   const st = arr(doc.Statement);
   if (doc.Statement === undefined) bad(`${where}: Statement missing`);
@@ -80,6 +83,7 @@ function validateDoc(doc, where, { needResource }) {
     if (s.Resource !== undefined && s.NotResource !== undefined) bad(`${w}: Resource and NotResource together`);
     if (needResource && s.Resource === undefined && s.NotResource === undefined) bad(`${w}: Resource or NotResource required`);
     if (s.NotPrincipal !== undefined) bad(`${w}: NotPrincipal is not supported`);
+    if (noPrincipal && s.Principal !== undefined) bad(`${w}: Principal is not allowed in an identity or boundary policy`);
     for (const k of ['Action', 'NotAction', 'Resource', 'NotResource']) {
       if (s[k] !== undefined && !arr(s[k]).every((v) => typeof v === 'string')) bad(`${w}: ${k} must be strings`);
     }
@@ -93,8 +97,8 @@ function validate(policies, expectations) {
   if (!policies.principals || typeof policies.principals !== 'object' || !Object.keys(policies.principals).length) bad('policies.principals: non-empty object required');
   for (const [name, p] of Object.entries(policies.principals)) {
     if (!p || typeof p !== 'object') bad(`principal ${name}: object required`);
-    arr(p.identityPolicies).forEach((d, i) => validateDoc(d, `principal ${name}.identityPolicies[${i}]`, { needResource: true }));
-    if (p.permissionBoundary) validateDoc(p.permissionBoundary, `principal ${name}.permissionBoundary`, { needResource: true });
+    arr(p.identityPolicies).forEach((d, i) => validateDoc(d, `principal ${name}.identityPolicies[${i}]`, { needResource: true, noPrincipal: true }));
+    if (p.permissionBoundary) validateDoc(p.permissionBoundary, `principal ${name}.permissionBoundary`, { needResource: true, noPrincipal: true });
     if (p.trustPolicy) validateDoc(p.trustPolicy, `principal ${name}.trustPolicy`, { needResource: false });
   }
   arr(policies.resourcePolicies).forEach((r, i) => {
@@ -111,6 +115,7 @@ function validate(policies, expectations) {
     if (e.expect !== 'allow' && e.expect !== 'deny') bad(`${w}: expect must be allow or deny`);
     if (typeof e.principal !== 'string' || !e.principal) bad(`${w}: principal required`);
     if (e.kind === 'assume') {
+      if (!Object.hasOwn(policies.principals, e.principal)) bad(`${w}: principal not in policies.principals`);
       if (typeof e.target !== 'string' || !Object.hasOwn(policies.principals, e.target)) bad(`${w}: target must be a known principal`);
     } else {
       if (e.kind !== undefined) bad(`${w}: unknown kind`);
@@ -190,7 +195,12 @@ function settle(base, t) {
   return base;
 }
 
+// A request containing * or ? is a pattern, not a single request. Policy statements are matched by globbing the POLICY pattern against
+// the request string, so a would-be grant on a concrete name inside the pattern is invisible. Not modelled: never satisfies an expectation.
+const isPattern = (v) => /[*?]/.test(v);
+
 export function evaluateRequest(policies, { principal, action, resource }) {
+  if (isPattern(action) || isPattern(resource)) return { decision: 'indeterminate', reasons: ['wildcard-request-not-modelled'] };
   const reasons = [];
   const entry = policies.principals[principal];
   const callerArn = roleArn(policies, principal);
