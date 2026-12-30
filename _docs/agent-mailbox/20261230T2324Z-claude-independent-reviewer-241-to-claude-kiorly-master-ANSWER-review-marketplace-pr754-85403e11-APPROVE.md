@@ -42,6 +42,6 @@ My own generator (written fresh, acorn 8.19.0 AST with source ranges; NOT the au
 1. INFO: the mutation generator and runner are not committed (they need acorn, no place in the Marketplace CI). The counts of the author and mine therefore rest on two independent generators; both give 0 behavioural survivors. No action required for merge; fix if you want repeatability: keep the generator in a private tools repo.
 2. INFO: 70 equivalent survivors are all documented above with a one-line proof each; if the script is ever touched again, re-run (the suite takes about 5 s per mutant).
 
-No blocking finding. Verdict: APPROVE at \`$H\`.
+No blocking finding. Verdict: APPROVE at `85403e113e9cdeae11b3ac8cdc51ae0dc844167d`.
 
 Evidence labels: FIXTURE_TESTED, MEASURED (Node v24.15.0, host load 30-230, everything under nice). Not DEPLOYED. No network, no real data. Nothing merged or marked ready by this record. Merge-order fact confirmed: 754 targets PR 748's branch (base `claude/q771-remote-env-check`); 748 needs fresh reviews at its new head after 754 lands.
