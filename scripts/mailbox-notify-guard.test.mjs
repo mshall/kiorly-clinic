@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, chmodSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, copyFileSync, chmodSync, existsSync, symlinkSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -26,9 +26,10 @@ function fixture({ pushed = true, body = BODY, rel = REL, localBody = body } = {
   if (pushed) { writeFileSync(join(work, rel), body); git(work, 'add', '-A'); git(work, 'commit', '-qm', 'mail'); git(work, 'push', '-q', 'origin', 'main'); }
   writeFileSync(join(work, rel), localBody);
   writeFileSync(join(bin, 'gh'), `#!/usr/bin/env bash\necho "$*" >> "${log}"\nexit 0\n`); chmodSync(join(bin, 'gh'), 0o755);
-  const run = (...args) => spawnSync('bash', ['scripts/mailbox-notify.sh', ...args], { cwd: work, encoding: 'utf8', env: { ...process.env, KRIP_DENYLIST: join(root, 'none.txt'), PATH: `${bin}:${process.env.PATH}` } });
+  const runIn = (cwd, extraEnv, ...args) => spawnSync('bash', [join(work, 'scripts/mailbox-notify.sh'), ...args], { cwd, encoding: 'utf8', env: { ...process.env, KRIP_DENYLIST: join(root, 'none.txt'), PATH: `${bin}:${process.env.PATH}`, ...extraEnv } });
+  const run = (...args) => runIn(work, {}, ...args);
   const calls = () => (existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : []);
-  return { run, calls, work, root };
+  return { run, runIn, calls, work, root, origin };
 }
 const refused = (r, f) => { assert.equal(r.status, 4, r.stderr); assert.match(r.stderr, MSG); assert.equal(r.stdout, ''); assert.deepEqual(f.calls(), [], 'nothing posted'); };
 
@@ -62,4 +63,59 @@ test('fetches origin first: a file pushed by another clone (stale local origin/m
   execFileSync('git', ['clone', '-q', origin, other]); mkdirSync(join(other, '_docs/agent-mailbox'), { recursive: true });
   writeFileSync(join(other, REL), BODY); git(other, 'add', '-A'); git(other, 'commit', '-qm', 'mail'); git(other, 'push', '-q', 'origin', 'main');
   const r = f.run(REL); assert.equal(r.status, 0, r.stderr); assert.equal(f.calls().length, 1);
+});
+
+const abs = (f, rel = REL) => join(f.work, rel);
+test('fail CLOSED: fetch failure (origin unreachable, stale origin/main still holds the file) refuses and posts nothing', () => {
+  const f = fixture(); git(f.work, 'fetch', '-q', 'origin'); git(f.work, 'remote', 'set-url', 'origin', join(f.root, 'does-not-exist.git'));
+  refused(f.run(REL), f); refused(f.run('--direct', REL), f);
+});
+test('fail CLOSED: fetch that hangs is killed after MAILBOX_NOTIFY_FETCH_TIMEOUT and refuses', () => {
+  const f = fixture(); git(f.work, 'remote', 'set-url', 'origin', 'ext::sleep 30');
+  const t0 = Date.now(); const r = f.runIn(f.work, { MAILBOX_NOTIFY_FETCH_TIMEOUT: '1', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'protocol.ext.allow', GIT_CONFIG_VALUE_0: 'always' }, REL);
+  refused(r, f); assert.ok(Date.now() - t0 < 15000, 'did not wait for the hung fetch');
+});
+test('fail CLOSED: no origin remote refuses (an unpushed file is not posted)', () => {
+  const f = fixture({ pushed: false }); git(f.work, 'remote', 'remove', 'origin'); refused(f.run(REL), f);
+});
+test('fail CLOSED: remote not named origin refuses', () => {
+  const f = fixture({ pushed: false }); git(f.work, 'remote', 'rename', 'origin', 'upstream'); refused(f.run(REL), f);
+});
+test('fail CLOSED: cwd is not a git repo and the absolute path is an unpushed file in a clone: verified against its own clone and refused', () => {
+  const f = fixture({ pushed: false }); const elsewhere = mkdtempSync(join(tmpdir(), 'mbguard-nogit-')); refused(f.runIn(elsewhere, {}, abs(f)), f);
+});
+test('fail CLOSED: file is not inside any git repo refuses', () => {
+  const f = fixture(); const d = mkdtempSync(join(tmpdir(), 'mbguard-norepo-')); mkdirSync(join(d, '_docs/agent-mailbox'), { recursive: true });
+  const p = join(d, REL); writeFileSync(p, BODY); refused(f.run(p), f);
+});
+test('fail CLOSED: unreadable file and symlink refuse', { skip: process.getuid && process.getuid() === 0 }, () => {
+  const f = fixture(); chmodSync(abs(f), 0o000); try { refused(f.run(REL), f); } finally { chmodSync(abs(f), 0o644); }
+  const g = fixture(); const link = join(g.work, '_docs/agent-mailbox/20261230T0001Z-claude-t-to-all-link.md'); symlinkSync(abs(g), link); refused(g.run(link), g);
+});
+test('absolute path from a clone in another cwd: accepted when pushed there, verified against that clone (not the cwd repo)', () => {
+  const f = fixture(); const elsewhere = mkdtempSync(join(tmpdir(), 'mbguard-nogit-')); const r = f.runIn(elsewhere, {}, abs(f)); assert.equal(r.status, 0, r.stderr);
+  assert.equal(f.calls()[0], `workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=${REL} -f issue=1019`);
+});
+test('sub-directory bypass: an ABSOLUTE path under a sub-directory is refused even when a root file of the same name is pushed and identical', () => {
+  const f = fixture(); const sub = join(f.work, '_docs/agent-mailbox/sub'); mkdirSync(sub); writeFileSync(join(sub, REL.split('/')[2]), BODY);
+  refused(f.run(join(sub, REL.split('/')[2])), f);
+  const g = fixture(); mkdirSync(join(g.work, '_docs/agent-mailbox/nope')); refused(g.run(`${g.work}/_docs/agent-mailbox/nope/../${REL.split('/')[2]}`), g);
+});
+test('a symlinked directory is resolved to its real path: a link named agent-mailbox to another folder is refused', () => {
+  const f = fixture(); const d = mkdtempSync(join(tmpdir(), 'mbguard-link-')); mkdirSync(join(d, '_docs')); symlinkSync(join(f.work, 'scripts'), join(d, '_docs/agent-mailbox'));
+  copyFileSync(abs(f), join(f.work, 'scripts', REL.split('/')[2])); refused(f.run(join(d, REL)), f);
+});
+test('paths with spaces in the directory are accepted when pushed', () => {
+  const root = mkdtempSync(join(tmpdir(), 'mbguard-sp-')); const sp = join(root, 'my clone'); mkdirSync(sp);
+  const f = fixture(); execFileSync('git', ['clone', '-q', f.origin, join(sp, 'c')]); const r = f.runIn(sp, {}, join(sp, 'c', REL)); assert.equal(r.status, 0, r.stderr);
+});
+test('only .md files are accepted, even when pushed and identical', () => {
+  const rel = '_docs/agent-mailbox/20261230T0000Z-claude-t-to-all.txt'; const f = fixture({ rel }); refused(f.run(rel), f);
+});
+test('the repo root must be the directory that holds _docs/agent-mailbox: a repo rooted AT the mailbox directory is refused', () => {
+  const f = fixture(); const d = mkdtempSync(join(tmpdir(), 'mbguard-nest-')); const inner = join(d, '_docs/agent-mailbox'); mkdirSync(inner, { recursive: true });
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: inner }); git(inner, 'remote', 'add', 'origin', join(inner, 'o.git')); execFileSync('git', ['init', '-q', '--bare', '-b', 'main', join(inner, 'o.git')]);
+  mkdirSync(join(inner, '_docs/agent-mailbox'), { recursive: true }); writeFileSync(join(inner, REL.split('/')[2]), BODY); writeFileSync(join(inner, REL), BODY);
+  git(inner, 'add', '-A'); git(inner, 'commit', '-qm', 'x'); git(inner, 'push', '-q', 'origin', 'main');
+  refused(f.run(join(inner, REL.split('/')[2])), f);
 });

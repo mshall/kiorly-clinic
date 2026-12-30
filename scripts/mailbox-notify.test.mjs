@@ -16,6 +16,9 @@ function fixture({ dispatchFails = false } = {}) {
   execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: work });
   copyFileSync(join(HERE, 'mailbox-notify.sh'), join(work, 'scripts/mailbox-notify.sh')); chmodSync(join(work, 'scripts/mailbox-notify.sh'), 0o755);
   writeFileSync(join(work, F), '---\nfrom: t\nto: all\ntype: FYI\nsubject: hello\n---\nx\n');
+  const origin = join(root, 'origin.git'); execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin]);
+  const g = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd });
+  g(work, 'remote', 'add', 'origin', origin); g(work, 'add', '-A'); g(work, 'commit', '-qm', 'init'); g(work, 'push', '-q', 'origin', 'main');
   const log = join(root, 'gh.log');
   writeFileSync(join(bin, 'gh'), `#!/usr/bin/env bash
 echo "$*" >> "${log}"
@@ -54,9 +57,10 @@ test('--via-bot works after the path and with an absolute path (sent repo-relati
   assert.match(f.calls()[0], new RegExp(`-f file=${F} -f issue=1019$`));
 });
 test('absolute path to a mailbox file OUTSIDE the checkout (temp clone) is sent as the canonical repo-relative path', () => {
-  const f = fixture(); const other = mkdtempSync(join(tmpdir(), 'kmbox-other-'));
-  mkdirSync(join(other, '_docs/agent-mailbox'), { recursive: true });
+  const f = fixture(); const other = join(mkdtempSync(join(tmpdir(), 'kmbox-other-')), 'clone');
+  execFileSync('git', ['clone', '-q', join(f.work, '..', 'origin.git'), other]); mkdirSync(join(other, '_docs/agent-mailbox'), { recursive: true });
   const abs = join(other, '_docs/agent-mailbox/20261230T0000Z-claude-t-to-all.md'); writeFileSync(abs, '---\nfrom: t\nto: all\ntype: FYI\nsubject: hello\n---\nx\n');
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: other }); g('add', '-A'); g('commit', '-qm', 'mail'); g('push', '-q', 'origin', 'main');
   const r = f.run(abs); assert.equal(r.status, 0, r.stderr);
   assert.equal(f.calls()[0], 'workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=_docs/agent-mailbox/20261230T0000Z-claude-t-to-all.md -f issue=1019');
 });
