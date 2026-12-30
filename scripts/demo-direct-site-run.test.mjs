@@ -237,6 +237,30 @@ describe("runner: run (R3) secret hygiene and output", () => {
     assert.notEqual(await r.run("run"), 0);
     assert.ok(!m.calls.some((c) => String(c.args[0]).endsWith("s11-direct.mjs")));
   });
+  it("Q-815 B3: cuid-shaped ids (what Clinic.id really is) pass the runner's issue check and reach the probe; look-alikes stop the run", async () => {
+    const CUID = (c) => `c${String(c).repeat(24)}`;
+    const issueWith = (ids) => {
+      const m = machine();
+      const real = m.exec;
+      m.exec = (file, args, opts) => {
+        const res = real(file, args, opts);
+        if (file === "node" && args.includes("action=issue")) writeJson(args[args.indexOf("--out") + 1], { ok: true, result: { action: "issue", ok: true, issued: { clientKey: KEY, ...ids } } });
+        return res;
+      };
+      return m;
+    };
+    const good = { clinicIdA: CUID("a"), clinicIdB: CUID("b"), clinicIdC: CUID("c"), clinicianId: CUID("d"), typeId: CUID("e") };
+    const mg = issueWith(good);
+    assert.equal(await rig(mg).run("run"), 0);
+    assert.ok(mg.calls.some((c) => String(c.args[0]).endsWith("s11-direct.mjs")), "probe ran");
+    for (const bad of [`${CUID("a")}x`, CUID("a").slice(1), `${CUID("a")}\n`, "../x", "clinic-a1", "1 OR 1=1", CUID("a").toUpperCase()]) {
+      const mb = issueWith({ ...good, clinicIdA: bad });
+      const rb = rig(mb);
+      assert.notEqual(await rb.run("run"), 0, JSON.stringify(bad));
+      assert.ok(!mb.calls.some((c) => String(c.args[0]).endsWith("s11-direct.mjs")), JSON.stringify(bad));
+      assert.ok(!rb.all().includes(bad.trim() || "\u0000"), "no input echo");
+    }
+  });
   it("T22 the response file and the temporary directory are removed on success and on error", async () => {
     for (const issueOk of [true, false]) {
       const m = machine({ issueOk });

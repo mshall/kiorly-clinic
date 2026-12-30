@@ -31,7 +31,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { DIRECT_SITE_SYNTH_PILOT_HOSTS, DIRECT_SITE_SYNTH_OPERATION, isProductionClass } from "../infra/lambda/db-seed/seed-contract.mjs";
+import { DIRECT_SITE_SYNTH_PILOT_HOSTS, DIRECT_SITE_SYNTH_OPERATION, ISSUED_ID, isProductionClass } from "../infra/lambda/db-seed/seed-contract.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..");
@@ -40,7 +40,6 @@ export const DEMO_STACK = "kiorly-clinics-management-demo";
 export const FUNCTION_NAME_RE = /^kiorly-clinics-management-demo-DbSeedFn[A-Za-z0-9]+-[A-Za-z0-9]+$/;
 const HASH_RE = /^\$2[ab]\$12\$[./A-Za-z0-9]{53}$/;
 const KEY_RE = /^ic_[A-Za-z0-9_-]{8,80}$/;
-const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const RUN_ID_RE = /^[0-9]{1,20}$/;
 const CODE_RE = /^[A-Z][A-Z0-9_]{2,60}$/;
 const MODES = new Set(["precheck", "run", "retire", "postcheck"]);
@@ -160,7 +159,7 @@ export async function runMode(mode, opts, deps) {
     if (issued.status !== 0 || issued.result?.ok !== true) { deps.writeErr(`direct-site: issue FAILED (${codeOf(issued.result)}); nothing was probed`); return 1; }
     const i = issued.result.issued;
     const ids = [i?.clinicIdA, i?.clinicIdB, i?.clinicIdC, i?.clinicianId, i?.typeId];
-    if (!KEY_RE.test(String(i?.clientKey ?? "")) || ids.some((v) => !UUID_RE.test(String(v ?? "")))) { deps.writeErr("direct-site: issue answer is malformed; nothing was probed"); return 1; }
+    if (!KEY_RE.test(String(i?.clientKey ?? "")) || ids.some((v) => typeof v !== "string" || !ISSUED_ID.test(v))) { deps.writeErr("direct-site: issue answer is malformed; nothing was probed"); return 1; }
     for (const v of [i.clientKey, ...ids]) say(`::add-mask::${v}`);
     const scrub = deps.scrub ?? makeScrubber([secret, hash, i.clientKey, ...ids]);
 
