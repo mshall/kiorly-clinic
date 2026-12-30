@@ -15,7 +15,8 @@
  *     never logged or returned. A TOTP secret is created by the product's own enrolment and is never visible here.
  *   - Revocable. `retire` deactivates the account, replaces the password hash with an unknown random value, removes the authenticator and recovery codes and revokes every session.
  *     Rows stay (append-only history); a later `ensure` can re-create access on purpose.
- *   - `status` is read-only and prints counts and booleans only.
+ *   - `status` is read-only: booleans, counts, and a tenant-scoped audit summary (count and latest timestamp per one of three actions, plus the
+ *     latest approved row's checklist KEY NAMES and reviewDurationMs only; never metadata free text, never another tenant).
  * Idempotent. Synthetic data only.
  */
 import { randomBytes } from "node:crypto";
@@ -113,16 +114,67 @@ export async function retireS04Reviewer(prisma: PrismaClient, env: Record<string
   return { retired: true };
 }
 
-export type S04Status = { reviewerExists: boolean; reviewerActive: boolean; reviewerMfaEnabled: boolean; applicantStatus: VerificationStatus | "ABSENT"; pendingTotal: number; pendingSynthetic: number };
+/** The three audit actions the read-only status summary reports (reprovisioned rows are deliberately not counted; Q-783 scope). */
+export const S04_AUDIT_ACTIONS = ["clinician.verification.approved", "s04.reviewer.provisioned", "s04.reviewer.retired"] as const;
+export type S04AuditAction = (typeof S04_AUDIT_ACTIONS)[number];
+export type S04AuditActionSummary = { count: number; latestAt: string | null };
+export type S04Audit = {
+  /** Always the [TEST_ONLY] fixture tenant that owns the synthetic applicant; no other tenant is queried. */
+  scope: "TEST_ONLY_TENANT";
+  actions: Record<S04AuditAction, S04AuditActionSummary>;
+  /** Latest approved verification: checklist KEY NAMES only and reviewDurationMs; never metadata free text (no reason, names, profession, dates). */
+  approvedRow: { checklistKeys: string[]; reviewDurationMs: number | null } | null;
+};
+export type S04Status = { reviewerExists: boolean; reviewerActive: boolean; reviewerMfaEnabled: boolean; applicantStatus: VerificationStatus | "ABSENT"; pendingTotal: number; pendingSynthetic: number; audit: S04Audit };
 
-/** Read-only: booleans and counts only. */
+const S04_AUDIT_KEY = /^[A-Za-z0-9_.:-]{1,80}$/;
+const emptyAuditActions = (): Record<S04AuditAction, S04AuditActionSummary> => ({ "clinician.verification.approved": { count: 0, latestAt: null }, "s04.reviewer.provisioned": { count: 0, latestAt: null }, "s04.reviewer.retired": { count: 0, latestAt: null } });
+
+/** Only the KEY NAMES of metadata.checklist cross (bounded, sorted, de-duplicated); values and every other metadata field are dropped. */
+export function s04AuditChecklistKeys(metadata: unknown): string[] {
+  if (metadata === null || typeof metadata !== "object" || Array.isArray(metadata)) return [];
+  const checklist = (metadata as Record<string, unknown>).checklist;
+  if (checklist === null || typeof checklist !== "object" || Array.isArray(checklist)) return [];
+  return [...new Set(Object.keys(checklist as Record<string, unknown>).filter((k) => S04_AUDIT_KEY.test(k)))].sort().slice(0, 64);
+}
+
+/** Only a finite non-negative duration in ms (at most 24 h) crosses; anything else is null. */
+export function s04AuditReviewDurationMs(metadata: unknown): number | null {
+  if (metadata === null || typeof metadata !== "object" || Array.isArray(metadata)) return null;
+  const v = (metadata as Record<string, unknown>).reviewDurationMs;
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 86_400_000 ? Math.round(v) : null;
+}
+
+/**
+ * Read-only, tenant-scoped audit summary for the [TEST_ONLY] fixture tenant. Fail closed: without the fixture tenant id (or if its name does not
+ * carry the [TEST_ONLY] prefix) NO audit query is issued and the summary is zeros/null. The only queries are a groupBy over the three actions
+ * (count + max createdAt) and the latest `clinician.verification.approved` row's metadata, both filtered by that exact tenantId.
+ */
+export async function s04ReadOnlyAudit(prisma: PrismaClient, tenantId: string | null | undefined, tenantName: string | null | undefined): Promise<S04Audit> {
+  const audit: S04Audit = { scope: "TEST_ONLY_TENANT", actions: emptyAuditActions(), approvedRow: null };
+  if (!tenantId || typeof tenantName !== "string" || !tenantName.startsWith(S04_FIXTURE_TENANT_PREFIX)) return audit;
+  const where = { tenantId, action: { in: [...S04_AUDIT_ACTIONS] } };
+  const rows = await prisma.auditLog.groupBy({ by: ["action"], where, _count: { _all: true }, _max: { createdAt: true } });
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (!(S04_AUDIT_ACTIONS as readonly string[]).includes(r.action)) continue;
+    const at = r._max?.createdAt;
+    const latestAt = at instanceof Date && !Number.isNaN(at.getTime()) ? at.toISOString() : at ? new Date(at).toISOString() : null;
+    audit.actions[r.action as S04AuditAction] = { count: Number(r._count?._all ?? 0), latestAt };
+  }
+  const latest = await prisma.auditLog.findFirst({ where: { tenantId, action: "clinician.verification.approved" }, orderBy: { createdAt: "desc" }, select: { metadata: true } });
+  if (latest) audit.approvedRow = { checklistKeys: s04AuditChecklistKeys(latest.metadata), reviewDurationMs: s04AuditReviewDurationMs(latest.metadata) };
+  return audit;
+}
+
+/** Read-only: booleans and counts, plus the tenant-scoped audit summary (no free text, no other tenant). */
 export async function s04ReviewerStatus(prisma: PrismaClient, env: Record<string, string | undefined> = process.env): Promise<S04Status> {
   assertDemoSeedEnvironment(env);
   const reviewer = await prisma.user.findFirst({ where: { email: S04_REVIEWER_EMAIL, tenantId: null }, select: { deactivatedAt: true, mfaEnabled: true } });
-  const applicant = await prisma.clinicianVerification.findFirst({ where: { user: { email: S04_FIXTURE_APPLICANT_EMAIL } }, select: { status: true } });
+  const applicant = await prisma.clinicianVerification.findFirst({ where: { user: { email: S04_FIXTURE_APPLICANT_EMAIL } }, select: { status: true, tenantId: true, tenant: { select: { name: true } } } });
   const pendingTotal = await prisma.clinicianVerification.count({ where: { status: VerificationStatus.PENDING } });
   const pendingSynthetic = await prisma.clinicianVerification.count({ where: { status: VerificationStatus.PENDING, tenant: { name: { startsWith: S04_FIXTURE_TENANT_PREFIX } } } });
-  const s: S04Status = { reviewerExists: Boolean(reviewer), reviewerActive: Boolean(reviewer && !reviewer.deactivatedAt), reviewerMfaEnabled: Boolean(reviewer?.mfaEnabled), applicantStatus: applicant?.status ?? "ABSENT", pendingTotal, pendingSynthetic };
+  const audit = await s04ReadOnlyAudit(prisma, applicant?.tenantId, applicant?.tenant?.name);
+  const s: S04Status = { reviewerExists: Boolean(reviewer), reviewerActive: Boolean(reviewer && !reviewer.deactivatedAt), reviewerMfaEnabled: Boolean(reviewer?.mfaEnabled), applicantStatus: applicant?.status ?? "ABSENT", pendingTotal, pendingSynthetic, audit };
   console.log(`kx-s04-reviewer status: ${JSON.stringify(s)}`);
   return s;
 }
