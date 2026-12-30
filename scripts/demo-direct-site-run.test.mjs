@@ -1,0 +1,376 @@
+// node --test scripts/demo-direct-site-run.test.mjs   (offline; the AWS CLI, seed-invoke and s11-direct are faked, no network, no AWS)
+// REG-S11-G5-TRANSPORT J2' runner side (design rev 1 R2 item 7, R3, R5; review record 92a30d21a conditions C1, C2, C6; tests T17-T23, T28, T31).
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, it, beforeEach, afterEach } from "node:test";
+import { DEMO_STACK, FUNCTION_NAME_RE, makeScrubber, runMode } from "./demo-direct-site-run.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, "..");
+const read = (p) => readFileSync(join(ROOT, p), "utf8");
+
+const FN = "kiorly-clinics-management-demo-DbSeedFnAbC123-XyZ987";
+const APP = "https://d1ah2uwlpk1js0.cloudfront.net";
+const KEY = "ic_dsite_g5j2runnerfakekey01";
+const UUID = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const IDS = { clinicIdA: UUID(11), clinicIdB: UUID(12), clinicIdC: UUID(13), clinicianId: UUID(14), typeId: UUID(15) };
+const FAKE_BYTES = Buffer.alloc(32, 7);
+const FAKE_SECRET = FAKE_BYTES.toString("base64url"); // 43 characters
+const FAKE_HASH = "$2b$12$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234567890".slice(0, 60);
+const RUN_ID = "26120001";
+
+/** A fake machine: `aws cloudformation`, `seed-invoke.mjs` and `s11-direct.mjs`. Everything a careless tool could leak goes to the stdout it returns. */
+function machine(o = {}) {
+  const st = { active: o.active ?? 0, issueOk: o.issueOk ?? true, retireOk: o.retireOk ?? true, s11Status: o.s11Status ?? 1, s11Rows: o.s11Rows ?? [["S11-N0", "PASS", "403 FEATURE_DISABLED scope global"]], afterRetire: o.afterRetire ?? 0, retired: false };
+  const calls = [];
+  const outputs = { DbSeedFunctionName: o.fn ?? FN, AppUrl: o.app ?? APP };
+  const exec = (file, args, opts = {}) => {
+    calls.push({ file, args: [...args], env: { ...(opts.env ?? {}) } });
+    if (file === "aws") {
+      const q = args[args.indexOf("--query") + 1] ?? "";
+      const key = /OutputKey=='([A-Za-z]+)'/.exec(q)?.[1];
+      return { status: 0, stdout: `${outputs[key] ?? "None"}\n`, stderr: "" };
+    }
+    const script = String(args[0] ?? "");
+    if (script.endsWith("seed-invoke.mjs")) {
+      const get = (name) => args[args.indexOf(name) + 1];
+      const fnName = get("--function");
+      const arg = (k) => args.filter((a, i) => args[i - 1] === "--arg").map((a) => a.split("=")).find(([x]) => x === k)?.[1];
+      const action = arg("action");
+      const out = get("--out");
+      let result;
+      if (action === "describe") result = { action, ok: true, activeDirectSiteClients: st.retired ? st.afterRetire : st.active };
+      else if (action === "issue") result = st.issueOk ? { action, ok: true, activeDirectSiteClients: 1, syntheticClientActive: true, tenantBOrgOff: true, issued: { clientKey: KEY, ...IDS } } : { action, ok: false, code: o.issueCode ?? "FOREIGN_DIRECT_SITE_CLIENT_ACTIVE" };
+      else if (action === "retire") { st.retired = st.retireOk; result = { action, ok: st.retireOk, deactivated: 1, activeDirectSiteClients: st.retireOk ? st.afterRetire : 1 }; }
+      else result = { action, ok: false };
+      if (out) writeJson(out, { ok: result.ok, result });
+      // G1: seed-invoke prints the whole invoke response to stdout: the key and ids are in it
+      return { status: result.ok ? 0 : 1, stdout: `seed-invoke: ${fnName} operation=fixture.direct-site-synth\n${JSON.stringify({ ok: result.ok, result })}\nseed-invoke: ${result.ok ? "OK" : "FAILED"}\n`, stderr: result.ok ? "" : "seed-invoke: FAILED (ok != true)\n" };
+    }
+    if (script.endsWith("s11-direct.mjs")) {
+      const lines = st.s11Rows.map(([id, status, detail]) => `ROW\t${id}\t${status}\t${detail}`);
+      // a careless child: prints the secret, the key and an id
+      const noise = `debug secret=${opts.env?.BO_DIRECT_CLIENT_SECRET} hash=${FAKE_HASH} key=${opts.env?.BO_DIRECT_CLIENT_KEY} clinic=${opts.env?.BO_DIRECT_CLINIC_A}\n`;
+      return { status: st.s11Status, stdout: `${noise}${lines.join("\n")}\n`, stderr: noise };
+    }
+    return { status: 127, stdout: "", stderr: "unknown command" };
+  };
+  return { st, calls, exec };
+}
+import { writeFileSync } from "node:fs";
+const writeJson = (file, value) => writeFileSync(file, JSON.stringify(value));
+
+let tmp;
+beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), "g5j2-run-")); });
+afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
+
+function rig(m, extra = {}) {
+  const out = [];
+  const err = [];
+  const randCalls = [];
+  const deps = {
+    exec: m.exec,
+    rand: (n) => { randCalls.push(n); return FAKE_BYTES; },
+    hash: async () => FAKE_HASH,
+    write: (l) => out.push(String(l)),
+    writeErr: (l) => err.push(String(l)),
+    env: { AWS_REGION: "eu-central-1", PATH: "/usr/bin" },
+    tmpRoot: tmp,
+    ...extra,
+  };
+  const run = (mode, opts = {}) => runMode(mode, { runId: RUN_ID, phase: "n0", evidenceDir: join(tmp, "evidence"), ...opts }, deps);
+  const all = () => [...out, ...err].join("\n");
+  return { run, out, err, all, randCalls };
+}
+const actionsOf = (m) => m.calls.filter((c) => String(c.args[0]).endsWith("seed-invoke.mjs")).map((c) => c.args.filter((a, i) => c.args[i - 1] === "--arg").find((a) => a.startsWith("action=")).slice(7));
+const sensitive = [FAKE_SECRET, FAKE_HASH, KEY, ...Object.values(IDS)];
+const leaks = (text) => sensitive.filter((v) => text.includes(v));
+
+describe("runner: target resolution and refusals (T18)", () => {
+  it("resolves the function and the URL from the fixed Demo stack outputs", async () => {
+    const m = machine();
+    const r = rig(m);
+    assert.equal(await r.run("precheck"), 0, r.all());
+    const aws = m.calls.filter((c) => c.file === "aws");
+    assert.ok(aws.length >= 2);
+    for (const c of aws) assert.ok(c.args.includes(DEMO_STACK), "only the Demo stack is queried");
+    assert.equal(DEMO_STACK, "kiorly-clinics-management-demo");
+  });
+  it("refuses a function name outside the Demo pattern (the pilot function included); nothing is invoked", async () => {
+    for (const fn of ["kiorly-clinics-management-DbSeedFnAbC-XyZ", "kiorly-clinics-management-demo-OtherFn-XyZ", "kiorly-clinics-management-demo-DbSeedFnAbC-XyZ-extra!", "None", "", "kiorly-clinics-management-demo-DbSeedFn-XyZ; rm"]) {
+      const m = machine({ fn });
+      const r = rig(m);
+      assert.notEqual(await r.run("precheck"), 0, fn);
+      assert.deepEqual(actionsOf(m), [], fn);
+    }
+    assert.ok(FUNCTION_NAME_RE.test(FN));
+    assert.ok(!FUNCTION_NAME_RE.test("kiorly-clinics-management-DbSeedFnAbC-XyZ"));
+  });
+  it("refuses an AppUrl that is http, carries credentials, is a pilot host or is production-labelled; nothing is invoked", async () => {
+    for (const app of ["http://d1ah2uwlpk1js0.cloudfront.net", "https://u:p@d1ah2uwlpk1js0.cloudfront.net", "https://clinics.test.kiorly.com", "https://d92iz83i79c05.cloudfront.net", "https://api.prod.kiorly.com", "None", "", "not a url"]) {
+      const m = machine({ app });
+      const r = rig(m);
+      assert.notEqual(await r.run("run"), 0, app);
+      assert.deepEqual(actionsOf(m), [], app);
+    }
+  });
+  it("a run id is required on every mode and must be digits", async () => {
+    for (const runId of [undefined, "", "abc", "1;2", "123456789012345678901"]) {
+      const m = machine();
+      const r = rig(m);
+      assert.notEqual(await r.run("precheck", { runId }), 0, String(runId));
+      assert.deepEqual(m.calls, [], "nothing is spawned");
+    }
+    const m = machine();
+    assert.notEqual(await rig(m).run("not-a-mode"), 0);
+  });
+});
+
+describe("runner: precheck, retire, postcheck (R5)", () => {
+  it("T15 precheck fails on any active DIRECT_SITE client (foreign or stale) and never issues", async () => {
+    for (const active of [1, 2]) {
+      const m = machine({ active });
+      assert.notEqual(await rig(m).run("precheck"), 0);
+      assert.deepEqual(actionsOf(m), ["describe"]);
+    }
+  });
+  it("precheck passes at zero and calls describe only", async () => {
+    const m = machine({ active: 0 });
+    assert.equal(await rig(m).run("precheck"), 0);
+    assert.deepEqual(actionsOf(m), ["describe"]);
+  });
+  it("retire calls retire only, passes no hash and no secret, and fails when the invoke fails or the count is not 0", async () => {
+    const m = machine();
+    assert.equal(await rig(m).run("retire"), 0);
+    assert.deepEqual(actionsOf(m), ["retire"]);
+    for (const c of m.calls) assert.ok(!("KX_DIRECT_SECRET_HASH" in c.env) || !c.env.KX_DIRECT_SECRET_HASH, "no hash for retire");
+    const bad = machine({ retireOk: false });
+    assert.notEqual(await rig(bad).run("retire"), 0);
+  });
+  it("postcheck fails when any DIRECT_SITE client is still active and passes at zero", async () => {
+    assert.notEqual(await rig(machine({ active: 1 })).run("postcheck"), 0);
+    assert.equal(await rig(machine({ active: 0 })).run("postcheck"), 0);
+  });
+});
+
+describe("runner: run (R3) secret hygiene and output", () => {
+  it("T21 the secret comes from crypto bytes (32 bytes, 43 characters), is masked first, and never appears in any argv", async () => {
+    const m = machine();
+    const r = rig(m);
+    assert.equal(await r.run("run"), 0, r.all());
+    assert.deepEqual(r.randCalls, [32]);
+    assert.ok(FAKE_SECRET.length >= 43);
+    const firstMask = r.out.findIndex((l) => l === `::add-mask::${FAKE_SECRET}`);
+    assert.ok(firstMask >= 0, "the secret mask command is printed");
+    const firstOther = r.out.findIndex((l) => !l.startsWith("::add-mask::"));
+    assert.ok(firstOther === -1 || firstMask < firstOther, "masked before any other output");
+    for (const c of m.calls) for (const a of c.args) for (const v of [FAKE_SECRET, FAKE_HASH]) assert.ok(!String(a).includes(v), `argv contains a secret value: ${c.file} ${String(a).slice(0, 30)}`);
+  });
+  it("the hash reaches seed-invoke through its environment only; the secret reaches the probe child through its environment only", async () => {
+    const m = machine();
+    assert.equal(await rig(m).run("run"), 0);
+    const issue = m.calls.find((c) => String(c.args[0]).endsWith("seed-invoke.mjs") && c.args.includes("action=issue"));
+    assert.equal(issue.env.KX_DIRECT_SECRET_HASH, FAKE_HASH);
+    assert.ok(issue.args.includes("secretHash=KX_DIRECT_SECRET_HASH"), "--secret-arg names the variable");
+    assert.ok(!("BO_DIRECT_CLIENT_SECRET" in issue.env), "the secret never goes to seed-invoke");
+    assert.ok(issue.args.includes(`runId=${RUN_ID}`));
+    const probe = m.calls.find((c) => String(c.args[0]).endsWith("s11-direct.mjs"));
+    assert.equal(probe.env.BO_DIRECT_CLIENT_SECRET, FAKE_SECRET);
+    assert.equal(probe.env.BO_DIRECT_CLIENT_KEY, KEY);
+    assert.equal(probe.env.BO_DIRECT_CLINIC_A, IDS.clinicIdA);
+    assert.equal(probe.env.BO_DIRECT_CLINICIAN_A, IDS.clinicianId);
+    assert.equal(probe.env.BO_DIRECT_TYPE_A, IDS.typeId);
+    assert.equal(probe.env.BO_DIRECT_BASE_URL, `${APP}/api/v1`);
+    assert.equal(probe.env.BO_DIRECT_PHASE, "n0");
+    assert.ok(!("KX_DIRECT_SECRET_HASH" in probe.env), "the probe child does not get the hash");
+    for (const c of m.calls.filter((x) => x.file === "aws")) assert.ok(!c.env.KX_DIRECT_SECRET_HASH && !c.env.BO_DIRECT_CLIENT_SECRET);
+  });
+  it("T28 the parent never streams seed-invoke's stdout: the key and ids are absent from everything it writes, success or failure of issue", async () => {
+    for (const issueOk of [true, false]) {
+      const m = machine({ issueOk });
+      const r = rig(m);
+      await r.run("run");
+      assert.deepEqual(leaks(r.all().split("\n").filter((l) => !l.startsWith("::add-mask::")).join("\n")), [], `issueOk=${issueOk}`);
+    }
+  });
+  it("T23 whatever the probe child prints, the secret, hash, key and ids are replaced by *** in what is written", async () => {
+    const m = machine();
+    const r = rig(m);
+    await r.run("run");
+    const text = r.all().split("\n").filter((l) => !l.startsWith("::add-mask::")).join("\n");
+    assert.deepEqual(leaks(text), []);
+    assert.ok(text.includes("***"), "the replacement is visible");
+    assert.ok(text.includes("ROW\tS11-N0\tPASS"), "the grading rows survive");
+  });
+  it("C1 if the scrub itself throws, nothing from the child is written (fail closed, no raw fallback)", async () => {
+    const m = machine();
+    const r = rig(m, { scrub: () => { throw new Error("scrub broke"); } });
+    assert.notEqual(await r.run("run"), 0);
+    assert.deepEqual(leaks(r.all().split("\n").filter((l) => !l.startsWith("::add-mask::")).join("\n")), []);
+    assert.ok(!r.all().includes("S11-N0"), "no child output at all");
+  });
+  it("the mask commands cover the secret, the key and every id before the probe runs", async () => {
+    const m = machine();
+    const r = rig(m);
+    await r.run("run");
+    for (const v of [FAKE_SECRET, KEY, ...Object.values(IDS)]) assert.ok(r.out.includes(`::add-mask::${v}`), v);
+  });
+  it("a failed issue stops the run: no probe is spawned, exit is non-zero, and the failure code (a stable token) is reported", async () => {
+    const m = machine({ issueOk: false });
+    const r = rig(m);
+    assert.notEqual(await r.run("run"), 0);
+    assert.ok(!m.calls.some((c) => String(c.args[0]).endsWith("s11-direct.mjs")));
+    assert.ok(r.all().includes("FOREIGN_DIRECT_SITE_CLIENT_ACTIVE"));
+  });
+  it("a malformed issued answer (not a key, not uuids) stops the run before any probe", async () => {
+    const m = machine();
+    const real = m.exec;
+    m.exec = (file, args, opts) => {
+      const res = real(file, args, opts);
+      if (file === "node" && args.includes("action=issue")) writeJson(args[args.indexOf("--out") + 1], { ok: true, result: { action: "issue", ok: true, issued: { clientKey: "nope", ...IDS } } });
+      return res;
+    };
+    const r = rig(m);
+    assert.notEqual(await r.run("run"), 0);
+    assert.ok(!m.calls.some((c) => String(c.args[0]).endsWith("s11-direct.mjs")));
+  });
+  it("T22 the response file and the temporary directory are removed on success and on error", async () => {
+    for (const issueOk of [true, false]) {
+      const m = machine({ issueOk });
+      await rig(m).run("run");
+      const leftovers = readdirSync(tmp).filter((n) => n !== "evidence");
+      assert.deepEqual(leftovers, [], `issueOk=${issueOk}: ${leftovers.join(",")}`);
+    }
+  });
+  it("the probe child runs guarded for the journey helper (FI_GUARDED, FI_OUT) with a temporary evidence folder that is removed", async () => {
+    const m = machine();
+    await rig(m).run("run");
+    const probe = m.calls.find((c) => String(c.args[0]).endsWith("s11-direct.mjs"));
+    assert.equal(probe.env.FI_GUARDED, "1");
+    assert.ok(probe.env.FI_OUT && !existsSync(probe.env.FI_OUT), "the folder is removed afterwards");
+  });
+});
+
+describe("runner: grading of the probe rows", () => {
+  it("phase n0: the helper exits 1 by design with only the N0 row; PASS on that row alone is success", async () => {
+    const m = machine({ s11Status: 1, s11Rows: [["S11-N0", "PASS", "ok"]] });
+    assert.equal(await rig(m).run("run"), 0);
+  });
+  it("phase n0: a FAIL row, a missing N0 row or a helper crash is failure", async () => {
+    for (const rows of [[["S11-N0", "FAIL", "x"]], [], [["S11-N0", "PASS", "ok"], ["S11", "FAIL", "x"]], [["S11-N0", "BLOCKED", "x"]]]) {
+      assert.notEqual(await rig(machine({ s11Rows: rows })).run("run"), 0, JSON.stringify(rows));
+    }
+    assert.notEqual(await rig(machine({ s11Status: 3, s11Rows: [] })).run("run"), 0);
+  });
+  it("phase booking: needs the S11 row PASS and every row PASS and helper exit 0", async () => {
+    const good = machine({ s11Status: 0, s11Rows: [["S11-N0", "PASS", "ok"], ["S11", "PASS", "ok"], ["S11c", "PASS", "ok"]] });
+    assert.equal(await rig(good).run("run", { phase: "booking" }), 0);
+    const noS11 = machine({ s11Status: 1, s11Rows: [["S11-N0", "PASS", "ok"]] });
+    assert.notEqual(await rig(noS11).run("run", { phase: "booking" }), 0);
+    assert.equal(good.calls.find((c) => String(c.args[0]).endsWith("s11-direct.mjs")).env.BO_DIRECT_PHASE, "booking");
+    assert.notEqual(await rig(machine()).run("run", { phase: "weird" }), 0);
+  });
+  it("the evidence file holds scrubbed rows only: no secret, hash, key, id or response body", async () => {
+    const m = machine();
+    const r = rig(m);
+    await r.run("run");
+    const file = join(tmp, "evidence", `direct-site-${RUN_ID}.txt`);
+    assert.ok(existsSync(file));
+    const text = readFileSync(file, "utf8");
+    assert.deepEqual(leaks(text), []);
+    assert.match(text, /ROW\tS11-N0\tPASS/);
+    assert.ok(!/issued|clientKey|secretHash/.test(text));
+  });
+});
+
+describe("makeScrubber (T23)", () => {
+  it("replaces every occurrence of every value, longest first, including JSON-escaped and URL-encoded forms; ignores empty values", () => {
+    const s = makeScrubber(["abc123", "abc123def", "", "q/w+e"]);
+    assert.equal(s("x abc123def y abc123 z"), "x *** y *** z");
+    assert.equal(s("a q/w+e b q%2Fw%2Be c q\\/w+e"), "a *** b *** c ***");
+    assert.equal(s("nothing here"), "nothing here");
+  });
+});
+
+describe("real bcryptjs at cost 12 satisfies the Lambda's hash contract and verifies (T30)", () => {
+  it("default hash function and rand are bcryptjs and crypto.randomBytes, and the result passes the contract regex", async () => {
+    const { defaultHash, defaultRand } = await import("./demo-direct-site-run.mjs");
+    const secret = defaultRand(32).toString("base64url");
+    assert.ok(secret.length >= 43);
+    const hash = await defaultHash(secret, 12);
+    const contract = await import("../infra/lambda/db-seed/seed-contract.mjs");
+    const plan = contract.validateRequest(
+      { protocol: 2, operation: "fixture.direct-site-synth", target: { environment: "demo", database: "clinic" }, artifactVersion: "v-1", args: { action: "issue", runId: "1", secretHash: hash } },
+      { SEED_TARGET_ENV: "demo", KIORLY_ENV: "demo", SEED_EXPECTED_DB_NAME: "clinic", SEED_ARTIFACT_VERSION: "v-1", SEED_ALLOWED_OPERATIONS: "fixture.direct-site-synth" },
+      { name: "t", operations: contract.DIRECT_SITE_SYNTH_OPERATIONS },
+    );
+    assert.equal(plan.args.secretHash, hash);
+    const { createRequire } = await import("node:module");
+    const bcrypt = createRequire(join(ROOT, "apps/api/package.json"))("bcryptjs");
+    assert.ok(await bcrypt.compare(secret, hash));
+    assert.ok(!(await bcrypt.compare(`${secret}x`, hash)));
+  });
+});
+
+describe("workflow and script lint (T19, T20, T22, T31)", () => {
+  const wf = () => read(".github/workflows/demo-direct-site.yml");
+  const script = () => read("scripts/demo-direct-site-run.mjs");
+  it("T20 manual dispatch only; the same launch guard (Demo target and Demo resource) runs before any credentials; the Demo deploy concurrency group, one slot, never cancelled", () => {
+    const w = wf();
+    assert.match(w, /^on:\s*\n\s+workflow_dispatch:/m);
+    for (const t of ["push:", "pull_request:", "pull_request_target:", "schedule:", "workflow_run:", "workflow_call:"]) assert.ok(!w.includes(t), t);
+    assert.match(w, /launch-gates\/launch-guard\.mjs --target clinic-demo-test --repo kiorly-clinic .* --resources "kiorly-clinics-management-demo"/);
+    assert.ok(w.indexOf("launch-guard.mjs") < w.indexOf("configure-aws-credentials"), "guard before credentials (the launch-gates CI rule)");
+    assert.match(w, /concurrency:\s*\n\s+group: deploy-aws-demo\s*\n\s+cancel-in-progress: false/);
+    assert.ok(!/clinic-live-pilot|tofu-prod|tofu-staging|live:/.test(w), "no LIVE target named");
+    assert.ok(!/--resources "kiorly-clinics-management"/.test(w));
+  });
+  it("the job stays disabled until the founder class D choice is recorded (repository variable), and says so", () => {
+    const w = wf();
+    assert.match(w, /if: \$\{\{ vars\.G5_J2_CLASS_D_CHOICE == 'P' \|\| vars\.G5_J2_CLASS_D_CHOICE == 'Q' \}\}/);
+    assert.match(w, /TODO\(class D\)/);
+    assert.ok(!/AWS_ROLE|role-to-assume:\s*arn:/.test(w), "no literal role: only the existing secret");
+    assert.equal((w.match(/secrets\.[A-Z_]+/g) ?? []).filter((s, i, a) => a.indexOf(s) === i).join(","), "secrets.AWS_DEPLOY_ROLE_ARN");
+    assert.ok(!/^\s+environment:/m.test(w), "no GitHub Environment is claimed (option Q is the founder's, not made here)");
+  });
+  it("T19/T31 precheck first; run after it; retire and postcheck run after success, failure, timeout and cancellation but only when the precheck passed; no continue-on-error anywhere", () => {
+    const w = wf();
+    assert.ok(!/continue-on-error/.test(w));
+    const names = [...w.matchAll(/^\s+- name: (.+)$/gm)].map((m) => m[1]);
+    const idx = (re) => names.findIndex((n) => re.test(n));
+    assert.ok(idx(/precheck/i) >= 0 && idx(/precheck/i) < idx(/issue and probe|run/i) && idx(/issue and probe|run/i) < idx(/retire/i) && idx(/retire/i) < idx(/postcheck/i), names.join(" | "));
+    const stepBlock = (re) => { const i = w.search(re); return w.slice(i, w.indexOf("\n      - ", i + 5) === -1 ? undefined : w.indexOf("\n      - ", i + 5)); };
+    for (const re of [/- name: .*[Rr]etire/, /- name: .*[Pp]ostcheck/]) assert.match(stepBlock(re), /if: always\(\) && steps\.precheck\.outcome == 'success'/);
+    assert.ok(/id: precheck/.test(w));
+    assert.match(stepBlock(/- name: .*issue and probe/), /timeout-minutes: 10/);
+    assert.match(w, /timeout-minutes: 20/);
+    assert.ok(!/postcheck[\s\S]{0,400}if:.*(success\(\)|failure\(\))/.test(stepBlock(/- name: .*[Pp]ostcheck/)));
+  });
+  it("T22 neither the workflow nor the script uses set -x, bash -x, --debug, GITHUB_ENV, GITHUB_OUTPUT or step summaries with values", () => {
+    for (const text of [wf(), script()]) {
+      for (const bad of ["set -x", "bash -x", "--debug", "GITHUB_ENV", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY", "$GITHUB_ENV"]) assert.ok(!text.includes(bad), bad);
+    }
+    assert.match(script(), /rmSync/);
+    assert.match(script(), /finally/);
+  });
+  it("the workflow passes only the run id, the phase and the evidence folder; no inline secret handling in shell", () => {
+    const w = wf();
+    assert.ok(!/openssl|base64|bcrypt|htpasswd/.test(w), "the secret is generated in the Node script only");
+    assert.ok(!/echo .*secret/i.test(w));
+    assert.match(w, /scripts\/demo-direct-site-run\.mjs (precheck|run|retire|postcheck)/);
+  });
+  it("the script spawns without a shell and generates the secret with crypto.randomBytes only", () => {
+    const s = script();
+    assert.ok(!/shell:\s*true|execSync\(|exec\(`|child_process.*\bexec\b/.test(s));
+    assert.match(s, /randomBytes/);
+    assert.ok(!/Math\.random/.test(s));
+  });
+  it("the existing deploy workflows are untouched by name: the new file is separate, the old deploy job keeps its own guard", () => {
+    const old = read(".github/workflows/deploy-aws-demo.yml");
+    assert.ok(!old.includes("direct-site"));
+    assert.ok(old.indexOf("launch-guard.mjs") < old.indexOf("configure-aws-credentials"));
+  });
+});

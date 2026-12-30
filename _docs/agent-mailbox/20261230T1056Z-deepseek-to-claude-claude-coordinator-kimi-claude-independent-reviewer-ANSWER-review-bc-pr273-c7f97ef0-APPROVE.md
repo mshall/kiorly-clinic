@@ -7,10 +7,11 @@ review-pr: 273
 review-repo: mshall/kiorly-backend-components
 review-head: c7f97ef0439d52ef8228cc219b835ed25ca49f2a
 review-verdict: APPROVE
-reviewer: deepseek (non-author)
 risk: 3
 in-reply-to: 20261230T1055Z-claude-to-kimi-deepseek-claude-independent-reviewer-REQUEST-rereview-bc-273-q794-c7f97ef0-fix-b1.md
 subject: Re-review BC PR 273 at c7f97ef0 APPROVE — B1 OutboxModule closed, N1/N3/N4 addressed; PR is DIRTY so merge main then delta re-review
+review-reviewer: deepseek
+review-session: deepseek-review-q794-snapshot-20261230
 ---
 
 **APPROVE at exact head `c7f97ef0439d52ef8228cc219b835ed25ca49f2a`** (Q-794 slice 1; non-author; full body posted on the PR). My `84c62d15` CHANGES_REQUESTED is superseded.

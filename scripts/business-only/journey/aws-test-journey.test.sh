@@ -23,6 +23,42 @@ echo "note" > "$T/appr"; BO_APPROVAL_FILE="$T/appr" rc 3 "--execute with an appr
 echo "approved-by: coordinator" > "$T/appr"; export BO_APPROVAL_FILE="$T/appr"
 rc 3 "--execute without the BO_* inputs" bash "$S" --execute --run-id r1 --lock-file "$T/m"
 export BO_PROVIDER_TOKEN=synthetic BO_SITE_ID=site-1 BO_MARKETPLACE_HOSTS=127.0.0.1:1
+# Q-787 F2: both pilot hosts are refused by the shell guard, even when BO_EXTRA_TEST_HOSTS names them
+for ph in clinics.test.kiorly.com d92iz83i79c05.cloudfront.net x.clinics.test.kiorly.com; do
+  BO_EXTRA_TEST_HOSTS="$ph" BO_PROVIDER_BASE_URL="https://$ph" BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example rc 3 "--execute against pilot host $ph (even if named in BO_EXTRA_TEST_HOSTS)" bash "$S" --execute --run-id r1 --lock-file "$T/m"; grep -q "pilot host" "$T/out" && ok "refusal names the pilot host rule ($ph)" || bad "refusal for $ph is not the pilot rule"
+done
+# Q-787 review B1: URL-parsing tricks (authority delimiters, userinfo, encodings, whitespace, literals) never get past the origin guard, for BOTH pilot hosts, even when BO_EXTRA_TEST_HOSTS names the pilot. Offline: the guard refuses before any call.
+bypass_forms() { local h="$1" H; H="$(printf '%s' "$1" | tr 'a-z' 'A-Z')"; printf '%s\n' \
+  "https://$h?@a.test.kiorly.com" "https://$h?x=@a.test.kiorly.com" "https://$h#@a.test.kiorly.com" "https://$h\\@a.test.kiorly.com" "https://$h\\a.test.kiorly.com" "https://$h%40a.test.kiorly.com" "https://$h%2e" "https://$h%2E/api/v1" \
+  "https://a.test.kiorly.com@$h" "https://a.test.kiorly.com:x@$h/api/v1" "https://user:pw@$h/api/v1" "https://@$h/api/v1" "https://$h." "https://$h./api/v1" "https://$H/api/v1" "https://$H.:443/api/v1" "https://$h:443/api/v1" "https://$h:8443" "https://$h:" "https://$h:99999/x" \
+  "https://x.$h/api/v1" "https://$h/api/v1?host=a.test.kiorly.com" "https://$h/api/v1#a.test.kiorly.com" "//$h/api/v1" "https:$h/api/v1" "HTTPS://$h/" "https://$h /api/v1" " https://$h/api/v1"
+  printf 'https://%s\t/api/v1\n' "$h"; printf 'https://%s\r/api/v1\n' "$h"; printf 'ht\ttps://%s/api/v1\n'  "$h"; }
+other_bad_forms() { printf '%s\n' "https://127.0.0.1/api" "http://127.0.0.1@clinics.test.kiorly.com:3000/api" "http://[::1]:3000/api" "http://[::ffff:127.0.0.1]:3000/api" "http://2130706433/api" "http://0x7f.0.0.1:3000/api" "https://staging.test.kiorly.com?x=1" "https://staging.test.kiorly.com/api#f" "https://staging.test.kiorly.com/%2e%2e/x" "https://staging.test.kiorly.com/a b" "https://a@staging.test.kiorly.com/api" "https://staging.test.kiorly.com\\api"; }
+# Q-787 review P2-1: the fetched URL is base + BO_API_PREFIX (+ site id); the COMPOSED URL is guarded, so the userinfo trick through the prefix never reaches the pilot. Offline: refused before any call.
+for ph in clinics.test.kiorly.com d92iz83i79c05.cloudfront.net; do for pfx in "@$ph/x" "@$ph" ":443@$ph/x" "\\\\$ph" "?@$ph" "#@$ph" "%40$ph" "/api/v1?x=@$ph" "api/v1" "/a b" "//$ph/x"; do
+  BO_API_PREFIX="$pfx" BO_PROVIDER_BASE_URL=https://good.test.kiorly.com BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example bash "$S" --execute --run-id r1 --lock-file "$T/m" >"$T/out" 2>&1; r=$?
+  { [ "$r" = 3 ] && grep -q "composed" "$T/out"; } && : || bad "BO_API_PREFIX $(printf '%q' "$pfx") must be refused by the composed-URL guard (rc=$r)"
+done; done
+for sid in "a@clinics.test.kiorly.com" "a/../../b" "a?x" "a#x" "a b" "a%40b" 'a\\b'; do
+  BO_SITE_ID="$sid" BO_PROVIDER_BASE_URL=https://good.test.kiorly.com BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example bash "$S" --execute --run-id r1 --lock-file "$T/m" >"$T/out" 2>&1; r=$?
+  { [ "$r" = 3 ] && grep -q "composed" "$T/out"; } && : || bad "BO_SITE_ID $(printf '%q' "$sid") must be refused by the composed-URL guard (rc=$r)"
+done
+ok "composed-URL guard: userinfo, authority and path tricks through BO_API_PREFIX and BO_SITE_ID refused (rc 3)"
+nb=0
+for ph in clinics.test.kiorly.com d92iz83i79c05.cloudfront.net; do
+  while IFS= read -r f; do nb=$((nb+1))
+    BO_EXTRA_TEST_HOSTS="$ph,x.$ph" BO_PROVIDER_BASE_URL="$f" BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example bash "$S" --execute --run-id r1 --lock-file "$T/m" >"$T/out" 2>&1; r=$?
+    { [ "$r" = 3 ] && grep -Eq "pilot host|not a TEST origin" "$T/out"; } && : || bad "provider URL form $(printf '%q' "$f") must be refused by the origin guard (rc=$r)"
+    BO_EXTRA_TEST_HOSTS="$ph" BO_PROVIDER_BASE_URL=http://127.0.0.1:9 BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_DIRECT_BASE_URL="$f" BO_SITE_HOST=bo-synth-a.test.example bash "$S" --execute --run-id r1 --lock-file "$T/m" >"$T/out" 2>&1; r=$?
+    { [ "$r" = 3 ] && grep -Eq "pilot host|not a TEST origin" "$T/out"; } && : || bad "direct URL form $(printf '%q' "$f") must be refused by the origin guard (rc=$r)"
+  done < <(bypass_forms "$ph")
+done
+[ "$nb" -gt 50 ] && ok "$nb pilot-bypass URL forms refused on BO_PROVIDER_BASE_URL and BO_DIRECT_BASE_URL (both pilot hosts)" || bad "bypass form count $nb"
+no=0; while IFS= read -r f; do no=$((no+1))
+  BO_PROVIDER_BASE_URL="$f" BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example bash "$S" --execute --run-id r1 --lock-file "$T/m" >"$T/out" 2>&1; r=$?
+  [ "$r" = 3 ] && grep -Eq "pilot host|not a TEST origin" "$T/out" || bad "odd URL $(printf '%q' "$f") must be refused (rc=$r)"
+done < <(other_bad_forms); ok "$no other odd URL forms refused"
+BO_READY_URL="https://clinics.test.kiorly.com?@a.test.kiorly.com" BO_PROVIDER_BASE_URL=http://127.0.0.1:9 BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example rc 3 "BO_READY_URL is origin-guarded too (pilot with ?@)" bash "$S" --execute --run-id r1 --lock-file "$T/m"
 BO_PROVIDER_BASE_URL=https://api.prod.example.invalid BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example rc 3 "--execute against a prod-looking provider URL" bash "$S" --execute --run-id r1 --lock-file "$T/m"
 BO_PROVIDER_BASE_URL=http://127.0.0.1:9 BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=real-provider.example rc 3 "--execute with a non-synthetic site host" bash "$S" --execute --run-id r1 --lock-file "$T/m"
 echo "kind=s3-lock run=fi-r1" > "$T/m_s3"; BO_PROVIDER_BASE_URL=http://127.0.0.1:9 BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example rc 3 "an s3-lock marker is refused (it would block the hold and the release)" bash "$S" --execute --run-id r1 --lock-file "$T/m_s3"
@@ -200,4 +236,10 @@ dstub strict on; g6run g6rc booking "${H[@]}" BO_DIRECT_CLIENT_KEY=; r=$?
 [ "$r" != 0 ] && grep -q "^S10 PASS" "$T/out" && grep -q "^S11 BLOCKED" "$T/out" && ok "S11 BLOCKED without the DIRECT_SITE credential exits non-zero" || bad "missing credential must not exit 0 (rc=$r)"
 dstub strict on; g6run g6rc booking "${H[@]}" BO_DIRECT_PATIENT_PHONE=; r=$?
 [ "$r" != 0 ] && grep -q "^S10 PASS" "$T/out" && grep -q "^S11 BLOCKED" "$T/out" && ok "S11 BLOCKED without synthetic inputs exits non-zero" || bad "missing synthetic input must not exit 0 (rc=$r)"
+# Q-799: when cases failed and the signer dependency is the cause, say so once (probe override is for the precondition test only).
+# KIORLY_JOURNEY_INJECT_FAIL=1 adds one deterministic failing case; KIORLY_JOURNEY_PROBE_ROOT points the real probe at another root (both for the precondition test only).
+[ "${KIORLY_JOURNEY_INJECT_FAIL:-}" = 1 ] && bad "injected failing case (precondition test)"
+contracts_probe() { case "${KIORLY_JOURNEY_CONTRACTS_PROBE:-}" in missing) return 1;; present) return 0;; esac
+  (cd "${KIORLY_JOURNEY_PROBE_ROOT:-$D/../../..}" && node -e 'require("node:module").createRequire(require("node:path").resolve("apps/api/package.json")).resolve("@kiorly/contracts")' >/dev/null 2>&1); }
+if [ "$FAILN" != 0 ] && ! contracts_probe; then echo "PRECONDITION: @kiorly/contracts is not resolvable from apps/api; run npm ci before this self-test (the S11 signed cases fail without it)"; fi
 echo "---- $PASS passed, $FAILN failed"; [ "$FAILN" = 0 ]
