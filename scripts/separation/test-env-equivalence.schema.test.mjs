@@ -21,12 +21,13 @@ const mk = (env) => {
     Q3: { handler: 'index.handler', codeSha256: `${'A'.repeat(43)}=`, runtime: 'nodejs22.x' },
     Q4: { seedVariables: { MODE: 'mock', DEMO_SEED_ALLOWED: 'true' }, appRunnerKeys: ['APP_A', 'APP_B'] },
     Q5: { heads: ['20261201_a', '20261215_b'], pendingMigrations: 0 },
-    Q6: { trustShape: { principalType: 'role', principalCount: 2, mfaRequired: true }, dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
+    Q6: { trustShape: { statementCount: 1, effect: 'allow', action: 'sts:AssumeRole', principalType: 'aws', principalCount: 1, wildcardPrincipal: false, conditionCount: 1, sessionNameConstrained: true, mfaRequired: false }, dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
     Q7: { flags: { ai_assistant: true, 'clinic.credential_alerts': false }, launchLockedUnchanged: true },
     Q8: { engine: 'postgres', engineVersion: '16.4', instanceClass: 'db.t4g.micro', natGateways: 0, cloudfrontOrigins: ['origin.example.test'] },
     Q9: { pilotHits: 0, mode: 'mock' },
     Q10: { reviewer: 'indep-reviewer', builders: ['builder-a'], coordinatorDecision: 'RECORDED', outputSha256: {} },
   };
+  for (const k of ROW_IDS) r[k].capturedAt = new Date().toISOString();
   return rebind({ schemaVersion: 1, environment: env, rows: r });
 };
 const rebind = (s) => { for (const k of ROW_IDS.slice(0, 9)) if (s.rows[k] && typeof s.rows[k] === 'object') s.rows.Q10.outputSha256[k] = rowDigest(s.rows[k]); return s; };
@@ -84,7 +85,8 @@ test('sanity: the baseline is EQUIVALENT (exit 0) and its evidence is the re-bui
   const rep = evaluate(t, d);
   assert.equal(rep.verdict, EQUIVALENT, JSON.stringify(rep.rows.filter((r) => r.verdict !== EQUIVALENT)));
   assert.equal(run(t, d).status, 0);
-  assert.deepEqual(rep.rows[0].evidence.TEST, t.rows.Q1);
+  assert.deepEqual(Object.keys(rep.rows[0].evidence.TEST), ['host', 'sha']);
+  assert.match(rep.rows[0].evidence.TEST.host, /^h:[0-9a-f]{12}$/); assert.notEqual(rep.rows[0].evidence.TEST.host, rep.rows[0].evidence.DEMO.host);
 });
 
 // ---- D1: nothing unvalidated is ever echoed (every row, every string leaf, every output channel)
@@ -171,7 +173,7 @@ test('CLI --json evidence never carries a rejected input; JSON.parse error text 
   const r = run(t, d, '--json'); assert.equal(r.status, 1); noLeak(r.stdout + r.stderr, '--json');
   const bad = run(`{"schemaVersion": 1, "x": "${SENT.plain}" ${SENT.bearerLong}`, d);
   assert.equal(bad.status, 2); noLeak(bad.stdout + bad.stderr, 'parse error');
-  assert.match(bad.stderr, /cannot read or parse the input file/);
+  assert.match(bad.stderr, /INPUT_NOT_JSON/);
 });
 test('exceptions thrown while reading hostile input never carry input text (throwing getter, throwing Proxy trap, throwing toJSON)', () => {
   const [t, d] = pair();
@@ -185,21 +187,21 @@ test('exceptions thrown while reading hostile input never carry input text (thro
 // ---- TOCTOU: the caller's object is read once into a plain copy; nothing is re-read after validation
 test('stateful Proxy (valid on the first read, hostile afterwards) cannot change what is validated or reported', () => {
   const [t, d] = pair();
-  const reads = new Map();
-  const flip = (target) => new Proxy(target, {
+  const allReads = [];
+  const flip = (target) => { const reads = new Map(); allReads.push(reads); return new Proxy(target, {
     getOwnPropertyDescriptor(o, k) {
       const n = (reads.get(k) ?? 0) + 1; reads.set(k, n);
       const desc = Reflect.getOwnPropertyDescriptor(o, k);
       return desc && 'value' in desc && n > 1 && typeof desc.value === 'string' ? { ...desc, value: SENT.akia } : desc;
     },
     get(o, k, r) { const n = (reads.get(`get:${String(k)}`) ?? 0) + 1; reads.set(`get:${String(k)}`, n); const v = Reflect.get(o, k, r); return n > 1 && typeof v === 'string' ? SENT.akia : v; },
-  });
+  }); };
   t.rows.Q1 = flip(t.rows.Q1); t.rows.Q3 = flip(t.rows.Q3);
   const rep = evaluate(t, d);
   noLeak(JSON.stringify(rep), 'report');
   assert.equal(rep.verdict, EQUIVALENT, JSON.stringify(rep.rows.filter((r) => r.verdict !== EQUIVALENT)));
-  assert.equal(rep.rows[0].evidence.TEST.host, 'test.example.test');
-  for (const [k, n] of reads) assert.ok(n <= 2, `${String(k)} read ${n} times`); // one descriptor read and one inside the copy at most; never a re-read for use
+  assert.match(rep.rows[0].evidence.TEST.host, /^h:[0-9a-f]{12}$/);
+  for (const reads of allReads) for (const [k, n] of reads) assert.ok(n <= 2, `${String(k)} read ${n} times`); // one descriptor read and one inside the copy at most; never a re-read for use
 });
 test('only property descriptors are read: a Proxy whose get trap is hostile (and whose descriptors are valid) is evaluated from the descriptors', () => {
   const [t, d] = pair();
@@ -254,7 +256,7 @@ test('hash fields are hex-only: Q1 sha and Q10 output hashes reject letters beyo
 // ---- schema completeness: the evaluator can read only fields that exist in the schema
 test('schema completeness: every row property the evaluator reads is a declared schema field (a new field cannot bypass the schema)', () => {
   const src = readFileSync(SCRIPT, 'utf8');
-  const rules = src.slice(src.indexOf('const RULES = {'), src.indexOf('const bounded = '));
+  const rules = src.slice(src.indexOf('const RULES = {'), src.indexOf('// Freshness of one row'));
   const re = /^  (Q\d+): \{/gm; const idx = [...rules.matchAll(re)].map((m) => [m[1], m.index]);
   assert.equal(idx.length, 10);
   idx.forEach(([id, start], i) => {

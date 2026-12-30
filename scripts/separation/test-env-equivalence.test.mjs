@@ -17,7 +17,7 @@ const rows = (reviewer = 'indep-reviewer') => ({
   Q3: { handler: 'index.handler', codeSha256: `${'A'.repeat(43)}=`, runtime: 'nodejs22.x' },
   Q4: { seedVariables: { MODE: 'mock', DEMO_SEED_ALLOWED: 'true' }, appRunnerKeys: ['APP_A', 'APP_B'] },
   Q5: { heads: ['20261201_a', '20261215_b'], pendingMigrations: 0 },
-  Q6: { trustShape: 'sso', dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
+  Q6: { trustShape: { statementCount: 1, effect: 'allow', action: 'sts:AssumeRole', principalType: 'aws', principalCount: 1, wildcardPrincipal: false, conditionCount: 1, sessionNameConstrained: true, mfaRequired: false }, dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
   Q7: { flags: { ai_assistant: true }, launchLockedUnchanged: true },
   Q8: { engine: 'postgres', engineVersion: '16.4', instanceClass: 'db.t4g.micro', natGateways: 0, cloudfrontOrigins: ['origin.example.test'] },
   Q9: { pilotHits: 0, mode: 'mock' },
@@ -25,6 +25,7 @@ const rows = (reviewer = 'indep-reviewer') => ({
 });
 const side = (environment, r = rows()) => {
   r.Q1.host = environment === 'TEST' ? 'test.example.test' : 'demo.example.test';
+  for (const k of ROW_IDS) r[k].capturedAt = new Date().toISOString();
   bind(r);
   return { schemaVersion: 1, environment, rows: r };
 };
@@ -256,7 +257,7 @@ test('Q5 pending migrations on DEMO only (or TEST only) is NOT_EQUIVALENT', () =
     const [t, d] = pair(); const x = s === 'TEST' ? t : d; x.rows.Q5.pendingMigrations = 2; bind(x.rows);
     const rep = evaluate(t, d);
     assert.equal(verdictOf(rep, 'Q5'), NOT_EQUIVALENT);
-    assert.match(rep.rows[4].reasons.join(';'), new RegExp(`${s} has 2 pending`));
+    assert.match(rep.rows[4].reasons.join(';'), new RegExp(`${s} pendingMigrations: NOT_ZERO`));
   }
 });
 
@@ -336,7 +337,7 @@ test('Q10 hash of every one of Q1..Q9 is checked individually', () => {
     const [t, d] = pair(); t.rows.Q10.outputSha256[k] = H('f');
     const rep = evaluate(t, d);
     assert.equal(verdictOf(rep, 'Q10'), NOT_EQUIVALENT, k);
-    assert.match(rep.rows[9].reasons.join(';'), new RegExp(`outputSha256\\.${k} `), k);
+    assert.match(rep.rows[9].reasons.join(';'), new RegExp(`outputSha256\\.${k}: DIGEST_MISMATCH`), k);
   }
 });
 test('Q7 launchLockedUnchanged false on DEMO only (and on TEST only) is NOT_EQUIVALENT naming that side', () => {
@@ -344,7 +345,7 @@ test('Q7 launchLockedUnchanged false on DEMO only (and on TEST only) is NOT_EQUI
     const [t, d] = pair(); (s === 'TEST' ? t : d).rows.Q7.launchLockedUnchanged = false; bind(t.rows); bind(d.rows);
     const rep = evaluate(t, d);
     assert.equal(verdictOf(rep, 'Q7'), NOT_EQUIVALENT, s);
-    assert.match(rep.rows[6].reasons.join(';'), new RegExp(`${s} LAUNCH_LOCKED`), s);
+    assert.match(rep.rows[6].reasons.join(';'), new RegExp(`${s} launchLockedUnchanged: NOT_TRUE`), s);
   }
 });
 test('rowDigest is the sha256 of the sorted-key canonical JSON and changes with any value', () => {
@@ -359,7 +360,7 @@ const both = (id, mut) => { const [t, d] = pair(); mut(t.rows[id]); mut(d.rows[i
 
 test('Q1 the same exact host on both sides is a self-comparison (NOT_EQUIVALENT); padded/upper/scheme/port/userinfo/percent forms are UNVERIFIED', () => {
   const [t, d] = pair(); d.rows.Q1.host = t.rows.Q1.host; bind(d.rows);
-  const rep = notEq(t, d, 'Q1', NOT_EQUIVALENT); assert.match(rep.rows[0].reasons.join(';'), /self-comparison/);
+  const rep = notEq(t, d, 'Q1', NOT_EQUIVALENT); assert.match(rep.rows[0].reasons.join(';'), /host: SELF_COMPARISON/);
   for (const h of [` ${t.rows.Q1.host.toUpperCase()} `, 'https://test.example.test', 'test.example.test:8443', 'test.example.test.', 'user:pw@test.example.test', 'test%2Eexample.test', '//test.example.test', 'test\uFF0Eexample\uFF0Etest', 't\u00E9st.example.test', 'a_b.example.test', '2130706433', '0x7f000001']) {
     const [t2, d2] = pair(); d2.rows.Q1.host = h; bind(d2.rows); notEq(t2, d2, 'Q1', UNVERIFIED);
   }
@@ -367,7 +368,7 @@ test('Q1 the same exact host on both sides is a self-comparison (NOT_EQUIVALENT)
 test('Q1 the pilot host as TEST or DEMO host is NOT_EQUIVALENT (naming that side)', () => {
   for (const s of ['TEST', 'DEMO']) for (const h of ['clinics.test.kiorly.com', 'x.clinics.test.kiorly.com']) {
     const [t, d] = pair(); (s === 'TEST' ? t : d).rows.Q1.host = h; bind(t.rows); bind(d.rows);
-    const rep = notEq(t, d, 'Q1', NOT_EQUIVALENT); assert.match(rep.rows[0].reasons.join(';'), new RegExp(`${s} host is the pilot host`));
+    const rep = notEq(t, d, 'Q1', NOT_EQUIVALENT); assert.match(rep.rows[0].reasons.join(';'), new RegExp(`${s} host: PILOT_HOST`));
   }
 });
 test('Q4 MODE is REQUIRED: absent on both sides (with Q9 mock) is UNVERIFIED, never EQUIVALENT (review 142 defect 1)', () => {
@@ -450,7 +451,7 @@ test('CLI: a parsed-but-invalid file (schema, label, prototype key, extra top-le
 test('key order never changes equivalence: reordered nested maps compare equal and hash identically', () => {
   const [t, d] = pair();
   t.rows.Q7.flags = { ai_assistant: true, 'clinic.credential_alerts': false }; d.rows.Q7.flags = { 'clinic.credential_alerts': false, ai_assistant: true };
-  t.rows.Q6.trustShape = { principalType: 'role', effect: 'allow' }; d.rows.Q6.trustShape = { effect: 'allow', principalType: 'role' };
+  t.rows.Q6.trustShape = { ...t.rows.Q6.trustShape }; d.rows.Q6.trustShape = Object.fromEntries(Object.entries(d.rows.Q6.trustShape).reverse());
   bind(t.rows); bind(d.rows);
   const rep = evaluate(t, d);
   assert.equal(verdictOf(rep, 'Q7'), EQUIVALENT); assert.equal(verdictOf(rep, 'Q6'), EQUIVALENT); assert.equal(verdictOf(rep, 'Q10'), EQUIVALENT);

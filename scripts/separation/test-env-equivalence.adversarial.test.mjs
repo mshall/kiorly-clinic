@@ -12,7 +12,7 @@ const baseRows = () => ({
   Q3: { handler: 'index.handler', codeSha256: `${'A'.repeat(43)}=`, runtime: 'nodejs22.x' },
   Q4: { seedVariables: { MODE: 'mock', DEMO_SEED_ALLOWED: 'true' }, appRunnerKeys: ['APP_A', 'APP_B'] },
   Q5: { heads: ['20261201_a', '20261215_b'], pendingMigrations: 0 },
-  Q6: { trustShape: 'sso', dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
+  Q6: { trustShape: { statementCount: 1, effect: 'allow', action: 'sts:AssumeRole', principalType: 'aws', principalCount: 1, wildcardPrincipal: false, conditionCount: 1, sessionNameConstrained: true, mfaRequired: false }, dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
   Q7: { flags: { ai_assistant: true }, launchLockedUnchanged: true },
   Q8: { engine: 'postgres', engineVersion: '16.4', instanceClass: 'db.t4g.micro', natGateways: 0, cloudfrontOrigins: ['origin.example.test'] },
   Q9: { pilotHits: 0, mode: 'mock' },
@@ -20,7 +20,7 @@ const baseRows = () => ({
 });
 let skipKey = null; // the Q10 hash key under mutation: never re-bound, so the hostile value reaches the tool
 const bind = (rows) => { for (const k of ROW_IDS.slice(0, 9)) if (k !== skipKey && rows[k] !== null && typeof rows[k] === 'object' && rows.Q10 && typeof rows.Q10 === 'object' && rows.Q10.outputSha256 && typeof rows.Q10.outputSha256 === 'object') rows.Q10.outputSha256[k] = rowDigest(rows[k]); return rows; };
-const mkSide = (env) => { const r = baseRows(); r.Q1.host = env === 'TEST' ? 'test.example.test' : 'demo.example.test'; return { schemaVersion: 1, environment: env, rows: bind(r) }; };
+const mkSide = (env) => { const r = baseRows(); r.Q1.host = env === 'TEST' ? 'test.example.test' : 'demo.example.test'; for (const k of ROW_IDS) r[k].capturedAt = new Date().toISOString(); return { schemaVersion: 1, environment: env, rows: bind(r) }; };
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 // ---- the hostile value set
@@ -166,13 +166,14 @@ const _mk = (env, extra = {}) => {
     Q3: { handler: 'index.handler', codeSha256: `${'A'.repeat(43)}=`, runtime: 'nodejs22.x' },
     Q4: { seedVariables: { MODE: 'mock' }, appRunnerKeys: ['APP_A'] },
     Q5: { heads: ['20261201_a'], pendingMigrations: 0 },
-    Q6: { trustShape: 'sso', dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
+    Q6: { trustShape: { statementCount: 1, effect: 'allow', action: 'sts:AssumeRole', principalType: 'aws', principalCount: 1, wildcardPrincipal: false, conditionCount: 1, sessionNameConstrained: true, mfaRequired: false }, dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
     Q7: { flags: { ai_assistant: true }, launchLockedUnchanged: true },
     Q8: { engine: 'postgres', engineVersion: '16.4', instanceClass: 'db.t4g.micro', natGateways: 0, cloudfrontOrigins: ['o.example.test'] },
     Q9: { pilotHits: 0, mode: 'mock' },
     Q10: { reviewer: 'indep', builders: ['builder-b'], coordinatorDecision: 'RECORDED', outputSha256: {} },
     ...extra,
   };
+  for (const k of _R) if (r[k] && typeof r[k] === 'object') r[k].capturedAt = new Date().toISOString();
   for (const k of _R.slice(0, 9)) r.Q10.outputSha256[k] = _rd(r[k]);
   return { schemaVersion: 1, environment: env, rows: r };
 };
