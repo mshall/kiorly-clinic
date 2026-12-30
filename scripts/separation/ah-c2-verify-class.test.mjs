@@ -167,13 +167,22 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
   // their `evidence: []` pinned, so a bogus evidence pointer on any other row is caught here.
   const diff = m.rows.map((r, i) => (JSON.stringify(r) !== JSON.stringify(PRE_R7.rows[i]) ? r.id : null)).filter((x) => x !== null);
   assert.equal(m.rows.length, PRE_R7.rows.length);
-  assert.deepEqual(diff, [4, 9, 10, 13]);
+  // H0 pre-freeze definitions PR: rows 7, 11, 13 also differ (threshold/evidenceSource/knownGap/blocker text only; see ah-c2-open-definitions.test.mjs).
+  assert.deepEqual(diff, [4, 7, 9, 10, 11, 13]);
   // Row 13 (Q-830, R2 ruling): only the threshold text changes (PROPOSAL wording removed); checks and every other field stay.
   const r13 = m.rows.find((x) => x.id === 13);
   const b13 = PRE_R7.rows.find((x) => x.id === 13);
-  assert.deepEqual(Object.keys(r13).filter((k) => JSON.stringify(r13[k]) !== JSON.stringify(b13[k])), ['threshold']);
+  assert.deepEqual(Object.keys(r13).filter((k) => JSON.stringify(r13[k]) !== JSON.stringify(b13[k])).sort(), ['blocker', 'knownGap', 'threshold']);
   assert.deepEqual(r13.threshold.checks, b13.threshold.checks);
-  assert.equal(r13.threshold.text, '3 of 3 databases equal; RTO at most 300 s per TEST database');
+  assert.ok(r13.threshold.text.startsWith('3 of 3 databases equal; RTO at most 300 s per TEST database'));
+  // Rows 7 and 11 (open definitions D-a, D-b, D-d): wording and the row-7 check set change; evidence and verifiers stay empty.
+  for (const id of [7, 11]) {
+    const r = m.rows.find((x) => x.id === id);
+    const b = PRE_R7.rows.find((x) => x.id === id);
+    assert.deepEqual(r.evidence, b.evidence);
+    assert.deepEqual(r.verifiers, b.verifiers);
+    assert.equal(r.blocker, null);
+  }
   // Row 4: evidence pointer moved to the C4 re-registration record; Q-428 design 3a pre-H0 edit also binds kimi verifier
   // session and clears blocker and finalises knownGap, while candidate heads stay null and evidence pointer stays unchanged.
   const r4 = m.rows.find((x) => x.id === 4);
