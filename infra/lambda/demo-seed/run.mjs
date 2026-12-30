@@ -7,6 +7,8 @@
  * Event (W597, fail-closed; see ../db-seed/seed-contract.mjs): protocol 2 { protocol, operation, dryRun?, target, artifactVersion, args } with operations
  *   describe | demo.seed (args { steps: ["migrate"|"base"|"sync"|"demo", ...] REQUIRED, reset?, env? }) | fixture.kx-test-only-plan | fixture.kx-e2e-org
  *   | fixture.kx-s04-reviewer (Demo-only synthetic platform reviewer, args { action: ensure|retire|status, reviewerPassword (ensure only, >= 16 chars) }; the password is never logged or returned)
+ *   | fixture.kx-s04-applicant (Q-786 Demo-only FRESH synthetic verification applicant, args { action: create, applicantPassword (>= 16 chars) }; creates ONE new
+ *     applicant-<stamp>@kx-test-only.kiorly.test in the [TEST_ONLY] tenant; no reset, no delete; audit s04.applicant.created; password never logged or returned)
  *   | fixture.direct-site-synth (Q-440 G5, TEST-only synthetic DIRECT_SITE client, args { action: ensure|verify-pre|verify-post|retire|describe|issue, runId (required), baseUrl (verify, describe), secretHash (issue only: bcrypt cost 12) };
  *     returns `result`, the sanitized status-code-only result line; the client secret never leaves the child).
  * `steps` is never defaulted: a request without it is rejected, and `migrate` runs only when it is listed. Legacy shapes still understood:
@@ -97,6 +99,7 @@ export function run(name, args, env, input, spawn = spawnSync, opts = {}) {
 }
 
 const S04_REVIEWER_OPERATION = "fixture.kx-s04-reviewer";
+const S04_APPLICANT_OPERATION = "fixture.kx-s04-applicant";
 const DEMO_STEPS = ["migrate", "base", "sync", "demo"];
 export const SPEC = {
   name: "demo-seed",
@@ -121,6 +124,17 @@ export const SPEC = {
         if (a.action !== "ensure" && a.reviewerPassword !== undefined) throw new SeedContractError("UNKNOWN_ARGUMENT", `args.reviewerPassword is accepted only for action ensure`);
       },
       steps: (a) => [{ name: `fixture-kx-s04-reviewer:${a.action}`, writes: a.action !== "status", effect: "Demo-only synthetic platform reviewer (MFA enrolment still required)" }],
+    },
+    // Q-786: Demo-only FRESH synthetic verification applicant (one decision per applicant; no reset, no delete). Registered HERE only, like the reviewer:
+    // never in the shared FIXTURE_OPERATIONS, so the pilot / LIVE seed handler cannot run it. kind "fixture" => production-class environments are refused.
+    [S04_APPLICANT_OPERATION]: {
+      kind: "fixture",
+      writes: true,
+      args: { action: { required: true, validate: arg.enumOf(["create"]) }, applicantPassword: { validate: arg.secretString(16) } },
+      refine: (a) => {
+        if (a.applicantPassword === undefined) throw new SeedContractError("MISSING_ARGUMENT", "args.applicantPassword (>= 16 characters) is required for action create");
+      },
+      steps: (a) => [{ name: `fixture-kx-s04-applicant:${a.action}`, writes: true, effect: "Demo-only fresh synthetic verification applicant (one decision per applicant; no reset, no delete)" }],
     },
     // Q-440 G5: TEST-only synthetic DIRECT_SITE issuer. Shared contract definition, registered HERE only (the pilot db-seed handler does not know it).
     ...DIRECT_SITE_SYNTH_OPERATIONS,
@@ -201,6 +215,15 @@ export async function handler(event, deps = {}) {
   if (plan.operation === S04_REVIEWER_OPERATION) {
     if (env0.DEMO_SEED_ALLOWED !== "true" || [env0.SEED_TARGET_ENV, env0.KIORLY_ENV, env0.ENV_TAG].some(isProductionClass)) return { ok: false, rejected: true, code: "ENV_PRODUCTION_FIXTURE", error: "the S04 reviewer exists only on a declared non-production Demo environment", plan: shown, steps: [] };
     const s = runStep("kx-s04-reviewer", ["npx", "tsx", "prisma/kx-s04-reviewer.cli.ts"], { ...env, KX_S04_REVIEWER_ACTION: args.action, KX_S04_REVIEWER_PASSWORD: args.action === "ensure" ? String(args.reviewerPassword) : "" });
+    return { ok: s.exit === 0, plan: shown, steps: [{ name: s.name, exit: s.exit }] };
+  }
+
+  // Q-786: the Demo-only FRESH S04 applicant. Same guards and password handling as the reviewer: the password reaches the child through its environment only
+  // (never argv, stdin, plan or result), the child's output is redacted against that environment, and only { name, exit } is returned (the created e-mail is in
+  // the redacted child log line). No reset, no delete.
+  if (plan.operation === S04_APPLICANT_OPERATION) {
+    if (env0.DEMO_SEED_ALLOWED !== "true" || [env0.SEED_TARGET_ENV, env0.KIORLY_ENV, env0.ENV_TAG].some(isProductionClass)) return { ok: false, rejected: true, code: "ENV_PRODUCTION_FIXTURE", error: "the fresh S04 applicant exists only on a declared non-production Demo seed target; refusing" };
+    const s = runStep("kx-s04-applicant", ["npx", "tsx", "prisma/kx-s04-applicant.cli.ts"], { ...env, KX_S04_APPLICANT_ACTION: args.action, KX_S04_APPLICANT_PASSWORD: String(args.applicantPassword) });
     return { ok: s.exit === 0, plan: shown, steps: [{ name: s.name, exit: s.exit }] };
   }
 
