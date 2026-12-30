@@ -63,3 +63,15 @@ Open item: the coordinator must name the owner. Until then the owner is UNASSIGN
 5. If the owner chose ACCEPT WITH TIGHTENING: DeepSeek makes the one-line change on the PR branch, fresh tests and fresh technical reviews on the new head, then re-ask the owner for the new SHA.
 6. If REJECT: leave the PR unmerged and open a row for the alternative.
 7. After the ack and the merge, Q-809 may be marked Done; F2 activation remains a separate founder-gated decision.
+
+## 7. Founder engineering ruling 2026-12-30
+
+Added after the sections above; nothing above was removed. **The acknowledgement in section 4 has still NOT been given.** This ruling is not that acknowledgement and does not replace it.
+
+1. **Scope tightened.** `CLINICAL` in `restrictions.familyScope` is REJECTED for ALL relationship types (`EMPLOYED_BY`, `WORKS_AT`, `CONTRACTS_WITH`, `DELEGATED_ACCESS`, all family types) until clinical-safety and privacy policy are independently validated. A relationship must never automatically grant access to another person's clinical records; employment, contracting, workplace or family membership must not independently establish clinical authorization. Reuse the existing Passport / Global Identity / consent / delegation / clinical-authorization architecture; no duplicate engine. This supersedes the "ACCEPT" path of section 4 and makes the "ACCEPT WITH TIGHTENING (`CLINICAL` rejected on every type)" option the required direction.
+2. **Clinical Safety Lead: `PENDING_QUALIFIED_HUMAN_APPOINTMENT`.** The founder/CTO approves the ENGINEERING direction only and gives NO clinical-safety certification. Privacy and legal validation also need qualified humans. No AI agent may issue, simulate or fabricate any professional acknowledgement; sections 5 and 6 stand (owner UNASSIGNED; an agent review is not the ack).
+3. **Merged before the ack (record, not a retroactive ack).** PR 277 was merged as `e9dd82578e4a80432f806a59345642575a2298d6` (2026-12-30, head `25598e3d`; technical approvals only) **before** any formal clinical-safety acknowledgement. No acknowledgement existed at merge time and none exists now. Git history is not rewritten.
+4. **Independent verification** of the merged code and the inactive state: `_docs/separation/Q809_BC277_POST_MERGE_VERIFICATION_2026-12-30.md`. Result: no new executable grant path, no reader change, no consumer pin contains 277; the merged writer still allows `CLINICAL` on `EMPLOYED_BY`, `WORKS_AT`, `CONTRACTS_WITH` (storage only), which the ruling now forbids; deployed TEST/LIVE flag values UNVERIFIED (not readable from repos).
+5. **Blocks only activation** of the clinical delegation capability, not Marketplace separation, unless a real dependency or exposure is demonstrated (none found).
+
+Follow-up engineering (not started by this note): a new BC PR rejecting `CLINICAL` on every type in `familyScopeWriteError` and stripping it in `carryOver`, plus a decision on legacy rows before any flag-on; F2 stays OFF.
