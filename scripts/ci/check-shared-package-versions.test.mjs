@@ -668,3 +668,42 @@ test('R2 import is side-effect free: importing the module does not run the CLI (
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(script)}); console.log('imported')`], { encoding: 'utf8', env: { PATH: '/nonexistent' } });
   assert.equal(r.status, 0); assert.equal(r.stdout, 'imported\n');
 });
+
+// Q-895: tests that close the low surviving mutants of the Q-895 mutation run (anchors of the numeric test, trailing-punctuation strip, 404 marker, CHANGELOG_MISSING text, exact pre-release branch values).
+test('Q895 cmp pre-release: an alphanumeric id that ends in digits is NOT numeric (the ^ anchor of the numeric test), both argument orders', () => {
+  assert.equal(M.cmp('1.0.0-rc1', '1.0.0-rc2'), -1); assert.equal(M.cmp('1.0.0-rc2', '1.0.0-rc1'), 1);
+  assert.equal(M.cmp('1.0.0-rc1', '1.0.0-rc1'), 0);
+  assert.equal(M.cmp('1.0.0-rc1', '1.0.0-1'), 1); assert.equal(M.cmp('1.0.0-1', '1.0.0-rc1'), -1);
+  assert.equal(M.cmp('1.0.0-1a', '1.0.0-2a'), -1); assert.equal(M.cmp('1.0.0-2a', '1.0.0-1a'), 1);
+});
+test('Q895 cmp pre-release: a numeric id is below ANY alphanumeric id, also one that sorts below digits in ASCII (leading "-")', () => {
+  assert.equal(M.cmp('1.0.0--x', '1.0.0-1'), 1); assert.equal(M.cmp('1.0.0-1', '1.0.0--x'), -1);
+  assert.equal(M.cmp('1.0.0-a.-x', '1.0.0-a.7'), 1); assert.equal(M.cmp('1.0.0-a.7', '1.0.0-a.-x'), -1);
+});
+test('Q895 cmp pre-release: exact -1/1 for the non-numeric branches (release vs pre-release, shorter vs longer, mixed, plain string order)', () => {
+  assert.equal(M.cmp('1.0.0', '1.0.0-rc'), 1); assert.equal(M.cmp('1.0.0-rc', '1.0.0'), -1);
+  assert.equal(M.cmp('1.0.0-rc', '1.0.0-rc.1'), -1); assert.equal(M.cmp('1.0.0-rc.1', '1.0.0-rc'), 1);
+  assert.equal(M.cmp('1.0.0-1', '1.0.0-a'), -1); assert.equal(M.cmp('1.0.0-a', '1.0.0-1'), 1);
+  assert.equal(M.cmp('1.0.0-a', '1.0.0-b'), -1); assert.equal(M.cmp('1.0.0-b', '1.0.0-a'), 1);
+});
+test('Q895 changelog heading token: a run of trailing punctuation (:;,) is stripped, not just one character', () => {
+  const t = '## 0.4.0::\n## 0.3.0;,\n## 0.2.0,;:\n## 0.1.0:\n';
+  assert.deepEqual(changelogHeadings(t).map((h) => h.version), ['0.4.0', '0.3.0', '0.2.0', '0.1.0']);
+  assert.deepEqual(checkChangelog(t), []);
+});
+test('Q895 runChecks CHANGELOG_MISSING message is exact and unpinned text cannot drift', async () => {
+  const res = await runChecks(cfg1, mkIo({ 'r@main:package.json': '{"version":"0.2.0"}' }));
+  assert.deepEqual(res.findings, [{ level: 'INCOMPLETE', code: 'CHANGELOG_MISSING', msg: 'CHANGELOG.md not found on main: cannot check it', scope: 'r' }]);
+  const res2 = await runChecks({ packages: [{ repo: 'r', versionFile: 'package.json', changelog: 'docs/CHANGES.md' }], consumers: [] }, mkIo({ 'r@main:package.json': '{"version":"0.2.0"}' }));
+  assert.equal(res2.findings[0].msg, 'docs/CHANGES.md not found on main: cannot check it');
+});
+test('Q895 gh 404 marker is the exact "(HTTP 404)" text for file() and compare(): a longer code or a missing paren is a failure, not null/unknown', async () => {
+  const fail = (stderr) => M.makeGhIo(() => { throw Object.assign(new Error('x'), { stderr }); });
+  for (const s of ['Not Found (HTTP 4040)', 'Not Found (HTTP 404', 'Not Found HTTP 404)']) {
+    await assert.rejects(fail(s).file('o/r', 'f', 'main'), s); await assert.rejects(fail(s).compare('o/r', 'abcdef1'), s);
+  }
+  assert.equal(await fail('Not Found (HTTP 404)').compare('o/r', 'abcdef1'), 'unknown');
+});
+test('Q895 changelog heading prefix is exactly "## " (two hashes and a space): "##x0.3.0" and "###0.3.0" are not headings', () => {
+  assert.deepEqual(changelogHeadings('##x0.3.0\n###0.2.0\n## 0.1.0\n').map((h) => h.version), ['0.1.0']);
+});
