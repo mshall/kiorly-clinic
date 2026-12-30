@@ -45,6 +45,15 @@ The Q-732 "only 2 in-place updates" expectation is a subset of this list. The `E
 - Two documents are fail-closed by zero pins (`mp_b2_install_sha`, `pk_migrate_sha`): they are created now, inert, and need a later in-place update after the real pins exist (B2 install image). Not part of this plan.
 
 UNVERIFIED: the split into add and change assumes the live state matches the 26 Dec state write. The plan is the only authority; any other count is a STOP and this table is re-derived, never overridden.
+### 1d. Document-name prefixes (gap 2; CODE-READ at this head)
+
+Every `name` attribute of the 28 pending documents was read from the `.tf` files in `infra/tofu/live/staging/frankfurt/agent-roles/`:
+
+- **14 new documents match the two T-11 patterns** checked in item 6: 12 `kiorly-test-marketplace-split-*` (`kiorly-test-marketplace-split-rolesplit`, `-rolecheck`, `-b1-rollback`, `-b2-install`, `-b2-copy`, `-b2-verify`, `-switch-snapshot`, `-switch-freeze`, `-switch-write-env`, `-switch-remove-env`, `-switch-verify`, `-restore-drill`) and 2 `kiorly-test-platform-split-*` (`kiorly-test-platform-split-rolesplit`, `kiorly-test-platform-split-migrate`).
+- **14 existing documents do NOT match those two patterns** (by design): 13 `kiorly-test-provider-split-*` (`-rolesplit`, `-rolecheck`, `-parity`, `-restart`, `-logs-outbox`, `-p5`, `-mpenv`, `-p5a`, `-switch-preflight`, `-switch-freeze`, `-switch-write-env`, `-switch-remove-env`, `-switch-verify`) and 1 `kiorly-test-db-split-read`.
+
+So the item-6 prefix answer only gates the 14 new documents: T-11 already runs the provider-split documents under its existing `kiorly-test-provider-split-*` prefix, and `kiorly-test-db-split-read` belongs to T-08 (`kiorly-test-db-split-*`). The "28 of 28 match one of the two prefixes" wording in ORDER `20261230T0940Z` is inaccurate: **14 of 28 match, 14 of 28 are outside the two patterns by design.** No code change is requested by this check.
+
 
 ## 2. Saved-plan checker (b)
 
@@ -82,7 +91,37 @@ aws sts get-caller-identity --query Arn --output text
 ```
 Expected: your SSO role ARN. Save: nothing. If the login asks for MFA, note that in your reply (UNVERIFIED today).
 
-**Step 2 (item 6), prefix check: read only.** Open the private T-11 policy files in `$TF_VAR_policy_dir` (the files for T-11 / W547). Answer in chat one line: `prefix covers` or `prefix does not cover`, for BOTH `kiorly-test-platform-split-*` and `kiorly-test-marketplace-split-*`. Evidence: that line, recorded by the coordinator. If "does not cover": stop here, nothing else runs, B1 stays closed.
+**Step 1 (gap 5), prove the founder SSO profile can read the state and decrypt it (read only; NEW).** In the same session:
+```
+aws s3api head-object --bucket kiorex-tofu-state-staging-euc1 --key staging/frankfurt/agent-roles/terraform.tfstate --query '{ContentLength:ContentLength,LastModified:LastModified,VersionId:VersionId}' --output json
+```
+Expected: HTTP 200 with `ContentLength`, `LastModified` (and `VersionId` if the bucket is versioned). The plan step below then proves state read + KMS decrypt (`tofu init`) and lock access (`tofu plan`); expected `init` exit 0 and `plan` exit 0 producing the saved plan, then the checker PASS 14 add / 14 change / 0 destroy. **Stop rule: any AccessDenied or other error before the plan completes = STOP, change nothing.** Never retry with the agent apply role (`kiorly-test-tofu-apply`) or the admin/default profile. Writing the state and `kms:GenerateDataKey` are proven only by the apply itself; if the apply is denied on write or `GenerateDataKey`, stop and report — Terraform fails at the first refused call, and no partial write is claimed. Record: the `head-object` values, `init` exit code, plan exit code and checker line.
+
+**Step 2 (item 6), prefix check: read only.** Open the private T-11 policy files in `$TF_VAR_policy_dir` (the files for T-11 / W547). Answer in chat one line: `prefix covers` or `prefix does not cover`, for BOTH `kiorly-test-platform-split-*` and `kiorly-test-marketplace-split-*`. (These two patterns cover the 14 new documents listed in section 1d; the other 14 pending documents are existing provider-split and db-split documents outside these patterns.) Evidence: that line, recorded by the coordinator. If "does not cover": stop here, nothing else runs, B1 stays closed.
+
+**Step 2b (P2 statement-logging read; read only; NEW; run before the apply).** T-11 cannot run `AWS-RunShellScript` (its policy is confined to its own documents; N4 of `Q732_OPTION_C_PROCEDURE_AND_CP23_DEPENDENCY_2026-12-31.md`), so run this with the founder's own SSO identity in the same session. It reads only `pg_settings` / `pg_extension`; no setting is changed.
+```
+export TEST_HOST_ID=<TEST-HOST-INSTANCE-ID>
+Q="select name||'|'||setting||'|'||source from pg_settings where name in ('log_statement','log_min_duration_statement','logging_collector','log_duration','log_connections','log_disconnections','log_destination','log_directory','shared_preload_libraries') order by name; select 'pgaudit_extension|'||count(*) from pg_extension where extname='pgaudit'; select 'pgaudit_setting|'||count(*) from pg_settings where name like 'pgaudit%';"
+CMD="docker exec -i kx-test-postgres-1 psql -U postgres -d postgres -X -A -t -F '|' -c \"$Q\""
+CID=$(aws ssm send-command --region eu-central-1 --document-name AWS-RunShellScript --instance-ids "$TEST_HOST_ID" --parameters "$(jq -cn --arg c "$CMD" '{commands: [$c]}')" --query 'Command.CommandId' --output text)
+aws ssm get-command-invocation --region eu-central-1 --command-id "$CID" --instance-id "$TEST_HOST_ID" --query '[Status,StandardOutputContent,StandardErrorContent]' --output text
+```
+Expected: `Status=Success` and these lines (ordered by name; `source` may read `default` or `configuration file`):
+```
+log_connections|off|default
+log_directory|log|default
+log_disconnections|off|default
+log_destination|stderr|default
+log_duration|off|default
+log_min_duration_statement|-1|default
+log_statement|none|default
+logging_collector|off|default
+shared_preload_libraries||default
+pgaudit_extension|0
+pgaudit_setting|0
+```
+**Decision rule (B1 runbook P2; hard):** `log_statement` must be `none`, `log_min_duration_statement` must be `-1`, `pgaudit_extension` must be `0`, `pgaudit_setting` must be `0`, and `shared_preload_libraries` must not contain `pgaudit` (any pgaudit setting present is a STOP even when the extension row is absent). Anything else means server-side statement text can capture the `ALTER ROLE ... PASSWORD` statements of the B1 `apply`: **do not run that apply**; send the output to the coordinator. If the command is denied (AccessDenied on `ssm:SendCommand` / `AWS-RunShellScript`) or errors: STOP and report — do not widen any policy inside the sitting, do not use T-11 for this read, and B1 stays closed on P2 until the read is obtained. `log_duration` / `log_connections` / `log_disconnections` are informational here (they do not log statement text); the hard gate is the three statement-text settings above. Record: the 11 lines and the UTC time. UNVERIFIED: the exact `--parameters` JSON shape and `jq` availability in the founder's shell — if AWS CLI rejects it, use `aws ssm send-command --cli-input-json` with the same single command; the SQL and expected output do not change.
 
 **Step 3 (item 7), plan, check, apply** (only if step 2 says covers)
 ```
@@ -116,7 +155,7 @@ Expected: `Success` and lines `root free_gib=...`, `load=...`, `mem_total_mb=...
 - After apply: the 14 new documents are inert until the coordinator invokes them (never run any with `action=apply` as a test); leaving them is the rollback. The 14 in-place updates create new document versions: to return, check out the previous Clinic commit and run the same flow (the checker will report the reverse counts and must be re-derived first). Any destroy of a document is a separate founder decision and the checker will refuse it.
 - Stop on the first unexpected reading and write it to the coordinator.
 
-**After the sitting (agents):** coordinator posts the mailbox ANSWER with the head SHA and READY evidence for items 6, 7 and Q-019, then the CP-03 GRANT opens B1. The P2 statement-logging read named in the checklist has no written command yet (gap, owner: coordinator or deepseek); it is not part of this sheet.
+**After the sitting (agents):** coordinator posts the mailbox ANSWER with the head SHA and READY evidence for items 6, 7, Q-019 and P2, then the CP-03 GRANT opens B1. The P2 statement-logging read command is Step 2b above (written by deepseek in this update); the read itself is NOT RUN and still needs the founder SSO sitting / the same-day window in which B1's apply runs.
 
 ## 5. READY predicates (the sitting stays NOT READY until each has evidence)
 
@@ -128,6 +167,6 @@ Expected: `Success` and lines `root free_gib=...`, `load=...`, `mem_total_mb=...
 | 4 | Host deploy lock free, at least 12 GiB free, measured the same day | NOT READY (UNVERIFIED) |
 | 5 | Item 6 answer "covers" | NOT READY (needs the sitting) |
 | 6 | Head SHA and `TF_VAR` inputs prepared by the coordinator (no values in repo) | NOT READY |
-| 7 | P2 logging read command written | NOT READY (gap) |
+| 7 | P2 logging read command written | WRITTEN (section 4, Step 2b; command + expected output); the read itself NOT RUN — UNVERIFIED, needs the sitting |
 
 Non-claims: nothing here is a MET claim; no plan, apply, window or reading has happened; the 14 / 14 counts are code-derived and unconfirmed by any plan.
