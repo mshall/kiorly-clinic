@@ -132,7 +132,7 @@ async function main() {
     const badKind = await http.call("POST", "/clinicians/me/verification/documents/NOT_A_KIND", fd());
     check(badKind.status === 400, `an unknown document kind must be 400, got ${badKind.status}`);
     for (const kind of ["SYNDICATE_CARD", "SPECIALTY_CERTIFICATE"]) expectStatus(await http.call("POST", `/clinicians/me/verification/documents/${kind}`, fd()), 201, `upload ${kind}`);
-    const sub = expectStatus(await http.call("POST", "/clinicians/me/verification", { syndicateNumber: `SYN-${stamp}`, specialty: "GENERAL_MEDICINE", nationalId: "29001011234567", submit: true }), 201, "submit");
+    const sub = expectStatus(await http.call("POST", "/clinicians/me/verification", { syndicateNumber: `SYN-${stamp}`, specialty: "GENERAL_MEDICINE", nationalId: "SYN-NID-000000", submit: true }), 201, "submit");
     check(sub.status === "PENDING", `submitted verification must be PENDING, got ${sub.status}`);
     const own = await http.call("GET", "/admin/platform/verifications");
     check(own.status === 403, `a provider must not list the platform review queue, got ${own.status}`);
