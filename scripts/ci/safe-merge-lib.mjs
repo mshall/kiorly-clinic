@@ -82,6 +82,23 @@ export function parseFrontMatter(text) {
   return {}; // unterminated front matter is not a record
 }
 
+/** Duplicate `review-*` front-matter keys (PR 1089 review): the parser is last-wins, so a record with a repeated review key is invalid (fail closed). Returns the repeated key names and every review-pr value. */
+export function reviewKeyDuplicates(text) {
+  const lines = String(text).split(/\r?\n/);
+  const seen = new Set(); const dups = new Set(); const prs = [];
+  if (lines[0]?.trim() !== '---') return { dups: [], prs };
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i].trim() === '---') break;
+    const m = /^([A-Za-z][A-Za-z0-9_-]*):\s*(.*?)\s*$/.exec(lines[i]);
+    if (!m) continue;
+    const k = m[1].toLowerCase();
+    if (!k.startsWith('review-')) continue;
+    if (k === 'review-pr') prs.push(Number(m[2]));
+    if (seen.has(k)) dups.add(k); else seen.add(k);
+  }
+  return { dups: [...dups], prs };
+}
+
 /**
  * @param {{path:string,text:string}[]} files mailbox files read from origin/main
  * Record keys: type: ANSWER, review-repo, review-pr, review-head (40 hex), review-verdict (APPROVE|CHANGES_REQUESTED|REJECT),
@@ -92,7 +109,9 @@ export function parseVerdictRecords(files) {
   for (const { path, text } of files) {
     const fm = parseFrontMatter(text);
     if ((fm.type ?? '').toUpperCase() !== 'ANSWER' || !fm['review-pr']) continue;
+    const d = reviewKeyDuplicates(text);
     records.push({
+      dupKeys: d.dups, prAll: d.prs,
       path,
       repo: fm['review-repo'] ?? '',
       pr: Number(fm['review-pr']),
@@ -362,6 +381,10 @@ export function evaluateReviews({ records, repo, pr, head, risk, agent, authors 
   if (!Number.isInteger(risk) || risk < 1 || risk > 4) problems.push('risk level missing (add a risk-N label or pass --risk N): refusing to guess');
   if (!agent) problems.push('invoking agent unknown');
   if (problems.length) return { ok: false, problems, approvals: [] };
+  // PR 1089 review: a record with a repeated review-* key is invalid evidence for any PR it names (fail closed, whole gate).
+  for (const r of records) {
+    if (r.dupKeys?.length && (r.pr === pr || (r.prAll ?? []).includes(pr))) problems.push(`${r.path}: duplicate front-matter key(s) ${r.dupKeys.join(', ')}; the record is invalid (fail closed)`);
+  }
   // W626 (PR 726 Low): review-repo is REQUIRED and must equal the PR's repository; a record without it is evidence for no repository (PR numbers repeat across repos).
   const noRepo = (r) => String(r.repo ?? '').trim() === '';
   const sameRepo = (r) => !noRepo(r) && String(r.repo).trim().toLowerCase() === String(repo ?? '').trim().toLowerCase();

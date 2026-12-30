@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  classifyPaths, pathsFromPrFiles, parseConcatenatedJson, authorIdsFromBranch, authorIdsFromCommits, authorIdsFromMailbox, isAuthorIdentity, isDocsPath, riskFromLabels, resolveRisk, parseFrontMatter, parseVerdictRecords, evaluateReviews, branchBelongsToAgent, prFacts,
+  classifyPaths, pathsFromPrFiles, parseConcatenatedJson, authorIdsFromBranch, authorIdsFromCommits, authorIdsFromMailbox, isAuthorIdentity, isDocsPath, riskFromLabels, resolveRisk, parseFrontMatter, parseVerdictRecords, evaluateReviews, reviewKeyDuplicates, branchBelongsToAgent, prFacts,
 } from './safe-merge-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -178,6 +178,53 @@ test('independence label cannot override self-review or lie about family', () =>
   assert.equal(ev([rec({ reviewer: 'deepseek-2', session: 'd2', independence: 'SAME_FAMILY_INDEPENDENT' })], { risk: 3, authors: ['deepseek-w700'] }).ok, true, 'honest same-family label, distinct identity');
   assert.equal(ev([rec({ reviewer: 'claude-independent-reviewer-250', session: 'c250', independence: 'CROSS_FAMILY_INDEPENDENT' })], { risk: 3, authors: ['claude-w700'] }).ok, false, 'claimed cross-family but author is Claude too');
   assert.equal(ev([rec({ reviewer: 'claude-independent-reviewer-250', session: 'c250', independence: 'SAME_FAMILY_INDEPENDENT' })], { risk: 3, authors: ['claude-w700'] }).ok, true, 'Claude reviewing Claude with an honest same-family label');
+});
+
+test('PR 1089 review fix 1: every non-pool identity and every excluded token is refused even with a SAME_FAMILY label and an author with no pool family', () => {
+  const same = (reviewer) => ev([rec({ reviewer, session: 's1', independence: 'SAME_FAMILY_INDEPENDENT' })], { risk: 3 });
+  for (const reviewer of ['chatgpt', 'chatgpt-5', 'codex', 'openai', 'openai-reviewer', 'gpt', 'gpt-5', 'gemini', 'someone', 'w999', 'human-reviewer', 'claudeish', 'deepseeker', 'kimi2', 'cursors']) {
+    const r = same(reviewer);
+    assert.equal(r.ok, false, `non-pool ${reviewer}`);
+  }
+  for (const reviewer of ['chatgpt', 'openai', 'gpt', 'codex']) {
+    for (const fam of ['claude', 'deepseek', 'kimi', 'cursor']) {
+      assert.equal(same(`${fam}-${reviewer}-1`).ok, false, `pool family ${fam} with embedded token ${reviewer}`);
+      assert.match(same(`${fam}-${reviewer}-1`).problems.join(' '), /operational reviewer pool/, `${fam}-${reviewer}-1 refused by the pool check, not by something else`);
+    }
+  }
+  assert.match(same('gemini').problems.join(' '), /operational reviewer pool/);
+  assert.equal(same('kimi-openai-1').ok, false); assert.equal(same('cursor-gpt-2').ok, false); assert.equal(same('claude-chatgpt-3').ok, false);
+  assert.equal(same('claude-independent-reviewer-250').ok, true, 'control');
+});
+test('PR 1089 review fix 2: the invoking broker agent counts in the cross-family check even when no author id is known', () => {
+  const r = (over) => ev([rec({ reviewer: 'claude-independent-reviewer-250', session: 'c250', independence: 'CROSS_FAMILY_INDEPENDENT', ...over })], { risk: 3, agent: 'claude-w700', authors: [] });
+  assert.equal(r().ok, false, 'CROSS label from the broker family is refused');
+  assert.equal(r({ independence: 'SAME_FAMILY_INDEPENDENT' }).ok, true);
+});
+test('PR 1089 review fix 3 (documented limit): CROSS_FAMILY_INDEPENDENT cannot be verified when no author identity carries a pool family; it is accepted and the audit doc lists it as procedural', () => {
+  assert.equal(ev([rec({ reviewer: 'deepseek', session: 'd1', independence: 'CROSS_FAMILY_INDEPENDENT' })], { risk: 4, agent: 'w604', authors: ['feature-x'] }).ok, true);
+});
+test('PR 1089 review fix 4: duplicate review-* front-matter keys make the record invalid and fail the whole gate (fail closed)', () => {
+  const doc = (lines) => ['---', 'type: ANSWER', `review-repo: ${REPO}`, 'review-pr: 5', `review-head: ${H1}`, ...lines, 'review-reviewer: deepseek', 'review-session: d1', 'review-independence: CROSS_FAMILY_INDEPENDENT', '---', ''].join('\n');
+  const good = parseVerdictRecords([{ path: 'a', text: doc(['review-verdict: APPROVE']) }]);
+  assert.equal(ev(good, { risk: 3 }).ok, true, 'control');
+  const dupVerdict = parseVerdictRecords([{ path: 'a', text: doc(['review-verdict: CHANGES_REQUESTED', 'review-verdict: APPROVE']) }]);
+  assert.equal(ev(dupVerdict, { risk: 3 }).ok, false, 'last-wins APPROVE after a CHANGES_REQUESTED is refused');
+  assert.match(ev(dupVerdict, { risk: 3 }).problems.join(' '), /duplicate/);
+  assert.equal(ev([...good, ...dupVerdict.map((x) => ({ ...x, path: 'b', reviewer: 'kimi', session: 'k1' }))], { risk: 3 }).ok, false, 'a duplicate-key record next to a good one fails the gate');
+  const dupHead = parseVerdictRecords([{ path: 'c', text: doc(['review-verdict: APPROVE', `review-head: ${H2}`]) }]);
+  assert.equal(ev(dupHead, { risk: 3 }).ok, false, 'duplicate review-head');
+  const dupPr = parseVerdictRecords([{ path: 'd', text: doc(['review-verdict: APPROVE', 'review-pr: 9']) }]);
+  assert.equal(ev([...good, ...dupPr.map((x) => ({ ...x, path: 'd2', reviewer: 'kimi', session: 'k1' }))], { risk: 3 }).ok, false, 'duplicate review-pr naming this PR as the first value (last value names another PR)');
+  const dupCase = parseVerdictRecords([{ path: 'f', text: doc(['review-verdict: CHANGES_REQUESTED', 'Review-Verdict: APPROVE']) }]);
+  assert.equal(ev([...good, ...dupCase.map((x) => ({ ...x, path: 'f2', reviewer: 'kimi', session: 'k1' }))], { risk: 3 }).ok, false, 'keys differing only in case are duplicates');
+  const dupOther = parseVerdictRecords([{ path: 'g', text: doc(['review-verdict: APPROVE']).replace('type: ANSWER', 'type: ANSWER\nfrom: x\nfrom: y') }]);
+  assert.equal(ev(dupOther, { risk: 3 }).ok, true, 'a repeated NON-review key is tolerated');
+  const inBody = parseVerdictRecords([{ path: 'h', text: doc(['review-verdict: APPROVE']) + 'review-verdict: CHANGES_REQUESTED\nreview-verdict: APPROVE\n' }]);
+  assert.equal(ev(inBody, { risk: 3 }).ok, true, 'repeats after the closing --- line are body text, not front matter');
+  assert.deepEqual(reviewKeyDuplicates('review-verdict: A\nreview-verdict: B\nreview-verdict: C\n'), { dups: [], prs: [] }, 'no front matter, no keys');
+  const unrelated = parseVerdictRecords([{ path: 'e', text: doc(['review-verdict: APPROVE']).replace('review-pr: 5', 'review-pr: 6').replace('type: ANSWER', 'type: ANSWER\nfrom: x\nfrom: y') }]);
+  assert.equal(ev([...good, ...unrelated], { risk: 3 }).ok, true, 'duplicate non-review keys and records for other PRs are not affected');
 });
 
 // ---------- the real wrapper against fixtures ----------
