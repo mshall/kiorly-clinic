@@ -8,8 +8,9 @@
  * Controls (all enforced in code and covered by tests):
  *   - Demo only: shares the S04 Demo seed guard (non-production declared environment AND DEMO_SEED_ALLOWED=true) plus the existing fixture database
  *     guard (the synthetic TEST_ONLY market, the `[TEST_ONLY]` tenant and the synthetic fixture applicant must exist; only the Demo database has them).
- *   - No reset, no delete: only `user.create` (one new applicant) and `auditLog.create` (one `s04.applicant.created` row) are written; no existing
- *     user, verification, session or audit row is updated or removed. The e-mail carries a UTC timestamp plus a random suffix and a collision check.
+ *   - No reset, no delete: only `user.create` (one new applicant) and `auditLog.create` (one `s04.applicant.created` row) are written, in ONE
+ *     transaction so a failed audit insert leaves no orphan user; no existing user, verification, session or audit row is updated or removed. The
+ *     e-mail carries a UTC timestamp plus a random suffix and a collision check.
  *   - No secret in this code: the password is chosen by the caller (founder helper / coordinator-authorised invoke), >= 16 characters, travels only in
  *     the child environment, is hashed with bcrypt, and is never logged, returned or put into the audit metadata. The e-mail is synthetic and logged.
  *   - Audit: `s04.applicant.created`, tenant-scoped to the `[TEST_ONLY]` tenant, metadata { synthetic: true, role, stamp } only (no password, no e-mail).
@@ -75,19 +76,23 @@ export async function createFreshS04Applicant(
   }
   if (!email) throw new Error("kx-s04-applicant: could not allocate a unique synthetic applicant address; nothing was created");
   const stamp = freshApplicantStamp(email);
-  const user = await prisma.user.create({
-    data: { tenantId, email, passwordHash, displayName: `[TEST_ONLY] Applicant ${stamp}`, role: UserRole.PHYSICIAN },
-  });
-  await prisma.auditLog.create({
-    data: {
-      tenantId,
-      actorId: null,
-      clinicId: null,
-      action: S04_APPLICANT_AUDIT_ACTION,
-      resource: "S04Applicant",
-      resourceId: null,
-      metadata: { synthetic: true, role: user.role, stamp } as never,
-    },
+  // One transaction: the user row exists only together with its s04.applicant.created audit row (a failed audit insert rolls the user back).
+  const user = await prisma.$transaction(async (tx) => {
+    const created = await tx.user.create({
+      data: { tenantId, email, passwordHash, displayName: `[TEST_ONLY] Applicant ${stamp}`, role: UserRole.PHYSICIAN },
+    });
+    await tx.auditLog.create({
+      data: {
+        tenantId,
+        actorId: null,
+        clinicId: null,
+        action: S04_APPLICANT_AUDIT_ACTION,
+        resource: "S04Applicant",
+        resourceId: null,
+        metadata: { synthetic: true, role: created.role, stamp } as never,
+      },
+    });
+    return created;
   });
   console.log(`kx-s04-applicant: created ${email} in the [TEST_ONLY] tenant (fresh synthetic verification applicant; one decision per applicant; no reset, no delete). Demo stack only.`);
   return { userId: user.id, email };

@@ -386,7 +386,7 @@ describe("demo seed Lambda: fixture.kx-s04-reviewer (W642 gate 3)", () => {
     const here = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
     const cdk = here("../../src/kiorly-clinics-management-stack.ts").match(/SEED_ALLOWED_OPERATIONS:\s*isDemoEnv\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/);
     assert.ok(cdk, "the CDK allow-list expression is found");
-    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", OP], "Demo: existing entries unchanged, one appended");
+    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", OP, "fixture.kx-s04-applicant"], "Demo: existing entries unchanged, both fixture operations appended (Q-786)");
     assert.deepEqual(cdk[2].split(","), ["migrate", "seed"], "pilot/prod branch unchanged and without the operation");
     assert.equal(here("../../src/kiorly-clinics-management-stack.ts").split(OP).length - 1, 1, "named exactly once in the CDK stack");
     assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP), "tofu staging demo seed list untouched");
@@ -679,5 +679,19 @@ describe("demo seed Lambda: fixture.kx-s04-applicant (Q-786 fresh synthetic appl
     assert.ok(out.some((l) => l.includes("kx-s04-applicant: created applicant-")), "the created e-mail log line is kept");
     for (const line of out) assert.ok(!leaked(line), `log line leaks the password: ${line.slice(0, 80)}`);
     assert.ok(!out.join("\n").includes("dbpass-123456"), "the database password is not logged either");
+  });
+
+  // ---- infrastructure: additive on the Demo function only, never the pilot / LIVE seed function
+  it("the Demo function (CDK isDemoEnv branch) allow-list names the operation, the pilot/prod branch and every tofu list do not", () => {
+    const here = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
+    const cdk = here("../../src/kiorly-clinics-management-stack.ts").match(/SEED_ALLOWED_OPERATIONS:\s*isDemoEnv\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/);
+    assert.ok(cdk, "the CDK allow-list expression is found");
+    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", "fixture.kx-s04-reviewer", OP], "Demo: existing entries unchanged, the applicant operation appended");
+    assert.deepEqual(cdk[2].split(","), ["migrate", "seed"], "pilot/prod branch unchanged and without the operation");
+    assert.equal(here("../../src/kiorly-clinics-management-stack.ts").split(OP).length - 1, 1, "named exactly once in the CDK stack");
+    assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP), "tofu staging demo seed list untouched (TEST Demo uses the CDK stack)");
+    assert.ok(!here("../../tofu/modules/product-stack/seed.tf").includes(OP), "pilot/LIVE seed.tf untouched");
+    assert.ok(!here("../db-seed/run.mjs").includes("kx-s04-applicant"), "the pilot db-seed handler does not know the operation");
+    assert.ok(!here("../db-seed/seed-contract.mjs").includes("kx-s04-applicant"), "the shared contract does not register it");
   });
 });

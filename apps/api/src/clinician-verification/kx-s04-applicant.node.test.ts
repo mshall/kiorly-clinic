@@ -12,9 +12,9 @@ const GOOD_PW = "Fresh-Synthetic-Passw0rd-xyz";
 const NOW = new Date("2026-12-30T10:15:00.000Z");
 const EMAIL_RE = /^applicant-20261230T101500Z-[0-9a-f]{6}@kx-test-only\.kiorly\.test$/;
 
-function fake(opts: { fixture?: boolean; applicant?: boolean; collision?: boolean; reviewerClash?: boolean } = {}) {
+function fake(opts: { fixture?: boolean; applicant?: boolean; collision?: boolean; reviewerClash?: boolean; auditFail?: boolean } = {}) {
   const { fixture = true, applicant = true } = opts;
-  const state = { users: [] as Row[], audits: [] as Row[], writes: [] as string[], userFindCalls: [] as Row[] };
+  const state = { users: [] as Row[], audits: [] as Row[], writes: [] as string[], userFindCalls: [] as Row[], transactions: 0, rolledBack: 0 };
   const prisma = {
     market: { findFirst: async () => (fixture ? { id: "m1", status: "DRAFT" } : null) },
     tenant: { findFirst: async () => (fixture ? { id: "t1" } : null) },
@@ -39,9 +39,20 @@ function fake(opts: { fixture?: boolean; applicant?: boolean; collision?: boolea
       upsert: async () => { state.writes.push("user.upsert"); throw new Error("must never upsert"); },
     },
     auditLog: {
-      create: async ({ data }: { data: Row }) => { state.writes.push("auditLog.create"); state.audits.push(data); return data; },
+      create: async ({ data }: { data: Row }) => {
+        state.writes.push("auditLog.create");
+        if (opts.auditFail) throw new Error("synthetic audit failure");
+        state.audits.push(data); return data;
+      },
       update: async () => { state.writes.push("auditLog.update"); throw new Error("must never update an audit row"); },
       delete: async () => { state.writes.push("auditLog.delete"); throw new Error("must never delete an audit row"); },
+    },
+    $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
+      state.transactions += 1;
+      const snap = { users: state.users.length, audits: state.audits.length, writes: state.writes.length };
+      try { return await fn(prisma); } catch (e) {
+        state.users.length = snap.users; state.audits.length = snap.audits; state.writes.length = snap.writes; state.rolledBack += 1; throw e;
+      }
     },
   };
   return { prisma: prisma as never, state };
@@ -139,5 +150,23 @@ describe("Q-786 fresh S04 applicant: create path", () => {
     assert.equal(f.state.users.length, 0);
     assert.equal(f.state.writes.length, 0);
     assert.ok(f.state.userFindCalls.some((w) => typeof w.email === "string" && w.email.startsWith("applicant-")), "collision check ran");
+  });
+
+  it("the user and its audit row are written in ONE transaction; a failed audit insert rolls the user back and logs no success", async () => {
+    const f = fake();
+    await silent(() => createFreshS04Applicant(f.prisma, GOOD_PW, DEMO, NOW));
+    assert.equal(f.state.transactions, 1);
+    assert.deepEqual(f.state.writes, ["user.create", "auditLog.create"]);
+    assert.equal(f.state.rolledBack, 0);
+    const bad = fake({ auditFail: true });
+    const lines: string[] = []; const log = console.log; console.log = (...a: unknown[]) => { lines.push(a.map(String).join(" ")); };
+    try {
+      await assert.rejects(() => createFreshS04Applicant(bad.prisma, GOOD_PW, DEMO, NOW), /synthetic audit failure/);
+    } finally { console.log = log; }
+    assert.equal(bad.state.transactions, 1);
+    assert.equal(bad.state.rolledBack, 1);
+    assert.equal(bad.state.users.length, 0, "no orphan user after the failed audit insert");
+    assert.equal(bad.state.audits.length, 0);
+    assert.ok(!lines.join("\n").includes("created applicant-"), "no success log line when the transaction rolls back");
   });
 });
