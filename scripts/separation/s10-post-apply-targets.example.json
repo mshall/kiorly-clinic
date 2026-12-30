@@ -11,7 +11,7 @@
       "tls": { "port": 443, "minProtocol": "TLSv1.2", "minDaysValid": 14, "sanIncludes": ["*.sites.example.invalid"], "issuerContains": "Example Test CA" },
       "edge": { "path": "/", "status": 200, "headerMarker": { "name": "x-origin-id", "equals": "origin-a" }, "bodyMarker": "tenant-a-marker" },
       "origin": { "url": "https://origin.example.invalid/", "expect": "refused", "refusedStatuses": [401, 403], "leakMarkers": ["tenant-a-marker"] },
-      "isolation": { "mustNotContainFromTargets": ["edge-unknown-host"], "mustNotContain": ["tenant-b-marker"] }
+      "isolation": { "mustNotContain": ["tenant-b-marker"] }
     },
     {
       "name": "edge-unknown-host",

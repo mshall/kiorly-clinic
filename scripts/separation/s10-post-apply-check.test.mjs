@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ConfigError, formatTable, main, parseConfig, runChecks, withTimeout } from './s10-post-apply-check.mjs';
@@ -12,6 +13,7 @@ const NOW = Date.parse('2026-12-31T00:00:00Z');
 function cfg(overrides = {}) {
   return {
     version: 1,
+    status: 'TEST_HOSTS',
     timeoutMs: 200,
     targets: [
       {
@@ -166,8 +168,9 @@ test('main: exit codes 0, 1, 2 and no secret or body in output', async () => {
 test('main --json prints parseable rows; placeholder status warns', async () => {
   const lines = []; const errs = [];
   const text = JSON.stringify({ ...cfg(), status: 'PLACEHOLDER_UNVERIFIED' });
-  await main(['t.json', '--json'], { out: (s) => lines.push(s), err: (s) => errs.push(s), deps: goodDeps(), readFile: () => text });
+  await main(['t.json', '--json', '--allow-placeholder'], { out: (s) => lines.push(s), err: (s) => errs.push(s), deps: goodDeps(), readFile: () => text });
   assert.equal(JSON.parse(lines[0]).exitCode, 0);
+  assert.equal(JSON.parse(lines[0]).configStatus, 'PLACEHOLDER_UNVERIFIED');
   assert.match(errs.join(''), /placeholder/);
 });
 
@@ -186,4 +189,120 @@ test('example config parses, uses only .invalid hosts, and CLI exits 2 on a miss
   }
   const res = spawnSync(process.execPath, [join(here, 's10-post-apply-check.mjs'), join(here, 'nope.json')], { encoding: 'utf8' });
   assert.equal(res.status, 2);
+});
+
+// ---- review fixes (PR 1040: deepseek F1-F5, kimi B1-B6) ----
+const ok200 = (body, extra = {}) => ({ status: 200, headers: { 'x-origin-id': 'o-a' }, body, ...extra });
+const getWith = (edge, origin = { status: 403, headers: {}, body: '' }) => goodDeps({ httpGet: async ({ url }) => {
+  if (url.includes('origin.')) { if (origin instanceof Error) throw origin; return origin; }
+  return typeof edge === 'function' ? edge(url) : edge;
+} });
+
+test('F1/B2: isolation that checks zero markers is rejected or fails', async () => {
+  assert.throws(() => parseConfig(JSON.stringify({ version: 1, targets: [{ name: 'a', host: 'a.example.invalid', edge: { status: 200 }, isolation: {} }] })), ConfigError);
+  assert.throws(() => parseConfig(JSON.stringify({ version: 1, targets: [{ name: 'a', host: 'a.example.invalid', edge: { status: 200 }, isolation: { mustNotContain: [] } }] })), ConfigError);
+  assert.throws(() => parseConfig(JSON.stringify({ version: 1, targets: [{ name: 'a', host: 'a.example.invalid', edge: { status: 200 }, isolation: { mustNotContain: [''] } }] })), ConfigError);
+  // referenced target without a non-empty marker: row FAILS (not silently dropped)
+  const c = cfg({ isolation: { mustNotContainFromTargets: ['b'] } });
+  c.targets.push({ name: 'b', host: 'b.sites.example.invalid', edge: { status: 404, bodyMarker: '' } });
+  const r = await run(c, getWith(ok200('marker-a')));
+  assert.ok(failing(r).includes('isolation'), 'isolation must fail when referenced marker is empty');
+  const c2 = cfg({ isolation: { mustNotContainFromTargets: ['b'] } });
+  c2.targets.push({ name: 'b', host: 'b.sites.example.invalid', edge: { status: 200 } });
+  assert.ok(failing(await run(c2, getWith(ok200('marker-a')))).includes('isolation'));
+});
+
+test('F2/B3: origin refused passes only on refused/reset, never on DNS/TLS/timeout errors', async () => {
+  for (const code of ['ENOTFOUND', 'EAI_AGAIN', 'ETIMEOUT', 'CERT_HAS_EXPIRED', 'UNKNOWN']) {
+    const r = await run(cfg(), getWith(ok200('marker-a'), Object.assign(new Error('x'), { code })));
+    assert.deepEqual(failing(r), ['origin'], code);
+  }
+  for (const code of ['ECONNREFUSED', 'ECONNRESET']) {
+    assert.deepEqual(failing(await run(cfg(), getWith(ok200('marker-a'), Object.assign(new Error('x'), { code })))), [], code);
+  }
+});
+
+test('F2/B3: origin no-leak never passes on transport errors and requires non-empty leakMarkers', async () => {
+  const c = cfg({ origin: { url: 'https://origin.example.invalid/', expect: 'no-leak', leakMarkers: ['marker-a'] } });
+  for (const code of ['ENOTFOUND', 'ECONNREFUSED', 'ETIMEOUT']) {
+    assert.deepEqual(failing(await run(c, getWith(ok200('marker-a'), Object.assign(new Error('x'), { code })))), ['origin'], code);
+  }
+  for (const origin of [{ url: 'https://origin.example.invalid/', expect: 'no-leak' }, { url: 'https://origin.example.invalid/', expect: 'no-leak', leakMarkers: [] }, { url: 'https://origin.example.invalid/', expect: 'no-leak', leakMarkers: [''] }]) {
+    assert.throws(() => parseConfig(JSON.stringify({ ...cfg({ origin }) })), ConfigError);
+  }
+});
+
+test('F3/B4: truncated or incomplete bodies fail body-dependent checks', async () => {
+  // isolation cannot be trusted on a truncated edge body
+  let r = await run(cfg(), getWith(ok200('marker-a', { truncated: true })));
+  assert.ok(failing(r).includes('isolation'));
+  r = await run(cfg(), getWith(ok200('marker-a', { complete: false })));
+  assert.ok(failing(r).includes('isolation'));
+  // origin no-leak: truncated body with no marker seen still fails
+  const c = cfg({ origin: { url: 'https://origin.example.invalid/', expect: 'no-leak', leakMarkers: ['marker-a'] } });
+  r = await run(c, getWith(ok200('marker-a'), { status: 200, headers: {}, body: 'welcome', truncated: true }));
+  assert.deepEqual(failing(r), ['origin']);
+  // origin refused with a truncated body also fails closed
+  r = await run(cfg(), getWith(ok200('marker-a'), { status: 403, headers: {}, body: '', complete: false }));
+  assert.deepEqual(failing(r), ['origin']);
+});
+
+test('F4: placeholder or missing status exits 2 unless --allow-placeholder; JSON carries configStatus', async () => {
+  const io = () => { const lines = []; const errs = []; return { lines, errs, io: { out: (s) => lines.push(s), err: (s) => errs.push(s) } }; };
+  const ph = JSON.stringify({ ...cfg(), status: 'PLACEHOLDER_UNVERIFIED' });
+  let h = io();
+  assert.equal(await main(['t.json'], { ...h.io, deps: goodDeps(), readFile: () => ph }), 2);
+  assert.equal(h.lines.length, 0);
+  h = io();
+  assert.equal(await main(['t.json', '--allow-placeholder'], { ...h.io, deps: goodDeps(), readFile: () => ph }), 0);
+  const noStatus = JSON.stringify((({ status, ...r }) => r)(cfg()));
+  h = io();
+  assert.equal(await main(['t.json'], { ...h.io, deps: goodDeps(), readFile: () => noStatus }), 2);
+  h = io();
+  assert.equal(await main(['t.json', '--bogus'], { ...h.io, deps: goodDeps(), readFile: () => JSON.stringify(cfg()) }), 2);
+  h = io();
+  assert.equal(await main(['t.json', '--json'], { ...h.io, deps: goodDeps(), readFile: () => JSON.stringify(cfg()) }), 0);
+  assert.equal(JSON.parse(h.lines[0]).configStatus, 'TEST_HOSTS');
+});
+
+test('F5: origin.url must be https with a hostname (no http, no IP literals, no localhost)', () => {
+  for (const url of ['http://origin.example.invalid/', 'https://169.254.169.254/', 'https://10.0.0.5/', 'https://[::1]/', 'https://localhost/']) {
+    assert.throws(() => parseConfig(JSON.stringify(cfg({ origin: { url, expect: 'refused' } }))), ConfigError, url);
+  }
+});
+
+test('B5: TXT compare is byte-exact and mismatch never prints TXT values', async () => {
+  const c = cfg({ dns: { type: 'TXT', expect: ['AbC-secret-token'] } });
+  let r = await run(c, goodDeps({ resolve: async () => ['abc-secret-token'] }));
+  assert.ok(failing(r).includes('dns'), 'case difference must fail for TXT');
+  const row = r.rows.find((x) => x.check === 'dns');
+  assert.ok(!/abc-secret-token/i.test(row.detail), 'TXT value leaked in detail');
+  r = await run(c, goodDeps({ resolve: async () => ['AbC-secret-token'] }));
+  assert.ok(!failing(r).includes('dns'));
+  // A/CNAME stay case- and trailing-dot-insensitive
+  r = await run(cfg(), goodDeps({ resolve: async () => ['EDGE.example.invalid.'] }));
+  assert.ok(!failing(r).includes('dns'));
+});
+
+test('B6: a target with no check section is rejected; zero rows never exit 0', async () => {
+  assert.throws(() => parseConfig(JSON.stringify({ version: 1, targets: [{ name: 'a', host: 'a.example.invalid' }] })), ConfigError);
+  const r = await runChecks({ timeoutMs: 100, targets: [{ name: 'a', host: 'a.example.invalid' }] }, goodDeps(), { now: NOW });
+  assert.equal(r.exitCode, 1);
+});
+
+test('B1: CLI via a symlinked script path still runs (exit 2 on bad config, never silent 0)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 's10-link-'));
+  try {
+    const link = join(dir, 'check-link.mjs');
+    symlinkSync(join(here, 's10-post-apply-check.mjs'), link);
+    const bad = join(dir, 'bad.json'); writeFileSync(bad, 'not json');
+    const res = spawnSync(process.execPath, [link, bad], { encoding: 'utf8' });
+    assert.equal(res.status, 2, res.stdout + res.stderr);
+    assert.match(res.stderr, /config error/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('example config still parses with the stricter rules', () => {
+  const c = parseConfig(readFileSync(join(here, 's10-post-apply-targets.example.json'), 'utf8'));
+  assert.equal(c.status, 'PLACEHOLDER_UNVERIFIED');
 });
