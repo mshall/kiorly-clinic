@@ -54,3 +54,77 @@ test('C13 (D-c): RTO 300 s per TEST database, measured to the exit of restore-ve
   assert.equal(r.blocker, null);
   assert.match(r.threshold.text, /RTO at most 300 s per TEST database, measured from restore start to the exit of restore-verify\.mjs/);
 });
+
+// ---------------------------------------------------------------- Q-901 (reviews 236/237, finding M2): pin the decision data, not only the wording
+// The machine-relevant fields of rows 7, 11 and 13 are asserted in readable form, and the three rows are pinned in full
+// (`fixtures/ah-c2-rows-7-11-13.pin.json`, every field and every sentence), so an edit to any check, environment, kind,
+// repository, verifier floor, flag or sentence fails here. A reviewed change updates the pin in the same PR.
+const PIN = JSON.parse(readFileSync(join(HERE, 'fixtures', 'ah-c2-rows-7-11-13.pin.json'), 'utf8'));
+
+test('C07 decision data: kinds, environments, repositories, floor and flags', () => {
+  const r = row(7);
+  assert.equal(r.risk, 3);
+  assert.deepEqual(r.requiredEvidenceKinds, ['MEASURED', 'FIXTURE_TESTED']);
+  assert.deepEqual(r.allowedEnvironments, ['LOCAL', 'TEST']);
+  assert.deepEqual(r.applicableRepos, ['clinic', 'marketplace', 'provider-services']);
+  assert.deepEqual(r.verifierRequirement, { minVerifiers: 2, minForeignFamily: 1 });
+  assert.equal(r.reducedIndependence, false);
+  assert.equal(r.founderGate, false);
+});
+
+test('C11 (D-d) decision data: both checks, TEST only, MEASURED or DEPLOYED, Marketplace and provider-services', () => {
+  const r = row(11);
+  assert.equal(r.risk, 3);
+  assert.deepEqual(r.threshold.checks, [
+    { metric: 'other_service_non200_samples', op: '==', value: 0 },
+    { metric: 'provider_outage_seconds_max', op: '<=', value: 10 },
+  ]);
+  assert.deepEqual(r.requiredEvidenceKinds, ['MEASURED', 'DEPLOYED']);
+  assert.deepEqual(r.allowedEnvironments, ['TEST']);
+  assert.deepEqual(r.applicableRepos, ['marketplace', 'provider-services']);
+  assert.deepEqual(r.verifierRequirement, { minVerifiers: 2, minForeignFamily: 1 });
+  assert.equal(r.reducedIndependence, false);
+  assert.equal(r.founderGate, false);
+});
+
+test('C13 (D-c) decision data: both checks, TEST only, MEASURED, three repositories', () => {
+  const r = row(13);
+  assert.equal(r.risk, 3);
+  assert.deepEqual(r.threshold.checks, [
+    { metric: 'databases_equal', op: '==', value: 3 },
+    { metric: 'restore_rto_seconds', op: '<=', value: 300 },
+  ]);
+  assert.deepEqual(r.requiredEvidenceKinds, ['MEASURED']);
+  assert.deepEqual(r.allowedEnvironments, ['TEST']);
+  assert.deepEqual(r.applicableRepos, ['clinic', 'marketplace', 'provider-services']);
+  assert.deepEqual(r.verifierRequirement, { minVerifiers: 2, minForeignFamily: 1 });
+  assert.equal(r.reducedIndependence, false);
+  assert.equal(r.founderGate, false);
+});
+
+test('C07 wording that carries a number or a clause: per-repo ceilings, class G, per-repo enforcement, every D-b clause', () => {
+  const t = row(7).threshold.text;
+  for (const part of ['Clinic 20/6', 'Provider 34/15', 'Marketplace 1/0', 'kernel 24/11', '0 undocumented drift statements and 0 undocumented drift tables', 'services boot; fresh install and upgrade both measured',
+    'any widening or any DROP TABLE is founder class G', 'pinned exact values (checks == 79 and == 32)', 'Provider gate has ceiling, pinned digest, expiry and CODEOWNERS',
+    'Clinic gate has ceiling 20, pinned digest and expiry but no CODEOWNERS coverage', 'owner, reason, removal condition and exact-set equality only']) assert.ok(t.includes(part), part);
+  const e = row(7).evidenceSource;
+  for (const part of ['stamped by the stampRecord function of ah-c2-record-provenance.mjs', 'no stamping command exists yet', 'at least 3 runs per database on all 4 databases', 'skipped 0', 'no restored dump', 'no TEST or LIVE contact', 'a FIXTURE_TESTED entry may only supplement and must also be environment LOCAL',
+    'fresh empty scratch PostgreSQL per run built by migrate deploy from checkouts at the candidate SHAs', 'shaSet for clinic, marketplace and provider-services equal to the candidate heads', 'no evidenceClass key']) assert.ok(e.includes(part), part);
+  const g = row(7).knownGap;
+  for (const part of ['class C under V22.5-D9', 'no DROP TABLE authorised, no widening', 'Q-495', 'UNVERIFIED', 'evidence must be re-measured at the frozen heads']) assert.ok(g.includes(part), part);
+});
+
+test('C11 and C13 wording that carries a clause', () => {
+  const t = row(11).threshold.text;
+  for (const part of ['other service 100% of probe samples 200', 'Provider outage at most 10 s', 'and still the remote main at verification (open definition D-d)', '5ddaa42d or c1063c65 are not C11 evidence']) assert.ok(t.includes(part), part);
+  assert.ok(row(11).knownGap.includes('no restarts under load'));
+  assert.ok(row(13).threshold.text.startsWith('3 of 3 databases equal; '));
+  assert.ok(row(13).threshold.text.endsWith('(ruling R2, 28 Dec)'));
+  assert.ok(row(13).knownGap.includes('is not a gap'));
+});
+
+for (const id of [7, 11, 13]) {
+  test(`row ${id} equals its full pin (every field and sentence)`, () => {
+    assert.deepEqual(row(id), PIN[id]);
+  });
+}
