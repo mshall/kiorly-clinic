@@ -26,7 +26,7 @@ Readiness follow-up for the founder MFA session pack (`_docs/separation/FOUNDER_
 
 ## S04-G5 — synthetic fixture clinic phone (optional; NOT changed)
 
-CODE-READ: `apps/api/prisma/kx-test-only-plan.seed.ts` creates `[TEST_ONLY] KX Pricing Fixture Clinic` with `phone: "201000000198"` (well-formed; no synthetic marker — finding P5). It is optional and outside the founder step; changing it touches the pricing fixture and its tests. I made no change; if the coordinator wants a distinct synthetic marker/format, say so and I will do it as a small fixture PR.
+CODE-READ: `apps/api/prisma/kx-test-only-plan.seed.ts` creates `[TEST_ONLY] KX Pricing Fixture Clinic` with a well-formed Egyptian mobile number (12 digits, not printed here; **no** synthetic marker — finding P5). It is optional and outside the founder step; changing it touches the pricing fixture and its tests. I made no change; if the coordinator wants a distinct synthetic marker/format, say so and I will do it as a small fixture PR.
 
 ## S10-G6 — which identity applies the provider-sites edge (CODE-READ; founder-session answer)
 
