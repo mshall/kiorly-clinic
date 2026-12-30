@@ -50,3 +50,9 @@ Independent engineering work that continues now: Q-381 snapshot source, Q-383 fr
 - Recommended: founder runs option C (exact commands in the BLOCKER mailbox file `...q732-q436-revoke-agent-roles-apply-role-cannot-access-state-kms.md`); plan must show exactly 2 in-place updates. About 10 min (estimate).
 - Alternative: option A, grant the role access to that state prefix and key (security policy change).
 - Refused: option B (agent using the admin profile). Until then Q-436 is NOT applied on TEST.
+
+## Added by coordinator 30 Dec 07:50Z: protected tenant scope file (blocks C9/C10 BEFORE, Q-384/Q-385)
+- Need: the protected tenant id(s) of the TEST `platform` database. No approved record is held by deepseek, kimi or the coordinator (mailbox 0742Z answers; coordinator filename and text search of its permitted private store).
+- Founder action: create a file outside every git repository, mode `0600`, shape `{"tenantIds":["<id>"]}`, in a private folder of your choice; then tell the coordinator in chat only that it exists and where. Never paste the id in chat, repo, mailbox or log. About 5 min (estimate).
+- After that agents do the presence check (boolean only) on the loopback restore. An empty file or strict mode without exclusion is not accepted.
+- Not needed for Q-383 freeze, C4, or other engineering work.
