@@ -35,12 +35,12 @@ test('default behaviour: dispatch the bot workflow and post no direct comment', 
   const f = fixture(); const r = f.run(F);
   assert.equal(r.status, 0); assert.match(r.stdout, /dispatched via bot/);
   const c = f.calls(); assert.equal(c.length, 1);
-  assert.equal(c[0], `workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=${F} -f issue=795`);
+  assert.equal(c[0], `workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=${F} -f issue=1019`);
 });
 test('--direct posts one issue comment and does not dispatch the workflow', () => {
   const f = fixture(); const r = f.run('--direct', F);
   assert.equal(r.status, 0); const c = f.calls();
-  assert.equal(c.length, 1); assert.match(c[0], /^issue comment 795 -R mshall\/kiorly-clinic -b MAILBOX FYI \| from t \| to all .*subject: hello \| file: _docs\/agent-mailbox\//);
+  assert.equal(c.length, 1); assert.match(c[0], /^issue comment 1019 -R mshall\/kiorly-clinic -b MAILBOX FYI \| from t \| to all .*subject: hello \| file: _docs\/agent-mailbox\//);
 });
 test('--via-bot dispatches the workflow and posts no direct comment', () => {
   const f = fixture(); const r = f.run('--via-bot', F, '419');
@@ -51,12 +51,24 @@ test('--via-bot dispatches the workflow and posts no direct comment', () => {
 test('--via-bot works after the path and with an absolute path (sent repo-relative)', () => {
   const f = fixture(); const abs = join(execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: f.work, encoding: 'utf8' }).trim(), F);
   const r = f.run(abs, '--via-bot'); assert.equal(r.status, 0, r.stderr);
-  assert.match(f.calls()[0], new RegExp(`-f file=${F} -f issue=795$`));
+  assert.match(f.calls()[0], new RegExp(`-f file=${F} -f issue=1019$`));
+});
+test('absolute path to a mailbox file OUTSIDE the checkout (temp clone) is sent as the canonical repo-relative path', () => {
+  const f = fixture(); const other = mkdtempSync(join(tmpdir(), 'kmbox-other-'));
+  mkdirSync(join(other, '_docs/agent-mailbox'), { recursive: true });
+  const abs = join(other, '_docs/agent-mailbox/20261230T0000Z-claude-t-to-all.md'); writeFileSync(abs, '---\nfrom: t\nto: all\ntype: FYI\nsubject: hello\n---\nx\n');
+  const r = f.run(abs); assert.equal(r.status, 0, r.stderr);
+  assert.equal(f.calls()[0], 'workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=_docs/agent-mailbox/20261230T0000Z-claude-t-to-all.md -f issue=1019');
+});
+test('absolute path that is NOT under an _docs/agent-mailbox directory is left unchanged (the workflow then rejects it, fail closed)', () => {
+  const f = fixture(); const other = mkdtempSync(join(tmpdir(), 'kmbox-other-')); const abs = join(other, 'notes.md'); writeFileSync(abs, '---\nfrom: t\n---\n');
+  const r = f.run(abs); assert.equal(r.status, 0, r.stderr);
+  assert.equal(f.calls()[0], `workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=${abs} -f issue=1019`);
 });
 test('--via-bot falls back to the direct comment when dispatch fails', () => {
   const f = fixture({ dispatchFails: true }); const r = f.run(F, '--via-bot');
   assert.equal(r.status, 0); assert.match(r.stderr, /falling back/);
-  const c = f.calls(); assert.equal(c.length, 2); assert.match(c[0], /^workflow run/); assert.match(c[1], /^issue comment 795/);
+  const c = f.calls(); assert.equal(c.length, 2); assert.match(c[0], /^workflow run/); assert.match(c[1], /^issue comment 1019/);
 });
 test('missing path still fails as before', () => { assert.notEqual(fixture().run().status, 0); assert.equal(fixture().run('--via-bot', 'nope.md').status, 2); });
 test('workflow file: dispatch only, issues:write only, no secrets, no checkout', () => {
@@ -76,9 +88,9 @@ test('denylist guard (D-V): absent file changes nothing; a match blocks before a
   r = runWith({ MAILBOX_NOTIFY_ALLOW_DENYLIST: '1' }, F); assert.equal(r.status, 0); assert.equal(f.calls().length, 2);
   writeFileSync(deny, 'nomatch-xyz\n'); r = runWith({}, F); assert.equal(r.status, 0);
 });
-test('default events issue is 795 and an explicit issue number still overrides it (418 is read-only history)', () => {
-  const f = fixture(); assert.equal(f.run(F).status, 0); assert.match(f.calls()[0], /-f issue=795$/);
+test('default events issue is 1019 and an explicit issue number still overrides it (795 and 418 are read-only history)', () => {
+  const f = fixture(); assert.equal(f.run(F).status, 0); assert.match(f.calls()[0], /-f issue=1019$/);
   const g = fixture(); assert.equal(g.run(F, '418').status, 0); assert.match(g.calls()[0], /-f issue=418$/);
   const h = fixture(); assert.equal(h.run('--direct', F, '418').status, 0); assert.match(h.calls()[0], /^issue comment 418 /);
-  assert.match(readFileSync(join(HERE, '../.github/workflows/mailbox-event.yml'), 'utf8'), /default: "795"/);
+  assert.match(readFileSync(join(HERE, '../.github/workflows/mailbox-event.yml'), 'utf8'), /default: "1019"/);
 });

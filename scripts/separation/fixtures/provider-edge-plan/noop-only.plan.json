@@ -1,0 +1,56 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.10.0",
+  "planned_values": {
+    "root_module": {}
+  },
+  "resource_changes": [
+    {
+      "address": "module.provider_site_edge.aws_sns_topic.cert_alerts",
+      "mode": "managed",
+      "type": "aws_sns_topic",
+      "name": "cert_alerts",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "name": "kiorly-provider-sites-test-cert-alerts"
+        },
+        "after": {
+          "name": "kiorly-provider-sites-test-cert-alerts"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    },
+    {
+      "address": "module.provider_site_edge.aws_cloudwatch_metric_alarm.cert_expiry[\"30\"]",
+      "mode": "managed",
+      "type": "aws_cloudwatch_metric_alarm",
+      "name": "cert_expiry",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "alarm_name": "a"
+        },
+        "after": {
+          "alarm_name": "a"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    }
+  ],
+  "output_changes": {},
+  "prior_state": {
+    "format_version": "1.0",
+    "values": {}
+  }
+}

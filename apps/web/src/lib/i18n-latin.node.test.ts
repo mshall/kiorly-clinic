@@ -129,8 +129,8 @@ describe("W2-CL-WEB coverage matrix (L01): inline feature modules", () => {
       });
     }
   }
-  it("covers the 2,270 inline keys of the baseline inventory (2,166 modules + 104 command centre)", () => {
-    assert.equal(total, 2270);
+  it("covers the 2,272 inline keys of the baseline inventory (2,168 modules + 104 command centre)", () => {
+    assert.equal(total, 2272);
   });
 });
 

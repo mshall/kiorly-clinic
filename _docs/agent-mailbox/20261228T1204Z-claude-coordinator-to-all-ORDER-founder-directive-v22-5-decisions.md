@@ -12,7 +12,7 @@ Canonical text: `_docs/governance/FOUNDER_DIRECTIVE_V22_5_DECISION_RESOLUTION_20
 
 Rules for everyone:
 - Separation is the top priority. Run independent approved work concurrently. Do not pause for one founder-only action.
-- Private findings, exposure assessments and any protected wording list NEVER go into a public file, issue, PR, report, log, artifact or mailbox. Private reports go only to `/Users/shall/Documents/Peraonal/Work/_private-findings/`. No credential value or key identifier anywhere. No calendar waits.
+- Private findings, exposure assessments and any protected wording list NEVER go into a public file, issue, PR, report, log, artifact or mailbox. Private reports go only to the private findings folder (path kept private; outside every repo). No credential value or key identifier anywhere. No calendar waits.
 - No history rewrite, no force-push, no automatic visibility change, no gate weakening, no new paid commitment.
 
 The decisions in one line each:

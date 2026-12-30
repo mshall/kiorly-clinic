@@ -107,6 +107,59 @@ locals {
         done
         [ "$seen" -gt 0 ] || { echo "uploads_error=no_databases"; fail=1; }
         [ "$fail" = 0 ] || exit 5;;
+      specialtycounts)
+        # Q-751/Q-754 (30 Dec 2026): fixed, counts-only, read-only Stage 0 counts for the specialty enum retirement. No arbitrary SQL and no
+        # free-text parameter; no code literal is stored in this file (labels are read from pg_enum at read time); no row payloads.
+        # Output is src|value|count. A value is printed ONLY when it is a known code: a lowercased ClinicalSpecialty enum label (with `_`/`-`
+        # treated as the same); for CaptureUpload.mode also a label + `_original` (the old mode code has that shape). Every other value is counted
+        # in `<other>` (and `<empty>` / `<null>`), so free text typed by a user (BgLead.specialty, PatientContact.specialty, ...) is never
+        # printed. If the enum is absent in the database every value is bucketed. PGOPTIONS keeps the session read-only.
+        # URL and slug matches treat `_` and `-` as the same (Marketplace `specialtySegment` maps a code's `_` to `-`) and match whole
+        # hyphen-delimited tokens (slug) / `:token` paramsKey / quoted JSON values, so a short code does not match an unrelated word.
+        # Fail closed: a failed or unexpected probe/query prints specialtycounts_error=<code> and exits 4; an empty output never means zero counts.
+        sc_err() { echo "specialtycounts_error=$1"; exit 4; }
+        sc_table() { o="$(P "$N" "select to_regclass('public.\"$1\"') is not null")" || sc_err table_check_failed; case "$o" in t) return 0;; f) return 1;; *) sc_err table_check_unexpected;; esac; }
+        sc_run() { P "$N" "$1" || sc_err "$2"; }
+        et="$(P "$N" "select to_regtype('\"ClinicalSpecialty\"') is not null")" || sc_err enum_check_failed
+        E="SELECT lower(replace(enumlabel::text,'-','_')) AS code FROM pg_enum WHERE enumtypid = '\"ClinicalSpecialty\"'::regtype"
+        if [ "$et" = "t" ]; then
+          KN="(SELECT code FROM ($E) e)"
+          KNM="(SELECT code FROM ($E) e UNION SELECT code || '_original' FROM ($E) e)"
+        else
+          KN="(SELECT NULL::text WHERE false)"
+          KNM="$KN"
+        fi
+        Q=""
+        for spec in \
+          "Clinic|clinicalSpecialty|scalar" "Employee|clinicalSpecialty|scalar" "ClinicalFormTemplate|specialty|scalar" \
+          "ClinicianVerification|specialty|scalar" "ClinicianVerification|verifiedSpecialty|scalar" "KiorexCommissionRate|specialty|scalar" \
+          "BgLead|specialty|scalar" "CaptureUpload|mode|scalar" "Provider|specialty|scalar" "Provider|subSpecialties|array" \
+          "Lead|specialties|array" "AnalyticsEvent|specialtyCode|scalar" "GrowthMetricDaily|specialty|scalar" \
+          "SurgicalProcedure|specialty|scalar" "RegistryPractitioner|specialty|scalar" "RegistryPractitioner|subSpecialties|array" \
+          "PassportLaunchScope|specialty|scalar" "PatientContact|specialty|scalar"; do
+          T="$(printf '%s' "$spec" | cut -d'|' -f1)"; C="$(printf '%s' "$spec" | cut -d'|' -f2)"; K="$(printf '%s' "$spec" | cut -d'|' -f3)"
+          sc_table "$T" || continue
+          KSET="$KN"; if [ "$T" = "CaptureUpload" ] && [ "$C" = "mode" ]; then KSET="$KNM"; fi
+          if [ -n "$Q" ]; then Q="$Q UNION ALL "; fi
+          if [ "$K" = "array" ]; then
+            Q="$Q SELECT '$T.$C' AS src, CASE WHEN u.v IS NULL THEN '<null>' WHEN u.v = '' THEN '<empty>' WHEN lower(replace(u.v,'-','_')) IN $KSET THEN lower(replace(u.v,'-','_')) ELSE '<other>' END AS v, count(*)::int AS n FROM \"$T\" CROSS JOIN LATERAL unnest(\"$C\") AS u(v) GROUP BY 2"
+          else
+            Q="$Q SELECT '$T.$C' AS src, CASE WHEN \"$C\" IS NULL THEN '<null>' WHEN \"$C\"::text = '' THEN '<empty>' WHEN lower(replace(\"$C\"::text,'-','_')) IN $KSET THEN lower(replace(\"$C\"::text,'-','_')) ELSE '<other>' END AS v, count(*)::int AS n FROM \"$T\" GROUP BY 2"
+          fi
+        done
+        if [ -n "$Q" ]; then sc_run "$Q ORDER BY 1, 2" counts_query_failed; fi
+        if [ "$et" = "t" ]; then
+          LBL="SELECT DISTINCT lower(enumlabel::text) AS v, replace(lower(enumlabel::text),'_','-') AS t FROM pg_enum WHERE enumtypid = '\"ClinicalSpecialty\"'::regtype"
+          if sc_table GrowthSlug; then
+            sc_run "SELECT 'GrowthSlug.code_match' AS src, c.v AS v, count(*)::int AS n FROM ($LBL) c JOIN \"GrowthSlug\" g ON ('-' || replace(lower(g.slug),'_','-') || '-') LIKE '%-' || c.t || '-%' OR lower(g.\"entityId\") = c.v OR lower(g.\"entityId\") = c.t GROUP BY 2 ORDER BY 2" url_query_failed
+          fi
+          if sc_table GrowthLandingPage; then
+            sc_run "SELECT 'GrowthLandingPage.code_match' AS src, c.v AS v, count(*)::int AS n FROM ($LBL) c JOIN \"GrowthLandingPage\" l ON replace(lower(l.\"params\"::text),'_','-') LIKE '%\"' || c.t || '\"%' OR (':' || replace(lower(l.\"paramsKey\"),'_','-') || '/') LIKE '%:' || c.t || '/%' GROUP BY 2 ORDER BY 2" url_query_failed
+          fi
+        fi;;
+      specialtycolumns)
+        # Q-751/Q-754: fixed discovery only - names and types of columns that can hold a specialty value; no rows, no values.
+        P "$N" "SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema='public' AND column_name ILIKE '%specialt%' ORDER BY 1, 2" || { echo "specialtycolumns_error=query_failed"; exit 4; };;
       *) echo "unknown view"; exit 2;;
     esac
   SH
@@ -159,7 +212,7 @@ resource "aws_ssm_document" "db_split_read" {
     schemaVersion = "2.2"
     description   = "W536 TEST: read-only verification of the split databases (catalog rows, privileges, emptiness, secret key presence, backup membership, schema hash). Never selects data or a secret value. Q-375 view uploads lists backup object metadata only (count and last upload time per database), never downloads. Q-360 view tables lists public table names only."
     parameters = {
-      view = { type = "String", description = "dbs | hostlist | catalog | privs | empty | secretkey | scripts | backup | dumpcheck | platformhash | flagenv | registration | provsnap | growthcheck | uploads | tables (Q-360: public table names, one per line, headerless)", allowedPattern = "^(dbs|hostlist|catalog|privs|empty|secretkey|scripts|backup|dumpcheck|platformhash|flagenv|registration|provsnap|growthcheck|uploads|tables)$", default = "dbs" }
+      view = { type = "String", description = "dbs | hostlist | catalog | privs | empty | secretkey | scripts | backup | dumpcheck | platformhash | flagenv | registration | provsnap | growthcheck | uploads | tables (Q-360: public table names, one per line, headerless) | specialtycounts (Q-751: fixed counts-only specialty-code counts, no literals) | specialtycolumns (Q-751: specialty column discovery, names only)", allowedPattern = "^(dbs|hostlist|catalog|privs|empty|secretkey|scripts|backup|dumpcheck|platformhash|flagenv|registration|provsnap|growthcheck|uploads|tables|specialtycounts|specialtycolumns)$", default = "dbs" }
       name = { type = "String", description = "kiorly_provider | kiorly_marketplace | kiorly_platform | platform (read-only views only)", allowedPattern = local.split_read_names_pattern, default = "kiorly_provider" }
     }
     mainSteps = [{

@@ -20,7 +20,7 @@ Evidence label: MEASURED (du, df). Docs only.
 ## Kept (reason)
 - `claude-coord-tick`, `claude-c4-producer` (dirty, 10 min), `claude-c14-note` (10 min): protected or too young.
 - `claude-rev-873`: 4 patches not in origin/main (unpushed). 
-- `claude-aesthetics-lead-prep`, `claude-b2-fix2`, `claude-w869-docsci`, `claude-w874-ipstruct`, `claude-w890-ws-a`: unpushed commits, no remote branch, no PR.
+- `claude-beauty-lead-prep`, `claude-b2-fix2`, `claude-w869-docsci`, `claude-w874-ipstruct`, `claude-w890-ws-a`: unpushed commits, no remote branch, no PR.
 - `claude-w658-skipci-guard` (PR 740 merged, untracked file present), `claude-w463-docs`, `claude-w565-drill`, `claude-w566-p5a`: uncommitted or untracked files; owner to review.
 
 ## Largest remaining under `_worktrees` (report only, not deleted; other agents' paths included, so not Claude-owned)

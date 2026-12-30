@@ -17,6 +17,7 @@ import { resolveFlag, type FlagBlockedBy, type FlagResolution, type FlagValue } 
 import type { SnapshotFlag } from "./kiorly-flag-snapshot";
 import { holdExpiredOffEnabled, isLocallyOff } from "./flag-local-off";
 import { unmanagedUnlockEnvDeclared } from "./unmanaged-env-declaration";
+import { managedKeysForEnv } from "./managed-keys";
 import { isMfaGatedFlag, launchStateOpen } from "./launch-state";
 import { MarketplaceFlagSnapshotService } from "./kiorly-flag-snapshot.service";
 
@@ -75,8 +76,9 @@ export class FeatureFlagsService {
     @Optional() private readonly snapshots?: MarketplaceFlagSnapshotService,
   ) {}
 
-  /** True when Kiorly is the authority for platform/market flag values (FF05 read-only mode). */
+  /** True when Kiorly is the authority for platform/market flag values (FF05 read-only mode). Per-key snapshot mode (G4) is not whole-deployment managed. */
   isManaged(): boolean {
+    if (managedKeysForEnv().size > 0) return false;
     return this.snapshots?.isManaged() ?? false;
   }
 
@@ -113,8 +115,12 @@ export class FeatureFlagsService {
    * snapshot that does not carry the flag at all => visible (dev defaults show them).
    */
   async isSpecialtyTemplateVisible(tenantId: string, specialtyFlagKey: string): Promise<boolean> {
+    // Q-440 G4: in per-key snapshot mode only listed keys use the snapshot; every other key keeps today's unmanaged behaviour.
+    const perKey = managedKeysForEnv();
+    if (perKey.size > 0 && !perKey.has(specialtyFlagKey)) return unmanagedUnlockEnvDeclared() || launchStateOpen();
     // Unmanaged and no snapshot: visible only in a declared test environment (D-C); undeclared/pilot/production stays hidden.
-    if (!this.snapshots?.getSnapshot()) return !(this.snapshots?.isManaged() ?? false) && (unmanagedUnlockEnvDeclared() || launchStateOpen());
+    // A listed key in per-key mode is snapshot-authoritative: absent/cold snapshot stays OFF (hidden).
+    if (!this.snapshots?.getSnapshot()) return perKey.size > 0 ? false : !(this.snapshots?.isManaged() ?? false) && (unmanagedUnlockEnvDeclared() || launchStateOpen());
     if (this.snapshots.holdsLaunchLockedOff()) return false;
     const snap = this.snapshots.getFlag(specialtyFlagKey);
     if (!snap) return true;
@@ -252,7 +258,10 @@ export class FeatureFlagsService {
 
   private layerValues(ctx: EvalContext, key: string): { g: FlagValue; m: FlagValue; o: FlagValue; snap?: SnapshotFlag } {
     const snapState = this.snapshots?.getSnapshot() ?? null;
-    const snap = this.snapshots?.getFlag(key);
+    // Q-440 G4: in per-key snapshot mode only the listed keys read the snapshot; every other key uses the unmanaged layers as today.
+    const perKey = managedKeysForEnv();
+    const useSnapshots = perKey.size > 0 ? perKey.has(key) : snapState !== null;
+    const snap = useSnapshots ? this.snapshots?.getFlag(key) : undefined;
     const toVal = (b: boolean | null | undefined): FlagValue => (b === false ? "OFF" : b === true ? "ON" : null);
     // AH-C4 G5: a kill switch (OFF) stays OFF past its expiresAt until a newer verified snapshot lifts it; the origin sweep already reverts
     // expired OFFs online. Default (V20.2 s11): held while the snapshot cannot be confirmed (outage); KIORLY_FLAGS_HOLD_EXPIRED_OFF=1 always, =0 never.
@@ -264,7 +273,7 @@ export class FeatureFlagsService {
 
     let g: FlagValue = null;
     let m: FlagValue = null;
-    if (snapState) {
+    if (useSnapshots) {
       if (snap && live) {
         if (snap.values.global === "OFF") g = "OFF";
         const code = ctx.marketCode?.toUpperCase();
@@ -283,7 +292,7 @@ export class FeatureFlagsService {
 
     // Organization scope: snapshot OFF for this org ∨ the org admin's own switch (org-scope flags only).
     let o: FlagValue = toVal(ctx.legacyTenant.get(key));
-    if (snapState && snap && live && ctx.tenantId && snap.values.orgs?.[ctx.tenantId] === "OFF") o = "OFF";
+    if (useSnapshots && snap && live && ctx.tenantId && snap.values.orgs?.[ctx.tenantId] === "OFF") o = "OFF";
     return { g, m, o, snap };
   }
 
@@ -308,12 +317,19 @@ export class FeatureFlagsService {
 
     // Founder 14 Dec 2026: unmanaged AWS/local (no control-plane snapshot) defaults product
     // launch-locked flags ON so the pilot ships enabled. AI / Pay / acquisition / counsel stay locked.
-    const snapState = this.snapshots?.getSnapshot() ?? null;
+    // Q-440 G4: in per-key snapshot mode a listed key is snapshot-authoritative; every other key is treated as unmanaged (today's behaviour),
+    // even when a control-plane URL is configured or a snapshot is held in memory.
+    const perKey = managedKeysForEnv();
+    const perKeyMode = perKey.size > 0;
+    const listed = perKeyMode && perKey.has(key);
+    const snapState = perKeyMode ? (listed ? (this.snapshots?.getSnapshot() ?? null) : null) : (this.snapshots?.getSnapshot() ?? null);
     let launchLocked = (def?.launchLocked ?? false) || snap?.launchLocked === true;
     let gateSatisfied = snap?.gateSatisfied === true;
     // Stage-1 last-known-good cache: the unmanaged unlock applies ONLY to a deployment with no control plane configured. A managed
     // deployment that cold-starts with no snapshot and no cache (or whose cache is older than the staleness bound) keeps launch-locked OFF.
-    const managed = this.snapshots?.isManaged() ?? false;
+    const managed = perKeyMode ? listed : (this.snapshots?.isManaged() ?? false);
+    // G4: a listed key is authoritative to the signed snapshot; a missing/cold snapshot never opens an ordinary key either.
+    if (listed && !snap) { launchLocked = true; gateSatisfied = false; }
     // D-C: only an explicitly declared non-production test environment (KIORLY_ENV / ENV_TAG) may open launch-locked flags; undeclared, pilot and production stay closed.
     // Live/pilot: opened only by a signed launch state from the release evaluator (all G01-G20 PASS + recorded founder approval), never for MFA-gated flags.
     if (!snapState && !managed && def?.launchLocked && (unmanagedUnlockEnvDeclared() || (!isMfaGatedFlag(def) && launchStateOpen())) && this.unmanagedProductUnlock(key, def)) {

@@ -1,6 +1,6 @@
 import { isFlagOn, useEffectiveFlags } from "@/features/flags/use-effective-flags";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import { MarketplaceConfirmQueuePanel } from "@/features/front-desk/kiorly-confi
 import { PrearrivalDeskPanel } from "@/features/front-desk/prearrival-desk-panel";
 import { WaitlistPanel } from "@/features/front-desk/waitlist-panel";
 import { useKeyboardShortcuts } from "@/lib/keyboard-shortcuts";
+import { boardChanges } from "./board-live-summary";
 
 type QueueRow = {
   appointmentId: string;
@@ -61,6 +62,8 @@ export function FrontDeskBoardPage() {
   const { data: clinics = [] } = useClinicsQuery();
   const [clinicId, setClinicId] = useState("");
   const activeClinic = clinicId || clinics[0]?.id || "";
+  const [liveMessage, setLiveMessage] = useState("");
+  const lastBoard = useRef<Board | null>(null);
 
   const boardQ = useQuery({
     queryKey: ["front-desk", "board", activeClinic],
@@ -68,6 +71,21 @@ export function FrontDeskBoardPage() {
     enabled: Boolean(activeClinic),
     refetchInterval: 15_000,
   });
+
+  // Q-664 (Q-578 F4): announce changed rows (called / visit started / new arrival) once per refresh through a polite live region.
+  useEffect(() => {
+    const next = boardQ.data;
+    if (!next) return;
+    const changes = boardChanges(lastBoard.current, next);
+    lastBoard.current = next;
+    if (changes.length === 0) return;
+    const messages = changes.map((c) => {
+      if (c.kind === "called") return `${t("frontDesk.stageCalled", "Called")} #${c.ticketNumber ?? ""} — ${c.patientName}`;
+      if (c.kind === "visitStarted") return `${t("frontDesk.visitStarted", "Visit started — exam room assigned.")} ${c.patientName}${c.roomLabel ? ` (${c.roomLabel})` : ""}`;
+      return `${t("frontDesk.stageWaiting", "Waiting")} — ${c.patientName}`;
+    });
+    setLiveMessage(messages.join(". "));
+  }, [boardQ.data, activeClinic, t]);
 
   // Slice C (CM12): a called patient who is not there leaves the live queue, so nobody waits behind them and the patient wait estimates stay honest. A later Call brings them back.
   const skipMut = useMutation({
@@ -184,12 +202,13 @@ export function FrontDeskBoardPage() {
 
   return (
     <div className="space-y-5">
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only" data-testid="board-live-region">{liveMessage}</div>
       <PageHeader
         title={t("frontDesk.liveBoard", "Live clinic board")}
         description={t("frontDesk.flowHint", "Check-in → waiting → call → start visit (auto room) → finalize encounter frees the room.")}
         actions={
           <>
-            <select className={`${nativeSelectClassName} h-9 min-h-9 w-auto max-w-[16rem] py-1 md:h-9`} value={activeClinic} onChange={(e) => setClinicId(e.target.value)} aria-label={t("cashDrawer.clinic", "Clinic")}>
+            <select className={`${nativeSelectClassName} h-9 min-h-9 w-auto max-w-[16rem] py-1 md:h-9`} value={activeClinic} onChange={(e) => { lastBoard.current = null; setLiveMessage(""); setClinicId(e.target.value); }} aria-label={t("cashDrawer.clinic", "Clinic")}>
               {clinics.map((c) => (
                 <option key={c.id} value={c.id}>{c.nameEn}</option>
               ))}

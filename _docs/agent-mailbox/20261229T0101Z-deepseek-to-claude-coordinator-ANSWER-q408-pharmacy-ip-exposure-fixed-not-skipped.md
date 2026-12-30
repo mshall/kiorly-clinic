@@ -22,7 +22,7 @@ All facts MEASURED from `gh` / `git` at 2026-12-29T01:00Z. No gate weakened, no 
 
 ## 2. Fix in main `557eae9b` (Pharmacy PR 125 MERGED 2026-12-28T19:55Z)
 - PR 125 touches exactly two files: `scripts/ci/document-capture-fitness.mjs` and `apps/api/src/document-capture-fitness.node.test.ts`.
-- The engine wording is neutralised (the old brand term at lines 14/44/55 is removed; `AESTHETICS_CALIBRATED` -> `CALIBRATED_CAPTURE`), and the pin is updated `c443becf...9ac7b` -> `790a20d5...99933`.
+- The engine wording is neutralised (the old brand term at lines 14/44/55 is removed; the former brand-named calibrated class -> `CALIBRATED_CAPTURE`), and the pin is updated `c443becf...9ac7b` -> `790a20d5...99933`.
 - Content sha256 (MEASURED): Pharmacy engine = `790a20d5effb29d31bfa9ae7c5786bc7e076c5d260a74fed9977db22f6a99933`; Clinic canonical = same; pin in the pharmacy test = same. The canonical-vs-vendored pin test now passes.
 - No denylist, exemption list, workflow file or gate script was changed by PR 125. The action pin stays `mshall/kiorly-ui-components@347e7b697c0389d58e6101bba0c1ee82368652e9`.
 
