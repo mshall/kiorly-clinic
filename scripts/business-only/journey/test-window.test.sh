@@ -46,6 +46,38 @@ BO_CLINIC_API_URL="https://d1abc.cloudfront.net/api/v1" rc 3 "an unnamed CloudFr
 BO_EXTRA_TEST_HOSTS="d1abc.cloudfront.net" BO_CLINIC_API_URL="https://d2xyz.cloudfront.net/api/v1" rc 3 "another CloudFront host than the named one is refused" bash "$W" preflight --execute --run-id w1
 BO_EXTRA_TEST_HOSTS="live.example.com" BO_CLINIC_API_URL="https://live.example.com/api/v1" rc 3 "a live-looking host is refused even when named" bash "$W" preflight --execute --run-id w1
 BO_EXTRA_TEST_HOSTS="d1abc.demo.invalid" BO_CLINIC_API_URL="https://d1abc.demo.invalid/api/v1" rc 1 "the exact named host passes the origin guard (preflight then fails on the unreachable host, not on the guard)" bash "$W" preflight --execute --run-id w1; ! grep -q "is not a TEST origin" "$T/out" && ok "no origin refusal for the exact named host" || bad "origin refusal for the exact named host"
+# Q-787 F2: the shell origin guard denies both pilot hosts (and sub-hosts) even when BO_EXTRA_TEST_HOSTS names them
+for ph in clinics.test.kiorly.com d92iz83i79c05.cloudfront.net x.clinics.test.kiorly.com; do
+  BO_CLINIC_API_URL="https://$ph/api/v1" rc 3 "pilot host $ph is refused by the shell guard" bash "$W" preflight --execute --run-id w1; grep -q "pilot host" "$T/out" && ok "refusal names the pilot host rule ($ph)" || bad "refusal for $ph is not the pilot rule"
+  BO_EXTRA_TEST_HOSTS="$ph" BO_EDGE_BASE_URL="https://$ph" rc 3 "pilot host $ph named in BO_EXTRA_TEST_HOSTS is still refused (edge)" bash "$W" preflight --execute --run-id w1; grep -q "pilot host" "$T/out" && ok "extra-host refusal is the pilot rule ($ph)" || bad "extra-host refusal for $ph is not the pilot rule"
+done
+# Q-787 review B1: URL-parsing tricks (authority delimiters, userinfo, encodings, whitespace, literals) never get past the origin guard, for BOTH pilot hosts, even when BO_EXTRA_TEST_HOSTS names the pilot. Offline: the guard refuses before any call.
+bypass_forms() { local h="$1" H; H="$(printf '%s' "$1" | tr 'a-z' 'A-Z')"; printf '%s\n' \
+  "https://$h?@a.test.kiorly.com" "https://$h?x=@a.test.kiorly.com" "https://$h#@a.test.kiorly.com" "https://$h\\@a.test.kiorly.com" "https://$h\\a.test.kiorly.com" "https://$h%40a.test.kiorly.com" "https://$h%2e" "https://$h%2E/api/v1" \
+  "https://a.test.kiorly.com@$h" "https://a.test.kiorly.com:x@$h/api/v1" "https://user:pw@$h/api/v1" "https://@$h/api/v1" "https://$h." "https://$h./api/v1" "https://$H/api/v1" "https://$H.:443/api/v1" "https://$h:443/api/v1" "https://$h:8443" "https://$h:" "https://$h:99999/x" \
+  "https://x.$h/api/v1" "https://$h/api/v1?host=a.test.kiorly.com" "https://$h/api/v1#a.test.kiorly.com" "//$h/api/v1" "https:$h/api/v1" "HTTPS://$h/" "https://$h /api/v1" " https://$h/api/v1"
+  printf 'https://%s\t/api/v1\n' "$h"; printf 'https://%s\r/api/v1\n' "$h"; printf 'ht\ttps://%s/api/v1\n'  "$h"; }
+other_bad_forms() { printf '%s\n' "https://127.0.0.1/api" "http://127.0.0.1@clinics.test.kiorly.com:3000/api" "http://[::1]:3000/api" "http://[::ffff:127.0.0.1]:3000/api" "http://2130706433/api" "http://0x7f.0.0.1:3000/api" "https://staging.test.kiorly.com?x=1" "https://staging.test.kiorly.com/api#f" "https://staging.test.kiorly.com/%2e%2e/x" "https://staging.test.kiorly.com/a b" "https://a@staging.test.kiorly.com/api" "https://staging.test.kiorly.com\\api"; }
+# Q-787 review P2-1: the preflight fetches BO_PROVIDER_BASE_URL + BO_API_PREFIX + /health/ready; the COMPOSED URL is guarded (userinfo trick through the prefix).
+for ph in clinics.test.kiorly.com d92iz83i79c05.cloudfront.net; do for pfx in "@$ph/x" "@$ph" ":443@$ph/x" "\\\\$ph" "?@$ph" "#@$ph" "%40$ph" "api/v1" "/a b" "//$ph/x"; do
+  : > "$T/seen"; env BO_PROVIDER_BASE_URL=https://good.test.kiorly.com BO_API_PREFIX="$pfx" bash "$W" preflight --execute --run-id w1 >"$T/out" 2>&1; r=$?
+  { [ "$r" = 3 ] && grep -q "composed" "$T/out" && [ ! -s "$T/seen" ]; } && : || bad "BO_API_PREFIX $(printf '%q' "$pfx") must be refused by the composed-URL guard before any request (rc=$r)"
+done; done
+ok "composed-URL guard: userinfo and authority tricks through BO_API_PREFIX refused (rc 3, no request recorded)"
+nb=0
+for ph in clinics.test.kiorly.com d92iz83i79c05.cloudfront.net; do
+  while IFS= read -r f; do nb=$((nb+1))
+    for var in BO_CLINIC_API_URL BO_PROVIDER_BASE_URL BO_EDGE_BASE_URL BO_DIRECT_BASE_URL BO_PROVIDER_HEALTH_URL BO_EDGE_HEALTH_URL BO_READY_URL BO_MARKETPLACE_READY_URL; do
+      env BO_EXTRA_TEST_HOSTS="$ph,x.$ph" "$var=$f" bash "$W" preflight --execute --run-id w1 >"$T/out" 2>&1; r=$?
+      { [ "$r" = 3 ] && grep -Eq "pilot host|not a TEST origin" "$T/out"; } || bad "$var form $(printf '%q' "$f") must be refused by the origin guard (rc=$r)"
+    done
+  done < <(bypass_forms "$ph")
+done
+[ "$nb" -gt 50 ] && ok "$nb pilot-bypass URL forms refused on all 8 URL variables (both pilot hosts)" || bad "bypass form count $nb"
+no=0; while IFS= read -r f; do no=$((no+1))
+  BO_CLINIC_API_URL="$f" bash "$W" preflight --execute --run-id w1 >"$T/out" 2>&1; r=$?
+  [ "$r" = 3 ] && grep -Eq "pilot host|not a TEST origin" "$T/out" || bad "odd URL $(printf '%q' "$f") must be refused (rc=$r)"
+done < <(other_bad_forms); ok "$no other odd URL forms refused"
 rc 3 "run without a marker" bash "$W" run --execute --run-id w1
 echo "kind=s3-lock run=fi-w1" > "$T/m_s3"; rc 3 "an s3-lock marker is refused (would block the hold and the release)" bash "$W" run --execute --run-id w1 --lock-file "$T/m_s3"
 echo "kind=deploy-slot run=fi-other" > "$T/m_bad"; rc 3 "a marker for another run id is refused" bash "$W" run --execute --run-id w1 --lock-file "$T/m_bad"

@@ -23,6 +23,7 @@
 import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { KIORLY_HEADERS, MARKETPLACE_HMAC_MAX_SKEW_MS, signCanonical, signKiorlyRequest } from "@kiorly/contracts";
+import { readPersistedSnapshotKey } from "../src/feature-flags/persisted-snapshot-readback";
 import { isProductionClassName } from "../src/common/demo-seed-guard";
 import { DIRECT_SITE_CLIENT_KEY_PREFIX, DIRECT_SITE_ERROR, DIRECT_SITE_FLAG_KEY, DIRECT_SITE_SCOPE } from "../src/direct-site/direct-site.constants";
 import { generateClientSecret, hashIntegrationSecret } from "../src/integrations/integration-token.contract";
@@ -318,9 +319,7 @@ async function servedBuildId(base: URL | null, fetchFn: Fetch): Promise<string |
 async function describeState(prisma: PrismaClient, base: URL | null, env: Env, fetchFn: Fetch): Promise<DirectSiteSynthResult> {
   const tenantB = await prisma.tenant.findFirst({ where: { name: SYNTH_TENANT_B_NAME } });
   const off = tenantB ? await prisma.tenantFeatureFlag.findUnique({ where: { tenantId_key: { tenantId: tenantB.id, key: DIRECT_SITE_FLAG_KEY } } }) : null;
-  const row = await prisma.kiorlyFlagSnapshot.findUnique({ where: { product: "kiorly-clinic" } });
-  const flags = (row?.payload as { flags?: unknown } | null)?.flags;
-  const flag = Array.isArray(flags) ? (flags as { key?: unknown; launchLocked?: unknown; gateSatisfied?: unknown; values?: { global?: unknown } }[]).find((f) => f?.key === DIRECT_SITE_FLAG_KEY) : undefined;
+  const snapshot = await readPersistedSnapshotKey(prisma, DIRECT_SITE_FLAG_KEY);
   const version = env.SEED_ARTIFACT_VERSION?.trim();
   return {
     action: "describe",
@@ -328,14 +327,7 @@ async function describeState(prisma: PrismaClient, base: URL | null, env: Env, f
     activeDirectSiteClients: await activeDirectSiteClients(prisma),
     syntheticClientActive: (await prisma.platformIntegrationClient.count({ where: { name: SYNTH_CLIENT_NAME, deactivatedAt: null } })) > 0,
     tenantBOrgOff: off?.enabled === false,
-    snapshot: {
-      present: Boolean(row),
-      version: row ? row.version : null,
-      fetchedAt: row ? row.fetchedAt.toISOString() : null,
-      key: flag
-        ? { present: true, launchLocked: flag.launchLocked === true, gateSatisfied: flag.gateSatisfied === true, globalOff: flag.values?.global === "OFF" }
-        : { present: false, launchLocked: null, gateSatisfied: null, globalOff: null },
-    },
+    snapshot,
     servedBuildId: await servedBuildId(base, fetchFn),
     seedArtifactVersion: version || null,
   };
