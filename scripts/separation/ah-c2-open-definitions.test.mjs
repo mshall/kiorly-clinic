@@ -105,10 +105,10 @@ test('C13 (D-c) decision data: both checks, TEST only, MEASURED, three repositor
 test('C07 wording that carries a number or a clause: per-repo ceilings, class G, per-repo enforcement, every D-b clause', () => {
   const t = row(7).threshold.text;
   for (const part of ['Clinic 20/6', 'Provider 34/15', 'Marketplace 1/0', 'kernel 24/11', '0 undocumented drift statements and 0 undocumented drift tables', 'services boot; fresh install and upgrade both measured',
-    'any widening or any DROP TABLE is founder class G', 'ceilings that only shrink', 'Provider gate has ceiling, pinned digest, expiry and CODEOWNERS',
+    'any widening or any DROP TABLE is founder class G', 'pinned exact values (checks == 79 and == 32)', 'Provider gate has ceiling, pinned digest, expiry and CODEOWNERS',
     'Clinic gate has ceiling 20, pinned digest and expiry but no CODEOWNERS coverage', 'owner, reason, removal condition and exact-set equality only']) assert.ok(t.includes(part), part);
   const e = row(7).evidenceSource;
-  for (const part of ['never hand-written', 'at least 3 runs per database on all 4 databases', 'skipped 0', 'no restored dump', 'no TEST or LIVE contact', 'a FIXTURE_TESTED entry may only supplement',
+  for (const part of ['stamped by the stampRecord function of ah-c2-record-provenance.mjs', 'no stamping command exists yet', 'at least 3 runs per database on all 4 databases', 'skipped 0', 'no restored dump', 'no TEST or LIVE contact', 'a FIXTURE_TESTED entry may only supplement and must also be environment LOCAL',
     'fresh empty scratch PostgreSQL per run built by migrate deploy from checkouts at the candidate SHAs', 'shaSet for clinic, marketplace and provider-services equal to the candidate heads', 'no evidenceClass key']) assert.ok(e.includes(part), part);
   const g = row(7).knownGap;
   for (const part of ['class C under V22.5-D9', 'no DROP TABLE authorised, no widening', 'Q-495', 'UNVERIFIED', 'evidence must be re-measured at the frozen heads']) assert.ok(g.includes(part), part);

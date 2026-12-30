@@ -55,6 +55,7 @@ export const C07_MESSAGES = Object.freeze({
   C07_TEST_OR_LIVE_CONTACT: 'row 7 scratch evidence must have no TEST or LIVE contact',
   C07_SCRATCH_NOT_FRESH: 'row 7 scratch database must be fresh and empty per run',
   C07_TOO_FEW_RUNS: 'row 7 needs at least 3 runs on each of the 4 databases',
+  C07_RECORD_TOO_COMPLEX: 'row 7 evidence record is nested too deeply or is too large to canonicalise (limit 64 levels, 50000 values); it cannot be checked',
   C07_NO_TOOL_WRITTEN_MEASURED_RECORD: 'row 7 needs at least one tool-written MEASURED LOCAL record; FIXTURE_TESTED may only supplement',
 });
 const HEX40 = /^[0-9a-f]{40}$/;
@@ -189,10 +190,10 @@ export function evaluateRow(row, ctx) {
       const item = checkC07Item(ev);
       c07Measured = true;
       if (item.state !== null) add(item.state, item.code, C07_MESSAGES[item.code]);
-    }
+    } else if (row.id === C07_ROW && ev.environment !== 'LOCAL') add('NOT_MET', 'C07_ENV_NOT_LOCAL', C07_MESSAGES.C07_ENV_NOT_LOCAL); // a supplement is LOCAL too
     if (ev.mockOnly === true || ev.kind === 'MOCK') /*mut:mockOnly:begin*/ add('BLOCKED', 'MOCK_ONLY', 'mock-only evidence cannot support a real-world claim'); /*mut:mockOnly:end*/
-    else if (!row.requiredEvidenceKinds.includes(ev.kind)) add('BLOCKED', 'KIND_NOT_ACCEPTED', `evidence kind ${ev.kind} not accepted (needs ${row.requiredEvidenceKinds.join('|')})`);
-    if (!row.allowedEnvironments.includes(ev.environment)) add('NOT_MET', 'ENV_NOT_ALLOWED', `environment ${ev.environment} not allowed (${row.allowedEnvironments.join('|')})`);
+    else if (!row.requiredEvidenceKinds.includes(ev.kind)) add('BLOCKED', 'KIND_NOT_ACCEPTED', `evidence kind not accepted (needs ${row.requiredEvidenceKinds.join('|')})`);
+    if (!row.allowedEnvironments.includes(ev.environment)) add('NOT_MET', 'ENV_NOT_ALLOWED', `environment not allowed (${row.allowedEnvironments.join('|')})`);
     // evidence class (shared table, one module): required on rows 9 and 10, validated wherever present
     if (CLASS_REQUIRED_ROWS.has(row.id) && !Object.hasOwn(ev, 'evidenceClass')) add('NOT_MET', 'EVIDENCE_CLASS_MISSING', `row ${row.id} evidence needs an evidenceClass (${Object.keys(EVIDENCE_CLASSES).join('|')}); a hand-written unclassed record is refused`);
     else {
@@ -329,9 +330,13 @@ export function evaluate(manifest, opts = {}) {
   const counts = { MET: 0, NOT_MET: 0, BLOCKED: 0, STALE: 0, NOT_RUN: 0 };
   for (const r of first14) counts[r.state] += 1;
   const eligible = r15.state === VERDICT_ELIGIBLE;
+  // Exit 2 = could not check: a record the tool refuses to canonicalise (too deep or too large). The report is still
+  // complete and the verdict is never ELIGIBLE; the field is added only when it applies.
+  const couldNotCheck = rows.some((r) => r.reasons.some((x) => x.code === 'C07_RECORD_TOO_COMPLEX')) ? ['C07_RECORD_TOO_COMPLEX'] : null;
   return {
     ...base, evaluatedAtUtc: now.toISOString(),
-    verdict: eligible ? VERDICT_ELIGIBLE : VERDICT_NO_GO, exitCode: eligible ? 0 : 1,
+    verdict: eligible ? VERDICT_ELIGIBLE : VERDICT_NO_GO, exitCode: couldNotCheck ? 2 : eligible ? 0 : 1,
+    ...(couldNotCheck ? { couldNotCheck } : {}),
     rows, summary: { metOf14: counts.MET, ...counts, criteria: 15 },
   };
 }
@@ -380,7 +385,13 @@ export async function main(argv = process.argv.slice(2)) {
     if (!(p === dir || p.startsWith(dir + sep)) || !existsSync(p)) return null;
     return readFileSync(p);
   };
-  const report = evaluate(manifest, { now: arg('--now', argv), readEvidence, reviews, remoteHeads, registrationChain, manifestSha256: sha256Hex(manifestBytes) });
+  let report;
+  try {
+    report = evaluate(manifest, { now: arg('--now', argv), readEvidence, reviews, remoteHeads, registrationChain, manifestSha256: sha256Hex(manifestBytes) });
+  } catch {
+    console.error('COULD_NOT_CHECK: evaluation failed (no verdict)'); // fixed text: nothing from the input, no stack trace
+    return 2;
+  }
   if (report.verdict === VERDICT_INVALID) {
     console.error(`${VERDICT_INVALID}: ${report.errors.join('; ')}`);
     return 2;

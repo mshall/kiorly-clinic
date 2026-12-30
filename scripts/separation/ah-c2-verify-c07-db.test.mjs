@@ -341,6 +341,7 @@ test('the fixed row 7 messages are pinned word for word (never built from the re
     C07_TEST_OR_LIVE_CONTACT: 'row 7 scratch evidence must have no TEST or LIVE contact',
     C07_SCRATCH_NOT_FRESH: 'row 7 scratch database must be fresh and empty per run',
     C07_TOO_FEW_RUNS: 'row 7 needs at least 3 runs on each of the 4 databases',
+    C07_RECORD_TOO_COMPLEX: 'row 7 evidence record is nested too deeply or is too large to canonicalise (limit 64 levels, 50000 values); it cannot be checked',
     C07_NO_TOOL_WRITTEN_MEASURED_RECORD: 'row 7 needs at least one tool-written MEASURED LOCAL record; FIXTURE_TESTED may only supplement',
   });
   assert.ok(Object.isFrozen(verifier.C07_MESSAGES));
@@ -353,6 +354,7 @@ test('every row 7 reason in a report carries the pinned message for its code', (
     restamp(buildPositive(), (e) => e, scratchWith({ testOrLiveContact: true })), restamp(buildPositive(), (e) => e, scratchWith({ freshEmptyPerRun: false })),
     restamp(buildPositive(), (e) => e, runsWith({ platform: 2 })), restamp(buildPositive(), (e) => ({ ...e, environment: 'TEST' })),
     restamp(buildPositive(), (e) => ({ ...e, evidenceClass: null })), restamp(buildPositive(), (e) => ({ ...e, kind: 'FIXTURE_TESTED' })),
+    raw(buildPositive(), (e) => { e.notes = JSON.parse(`${'['.repeat(200)}1${']'.repeat(200)}`); return e; }),
   ];
   const seen = new Set();
   for (const ctx of reports) for (const r of run7(ctx).reasons) if (/^C07_/.test(r.code)) { assert.equal(r.message, verifier.C07_MESSAGES[r.code], r.code); seen.add(r.code); }
