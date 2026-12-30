@@ -42,6 +42,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-node-deps
+      - name: Generate the Prisma client
+        run: npm run prisma:generate -w api
       - name: Helper and reviewer-seed unit tests
         run: |
           bash scripts/business-only/s04-reviewer/founder-s04-reviewer.test.sh

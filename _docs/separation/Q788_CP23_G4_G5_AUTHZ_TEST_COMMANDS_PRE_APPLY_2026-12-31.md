@@ -154,3 +154,18 @@ Caveat (same as the probe header): `simulate-principal-policy` does not evaluate
 Rows: A1 to A5, B1 to B5, C1, D1 to D9 = 20. Positive: 8 (A1, B1 to B5, C1 positive half, D9). Negative: 12 (A2 to A5, D1 to D8); C1 combines both and is counted once as positive. Denial proofs by class: wrong principal 2 (A3, D4), wildcard resource 2 (A5, D5), wrong resource or condition 3 (D6, D7, A4 mutant), expired window 1 (D8), state and KMS guard 4 (A2, D1, D2, D3).
 
 Status: NOT RUN against AWS. Pre-apply half written. Post-apply half (Block D repeated after the founder apply, 403 and denied lines MEASURED) is OPEN on Q-788. Nothing here is a MET claim for G-4 or G-5.
+
+## 6. Offline model of G-2 Option B section 5b (P6, pre-apply half)
+
+Added 31 Dec 2026 (deepseek, P6/Q-788). Purpose: check that every positive and negative line of `G2_OPTION_B_PERMISSION_SET_PROCEDURE_2026-12-31.md` section 5b.1 is consistent with the narrow-set policy the merged offline probe evaluates. It is an **offline model of exported policies, not proof of live behaviour**; the live commands and their error-code tokens remain the sitting evidence (section 5b), and the post-apply half stays OPEN on Q-788.
+
+Method (`AGENT_OFFLINE`; placeholders/fixtures only; no AWS call, no secret, nothing written to a repo): policies = the canonical 11-statement narrow-set policy from `g2-policy-build.mjs` `probeInputs()` (account `000000000000`, state key `key-state-0001`, bucket `state-bucket-x`; conditional `BucketList` dropped by the builder probe copy, synthetic root key policy) plus a root-delegation policy for the other existing key `key-other-0002` so the N-d KMS decision resolves. Expectations = 15 positive lines derived from 5b.1 item 1 (state object get/put, lock get/put/delete, `GetBucketVersioning`, KMS decrypt/generate/describe on the state key, plan read `DescribeDocument`/`GetDocument`, apply `CreateDocument`/`UpdateDocument` on sample targeted names) and the 5 negative lines N-a..N-e (`iam:ListRoles`, `ssm:DescribeDocument` on `kiorly-test-db-split-append-host-list`, `s3:GetObject` on another key, `kms:DescribeKey` on the other existing key, `secretsmanager:ListSecrets`).
+
+Command (run from a Clinic `origin/main` checkout; temp files only):
+```sh
+node --input-type=module -e "import { writeFileSync } from 'node:fs'; import { probeInputs } from './scripts/separation/g2-policy-build.mjs'; /* build policies + the 20 expectations as above */"
+node scripts/separation/agent-roles-authz-probe.mjs --policies "$Q788_TMP/policies.json" --expectations "$Q788_TMP/expectations.json"
+```
+Result (MEASURED offline): **`PASS agent-roles authz probe: 20 expectations met (offline model, UNVERIFIED against live)`**, exit 0 — **15 allow + 5 deny, 0 mismatch / 0 indeterminate**. N-a is denied by the explicit `iam:*` Deny (`explicit-deny`); N-b, N-c, N-e by no allow; N-d by no key-policy grant.
+
+Modelling notes / limits: a request resource of `*` is not modelled by the probe (`wildcard-request-not-modelled`), so the two account-wide list commands are modelled on concrete resources (`iam:ListRoles` on a role ARN; `secretsmanager:ListSecrets` on the `/kx/test/sites` secret ARN). `s3:ListBucket`/`ListBucketVersions` under the `s3:prefix` condition are `indeterminate` offline and are not counted (live: `tofu init`/plan and section 5b.0's `list-objects-v2` lock read). `sts:GetCallerIdentity` is not an IAM policy decision. `DenyAfterSittingEnd` is not modelled by the probe. Live error codes, the installed renderer and `tofu` behaviour are UNVERIFIED until the sitting.

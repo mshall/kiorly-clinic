@@ -8,6 +8,8 @@
 import { check, expectStatus } from "./lib.mjs";
 
 export const APPLICANT_EMAIL = "applicant@kx-test-only.kiorly.test";
+/** The 47-byte placeholder body of every fixture document (Q-787 R8 asserts the review file route returns exactly these bytes). */
+export const FIXTURE_DOCUMENT_TEXT = "%PDF-1.4 synthetic fixture, not a real document";
 
 /**
  * `withNationalId: false` skips the national id field. MEASURED on the TEST Demo stack (25 Dec 2026): submitting WITH a national id answered 500 while the same submission
@@ -19,7 +21,7 @@ export async function runDocumentSubmission({ makeHttp, email = APPLICANT_EMAIL,
   const http = makeHttp();
   const login = expectStatus(await http.call("POST", "/auth/login", { email, password }), 200, "applicant login");
   http.token = login.accessToken;
-  const fd = () => { const f = new FormData(); f.append("file", new Blob(["%PDF-1.4 synthetic fixture, not a real document"], { type: "application/pdf" }), "synthetic-card.pdf"); return f; };
+  const fd = () => { const f = new FormData(); f.append("file", new Blob([FIXTURE_DOCUMENT_TEXT], { type: "application/pdf" }), "synthetic-card.pdf"); return f; };
   check((await http.call("POST", "/clinicians/me/verification/documents/NOT_A_KIND", fd())).status === 400, "an unknown document kind must be 400");
   const before = await http.call("GET", "/clinicians/me/verification");
   if (before.status === 200 && ["PENDING", "VERIFIED"].includes(before.json?.status)) {
@@ -31,7 +33,7 @@ export async function runDocumentSubmission({ makeHttp, email = APPLICANT_EMAIL,
   check(sub.status === "PENDING", `a submitted verification must be PENDING, got ${sub.status}`);
   check((await http.call("GET", "/admin/platform/verifications")).status === 403, "a provider must not list the platform review queue");
   if (!review) return `synthetic documents uploaded, submitted, PENDING, review queue refused to the provider; the review decision is a human platform step (privileged MFA): NOT performed`;
-  await review(sub.id);
+  await review(sub.id, http.token);
   const mine = expectStatus(await http.call("GET", "/clinicians/me/verification"), 200, "own verification");
   check(mine.status === "VERIFIED", `expected VERIFIED after review, got ${mine.status}`);
   return "synthetic documents uploaded, submitted, queue refused to the provider, reviewer approved, provider VERIFIED";

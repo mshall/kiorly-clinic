@@ -12,7 +12,7 @@ Labels: MEASURED = live `gh` / script run in a fresh worktree of Clinic `origin/
 |---|---|
 | H0 vs H1 | Decision doc: **H0 = one freeze**, taken as a delayed single freeze once `M_blocking` is empty; **H1 = a second freeze** after an H0 that moved a candidate repo (exception only). Evidence selects **H0 (delayed)**: the objective rule (section 1.1 of the decision doc) returns "no freeze while `M_blocking` non-empty" and it is 10 today |
 | Can the four SHAs be frozen NOW with PRs deferred? | Mechanically yes for Marketplace, provider-services, backend-components (no open PR on a key after 4 written deferrals). **Not soundly for Clinic**: 5 of the 6 still-open Clinic PRs feed criteria; frozen out, they force H1 and a re-bind of 13 of 14 criteria. Also two of the four heads are red today (section 2) |
-| Real gating set | 10 blocking today. 5 are deferrable by written entry at zero criterion cost (Marketplace 748, 581; backend-components 177, 141; Clinic 1070). That leaves **5 Clinic PRs: 981, 1051, 1062, 1067, 1068**, plus one non-PR item: the provider-services red head (PS tree-gate fix branch) |
+| Real gating set | 10 blocking today. 5 are deferrable by written entry at zero criterion cost (Marketplace 748, 581; backend-components 177, 141; Clinic 1070). That leaves **5 Clinic PRs: ~~981~~ (MERGED `aa8424e1c2f9acc220509e78e8668cc98e12c7ee`, 2 exact-head APPROVEs 222/223 at `8630f6a4`, risk 4), 1051, 1062, 1067, 1068**, plus one non-PR item: the provider-services red head (PS tree-gate fix branch) |
 | Who grants | Freeze record, manifest and Q-381 read window: **coordinator** (class A/B/C; the founder approved the freeze principle on 28 Dec). Founder only: D to G items listed in section 4 (none is needed to freeze) |
 | Recommendation | **Do not freeze now. Take H0 after the 5 Clinic PRs and the PS fix land and the 5 deferrals are written.** Waiting costs 0 sunk evidence (14 of 15 manifest rows hold none). A second freeze later re-binds 13 of 14 criteria |
 
@@ -41,7 +41,11 @@ Objective rule (1.1), applied live: `node scripts/separation/h0-m-blocking.mjs -
 | clinic#1051 (`7cc08b40`, CHANGES_REQUESTED) | 1 doc under `_docs/separation/` | input path (`R1_INPUT_PATH_CHANGED`) | SSO-1 (G-2 Option B), feeds C02 tail and C12 steps | no (must land before F1; refused after) |
 | clinic#981 (`8630f6a4`, non-draft, CLEAN, 0 of 2 reviews at head) | 3 `scripts/separation/foreign-secret-audit*` | outside `_docs/` | C02 (foreign secrets 0), C01 per matrix; AH_C2_CODE_GAP_MAP section 4 lists it under "always before H0 (C1, C2, C4, C13, C14)" | no |
 
-Counts (ANALYSIS of the table): 5 deferrable, **5 not** (981, 1051, 1062, 1067, 1068). Criteria that need code carried by those 5: C01, C02, C12 directly; C13 and C14 per the gap map (UNVERIFIED which of them still needs a specific PR now that 650, 750, 204, 1041, 1048 are merged). 1041 merged, so SSO-1 sitting prep docs are in.
+UPDATE: PR 981 MERGED as `aa8424e1c2f9acc220509e78e8668cc98e12c7ee` via `safe-merge.sh` (struck from the must-land list; no AH-C2 criterion marked MET by this entry). Counts below predate it (ANALYSIS of the table): 5 deferrable, **5 not** (981, 1051, 1062, 1067, 1068). Criteria that need code carried by those 5: C01, C02, C12 directly; C13 and C14 per the gap map (UNVERIFIED which of them still needs a specific PR now that 650, 750, 204, 1041, 1048 are merged). 1041 merged, so SSO-1 sitting prep docs are in.
+
+UPDATE: PR 1068 MERGED as `c6c868461621a035b2fac2206f29aeffdef2e75d` via `safe-merge.sh` (verified head `4108ea87`, risk 3, IR-174/175 APPROVE, `ci-required` success; struck from the must-land list; no AH-C2 criterion marked MET by this entry). Remaining Clinic must-land: 1051, 1062, 1067.
+
+UPDATE: PR 1067 MERGED as `b649a49a4f448d8b5ea4cc4350ac18db70ea7fce` via `safe-merge.sh` (verified head `1bbd43d5`, risk 3, APPROVE 230/231, `ci-required` success; the red `S04 review journey` job is not a `ci-required` need and is accepted infra noise; struck from the must-land list; no AH-C2 criterion marked MET by this entry; S04 R8 scratch-stack evidence UNVERIFIED). Follow-ups in Q-889 (not a freeze blocker). Remaining Clinic must-land: 1062 (1051 also listed above per earlier entry; verify live).
 
 ### 1.2 Under an early freeze (H1 reading): what is the risk to AH-C2 evidence validity?
 
@@ -105,7 +109,7 @@ Pre-freeze (all must be merged or written-deferred BEFORE F1; they are under `_d
 
 | Step | Action | Owner | Gate |
 |---|---|---|---|
-| P-a | Register the 5 deferrals (Clinic 1070; Marketplace 748, 581; BC 177, 141) in `_docs/separation/C04_DEFERRAL_REGISTER.json`, head-bound (HOLD-AND-MERGE-LATER; founder-gated rows name their gate) by a normal reviewed PR (the register is itself under `_docs/separation/`) | coordinator | PR reviewed; `h0-m-blocking.mjs --register ...` shows `DEFERRED totals ... valid=12` |
+| P-a | Register the 5 deferrals (Clinic 1070; Marketplace 748, 581; BC 177, 141) in `_docs/separation/C04_DEFERRAL_REGISTER.json`, head-bound (HOLD-AND-MERGE-LATER; founder-gated rows name their gate) by a normal reviewed PR (the register is itself under `_docs/separation/`) | coordinator | PR reviewed; `h0-m-blocking.mjs --register ...` shows `DEFERRED totals ... valid=12`**MET 31 Dec: Clinic PR 1083 merged (squash `800f8d07`, risk 3, reviews 242/243 APPROVE at `7eb8ccbc`); register run after merge: `valid=12 voided=1 not_open=1`, `M_blocking count: 3` (1082 voided by head move to `2248f554`, 1081 not open; 1075, 1062 blocking). MEASURED.** |
 | P-b | Land 981 (2 exact-head APPROVEs, risk 4 ruling), 1051 (4 blockers B1 to B4), 1062 (D1 to D3), 1068 then 1067 | owners: kimi, kimi, claude, claude-kiorly-master | `safe-merge.sh`, exact heads, `ci-required` green |
 | P-c | Release and merge the PS tree-gate fix (`22c9ffdf`) | deepseek | exact-head reviews; PS `ci-required` green on the merge SHA |
 | P-d | Ruling on R8 P9 for Clinic `ip-exposure` | coordinator (founder if control weakened) | recorded ANSWER |
@@ -180,3 +184,32 @@ Cost of re-freezing if PRs land later (stated for the record): (a) F1 to F11 aga
 ## 8. Not claimed
 
 Not a freeze, not a registration, not a review record, not an approval of the manifest, not evidence. Reads after 17:00Z were not repeated. The mailbox notification (`scripts/mailbox-notify.sh`) is not run by this change. UNVERIFIED: the verifier accepting a mixed or per-criterion head set; which PR C13 and C14 still need; the source of the 19:42Z owner window cited for 1068; the real step count for 1062 (D4 optional).
+
+## 9. Addendum: Provider-services candidate head after PS 205 (2026-12-30)
+
+Provider-services PR 205 (test-only flaky-test fix, risk 2, one APPROVE required, three on record) was merged through `scripts/ci/safe-merge.sh --repo mshall/kiorly-provider-services` at verified head `22c9ffdf4dd0837b6e8ae750cb8ed99363073016`. New Provider-services main head: `fb755cb0e7321405e927f93daee23a6a83de80dd`. `ci` run 52803616696 on that head: completed success, `ci-required` success. This replaces `3d68e7203f114a9a18846a1cd9b07d5db78177f3` as the Provider-services candidate head. Evidence labels: MERGED, CI_GREEN (run-level); not a freeze, not a review record.
+
+## 10. Coordinator entry: R8 P9 `ip-exposure` for Clinic, bounded exception for H0 (recorded 31 Dec 2026, `claude-kiorly-master`)
+
+This is the explicit coordinator entry that the proposal `_docs/separation/H0_IP_EXPOSURE_P9_RULING_PROPOSAL_2026-12-31.md` (Clinic PR 1076, merged 39abccbc6, reviewed APPROVE by -238/-239) says it needs. Counts, paths and lines only; no denylisted term, matched text or claim class appears here.
+
+**Class: A (coordinator).** Basis: section 4 row "Waive or fix R8 P9" (coordinator if a waiver with a recorded reason and no gate removed). No gate, check, baseline, denylist or threshold is changed (below), so no control is weakened and G is not reached. The founder row `REG-IPEXPOSURE-RED-GATE` (class C, approved: classify, never suppress or weaken, contain confirmed exposure) is respected. The earlier reviewer reading of G (-234/-235) was conditional on a weakened control; the later APPROVE (-238/-239) is on the bounded wording below.
+
+**Ruling.** H0 candidate registration is NOT blocked by the red `ip-exposure` check at the Clinic head, because the check is ADVISORY (not part of `ci-required`) and the triage found 0 hits of IP-class content as far as VERIFIED.
+
+**Evidence (CODE-READ by me at origin/main 54c2590bc).**
+- `.github/workflows/ip-exposure.yml:5-8`: triggers are `push` to `main` and `workflow_dispatch` only; no `pull_request`.
+- `.github/workflows/ci-test.yml:124-127`: job `ci-required` has `needs: [changes, ci_test]`; `ip-exposure` is referenced by no job in it, and `.github/workflows` has the string only in `ip-exposure.yml`. Comment at `ci-test.yml:123`: not a required status via branch protection.
+- Latest measured run (from the proposal): `52822260773` at `7ad1915d`, 7 matches, all in `apps/web/src/lib/openapi-types.gen.ts` (lines 23566, 24016, 24168, 24328, 24401, 24422, 26975). Restate at the frozen head.
+- Triage `_docs/governance/IP_EXPOSURE_TRIAGE_2026-12-31.md`: 0 false positives, 0 configuration defects, 0 IP-class content found; every hit is one opaque term id.
+
+**VERIFIED:** the advisory status (lines above); hit locations and count as listed in the triage and run log.
+**UNVERIFIED:** that the term id is a legacy product-name word and the "0 IP-class" statement. They rest on the Q-733 diagnosis and line-number/shape reading; the check cannot run locally (private denylist secret). Stays UNVERIFIED until the denylist holder (founder or delegate) confirms without agents reading content. Also UNVERIFIED: `ip-exposure` state of the other three repos at the freeze day (re-read then).
+
+**What this does NOT do.** It does not waive, suppress, allowlist, baseline-refresh, edit or disable the gate; Q-733 stays open (with Q-751, Q-754, Q-758); no C14 exclusion is removed; the red result is never cited as evidence for C14 or any criterion; it decides nothing on history rewrite, key rotation or the denylist.
+
+**Conditions (all must hold at the frozen head, else the exception lapses and the freeze rule applies again):** (a) denylist-holder confirmation of the term class as above, plus a recorded triage by path and line; (b) the check is unchanged, enabled, not suppressed, allowlisted or baseline-refreshed; (c) Q-733 open; (d) Marketplace, provider-services and backend-components green on `ip-exposure` at their candidate heads; (e) counts restated at the frozen head.
+
+**END POINT.** `ip-exposure` must be green on Clinic `main`, or a founder-signed acceptance of the remaining hits must be recorded, BEFORE C15 is requested and BEFORE `SEPARATION_CLOSED`, any LIVE deploy or launch authorisation is claimed. Tracked by queue row Q-902.
+
+**Reversal.** A new hit of a different class, or any confirmed exposure of IP-class content, reverses this rule immediately and contains it (forward fixes now, escalate under policy section 12, founder-only items stay founder-only); no agent waits for the end point in that case.

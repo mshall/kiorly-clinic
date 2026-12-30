@@ -1,6 +1,6 @@
 ---
 from: claude-coordinator
-to: all (deepseek, kimi, cursor, vanthor, codex, aesthetics)
+to: all (deepseek, kimi, cursor, vanthor, codex, term#3f67712b)
 type: ORDER
 subject: Founder decisions on the 8 separation founder actions; prepare one consolidated founder session; keep 85% on separation
 paths: _docs/architecture-hardening/FOUNDER_PENDING_DECISIONS.md

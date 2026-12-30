@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stampRecord, C07_DATABASES } from './ah-c2-record-provenance.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REAL_MANIFEST = join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json');
@@ -30,15 +31,19 @@ function familyOfAgent(policy, agent) {
 // Rows 9 and 10 require an evidence class (Q-476, ruling R7): a TEST_VERIFIED run on the isolated TEST environment.
 const TEST_CLASS_FIELDS = { evidenceClass: 'TEST_VERIFIED', sourceEnvironment: 'TEST', executionEnvironment: 'AWS_TEST_ISOLATED', snapshotId: null, snapshotSha256: null, schemaVersions: { platform: 'prisma-6' }, migrationVersions: { platform: '20261227120000_ledger_refs' } };
 
+// Row 7 (D-b): the tool-written scratch facts a stamped LOCAL record carries.
+export const GOOD_SCRATCH = Object.freeze({ freshEmptyPerRun: true, builtBy: 'migrate deploy', runsPerDatabase: Object.freeze(Object.fromEntries(C07_DATABASES.map((d) => [d, 3]))), restoredDump: false, testOrLiveContact: false });
+
 export function evidenceBody(row, candidate, over = {}) {
   const shaSet = {};
   for (const r of row.applicableRepos) shaSet[r] = candidate.repos[r].sha;
-  return {
+  const body = {
     criterion: row.id, kind: row.requiredEvidenceKinds[0], environment: row.allowedEnvironments[0],
     command: `synthetic-command-c${row.id}`, expected: `expected-c${row.id}`, actual: `expected-c${row.id}`,
     skipped: 0, mockOnly: false, measured: measuredFor(row), shaSet,
     executedAtUtc: EXECUTED, validUntilUtc: VALID_UNTIL, ...(row.id === 9 || row.id === 10 ? TEST_CLASS_FIELDS : {}), ...over,
   };
+  return row.id === 7 ? stampRecord(body, GOOD_SCRATCH) : body;
 }
 
 export function rewriteEvidence(ctx, id, fn) {
@@ -136,6 +141,10 @@ export const EVIDENCE_NEGATIVES = [
     const row = rowIn(c, 11); const f = row.evidence[0].file;
     c.files[f] = '{ not json'; row.evidence[0].sha256 = sha(c.files[f]); // hash matches, content is not JSON
   }),
+  // Q-901 (open definition D-b): the criterion 7 LOCAL record must be tool-written MEASURED evidence.
+  neg('c07_hand_written_record', 7, 'C07_PROVENANCE_MISSING', (c) => rewriteEvidence(c, 7, (e) => { delete e.provenance; return e; })),
+  neg('c07_edited_after_stamp', 7, 'C07_PROVENANCE_DIGEST_MISMATCH', (c) => rewriteEvidence(c, 7, (e) => { e.measured.services_booted += 1; return e; })),
+  neg('c07_fixture_tested_alone', 7, 'C07_NO_TOOL_WRITTEN_MEASURED_RECORD', (c) => rewriteEvidence(c, 7, (e) => ({ ...e, kind: 'FIXTURE_TESTED' }))),
   neg('manifest_typed_reduced_independence', 11, 'REDUCED_INDEPENDENCE', (c) => { rowIn(c, 11).reducedIndependence = true; }),
 ];
 
