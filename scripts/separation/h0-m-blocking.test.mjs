@@ -69,15 +69,17 @@ import { listOpenPrs, REPOS, KEYS, PR_LIMIT } from './h0-m-blocking.mjs';
 
 const sha = (c) => c.repeat(40);
 const pr = (number, extra = {}) => ({ number, isDraft: false, headRefOid: sha('d'), state: 'OPEN', changedFiles: 1, ...extra });
+// Real gh (execFileSync) failure shape: message is only 'Command failed: gh ...', the HTTP text is on err.stderr (review -178 defect 3: a stub that put it in the message masked the bug).
+const ghErr = (stderr, args) => Object.assign(new Error(`Command failed: gh ${args.join(' ')}`), { status: 1, stderr: `${stderr}\n` });
 // stub: lists = { repoSlug: [prs] }, files = { number: [pages] }; records every call.
 function stub({ lists = {}, files = {}, fail = () => false, raw = {}, contents = {} } = {}) {
   const calls = [];
   const gh = (args) => {
     calls.push(args);
-    if (fail(args)) throw new Error('HTTP 403: API rate limit exceeded');
+    if (fail(args)) throw ghErr('gh: API rate limit exceeded (HTTP 403)', args);
     if (args[0] === 'pr') { const slug = args[args.indexOf('-R') + 1]; return raw[slug] ?? JSON.stringify(lists[slug] ?? []); }
     const c = /\/contents\/([^?]+)\?ref=main$/.exec(args.at(-1));
-    if (c) { if (c[1] in contents) return contents[c[1]]; if (c[1].endsWith('ah-c2-manifest.json')) return JSON.stringify({ rows: [] }); throw new Error('HTTP 404: Not Found'); }
+    if (c) { if (c[1] in contents) return contents[c[1]]; if (c[1].endsWith('ah-c2-manifest.json')) return JSON.stringify({ rows: [] }); throw ghErr('gh: Not Found (HTTP 404)', args); }
     const m = /pulls\/(\d+)\/files$/.exec(args.at(-1));
     return raw[`files${m[1]}`] ?? JSON.stringify(files[m[1]] ?? [[]]);
   };
@@ -252,4 +254,67 @@ test('FO2: an unreadable manifest or evidence file (not a 404) fails closed with
 });
 test('FO: the doc names UNKNOWN_FILES, the fail-closed file-list rule and the rename rule', () => {
   assert.match(DOC, /UNKNOWN_FILES/); assert.match(DOC, /changed_files/); assert.match(DOC, /rename/i);
+});
+
+// ---- PR 1069 reviews -178/-179: derive from the doc rules, table-driven; invariant over all combinations ----
+const okFile = [{ filename: '_docs/ok.md', status: 'added' }];
+const emptyManifest = JSON.stringify({ rows: [] });
+const evManifest = JSON.stringify({ rows: [{ evidence: [{ file: 'evidence/a.json' }] }] });
+const MF = '_docs/separation/ah-c2-manifest.json';
+const runStub = (s, argv = []) => { const out = []; const code = run(argv, () => listOpenPrs(stub(s).gh), (l) => out.push(l)); return { code, out: out.join('\n') }; };
+const clinic1 = (extra = {}) => ({ lists: { [c1]: [pr(7, { changedFiles: 1 })] }, files: { 7: [okFile] }, ...extra });
+// doc rule (section 1.1 + G1 exit contract) -> expected exit code and label
+const DOC_RULES = [
+  ['UNKNOWN_FILES PR blocks (exit 1)', { lists: { [c1]: [pr(7, { changedFiles: 3 })] }, files: { 7: [[]] } }, [], 1, /UNKNOWN_FILES/],
+  ['UNKNOWN_FILES PR is NOT deferrable by repo#n (still exit 1)', { lists: { [c1]: [pr(7, { changedFiles: 3 })] }, files: { 7: [[]] } }, ['--deferred', 'clinic#7'], 1, /UNKNOWN_FILES.*not deferrable/s],
+  ['UNKNOWN_FILES PR is NOT deferrable by repo#n@head (still exit 1)', { lists: { [c1]: [pr(7, { changedFiles: 3 })] }, files: { 7: [[]] } }, ['--deferred', `clinic#7@${sha('d')}`], 1, /UNKNOWN_FILES.*not deferrable/s],
+  ['rename without previous_filename is UNKNOWN_FILES (exit 1)', clinic1({ files: { 7: [[{ filename: MB, status: 'renamed' }]] } }), [], 1, /UNKNOWN_FILES.*previous_filename/s],
+  ['rename with previous_filename null is UNKNOWN_FILES (exit 1)', clinic1({ files: { 7: [[{ filename: MB, status: 'renamed', previous_filename: null }]] } }), [], 1, /UNKNOWN_FILES/],
+  ['404 evidence file (real gh stderr) is skipped (exit 0)', clinic1({ contents: { [MF]: evManifest } }), [], 0, /M_blocking count: 0/],
+  ['403 evidence file is ERROR (exit 3)', clinic1({ contents: { [MF]: evManifest }, fail: (a) => /evidence\/a\.json/.test(a.at(-1)) }), [], 3, /^ERROR:/m],
+  ['5xx evidence file is ERROR (exit 3)', clinic1({ contents: { [MF]: evManifest }, fail: (a) => /evidence\/a\.json/.test(a.at(-1)) ? 'e500' : false }), [], 3, /^ERROR:/m],
+  ['manifest 404 is ERROR (exit 3), only evidence files are skippable', clinic1({ fail: (a) => /ah-c2-manifest/.test(a.at(-1)) ? 'e404' : false }), [], 3, /^ERROR:/m],
+  ['wrong-shaped manifest ({} , [], null, rows string) is ERROR (exit 3)', null, [], 3, /^ERROR:/m],
+];
+test('PR1069 doc rules, table-driven: doc rule -> exit code and label', () => {
+  for (const [name, s, argv, code, re] of DOC_RULES) {
+    if (s === null) {
+      for (const bad of ['{}', '[]', 'null', '{"rows":"x"}']) { const r = runStub(clinic1({ contents: { [MF]: bad } }), argv); assert.equal(r.code, code, `${name}: ${bad}`); assert.match(r.out, re, `${name}: ${bad}`); }
+      continue;
+    }
+    const r = runStub(s, argv);
+    assert.equal(r.code, code, `${name}\n${r.out}`); assert.match(r.out, re, name);
+    if (code !== 0) assert.doesNotMatch(r.out, /M_blocking count: 0/, name);
+  }
+});
+test('PR1069: a genuine 404 is detected on err.stderr, 403/5xx/timeouts/other text never count as 404', () => {
+  const ev = { [MF]: evManifest };
+  const failWith = (mk) => (a) => (/evidence\/a\.json/.test(a.at(-1)) ? mk(a) : false);
+  const mkGh = (e) => { const { gh } = stub(clinic1({ contents: ev })); return (a) => { if (/evidence\/a\.json/.test(a.at(-1))) throw e(a); return gh(a); }; };
+  assert.doesNotThrow(() => listOpenPrs(mkGh((a) => ghErr('gh: Not Found (HTTP 404)', a))));
+  for (const e of [(a) => ghErr('gh: Forbidden (HTTP 403)', a), (a) => ghErr('gh: Bad Gateway (HTTP 502)', a), (a) => ghErr('gh: Resource Not Found-ish (HTTP 403)', a), (a) => Object.assign(new Error('spawnSync gh ETIMEDOUT'), { code: 'ETIMEDOUT' }), (a) => new Error('HTTP 404 in message only')]) {
+    assert.throws(() => listOpenPrs(mkGh(e)), /gh failed/);
+  }
+  void failWith;
+});
+test('PR1069 invariant: no combination of {unknown, deferred, evidence, gh error, rename anomaly} exits 0 / "count: 0" unless every PR is KNOWN', () => {
+  let n = 0;
+  for (const unknown of [false, true]) for (const deferred of [false, true]) for (const evidence of ['ok', '404', '403']) for (const ghError of [false, true]) for (const rename of ['none', 'good', 'anomaly']) {
+    const files = rename === 'none' ? okFile : rename === 'good' ? [{ filename: MB, status: 'renamed', previous_filename: '_docs/other/x.md' }] : [{ filename: MB, status: 'renamed' }];
+    const s = {
+      lists: { [c1]: [pr(7, { changedFiles: unknown ? 5 : 1 })] }, files: { 7: [files] },
+      contents: evidence === 'ok' ? { [MF]: evManifest, '_docs/separation/evidence/a.json': '{}' } : { [MF]: evManifest },
+      fail: (a) => (ghError && a[0] === 'pr' && a.includes('mshall/kiorly-marketplace')) || (evidence === '403' && /evidence\/a\.json/.test(a.at(-1))),
+    };
+    const { code, out } = runStub(s, deferred ? ['--deferred', 'clinic#7'] : []);
+    const known = !unknown && rename !== 'anomaly';
+    const errored = ghError || evidence === '403';
+    const tag = JSON.stringify({ unknown, deferred, evidence, ghError, rename });
+    if (errored) assert.equal(code, 3, tag);
+    else if (!known) assert.equal(code, 1, `${tag}\n${out}`);
+    if (!known || errored) { assert.notEqual(code, 0, tag); assert.doesNotMatch(out, /M_blocking count: 0/, tag); }
+    if (code === 0) assert.ok(known && !errored && /M_blocking count: 0/.test(out), tag);
+    n++;
+  }
+  assert.equal(n, 72);
 });
