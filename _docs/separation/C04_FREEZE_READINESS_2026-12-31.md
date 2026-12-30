@@ -109,7 +109,7 @@ Pre-freeze (all must be merged or written-deferred BEFORE F1; they are under `_d
 
 | Step | Action | Owner | Gate |
 |---|---|---|---|
-| P-a | Register the 5 deferrals (Clinic 1070; Marketplace 748, 581; BC 177, 141) in `_docs/separation/C04_DEFERRAL_REGISTER.json`, head-bound (HOLD-AND-MERGE-LATER; founder-gated rows name their gate) by a normal reviewed PR (the register is itself under `_docs/separation/`) | coordinator | PR reviewed; `h0-m-blocking.mjs --register ...` shows `DEFERRED totals ... valid=12` |
+| P-a | Register the 5 deferrals (Clinic 1070; Marketplace 748, 581; BC 177, 141) in `_docs/separation/C04_DEFERRAL_REGISTER.json`, head-bound (HOLD-AND-MERGE-LATER; founder-gated rows name their gate) by a normal reviewed PR (the register is itself under `_docs/separation/`) | coordinator | PR reviewed; `h0-m-blocking.mjs --register ...` shows `DEFERRED totals ... valid=12`**MET 31 Dec: Clinic PR 1083 merged (squash `800f8d07`, risk 3, reviews 242/243 APPROVE at `7eb8ccbc`); register run after merge: `valid=12 voided=1 not_open=1`, `M_blocking count: 3` (1082 voided by head move to `2248f554`, 1081 not open; 1075, 1062 blocking). MEASURED.** |
 | P-b | Land 981 (2 exact-head APPROVEs, risk 4 ruling), 1051 (4 blockers B1 to B4), 1062 (D1 to D3), 1068 then 1067 | owners: kimi, kimi, claude, claude-kiorly-master | `safe-merge.sh`, exact heads, `ci-required` green |
 | P-c | Release and merge the PS tree-gate fix (`22c9ffdf`) | deepseek | exact-head reviews; PS `ci-required` green on the merge SHA |
 | P-d | Ruling on R8 P9 for Clinic `ip-exposure` | coordinator (founder if control weakened) | recorded ANSWER |
