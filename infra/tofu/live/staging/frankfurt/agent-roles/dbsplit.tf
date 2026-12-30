@@ -109,14 +109,26 @@ locals {
         [ "$fail" = 0 ] || exit 5;;
       specialtycounts)
         # Q-751/Q-754 (30 Dec 2026): fixed, counts-only, read-only Stage 0 counts for the specialty enum retirement. No arbitrary SQL and no
-        # free-text parameter; no code literal is stored in this file (the URL-code matches read the enum labels from pg_enum at read time);
-        # no row payloads: output is src|value|count with code strings / code-in-URL matches and counts only. PGOPTIONS keeps the session read-only.
+        # free-text parameter; no code literal is stored in this file (labels are read from pg_enum at read time); no row payloads.
+        # Output is src|value|count. A value is printed ONLY when it is a known code: a lowercased ClinicalSpecialty enum label (with `_`/`-`
+        # treated as the same); for CaptureUpload.mode also a label + `_original` (the old mode code has that shape). Every other value is counted
+        # in `<other>` (and `<empty>` / `<null>`), so free text typed by a user (BgLead.specialty, PatientContact.specialty, ...) is never
+        # printed. If the enum is absent in the database every value is bucketed. PGOPTIONS keeps the session read-only.
         # URL and slug matches treat `_` and `-` as the same (Marketplace `specialtySegment` maps a code's `_` to `-`) and match whole
         # hyphen-delimited tokens (slug) / `:token` paramsKey / quoted JSON values, so a short code does not match an unrelated word.
         # Fail closed: a failed or unexpected probe/query prints specialtycounts_error=<code> and exits 4; an empty output never means zero counts.
         sc_err() { echo "specialtycounts_error=$1"; exit 4; }
         sc_table() { o="$(P "$N" "select to_regclass('public.\"$1\"') is not null")" || sc_err table_check_failed; case "$o" in t) return 0;; f) return 1;; *) sc_err table_check_unexpected;; esac; }
         sc_run() { P "$N" "$1" || sc_err "$2"; }
+        et="$(P "$N" "select to_regtype('\"ClinicalSpecialty\"') is not null")" || sc_err enum_check_failed
+        E="SELECT lower(replace(enumlabel::text,'-','_')) AS code FROM pg_enum WHERE enumtypid = '\"ClinicalSpecialty\"'::regtype"
+        if [ "$et" = "t" ]; then
+          KN="(SELECT code FROM ($E) e)"
+          KNM="(SELECT code FROM ($E) e UNION SELECT code || '_original' FROM ($E) e)"
+        else
+          KN="(SELECT NULL::text WHERE false)"
+          KNM="$KN"
+        fi
         Q=""
         for spec in \
           "Clinic|clinicalSpecialty|scalar" "Employee|clinicalSpecialty|scalar" "ClinicalFormTemplate|specialty|scalar" \
@@ -127,15 +139,15 @@ locals {
           "PassportLaunchScope|specialty|scalar" "PatientContact|specialty|scalar"; do
           T="$(printf '%s' "$spec" | cut -d'|' -f1)"; C="$(printf '%s' "$spec" | cut -d'|' -f2)"; K="$(printf '%s' "$spec" | cut -d'|' -f3)"
           sc_table "$T" || continue
+          KSET="$KN"; if [ "$T" = "CaptureUpload" ] && [ "$C" = "mode" ]; then KSET="$KNM"; fi
           if [ -n "$Q" ]; then Q="$Q UNION ALL "; fi
           if [ "$K" = "array" ]; then
-            Q="$Q SELECT '$T.$C' AS src, u.v::text AS v, count(*)::int AS n FROM \"$T\" CROSS JOIN LATERAL unnest(\"$C\") AS u(v) GROUP BY 2"
+            Q="$Q SELECT '$T.$C' AS src, CASE WHEN u.v IS NULL THEN '<null>' WHEN u.v = '' THEN '<empty>' WHEN lower(replace(u.v,'-','_')) IN $KSET THEN lower(replace(u.v,'-','_')) ELSE '<other>' END AS v, count(*)::int AS n FROM \"$T\" CROSS JOIN LATERAL unnest(\"$C\") AS u(v) GROUP BY 2"
           else
-            Q="$Q SELECT '$T.$C' AS src, \"$C\"::text AS v, count(*)::int AS n FROM \"$T\" GROUP BY 2"
+            Q="$Q SELECT '$T.$C' AS src, CASE WHEN \"$C\" IS NULL THEN '<null>' WHEN \"$C\"::text = '' THEN '<empty>' WHEN lower(replace(\"$C\"::text,'-','_')) IN $KSET THEN lower(replace(\"$C\"::text,'-','_')) ELSE '<other>' END AS v, count(*)::int AS n FROM \"$T\" GROUP BY 2"
           fi
         done
         if [ -n "$Q" ]; then sc_run "$Q ORDER BY 1, 2" counts_query_failed; fi
-        et="$(P "$N" "select to_regtype('\"ClinicalSpecialty\"') is not null")" || sc_err enum_check_failed
         if [ "$et" = "t" ]; then
           LBL="SELECT DISTINCT lower(enumlabel::text) AS v, replace(lower(enumlabel::text),'_','-') AS t FROM pg_enum WHERE enumtypid = '\"ClinicalSpecialty\"'::regtype"
           if sc_table GrowthSlug; then

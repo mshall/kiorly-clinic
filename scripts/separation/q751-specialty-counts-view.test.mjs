@@ -76,7 +76,8 @@ if (/information_schema\\.columns/.test(sql)) { console.log('Clinic|clinicalSpec
 if (/^\\s*SELECT 'Clinic\\.clinicalSpecialty'/.test(sql)) {
   for (const src of sql.match(/SELECT '[A-Za-z]+\\.[A-Za-z]+' AS src/g) || []) {
     const name = /SELECT '([^']+)' AS src/.exec(src)[1];
-    console.log(name + '|SAMPLE_CODE|1');
+    const bucket = (name === 'BgLead.specialty' || name === 'PatientContact.specialty') ? '<other>' : 'sample_code';
+    console.log(name + '|' + bucket + '|1');
   }
   process.exit(0);
 }
@@ -179,10 +180,22 @@ test('Q-751 docs: README and proposal describe the counts route, its constraints
   assert.match(readme, /counts-only/);
   assert.match(readme, /no code literal in the document|no code literal/i);
   assert.match(readme, /Q-732|agent-roles stack apply/);
+  // IR B1 on 9e5b53fe: no free text is printed; non-code values are bucketed
+  assert.match(readme, /No free text is printed/);
+  assert.match(readme, /`<other>`/);
+  assert.match(readme, /`<empty>`/);
+  assert.match(readme, /`<null>`/);
+  assert.match(readme, /when the enum is absent in the database every value is bucketed/i);
+  // IR B2 on 9e5b53fe: state the read document's reach limits
+  assert.match(readme, /no route through this document yet/);
+  assert.match(readme, /passport`, `pharmacy`, `lab`, `radiology`, `dental`/);
   assert.match(proposal, /specialtycounts/);
   assert.match(proposal, /specialtycolumns/);
   assert.match(proposal, /never the empty `split_\*` rehearsal databases/);
   assert.match(proposal, /no redirect \(pre-launch\)/i);
+  assert.match(proposal, /have \*\*no route through that document yet\*\*/);
+  assert.match(proposal, /No free text is printed/);
+  assert.match(proposal, /for `CaptureUpload\.mode` also a label \+ `_original`/);
   assert.equal(/adapts the counts query to the columns it returns[^.]*split_marketplace/.test(proposal), false);
 });
 
@@ -204,12 +217,22 @@ test('Q-751 fixture: full fixture emits exactly the 18 fixed sources plus the tw
   const expected = FIXED_SPECS.map((s) => s.split('|').slice(0, 2).join('.'));
   assert.deepEqual(srcs.filter((s) => !s.endsWith('.code_match')), expected, 'fixed sources in allowlist order, nothing extra');
   assert.deepEqual(srcs.filter((s) => s.endsWith('.code_match')), ['GrowthSlug.code_match', 'GrowthLandingPage.code_match']);
+  // IR B1: free-text columns come back as a bucket, never as a value
+  assert.match(r.stdout, /^BgLead\.specialty\|<other>\|1$/m);
+  assert.match(r.stdout, /^PatientContact\.specialty\|<other>\|1$/m);
   // the UNION is built from scalar and array branches; arrays use LATERAL unnest, never an aggregate over the raw array
   const union = r.calls.map((c) => c.sql).find((s) => s.trim().startsWith("SELECT 'Clinic.clinicalSpecialty'"));
   assert.ok(union, 'counts UNION query must run');
   assert.equal((union.match(/ CROSS JOIN LATERAL unnest\(/g) || []).length, 3, 'three array columns use LATERAL unnest');
   assert.equal((union.match(/ AS src, /g) || []).length, FIXED_SPECS.length);
   assert.equal(/ GROUP BY 2 ORDER BY 1, 2$/.test(union), true);
+  // IR B1: every generated branch is bucket-only; no branch projects the raw column as v
+  assert.equal((union.match(/CASE WHEN /g) || []).length, FIXED_SPECS.length, 'one CASE bucket per fixed source');
+  assert.equal((union.match(/ELSE '<other>' END AS v/g) || []).length, FIXED_SPECS.length, 'every source ends in <other>');
+  assert.equal(/::text AS v/.test(union), false, 'no raw column cast is projected');
+  assert.equal(/unnest\([^)]*\)::text AS v/.test(union), false, 'no raw array element is projected');
+  assert.equal(union.includes("'<empty>'") && union.includes("'<null>'"), true);
+  assert.equal(union.includes("code || '_original'"), true, 'CaptureUpload.mode also treats label + _original as a known code');
 });
 
 test('Q-751 fixture: a table absent from the database is skipped by its to_regclass check and its source is not in the SQL', () => {
@@ -259,7 +282,8 @@ test('Q-751 fixture: a failed counts query fails closed (error code, exit 4, no 
 test('Q-751 fixture: a failed existence/enum probe fails closed instead of treating tables as absent', () => {
   const r = runView({ failProbe: '1' });
   assert.equal(r.status, 4);
-  assert.equal(r.stdout.trim().split('\n').pop(), 'specialtycounts_error=table_check_failed');
+  // the enum probe runs first, so a failing probe reports enum_check_failed (a table probe failure would report table_check_failed)
+  assert.match(r.stdout.trim().split('\n').pop(), /^specialtycounts_error=(enum_check_failed|table_check_failed)$/);
 });
 
 test('Q-751 fixture: specialtycolumns prints the fixed discovery rows only and fails closed on a query error', () => {
@@ -271,4 +295,36 @@ test('Q-751 fixture: specialtycolumns prints the fixed discovery rows only and f
   const bad = runView({ view: 'specialtycolumns', fail: '1' });
   assert.equal(bad.status, 4);
   assert.equal(bad.stdout.trim(), 'specialtycolumns_error=query_failed');
+});
+
+test('Q-751 specialtycounts (IR B1): no raw free-text projection — every value is CASE-bucketed against pg_enum labels, mode adds label + _original', () => {
+  const b = sqlOf(branch('specialtycounts'));
+  // scalar: NULL / '' / known code / '<other>'
+  assert.match(b, /CASE WHEN "\$C" IS NULL THEN '<null>' WHEN "\$C"::text = '' THEN '<empty>' WHEN lower\(replace\("\$C"::text,'-','_'\)\) IN \$KSET THEN lower\(replace\("\$C"::text,'-','_'\)\) ELSE '<other>' END AS v/);
+  // array: same bucket on each unnest element
+  assert.match(b, /CASE WHEN u\.v IS NULL THEN '<null>' WHEN u\.v = '' THEN '<empty>' WHEN lower\(replace\(u\.v,'-','_'\)\) IN \$KSET THEN lower\(replace\(u\.v,'-','_'\)\) ELSE '<other>' END AS v/);
+  // no bare projection of a scalar column or an array element as v
+  assert.equal(/AS src, "[^"]+"::text AS v/.test(b), false, 'raw scalar column must not be projected');
+  assert.equal(/AS src, unnest\([^)]*\)::text AS v/.test(b), false, 'raw array element must not be projected');
+  assert.equal(/AS src, u\.v::text AS v/.test(b), false, 'raw unnested value must not be projected');
+  // known-code set comes from pg_enum at read time (no literal); mode's set adds label + `_original`
+  assert.match(b, /E="SELECT lower\(replace\(enumlabel::text,'-','_'\)\) AS code FROM pg_enum WHERE enumtypid = '"ClinicalSpecialty"'::regtype"/);
+  assert.match(b, /KN="\(SELECT code FROM \(\$E\) e\)"/);
+  assert.match(b, /KNM="\(SELECT code FROM \(\$E\) e UNION SELECT code \|\| '_original' FROM \(\$E\) e\)"/);
+  assert.match(b, /KSET="\$KN"; if \[ "\$T" = "CaptureUpload" \] && \[ "\$C" = "mode" \]; then KSET="\$KNM"; fi/);
+  // enum absent: known set is empty, so everything buckets (no pg_enum cast that could fail)
+  assert.match(b, /KN="\(SELECT NULL::text WHERE false\)"/);
+  // no quoted uppercase enum literal anywhere in the branch
+  assert.equal(b.match(/'[A-Z][A-Z_]{2,}'/g), null);
+});
+
+test('Q-751 fixture (IR B1): with the enum absent every value buckets — the counts SQL has an empty known-code set and no pg_enum reference, and no URL match runs', () => {
+  const r = runView({ enumPresent: '0' });
+  assert.equal(r.status, 0, r.stderr);
+  const union = r.calls.map((c) => c.sql).find((s) => s.trim().startsWith("SELECT 'Clinic.clinicalSpecialty'"));
+  assert.ok(union, 'counts SQL still runs (bucket-all)');
+  assert.equal(union.includes('pg_enum'), false, 'no pg_enum reference when the type is absent');
+  assert.equal((union.match(/IN \(SELECT NULL::text WHERE false\)/g) || []).length, FIXED_SPECS.length, 'every branch uses the empty known-code set');
+  assert.equal((union.match(/ELSE '<other>' END AS v/g) || []).length, FIXED_SPECS.length);
+  assert.equal(r.calls.some((c) => /GrowthSlug|GrowthLandingPage/.test(c.sql)), false, 'URL matches need the enum');
 });
