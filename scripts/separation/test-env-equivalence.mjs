@@ -9,7 +9,10 @@
 // Input file shape (per side):
 //   { "schemaVersion": 1, "environment": "TEST" | "DEMO", "rows": { "Q1": { ...fields of that row... }, ... "Q10": {...} } }
 // Strict input layer: every row has a schema (exact types, required keys, no unknown or prototype keys, canonical fixed-point strings);
-// a missing or non-conforming field makes the row UNVERIFIED, never EQUIVALENT. A secret-looking key, a prototype key or nesting deeper than 32 anywhere is refused (exit 2).
+// a missing or non-conforming field makes the row UNVERIFIED, never EQUIVALENT. The whole file is first scanned by a layered secret/structure scan
+// (SCAN_LAYERS: key-name, value-shape, key-shape, blob, structure); a hit, or nesting deeper than 32, is refused (exit 2).
+// Output rule: no diagnostic ever prints an input value or key content: errors carry a key PATH (known structural names, else a position) and a
+// reason code; differing values are shown only as a short sha256 tag. (The --json `evidence` block is the recorded, scan-clean row, never a diagnostic.)
 //
 // Usage: node test-env-equivalence.mjs --test test.json --demo demo.json [--json]
 // Exit: 0 EQUIVALENT, 1 NOT_EQUIVALENT or UNVERIFIED, 2 INVALID_INPUT.
@@ -31,13 +34,100 @@ const MAX_DEPTH = 32;
 const PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-// A key is secret-bearing when its normalized name (lowercase, separators removed) ENDS in a credential word, so `authToken`, `api_key`,
-// `clientSecret`, `credentials` are refused while legitimate identifiers such as `clinic.credential_alerts` are not. The keys of the
-// Q7 `flags` map are flag identifiers (validated by the Q7 key pattern, boolean values only) and are exempt from the key check.
-const SECRET_KEY = /(secret|secretkey|passw|password|passwd|passphrase|pwd|token|accesskey|apikey|privatekey|credentials?|authorization|bearer)$/;
-const FLAGS_PATH = '$.rows.Q7.flags';
-// Secret-shaped VALUES: AWS access key ids, PEM private key headers, JWTs, GitHub tokens.
-const SECRET_VALUE = /AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}|\bgh[pousr]_[A-Za-z0-9]{30,}/;
+// ---------------------------------------------------------------- secret scan, two layers (design, review 162/163)
+// Layer 1 (key names): a key is secret-bearing when its normalized words (NFKC, invisible characters removed, split on separators and
+// camelCase) form a credential name as the WHOLE key or as its last 1 to 3 words, so `accessKeyId`, `secretValue`, `authToken`, `api_key`
+// are refused while `clinic.credential_alerts` (credential is not the trailing word) is not. Layer 2 (value shapes): AKIA/ASIA key ids,
+// `Bearer <token>`, PEM private-key headers, JWTs, GitHub/Slack/OpenAI-style tokens and long hex/base64 blobs outside the known hash
+// fields, applied to string VALUES and to object KEYS. Structure rules: arrays and objects must be plain (no extra named or symbol or
+// non-enumerable property, no hole, no accessor). Each layer can be removed in a test (evaluate(..., { layers })) to prove it is load-bearing.
+export const SCAN_LAYERS = Object.freeze(['key-name', 'value-shape', 'key-shape', 'blob', 'structure']);
+const SECRET_WORDS = new Set(['accesskeyid', 'accesskey', 'secretaccesskey', 'secretaccesskeyid', 'secretkey', 'secretkeyid', 'secretvalue', 'secret', 'secrets', 'clientsecret',
+  'token', 'tokens', 'authtoken', 'accesstoken', 'refreshtoken', 'sessiontoken', 'idtoken', 'bearertoken', 'password', 'passwords', 'passwd', 'passphrase', 'pwd',
+  'apikey', 'apikeys', 'authorization', 'bearer', 'privatekey', 'signingkey', 'encryptionkey', 'credential', 'credentials']);
+const INVISIBLE = /[\p{Cc}\p{Cf}]/gu;
+const plainText = (s) => s.normalize('NFKC').replace(INVISIBLE, '');
+function secretKeyName(k) {
+  const words = (plainText(k).match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+/g) ?? []).map((w) => w.toLowerCase());
+  if (words.length === 0) return false;
+  if (SECRET_WORDS.has(words.join(''))) return true;
+  for (let n = 1; n <= 3 && n <= words.length; n++) if (SECRET_WORDS.has(words.slice(-n).join(''))) return true;
+  return false;
+}
+const SHAPES = [
+  /AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}/,
+  /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/i,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{2,}/,
+  /\bgh[pousr]_[A-Za-z0-9]{30,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bsk-[A-Za-z0-9]{20,}/,
+];
+const shaped = (t) => { const n = plainText(t); return SHAPES.some((re) => re.test(t) || re.test(n)); };
+const BLOB_MAX = 4096; // longer strings are never secrets worth a regex: the schema refuses them (MAX_STR) as UNVERIFIED
+const blobShaped = (t) => t.length <= BLOB_MAX && (/[0-9a-fA-F]{32,}/.test(t) || (/^[A-Za-z0-9+/]{32,}={0,2}$/.test(t) && /[A-Z]/.test(t) && /[a-z]/.test(t) && /[0-9+/]/.test(t)));
+// Fields that legitimately hold a hash; the blob layer skips a value there ONLY when it looks like that field's hash (alphanumeric text for the hex fields, so a malformed hash stays an UNVERIFIED schema failure; anything with base64 symbols, or a base64 blob in codeSha256 of the wrong shape, is still refused).
+const HASH_FORMATS = new Map([[['rows', 'Q1', 'sha'], /^[\s0-9A-Za-z:]{1,200}$/], [['rows', 'Q2', 'imageDigest'], /^[\s0-9A-Za-z:]{1,200}$/], [['rows', 'Q3', 'codeSha256'], /^[A-Za-z0-9+/]{43}=$/],
+  ...ROW_IDS.slice(0, 9).map((q) => [['rows', 'Q10', 'outputSha256', q], /^[\s0-9A-Za-z:]{1,200}$/])].map(([p, re]) => [JSON.stringify(p), re]));
+const hashOk = (segs, text) => segs !== null && (HASH_FORMATS.get(JSON.stringify(segs))?.test(text) ?? false);
+const KNOWN_KEYS = new Set(['schemaVersion', 'environment', 'rows', ...ROW_IDS, ...Q4_ALLOWED_KEYS]); // structural names that may appear in a diagnostic path
+const seg = (k, i) => (KNOWN_KEYS.has(k) ? k : `#${i}`);
+const LAYER_FNS = {
+  'key-name': (it) => (it.kind === 'key' && secretKeyName(it.text) ? 'SECRET_KEY_NAME' : null),
+  'value-shape': (it) => (it.kind === 'value' && shaped(it.text) ? 'SECRET_VALUE_SHAPE' : null),
+  'key-shape': (it) => (it.kind === 'key' && shaped(it.text) ? 'SECRET_KEY_SHAPE' : null),
+  blob: (it) => (!it.hashOK && blobShaped(it.text) ? 'SECRET_BLOB' : null),
+};
+// Plain arrays and objects only: own keys are exactly the indices (arrays) or enumerable string-keyed data properties (objects).
+function structureProblem(v) {
+  const keys = Reflect.ownKeys(v);
+  if (Array.isArray(v)) {
+    if (Object.getPrototypeOf(v) !== Array.prototype) return 'NOT_PLAIN_ARRAY';
+    if (keys.length !== v.length + 1) return keys.length < v.length + 1 ? 'SPARSE_ARRAY' : 'NOT_PLAIN_ARRAY';
+    for (let i = 0; i < v.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(v, i)) return 'SPARSE_ARRAY';
+      const d = Object.getOwnPropertyDescriptor(v, i);
+      if (!d || !('value' in d) || !d.enumerable) return 'NOT_PLAIN_ARRAY';
+    }
+    return keys.every((k) => k === 'length' || (typeof k === 'string' && /^(0|[1-9][0-9]*)$/.test(k) && Number(k) < v.length)) ? null : 'NOT_PLAIN_ARRAY';
+  }
+  const proto = Object.getPrototypeOf(v);
+  if (proto !== Object.prototype && proto !== null) return 'NOT_PLAIN_OBJECT';
+  for (const k of keys) {
+    if (typeof k !== 'string') return 'NOT_PLAIN_OBJECT';
+    if (PROTO_KEYS.has(k)) return 'PROTO_KEY';
+    const d = Object.getOwnPropertyDescriptor(v, k);
+    if (!d || !('value' in d) || !d.enumerable) return 'NOT_PLAIN_OBJECT';
+  }
+  return null;
+}
+// Iterative scan of one side (no recursion, so a deep value cannot throw). Returns {} when clean, else { code, path } with a sanitized path.
+export function scanSide(root, layers = SCAN_LAYERS) {
+  const on = new Set(layers); const fns = Object.entries(LAYER_FNS).filter(([n]) => on.has(n)).map(([, f]) => f);
+  const stack = [[root, '$', 0, []]]; let nodes = 0;
+  const first = (it) => { for (const f of fns) { const c = f(it); if (c) return c; } return null; };
+  while (stack.length) {
+    const [v, path, depth, segs] = stack.pop();
+    if (typeof v === 'string') { const c = first({ kind: 'value', text: v, hashOK: hashOk(segs, v) }); if (c) return { code: c, path }; continue; }
+    if (v === null || typeof v !== 'object') continue;
+    if (depth > MAX_DEPTH) return { code: 'DEPTH_EXCEEDED', path };
+    if (++nodes > 2_000_000) return { code: 'NODE_LIMIT', path: '$' };
+    if (on.has('structure')) { const c = structureProblem(v); if (c) return { code: c, path }; }
+    const childSegs = (k) => (segs !== null && segs.length < 4 ? [...segs, k] : null);
+    if (Array.isArray(v)) {
+      for (let i = 0; i < v.length; i++) { if (!(i in v)) continue; stack.push([v[i], `${path}[${i}]`, depth + 1, childSegs(i)]); }
+      continue;
+    }
+    const keys = Object.keys(v);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (on.has('structure') && PROTO_KEYS.has(k)) return { code: 'PROTO_KEY', path: `${path}.${seg(k, i)}` };
+      const c = first({ kind: 'key', text: k, hashOK: false });
+      if (c) return { code: c, path: `${path}.${seg(k, i)}` };
+      stack.push([v[k], `${path}.${seg(k, i)}`, depth + 1, childSegs(k)]);
+    }
+  }
+  return {};
+}
+
 // Characters never allowed in a compared string: control, format (zero-width, bidi, soft hyphen, BOM), line/paragraph separators,
 // private-use, unassigned, surrogates, and variation selectors / invisible fillers.
 const FORBIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\p{Cs}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u3164\uffa0\ufe00-\ufe0f]/u;
@@ -118,10 +208,11 @@ const S = {
     const keys = Object.keys(v);
     if (keys.length === 0 || keys.length > max) return bad(p, `must hold 1..${max} entries`);
     const probs = [];
-    for (const k of keys) {
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i]; const sp = `${p}.${seg(k, i)}`;
       if (PROTO_KEYS.has(k)) { probs.push(`${p} has a prototype key`); continue; }
-      if (allowed ? !allowed.includes(k) : !(canonStr(k, 128) === k && key.test(k))) { probs.push(`${p} has a key outside the allow-list or format: ${JSON.stringify(k.slice(0, 40))}`); continue; }
-      probs.push(...value(v[k], `${p}.${k}`));
+      if (allowed ? !allowed.includes(k) : !(canonStr(k, 128) === k && key.test(k))) { probs.push(`${sp} is a key outside the allow-list or format`); continue; }
+      probs.push(...value(v[k], sp));
     }
     for (const r of required) if (!has(v, r)) probs.push(`${p}.${r} missing`);
     return probs;
@@ -129,7 +220,8 @@ const S = {
   obj: (fields) => (v, p) => {
     if (!isObj(v)) return bad(p, 'must be an object');
     const probs = [];
-    for (const k of Object.keys(v)) if (PROTO_KEYS.has(k) || !has(fields, k)) probs.push(`${p} has unknown or prototype key ${JSON.stringify(k.slice(0, 40))}`);
+    for (const k of Object.keys(fields)) KNOWN_KEYS.add(k);
+    Object.keys(v).forEach((k, i) => { if (PROTO_KEYS.has(k) || !has(fields, k)) probs.push(`${p}.#${i} is an unknown or prototype key`); });
     for (const k of Object.keys(fields)) probs.push(...(has(v, k) ? fields[k](v[k], `${p}.${k}`) : [`${p}.${k} missing`]));
     return probs;
   },
@@ -161,45 +253,24 @@ const SCHEMA = {
 };
 Object.freeze(SCHEMA);
 
-// Iterative scan of one input file (no recursion, so a deep value cannot throw): depth cap, prototype keys, secret-looking keys.
-function scanFile(root) {
-  const stack = [[root, '$', 0]]; let nodes = 0;
-  while (stack.length) {
-    const [v, path, depth] = stack.pop();
-    if (typeof v === 'string') { if (SECRET_VALUE.test(v)) return { secret: `${path} (secret-shaped value)` }; continue; }
-    if (v === null || typeof v !== 'object') continue;
-    if (depth > MAX_DEPTH) return { tooDeep: path };
-    if (++nodes > 2_000_000) return { tooDeep: 'node limit' };
-    if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) { if (!(i in v)) return { sparse: `${path}[${i}]` }; stack.push([v[i], `${path}[${i}]`, depth + 1]); } continue; }
-    for (const k of Object.keys(v)) {
-      if (PROTO_KEYS.has(k)) return { proto: `${path}.${k}` };
-      if (path !== FLAGS_PATH && SECRET_KEY.test(k.normalize('NFKC').toLowerCase().replace(/[\s_.\-]/g, ''))) return { secret: `${path}.${k}` };
-      stack.push([v[k], `${path}.${k}`, depth + 1]);
-    }
-  }
-  return {};
-}
-
 // ---------------------------------------------------------------- input validation (file level, exit 2)
-export function validateSide(side, label) {
+export function validateSide(side, label, layers = SCAN_LAYERS) {
   const errs = [];
   if (!isObj(side)) return [`${label}: input must be a JSON object`];
-  const scan = scanFile(side);
-  if (scan.tooDeep) return [`${label}: nesting deeper than ${MAX_DEPTH} (${scan.tooDeep})`];
-  if (scan.sparse) return [`${label}: sparse array (hole at ${scan.sparse})`];
-  if (scan.proto) return [`${label}: prototype key refused (${scan.proto})`];
-  if (scan.secret) errs.push(`${label}: key looks like a secret (${scan.secret}); recorded output must be non-secret`);
-  for (const k of Object.keys(side)) if (!['schemaVersion', 'environment', 'rows'].includes(k)) errs.push(`${label}: unknown top-level key ${JSON.stringify(k.slice(0, 40))}`);
+  const scan = scanSide(side, layers);
+  if (scan.code) return [`${label}: ${scan.code} at ${scan.path}`];
+  Object.keys(side).forEach((k, i) => { if (!['schemaVersion', 'environment', 'rows'].includes(k)) errs.push(`${label}: unknown top-level key at position ${i}`); });
   if (side.schemaVersion !== 1) errs.push(`${label}: schemaVersion must be 1`);
   if (!['TEST', 'DEMO'].includes(side.environment)) errs.push(`${label}: environment must be TEST or DEMO`);
   if (!isObj(side.rows)) errs.push(`${label}: rows must be an object`);
-  else for (const k of Object.keys(side.rows)) if (!ROW_IDS.includes(k)) errs.push(`${label}: unknown row ${JSON.stringify(k.slice(0, 40))}`);
+  else Object.keys(side.rows).forEach((k, i) => { if (!ROW_IDS.includes(k)) errs.push(`${label}: unknown row at position ${i}`); });
   return errs;
 }
 
 // ---------------------------------------------------------------- per-row comparison
 // shape(row) = the strict schema above (problems => UNVERIFIED); compare(t, d) runs only on schema-valid rows (differences => NOT_EQUIVALENT).
-const short = (x) => { const s = JSON.stringify(x) ?? 'undefined'; return s.length > 80 ? `${s.slice(0, 77)}...` : s; };
+// Diagnostics never print an input value: a differing value is shown as a short sha256 tag of its canonical JSON (enough to tell sides apart).
+const short = (x) => `sha256:${createHash('sha256').update(JSON.stringify(canon(x)) ?? 'undefined').digest('hex').slice(0, 12)}`;
 const fieldEq = (fields) => (t, d) => fields.filter((f) => !same(t[f], d[f])).map((f) => `${f}: TEST=${short(t[f])} DEMO=${short(d[f])}`);
 const shapeOf = (id) => (r) => SCHEMA[id](r, id);
 
@@ -263,16 +334,16 @@ const RULES = {
   },
   Q9: { // boundary
     shape: shapeOf('Q9'),
-    compare: (t, d) => [['TEST', t], ['DEMO', d]].flatMap(([s, r]) => [...(r.pilotHits !== 0 ? [`${s} pilotHits ${r.pilotHits}, expected 0`] : []), ...(r.mode !== 'mock' ? [`${s} mode ${r.mode}, expected mock`] : [])]),
+    compare: (t, d) => [['TEST', t], ['DEMO', d]].flatMap(([s, r]) => [...(r.pilotHits !== 0 ? [`${s} pilotHits ${r.pilotHits}, expected 0`] : []), ...(r.mode !== 'mock' ? [`${s} mode ${short(r.mode)}, expected mock`] : [])]),
   },
   Q10: { // governance register row
     shape: shapeOf('Q10'),
     compare: (t, d) => {
       const diffs = [];
-      if (t.reviewer !== d.reviewer) diffs.push(`reviewer: TEST=${t.reviewer} DEMO=${d.reviewer}`);
+      if (t.reviewer !== d.reviewer) diffs.push(`reviewer: TEST=${short(t.reviewer)} DEMO=${short(d.reviewer)}`);
       for (const [s, r] of [['TEST', t], ['DEMO', d]]) {
-        if (r.builders.includes(r.reviewer)) diffs.push(`${s} reviewer ${r.reviewer} also built or operated a side (not independent)`);
-        if (r.coordinatorDecision !== 'RECORDED') diffs.push(`${s} coordinatorDecision is ${r.coordinatorDecision}, expected RECORDED`);
+        if (r.builders.includes(r.reviewer)) diffs.push(`${s} reviewer also built or operated a side (not independent)`);
+        if (r.coordinatorDecision !== 'RECORDED') diffs.push(`${s} coordinatorDecision is ${short(r.coordinatorDecision)}, expected RECORDED`);
       }
       return diffs;
     },
@@ -313,8 +384,12 @@ function crossChecks(rows, testSide, demoSide) {
   }
 }
 
-export function evaluate(testSide, demoSide) {
-  const errs = [...validateSide(testSide, 'test'), ...validateSide(demoSide, 'demo')];
+export function evaluate(testSide, demoSide, opts = {}) {
+  // Any exception while reading hostile input (Proxy traps, getters) becomes a fixed INVALID_INPUT: the exception text is never reported.
+  try { return evaluateInner(testSide, demoSide, opts.layers ?? SCAN_LAYERS); } catch { return { tool: TOOL_VERSION, verdict: 'INVALID_INPUT', errors: ['INTERNAL_ERROR at $'], rows: [] }; }
+}
+function evaluateInner(testSide, demoSide, layers) {
+  const errs = [...validateSide(testSide, 'test', layers), ...validateSide(demoSide, 'demo', layers)];
   if (errs.length === 0) {
     if (testSide.environment !== 'TEST') errs.push('test input must declare environment TEST');
     if (demoSide.environment !== 'DEMO') errs.push('demo input must declare environment DEMO');
@@ -328,15 +403,16 @@ export function evaluate(testSide, demoSide) {
 }
 
 // ---------------------------------------------------------------- CLI
+class ReadError extends Error {}
 function readJson(p, label) {
-  try { return JSON.parse(readFileSync(p, 'utf8')); } catch (e) { throw new Error(`${label}: cannot read or parse ${p} (${e.code ?? 'JSON'})`); }
+  try { return JSON.parse(readFileSync(p, 'utf8')); } catch (e) { throw new ReadError(`${label}: cannot read or parse the input file (${e.code ?? 'JSON'})`); } // never the parser message: it quotes input text
 }
 export function main(argv) {
   const get = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : undefined; };
   const testPath = get('--test'); const demoPath = get('--demo');
   if (!testPath || !demoPath) { console.error('usage: test-env-equivalence.mjs --test test.json --demo demo.json [--json]'); return 2; }
   let report;
-  try { report = evaluate(readJson(testPath, 'test'), readJson(demoPath, 'demo')); } catch (e) { console.error(e.message); return 2; }
+  try { report = evaluate(readJson(testPath, 'test'), readJson(demoPath, 'demo')); } catch (e) { console.error(e instanceof ReadError ? e.message : 'internal error'); return 2; }
   if (argv.includes('--json')) console.log(JSON.stringify(report, null, 2));
   else {
     console.log(`${report.tool}: ${report.verdict}`);

@@ -62,7 +62,7 @@ const injections = () => {
   const cases = [];
   const leaves = stringLeaves(mk('TEST'));
   for (const path of leaves) for (const [n, s] of VALUE_SECRETS) {
-    if (path[0] === 'Q10' && path[1] === 'outputSha256' && n === 'hex-blob') continue;
+    if (n === 'hex-blob' && ((path[0] === 'Q10' && path[1] === 'outputSha256') || (path[0] === 'Q1' && path[1] === 'sha') || (path[0] === 'Q2' && path[1] === 'imageDigest'))) continue; // hash fields: a bare hex value is a malformed hash (UNVERIFIED), not a secret
     cases.push({ tag: `${path.join('.')} <- value ${n}`, row: path[0], apply: (side) => setAt(side.rows, path, s) });
   }
   for (const id of ROW_IDS) {
@@ -181,7 +181,7 @@ test('the 168+ real flag names pass the whole scan (no substring false positive 
 // ---- layer 2: value-shape rules on values AND keys
 test('value-shape layer: bearer values, JWTs, AKIA/ASIA ids, PEM, GitHub tokens and long blobs are refused as values in every string field', () => {
   for (const [n, s] of VALUE_SECRETS) for (const path of stringLeaves(mk('TEST'))) {
-    if (path[0] === 'Q10' && path[1] === 'outputSha256' && n === 'hex-blob') continue;
+    if (n === 'hex-blob' && ((path[0] === 'Q10' && path[1] === 'outputSha256') || (path[0] === 'Q1' && path[1] === 'sha') || (path[0] === 'Q2' && path[1] === 'imageDigest'))) continue; // hash fields: a bare hex value is a malformed hash (UNVERIFIED), not a secret
     const [t, d] = pair(); setAt(t.rows, path, s); assert.equal(evaluate(t, d).verdict, 'INVALID_INPUT', `${n} at ${path.join('.')}`);
   }
 });
