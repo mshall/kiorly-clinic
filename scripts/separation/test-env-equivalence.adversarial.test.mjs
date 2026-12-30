@@ -150,3 +150,71 @@ test('depth bomb never throws: a 20000-deep value is a controlled non-EQUIVALENT
   const rep = evaluate(t, d);
   assert.notEqual(rep.verdict, EQUIVALENT);
 });
+
+// ---- round 4 (reviews 148/149): Q7 lock-up on real flag names, sparse arrays, negative zero.
+import { readFileSync as _rf } from 'node:fs';
+import { fileURLToPath as _fu } from 'node:url';
+import { dirname as _dn, join as _jn } from 'node:path';
+import _t from 'node:test';
+import _a from 'node:assert/strict';
+import { evaluate as _ev, rowDigest as _rd, ROW_IDS as _R, EQUIVALENT as _EQ } from './test-env-equivalence.mjs';
+const _hex = (c) => c.repeat(64);
+const _mk = (env, extra = {}) => {
+  const r = {
+    Q1: { host: env === 'TEST' ? 'test.example.test' : 'demo.example.test', sha: 'a'.repeat(40) },
+    Q2: { imageDigest: `sha256:${_hex('b')}` },
+    Q3: { handler: 'index.handler', codeSha256: 'abc=', runtime: 'nodejs22.x' },
+    Q4: { seedVariables: { MODE: 'mock' }, appRunnerKeys: ['A'] },
+    Q5: { heads: ['20261201_a'], pendingMigrations: 0 },
+    Q6: { trustShape: 'sso', dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
+    Q7: { flags: { 'clinic.x': true }, launchLockedUnchanged: true },
+    Q8: { engine: 'postgres', engineVersion: '16.4', instanceClass: 'db.t4g.micro', natGateways: 0, cloudfrontOrigins: ['o.example.test'] },
+    Q9: { pilotHits: 0, mode: 'mock' },
+    Q10: { reviewer: 'indep', builders: ['b'], coordinatorDecision: 'RECORDED', outputSha256: {} },
+    ...extra,
+  };
+  for (const k of _R.slice(0, 9)) r.Q10.outputSha256[k] = _rd(r[k]);
+  return { schemaVersion: 1, environment: env, rows: r };
+};
+const _rebind = (s) => { for (const k of _R.slice(0, 9)) s.rows.Q10.outputSha256[k] = _rd(s.rows[k]); return s; };
+const _realFlags = () => {
+  const inv = JSON.parse(_rf(_jn(_dn(_fu(import.meta.url)), '../../_docs/flags/FLAG_INVENTORY.json'), 'utf8'));
+  return Object.fromEntries(inv.rows.map((r) => r.key).filter((k) => /^[a-z][a-z0-9._-]*$/.test(k)).map((k) => [k, true]));
+};
+
+_t('Q7 real flag catalogue names (incl. credential_*) reach EQUIVALENT with exit-0 path; not INVALID_INPUT', () => {
+  const flags = _realFlags();
+  _a.ok(Object.keys(flags).includes('clinic.credential_alerts'));
+  _a.ok(Object.keys(flags).length > 100);
+  const t = _mk('TEST'); const d = _mk('DEMO');
+  t.rows.Q7.flags = { ...flags }; d.rows.Q7.flags = { ...flags }; _rebind(t); _rebind(d);
+  const rep = _ev(t, d);
+  _a.equal(rep.verdict, _EQ, JSON.stringify(rep.errors) + JSON.stringify(rep.rows.filter((r) => r.verdict !== _EQ)));
+});
+_t('Q7 flag-name exemption is only for Q7.flags keys: a secret-looking key elsewhere, and a secret-shaped VALUE, are still INVALID_INPUT', () => {
+  const t = _mk('TEST'); const d = _mk('DEMO');
+  t.rows.Q7.credential = true; _a.equal(_ev(t, d).verdict, 'INVALID_INPUT');
+  for (const v of ['AKIAABCDEFGHIJKLMNOP', '-----BEGIN RSA PRIVATE KEY-----', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcdefghij']) {
+    const t2 = _mk('TEST'); const d2 = _mk('DEMO'); t2.rows.Q3.handler = v; _a.equal(_ev(t2, d2).verdict, 'INVALID_INPUT', v);
+  }
+});
+_t('sparse arrays are refused: new Array(2) heads, holes in every array field', () => {
+  const holey = (n) => new Array(n);
+  const partial = ['a']; partial.length = 3; // [ 'a', <2 empty> ]
+  const cases = [['Q5', 'heads'], ['Q4', 'appRunnerKeys'], ['Q8', 'cloudfrontOrigins'], ['Q10', 'builders']];
+  for (const [q, f] of cases) for (const arr of [holey(2), partial]) {
+    const t = _mk('TEST'); const d = _mk('DEMO');
+    t.rows[q][f] = arr; d.rows[q][f] = arr; _rebind(t); _rebind(d);
+    const rep = _ev(t, d);
+    _a.notEqual(rep.verdict, _EQ, `${q}.${f}`);
+  }
+  const t = _mk('TEST'); const d = _mk('DEMO'); t.rows.Q5.heads = holey(2); d.rows.Q5.heads = holey(2);
+  _a.notEqual(_ev(t, d).verdict, _EQ);
+});
+_t('negative zero is refused in every integer field', () => {
+  for (const [q, f] of [['Q5', 'pendingMigrations'], ['Q6', 'pendingSynthetic'], ['Q6', 'pendingTotal'], ['Q8', 'natGateways'], ['Q9', 'pilotHits']]) {
+    const t = _mk('TEST'); const d = _mk('DEMO'); t.rows[q][f] = -0; _rebind(t); _rebind(d);
+    _a.notEqual(_ev(t, d).verdict, _EQ, `${q}.${f}`);
+    _a.equal(_ev(t, d).rows.find((r) => r.id === q).verdict, 'UNVERIFIED', `${q}.${f}`);
+  }
+});
