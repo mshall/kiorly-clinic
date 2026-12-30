@@ -36,11 +36,12 @@ export function scrubbedEnv(base, extra = {}, { refusing = false } = {}) {
 }
 
 /**
- * Base URL guard of the remote journey (W512 fix): accepts ONLY a loopback stack or a `<label>.test.kiorly.com` host (never the pilot host clinics.test.kiorly.com or its sub-hosts) over https, or an exact BO_EXTRA_TEST_HOSTS host,
+ * Base URL guard of the remote journey (W512 fix): accepts ONLY a loopback stack or a `<label>.test.kiorly.com` host (never a PILOT_HOSTS host or its sub-hosts) over https, or an exact BO_EXTRA_TEST_HOSTS host,
  * and still refuses any host that names prod, huawei, live or pilot. The earlier regex refused every `kiorly.com/` path, which also refused the real TEST host.
  */
-/** Q-787: the live pilot App Runner (Dr Ahmed's tenant) answers on this host. It is NOT a TEST stack (EVP F1/F5) and no allow-list entry can re-admit it or any sub-host. */
-export const PILOT_HOST = "clinics.test.kiorly.com";
+/** Q-787: the live pilot App Runner (Dr Ahmed's tenant) answers on these two hosts (the same two the repo already names in infra/lambda/db-seed/seed-contract.mjs and apps/api/prisma/direct-site-synth.seed.ts; Docs/ENVIRONMENT_CONFIG.md "Two hosts, one service"). They are NOT TEST stacks (EVP F1/F5) and no allow-list entry (BO_EXTRA_TEST_HOSTS) can re-admit them or any sub-host: the deny list is evaluated first. */
+export const PILOT_HOSTS = Object.freeze(["clinics.test.kiorly.com", "d92iz83i79c05.cloudfront.net"]);
+export const PILOT_HOST = PILOT_HOSTS[0];
 
 export function isTestBaseUrl(base) {
   let u; try { u = new URL(base); } catch { return false; }
@@ -49,7 +50,7 @@ export function isTestBaseUrl(base) {
   // Fail closed on shapes that hide a host: empty host, trailing dot, empty label, or an IDN/punycode label (lookalike risk).
   if (!host || host.endsWith(".") || host.includes("..") || host.split(".").some((l) => l.startsWith("xn--"))) return false;
   // Q-787: pilot denial first, before every accept branch (loopback, operator list, `.test.` pattern).
-  if (host === PILOT_HOST || host.endsWith(`.${PILOT_HOST}`)) return false;
+  if (PILOT_HOSTS.some((p) => host === p || host.endsWith(`.${p}`))) return false;
   if (u.protocol === "http:" && u.hostname === "127.0.0.1") return true;
   if (u.protocol !== "https:") return false;
   if (/(prod|huawei|live|pilot)/i.test(u.hostname)) return false;

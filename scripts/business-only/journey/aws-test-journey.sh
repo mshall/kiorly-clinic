@@ -9,6 +9,7 @@
 # It refuses (exit 3) in CI, against a non-TEST URL, without approval, or while any Marketplace address still answers.
 # W568: the synthetic Demo TEST stack of the Clinic is served from its own CloudFront name (no `.test.` label). The operator names that exact host in BO_EXTRA_TEST_HOSTS (comma list, exact match, never a pattern; same rule as lib.mjs isTestBaseUrl). The prod/huawei/live/pilot name refusal still applies.
 bo_extra_test_host() { local h="${1#https://}"; h="${h%%/*}"; h="${h%%:*}"; h="$(printf '%s' "$h" | tr 'A-Z' 'a-z')"; [ -n "$h" ] || return 1; local x; for x in $(printf '%s' "${BO_EXTRA_TEST_HOSTS:-}" | tr ',A-Z' ' a-z'); do [ "$x" = "$h" ] && return 0; done; return 1; }
+bo_pilot_host() { local h="${1#*://}"; h="${h%%/*}"; h="${h##*@}"; h="${h%%:*}"; h="$(printf '%s' "$h" | tr 'A-Z' 'a-z')"; h="${h%.}"; local p; for p in clinics.test.kiorly.com d92iz83i79c05.cloudfront.net; do { [ "$h" = "$p" ] || [ "${h%.$p}" != "$h" ]; } && return 0; done; return 1; }  # Q-787: same deny list as lib.mjs PILOT_HOSTS (Dr Ahmed's live tenant); evaluated before every accept branch
 set -euo pipefail
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../../failure-isolation/lib.sh
@@ -56,6 +57,7 @@ fi_guard "$BO_LOCK_KIND"
 grep -qi '^approved-by: *coordinator' "$BO_APPROVAL_FILE" || die "the approval file has no 'approved-by: coordinator' line"
 for v in BO_PROVIDER_BASE_URL BO_SITE_HOST BO_PROVIDER_TOKEN BO_EDGE_BASE_URL BO_MARKETPLACE_HOSTS; do [ -n "${!v:-}" ] || die "$v is required"; done
 for u in "$BO_PROVIDER_BASE_URL" "$BO_EDGE_BASE_URL" ${BO_DIRECT_BASE_URL:+"$BO_DIRECT_BASE_URL"}; do
+  bo_pilot_host "$u" && die "$u is a pilot host (the live pilot tenant is never a TEST origin, even if named in BO_EXTRA_TEST_HOSTS)"
   case "$u" in https://*.test.*|http://127.0.0.1:*) ;; *) bo_extra_test_host "$u" || die "$u is not a TEST origin" ;; esac
   echo "$u" | grep -Eqi '(prod|huawei|live|pilot)' && die "$u looks like a non-TEST environment"
 done

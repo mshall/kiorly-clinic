@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import net from "node:net";
 import { describe, it } from "node:test";
-import { isTestBaseUrl, egressVerdict, forbiddenEnvKeys, gate, parseLsof, refuses, scrubbedEnv } from "./lib.mjs";
+import { PILOT_HOSTS, isTestBaseUrl, egressVerdict, forbiddenEnvKeys, gate, parseLsof, refuses, scrubbedEnv } from "./lib.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { REPO } from "./lib.mjs";
@@ -98,6 +98,20 @@ describe("Q-787 pilot-host denial (fail closed, no real data)", () => {
       for (const bad of ["https://clinics.test.kiorly.com/api/v1", "https://api.clinics.test.kiorly.com/api/v1", "https://clinics.test.kiorly.com:8443/x"])
         assert.equal(isTestBaseUrl(bad), false, bad);
     });
+  });
+  it("F1: the legacy pilot CloudFront host is denied too, in every spelling, and no allow-list entry re-admits it", () => {
+    const legacy = ["https://d92iz83i79c05.cloudfront.net/api/v1", "https://d92iz83i79c05.cloudfront.net", "https://D92IZ83I79C05.CloudFront.NET:443/api/v1", "https://d92iz83i79c05.cloudfront.net:8443/x", "https://x.d92iz83i79c05.cloudfront.net/api/v1", "https://d92iz83i79c05.cloudfront.net./api/v1"];
+    withEnv(undefined, () => { for (const bad of legacy) assert.equal(isTestBaseUrl(bad), false, bad); });
+    withEnv("d92iz83i79c05.cloudfront.net,D92IZ83I79C05.CLOUDFRONT.NET,x.d92iz83i79c05.cloudfront.net", () => { for (const bad of legacy) assert.equal(isTestBaseUrl(bad), false, bad); });
+  });
+  it("F2: the deny list wins over any env-provided allow extension, for every pilot host, and an unrelated extra host still works", () => {
+    withEnv("clinics.test.kiorly.com,d92iz83i79c05.cloudfront.net,d1abc.cloudfront.net", () => {
+      for (const h of PILOT_HOSTS) assert.equal(isTestBaseUrl(`https://${h}/api/v1`), false, h);
+      assert.equal(isTestBaseUrl("https://d1abc.cloudfront.net/api/v1"), true);
+    });
+  });
+  it("PILOT_HOSTS lists exactly the two pilot hosts already named in the repo (no new value)", () => {
+    assert.deepEqual([...PILOT_HOSTS].sort(), ["clinics.test.kiorly.com", "d92iz83i79c05.cloudfront.net"]);
   });
   it("refuses lookalike, suffix, IDN, trailing-dot and non-kiorly .test. hosts (fail closed)", () => {
     withEnv(undefined, () => {

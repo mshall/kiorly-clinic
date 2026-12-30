@@ -23,6 +23,10 @@ echo "note" > "$T/appr"; BO_APPROVAL_FILE="$T/appr" rc 3 "--execute with an appr
 echo "approved-by: coordinator" > "$T/appr"; export BO_APPROVAL_FILE="$T/appr"
 rc 3 "--execute without the BO_* inputs" bash "$S" --execute --run-id r1 --lock-file "$T/m"
 export BO_PROVIDER_TOKEN=synthetic BO_SITE_ID=site-1 BO_MARKETPLACE_HOSTS=127.0.0.1:1
+# Q-787 F2: both pilot hosts are refused by the shell guard, even when BO_EXTRA_TEST_HOSTS names them
+for ph in clinics.test.kiorly.com d92iz83i79c05.cloudfront.net x.clinics.test.kiorly.com; do
+  BO_EXTRA_TEST_HOSTS="$ph" BO_PROVIDER_BASE_URL="https://$ph" BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example rc 3 "--execute against pilot host $ph (even if named in BO_EXTRA_TEST_HOSTS)" bash "$S" --execute --run-id r1 --lock-file "$T/m"; grep -q "pilot host" "$T/out" && ok "refusal names the pilot host rule ($ph)" || bad "refusal for $ph is not the pilot rule"
+done
 BO_PROVIDER_BASE_URL=https://api.prod.example.invalid BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example rc 3 "--execute against a prod-looking provider URL" bash "$S" --execute --run-id r1 --lock-file "$T/m"
 BO_PROVIDER_BASE_URL=http://127.0.0.1:9 BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=real-provider.example rc 3 "--execute with a non-synthetic site host" bash "$S" --execute --run-id r1 --lock-file "$T/m"
 echo "kind=s3-lock run=fi-r1" > "$T/m_s3"; BO_PROVIDER_BASE_URL=http://127.0.0.1:9 BO_EDGE_BASE_URL=http://127.0.0.1:9 BO_SITE_HOST=bo-synth-a.test.example rc 3 "an s3-lock marker is refused (it would block the hold and the release)" bash "$S" --execute --run-id r1 --lock-file "$T/m_s3"
