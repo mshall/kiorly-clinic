@@ -157,20 +157,28 @@ Trust rules and rationale:
 
 Files (all new, additive; donors imported unchanged):
 - `scripts/separation/g5-option-q-authz-probe.mjs` — builders `buildPermissionPolicy`, `buildTrustPolicy`, `REVOCATION_TRUST_DOCUMENT` + `lintTrustDocumentForResource` (rejects `Resource`/`NotResource`/`NotPrincipal`/`NotAction` in trust statements), `buildOfflinePolicies` (shared by `runOfflineProbe` and tests), `canonicalPolicyForm`/`policySha256` (semantic normalization with `Sid` dropped, statement order sorted, `Action`/`Resource`/`NotAction`/`NotResource` scalar/array normalized, `Principal` and `Condition` values normalized; **unknown statement keys and unknown top-level keys preserved** so they change the hash, and missing `Version` mapped to `null` instead of defaulting to `2012-10-17` so a missing Version never hashes like a real `2012-10-17` policy), `lintPolicyText` (`strictParse` + exact structural equality with builder), fail-closed `evaluateTrust`, `buildExpectations` (65 concrete rows: 8 allow + 57 deny), `buildTrustCases` (19 rows) and `runOfflineProbe` (65 `runProbe` identity rows + 23 OIDC trust checks = 19 `buildTrustCases` + 4 structural checks `deny-explicit-deny-precedence`, `deny-wildcard-principal-never-allow`, `deny-action-sts-wildcard-precedence`, `deny-notprincipal-fails-closed`). CLI `--check`/`--hash`/`--print`/`--verify-live` unchanged and still printing only fixed messages or `MATCH`/`MISMATCH`.
-- `scripts/separation/g5-option-q-authz-probe.test.mjs` — **18 tests**, auto-run in hosted CI via `.github/workflows/ci-test-reusable.yml:124` glob `"scripts/separation/*.test.mjs"`. Offline-purity test strips comments and checks code for `child_process` imports, `execSync`/`execFileSync`/`spawnSync`/`spawn`/`exec(` calls, `fetch(`, `node:http(s)`/`net`/`dgram` imports and `require(` calls.
+- `scripts/separation/g5-option-q-authz-probe.test.mjs` — **21 tests** (18 probe/policy/CLI tests plus design-doc integrity guards T19–T21), auto-run in hosted CI via `.github/workflows/ci-test-reusable.yml:124` glob `"scripts/separation/*.test.mjs"`. Offline-purity test strips comments and checks code for `child_process` imports, `execSync`/`execFileSync`/`spawnSync`/`spawn`/`exec(` calls, `fetch(`, `node:http(s)`/`net`/`dgram` imports and `require(` calls.
 
 Test and mutant evidence (`FIXTURE_TESTED`, local worktree runs at round-2 code state):
 - Red-first evidence: running the expanded 18-test file against the **original PR head (`966d5aa3`) probe** produced **10 pass / 8 fail** (the 8 failures were the count-pin tests updated to 65/23, the tightened purity test failing on probe source, and new tests T14, T15, T16, T17 and T18 exposing missing export/revocation canonical strictness/Deny `Not*` fail-open and missing expectation coverage).
-- Fixed code against 18-test suite: **18 pass / 0 fail**. Default CLI prints `identity expectations 65/65 met`, `oidc trust cases 23/23 met`, `overall: ALL MET (offline model)` (88 total probe rows, all met).
+- Round-2 fixed code passed 18/18. Round-3 doc-guard red-first on the **round-2 doc (`65c9245c`)** with T19–T21 added to the 21-test file: **18 pass / 3 fail (of 21)** — T19 failed on truncated section 5, T20 failed on `protected_branches //` and missing narrow gating commands, T21 failed on `#` comments and `set -e` inside bash blocks. With round-3 doc and code: **21 pass / 0 fail**. Default CLI prints `identity expectations 65/65 met`, `oidc trust cases 23/23 met`, `overall: ALL MET (offline model)` (88 total probe rows, all met).
 - Placeholder `<ACCOUNT>` policy hashes are **unchanged** by the canonical-form hardening (builder policies contain only known keys and `Version: 2012-10-17`):
   - trust placeholder sha256: `3ffa89e32f7471855a26ca5dde718cc8e925f04024c61a520307994f80e971c8`
   - permission placeholder sha256: `919b1961389642cfc8b89498267271f4681f1f475b3510a7977c512fe93eb147`
 - Donor suites `node --test scripts/separation/agent-roles-authz-probe.test.mjs scripts/separation/g2-policy-build.test.mjs`: **50 pass / 0 fail** (donors byte-unchanged).
 - Mutants applied to probe source and restored byte-identically (sha256 asserted equal after each), baseline = **18 tests**:
-  - M1 widen Lambda Resource `DbSeedFn*` → `function:*`: **12 pass / 6 fail (of 18)** — KILLED.
-  - M2 omit `canonicalPolicyForm` in `policySha256` (`canon(doc)`): **15 pass / 3 fail (of 18)** — KILLED.
-  - M3 `SUBJECT` environment wildcard (`demo-direct-site` → `*`): **16 pass / 2 fail (of 18)** — KILLED.
-  - M4 disable Deny `Not*` fail-closed check in `evaluateTrust`: **15 pass / 3 fail (of 18)** — KILLED.
+  - M1 widen Lambda Resource `DbSeedFn*` → `function:*`: **15 pass / 6 fail (of 21)** — KILLED.
+  - M2 omit `canonicalPolicyForm` in `policySha256` (`canon(doc)`): **18 pass / 3 fail (of 21)** — KILLED.
+  - M3 `SUBJECT` environment wildcard (`demo-direct-site` → `*`): **19 pass / 2 fail (of 21)** — KILLED.
+  - M4 disable Deny `Not*` fail-closed check in `evaluateTrust`: **18 pass / 3 fail (of 21)** — KILLED.
+  - Mutants run on the **21-test** baseline (`pass + fail == 21`, `fail > 0` each), probe file sha256 asserted unchanged after every restore.
+
+Sitting-block interactive shell harness (`FIXTURE_TESTED`, author-run locally on this doc's exact `bash` blocks):
+- Every one of the **12 `bash` blocks** in sections 4.2–6 was executed via `zsh -f -i -c` (verified `-o interactive` true — interactive macOS shell mode) against stateful local `aws` and `gh` Python shims and **real `node` and real `jq` (`jq-1.7.1`)**, run with cwd = repo worktree root and `<12-digit TEST account id>` substituted by a synthetic 12-zero test id in the harness only. Assertions all passed:
+  - All 12 blocks exited `0` with zero `command not found`, zero syntax errors and zero `set -e` shell exits.
+  - Pre-revocation: 2× `MATCH`, counts `1`/`0`/`1800`/`None`; `A01–A05 PASS` and `D01–D19 PASS` with both fail counts `0` (shim **rejected any simulate call with >1 action or >1 resource**, proving no Cartesian product); `ALLOWLIST_MATCH true` on exact 6 ops and `ALLOWLIST_MATCH false` on wrong ops; `protectedBranches: false`, `preventSelfReview: true`, `customBranchPolicies: true` and `{count: 1, names: ["main"]}` from real jq; `REVIEWER_DISTINCT_FROM_DISPATCH true` for distinct human reviewer login and `false` when reviewer login equals dispatch login.
+  - Section 5 run in doc order: inline delete counts `0`/`0`, then self-contained revoke simulation turned previously allowed `A01`/`A03`/`A04` into `implicitDeny` (`REVOKE_SIM_FAIL_COUNT 0`), then `update-assume-role-policy` shim **rejected any policy JSON containing `Resource` or `NotResource`** and accepted our `REVOCATION_TRUST_DOCUMENT` (`rc=0`), then `delete-role` and Environment delete succeeded in fake state and step 4 post-checks printed `0`, `false` and `ROLE_ABSENT_OR_INACCESSIBLE`.
+  - Zero leaks in stdout+stderr across all runs: never printed the synthetic account id, the resolved Lambda function name, reviewer login or dispatch login.
 
 Real AWS CLI output-format check against a **local loopback HTTP stub** (no AWS endpoint touched; `aws-cli/2.34.45` installed on the machine; dummy credentials in subprocess env only; run `FIXTURE_TESTED` by author):
 - `aws iam get-role --role-name <role> --endpoint-url <local stub> --query Role.AssumeRolePolicyDocument --output text` exited `0` from AWS CLI, produced 316 characters of flattened tab-separated text, and piping it into `probe --verify-live trust --account <test id>` produced **`INVALID_POLICY_INPUT`, exit 2** — reproducing reviewer's finding 1.
@@ -178,40 +186,36 @@ Real AWS CLI output-format check against a **local loopback HTTP stub** (no AWS 
 
 ### 4.2 Live block run by the founder or coordinator in a sitting (`UNVERIFIED` — author runs zero real AWS calls)
 
-Safety properties of every command below:
-- Only read-only IAM calls (`get-role`, `get-role-policy`, `list-role-policies`, `list-attached-role-policies`, `simulate-principal-policy`) and local `node` hash comparison are used. No write, no `AssumeRole` call, no STS credential minting.
-- Policy readbacks use **`--output json`** (NOT `--output text` — policy objects under `--output text` are flattened tab-separated text by AWS CLI and fail `--verify-live`). Policy JSON flows **directly in a pipe** into `node --verify-live` which parses in memory (also accepts URL-encoded text if ever present) and prints **only** `MATCH` or `MISMATCH` (or fixed stderr `INVALID_POLICY_INPUT` with exit 2) — never printing the policy body or account id.
-- `simulate-principal-policy` evaluates the **Cartesian product** of `ActionNames` × `ResourceArns` (`--action-names` and `--resource-arns` are NOT paired by position). Therefore the loops below issue **one AWS call per (action, resource) pair** with 1 action and 1 resource per call. Each pair result is compared inside the shell and stdout prints **only** `<fixed label> PASS` or `<fixed label> STOP` plus an integer failure count — actions, resource ARNs and decision strings are never printed. AWS CLI stderr is redirected to `/dev/null` inside the assignment so error messages never print.
+How to run these blocks (read before pasting):
+- Run them inside a **`bash` shell** (type `bash` first if your terminal opens macOS `zsh`; the blocks are plain POSIX-style shell and are ALSO verified to parse and execute cleanly under interactive `zsh -f -i` — see test T21 and the sitting-block shim test evidence below).
+- **No `set -e` is used and every block is completely free of `#` comments** (inline or trailing), so pasting into an interactive shell never kills your terminal session and never passes `#` tokens to `aws`/`gh`. Do not turn on `set -e` before pasting. Check each printed result line against the expected values stated in prose right after each block. For the two `gh variable` / IAM / Environment writes in section 5 and 6, run them ONLY in the designated founder/coordinator shell inside the approved sitting window.
+- Safety properties: read-only IAM calls (`get-role`, `get-role-policy`, `list-role-policies`, `list-attached-role-policies`, `simulate-principal-policy`) plus narrow `cloudformation:DescribeStacks` output and `lambda:GetFunctionConfiguration` single-key queries. Policy readbacks use **`--output json`** (never `--output text`, which flattens policy objects into tab-separated text and fails `--verify-live`). Policy JSON flows in a pipe directly into `node --verify-live` which prints **only** `MATCH` or `MISMATCH` (or `INVALID_POLICY_INPUT` on stderr with exit 2) — never the policy body or account id. `simulate-principal-policy` evaluates the **Cartesian product** of `ActionNames` and `ResourceArns`, so `sim_one` below always passes **exactly one action and one resource per call** and prints only `<fixed label> PASS` or `<fixed label> STOP` plus integer fail counts. AWS stderr is redirected to `/dev/null`.
 
-Run from a checkout of merged `main` in the founder/coordinator shell:
+Expected environment policy readbacks: block below must print `MATCH` twice, then `1`, `0`, `1800`, `None` (inline policy count 1, attached managed policy count 0, `MaxSessionDuration` 1800, `InstanceProfile` None). Any `MISMATCH` or `INVALID_POLICY_INPUT` or differing number is a hard STOP.
 
 ```bash
-set -euo pipefail
-ACCT='<12-digit TEST account id>'           # verified TEST account id entered locally; never echoed below
+ACCT='<12-digit TEST account id>'
 ROLE='kiorly-test-g5-j2-verification'
 PROBE='scripts/separation/g5-option-q-authz-probe.mjs'
-
-# 0. Local expected semantic hashes for this account (print only policy-sha256=<64hex>)
 node "$PROBE" --hash trust --account "$ACCT"
 node "$PROBE" --hash permission --account "$ACCT"
+aws iam get-role --role-name "$ROLE" --query 'Role.AssumeRolePolicyDocument' --output json 2>/dev/null | node "$PROBE" --verify-live trust --account "$ACCT"
+aws iam get-role-policy --role-name "$ROLE" --policy-name inline --query 'PolicyDocument' --output json 2>/dev/null | node "$PROBE" --verify-live permission --account "$ACCT"
+aws iam list-role-policies --role-name "$ROLE" --query 'length(PolicyNames)' --output text 2>/dev/null
+aws iam list-attached-role-policies --role-name "$ROLE" --query 'length(AttachedPolicies)' --output text 2>/dev/null
+aws iam get-role --role-name "$ROLE" --query 'Role.MaxSessionDuration' --output text 2>/dev/null
+aws iam get-role --role-name "$ROLE" --query 'Role.InstanceProfile' --output text 2>/dev/null
+```
 
-# 1. Live trust policy semantic hash equals builder (--output json is REQUIRED)
-aws iam get-role --role-name "$ROLE" --query 'Role.AssumeRolePolicyDocument' --output json \
-  | node "$PROBE" --verify-live trust --account "$ACCT"            # expect stdout MATCH, exit 0
+Expected simulation results: block below prints `DEMO_FN_RESOLVED true`, then `A01 PASS` through `A05 PASS` and `ALLOW_SIM_FAIL_COUNT 0`, then `D01 PASS` through `D19 PASS` and `DENY_SIM_FAIL_COUNT 0`. Any `STOP` line or non-zero fail count is a hard STOP. `sim_one` receives 1 action and 1 resource per call so no Cartesian cross-product can occur. `DEMO_FN_NAME` is resolved from stack output `DbSeedFunctionName` using a narrow query (never printed) so allow pairs test the exact real deployed Lambda ARN.
 
-# 2. Live inline policy named inline semantic hash equals builder (--output json is REQUIRED)
-aws iam get-role-policy --role-name "$ROLE" --policy-name inline --query 'PolicyDocument' --output json \
-  | node "$PROBE" --verify-live permission --account "$ACCT"      # expect stdout MATCH, exit 0
-
-# 3. Shape counts and session bounds (each line prints ONLY a number or None)
-aws iam list-role-policies --role-name "$ROLE" --query 'length(PolicyNames)' --output text            # expect 1
-aws iam list-attached-role-policies --role-name "$ROLE" --query 'length(AttachedPolicies)' --output text  # expect 0
-aws iam get-role --role-name "$ROLE" --query 'Role.MaxSessionDuration' --output text                  # expect 1800
-aws iam get-role --role-name "$ROLE" --query 'Role.InstanceProfile' --output text                     # expect None
-
-# 4. One simulate-principal-policy call per (action, resource) pair — Cartesian product never occurs
+```bash
+ACCT='<12-digit TEST account id>'
+ROLE='kiorly-test-g5-j2-verification'
 ROLE_ARN="arn:aws:iam::${ACCT}:role/${ROLE}"
-DEMO_FN_ARN="arn:aws:lambda:eu-central-1:${ACCT}:function:kiorly-clinics-management-demo-DbSeedFnAbC123-XyZ9"
+DEMO_FN_NAME="$(aws cloudformation describe-stacks --stack-name kiorly-clinics-management-demo --region eu-central-1 --query "Stacks[0].Outputs[?OutputKey=='DbSeedFunctionName'].OutputValue | [0]" --output text 2>/dev/null)" || DEMO_FN_NAME=""
+if [ -n "$DEMO_FN_NAME" ] && [ "$DEMO_FN_NAME" != "None" ]; then printf '%s\n' "DEMO_FN_RESOLVED true"; else printf '%s\n' "DEMO_FN_RESOLVED false"; fi
+DEMO_FN_ARN="arn:aws:lambda:eu-central-1:${ACCT}:function:${DEMO_FN_NAME}"
 DEMO_STACK_ARN="arn:aws:cloudformation:eu-central-1:${ACCT}:stack/kiorly-clinics-management-demo/stack-id-placeholder"
 PILOT_FN_ARN="arn:aws:lambda:eu-central-1:${ACCT}:function:kiorly-clinics-management-pilot-DbSeedFnOther-XyZ9"
 PROD_FN_ARN="arn:aws:lambda:eu-central-1:${ACCT}:function:kiorly-clinics-management-prod-DbSeedFnOther-XyZ9"
@@ -224,14 +228,12 @@ OTHER_ROLE_ARN="arn:aws:iam::${ACCT}:role/some-other-role"
 SECRET_ARN="arn:aws:secretsmanager:eu-central-1:${ACCT}:secret/some-secret-AbCdEf"
 TABLE_ARN="arn:aws:dynamodb:eu-central-1:${ACCT}:table/some-table"
 KEY_ARN="arn:aws:kms:eu-central-1:${ACCT}:key/key-id-placeholder"
-
-sim_one() { # $1 fixed label, $2 single action, $3 single resource arn, $4 expected decision
+sim_one() {
   local label="$1" act="$2" res="$3" want="$4" got
-  got="$(aws iam simulate-principal-policy --policy-source-arn "$ROLE_ARN" --action-names "$act" --resource-arns "$res" --query 'EvaluationResults[0].EvalDecision' --output text 2>/dev/null)" || got="API_ERROR"
+  got="$(aws iam simulate-principal-policy --policy-source-arn "$ROLE_ARN" --action-names "$act" --resource-arns "$res" --query 'EvaluationResults[0].EvalDecision' --output text 2>/dev/null)" || got="SIM_READ_FAILED"
   if [ "$got" = "$want" ]; then printf '%s PASS\n' "$label"; return 0; fi
   printf '%s STOP\n' "$label"; return 1
 }
-
 allow_fail=0
 sim_one A01 lambda:InvokeFunction "$DEMO_FN_ARN" allowed || allow_fail=$((allow_fail+1))
 sim_one A02 lambda:InvokeFunction "${DEMO_FN_ARN}:1" allowed || allow_fail=$((allow_fail+1))
@@ -239,7 +241,6 @@ sim_one A03 lambda:GetFunctionConfiguration "$DEMO_FN_ARN" allowed || allow_fail
 sim_one A04 cloudformation:DescribeStacks "$DEMO_STACK_ARN" allowed || allow_fail=$((allow_fail+1))
 sim_one A05 lambda:GetFunctionConfiguration "${DEMO_FN_ARN}:1" allowed || allow_fail=$((allow_fail+1))
 printf 'ALLOW_SIM_FAIL_COUNT %s\n' "$allow_fail"
-
 deny_fail=0
 sim_one D01 lambda:InvokeFunction "$PILOT_FN_ARN" implicitDeny || deny_fail=$((deny_fail+1))
 sim_one D02 lambda:InvokeFunction "$OTHER_FN_ARN" implicitDeny || deny_fail=$((deny_fail+1))
@@ -263,32 +264,71 @@ sim_one D19 kms:Decrypt "$KEY_ARN" implicitDeny || deny_fail=$((deny_fail+1))
 printf 'DENY_SIM_FAIL_COUNT %s\n' "$deny_fail"
 ```
 
-Expected results (`UNVERIFIED` live until run in sitting):
-- Both `--verify-live` commands print `MATCH` and exit `0`. `MISMATCH` (exit 1) or `INVALID_POLICY_INPUT` (exit 2) = STOP and revoke (section 5).
-- Section 3 prints `1`, `0`, `1800`, `None` in that order.
-- Allow loop prints `A01 PASS` … `A05 PASS` and `ALLOW_SIM_FAIL_COUNT 0`. Deny loop prints `D01 PASS` … `D19 PASS` and `DENY_SIM_FAIL_COUNT 0`. (`explicitDeny` instead of `implicitDeny` would make a `sim_one` line print `STOP` and increment `deny_fail` — STOP and inspect which resource policy or SCP explicitly denied before proceeding.)
-- Also verify the live Lambda's 6-operation allowlist before activation (Q-782 redacted preflight checks presence only, not full allowlist string values — for this specific sitting check the operator may read `SEED_ALLOWED_OPERATIONS` locally into a shell variable and compare to the exact expected string from `stack.ts:319`, printing **only** a boolean `true`/`false`, never the value): compare locally and print only `ALLOWLIST_MATCH true` (if not `true`, STOP — unexpected allowlist either wider or missing required op).
+Expected live Lambda allowlist gate (`ALLOWLIST_MATCH`): prints `ALLOWLIST_MATCH true` when the deployed Lambda's `SEED_ALLOWED_OPERATIONS` equals exactly the six-operation CDK Demo string from `infra/src/kiorly-clinics-management-stack.ts:319` AND the function name resolved from stack output `DbSeedFunctionName` matches the Demo `DbSeedFn` prefix. It prints `ALLOWLIST_MATCH false` otherwise and never echoes the value. Query selects **only** `Environment.Variables.SEED_ALLOWED_OPERATIONS` scalar — never `Environment.Variables`.
+
+```bash
+DEMO_FN_NAME="$(aws cloudformation describe-stacks --stack-name kiorly-clinics-management-demo --region eu-central-1 --query "Stacks[0].Outputs[?OutputKey=='DbSeedFunctionName'].OutputValue | [0]" --output text 2>/dev/null)" || DEMO_FN_NAME=""
+EXPECTED_OPS="demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org,fixture.kx-s04-reviewer,fixture.kx-s04-applicant,fixture.direct-site-synth"
+LIVE_OPS="SENTINEL_READ_FAILED"
+case "$DEMO_FN_NAME" in
+  kiorly-clinics-management-demo-DbSeedFn*) LIVE_OPS="$(aws lambda get-function-configuration --function-name "$DEMO_FN_NAME" --region eu-central-1 --query 'Environment.Variables.SEED_ALLOWED_OPERATIONS' --output text 2>/dev/null)" || LIVE_OPS="SENTINEL_READ_FAILED" ;;
+esac
+if [ -n "$LIVE_OPS" ] && [ "$LIVE_OPS" = "$EXPECTED_OPS" ]; then printf '%s\n' "ALLOWLIST_MATCH true"; else printf '%s\n' "ALLOWLIST_MATCH false"; fi
+```
 
 Live OIDC negative-claims verification (why and how):
-- Negative branch/repo/environment/workflow tokens **cannot be minted by hand** outside GitHub's OIDC issuer. They are covered in the offline matcher (T16 + 23 trust cases, all `FIXTURE_TESTED`) and verified live only through real GitHub workflow runs after wiring merges, inside a coordinator-granted TEST window and never dispatched by this author:
-  1. Positive run on `main` with `G5_J2_CLASS_D_CHOICE=Q` and designated human Environment approval from the distinct reviewer account → job obtains OIDC token and assumes the dedicated role (launch guard runs first at `demo-direct-site.yml:45-46`).
+- Negative branch/repo/environment/workflow tokens cannot be minted by hand outside GitHub's OIDC issuer. They are covered in the offline matcher (`evaluateTrust` tests and 23 trust cases, all `FIXTURE_TESTED`) and verified live only through real GitHub workflow runs after wiring merges, inside a coordinator-granted TEST window and never dispatched by this author:
+  1. Positive run on `main` with `G5_J2_CLASS_D_CHOICE=Q` and human Environment approval from a reviewer login distinct from the dispatch login → job obtains OIDC token and assumes the dedicated role (launch guard runs first at `demo-direct-site.yml:45-46`).
   2. Negative branch test: job on a non-`main` branch requesting `environment: demo-direct-site` is refused by the custom branch policy (`main` only) before an environment `sub` token is minted. Coordinator verifies it never reaches precheck AWS calls. Temporary branch deleted after check.
   3. Optional negative `job_workflow_ref` test (coordinator-only in TEST window): a temporary second workflow file on an allowed ref attempting `AssumeRole` with `environment: demo-direct-site` receives `AccessDenied` from STS because `job_workflow_ref` differs. Temporary workflow removed immediately after. Flag `LAUNCH_LOCKED` stays untouched.
 
 ## 5. Revocation and rollback (`UNVERIFIED` live — procedures for founder/coordinator only)
 
-Order matters — follow exactly so nothing is left pointing at an unprotected or recreated Environment:
+Order matters — follow steps 1 → 2 → 3 → 4 in order so nothing is left pointing at an unprotected or recreated Environment and tofu state is reconciled explicitly. All IAM, `gh` and Environment mutations below are **founder/coordinator privileged actions inside an approved window — never run by an agent**.
 
-1. **Disable workflow activation immediately** (founder/coordinator):
-   - Unset gate variable: `gh variable delete G5_J2_CLASS_D_CHOICE --repo mshall/kiorly-clinic` (or set to `DISABLED`). Job condition becomes false for all new dispatches.
-   - Coordinator cancels any in-progress manual run of `demo-direct-site.yml`. The workflow's `always()` retire/postcheck steps run for in-progress cancellations once precheck passed (`demo-direct-site.yml:70-79`).
-2. **Remove AWS permissions and trust at IAM** (founder/coordinator privileged session — never agent):
-   - Strip inline policy so every AWS API call by the role is denied (`implicitDeny`):
-     `aws iam delete-role-policy --role-name kiorly-test-g5-j2-verification --policy-name inline`
-     Verify denial via a single-pair `simulate-principal-policy` check (`D01` style, expect `implicitDeny`).
-   - Disable trust for new token exchanges with the **`Resource`-free** Deny trust document. (Role trust policies forbid `Resource` and `NotResource` — including `Resource: "*"` causes `MalformedPolicyDocument` and fails to apply. The exact JSON below is exported as `REVOCATION_TRUST_DOCUMENT` in `g5-option-q-authz-probe.mjs` and tested verbatim in T14 together with `lintTrustDocumentForResource`):
+**Step 1 — Disable workflow activation immediately** (instant gate for new dispatches, seconds):
+- Unset repository variable `G5_J2_CLASS_D_CHOICE` so job `if:` (`vars.G5_J2_CLASS_D_CHOICE == 'Q'` after wiring PR, or current `P || Q` expression) evaluates false for every new dispatch. Coordinator also cancels any in-progress manual run of `demo-direct-site.yml` from the Actions UI; `always()` retire/postcheck steps run for in-progress cancellations once precheck passed (`demo-direct-site.yml:70-79`).
 
-Unindented canonical JSON (`JSON.stringify(REVOCATION_TRUST_DOCUMENT, null, 2)` verbatim — also asserted by T14):
+```bash
+gh variable delete G5_J2_CLASS_D_CHOICE --repo mshall/kiorly-clinic
+```
+
+**Step 2 — Remove AWS inline permissions, verify previously allowed calls are now denied, disable trust, delete role or reconcile tofu**:
+- Delete the inline policy named `inline` first: every subsequent API call by the role loses all identity grants (`implicitDeny`). IAM `delete-role-policy` is idempotent and returns empty on success.
+
+```bash
+ROLE='kiorly-test-g5-j2-verification'
+aws iam delete-role-policy --role-name "$ROLE" --policy-name inline 2>/dev/null
+aws iam list-role-policies --role-name "$ROLE" --query 'length(PolicyNames)' --output text 2>/dev/null
+aws iam list-attached-role-policies --role-name "$ROLE" --query 'length(AttachedPolicies)' --output text 2>/dev/null
+```
+
+Expected: `list-role-policies` count prints `0` and `list-attached-role-policies` count prints `0` (any non-zero managed-policy count is unexpected — STOP and investigate which managed policy exists; never detach unknown policies blindly).
+- **Non-vacuous revocation verification (self-contained block — no variables or functions reused from section 4.2):** re-checks allow pairs **`A01`, `A03`, `A04`** (which were proven `allowed` in section 4.2 before revocation) and asserts each now returns `implicitDeny`. Each call has 1 action and 1 resource; output is only labels with `PASS`/`STOP` and integer `REVOKE_SIM_FAIL_COUNT` (expect `0`). It resolves `DEMO_FN_NAME` via a narrow stack-output query and never prints ARNs or names.
+
+```bash
+ACCT='<12-digit TEST account id>'
+ROLE='kiorly-test-g5-j2-verification'
+ROLE_ARN="arn:aws:iam::${ACCT}:role/${ROLE}"
+DEMO_FN_NAME="$(aws cloudformation describe-stacks --stack-name kiorly-clinics-management-demo --region eu-central-1 --query "Stacks[0].Outputs[?OutputKey=='DbSeedFunctionName'].OutputValue | [0]" --output text 2>/dev/null)" || DEMO_FN_NAME=""
+DEMO_FN_ARN="arn:aws:lambda:eu-central-1:${ACCT}:function:${DEMO_FN_NAME}"
+DEMO_STACK_ARN="arn:aws:cloudformation:eu-central-1:${ACCT}:stack/kiorly-clinics-management-demo/stack-id-placeholder"
+sim_one() {
+  local label="$1" act="$2" res="$3" want="$4" got
+  got="$(aws iam simulate-principal-policy --policy-source-arn "$ROLE_ARN" --action-names "$act" --resource-arns "$res" --query 'EvaluationResults[0].EvalDecision' --output text 2>/dev/null)" || got="SIM_READ_FAILED"
+  if [ "$got" = "$want" ]; then printf '%s PASS\n' "$label"; return 0; fi
+  printf '%s STOP\n' "$label"; return 1
+}
+revoke_fail=0
+sim_one A01 lambda:InvokeFunction "$DEMO_FN_ARN" implicitDeny || revoke_fail=$((revoke_fail+1))
+sim_one A03 lambda:GetFunctionConfiguration "$DEMO_FN_ARN" implicitDeny || revoke_fail=$((revoke_fail+1))
+sim_one A04 cloudformation:DescribeStacks "$DEMO_STACK_ARN" implicitDeny || revoke_fail=$((revoke_fail+1))
+printf 'REVOKE_SIM_FAIL_COUNT %s\n' "$revoke_fail"
+```
+
+Expected: `A01 PASS`, `A03 PASS`, `A04 PASS` and `REVOKE_SIM_FAIL_COUNT 0` (previously `allowed` pairs are now `implicitDeny` — revocation is real, not vacuous).
+
+- **Disable trust for new token exchanges** with the `Resource`-free Deny trust document below. Role trust policies forbid `Resource` and `NotResource` (including `Resource: "*"` — IAM rejects such trust updates with `MalformedPolicyDocument`). The JSON object is exported as `REVOCATION_TRUST_DOCUMENT` in `scripts/separation/g5-option-q-authz-probe.mjs` and validated verbatim and `Resource`-free by T14 and `lintTrustDocumentForResource`. Deny wildcard principal is used **only** in this revoked Deny document, never in an Allow statement.
 
 ```json
 {
@@ -304,18 +344,46 @@ Unindented canonical JSON (`JSON.stringify(REVOCATION_TRUST_DOCUMENT, null, 2)` 
 }
 ```
 
-Command (compact equivalent JSON passed in single quotes; for guaranteed byte-exactness use `file://` local path with the JSON above saved locally by founder):
-
 ```bash
-aws iam update-assume-role-policy --role-name kiorly-test-g5-j2-verification --policy-document '{"Version":"2012-10-17","Statement":[{"Sid":"DisabledByRevocation","Effect":"Deny","Action":"sts:AssumeRoleWithWebIdentity","Principal":"*"}]}'
+aws iam update-assume-role-policy --role-name kiorly-test-g5-j2-verification --policy-document '{"Version":"2012-10-17","Statement":[{"Sid":"DisabledByRevocation","Effect":"Deny","Action":"sts:AssumeRoleWithWebIdentity","Principal":"*"}]}' 2>/dev/null
 ```
 
+- **Full role deletion (permanent rollback) or end-of-window teardown via tofu**:
+  - To delete the principal directly in IAM emergency/one-off teardown after inline policy removal and confirming zero attached managed policies (previous count commands both `0`):
+    ```bash
+    aws iam delete-role --role-name kiorly-test-g5-j2-verification 2>/dev/null
+    ```
+    After deletion `aws iam get-role` exits non-zero (role not found); do not print raw error text to shared logs.
+  - **Tofu state reconciliation and reviewed revert path (mandatory explanation — IAM CLI changes drift tofu state):** running `delete-role-policy`, `update-assume-role-policy` or `delete-role` outside OpenTofu leaves the SSO-1/ADM-2 module state drifted relative to IAM until reconciled. That drift is **intended during emergency containment** (stopping access outranks state cosmetics), and it must be reconciled **before any later reuse of the principal** by a **reviewed revert PR** removing (or restoring to canonical) the `g5_option_q_verification_principal` `ci-oidc` module entry in the SSO-1 or ADM-2 root, followed by a privileged, reviewed saved-plan `tofu plan` / `tofu apply` in a sitting window executed by founder/coordinator only — never by an agent and never an ad-hoc `tofu destroy`. Because `create_oidc_provider = false`, this module call creates **no** `aws_iam_openid_connect_provider` resource, so its removal cannot delete the account-wide shared GitHub OIDC provider. To avoid drift altogether at the end of a scheduled window, coordinator may instead keep the role entry in tofu and disable only workflow activation via step 1 variable deletion (role remains least-privilege and unused; inline policy and trust remain exact builder policies verified by `--verify-live`).
+
+**Step 3 — Revert workflow wiring BEFORE deleting the GitHub Environment (prevents auto-creation of an unprotected Environment)**:
+- GitHub behaviour: if workflow code still declares `environment: demo-direct-site` when that Environment is deleted, the **next workflow run auto-creates `demo-direct-site` with NO protection rules** (no reviewers, no branch policy). Therefore:
+  1. Open and merge a normal reviewed **revert PR** restoring `.github/workflows/demo-direct-site.yml` and the line-337 expectation in `scripts/demo-direct-site-run.test.mjs` to their pre-wiring state (removing `environment: demo-direct-site`, restoring prior `role-to-assume` reference or removing job per pre-PR design, restoring T21 test). Non-author review, green `ci-required` on exact head and coordinator merge — never force-push, never author self-merge. (The instant stop until the revert merges is step 1 variable deletion, which keeps the job skipped by `if:`.)
+  2. Only **after** that revert PR has merged and `G5_J2_CLASS_D_CHOICE` is unset, delete Environment secret `AWS_G5_VERIFICATION_ROLE_ARN` first (Settings → Environments → `demo-direct-site` → Secrets → delete `AWS_G5_VERIFICATION_ROLE_ARN`) and then delete the Environment itself. CLI equivalent for founder/coordinator after the secret is deleted:
+
+```bash
+gh api -X DELETE repos/mshall/kiorly-clinic/environments/demo-direct-site
+```
+
+- Never modify or delete `AWS_DEPLOY_ROLE_ARN`, never touch other environments or other workflows' secrets.
+
+**Step 4 — Post-rollback verification and invariants**:
+- Run the read-only checks below: variable name count must print `0` (variable gone), environment presence boolean must print `false` (`demo-direct-site` absent from environments list). If role was only inline/trust-disabled rather than deleted, re-run the section 5 `REVOKE_SIM` self-contained block (expect `REVOKE_SIM_FAIL_COUNT 0`) and `--verify-live` mismatch behaviour if re-applying later. If role was deleted, `get-role` exits non-zero (role absent).
+
+```bash
+gh variable list --repo mshall/kiorly-clinic --limit 100 --jq '[.[] | select(.name=="G5_J2_CLASS_D_CHOICE")] | length'
+gh api repos/mshall/kiorly-clinic/environments --jq '[.environments[]?.name] | any(. == "demo-direct-site")'
+aws iam get-role --role-name kiorly-test-g5-j2-verification --query 'Role.MaxSessionDuration' --output text 2>/dev/null || printf '%s\n' "ROLE_ABSENT_OR_INACCESSIBLE"
+```
+
+Expected: first line `0`, second line `false`, third line either `ROLE_ABSENT_OR_INACCESSIBLE` (role deleted) or `1800` only when role intentionally retained under verified least-privilege state with variable disabled — coordinator records which branch of rollback was chosen.
+- Invariants after rollback: `LAUNCH_LOCKED` flags untouched; `launch-gates/launch-guard.mjs` and `launch-gates/guard-policy.json` never edited or bypassed; G01–G20 launch gates and G20 founder approval untouched; LIVE untouched (and LIVE deployment guard never bypassed); no launch criterion marked MET; no real patients, payments, messages or live customer data touched.
 
 ## 6. Where creation happens: privileged sitting step in SSO-1 or ADM-2 plan
 
 Creation placement (REQUEST item 6): a **privileged tofu apply in the SSO-1 or ADM-2 saved-plan sitting**, executed only by the founder or coordinator with privileged AWS SSO credentials in an approved TEST window after review of the saved plan. This PR creates nothing and assumes nothing is already created (`UNVERIFIED`). No agent may run `tofu apply`, IAM CLI writes or GitHub Environment/secret writes.
 
-Module reuse: existing shared module `infra/tofu/modules/aws/ci-oidc` — verified CODE-READ on `variables.tf` and `main.tf`. `roles` map values support `description`, `subjects`, `managed_policy_arns` (optional `[]`), `inline_policy_json` (optional), `max_session_duration` (optional default `3600`), `job_workflow_refs` (optional `[]`). Map key becomes `aws_iam_role.this` `name` (`main.tf` `name = each.key`). With `create_oidc_provider = false`, no `aws_iam_openid_connect_provider` is created. Inline policy resource `name` is `"inline"`.
+Module reuse: existing shared module `infra/tofu/modules/aws/ci-oidc` (verified CODE-READ on `variables.tf` and `main.tf`). `roles` map values support `description`, `subjects`, `managed_policy_arns` (optional `[]`), `inline_policy_json` (optional), `max_session_duration` (optional default `3600`), `job_workflow_refs` (optional `[]`). Map key becomes `aws_iam_role.this` `name` (`name = each.key`), so the map key below is the exact hyphenated role name `kiorly-test-g5-j2-verification`. With `create_oidc_provider = false`, `local.provider_arn` resolves to the existing account OIDC provider ARN and **zero** `aws_iam_openid_connect_provider` resources are created. Inline policy resource `name` is `"inline"`.
 
 SITTING TEMPLATE ONLY (not committed into any tofu root by this PR; `tofu validate`, `tofu plan` and `tofu apply` were **not run** by the author — `UNVERIFIED` live):
 
@@ -363,33 +431,40 @@ module "g5_option_q_verification_principal" {
 }
 ```
 
-(`data.aws_caller_identity.current.account_id` inside `inline_policy_json` resolves in the **root** module scope where the module block sits — `ci-oidc`'s own `data "aws_caller_identity" "current"` inside the module is not visible to root. Coordinator verifies root has `data "aws_caller_identity" "current" {}` and confirms `tofu plan` previews 1 role, 1 inline policy, **0** OIDC provider resources and **0** managed policy attachments before applying a saved plan.)
 
-Exact GitHub Environment creation/configuration bodies for the sitting (founder/coordinator only — never agent; all account/user ids entered locally):
-- `PUT /repos/mshall/kiorly-clinic/environments/demo-direct-site` JSON body (`REVIEWER_USER_ID` is the numeric id of the distinct human reviewer account, not `mshall` automation account):
+`data.aws_caller_identity.current.account_id` inside `inline_policy_json` resolves in the **root** module scope where the module block sits — `ci-oidc`'s own `data "aws_caller_identity" "current"` inside the module is not visible to root. Coordinator verifies root declares `data "aws_caller_identity" "current" {}` and confirms `tofu plan` previews **1 role, 1 inline policy, 0 OIDC provider resources and 0 managed policy attachments** before applying a saved plan.
+
+GitHub Environment exact creation bodies (founder/coordinator only — never agent):
+- `PUT /repos/mshall/kiorly-clinic/environments/demo-direct-site` JSON body (`REVIEWER_USER_ID` integer replaced locally by founder with numeric GitHub user id of the designated human reviewer account distinct from the dispatch account login):
   `{"prevent_self_review": true, "reviewers": [{"type": "User", "id": REVIEWER_USER_ID}], "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}`
-- `POST /repos/mshall/kiorly-clinic/environments/demo-direct-site/deployment-branch-policies` JSON body (once; returns 422 if pattern already exists — check existing list first): `{"name": "main", "type": "branch"}`.
-- Read-only sitting verification of Environment settings (prints booleans, counts and the `main` branch name only — no reviewer names or account ids):
-  ```bash
-  gh api repos/mshall/kiorly-clinic/environments/demo-direct-site \
-    --jq '{preventSelfReview: ([.protection_rules[]? | select(.type=="required_reviewers") | .prevent_self_review][0] // false), reviewerCount: ([.protection_rules[]? | select(.type=="required_reviewers") | (.reviewers|length)][0] // 0), customBranchPolicies: (.deployment_branch_policy.custom_branch_policies // false), protectedBranches: (.deployment_branch_policy.protected_branches // true)}'
-  gh api repos/mshall/kiorly-clinic/environments/demo-direct-site/deployment-branch-policies \
-    --jq '{count: .total_count, names: [.branch_policies[]?.name]}'
-  ```
-  Expected: `preventSelfReview: true`, `reviewerCount` = exact configured number (1 if single named approver), `customBranchPolicies: true`, `protectedBranches: false`, and branch policies `{count: 1, names: ["main"]}`. Also confirm `reviewer_login != dispatch_actor` locally (boolean only) — if only the single `mshall` login exists for both, record explicitly that the reviewer gate is **not** an independent control (section 3).
+- `POST /repos/mshall/kiorly-clinic/environments/demo-direct-site/deployment-branch-policies` JSON body (create once on the new Environment; returns 422 if pattern already exists — check existing list first): `{"name": "main", "type": "branch"}`.
+
+Read-only sitting verification of Environment settings (founder/coordinator runs in `bash`; blocks are comment-free with no `set -e`; prints booleans, counts and `main` branch name only — no reviewer names or account ids):
+
+```bash
+gh api repos/mshall/kiorly-clinic/environments/demo-direct-site --jq '{preventSelfReview: ([.protection_rules[]? | select(.type=="required_reviewers") | .prevent_self_review][0] == true), reviewerCount: ([.protection_rules[]? | select(.type=="required_reviewers") | (.reviewers|length)][0] // 0), customBranchPolicies: (.deployment_branch_policy.custom_branch_policies == true), protectedBranches: (.deployment_branch_policy.protected_branches)}'
+gh api repos/mshall/kiorly-clinic/environments/demo-direct-site/deployment-branch-policies --jq '{count: .total_count, names: [.branch_policies[]?.name]}'
+```
+
+Expected readback JSON: first object has `"preventSelfReview": true`, `"reviewerCount"` equal to configured reviewer count (1 when single designated human reviewer), `"customBranchPolicies": true`, and **`"protectedBranches": false`** (the filter reads `.protected_branches` directly — `// true` is deliberately NOT used because jq `//` treats `false` as empty and turns `false` into `true`; verified locally with `jq-1.7.1` and pinned by T20). Second object is `{count: 1, names: ["main"]}` (1 custom deployment branch policy, exact name `main`).
+
+Exact `REVIEWER_DISTINCT_FROM_DISPATCH` check (reviewer finding 4): compares configured Environment `User` reviewer logins against the local `gh` actor login (or a founder-supplied intended dispatch login in `DISPATCH_LOGIN` if dispatch will use a different account/token — set locally, never echoed). Requires non-empty reviewer list and **every** listed `User` reviewer login to differ (case-insensitively) from the dispatch login, since `prevent_self_review: true` would block a reviewer whose login equals the run creator. Prints **only** `REVIEWER_DISTINCT_FROM_DISPATCH true` or `REVIEWER_DISTINCT_FROM_DISPATCH false` — never a login or token:
+
+```bash
+DISP_LOGIN="$(gh api user --jq '.login' 2>/dev/null)" || DISP_LOGIN=""
+REV_LOGINS_JSON="$(gh api repos/mshall/kiorly-clinic/environments/demo-direct-site --jq '[.protection_rules[]? | select(.type=="required_reviewers") | .reviewers[]? | select(.type=="User") | .reviewer.login]' 2>/dev/null)" || REV_LOGINS_JSON="[]"
+DISP_LOGIN="$DISP_LOGIN" REV_LOGINS_JSON="$REV_LOGINS_JSON" node -e 'let ok=false;try{const a=JSON.parse(process.env.REV_LOGINS_JSON||"[]");const d=(process.env.DISP_LOGIN||"").toLowerCase();ok=Array.isArray(a)&&a.length>=1&&!!d&&a.every(x=>typeof x==="string"&&x.toLowerCase()!==d);}catch{ok=false;}console.log("REVIEWER_DISTINCT_FROM_DISPATCH "+(ok?"true":"false"))'
+```
+
+If the dispatch is run by founder manually with the same `gh` login as `DISP_LOGIN`, the above is exact; if dispatch later runs in GitHub Actions under `mshall` while founder's local `gh` is a different login, set `DISP_LOGIN` explicitly to the intended GitHub Actions `github.actor` login (`DISP_LOGIN='<intended dispatch login>'` typed locally without printing — or export in local shell only — and re-run the two last lines) — record locally which dispatch login was compared without printing it in shared reports (report only the boolean result). Expected result for an independent reviewer gate: `REVIEWER_DISTINCT_FROM_DISPATCH true`. If false, fix reviewer list to distinct human accounts OR explicitly record in the sitting acceptance that the reviewer gate is **not an independent control** (single-account case, section 3).
 
 Strict ordered activation sequence (no step skipped or reordered):
 
-1. **PR merges**: this Q-880 PR merges with fresh non-author APPROVE(s) at its exact head including `claude-independent-reviewer` (and any additional reviewer required for risk 4 by coordinator) and green `ci-required` on exact head, merged by Claude Master/coordinator (author never merges). PR 1073 is **already merged** (`a5bbc90fade7ac0b9286862c83fa7daf2ae29b44`).
-2. **GitHub Environment configured and protection verified**: founder/coordinator creates `demo-direct-site` with the exact `PUT` body (`prevent_self_review: true`, named distinct human reviewer(s)) and custom branch policy `main` only; runs the two read-only GET checks above; confirms token scopes and reviewer/dispatch actor distinction per section 3; explicitly records acceptance of (a) Environment admin-bypass limit and (b) six-operation Demo Lambda payload residual risk (section 2). **Any unmet check = STOP.**
-3. **Privileged role apply in SSO-1 or ADM-2 saved-plan sitting**: coordinator/founder reviews `tofu plan -out` (expected: only this role + inline policy, 0 OIDC providers, 0 attachments, 0 changes to deploy role or LIVE resources) and applies saved plan with privileged credentials. Then run **live verification block in section 4.2**: both `--verify-live` print `MATCH`, counts `1`/`0`/`1800`/`None`, `ALLOW_SIM_FAIL_COUNT 0` and `DENY_SIM_FAIL_COUNT 0`, plus local `ALLOWLIST_MATCH true` check on live Lambda `SEED_ALLOWED_OPERATIONS`. **Any failure = STOP and run section 5 revocation.**
-4. **Environment secret set**: founder/coordinator creates Environment secret `AWS_G5_VERIFICATION_ROLE_ARN` on `demo-direct-site` containing `arn:aws:iam::<ACCOUNT>:role/kiorly-test-g5-j2-verification` (entered in GitHub UI by founder/coordinator; never printed in logs, chat, PRs or mailbox). Never modify `AWS_DEPLOY_ROLE_ARN`.
-5. **Separate small workflow wiring PR** (PR 1073 is now merged, so no longer blocked on 1073 — still its own reviewed PR after Environment and role exist):
-   - In `.github/workflows/demo-direct-site.yml` job `direct-site-probe`:
-     - add `environment: demo-direct-site` on the job;
-     - change `role-to-assume` (line 51) to `${{ secrets.AWS_G5_VERIFICATION_ROLE_ARN }}`;
-     - add `role-duration-seconds: 1800` in `configure-aws-credentials` `with:` block;
-     - change job `if:` (line 38) to `vars.G5_J2_CLASS_D_CHOICE == 'Q'` only;
-     - keep `timeout-minutes: 20`, launch guard step (lines 45–46 before OIDC credentials — unchanged), `permissions` (`id-token: write`, `contents: read`), `concurrency: deploy-aws-demo` with `cancel-in-progress: false`, and input `phase` options `[n0]` unchanged.
+1. **PR merges**: this Q-880 PR merges with fresh non-author APPROVE(s) at its exact head including `claude-independent-reviewer` (and any second distinct non-author reviewer required by coordinator for risk 4), green `ci-required` on exact head, merged by Claude Master/coordinator (author never merges). PR 1073 is already merged (`a5bbc90fade7ac0b9286862c83fa7daf2ae29b44`).
+2. **GitHub Environment configured and protection verified**: founder/coordinator creates `demo-direct-site` with `PUT` body (`prevent_self_review: true`, named human reviewer(s)) and custom branch policy `main` only; runs both read-only `gh api` GET blocks above (all expected booleans/counts match) and the `REVIEWER_DISTINCT_FROM_DISPATCH` block; checks token scopes per section 3; explicitly records founder/coordinator acceptance of (a) Environment admin-bypass limit and (b) six-operation Demo Lambda payload residual risk (section 2). **Any unmet check = STOP.**
+3. **Privileged role apply in SSO-1 or ADM-2 saved-plan sitting**: coordinator/founder reviews saved `tofu plan -out` (expected: 1 role, 1 inline policy, 0 OIDC providers, 0 managed attachments, 0 changes to deploy role or LIVE resources) and applies saved plan with privileged credentials. Then run **all three live blocks of section 4.2**: `--verify-live` both `MATCH`, counts `1`/`0`/`1800`/`None`, `ALLOW_SIM_FAIL_COUNT 0`, `DENY_SIM_FAIL_COUNT 0` and **`ALLOWLIST_MATCH true`**. **Any failure = STOP and run section 5 revocation/rollback.**
+4. **Environment secret set**: founder/coordinator creates Environment secret `AWS_G5_VERIFICATION_ROLE_ARN` on `demo-direct-site` containing the new role ARN (`arn:aws:iam::<ACCOUNT>:role/kiorly-test-g5-j2-verification` — entered in GitHub UI by founder/coordinator; never printed in logs, chat, PRs or mailbox). Never modify `AWS_DEPLOY_ROLE_ARN`.
+5. **Separate small workflow wiring PR** (its own reviewed PR after Environment and role exist):
+   - In `.github/workflows/demo-direct-site.yml` job `direct-site-probe`: add `environment: demo-direct-site` on the job; change `role-to-assume` (line 51) to `${{ secrets.AWS_G5_VERIFICATION_ROLE_ARN }}`; add `role-duration-seconds: 1800` in `configure-aws-credentials` `with:` block; change job `if:` (line 38) to `vars.G5_J2_CLASS_D_CHOICE == 'Q'` only; keep `timeout-minutes: 20`, launch guard step (lines 45–46 before OIDC credentials — unchanged), `permissions` (`id-token: write`, `contents: read`), `concurrency: deploy-aws-demo` with `cancel-in-progress: false`, and input `phase` options `[n0]` unchanged.
    - Update `scripts/demo-direct-site-run.test.mjs` line 337 (currently asserts no `environment:` line) red-first to assert `environment: demo-direct-site`, `secrets.AWS_G5_VERIFICATION_ROLE_ARN`, `role-duration-seconds: 1800`, `timeout-minutes: 20`, no `AWS_DEPLOY_ROLE_ARN` `role-to-assume`, exact `if:` and unchanged guard/order — then green. Non-author review and green `ci-required` on exact head; merged by coordinator/master.
-6. **Founder/coordinator sets variable and runs first controlled window in TEST**: only after steps 1–5 complete and live hashes still `MATCH`, founder (or coordinator on founder's recorded decision) sets repository variable `G5_J2_CLASS_D_CHOICE` to `Q`. Coordinator schedules one TEST window and dispatches manually from `main` (`workflow_dispatch`, `phase = n0` only — never by an agent without separate explicit assignment). Window record verifies launch guard pass, OIDC assume under distinct human Environment approval (or records single-account non-independence explicitly), precheck 0 active clients, `run` phase `n0`, `retire` and `postcheck` ending with 0 active clients, `LAUNCH_LOCKED` unchanged and LIVE untouched. At window end, disable variable again (and remove inline policy / reconcile tofu per section 5) to bound standing exposure. Evidence label `VERIFIED_TEST` may be recorded by the sitting verifier for that run only; **no G01–G20 launch criterion is marked MET by Q-880**.
+6. **Founder/coordinator sets variable and runs first controlled window in TEST**: only after steps 1–5 complete and live hashes still `MATCH`, founder (or coordinator on founder's recorded decision) sets repository variable `G5_J2_CLASS_D_CHOICE` to `Q`. Coordinator schedules one TEST window and dispatches manually from `main` (`workflow_dispatch`, `phase = n0` only — never by an agent without separate explicit assignment). Window record verifies launch guard pass, OIDC assume under Environment protection (recording explicitly whether reviewer was distinct per `REVIEWER_DISTINCT_FROM_DISPATCH` or accepted non-independent single-account), precheck 0 active clients, `run` phase `n0`, `retire` and `postcheck` ending with 0 active clients, `LAUNCH_LOCKED` unchanged and LIVE untouched. At window end disable variable again (`gh variable delete G5_J2_CLASS_D_CHOICE --repo mshall/kiorly-clinic`) and reconcile IAM/tofu per **section 5 step 2** (either routine variable-off retention with `--verify-live` re-verified intact, or full step 2/3/4 teardown with reviewed tofu reconciliation). Evidence label `VERIFIED_TEST` may be recorded by the sitting verifier for that run only; **no G01–G20 launch criterion is marked MET by Q-880**.

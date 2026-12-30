@@ -396,3 +396,66 @@ test('T18 runProbe flags widened wildcard policy grants against deny expectation
     assert.equal(evaluateRequest(basePol, { principal: PRINCIPAL_LABEL, action: 'lambda:InvokeFunction', resource: `arn:aws:cloudformation:eu-central-1:${SUB_ACCT}:stack/*` }).decision, 'indeterminate');
   }
 });
+
+function docSections456() {
+  const doc = readFileSync(join(HERE, '../../_docs/separation/G5_OPTION_Q_VERIFICATION_PRINCIPAL_DESIGN_2026-12-31.md'), 'utf8');
+  return doc.slice(doc.indexOf('### 4.2'));
+}
+
+function bashFencesOf(text) {
+  const out = [];
+  const re = /```bash\n([\s\S]*?)```/g;
+  let m;
+  while ((m = re.exec(text)) !== null) out.push(m[1]);
+  return out;
+}
+
+test('T19 section 5 rollback is complete (steps 1-4, role deletion, tofu revert path, self-contained non-vacuous revoke sim)', () => {
+  const full = readFileSync(join(HERE, '../../_docs/separation/G5_OPTION_Q_VERIFICATION_PRINCIPAL_DESIGN_2026-12-31.md'), 'utf8');
+  const s5 = full.slice(full.indexOf('## 5. Revocation'), full.indexOf('## 6.'));
+  assert.ok(s5.length > 6000, 'section 5 must be complete, not truncated');
+  for (const marker of [
+    'Step 1', 'Step 2', 'Step 3', 'Step 4', 'delete-role-policy', 'update-assume-role-policy', 'delete-role',
+    'list-attached-role-policies', 'reviewed revert PR', 'revert PR', 'AWS_G5_VERIFICATION_ROLE_ARN',
+    'demo-direct-site', 'REVOKE_SIM_FAIL_COUNT', 'REVOKE_SIM', 'tofu plan', 'tofu apply', 'saved-plan',
+  ]) assert.ok(s5.toLowerCase().includes(marker.toLowerCase()), 'section 5 missing marker: ' + marker);
+  const revBlocks = bashFencesOf(s5).filter((b) => b.includes('REVOKE_SIM_FAIL_COUNT'));
+  assert.equal(revBlocks.length, 1, 'exactly one self-contained revoke simulation block');
+  const rb = revBlocks[0];
+  for (const localDef of ['ROLE_ARN=', 'DEMO_FN_ARN=', 'DEMO_STACK_ARN=', 'sim_one() {']) assert.ok(rb.includes(localDef), 'revoke block must self-define ' + localDef);
+  for (const lbl of ['sim_one A01 ', 'sim_one A03 ', 'sim_one A04 ']) assert.ok(rb.includes(lbl), 'revoke block must verify formerly allowed ' + lbl.trim());
+  for (const l of rb.split('\n').filter((l) => l.startsWith('sim_one '))) assert.ok(l.includes(' implicitDeny ||'), 'every revoke sim call expects implicitDeny: ' + l);
+  for (const fence of bashFencesOf(s5)) assert.ok(!fence.includes('Resource'), 'no bash fence in section 5 may pass Resource in a trust policy');
+  assert.ok(!s5.includes('"Resource":'), 'no JSON block in section 5 contains a Resource field');
+});
+
+test('T20 Environment readback jq avoids // on booleans and all gating commands are present with narrow queries', () => {
+  const s = docSections456();
+  assert.ok(!s.includes('protected_branches //'), 'jq // on protected_branches turns false into true');
+  assert.ok(!s.includes('custom_branch_policies //'), 'jq // on boolean must not be used for expected-boolean checks');
+  assert.ok(s.includes('REVIEWER_DISTINCT_FROM_DISPATCH'), 'exact REVIEWER_DISTINCT_FROM_DISPATCH command must be present');
+  assert.ok(s.includes('ALLOWLIST_MATCH'), 'exact ALLOWLIST_MATCH command must be present');
+  const allowFence = bashFencesOf(s).find((b) => b.includes('ALLOWLIST_MATCH')) || '';
+  assert.ok(allowFence.includes('Environment.Variables.SEED_ALLOWED_OPERATIONS'), 'allowlist command must query single scalar SEED_ALLOWED_OPERATIONS');
+  const reviewerFence = bashFencesOf(s).find((b) => b.includes('REVIEWER_DISTINCT_FROM_DISPATCH')) || '';
+  assert.ok(reviewerFence.includes('gh api user') && reviewerFence.includes('reviewer.login'), 'reviewer distinct command must compare dispatch login to reviewer logins');
+  assert.ok(!reviewerFence.includes("write('") || !reviewerFence.includes('DISP_LOGIN +'), 'reviewer comparison must not print logins');
+  for (const fence of bashFencesOf(s)) {
+    for (const line of fence.split('\n')) {
+      if (line.includes('lambda get-function-configuration') || line.includes('lambda", "get-function-configuration')) {
+        assert.ok(line.includes('--query'), 'every get-function-configuration line must carry a narrow --query: ' + line.slice(0, 80));
+        assert.ok(!/--query\s+(['"]?)Environment\.Variables\1(\s|$)/.test(line), 'never select raw Environment.Variables object: ' + line.slice(0, 80));
+      }
+    }
+  }
+});
+
+test('T21 all sitting bash blocks are comment-free, have no set -e and no unfilled placeholder tokens (interactive-shell safe)', () => {
+  const fences = bashFencesOf(docSections456());
+  assert.ok(fences.length >= 6, 'expected multiple sitting bash blocks, found ' + fences.length);
+  for (const f of fences) {
+    assert.ok(!f.includes('#'), 'bash block contains a # character (unsafe to paste in interactive zsh): ' + f.slice(0, 60));
+    assert.ok(!/\bset\s+-[a-z]*e/.test(f), 'bash block contains set -e variant (would close interactive shell on MISMATCH)');
+    assert.ok(!/__[A-Z]{3,}__/.test(f), 'bash block contains placeholder token');
+  }
+});
