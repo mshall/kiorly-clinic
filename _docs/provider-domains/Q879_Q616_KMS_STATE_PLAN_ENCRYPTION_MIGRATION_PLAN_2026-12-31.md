@@ -2,9 +2,9 @@
 
 Owner: deepseek (queue row Q-879, risk 4; dep Q-616; builds on `20261230T0326Z`, Q-736 / PR 1025, Q-792 / PR 1039). **Status: PLAN, docs only.** Nothing here was run against AWS: no AWS call, no state read, no key created or read, no plan or apply, no secret, no founder credential. Placeholders in `<...>` are filled locally by the founder; **no key id, key ARN, account id, state content or secret is written in this file**.
 
-Evidence labels: **MEASURED** = read-only command output recorded in Q-448/Q-616 or a local test run; **CODE-READ** = read from the repo at the stated path; **LAB-VERIFIED** = a synthetic offline OpenTofu 1.13.9 experiment (local backend, `terraform_data`, `pbkdf2` key provider, synthetic passphrase — no AWS) verifying syntax and output shape; **UNVERIFIED** = needs the TEST AWS account, the founder profile or a saved plan.
+Evidence labels: **MEASURED** = read-only command output recorded in Q-448/Q-616 or a local test run; **CODE-READ** = read from the repo at the stated path; **LAB-VERIFIED** = synthetic offline OpenTofu 1.13.9 experiments (local backend, `terraform_data`, `pbkdf2` key provider, synthetic passphrase — no AWS) verifying syntax and output shape; **SHIM-TESTED** = the migration script of section 5 run offline with synthetic `aws`/`tofu` shims (no AWS, no real state); **UNVERIFIED** = needs the TEST AWS account, the founder profile or a saved plan.
 
-Sources: founder FINAL PRE-FREEZE ORDER `20261231T2359Z` decision 1 (Q-616 Option A; reuse an existing suitable key first; cap USD 1.10/month ESTIMATE); my REQUEST `20261231T2359Z...-q616-kms-state-plan-host-refresh-designated-test-adm2-prereqs.md` item 1; `Q616_PROVIDER_SITES_STATE_PROTECTION_DECISION_2026-12-30.md`; `Q448_PROVIDER_SITE_INFRA_VALIDATION_2026-12-29.md`; `FOUNDER_APPLY_COMMANDS.md`; `PROVIDER_EDGE_PLAN_CHECK_2026-12-30.md`; `scripts/separation/provider-edge-plan-check.mjs` (PR 1025); `scripts/separation/s10-plan-check.mjs` + allowlist (PR 1039, merged `1b3fbb018d`); stack `infra/tofu/live/staging/frankfurt/provider-sites/{versions.tf,variables.tf,terraform.tfvars,outputs.tf}`; `infra/tofu/bootstrap/{main.tf,variables.tf}`; `infra/tofu/live/staging/frankfurt/kiorly-clinic/backend.tf` and `agent-roles/versions.tf` (pattern); `Q732_OPTION_C_PROCEDURE_AND_CP23_DEPENDENCY_2026-12-31.md`; `Q789_PERMISSION_SET_DECISION_CARD_2026-12-31.md`; R8 ruling `20261230T1717Z` (not this task; referenced only for the `ip-exposure` P9 state).
+Sources: founder FINAL PRE-FREEZE ORDER `20261231T2359Z` decision 1 (Q-616 Option A; reuse an existing suitable key first; cap USD 1.10/month ESTIMATE); my REQUEST `20261231T2359Z...-q616-kms-state-plan-host-refresh-designated-test-adm2-prereqs.md` item 1; `Q616_PROVIDER_SITES_STATE_PROTECTION_DECISION_2026-12-30.md`; `Q448_PROVIDER_SITE_INFRA_VALIDATION_2026-12-29.md`; `FOUNDER_APPLY_COMMANDS.md`; `PROVIDER_EDGE_PLAN_CHECK_2026-12-30.md`; `scripts/separation/provider-edge-plan-check.mjs` (PR 1025); `scripts/separation/s10-plan-check.mjs` + allowlist (PR 1039, merged `1b3fbb018d`); `scripts/separation/provider-edge-apply.sh`; stack `infra/tofu/live/staging/frankfurt/provider-sites/{versions.tf,variables.tf,terraform.tfvars,outputs.tf}`; `infra/tofu/modules/aws/provider-site-edge/variables.tf`; `infra/tofu/bootstrap/main.tf`; `infra/tofu/live/staging/frankfurt/kiorly-clinic/backend.tf` and `agent-roles/versions.tf` (pattern); `Q732_OPTION_C_PROCEDURE_AND_CP23_DEPENDENCY_2026-12-31.md`; `Q789_PERMISSION_SET_DECISION_CARD_2026-12-31.md`; review of PR 1080 at `db0e52fe` (`claude-review-worker-1080`, CHANGES_REQUESTED, 2 blocking + 6 non-blocking — all addressed in this revision).
 
 ## 0. The decision and the short version
 
@@ -12,18 +12,22 @@ Founder decision 1 (FINAL PRE-FREEZE): **KMS-backed client-side OpenTofu state A
 
 | Step | What | Who | Result |
 |---|---|---|---|
-| 0 | Preflight: TEST account identity, state bucket controls, plaintext state, existing key + key policy | founder (TEST profile) | booleans/counts only; STOP or new-key decision |
-| 1 | Protected backup of the plaintext state | founder | S3 backup object + sha256 + recorded `VersionId`; pre-edge state holds no signing key |
-| 2 | PR A / commit 1: add the committed `encryption {}` block with the temporary **migration fallback** and `method "unencrypted" "migrate"`; `state.enforced` absent (false); `plan.enforced = true` | deepseek (code PR), non-author review | reviewed and merged before the sitting |
-| 3 | Sitting: `tofu apply -refresh-only -auto-approve -input=false -lock=false` with the migration config | founder, inside SSO-1 or ADM-2, coordinator window | state rewritten as an **encrypted envelope**; `Apply complete! Resources: 0 added, 0 changed, 0 destroyed.` (latest output section), no pending edge resource created |
-| 4 | PR B / commit 2: remove `method "unencrypted" "migrate"` and the `fallback` block; set `state.enforced = true`; update the comment + `FOUNDER_APPLY_COMMANDS.md` F9 + Q-616 record | deepseek, non-author review; merged after step 3 verified | `versions.tf` ends identical in shape to the Clinic/agent-roles blocks; no fallback remains |
-| 5 | Post-migration verification: enforced config reads the encrypted state; `tofu plan -lock=false` still the **same 11 planned creates**; checkers PR 1025 + PR 1039 PASS on the new saved plan; pre-vs-post plan delta is 0 add / 0 change / 0 destroy | founder (sitting), then reviewer reads the recorded hashes/counts | zero unintended infrastructure changes; run stays 11 add / 0 change / 0 destroy until the edge apply |
+| 0 | Preflight: TEST account identity, state bucket controls, plaintext state, existing key + rotation + key-policy shape (all inside the reviewed script) | founder (TEST profile) | booleans/counts only; STOP or new-key decision |
+| 1 | Baseline plan under the PR A config (verification-only plan with a placeholder; checkers PASS; 11 add / 0 change / 0 destroy) | founder | saved **hashes** and counts only; never applied |
+| 2 | Protected backup of the plaintext state (inside the script: exact version download, sha256 check, S3 backup object, length check) | founder | `BACKUP_OK`, backup key/stamp/sha256; pre-edge state holds no signing key |
+| 3 | PR A / commit 1: add the committed `encryption {}` block with the temporary **migration fallback** and `method "unencrypted" "migrate"`; `state.enforced` absent (false); `plan.enforced = true`; add the reviewed gated script `scripts/separation/q879-kms-state-migration.sh` | deepseek (code PR), non-author review | reviewed and merged before the sitting |
+| 4 | Sitting: `bash scripts/separation/q879-kms-state-migration.sh migrate` (internally `tofu apply -refresh-only -auto-approve -input=false -no-color`) | founder, inside SSO-1 or ADM-2, coordinator window | state rewritten as an **encrypted envelope**; `Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`; no pending edge resource created; backup + private dir kept for rollback |
+| 5 | PR B / commit 2: remove `method "unencrypted" "migrate"` and the `fallback` block; set `state.enforced = true`; update the comment, `FOUNDER_APPLY_COMMANDS.md` F9 and `provider-edge-apply.sh` F9 text; update the Q-616 record | deepseek, non-author review; merged after step 4 verified | `versions.tf` ends identical in shape to the Clinic/agent-roles blocks; no fallback remains on `main` |
+| 6 | Post-migration verification: `bash scripts/separation/q879-kms-state-migration.sh verify` (refresh-only plan + full verification plan + both checkers + pre/post delta) | founder (sitting), reviewer reads the recorded hashes/counts | zero unintended infrastructure changes; full verification plan still 11 add / 0 change / 0 destroy; pre-vs-post delta 0/0/0 |
+| 7 | Cleanup (`cleanup --confirm-delete-plaintext`), a **separate final block** after the rollback window is consciously closed (or later, after the edge apply + 7 days) | founder | backup + all older plaintext state versions deleted by version id; private dir removed |
 
-**Key chosen (first choice):** the existing alias **`alias/kiorex-tofu-state`** in `eu-central-1` — the same alias the Clinic backend (`infra/tofu/live/staging/frankfurt/kiorly-clinic/backend.tf`, prod stacks) and `agent-roles/versions.tf` reference, and the bootstrap default (`infra/tofu/bootstrap/variables.tf` `state_kms_alias`). **Whether that alias exists in the TEST account is UNVERIFIED** (the provider-sites state bucket is the TEST-account bucket `kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1`; Q-448 F1/F9). Step 0 proves it in two read-only calls: if it exists, is a customer-managed symmetric key, is enabled, has rotation on and its key policy allows the founder/apply principal the three KMS actions, **reuse it (no new fixed cost)**. If it is absent or unsuitable, **a new key is genuinely required**: approve about USD 1.00/month and create one key + one neutral alias **`alias/kx-tofu-state`** (the old brand word must not be in a new name); the total stays within **USD 1.10/month (ESTIMATE)** (arithmetic in section 11). Do not create any key without that approval.
+**Key chosen (first choice):** the existing alias **`alias/kiorex-tofu-state`** in `eu-central-1` — the same alias the Clinic backend (`infra/tofu/live/staging/frankfurt/kiorly-clinic/backend.tf`, prod stacks) and `agent-roles/versions.tf` reference, and the bootstrap default (`infra/tofu/bootstrap/variables.tf` `state_kms_alias`). **Whether that alias exists in the TEST account is UNVERIFIED** (the provider-sites state bucket is the TEST-account bucket `kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1`; Q-448 F1/F9). The script's `preflight` proves it: if the alias exists, is a customer-managed symmetric key, is enabled, has rotation on and its key policy delegates to the account root (or names the sitting principal), **reuse it (no new fixed cost)**; the real `baseline` plan proves the sitting principal can actually `kms:Decrypt`/`kms:GenerateDataKey` (AccessDenied = STOP). If the key is absent or unsuitable, **a new key is genuinely required**: approve about USD 1.00/month and create one key + one neutral alias **`alias/kx-tofu-state`** (no retired brand word in a new name); total stays within **USD 1.10/month (ESTIMATE)** (arithmetic in section 10). Do not create any key without that approval.
 
-**State write method:** `tofu apply -refresh-only` is the only write used for the migration. **LAB-VERIFIED** on OpenTofu 1.13.9: it rewrites the state object into the encrypted envelope while creating/applying nothing (`Resources: 0 added, 0 changed, 0 destroyed.`) and leaves all pending creates pending. A plain `tofu apply` must **not** be used for the migration: with the full stack configuration it would apply the 11 pending edge resources.
+**Reuse is informed, not least-privilege:** the bootstrap creates the key for all stacks; the CI `tofu-plan` role holds `kms:Decrypt` on the existing state key and the apply roles are broad (`Q789`/`Q732`), and the TEST state bucket policy only denies insecure transport — so **any principal in the TEST account with `s3:GetObject` can read the state object (and the backup), and any holder of `kms:Decrypt` on the reused key can decrypt this state**. Reusing the key inherits that population; a new key could be narrower (only the sitting principal) at the USD 1.00/month cost. The founder's "reuse first" decision is applied; the trade-off is recorded in section 1.1 so the choice is informed. No agent role is granted anything by this plan.
 
-**The 0/0/0 wording, stated honestly (so the reviewer and founder read the same numbers):** after the migration the stack's full saved plan is **`Plan: 11 to add, 0 to change, 0 to destroy.`** — the 11 edge resources are pending by design (Q-448 MEASURED). What the migration itself yields is **0 added, 0 changed, 0 destroyed** (`Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`) and the pre-migration vs post-migration plan delta is **0 add / 0 change / 0 destroy**; the same 11 addresses/actions, checked by PR 1039's `s10-plan-check.mjs` (PASS, allowlist placeholder) and PR 1025's `provider-edge-plan-check.mjs` (PASS, exactly 11 creates). A literal full-stack saved plan showing 0 creates cannot exist before the edge apply; a 0-change **refresh-only** plan cannot be the PR 1039 checker input because that checker returns `INVALID ... plan JSON has no resource_changes array` for such a plan (**LAB-VERIFIED**). Section 8 records both facts and asks the reviewer to confirm this reading; nothing is forced or claimed green.
+**State write method:** the only write is the script's `migrate` subcommand (`tofu apply -refresh-only -auto-approve`). **LAB-VERIFIED** on OpenTofu 1.13.9: it rewrites the state object into the encrypted envelope while creating/applying nothing (`Resources: 0 added, 0 changed, 0 destroyed.`) and leaves all pending creates pending. A plain `tofu apply` must **not** be used for the migration: with the full stack configuration it would apply the 11 pending edge resources.
+
+**The 0/0/0 wording, stated honestly (reviewer accepted this reading in the PR 1080 review):** after the migration the stack's full saved plan is **`Plan: 11 to add, 0 to change, 0 to destroy.`** — the 11 edge resources are pending by design (Q-448 MEASURED). What the migration itself yields is **0 added, 0 changed, 0 destroyed** (`Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`) and the pre-migration vs post-migration plan delta is **0 add / 0 change / 0 destroy**; the same 11 addresses/actions, checked by PR 1039's `s10-plan-check.mjs` (PASS, allowlist placeholder) and PR 1025's `provider-edge-plan-check.mjs` (PASS, exactly 11 creates). A literal full-stack saved plan showing 0 creates cannot exist before the edge apply; a 0-change **refresh-only** plan cannot be the PR 1039 checker input because that checker returns `INVALID ... plan JSON has no resource_changes array` for such a plan (**LAB-VERIFIED**). The **verification-only** saved plans below are created with a placeholder secret and must never be applied; the real edge apply keeps its own plan flow (`provider-edge-apply.sh` with the real value, section 5).
 
 **Initial state before the migration (MEASURED in Q-448; not re-read here):** provider-sites state = `s3://kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1/staging/frankfurt/provider-sites/terraform.tfstate`, plaintext JSON, SSE-S3 (`AES256`) only, bucket public access blocked, versioning on; 5 instances in state (wildcard ACM certificate `*.test.kiorly.com`, SNS topic, three expiry alarms); the 11-add plan writes `origin_edge_secret` (ingress HMAC key, becomes `aws_cloudfrontkeyvaluestore_key.ingress_secret`) into this state. The migration runs **before** that apply, so the pre-migration plaintext state holds **no signing key**; old plaintext versions must not outlive verification where possible.
 
@@ -35,52 +39,43 @@ Founder decision 1 (FINAL PRE-FREEZE): **KMS-backed client-side OpenTofu state A
 
 | Candidate | Evidence | Suitable for client-side state+plan encryption? |
 |---|---|---|
-| `alias/kiorex-tofu-state` (customer-managed KMS key, `eu-central-1`) | CODE-READ: bootstrap creates `aws_kms_key.state` + `aws_kms_alias.state` with `state_kms_alias` default `alias/kiorex-tofu-state`, `enable_key_rotation = true`, `deletion_window_in_days = 30`; committed `encryption {}` blocks in `kiorly-clinic/backend.tf`, prod `kiorly-clinic`, prod `dns`, `agent-roles/versions.tf` use `key_provider "aws_kms" "state" { kms_key_id = "alias/kiorex-tofu-state" ... }` | **First choice.** Existing, already the OpenTofu state key for the other stacks. Existence in the TEST account (same account as the state bucket) is **UNVERIFIED**: TEST account is `<TEST-ACCOUNT-ID>` (`terraform.tfvars`), while the bootstrap defaults were written for the staging/prod state buckets. |
+| `alias/kiorex-tofu-state` (customer-managed KMS key, `eu-central-1`) | CODE-READ: bootstrap creates `aws_kms_key.state` (`enable_key_rotation = true`, `deletion_window_in_days = 30`) + `aws_kms_alias.state` with `state_kms_alias` default `alias/kiorex-tofu-state`; committed `encryption {}` blocks in `kiorly-clinic/backend.tf`, prod `kiorly-clinic`, prod `dns`, `agent-roles/versions.tf` use `key_provider "aws_kms" "state" { kms_key_id = "alias/kiorex-tofu-state" ... }` | **First choice.** Existing, already the OpenTofu state key for the other stacks. Existence in the TEST account (same account as the state bucket) is **UNVERIFIED**: TEST account is `<TEST-ACCOUNT-ID>` (`terraform.tfvars`), while the bootstrap defaults were written for the staging/prod state buckets. |
 | Other existing keys (e.g. `alias/kx-private-artifacts`, secret-module aliases `alias/<name>-<key>`) | CODE-READ: `private-artifacts/main.tf`, `modules/aws/secrets/main.tf` | **Not suitable**: different purpose and key policy; do not share a state key with artifacts or secret encryption. |
-| New key `alias/kx-tofu-state` | none yet; needs founder approval + creation | **Only if 1.1 is absent/unsuitable.** Neutral alias; no retired brand word in a new name. Cost about USD 1.00/month + requests (section 11). |
+| New key `alias/kx-tofu-state` | none yet; needs founder approval + creation | **Only if 1.1 is absent/unsuitable.** Neutral alias; no retired brand word in a new name. Cost about USD 1.00/month + requests (section 10); could be scoped to the sitting/apply principals only. |
 
 **Naming check:** `alias/kiorex-tofu-state` contains the retired brand word and already exists; this plan **does not create or rename any name**. Reusing an existing alias adds one new reference to an already-referenced identifier (Q-616 cost note: "reuse needs a naming-gate check, no rename in this task"): the new `provider-sites/versions.tf` reference is the only new occurrence; no new identifier is introduced, and no rename is attempted. If a naming check is run, record that the alias predates this change (bootstrap + 3 committed stack configs). A new key, only if required, uses `alias/kx-tofu-state` which contains no retired word.
 
-### 1.2 Key properties required (preflight, read-only, founder TEST profile)
+**Who can decrypt if the existing key is reused:** the key policy and IAM decide. The bootstrap key has the default policy (account root full access) and no explicit principal restriction; the CI `tofu-plan` role holds `kms:Decrypt` and the apply roles are broad (`Q789`/`Q732`), so those holders can decrypt any state encrypted with that key **if they can read the object**. The state bucket policy only denies insecure transport (`infra/tofu/bootstrap/main.tf`), so any principal in the TEST account with `s3:GetObject` can read the state — and the backup. That is the existing exposure class for the other stacks; this plan records it rather than claiming least privilege, grants nothing new to any agent role, and leaves a narrower new key as the founder's alternative (USD 1.00/month).
+
+### 1.2 Key properties required (the script's `preflight`; read-only, founder TEST profile)
 
 ```bash
+# founder TEST shell (never run by an agent); full script in the Appendix, invoked in section 5
 export AWS_PROFILE="<founder-test-profile>"
 export AWS_REGION="eu-central-1"
-export PRIVATE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/q879-private.XXXXXX")"
-umask 077
-# (1) identity: compare locally with <TEST-ACCOUNT-ID>; do not paste the output into any record
-aws sts get-caller-identity --query Account --output text
-# (2) key metadata only (no ARN printed): expected "True Enabled CUSTOMER SYMMETRIC_DEFAULT ENCRYPT_DECRYPT AWS_KMS"
-aws kms describe-key --key-id alias/kiorex-tofu-state --region eu-central-1 \
-  --query 'KeyMetadata.[Enabled,KeyState,KeyManager,KeySpec,KeyUsage,Origin]' --output text
-aws kms get-key-rotation-status --key-id alias/kiorex-tofu-state --region eu-central-1 --query KeyRotationEnabled --output text
-# (3) key policy: saved locally only; print booleans and the statement count, never the policy text
-aws kms get-key-policy --key-id alias/kiorex-tofu-state --policy-name default --region eu-central-1 --query Policy --output text > "$PRIVATE_DIR/key-policy.json"
-python3 - "$PRIVATE_DIR/key-policy.json" <<'PY'
-import json, sys
-d = json.load(open(sys.argv[1]))
-p = json.loads(d) if isinstance(d, str) else d  # --query Policy --output text yields the policy JSON
-st = p.get("Statement", [])
-print("statements=%d" % len(st))
-print("has_allow_stmt=%s" % any(s.get("Effect") == "Allow" for s in st))
-print("has_explicit_deny=%s" % any(s.get("Effect") == "Deny" for s in st))
-PY
+export STATE_BUCKET="kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1"
+export EXPECTED_TEST_ACCOUNT_ID="<TEST-ACCOUNT-ID>"
+export TF_VAR_origin_domain="sites-origin.test.kiorly.com"
+export TF_VAR_wildcard_zone_id="<wildcard-zone-id>"
+export PRIVATE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/q879-private.XXXXXX")"   # 0700; outside the repo; kept until cleanup
+bash scripts/separation/q879-kms-state-migration.sh preflight
 ```
 
-Required results (all against the account that owns the state bucket):
+`preflight` checks and records (booleans/counts/hashes only; raw JSON stays in `$PRIVATE_DIR`):
 
 | Check | Required for reuse | If it fails |
 |---|---|---|
-| Key exists behind `alias/kiorex-tofu-state` | yes | STOP reuse; new key approved |
-| `Enabled=True`, `KeyState=Enabled` | yes | STOP; do not enable/repair an unknown key; founder decides, or new key |
-| `KeyManager=CUSTOMER`, `KeySpec=SYMMETRIC_DEFAULT`, `KeyUsage=ENCRYPT_DECRYPT`, `Origin=AWS_KMS` | yes | unsuitable; new key |
-| `KeyRotationEnabled=True` | yes; if false, founder enables it (`aws kms enable-key-rotation --key-id alias/kiorex-tofu-state`) before the sitting | tick a box, no key change |
-| Key policy permits the sitting principal to `kms:Decrypt`, `kms:GenerateDataKey`, `kms:DescribeKey` | yes | see key-policy requirement below; adjust the founder's IAM or key policy only as a separately approved narrow change, never widen an agent role |
-| No cross-account use needed | yes (same TEST account, `eu-central-1`) | new key in TEST; cross-account rejected |
+| Caller identity equals `$EXPECTED_TEST_ACCOUNT_ID` | yes (the KMS key provider runs in the AWS SDK **outside** the Terraform provider `allowed_account_ids` guard) | STOP; wrong profile/account |
+| State bucket versioning `Enabled`; state object has a `VersionId`; no `.tflock`; state downloads by that version | yes | STOP; another run active or versioning off |
+| Downloaded state is plaintext JSON version 4, no `encrypted_data`, and `resources == $EXPECTED_STATE_RESOURCES` (default 5) | yes | already encrypted / wrong state → STOP and reconcile |
+| Key behind `$KEY_ALIAS` (default `alias/kiorex-tofu-state`): `KeyMetadata.[Enabled,KeyState,KeyManager,KeySpec,KeyUsage,Origin]` = `True Enabled CUSTOMER SYMMETRIC_DEFAULT ENCRYPT_DECRYPT AWS_KMS` (tab/space tolerant) | yes | missing/unsuitable → new-key branch with founder approval |
+| `get-key-rotation-status` = `True` | yes; else founder enables it (`aws kms enable-key-rotation`) | STOP |
+| Key policy saved locally (`get-key-policy`), summary printed: statement count, has-Allow, has-Deny, `rootDelegation` heuristic (`:root` in the policy) | **shape only** | **The policy summary does not prove the sitting principal is allowed.** The real `baseline` plan is the proof: `kms:Decrypt`/`kms:GenerateDataKey` AccessDenied there = STOP (a separate narrow IAM/key-policy change, never an agent role) |
+| Lifecycle non-current expiry days (read-only, optional) | record (CODE-READ bootstrap default 90; live UNVERIFIED) | record `none`/days; cleanup handles deletion explicitly |
 
-**Key-policy requirement (what "suitable" means for the policy):** the key policy must either delegate to the TEST account root principal (placeholder `<ACCOUNT-ROOT-PRINCIPAL>`, the account root form filled locally; `Action: kms:*` or the three actions) so that the founder's existing admin/apply IAM policy can grant them, or name the founder/apply role (placeholder `<FOUNDER-APPLY-ROLE-ARN>`) directly for **`kms:Decrypt`, `kms:GenerateDataKey`, `kms:DescribeKey`** on this key. No `kms:CreateGrant`, `PutKeyPolicy`, `ScheduleKeyDeletion` or `DisableKey` right is needed by the migration; no `*` principal; no other account. The AWS KMS key provider runs in the AWS SDK **outside** the `provider "aws"` `allowed_account_ids` guard, so identity check (1) and a successful `describe-key` are mandatory before any plan.
+**Key-policy requirement (what "suitable" means for the policy):** the key policy must either delegate to the TEST account root principal (placeholder `<ACCOUNT-ROOT-PRINCIPAL>`, the account root form filled locally; `Action: kms:*` or the three actions) so that the founder's existing admin/apply IAM policy can grant them, or name the founder/apply role (placeholder `<FOUNDER-APPLY-ROLE-ARN>`) directly for **`kms:Decrypt`, `kms:GenerateDataKey`, `kms:DescribeKey`** on this key. No `kms:CreateGrant`, `PutKeyPolicy`, `ScheduleKeyDeletion` or `DisableKey` right is needed by the migration; no `*` principal; no other account. `preflight` records the policy shape; the **baseline plan** proves the effective permissions of the sitting principal.
 
-If any check fails and a **new key** is genuinely required, the founder-only creation sequence (after explicit approval of the USD 1.00/month key; this is a privileged, class D action, not run by an agent) is:
+If any check fails and a **new key** is genuinely required, the founder-only creation sequence (after explicit approval of the USD 1.00/month key; privileged, class D, not run by an agent) is:
 
 ```bash
 # founder, TEST account, eu-central-1, after approval
@@ -92,12 +87,10 @@ NEW_KEY_ID="$(aws kms create-key --region eu-central-1 \
 aws kms create-alias --region eu-central-1 --alias-name alias/kx-tofu-state --target-key-id "$NEW_KEY_ID"
 aws kms enable-key-rotation --region eu-central-1 --key-id "$NEW_KEY_ID"
 unset NEW_KEY_ID
-# then repeat 1.2 (2)/(3) with --key-id alias/kx-tofu-state and require the same results
+# then repeat preflight with KEY_ALIAS=alias/kx-tofu-state; require the same results
 ```
 
-`create-key` without `--policy` gets the AWS default key policy (account root full access), which satisfies the delegation requirement; a founder-chosen narrower policy must still permit the sitting principal the three actions. `deletion_window_in_days` defaults to 30 (the bootstrap key sets 30 explicitly); keep 30. The created key id/ARN stays out of every repo file, record and chat; only the alias `alias/kx-tofu-state` goes into the committed config of PR A/B (section 2).
-
-**What the committed block references:** only `kms_key_id = "alias/kiorex-tofu-state"` (preferred) or `"alias/kx-tofu-state"` (only after step 1.2 proves the first unusable and the new key exists), `region = "eu-central-1"`, `key_spec = "AES_256"` (OpenTofu data-key spec, as in the existing stack blocks). No key id, key ARN or account id is committed.
+`create-key` without `--policy` gets the AWS default key policy (account root full access); a founder-chosen narrower policy must still permit the sitting principal the three actions. Keep `deletion_window_in_days` 30. The created key id/ARN stays out of every repo file, record and chat; only the alias `alias/kx-tofu-state` goes into the committed config of PR A/B. **What the committed block references:** only `kms_key_id = "alias/kiorex-tofu-state"` (preferred) or `"alias/kx-tofu-state"` (only after `preflight` proves the first unusable and the new key exists), `region = "eu-central-1"`, `key_spec = "AES_256"`. No key id, key ARN or account id is committed.
 
 ---
 
@@ -110,7 +103,7 @@ Why a plain enforced block cannot load the current state: a plaintext state payl
 
 ### 2.1 Commit 1 (PR A) — temporary migration config: fallback for the migration only
 
-Add to `infra/tofu/live/staging/frankfurt/provider-sites/versions.tf` inside the existing `terraform { ... }` block (or an equivalent committed `encryption.tf` in the same stack directory; the Clinic stacks keep it in their backend file):
+Add to `infra/tofu/live/staging/frankfurt/provider-sites/versions.tf` inside the existing `terraform { ... }` block:
 
 ```hcl
   # OpenTofu client-side state + plan encryption (KMS), Q-616 Option A / Q-879.
@@ -118,7 +111,7 @@ Add to `infra/tofu/live/staging/frankfurt/provider-sites/versions.tf` inside the
   # and rewritten once as ciphertext. state.enforced stays off until the fallback is removed in PR B.
   encryption {
     key_provider "aws_kms" "state" {
-      kms_key_id = "alias/kiorex-tofu-state" # or alias/kx-tofu-state only if 1.2 proves the first unusable and the new key exists
+      kms_key_id = "alias/kiorex-tofu-state" # or alias/kx-tofu-state only if preflight proves the first unusable and the new key exists
       region     = "eu-central-1"
       key_spec   = "AES_256"
     }
@@ -141,8 +134,9 @@ Add to `infra/tofu/live/staging/frankfurt/provider-sites/versions.tf` inside the
 
 - `method "unencrypted" "migrate" {}` **must be declared** for `fallback` to reference `method.unencrypted.migrate`.
 - **Do not add `enforced = true` to `state` in this commit.** LAB-VERIFIED on 1.13.9: `enforced = true` together with the unencrypted method/fallback fails closed with `Error: Unencrypted method is forbidden` on a plaintext state. With `enforced` absent, the block loads the plaintext payload through the fallback, prints `Warning: Unencrypted method configured`, and writes encrypted state on the migration apply.
-- `plan { enforced = true }` is fine and good: every saved plan from now on is encrypted at rest with the same key (the edge saved plan will contain the signing key once the edge apply runs, so plan encryption matters as much as state encryption).
-- The comment above the old `backend` block ("state and plan encryption is supplied through TF_ENCRYPTION") is replaced in the same commit by the committed-block wording; `TF_ENCRYPTION` must remain **unset** in the founder shell (`unset TF_ENCRYPTION`): the committed block is the only encryption source (env would conflict/override unpredictably).
+- `plan { enforced = true }` is good: every saved plan from now on is encrypted at rest with the same key. `tofu show -json` still outputs plaintext JSON containing the ingress key once the edge apply is planned; keep show output in the 0700 private dir and delete it (section 9).
+- The comment above the old `backend` block ("state and plan encryption is supplied through TF_ENCRYPTION") is replaced in the same commit; `TF_ENCRYPTION` must remain **unset** (the script unsets it).
+- **PR A also adds `scripts/separation/q879-kms-state-migration.sh`** (Appendix; bash 3.2-safe, `bash -n` clean on 3.2.57, SHIM-TESTED gates/happy path). It contains the preflight, baseline, backup, migrate, verify, rollback and cleanup steps; the founder runs subcommands with `bash`, never pastes comments into zsh and never has the secret on argv.
 - No provider, lock file, backend bucket/key or module change; `required_version >= 1.10.0` already covers encryption (1.13.9 used in the lab; actual founder `tofu version` recorded at the sitting).
 
 ### 2.2 Commit 2 (PR B) — final config, fallback removed (`state.enforced = true`)
@@ -169,223 +163,138 @@ Add to `infra/tofu/live/staging/frankfurt/provider-sites/versions.tf` inside the
   }
 ```
 
-Same shape as `kiorly-clinic/backend.tf`, prod `dns`, `agent-roles/versions.tf`. After this commit: no `unencrypted` method, no `fallback`, `state.enforced = true`; reading the encrypted state without the key fails closed (as it should). The `Warning: Unencrypted method configured` must be **absent** from every later plan/apply output.
+Same shape as `kiorly-clinic/backend.tf`, prod `dns`, `agent-roles/versions.tf`. After this commit: no `unencrypted` method, no `fallback`, `state.enforced = true`; reading the encrypted state without the key fails closed. The `Warning: Unencrypted method configured` must be **absent** from every later plan/apply output (the script's `verify` fails if it is present).
 
 ### 2.3 What is written, and how the old SSE-S3 object relates
 
-- The S3 backend still writes the state object with bucket-side encryption (`encrypt = true`; bucket default SSE-S3 `AES256` today). Client-side KMS encryption is **layered on top**: the object body becomes an OpenTofu encrypted envelope, not plaintext JSON. **LAB-VERIFIED** shape after the migration apply: a compact JSON object starting `{"serial":...,"lineage":...,"meta":{"key_provider.aws_kms.state":"..."},"encrypted_data":"..."}` (no plaintext `"resources"` array; resource count 0 in JSON is expected — do not print it beyond booleans).
+- The S3 backend still writes the state object with bucket-side encryption (`encrypt = true`; bucket default SSE-S3 `AES256` today). Client-side KMS encryption is **layered on top**: the object body becomes an OpenTofu encrypted envelope, not plaintext JSON. **LAB-VERIFIED** shape after the migration apply: a compact JSON object starting `{"serial":...,"lineage":...,"meta":{"key_provider.aws_kms.state":"..."},"encrypted_data":"..."}` (no plaintext `"resources"` array). The script checks `encrypted_data` present, `meta` present, `resources` absent, and `tofu state list` count == 5.
 - The migration apply writes a **new object version** (versioning on): the previous plaintext version remains as a non-current version until deleted or expired. Pre-edge it holds only the certificate/topic/alarms (no signing key). Section 3 covers deleting old versions after verification.
-- Plan files: with `plan.enforced = true`, saved plans are encrypted; the **saved plan sha256 changes** after the migration because the file is newly encrypted (and carries a timestamp), so the pre-migration plan hash must not be reused as an equality check; equality is on the **addresses + actions + counts** (section 8).
+- Plan files: with `plan.enforced = true`, saved plans are encrypted; the **saved verification-plan sha256 changes** after the migration because the file is newly encrypted (and carries a timestamp). Equality is on the **addresses + actions + counts** (section 8). The verification plans use the placeholder and are never applied; the edge apply creates its own plan with the real secret via `provider-edge-apply.sh`.
 
 ---
 
 ## 3. (c) Protected backup of the plaintext state before the first write
 
-**When:** step 1 of the sitting, before any plan/apply that can write state (the baseline plan may also be run before the backup only with `-lock=false` and writes nothing; the backup still comes first in the command order below).
+**When:** `backup` (script step; before any write). The script's `migrate` refuses unless `preflight.json` and `backup.json` are both `ok`, the backup object exists with the recorded length, and the state object's `VersionId` is still the one recorded at preflight.
 
 **Where:** an object copy under a backup prefix of the same TEST state bucket, plus the founder's private working copy:
 
-- `s3://<state-bucket>/backups/provider-sites/pre-kms-<UTC-stamp>.tfstate` (same bucket/account/region, public access blocked per Q-448, versioning on, SSE as the bucket default; no new bucket, no new policy, no new cost).
-- A private local working copy `$PRIVATE_DIR/pre-kms.tfstate` (directory mode `0700`, `umask 077`) used for the sha256 and the restore; deleted at the end of the sitting after the hashes match.
+- `s3://<state-bucket>/backups/provider-sites/pre-kms-<UTC-stamp>.tfstate` (same bucket/account/region, versioning on, SSE as the bucket default; no new bucket, no new policy, no new cost).
+- A private local working copy `$PRIVATE_DIR/pre-kms.tfstate` (directory mode `0700`, `umask 077`) used for the sha256 and the restore. `$PRIVATE_DIR` is **kept** after `migrate`/`verify`; it is removed only by the final `cleanup` (or manually after the founder is done).
 
-```bash
-export STATE_BUCKET="kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1"
-export STACK_KEY="staging/frankfurt/provider-sites/terraform.tfstate"
-export STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-# (1) record the current object identity (names/length/time/version presence only)
-aws s3api head-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" \
-  --query '{ContentLength:ContentLength,LastModified:LastModified,VersionId:VersionId}' --output json | tee "$PRIVATE_DIR/before.json"
-# (2) download the exact current version to the private working copy and hash it (do NOT cat/print it)
-VERSION_ID="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("VersionId",""))' "$PRIVATE_DIR/before.json")"
-umask 077
-aws s3api get-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" ${VERSION_ID:+--version-id "$VERSION_ID"} \
-  "$PRIVATE_DIR/pre-kms.tfstate" --query '{ContentLength:ContentLength,VersionId:VersionId}' --output json > "$PRIVATE_DIR/get.json"
-shasum -a 256 "$PRIVATE_DIR/pre-kms.tfstate" | tee "$PRIVATE_DIR/pre-kms.sha256"
-# (3) protect a copy in the bucket under the backup prefix (same server-side encryption as the bucket default)
-aws s3api put-object --bucket "$STATE_BUCKET" --key "backups/provider-sites/pre-kms-$STAMP.tfstate" \
-  --body "$PRIVATE_DIR/pre-kms.tfstate" --query '{ETag:ETag,VersionId:VersionId}' --output json | tee "$PRIVATE_DIR/backup-put.json"
-# (4) confirm the backup object exists and its length equals the source (names/length only)
-aws s3api head-object --bucket "$STATE_BUCKET" --key "backups/provider-sites/pre-kms-$STAMP.tfstate" \
-  --query '{ContentLength:ContentLength,VersionId:VersionId}' --output json | tee "$PRIVATE_DIR/backup-head.json"
-```
+The script does (raw outputs to `$PRIVATE_DIR`, printed: `BACKUP_OK key=… bytes=… sha256=… backup_version_present=true`):
 
-Expected: `before.json` has `ContentLength` > 0, a `LastModified`, and (versioning on) a non-empty `VersionId`; `get.json` returns the same `ContentLength`; `sha256` recorded; `put-object` returns an `ETag`/`VersionId`; `backup-head.json` length equals the source length. If `VersionId` is empty (versioning off — unexpected; Q-448/runbook say on), STOP and report the boolean only.
+1. downloads the exact `VersionId` recorded at preflight into `pre-kms.tfstate` and re-verifies its sha256 against `preflight.json` (`FAILED` if the hash differs: state changed or wrong version);
+2. `put-object` under the backup key (unique UTC stamp; refuses if the key already exists);
+3. `head-object` the backup object and require `ContentLength` equal to the source;
+4. writes `backup.json` (stamp, backup key, backup `VersionId`, source state `VersionId`, sha256, bytes) for `rollback`/`cleanup`; no state content or version ids are printed.
 
-**Who can read it:** the same principals that can already read the state object — those the TEST state bucket policy allows `s3:GetObject` on `<state-bucket>/*` (the founder's TEST admin/SSO principal used for the sitting and any state-reading role); public access blocked; no agent role is granted anything by this plan; no copy goes into the repo, the mailbox, chat or a PR body. Content is pre-edge infrastructure metadata (certificate/topic/alarm ids, account/zone references) and holds **no signing key**; it is still treated as sensitive and never printed.
+Why this is protected enough pre-edge: the state holds only certificate/topic/alarm metadata (no signing key); the bucket has public access blocked and versioning on; the backup is in the same account/region and inherits the bucket's server-side encryption. **Who can read it:** the state bucket policy (CODE-READ `infra/tofu/bootstrap/main.tf`) only denies insecure transport, so **any principal in the TEST account with `s3:GetObject` on the bucket can read the state object and the backup** — not only the founder and state roles. No agent role is granted anything by this plan; the backup is not copied to the repo, mailbox, chat or a PR; it is still treated as sensitive and never printed. A narrower key would not change who can read the object (it would change who can decrypt it after the migration; before it, the plaintext backup is readable by any account principal with `s3:GetObject`).
 
-**Retention and deletion after verification:**
+**Retention and deletion after verification** (script `cleanup --confirm-delete-plaintext`, a separate final block; preconditions: `verify.json` ok and the founder consciously closes the rollback window or waits until after the first edge apply + 7 days):
 
-| Item | Retention | Deletion (founder only, after) |
+| Item | Retention | Deletion (founder only, after verification) |
 |---|---|---|
-| Backup object `backups/provider-sites/pre-kms-<stamp>.tfstate` | until (i) the encrypted state is verified (step 5: enforced config plan + checkers PASS), (ii) rollback verification is done or consciously waived (section 6), (iii) the first edge apply succeeds, plus a 7-day buffer | delete the backup object (record key + version + UTC time, no content); or keep until the item below is done |
-| Old plaintext state version(s) of `staging/frankfurt/provider-sites/terraform.tfstate` (the recorded `VersionId`) | same trigger | delete by exact `--version-id` (never the current encrypted version) once the encrypted state is verified; if bucket lifecycle already expires non-current versions (check `get-bucket-lifecycle-configuration`; UNVERIFIED for this bucket) record the rule instead |
-| Local private copy `$PRIVATE_DIR/pre-kms.tfstate` and other private outputs | sitting only | delete at the end of the sitting after hashes are recorded and checks pass; `rm -rf "$PRIVATE_DIR"` |
-| Plan files `*.tfplan`, `show -json` outputs | sitting only (encrypted at rest by `plan.enforced`) | removed at the end; never under the repo |
+| Backup object `backups/provider-sites/pre-kms-<stamp>.tfstate` (all its versions) | until the encrypted state is verified (`verify`), the rollback window is closed (or the first edge apply succeeded + 7 days) | `cleanup` lists **every version** of the backup key (`list-object-versions`) and deletes each by `--version-id` (a delete without a version id would only add a delete marker) |
+| **All** old plaintext versions of `staging/frankfurt/provider-sites/terraform.tfstate` (any version other than the recorded post-migration encrypted version) | same trigger; or the bucket's non-current expiry (bootstrap default 90 days; live UNVERIFIED) may remove them first — `cleanup` handles whatever remains | `cleanup` lists every version of the state key, deletes every version **except** the recorded encrypted post-migration `VersionId` (never the current encrypted version), and records counts |
+| Local private copy `$PRIVATE_DIR/pre-kms.tfstate`, `before/after` JSONs, plan files, key policy and `errored.tfstate` | sitting only | `cleanup` copies `cleanup.json` to `${PRIVATE_DIR}.cleanup-evidence.json` then removes `$PRIVATE_DIR`; never under the repo |
+| Plan files `*.tfplan`, `show -json` outputs (verification-only, placeholder) | sitting only (plans encrypted at rest; show output plaintext with placeholder) | removed with `$PRIVATE_DIR` at cleanup; never committed |
 
-Deletion of the backup and old plaintext versions is the final step, **never** before the encrypted state has been shown readable and the plan counts match. Old pre-edge plaintext versions contain no secret; still, no plaintext copy should outlive the migration longer than needed. The backup is deliberately **not** KMS-encrypted client-side (it is the rollback to plaintext); treat it as sensitive metadata.
+Deletion happens **only after** the encrypted state is shown readable and the plans match (`verify`). Before `cleanup`, the private dir and the S3 backup are both rollback inputs; `rollback` re-downloads the backup by its recorded key/version and checks its sha256, so a lost shell or lost private dir is not fatal. Old pre-edge plaintext versions contain no secret; still, no plaintext copy should outlive the migration longer than needed.
 
 ---
 
 ## 4. (d) Key recovery and rotation
 
-The encrypted state can be read only with the KMS key behind the committed alias. There is no agent-held recovery path; the recovery holder is the **founder** (TEST account administrator / break-glass root), and the coordinator holds this procedure text only (no credential).
+The encrypted state can be read only with the KMS key behind the committed alias. There is no agent-held recovery path; the recovery holder is the **founder** (TEST account administrator / break-glass root), and the coordinator holds this procedure text only (no credential). Holders of `kms:Decrypt` on a reused key (CI `tofu-plan`, broad apply roles — section 1.1) can also decrypt; that is inherited, not added by this plan.
 
 | Scenario | Detection | Recovery (founder only) | Notes |
 |---|---|---|---|
-| Key deletion was scheduled | `aws kms describe-key --key-id alias/kiorex-tofu-state --query 'KeyMetadata.[KeyState,DeletionDate]'` shows `PendingDeletion` | `aws kms cancel-key-deletion --key-id alias/kiorex-tofu-state --region eu-central-1` inside the 30-day window; then confirm `KeyState=Enabled` | bootstrap sets `deletion_window_in_days = 30`; a new key uses 30 too; never let an agent or routine call `schedule-key-deletion`; check this before every plan if the key seems unusable |
+| Key deletion was scheduled | `aws kms describe-key --key-id alias/kiorex-tofu-state --query 'KeyMetadata.[KeyState,DeletionDate]'` shows `PendingDeletion` | `aws kms cancel-key-deletion --key-id alias/kiorex-tofu-state --region eu-central-1` inside the 30-day window; confirm `KeyState=Enabled` | bootstrap sets `deletion_window_in_days = 30`; a new key uses 30 too; never let an agent or routine call `schedule-key-deletion`; check this before every plan if the key seems unusable |
 | Key disabled | describe-key shows `Disabled` | `aws kms enable-key --key-id alias/kiorex-tofu-state --region eu-central-1` | founder admin action; record booleans/time |
-| Key policy lockout (sitting principal denied) | `AccessDenied` on `describe-key`/`kms:Decrypt` | founder restores a working policy from the **TEST account root / break-glass** (`aws kms put-key-policy`), keeping the requirement in 1.2; no agent edits key policy | last resort; record statement-count/time only, never policy text |
-| Alias removed or repointed | `describe-key --key-id alias/...` fails or returns a different key | `aws kms list-aliases`/`describe-key` identify the original key; restore the alias to the original key id (founder) | key id is not committed; the founder keeps it locally at the sitting; do not guess |
-| Key material irrecoverably lost (deletion completed or origin failure) | `KMSInvalidStateException`/`NotFoundException`; state unreadable | **No recovery of the encrypted state.** If the edge apply has **not** run: restore the pre-migration plaintext backup (section 3/6), create/repoint a working key (new key approval applies), re-run the migration. If the edge apply **has** run: the edge resources (incl. the KVS key) are in the lost state; treat as a founder incident — unwind the 11 edge resources using the recorded apply/rollback procedure or import them into a fresh state; do not silently restore the pre-edge backup (it would forget the 11 and make the next plan 11 duplicate creates). | AWS KMS customer-managed keys with AWS-owned origin are durable and replicated; actual material loss is an account-level event, not an expected failure. Prevent by key policy + deletion window + rotation. |
+| Key policy lockout (sitting principal denied) | `AccessDenied` on `describe-key`/`kms:Decrypt` (preflight/baseline) | founder restores a working policy from the **TEST account root / break-glass** (`aws kms put-key-policy`), keeping the requirement in 1.2; no agent edits key policy | last resort; record statement-count/time only, never policy text |
+| Alias removed or repointed | `describe-key --key-id alias/...` fails or returns a different key | `aws kms list-aliases`/`describe-key` identify the original key; restore the alias to the original key id (founder) | key id is not committed; the founder keeps it locally; do not guess |
+| Key material irrecoverably lost (deletion completed or origin failure) | `KMSInvalidStateException`/`NotFoundException`; state unreadable | **No recovery of the encrypted state.** If the edge apply has **not** run: `rollback` from the plaintext backup (section 6) or restore the backup object; create/repoint a working key (new key approval applies); re-run the migration. If the edge apply **has** run: the edge resources (incl. the KVS key) are in the lost state; treat as a founder incident — unwind the 11 edge resources using the ordered rollback in `FOUNDER_APPLY_COMMANDS.md` or import them into a fresh state; do not silently restore the pre-edge backup (it would forget the 11 and make the next plan 11 duplicate creates). | AWS KMS customer-managed keys with AWS-owned origin are durable and replicated; actual material loss is an account-level event, not an expected failure. Prevent by key policy + deletion window + rotation. |
 | Automatic rotation | annual by AWS, transparent | none: OpenTofu decrypts with the key; rotation keeps old key material for decrypting existing ciphertext | `KeyRotationEnabled=True` is the requirement; no re-encryption of state is needed for automatic rotation. Do **not** manually rotate/replace the key as part of this task. |
-| Compromise of the key | security incident | rotate/replace key (new approved key; needs a re-encryption/migration path not yet designed), and treat state contents as exposed | out of scope; founder decision |
+| Compromise of the key | security incident | rotate/replace key (new approved key; re-encryption/migration path not yet designed) and treat state contents as exposed | out of scope; founder decision |
 
-**Who holds recovery:** founder only (TEST account root/break-glass administrator). The coordinator may hold this document; no agent role has `kms:Decrypt` on the state key (the existing `kiorly-test-tofu-apply-guard` still denies it, N2 in Q-732; unchanged by this plan). Do not add `kms:CreateKey`, `PutKeyPolicy`, `ScheduleKeyDeletion`, `DisableKey` or `EnableKey` to any agent role.
+**Who holds recovery:** founder only (TEST account root/break-glass administrator). The coordinator may hold this document; no agent role has `kms:Decrypt` on the state key beyond the existing inherited population (the `kiorly-test-tofu-apply-guard` still denies it, N2 in Q-732; unchanged). Do not add `kms:CreateKey`, `PutKeyPolicy`, `ScheduleKeyDeletion`, `DisableKey` or `EnableKey` to any agent role.
 
 ---
 
 ## 5. (i) The sitting step — privileged, founder-authenticated, inside SSO-1 or ADM-2
 
-Text only; **no agent runs this**. Place it in the SSO-1 sequence immediately before the S10 edge apply (the Q-616 decision is an S10 prerequisite), or in ADM-2 if the coordinator schedules it there. Prerequisites: coordinator window open; PR A merged (commit 1 = migration config on `main` at the recorded SHA); TEST profile with MFA; no deploy/lock running (no `.tflock` and no deployment in progress); private dir `0700`; `unset TF_ENCRYPTION`; `tofu version` recorded (1.13.x expected, 1.13.9 used in the lab); working tree clean at the reviewed SHA.
+**Text only; no agent runs this.** The sitting commands are a **reviewed bash script** (Appendix), added in PR A at `scripts/separation/q879-kms-state-migration.sh`; run subcommands with `bash` (the same pattern as `provider-edge-apply.sh`: comments are safe, `set -euo pipefail` stops only the script, no pasted comments into zsh). Prerequisites: coordinator window open; PR A merged (migration config + script on `main` at the recorded SHA); TEST profile with MFA; no deploy/lock running; `tofu init` already run once in `infra/tofu/live/staging/frankfurt/provider-sites` with the TEST backend; `unset TF_ENCRYPTION`; `tofu version` recorded (1.13.x expected, 1.13.9 used in the lab); working tree clean at the reviewed SHA.
+
+### 5.1 Founder shell (one session; do not run the edge apply in this session)
 
 ```bash
-# ---- 0. shell, private dir, identity, stack ----
+# ---- setup (boss shell); no secret is exported ----
 export AWS_PROFILE="<founder-test-profile>"
 export AWS_REGION="eu-central-1"
-export PRIVATE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/q879-private.XXXXXX")"
-umask 077
-unset TF_ENCRYPTION
-aws sts get-caller-identity --query Account --output text          # must equal <TEST-ACCOUNT-ID>; do not paste
-export REPO="<clinic-checkout>"
-cd "$REPO/infra/tofu/live/staging/frankfurt/provider-sites"
 export STATE_BUCKET="kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1"
-export STACK_KEY="staging/frankfurt/provider-sites/terraform.tfstate"
-export TF_VAR_wildcard_zone_id="<wildcard-zone-id>"              # reviewed TEST zone id; from the runbook
-export TF_VAR_origin_domain="sites-origin.test.kiorly.com"       # reviewed TEST origin host
-export TF_VAR_origin_edge_secret="placeholder-not-a-secret"      # refresh-only never applies it; see note below
-tofu init -input=false -backend-config="bucket=$STATE_BUCKET" -backend-config="key=$STACK_KEY" -backend-config="region=eu-central-1"
-
-# ---- 1. preflight (read-only; booleans/counts only) ----
-# 1.1 existing key: run the commands of section 1.2; record results, no ids/ARNs/policy text
-# 1.2 state bucket + lock + versioning + lifecycle
-aws s3api head-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --query '{ContentLength:ContentLength,LastModified:LastModified,VersionId:VersionId}' --output json
-aws s3api head-object --bucket "$STATE_BUCKET" --key "$STACK_KEY.tflock" 2>&1 | tail -1   # expect NoSuchKey/404 -> no lock
-aws s3api get-bucket-versioning --bucket "$STATE_BUCKET" --query Status --output text      # expect Enabled
-aws s3api get-bucket-lifecycle-configuration --bucket "$STATE_BUCKET" --query 'Rules[?NoncurrentVersionExpiration].{Id:Id,Days:NoncurrentVersionExpiration.NoncurrentDays}' --output json 2>&1 | head -c 400   # record whether non-current expiry exists (rule Id/days only); an error name is recorded as such
-# 1.3 state is plaintext JSON before the migration: download to the private dir, print only booleans/counts
-aws s3api get-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" "$PRIVATE_DIR/pre.tfstate" > "$PRIVATE_DIR/get-pre.json"
-python3 - "$PRIVATE_DIR/pre.tfstate" <<'PY'
-import json, sys
-d = json.load(open(sys.argv[1]))
-print("version=%s serial=%s resources=%d encrypted_envelope=%s" % (d.get("version"), d.get("serial"), len(d.get("resources", [])), "encrypted_data" in d))
-PY
-shasum -a 256 "$PRIVATE_DIR/pre.tfstate"
-
-# ---- 2. protected backup (section 3) ----
-# run the four commands of section 3; record sha256, ContentLength and version presence; do not print state
-
-# ---- 3. baseline plan under the migration config (fallback) -> pre.tfplan; no state write ----
-tofu plan -input=false -no-color -lock=false -out="$PRIVATE_DIR/pre.tfplan" > "$PRIVATE_DIR/plan-pre.out" 2>&1; echo "plan_pre_rc=$?"
-grep -E "^(Warning: Unencrypted method configured|Plan: [0-9]+ to add, [0-9]+ to change, [0-9]+ to destroy\.|No changes\.)" "$PRIVATE_DIR/plan-pre.out" | sort -u
-tofu show -json "$PRIVATE_DIR/pre.tfplan" > "$PRIVATE_DIR/pre.plan.json"
-node "$REPO/scripts/separation/provider-edge-plan-check.mjs" --plan-json "$PRIVATE_DIR/pre.plan.json" --plan-file "$PRIVATE_DIR/pre.tfplan"
-node "$REPO/scripts/separation/s10-plan-check.mjs" --plan-json "$PRIVATE_DIR/pre.plan.json" --allow-placeholder
-shasum -a 256 "$PRIVATE_DIR/pre.tfplan" "$PRIVATE_DIR/pre.plan.json"
-
-# ---- 4. migration write (only write; refresh-only creates/applies NO pending resource) ----
-tofu apply -refresh-only -auto-approve -input=false -no-color > "$PRIVATE_DIR/migrate.out" 2>&1; echo "migrate_rc=$?"
-grep -E "^(Warning: Unencrypted method configured|No changes\.|OpenTofu has checked that the real remote objects|Apply complete! Resources: [0-9]+ added, [0-9]+ changed, [0-9]+ destroyed\.|Error:)" "$PRIVATE_DIR/migrate.out" | sort -u
-
-# ---- 5. verify the encrypted state (names/lengths/hashes/booleans only) ----
-aws s3api head-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --query '{ContentLength:ContentLength,LastModified:LastModified,VersionId:VersionId}' --output json | tee "$PRIVATE_DIR/after.json"
-aws s3api get-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" "$PRIVATE_DIR/post.tfstate" > "$PRIVATE_DIR/get-post.json"
-shasum -a 256 "$PRIVATE_DIR/post.tfstate"
-python3 - "$PRIVATE_DIR/post.tfstate" <<'PY'
-import json, sys
-d = json.load(open(sys.argv[1]))
-print("top_level_encrypted_envelope=%s has_meta=%s has_encrypted_data=%s has_resources_role=%s" % ("encrypted_data" in d, "meta" in d, "encrypted_data" in d, "resources" in d))
-PY
-aws s3api head-object --bucket "$STATE_BUCKET" --key "$STACK_KEY.tflock" 2>&1 | tail -1   # expect NoSuchKey/404 -> no lock
-
-# ---- 6. after PR B (final enforced config) is merged: pull and verify again ----
-git pull --ff-only
-tofu plan -input=false -no-color -lock=false -out="$PRIVATE_DIR/post.tfplan" > "$PRIVATE_DIR/plan-post.out" 2>&1; echo "plan_post_rc=$?"
-grep -E "^(Warning: Unencrypted method configured|Plan: [0-9]+ to add, [0-9]+ to change, [0-9]+ to destroy\.|No changes\.|Error:)" "$PRIVATE_DIR/plan-post.out" | sort -u
-tofu show -json "$PRIVATE_DIR/post.tfplan" > "$PRIVATE_DIR/post.plan.json"
-node "$REPO/scripts/separation/provider-edge-plan-check.mjs" --plan-json "$PRIVATE_DIR/post.plan.json" --plan-file "$PRIVATE_DIR/post.tfplan"
-node "$REPO/scripts/separation/s10-plan-check.mjs" --plan-json "$PRIVATE_DIR/post.plan.json" --allow-placeholder
-shasum -a 256 "$PRIVATE_DIR/post.tfplan" "$PRIVATE_DIR/post.plan.json"
-
-# ---- 7. evidence + cleanup (after the recorded lines are posted names-only) ----
-rm -rf "$PRIVATE_DIR"
-unset TF_VAR_origin_edge_secret
+export EXPECTED_TEST_ACCOUNT_ID="<TEST-ACCOUNT-ID>"      # compared locally; never printed by the script
+export TF_VAR_origin_domain="sites-origin.test.kiorly.com"
+export TF_VAR_wildcard_zone_id="<wildcard-zone-id>"
+export PRIVATE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/q879-private.XXXXXX")"; chmod 700 "$PRIVATE_DIR"
+unset TF_ENCRYPTION TF_VAR_origin_edge_secret              # the script passes its fake placeholder per command only
+cd <clinic-checkout>
+# tofu init was already run once in the stack with the TEST backend (runbook); this script does not init
+bash scripts/separation/q879-kms-state-migration.sh preflight
+bash scripts/separation/q879-kms-state-migration.sh baseline
+bash scripts/separation/q879-kms-state-migration.sh backup
+bash scripts/separation/q879-kms-state-migration.sh migrate
 ```
 
-Notes on the block:
+Then: the coordinator merges **PR B** (final enforced config; section 7). After `git pull --ff-only` (or the reviewed PR B head SHA recorded), in the same shell:
 
-- **`TF_VAR_origin_edge_secret`**: `origin_edge_secret` is a required sensitive variable, but every command here is `plan` or `apply -refresh-only`; no resource or output is applied, so a **placeholder** value satisfies validation and the real signing secret does not need to be read at all for the migration. If the founder prefers the real value (e.g. the S10 secret already exists), export it from Secrets Manager in the shell exactly as `FOUNDER_APPLY_COMMANDS.md` does and `unset` it afterwards; never put it on a command line, in a file, or in any record. The S10 edge apply later reads the real value as its runbook says.
-- **`tofu apply -refresh-only` is deliberate.** A normal `tofu apply` would create the 11 pending edge resources during the migration. Refresh-only writes the state (and therefore performs the encryption migration) with `Resources: 0 added, 0 changed, 0 destroyed.` **LAB-VERIFIED**.
-- **Lock:** the migration apply runs with the native S3 lock (`use_lockfile = true`) and **without `-lock=false`**, so a concurrent writer is refused; the coordinator window and the preflight lock check mean no other run should be active. Plans use `-lock=false` so the state object is not touched; verify `.tflock` is absent before and after (section 5 table).
-- **Plan counts**: with the migration config (fallback) and with the final enforced config, the full stack plan is the pending edge plan (`Plan: 11 to add, 0 to change, 0 to destroy.` on the real state; Q-448 MEASURED). On the final enforced config, the `Warning: Unencrypted method configured` line must **not** appear.
-- **Checker inputs**: `s10-plan-check.mjs` currently prints its allowlist status (`PLACEHOLDER`); `--allow-placeholder` is required for exit 0 until Q-791's reconcile replaces it with a `REVIEWED` allowlist. `provider-edge-plan-check.mjs` prints its PASS line with the plan sha256 (section 8).
-- The `tofu init` in step 0 is needed once for the backend config; the encryption block is read from the configuration at plan/apply (no re-init needed when it changes). If the founder already ran `tofu init` earlier in the S10 session, re-running it is harmless and re-asserts the backend.
-- **Rollback for a failed migration** is section 6; do not continue to step 6 if step 4 failed or the state does not read as an encrypted envelope.
+```bash
+bash scripts/separation/q879-kms-state-migration.sh verify
+# record the printed evidence (section 9), then close the rollback window consciously and, only then (separate final block):
+bash scripts/separation/q879-kms-state-migration.sh cleanup --confirm-delete-plaintext
+```
 
-### 5.1 Expected results (the exact lines and markers to record)
+If any step prints `STOP:` (exit 2) or `FAILED:` (exit 1), stop and report the printed line only; do not continue. `STOP` = nothing was written by that step; `FAILED` in `migrate` prints the rollback inputs (`backup key` + sha256) and the exact rollback command. `cleanup` is the only step that removes `$PRIVATE_DIR`; never run it before the rollback window is closed.
+
+**What the script passes to OpenTofu, and why the placeholder is safe now:** every `plan`/`apply` in the script runs with `TF_VAR_origin_edge_secret` set to a clearly fake **39-character** placeholder (`PLACEHOLDER-NOT-A-REAL-SIGNING-KEY-Q879`, no comma/whitespace — the module validation requires `^[^,[:space:]]{32,}$`, and the earlier 24-character placeholder **failed** validation; reviewer blocking item 1 fixed). The placeholder is passed **per command** (`env -u TF_ENCRYPTION TF_VAR_origin_edge_secret=… tofu …`), never exported in the founder shell; after the migration sitting open a fresh shell for the edge apply. The real `origin_edge_secret` is **not read** during the migration; the S10 edge apply reads it from Secrets Manager via `provider-edge-apply.sh` exactly as its runbook says. **Do not run `provider-edge-apply.sh` in the migration shell**; if the placeholder were left exported it would pass that script's non-empty check and could be applied as the signing key. Verification plans created here are **verification-only** and must never be passed to `tofu apply` (their placeholder value is in the plan); delete them at cleanup.
+
+**Root outputs (reviewer item 8):** the provider stack has root outputs; a real refresh-only run may print `Changes to Outputs:` (or similar) instead of the bare `No changes.` line. Treat output-only lines as **not** resource changes: the pass criteria for `migrate` are exit 0, no `Error:` line, the exact marker **`Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`**, the encrypted-envelope check and `state list` count 5. `verify` requires the refresh-only plan to exit 0 with **no** `Warning: Unencrypted method configured` and no `Error:`; it does not require the literal `No changes.` sentence (LAB-VERIFIED with no outputs; real output behaviour UNVERIFIED). `rollback` accepts either `No changes. Your infrastructure still matches the configuration.` or a `Changes to Outputs:` refresh-only output, plus exit 0 and no `Error:`; its full plan must be the 11-add baseline.
+
+**If the state write fails:** OpenTofu may leave `errored.tfstate` in the stack directory. Keep it (it is a diagnostics/rollback artifact), never commit it (`.gitignore` covers `*.tfstate`), and handle it before cleanup: report its presence as a boolean only, run `rollback` if the state is unreadable, and remove it only after the state is verified/rolled back. `cleanup` refuses without `verify.json`; it does not delete `errored.tfstate` automatically.
+
+**No edge apply between PR A and PR B; after rollback:** while PR A's fallback config is on `main`, no edge apply may run (the fallback permits reading plaintext state, and the post-migration state is encrypted). After a section 6 rollback, PR A is still on `main` unless reverted: **open the revert PR for PR A** (restore the pre-PR-A `versions.tf`); no edge apply until that revert PR is merged (or PR B replaces it after a new migration).
+
+### 5.2 Expected results (the exact lines and markers to record)
 
 | Step | Command marker | Expected (rc and exact lines / booleans) | If not |
 |---|---|---|---|
-| 0 | `tofu version` | `OpenTofu v1.13.x` (1.13.9 used in the lab) | record exact version; older than 1.10 has no encryption block — STOP |
-| 1.2 | `head-object` state / lock | state object present with `ContentLength`, `VersionId`; lock key returns `NoSuchKey`/404 | lock present: STOP, another run is working; versioning off: STOP |
-| 1.3 | private inspect | `version=4 serial=<n> resources=5 encrypted_envelope=False`; sha256 recorded (5 = Q-448 baseline; any other count: STOP and reconcile) | `encrypted_envelope=True` already: STOP and reconcile with the coordinator (someone migrated) |
-| 2 | backup | backup object returned `ETag`/`VersionId`; same `ContentLength`; sha256 recorded | retry once; no migration until backup exists |
-| 3 | baseline plan | rc=0; `Warning: Unencrypted method configured`; `Plan: 11 to add, 0 to change, 0 to destroy.`; PR 1025 PASS line (11 creates, its plan sha256); PR 1039 `PASS` (11 addresses in the review-allowlist; 0 update/delete/replace) | any update/delete/replace, or counts ≠ 11/0/0: STOP, do not migrate |
-| 4 | migration apply (native S3 lock via `use_lockfile`; no concurrent deploy; `.tflock` absent after) | rc=0; **`Warning: Unencrypted method configured`**; **`No changes. Your infrastructure still matches the configuration.`**; **`OpenTofu has checked that the real remote objects still match the result of your most recent changes, and found no differences.`**; **`Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`**; no `Error:` lines | any error: state may still be plaintext; go to rollback (section 6), do not continue |
-| 5 | state after | new `VersionId` (different from `before.json`), new `LastModified`; `top_level_encrypted_envelope=True has_meta=True has_encrypted_data=True has_resources_role=False`; sha256 differs from backup; lock 404 | envelope false: STOP; treat as failed migration (rollback) |
-| 6 | enforced plan | rc=0; **no** `Warning: Unencrypted method configured`; `Plan: 11 to add, 0 to change, 0 to destroy.`; PR 1025 PASS; PR 1039 PASS; record pre/post plan hashes | warning present → PR B not in the tree; error → key access/setting wrong; rollback only if needed |
-| 7 | cleanup | `$PRIVATE_DIR` removed; `git status --short` clean; no `*.tfstate`/`*.tfplan` under the repo | remove strays |
+| 0 | `tofu version` | `OpenTofu v1.13.x` (1.13.9 used in lab); older than 1.10 has no encryption block → STOP | record exact version; STOP if unsupported |
+| preflight | `PREFLIGHT_OK …` | rc=0; `resources=5 encrypted=false state_sha256=<64> key_meta_ok=true rotation=true policy_statements=<n> root_delegation=<bool> lifecycle_noncurrent_days=<n|none>`; no `STOP:` | any STOP: wrong account/profile, lock present, versioning off, already encrypted, wrong state count, key missing/unsuitable/rotation off → follow the printed instruction (new-key branch only with founder approval) |
+| baseline | `BASELINE_OK …` | rc=0; `plan=11/0/0 checkers=PASS plan_sha256=<64> json_sha256=<64>`; checker lines `PASS provider-edge plan: …` and PR 1039 `PASS` (allowlist PLACEHOLDER warning expected) | any non-11/0/0 or checker FAIL: STOP, do not back up or migrate |
+| backup | `BACKUP_OK key=backups/provider-sites/pre-kms-<stamp>.tfstate bytes=<n> sha256=<64> backup_version_present=true` | rc=0; backup length equals source; sha256 equals preflight | `FAILED` hash/length: retry backup; no migrate |
+| migrate | `MIGRATE_OK rc=0 …` | rc=0; markers `Warning: Unencrypted method configured`, `No changes. Your infrastructure still matches the configuration.` (or output-only changes), `OpenTofu has checked that the real remote objects still match … found no differences.`, **`Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`**; script checks envelope=true, `resources=5`, `lock_absent=true`, post sha256 ≠ backup | any `Error:`/non-zero/`MIGRATE_FAILED`: state may be plaintext or partially written; run `rollback` (printed with backup key + sha256), do not continue; do not delete `$PRIVATE_DIR` |
+| verify (after PR B) | `VERIFY_OK …` | rc=0; `refresh_rc=0 warning_absent=true full_plan=11/0/0 delta=0/0/0 checkers=PASS post_plan_sha256=<64>`; no `Warning: Unencrypted method configured`, no `Error:`; checker PASS lines | warning present → PR B not in tree; any checker FAIL/delta/different plan → STOP, report; rollback only if needed |
+| cleanup (final block) | `CLEANUP_OK deleted_state_versions=<n> deleted_backup_versions=<n> remaining_state_versions=<n>` + `PRIVATE_DIR_REMOVED=true evidence=<path>` | rc=0; counts recorded; only the encrypted post-migration version(s) remain; evidence JSON next to the removed dir | refuse without `--confirm-delete-plaintext`; STOP if `verify.json` missing; do not run before closing the rollback window |
+| rollback | `ROLLBACK_OK state_sha256=<64> refresh_rc=0 baseline=11/0/0 reminder=open-the-revert-PR-for-PR-A-before-any-edge-apply` | rc=0; restored object hash equals recorded backup; refresh-only 0 changes; full plan `Plan: 11 to add, 0 to change, 0 to destroy.` | STOP if PR A/PR B config still present (revert PR A first per printed instruction); if backup object missing/hash mismatch → do not restore, report |
 
-Exact wording of the multiline `OpenTofu has checked ...` sentence and the warning block is from OpenTofu 1.13.9 (LAB-VERIFIED); a different patch version may wrap the sentence differently — match on the markers **`No changes. Your infrastructure still matches the configuration.`** and **`Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`** and record the actual lines.
+`$PRIVATE_DIR` also holds raw outputs (`plan-pre.out`, `migrate.out`, `verify-refresh.out`, `plan-post.out`, checkers) — these are not printed; only the marker lines above and hashes/booleans are recorded. `tofu show -json` outputs and state copies stay there; `cleanup` removes the directory.
 
 ---
 
 ## 6. (e) Rollback verification (restore the backup, unset encryption, plan shows no changes)
 
-Rollback is **before the edge apply only**. The pre-migration backup does not contain the 11 edge resources; restoring it after the edge apply would forget them and make the next plan 11 duplicate creates — never do that (the post-apply rollback is the separate ordered rollback of `FOUNDER_APPLY_COMMANDS.md`).
+Rollback is **before the edge apply only**. The pre-migration backup does not contain the 11 edge resources; restoring it after the edge apply would forget them and make the next plan 11 duplicate creates — never do that (the post-apply rollback is the separate ordered rollback in `FOUNDER_APPLY_COMMANDS.md`).
 
-**Trigger:** the migration apply or the step-5/6 verification failed or the state is not readable as an encrypted envelope.
+**Trigger:** the migration apply or the `verify` step failed, or the state is not readable as an encrypted envelope. Run `bash scripts/separation/q879-kms-state-migration.sh rollback` in the same founder shell (or a new one with the same env + `PRIVATE_DIR`). The script:
 
-```bash
-# founder, same shell, same TEST profile; PRIVATE_DIR still exists
-export AWS_PROFILE="<founder-test-profile>"; export AWS_REGION="eu-central-1"; unset TF_ENCRYPTION
-export REPO="<clinic-checkout>"; cd "$REPO/infra/tofu/live/staging/frankfurt/provider-sites"
-# (1) restore the recorded plaintext backup over the state key (a new version; never overwrite only)
-aws s3api put-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --body "$PRIVATE_DIR/pre-kms.tfstate" \
-  --query '{ETag:ETag,VersionId:VersionId}' --output json
-# (2) unset encryption: revert the working tree to the commit before PR A (no encryption block, no fallback)
-git checkout <pre-PR-A-main-sha> -- infra/tofu/live/staging/frankfurt/provider-sites/versions.tf
-# (3) read the plaintext state back with the unencrypted config; 0 changes on the existing objects
-tofu plan -refresh-only -input=false -no-color -lock=false > "$PRIVATE_DIR/rollback.out" 2>&1; echo "rollback_rc=$?"
-grep -vE '^$' "$PRIVATE_DIR/rollback.out" | grep -E "Refreshing state|No changes\.|OpenTofu has checked|found no differences|Error:" | head -12
-# (4) full plan must equal the pre-migration baseline (the 11 pending adds are unchanged)
-tofu plan -input=false -no-color -lock=false > "$PRIVATE_DIR/rollback-full.out" 2>&1; echo "rollback_full_rc=$?"
-grep -E "Plan: [0-9]+ to add, [0-9]+ to change, [0-9]+ to destroy\." "$PRIVATE_DIR/rollback-full.out" | tail -1
-# (5) state object is the plaintext backup again: hashes match, no lock
-aws s3api get-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" "$PRIVATE_DIR/restored.tfstate" > /dev/null
-shasum -a 256 "$PRIVATE_DIR/restored.tfstate" "$PRIVATE_DIR/pre-kms.tfstate"
-aws s3api head-object --bucket "$STATE_BUCKET" --key "$STACK_KEY.tflock" 2>&1 | tail -1   # expect NoSuchKey/404
-```
+1. requires `backup.json`; re-reads the backup from **S3 by its recorded key + version** and checks its sha256 against the recorded backup hash (works even if `$PRIVATE_DIR/pre-kms.tfstate` was lost; if the local copy is present its hash is checked too);
+2. **refuses** while PR A's migration config or PR B's final config is still in `versions.tf` (`STOP: revert PR A first (open the revert PR, or git checkout <pre-PR-A-main-sha> -- infra/tofu/live/staging/frankfurt/provider-sites/versions.tf); then rerun rollback`) — "unset encryption" is a real config state, not an env var;
+3. `put-object` the verified backup over the state key (a new version; old encrypted versions stay in history) and re-downloads it to check the hash;
+4. runs `tofu plan -refresh-only -input=false -no-color -lock=false` (placeholder env): expects exit 0, `No changes. Your infrastructure still matches the configuration.` (or a `Changes to Outputs:`-only output; no `Warning: Unencrypted method configured`, no `Error:`);
+5. runs a full `tofu plan -input=false -no-color -lock=false` (no `-out`): expects **`Plan: 11 to add, 0 to change, 0 to destroy.`** — the same counts as the pre-migration baseline (`0 changes compared to the pre-migration baseline`; the 11 pending edge creates are still pending, so a literal full plan cannot say `0 to add` before the edge apply — section 8);
+6. prints `ROLLBACK_OK …` with the reminder to open the **revert PR for PR A**; no edge apply until that revert PR is merged (PR A is still on `main` otherwise).
 
-**Exact expected lines** (LAB-VERIFIED on OpenTofu 1.13.9 synthetic; the real run prints the 5 existing addresses in the `Refreshing state...` lines, which are filtered out of the record):
-
-- rc=0 for the refresh-only plan.
-- `No changes. Your infrastructure still matches the configuration.`
-- `OpenTofu has checked that the real remote objects still match the result of your most recent changes, and found no differences.`
-- No `Warning: Unencrypted method configured` (the encryption block is removed) and no `Error:` line.
-- Then, for the full plan on the same pre-migration configuration: `Plan: 11 to add, 0 to change, 0 to destroy.` — the **same** counts as the pre-migration baseline (0 changes **compared to the pre-migration baseline**; the 11 pending edge creates are still pending, so a literal full plan cannot say `0 to add` before the edge apply — see section 8).
-- State object: `shasum -a 256` of the restored object equals the recorded `pre-kms.sha256`; no `.tflock`.
-
-If the restore itself fails (wrong profile/bucket), STOP and report the exact error line (no state content). A restore creates a new object version; the encrypted version stays in version history — after a successful rollback, record the new state `VersionId` and treat the old encrypted version as a discarded artifact (do not delete the restored plaintext version).
+**Exact expected lines** (LAB-VERIFIED on OpenTofu 1.13.9 synthetic, SHIM-TESTED script): `No changes. Your infrastructure still matches the configuration.` / `OpenTofu has checked that the real remote objects still match the result of your most recent changes, and found no differences.`; full plan `Plan: 11 to add, 0 to change, 0 to destroy.` (real stack; 1 add in the lab). State object: sha256 equals the recorded `backup.json` hash; `.tflock` absent. A restore creates a new object version; the encrypted version stays in version history — treat it as a discarded artifact; `cleanup` (if later run) deletes all versions except the current; after a rollback, do **not** run `cleanup` (its `verify.json` refers to the abandoned migration) — instead delete the discarded versions/backup explicitly with the founder's own list/delete commands or after the revert PR, and remove `$PRIVATE_DIR` manually only after recording the rollback evidence.
 
 ---
 
@@ -393,51 +302,44 @@ If the restore itself fails (wrong profile/bucket), STOP and report the exact er
 
 The change lands as **two reviewed config states**, so the unencrypted method exists on `main` for exactly the migration window and never afterwards:
 
-| Stage | Config | PR / commit | Merge order |
+| Stage | Config / files | PR / commit | Merge order |
 |---|---|---|---|
-| A | `versions.tf` with the migration block of section 2.1: `key_provider "aws_kms" "state"`, `method "unencrypted" "migrate" {}`, `method "aes_gcm" "default"`, `state { method; fallback { method = method.unencrypted.migrate } }`, `plan { method; enforced = true }`; comment changed from `TF_ENCRYPTION` to the committed block | **PR A / commit 1**, non-author review (risk 4; docs+config only; no key/state/apply) | merged before the sitting |
-| Sitting | migration (`apply -refresh-only`) + verification | founder, coordinator window | — |
-| B | `versions.tf` with the final block of section 2.2: no `unencrypted` method, no `fallback`, `state { method; enforced = true }`, `plan { method; enforced = true }`; this commit also updates `FOUNDER_APPLY_COMMANDS.md` F9 (state now migrated; remove the "decide before" wording; add the migration pointer), `Q616_PROVIDER_SITES_STATE_PROTECTION_DECISION_2026-12-30.md` status (DECIDED Option A / migrated — forward-only note) and the Q-616/Q-879 queue rows | **PR B / commit 2**, non-author review (risk 4) | merged only after the encrypted state verified (step 5/6). If the sitting needs the final config before PR B merges, run step 6 from the **reviewed PR B head SHA** and record it; merge PR B with no further stack change |
-| Guard (optional, recommended in PR B) | a tiny offline test (e.g. next to the existing checker tests) that reads `provider-sites/versions.tf` and asserts: an `encryption` block with `key_provider "aws_kms"`, `alias/kiorex-tofu-state` (or `alias/kx-tofu-state`), `aes_gcm`, `state.enforced = true`, `plan.enforced = true`, and **no** `unencrypted`/`fallback` | included in PR B | keeps a later edit from reintroducing the fallback |
+| A | `versions.tf` with the migration block of section 2.1 + `scripts/separation/q879-kms-state-migration.sh` (Appendix) + comment change from `TF_ENCRYPTION` to the committed block | **PR A / commit 1**, non-author review (risk 4; config + inert script + docs; no key/state/apply) | merged before the sitting |
+| Sitting | `preflight → baseline → backup → migrate`, then `verify` | founder, coordinator window | — |
+| B | `versions.tf` final block of section 2.2; this commit also updates `FOUNDER_APPLY_COMMANDS.md` F9 (state now migrated; drop the "decide before" wording; add the migration pointer), `provider-edge-apply.sh` F9/checklist text that currently says the state is "plaintext (SSE-S3)" (update to the migrated state; no change to the apply logic), the `Q616_PROVIDER_SITES_STATE_PROTECTION_DECISION_2026-12-30.md` status (DECIDED Option A / migrated — forward-only note) and the Q-616/Q-879 queue rows; optional tiny config-guard test asserting `versions.tf` has `aws_kms` + `aes_gcm` + both `enforced = true` and no `unencrypted`/`fallback` | **PR B / commit 2**, non-author review (risk 4) | merged only after the encrypted state verified (`migrate` + `verify`). If the sitting needs the final config before PR B merges, run `verify` from the **reviewed PR B head SHA** and record it; merge PR B with no further stack change |
+| After a rollback | The revert PR for PR A restores the pre-PR-A `versions.tf`; PR B is not merged until a new migration succeeds | revert PR (reviewed) | merged before any edge apply |
 
-The second commit is not optional and is not folded into the migration commit: the fallback is the one thing that lets plaintext state be read, and it must be removed with its own review after the state is proven encrypted. Do not leave PR A as the final state of `main`.
+The second commit is not optional and is not folded into the migration commit: the fallback is the one thing that lets plaintext state be read, and it must be removed with its own review after the state is proven encrypted. Do not leave PR A as the final state of `main`, and **no edge apply between PR A and PR B**.
 
 ---
 
 ## 8. (g) Zero unintended infrastructure changes
 
-**Before the migration** (on the PR A config; fallback reads plaintext): save `pre.tfplan` and `pre.plan.json` as in section 5 step 3. Expected:
-- `Plan: 11 to add, 0 to change, 0 to destroy.`
-- `provider-edge-plan-check.mjs`: PASS line (`PASS provider-edge plan: 11 add, 0 change, 0 destroy, only ...; plan-sha256=<64 hex>` — exact wording from the script; record it).
-- `s10-plan-check.mjs --allow-placeholder`: `PASS` (R1 no delete/replace; R2 11 addresses+types in the allowlist; R3 no IAM/KMS/bucket-policy changes; R4 actions create/no-op/read; R5 plan complete); prints add/change/destroy and input sha256.
+**Baseline** (`baseline`, on the PR A config with fallback; verification-only plan with the placeholder): `Plan: 11 to add, 0 to change, 0 to destroy.`; PR 1025 `provider-edge-plan-check.mjs` PASS line (exactly 11 creates, plan sha256); PR 1039 `s10-plan-check.mjs --allow-placeholder` PASS (R1 no delete/replace, R2 11 allowlisted addresses/types, R3 no IAM/KMS/policy changes, R4 create/no-op/read, R5 complete; prints counts + input sha256); `pre-verify.tfplan` and `pre-verify.plan.json` sha256 recorded.
 
-**After the migration** (on the PR B enforced config): save `post.tfplan` and `post.plan.json` as in section 5 step 6; run both checkers again. Expected:
-- `Plan: 11 to add, 0 to change, 0 to destroy.` with the **same 11 addresses and actions** as `pre.plan.json` and the same 5 no-op resources; **0 addresses added, 0 changed, 0 destroyed between the two plans**.
-- Both checkers PASS; PR 1025 expects exactly the 11 creates; PR 1039 expects the allowlisted 11 creates and no update/delete/replace.
-- The saved plan sha256 **differs** between pre and post (the plan file is encrypted under `plan.enforced` and has a fresh timestamp); record both hashes and compare addresses/actions, not the hashes.
-- The migration apply itself printed `Apply complete! Resources: 0 added, 0 changed, 0 destroyed.` (section 5 table).
-- A refresh-only plan after migration shows `No changes. Your infrastructure still matches the configuration.` — that is a readability/consistency check, not a checker input: `s10-plan-check.mjs` returns `INVALID ... plan JSON has no resource_changes array` for a 0-change refresh-only plan (LAB-VERIFIED), so the "saved plan + PR 1039 checker" pair is the 11-add edge plan.
+**After migration** (`verify`, on the PR B enforced config): refresh-only plan exit 0, **no** `Warning: Unencrypted method configured`, no `Error:` (output-only changes tolerated, section 5); full verification plan `Plan: 11 to add, 0 to change, 0 to destroy.`; both checkers PASS; the script compares the two plan JSONs: **same addresses and actions, delta 0 add / 0 change / 0 destroy**, 11 creates + 5 no-ops (the no-ops are not counted in the Plan line); `post-verify.tfplan` and `post-verify.plan.json` sha256 recorded. The migration apply itself printed `Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`; `state list` count stayed 5; the state object is the encrypted envelope.
 
-**Reading of the 0/0/0 wording — please confirm in review:** item (g) says "the saved plan after migration shows 0 add, 0 change, 0 destroy and the checker from PR 1039 stays green". With the edge apply still pending, the full saved plan necessarily shows the **11 intended creates** (that is the plan the PR 1039 checker allowlists). The migration introduces **0** resource changes: `Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`, pre-vs-post plan delta 0/0/0, and a refresh-only plan says `No changes...`. This document does not claim a 0-create full plan; if the founder intended a literal `Plan: 0 to add, 0 to change, 0 to destroy.` before the edge apply, that is mutually exclusive with "the checker from PR 1039 stays green" on that same plan and needs a one-line clarification (no plan is fabricated). The safe property — **no resource is created, changed or destroyed by the migration; the checked edge plan is unchanged** — is what steps 3–6 prove.
-
-**Plan sha256 recorded in the ANSWER (now):** the sha256 of this plan document and the PR head SHA; the saved-plan sha256 values (`pre.tfplan`, `post.tfplan`, `post.plan.json`) do not exist until the founder sitting and are recorded in the sitting's evidence (section 9), never invented here.
+- **Plan hashes differ** pre vs post (the plan file is encrypted under `plan.enforced` and carries a fresh timestamp); the comparison is on addresses/actions/counts, not hashes; both hashes are recorded.
+- **Verification plans are not apply plans:** both were created with the placeholder secret and are never passed to `tofu apply`. The real edge apply keeps its own flow (`provider-edge-apply.sh` plans with the real value in a private temp dir, checks, applies the checked plan only); after PR B that plan file is encrypted at rest too, and its `show -json` output still contains the secret — keep it in the private dir (section 9).
+- **Reading of the 0/0/0 wording (accepted by the PR 1080 reviewer):** item (g) says "the saved plan after migration shows 0 add, 0 change, 0 destroy and the checker from PR 1039 stays green". With the edge apply still pending, the full saved plan necessarily shows the **11 intended creates** — the plan the PR 1039 checker allowlists. The migration introduces **0** resource changes: `Apply complete! Resources: 0 added, 0 changed, 0 destroyed.`, pre-vs-post plan delta 0/0/0, and a refresh-only plan has no resource changes. The document does not claim a 0-create full plan; the safe property — **no resource is created, changed or destroyed by the migration; the checked edge plan is unchanged** — is what `baseline` + `verify` prove. The PR 1039 checker returns `INVALID ... plan JSON has no resource_changes array` on a 0-change refresh-only plan (**LAB-VERIFIED**), so it is run only on the full plans.
+- **Plan sha256 recorded in the ANSWER (now):** the sha256 of this plan document and the PR head SHA; the saved-plan sha256 values (`pre-verify`, `post-verify`) do not exist until the founder sitting and are recorded in the sitting's evidence (section 9), never invented here.
 
 ---
 
 ## 9. (h) Output hygiene
 
-No state contents, secrets or keys in any log, chat, mailbox, PR body, commit or repo file. Rules for every command in this plan:
+No state contents, secrets or keys in any log, chat, mailbox, PR body, commit or repo file. Rules for every command/step:
 
-1. `umask 077`, private work dir `$PRIVATE_DIR` (0700, under `$TMPDIR`, never inside the repo); raw output (plan/apply/refresh, `tofu show -json`, state downloads, key policy) goes to files there, never to the terminal unfiltered.
-2. Print only: exit codes; sha256 values; byte counts; booleans (`encrypted_envelope=`, `has_encrypted_data=`); plan counts; checker PASS lines and hashes; `VersionId` **presence** (do not paste `VersionId`/`ETag` values into public records — they are harmless-looking but stay local; record presence only).
-3. Never print/paste: the state JSON or any field of it, `tofu show` output, plan values, `origin_edge_secret` or any secret, the key policy text, the key id or ARN, the account id, zone id, instance ids, or the founder profile name (keep `<founder-test-profile>` a placeholder).
-4. No `cat`/`head`/`jq` on `*.tfstate`, `*.tfplan` beyond the boolean/count scripts shown; no debug/verbose flags; no `TF_LOG`.
-5. `tofu apply`/`plan` output is captured to `$PRIVATE_DIR/*.out` and only the filtered marker lines are shown. The `Refreshing state... [id=...]` lines are **not** recorded.
-6. `TF_VAR_origin_edge_secret` for the refresh-only run is the explicit placeholder `placeholder-not-a-secret` (no real secret read); if the founder uses the real value, it is exported in the shell only and `unset` afterwards, never on a command line or in a file.
-7. The commits add only `versions.tf` (+ runbook/doc text in PR B); `git status --short` before commit shows no state/plan/backup files under the repo; check `git status --short --ignored | grep -E 'tfstate|tfplan'` is empty before and after.
-8. At the end of the sitting: record the evidence block (below) in the mailbox/sitting record, `rm -rf "$PRIVATE_DIR"`, unset variables, no `TF_ENCRYPTION` left set.
+1. `umask 077`, private work dir `$PRIVATE_DIR` (0700, outside the repo, kept until cleanup); raw output (plan/apply/refresh, `tofu show -json`, state downloads, key policy, checkers, `errored.tfstate`) goes there, never to the terminal unfiltered.
+2. The script prints only: exit codes; sha256 values; byte counts; booleans (`encrypted=false`, `resources=5`, `envelope=true`, `lock_absent=true`, `warning_absent=true`, `backup_version_present=true`); plan counts; checker PASS markers and hashes; the S3 backup key path and UTC stamp. It never prints state JSON, plan values, secret values, the key policy text, the key id/ARN, the account id, zone id, instance ids or the profile name. `state list` output and `show -json` output go to files in `$PRIVATE_DIR`, never to the terminal.
+3. Never print/paste: the state JSON or any field of it, `tofu show` output, plan values, `origin_edge_secret` or any secret, key policy text, key id/ARN, account id, zone id, instance ids, founder profile name. Record only the markers above and the sha256/counts/booleans.
+4. The placeholder `PLACEHOLDER-NOT-A-REAL-SIGNING-KEY-Q879` is the only value the script passes as `TF_VAR_origin_edge_secret` (per command via `env`, never exported in the shell, never printed). No real secret is read at all by the migration.
+5. `TF_VAR_origin_edge_secret` must be unset in the founder shell before and after; `provider-edge-apply.sh` must not be run in the migration shell; after the sitting open a fresh shell for the edge apply. If a placeholder is ever left exported, `unset TF_VAR_origin_edge_secret` immediately.
+6. `tofu apply`/`plan` output is captured to `$PRIVATE_DIR/*.out` and only the script's filtered marker lines are shown. The `Refreshing state... [id=...]` lines are **not** printed.
+7. Commits add only `versions.tf` + the inert script + docs (PR A) and config/wording (PR B); `git status --short` before commit shows no state/plan/backup files under the repo; `git status --short --ignored | grep -E 'tfstate|tfplan'` is empty before and after. `errored.tfstate` (if any) stays untracked in the stack dir, never committed.
+8. At the end of the sitting: record the evidence block (below) in the mailbox/sitting record, then `cleanup` (which keeps `${PRIVATE_DIR}.cleanup-evidence.json` and removes `$PRIVATE_DIR`); unset variables; no `TF_ENCRYPTION` left set.
 
-**Evidence block to record (names/hashes/counts/booleans only):** `plan_pre_rc`, `plan_post_rc`, `migrate_rc`, `rollback_rc`; `plan counts pre=11/0/0 post=11/0/0 delta=0/0/0`; `pre.tfplan sha256`, `post.tfplan sha256`, `pre.plan.json sha256`, `post.plan.json sha256`; PR 1025 / PR 1039 verdict lines; backup `sha256` and `ContentLength`; migrated state `sha256` and `ContentLength`; `VersionId` presence booleans before/after; `encrypted_envelope=True`; `lock_absent=True`; key preflight booleans (`exists`, `enabled`, `customer_managed`, `symmetric`, `rotation_enabled`, `policy_allows`); whether the existing alias was reused or a new key was created (and its approval reference); `backup_deleted`, `old_plaintext_versions_deleted` (boolean/time). No values.
+**Evidence block to record (names/hashes/counts/booleans only):** `PREFLIGHT_OK` line (resources, encrypted=false, state_sha256, key_meta_ok, rotation, policy statements/root_delegation, lifecycle days); `BASELINE_OK` line (plan counts, checkers, plan/json sha256); `BACKUP_OK` line (backup key path/stamp, bytes, sha256, backup_version_present); `MIGRATE_OK` line (rc, envelope, resources, lock_absent, post sha256; plus whether `No changes.` or output-only changes were seen in the refresh-only run — from stored outputs, printed only by the founder as a boolean); `VERIFY_OK` line (refresh_rc, warning_absent, full_plan, delta, checkers, post plan sha256); `CLEANUP_OK` line (deleted state versions, deleted backup versions, remaining state versions, evidence path); whether the existing alias was reused or a new key was created (and its approval reference); `tofu version`; `errored.tfstate` present (false). No values.
 
 ---
 
@@ -445,12 +347,12 @@ No state contents, secrets or keys in any log, chat, mailbox, PR body, commit or
 
 | Scenario | Fixed | Requests (ESTIMATE) | Total per month (ESTIMATE) |
 |---|---|---|---|
-| **Reuse** `alias/kiorex-tofu-state` (first choice; proven by step 0) | USD 0.00 (existing key) | OpenTofu KMS calls (GenerateDataKey, Decrypt, DescribeKey) for a handful of plans/applies: well under 1,000 calls; even 1,000 calls at ~USD 0.03 per 10,000 = ~USD 0.003, and the free-tier request allowance covers this volume | **≤ USD 0.10/month** (effectively USD 0.00–0.10; reserve for requests) |
-| **New key required** (only if step 0 proves no suitable existing key; needs explicit founder approval) | 1 customer-managed key × USD 1.00/month = **USD 1.00** | same as above: ≤ USD 0.10/month reserved | **≤ USD 1.10/month** — at the cap |
-| Engineering | one reviewed config PR (A), one reviewed cleanup PR (B), one founder sitting (~0.5 day) | — | no paid infrastructure |
+| **Reuse** `alias/kiorex-tofu-state` (first choice; proven by `preflight`) | USD 0.00 (existing key) | OpenTofu KMS calls (GenerateDataKey, Decrypt, DescribeKey) for a handful of plans/applies: well under 1,000 calls; even 1,000 calls at ~USD 0.03 per 10,000 = ~USD 0.003, and the free-tier request allowance covers this volume | **≤ USD 0.10/month** (effectively USD 0.00–0.10; reserve for requests) |
+| **New key required** (only if `preflight` proves no suitable existing key; needs explicit founder approval) | 1 customer-managed key × USD 1.00/month = **USD 1.00** | same as above: ≤ USD 0.10/month reserved | **≤ USD 1.10/month** — at the cap |
+| Engineering | one reviewed config+script PR (A), one reviewed cleanup PR (B), one founder sitting (~0.5 day) | — | no paid infrastructure |
 | Backup | same state bucket, negligible storage; no new bucket/policy | — | USD 0.00 |
 
-No new paid service, no new bucket, no NAT, no third-party tool. If the existing alias exists and passes step 0, the resource-specific cost of the change is effectively **USD 0.00/month**; the USD 1.10/month cap applies only to the new-key branch. Creating a key without the founder's approval is not permitted. This matches Q-616's cost note and the founder decision ("reuse an existing suitable key first; a new key only if required").
+No new paid service, no new bucket, no NAT, no third-party tool. If the existing alias exists and passes `preflight`+`baseline`, the resource-specific cost of the change is effectively **USD 0.00/month**; the USD 1.10/month cap applies only to the new-key branch. Creating a key without the founder's approval is not permitted. This matches Q-616's cost note and the founder decision ("reuse an existing suitable key first; a new key only if required"). The trade-off in section 1.1 (reuse inherits the key's decrypt population; a new key could be narrower) is a security consideration for the founder, not a cost claim.
 
 ---
 
@@ -458,22 +360,214 @@ No new paid service, no new bucket, no NAT, no third-party tool. If the existing
 
 | Item | Label | How it is settled |
 |---|---|---|
-| `alias/kiorex-tofu-state` exists in the TEST account, is customer-managed symmetric, enabled, rotation on | UNVERIFIED | section 1.2 (read-only); if absent → new key branch (founder approval) |
-| Key policy allows the founder/apply principal `kms:Decrypt`, `kms:GenerateDataKey`, `kms:DescribeKey` | UNVERIFIED | section 1.2 (3) + actual plan; if denied → separate narrow IAM/key-policy action, never an agent role |
-| The founder TEST profile can read/write the state object and list versions | UNVERIFIED (Q-448 used a read-only profile) | section 5 step 1/2; STOP if AccessDenied |
-| Bucket versioning on and whether non-current expiry exists on the TEST state bucket | UNVERIFIED | `get-bucket-versioning` / `get-bucket-lifecycle-configuration` in step 1.2 |
-| Real plan/apply output strings and the saved-plan sha256s | UNVERIFIED (lab is synthetic, 1.13.9) | section 5 steps 3/4/6; record actual marker lines |
-| Whether the state bucket policy permits per-object SSE-KMS on the backup | UNVERIFIED (backup inherits bucket default SSE-S3; optional KMS on the backup is not required) | record the bucket default; no bucket policy change in this plan |
+| `alias/kiorex-tofu-state` exists in the TEST account, is customer-managed symmetric, enabled, rotation on | UNVERIFIED | `preflight` (read-only); if absent → new key branch (founder approval). The TEST and staging tfvars name the same account (compared locally, value not recorded), so the alias likely exists; existence stays UNVERIFIED. |
+| The sitting principal can actually `kms:Decrypt`/`kms:GenerateDataKey` on the key | UNVERIFIED (key-policy summary is shape only) | the `baseline` plan; AccessDenied → separate narrow IAM/key-policy action, never an agent role |
+| The founder TEST profile can read/write the state object and list versions | UNVERIFIED (Q-448 used a read-only profile) | `preflight`/`backup`; STOP if AccessDenied |
+| Live bucket versioning/lifecycle/SSE and bucket policy | CODE-READ: `infra/tofu/bootstrap/main.tf` creates `kx-tofu-state-<account>-<region>` with SSE AES256, versioning, 90-day noncurrent expiry (default) and a policy that only denies insecure transport; live bucket not read | `preflight` reads versioning + lifecycle (days/none); record |
+| Real plan/apply output strings, root output lines in the refresh-only run, saved-plan sha256s | UNVERIFIED (lab is synthetic, 1.13.9; real root outputs may show `Changes to Outputs`) | `baseline`/`migrate`/`verify`; record actual marker lines; script tolerates output-only changes |
+| Real S3/KMS behaviour of `migrate` (encrypted envelope on S3 with aws_kms) | UNVERIFIED (LAB-VERIFIED with pbkdf2/local backend; SHIM-TESTED script orchestration only) | `migrate`; envelope + `state list` count checks |
+| Whether the tool's verification plan with placeholder passes both checkers on the real plan | UNVERIFIED (fixtures in the shim; LAB-VERIFIED plan mechanics) | `baseline`/`verify`; checker PASS lines recorded |
 
-LAB-VERIFIED facts (OpenTofu 1.13.9, synthetic local backend, `pbkdf2` key provider): the migration block shape; plaintext state read via `fallback`; `enforced = true` + fallback rejected (`Error: Unencrypted method is forbidden`); `apply -refresh-only` rewrites to the encrypted envelope with `Resources: 0 added, 0 changed, 0 destroyed.` and does not apply pending creates; enforced plan after the fallback removal; `No changes...` refresh-only output; rollback outputs; PR 1039's checker requires a `resource_changes` array.
+**LAB-VERIFIED facts** (OpenTofu 1.13.9 synthetic, no AWS): migration block shape; plaintext state read via `fallback`; `enforced = true` + fallback rejected (`Error: Unencrypted method is forbidden`); `apply -refresh-only` rewrites the encrypted envelope with `Resources: 0 added, 0 changed, 0 destroyed.` and does not apply pending creates; enforced plan after fallback removal; `No changes...` refresh-only output; rollback outputs; PR 1039 checker requires a `resource_changes` array; module `origin_edge_secret` regex `^[^,[:space:]]{32,}$` rejects the old 24-char placeholder and accepts the 39-char one. **SHIM-TESTED:** `bash -n` on bash 3.2.57; `preflight` rejects a wrong account (exit 2) and a lock object (exit 2); `migrate` refuses without preflight/backup; full shim sequence preflight→baseline→backup→migrate→verify (pre/post delta 0/0/0, checkers PASS on the valid 11-create fixture)→cleanup (deletes old versions, removes private dir, keeps evidence JSON)→rollback (restores backup, 0-change refresh, 11-add baseline) — synthetic `aws`/`tofu` shims, not real AWS/OpenTofu orchestration; the underlying tofu commands are the LAB-VERIFIED ones.
 
 ## 12. Review and done
 
-- Docs PR (this file only, risk 4) with a **non-author APPROVE at the head SHA** (kimi or claude-independent-reviewer), then coordinator merge. No merge by the author.
+- Docs PR (this file only, risk 4) with a **non-author APPROVE at the head SHA** (kimi or claude-independent-reviewer), then coordinator merge. No merge by the author. PR A later carries the migration config + the script; PR B the fallback removal + wording; each with its own review.
 - **Plan sha256 recorded in the ANSWER:** sha256 of this file at the reviewed head + head SHA (both in the ANSWER).
-- Reviewer questions to settle in the PR (not blockers if the reviewer accepts the stated reading):
-  1. Confirm the 0/0/0 reading in section 8 (migration apply 0/0/0 + pre-vs-post plan delta 0/0/0 + the 11-add checked plan unchanged; a literal 0-create full saved plan cannot coexist with the pending edge apply and the PR 1039 checker).
-  2. Confirm the key reuse-first branch and the new-key fallback (`alias/kx-tofu-state`, founder approval, ≤ USD 1.10/month).
-  3. Confirm commit 2's scope (fallback removal + F9/Q-616 wording + optional config-guard test).
-  4. Confirm that the pre-migration backup is S3-server-side encrypted only and that its `sha256`/counts are the only recorded evidence.
-- Implementation after this plan: PR A (migration config) → sitting → PR B (final config + wording) → edge apply per its own runbook and checkers (unchanged). Q-616 stays OPEN until the sitting succeeds; nothing here is MET.
+- **PR 1080 review findings addressed in this revision:** (B1) placeholder is 39 chars (regex-valid), passed per command inside the script, never exported, never applied; fresh shell for the edge apply; (B2) the sitting is now a reviewed gated bash script: inline preflight + backup, explicit STOP/FAILED gates, migrate refuses without backup/unchanged VersionId, cleanup is a separate final block with `--confirm-delete-plaintext`, rollback restores from the S3 backup key + sha256, no pasted comments; (N3) cleanup lists all versions of state + backup keys and deletes by version id, keeps evidence JSON, covers all old plaintext versions; (N4) bucket controls are CODE-READ from bootstrap and the access statement is corrected (any account principal with `s3:GetObject`); (N5) key-reuse decrypt population (CI plan role, broad apply roles, inheritance) stated in 1.1; (N6) key-policy summary is shape only, baseline plan proves permission; (N7) `provider-edge-apply.sh` F9 text in PR B, revert PR after rollback, no edge apply between PR A and PR B; (N8) `errored.tfstate` handling, section reference fixed to 10, root-output/report-only treatment in section 5.
+- Reviewer questions settled at PR 1080 (accepted): 0/0/0 reading; reuse-first/new-key branch ≤ USD 1.10/month; PR B scope (+ item 7); SSE-only backup for pre-edge content (with items 3–4). Remaining reviewer ask: re-review at the new head.
+- Implementation after this plan: PR A (migration config + script) → sitting → PR B (final config + wording) → edge apply per its own runbook and checkers (unchanged; S10 secret and other S10 items remain separate). Q-616 stays OPEN until the sitting succeeds; nothing here is MET.
+
+---
+
+## Appendix: `scripts/separation/q879-kms-state-migration.sh` (added in PR A; reviewed; bash 3.2-safe)
+
+Run with bash from the repo root. `bash -n` clean on bash 3.2.57. The script is inert; it calls AWS/OpenTofu only when a founder runs a subcommand. Every command and STOP line is in sections 5–6. Raw outputs go to `$PRIVATE_DIR`; only markers/hashes/counts/booleans are printed.
+
+```bash
+#!/usr/bin/env bash
+# Q-879 / Q-616 Option A: founder-run, gated migration of the provider-sites OpenTofu state to KMS client-side encryption.
+# Run with bash (its own process): bash scripts/separation/q879-kms-state-migration.sh <preflight|baseline|backup|migrate|verify|rollback|cleanup>
+# FOUNDER ONLY, TEST account, coordinator window. No agent runs this. No secret is read, printed or passed on argv: the refresh-only
+# commands use a clearly fake 39-character placeholder for origin_edge_secret (never applied); the real edge apply stays a separate action.
+# All raw output and state copies go to $PRIVATE_DIR (mode 0700, outside the repo); only booleans, counts, hashes and marker lines are printed.
+# Exit: 0 ok; 1 a step failed (rollback info printed); 2 STOP (precondition, identity, gate or usage).
+set -euo pipefail
+umask 077
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+STACK="$ROOT/infra/tofu/live/staging/frankfurt/provider-sites"
+CHECKER="$ROOT/scripts/separation/provider-edge-plan-check.mjs"
+S10CHECK="$ROOT/scripts/separation/s10-plan-check.mjs"
+STACK_KEY="${STACK_KEY:-staging/frankfurt/provider-sites/terraform.tfstate}"
+KEY_ALIAS="${KEY_ALIAS:-alias/kiorex-tofu-state}"
+EXPECTED_STATE_RESOURCES="${EXPECTED_STATE_RESOURCES:-5}"
+PLACEHOLDER="PLACEHOLDER-NOT-A-REAL-SIGNING-KEY-Q879"
+AWS_REGION="${AWS_REGION:-eu-central-1}"; export AWS_REGION
+export TF_ENCRYPTION=""; unset TF_ENCRYPTION TF_VAR_origin_edge_secret
+
+cmd="${1:-}"; shift || true
+stop() { echo "STOP: $*" >&2; exit 2; }
+fail() { echo "FAILED: $*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || stop "$1 is not on PATH"; }
+for v in STATE_BUCKET PRIVATE_DIR EXPECTED_TEST_ACCOUNT_ID TF_VAR_origin_domain TF_VAR_wildcard_zone_id; do
+  [ -n "${!v:-}" ] || stop "$v is not set (founder TEST shell; never a placeholder for the account id)"
+done
+need aws; need tofu; need node
+[ -d "$STACK" ] || stop "stack directory not found"
+[ -d "$STACK/.terraform" ] || stop "run 'tofu init' in the stack with the TEST backend first (this script does not init)"
+[ -f "$CHECKER" ] && [ -f "$S10CHECK" ] || stop "checker scripts missing"
+[ -d "$PRIVATE_DIR" ] || stop "PRIVATE_DIR must exist (create it with mktemp -d); it is not deleted except by cleanup"
+[ "$(stat -f '%Lp' "$PRIVATE_DIR" 2>/dev/null || stat -c '%a' "$PRIVATE_DIR" 2>/dev/null || echo 700)" = "700" ] || stop "PRIVATE_DIR must be mode 700"
+chmod 700 "$PRIVATE_DIR" 2>/dev/null || true
+P="$PRIVATE_DIR"
+json_get() { node -e 'const fs=require("fs");let v=JSON.parse(fs.readFileSync(process.argv[2],"utf8"));for(const k of process.argv[3].split("."))v=v[k];process.stdout.write(String(v))' _ "$1" "$2"; }
+sha256() { node -e 'const c=require("crypto"),f=require("fs");process.stdout.write(c.createHash("sha256").update(f.readFileSync(process.argv[1])).digest("hex"))' "$1"; }
+# Every tofu plan/apply in this script uses a placeholder, never the real signing secret.
+tofu_p() { env -u TF_ENCRYPTION TF_VAR_origin_edge_secret="$PLACEHOLDER" TF_VAR_origin_domain="$TF_VAR_origin_domain" TF_VAR_wildcard_zone_id="$TF_VAR_wildcard_zone_id" tofu "$@"; }
+state_head() { aws s3api head-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --query '{ContentLength:ContentLength,LastModified:LastModified,VersionId:VersionId}' --output json; }
+require_ok() { [ -f "$1" ] || stop "missing $1 (run the earlier step first)"; [ "$(json_get "$1" ok 2>/dev/null || true)" = "true" ] || stop "$1 is not ok"; }
+lock_absent() { if aws s3api head-object --bucket "$STATE_BUCKET" --key "$STACK_KEY.tflock" >/dev/null 2>&1; then stop "state lock present: another run is active; wait and retry"; fi; }
+config_is_migration() { grep -q 'unencrypted' "$STACK/versions.tf" && grep -q 'fallback' "$STACK/versions.tf"; }
+config_is_final() { ! grep -q 'unencrypted' "$STACK/versions.tf" && ! grep -q 'fallback' "$STACK/versions.tf" && grep -q 'enforced[[:space:]]*=[[:space:]]*true' "$STACK/versions.tf"; }
+
+case "$cmd" in
+preflight)
+  [ -z "${TF_ENCRYPTION:-}" ] || stop "TF_ENCRYPTION is set; unset it (the committed block is the only source)"
+  ACCT="$(aws sts get-caller-identity --query Account --output text)"
+  [ "$ACCT" = "$EXPECTED_TEST_ACCOUNT_ID" ] || stop "caller identity is not the expected TEST account"
+  [ "$(aws s3api get-bucket-versioning --bucket "$STATE_BUCKET" --query Status --output text)" = "Enabled" ] || stop "state bucket versioning is not Enabled"
+  lock_absent
+  state_head > "$P/state-before.json"
+  V="$(json_get "$P/state-before.json" VersionId 2>/dev/null || true)"; [ -n "$V" ] || stop "state object has no VersionId (versioning expected)"
+  CL="$(json_get "$P/state-before.json" ContentLength)"
+  aws s3api get-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --version-id "$V" "$P/pre-kms.tfstate" --query '{ContentLength:ContentLength,VersionId:VersionId}' --output json > "$P/get-before.json"
+  S="$(sha256 "$P/pre-kms.tfstate")"
+  node -e 'const fs=require("fs"),d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const n=Array.isArray(d.resources)?d.resources.length:0;if("encrypted_data" in d)process.exit(3);if(d.version!==4)process.exit(4);console.log(`resources=${n} version=${d.version} encrypted=${"encrypted_data" in d?"true":"false"}`)' -- "$P/pre-kms.tfstate" > "$P/inspect-before.txt" || fail "state is not plaintext JSON version 4 (already encrypted? reconcile before migrating)"
+  R="$(sed -n 's/.*resources=\([0-9]*\).*/\1/p' "$P/inspect-before.txt")"
+  [ "$R" = "$EXPECTED_STATE_RESOURCES" ] || stop "state has $R resources; expected $EXPECTED_STATE_RESOURCES (Q-448 baseline); reconcile before migrating"
+  KM="$(aws kms describe-key --key-id "$KEY_ALIAS" --region "$AWS_REGION" --query 'KeyMetadata.[Enabled,KeyState,KeyManager,KeySpec,KeyUsage,Origin]' --output text 2>/dev/null | tr '\t' ' ' | tr -s ' ' | sed 's/^ //;s/ $//' || true)"
+  [ "$KM" = "True Enabled CUSTOMER SYMMETRIC_DEFAULT ENCRYPT_DECRYPT AWS_KMS" ] || stop "key behind $KEY_ALIAS is missing or unsuitable (need enabled customer-managed symmetric ENCRYPT_DECRYPT, origin AWS_KMS); use the founder-approved new-key branch"
+  ROT="$(aws kms get-key-rotation-status --key-id "$KEY_ALIAS" --region "$AWS_REGION" --query KeyRotationEnabled --output text 2>/dev/null | tr -d '[:space:]' || true)"
+  [ "$ROT" = "True" ] || stop "key rotation is not enabled for $KEY_ALIAS; enable it (kms enable-key-rotation) before the sitting"
+  aws kms get-key-policy --key-id "$KEY_ALIAS" --policy-name default --region "$AWS_REGION" --query Policy --output text > "$P/key-policy.json" 2>/dev/null || stop "cannot read the key policy (AccessDenied): the sitting principal needs kms:DescribeKey/GetKeyPolicy and later Decrypt+GenerateDataKey"
+  node -e 'const fs=require("fs");let d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(typeof d==="string")d=JSON.parse(d);const st=d.Statement||[];const s=JSON.stringify(st);console.log(JSON.stringify({statements:st.length,allow:st.some(x=>x.Effect==="Allow"),deny:st.some(x=>x.Effect==="Deny"),rootDelegation:/:root"/.test(s)}))' -- "$P/key-policy.json" > "$P/policy-summary.json" || fail "key policy unreadable"
+  LC="$(aws s3api get-bucket-lifecycle-configuration --bucket "$STATE_BUCKET" --query 'Rules[?NoncurrentVersionExpiration].NoncurrentVersionExpiration.NoncurrentDays' --output text 2>/dev/null | head -1 || true)"; [ -n "$LC" ] || LC="none"
+  node -e '
+const fs=require("fs");const o={ok:true,state_sha256:process.argv[1],state_content_length:Number(process.argv[2]),state_version:process.argv[3],resources:Number(process.argv[4]),key_alias:process.argv[5],key_meta_ok:true,rotation_enabled:true,policy:JSON.parse(process.argv[6]),lifecycle_noncurrent_days:process.argv[7],placeholder_len:process.argv[8].length,at:new Date().toISOString()};
+require("fs").writeFileSync(process.argv[9],JSON.stringify(o,null,1));' "$S" "$CL" "$V" "$R" "$KEY_ALIAS" "$(cat "$P/policy-summary.json")" "$LC" "$PLACEHOLDER" "$P/preflight.json"
+  echo "PREFLIGHT_OK resources=$R encrypted=false state_sha256=$S key_meta_ok=true rotation=true policy_statements=$(json_get "$P/preflight.json" policy.statements) root_delegation=$(json_get "$P/preflight.json" policy.rootDelegation) lifecycle_noncurrent_days=$LC"
+  echo "NOTE: the key preflight records metadata and policy shape only; the real plan in 'baseline' proves the sitting principal can Decrypt/GenerateDataKey. STOP on AccessDenied."
+  ;;
+baseline)
+  require_ok "$P/preflight.json"; config_is_migration || stop "versions.tf is not the PR A migration config (unencrypted+fallback required)"
+  tofu_p plan -input=false -no-color -lock=false -out="$P/pre-verify.tfplan" > "$P/plan-pre.out" 2>&1 || { tail -20 "$P/plan-pre.out" >&2; fail "baseline plan failed"; }
+  grep -q 'Plan: 11 to add, 0 to change, 0 to destroy\.' "$P/plan-pre.out" || { grep -E 'Plan:|Error:' "$P/plan-pre.out" >&2 || true; fail "baseline plan is not 11 add / 0 change / 0 destroy"; }
+  tofu_p show -json "$P/pre-verify.tfplan" > "$P/pre-verify.plan.json"
+  node "$CHECKER" --plan-json "$P/pre-verify.plan.json" --plan-file "$P/pre-verify.tfplan" | tee "$P/checker-pre.out" | tail -1
+  grep -q '^PASS' "$P/checker-pre.out" || fail "PR 1025 checker did not PASS on the baseline plan"
+  node "$S10CHECK" --plan-json "$P/pre-verify.plan.json" --allow-placeholder | tee "$P/s10-pre.out" | tail -1
+  grep -q 'PASS' "$P/s10-pre.out" || fail "PR 1039 checker did not PASS on the baseline plan"
+  PS="$(sha256 "$P/pre-verify.tfplan")"; JS="$(sha256 "$P/pre-verify.plan.json")"
+  node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({ok:true,plan_sha256:process.argv[2],json_sha256:process.argv[3],counts:"11/0/0",note:"verification-only plan with placeholder secret; never apply this file",at:new Date().toISOString()},null,1))' "$P/baseline.json" "$PS" "$JS"
+  echo "BASELINE_OK plan=11/0/0 checkers=PASS plan_sha256=$PS json_sha256=$JS"
+  ;;
+backup)
+  require_ok "$P/preflight.json"; lock_absent
+  STAMP="$(date -u +%Y%m%dT%H%M%SZ)"; BK="backups/provider-sites/pre-kms-$STAMP.tfstate"
+  if aws s3api head-object --bucket "$STATE_BUCKET" --key "$BK" >/dev/null 2>&1; then stop "backup key already exists ($BK); retry with a new minute"; fi
+  V="$(json_get "$P/state-before.json" VersionId)"; PRE="$(json_get "$P/preflight.json" state_sha256)"
+  aws s3api get-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --version-id "$V" "$P/pre-kms.tfstate" --query '{ContentLength:ContentLength,VersionId:VersionId}' --output json > "$P/get-backup.json"
+  S="$(sha256 "$P/pre-kms.tfstate")"; [ "$S" = "$PRE" ] || fail "downloaded state hash differs from preflight (state changed or wrong version)"
+  aws s3api put-object --bucket "$STATE_BUCKET" --key "$BK" --body "$P/pre-kms.tfstate" --query '{ETag:ETag,VersionId:VersionId}' --output json > "$P/backup-put.json"
+  BH="$(aws s3api head-object --bucket "$STATE_BUCKET" --key "$BK" --query '{ContentLength:ContentLength,VersionId:VersionId}' --output json)"; BL="$(json_get "$P/preflight.json" state_content_length)"
+  echo "$BH" > "$P/backup-head.json"; [ "$(json_get "$P/backup-head.json" ContentLength)" = "$BL" ] || fail "backup object length differs from the source"
+  BV="$(json_get "$P/backup-head.json" VersionId 2>/dev/null || true)"
+  node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({ok:true,stamp:process.argv[2],backup_key:process.argv[3],backup_version:process.argv[4],state_version:process.argv[5],state_sha256:process.argv[6],bytes:Number(process.argv[7]),at:new Date().toISOString()},null,1))' "$P/backup.json" "$STAMP" "$BK" "$BV" "$V" "$S" "$BL"
+  echo "BACKUP_OK key=$BK bytes=$BL sha256=$S backup_version_present=$([ -n "$BV" ] && echo true || echo false)"
+  ;;
+migrate)
+  require_ok "$P/preflight.json"; require_ok "$P/backup.json"; config_is_migration || stop "versions.tf is not the PR A migration config"; lock_absent
+  BK="$(json_get "$P/backup.json" backup_key)"; BS="$(json_get "$P/backup.json" state_sha256)"; BV0="$(json_get "$P/backup.json" state_version)"
+  BH="$(aws s3api head-object --bucket "$STATE_BUCKET" --key "$BK" --query '{ContentLength:ContentLength}' --output json 2>/dev/null || true)"
+  [ "$(json_get "$P/backup.json" bytes)" = "$(printf '%s' "$BH" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).ContentLength))}catch{process.stdout.write("")}})')" ] || stop "backup object missing or wrong length: run 'backup' again before migrating"
+  state_head > "$P/state-pre-migrate.json"
+  [ "$(json_get "$P/state-pre-migrate.json" VersionId)" = "$BV0" ] || stop "state object changed since the backup (VersionId differs); re-run preflight+backup"
+  set +e; tofu_p apply -refresh-only -auto-approve -input=false -no-color > "$P/migrate.out" 2>&1; RC=$?; set -e
+  echo "migrate_rc=$RC"
+  grep -E '^(Warning: Unencrypted method configured|No changes\.|OpenTofu has checked that the real remote objects|Changes to Outputs:|Apply complete! Resources: [0-9]+ added, [0-9]+ changed, [0-9]+ destroyed\.|Error:)' "$P/migrate.out" | sort -u || true
+  if [ "$RC" -ne 0 ] || grep -q '^Error:' "$P/migrate.out" || ! grep -q 'Apply complete! Resources: 0 added, 0 changed, 0 destroyed\.' "$P/migrate.out"; then
+    echo "MIGRATE_FAILED: state may be unchanged or partially written. Rollback input: backup key $BK (sha256 $BS). Run: bash $0 rollback" >&2; exit 1
+  fi
+  state_head > "$P/state-after.json"; V2="$(json_get "$P/state-after.json" VersionId 2>/dev/null || true)"; [ -n "$V2" ] && [ "$V2" != "$BV0" ] || fail "no new state version after the migration apply"
+  aws s3api get-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --version-id "$V2" "$P/post.tfstate" --query '{ContentLength:ContentLength,VersionId:VersionId}' --output json > "$P/get-after.json"
+  S2="$(sha256 "$P/post.tfstate")"; [ "$S2" != "$BS" ] || fail "state object bytes unchanged; migration did not write"
+  node -e 'const fs=require("fs"),d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const ok=("encrypted_data" in d)&&("meta" in d)&&!("resources" in d);if(!ok)process.exit(1);console.log("envelope=true")' -- "$P/post.tfstate" >/dev/null || fail "post-migration state is not the encrypted envelope"
+  tofu_p state list > "$P/state-list.txt" 2>/dev/null || fail "cannot list migrated state with the key (check kms:Decrypt)"; CNT="$(wc -l < "$P/state-list.txt" | tr -d ' ')"; [ "$CNT" = "$EXPECTED_STATE_RESOURCES" ] || fail "migrated state lists $CNT resources; expected $EXPECTED_STATE_RESOURCES (a pending create must not be applied)"
+  if aws s3api head-object --bucket "$STATE_BUCKET" --key "$STACK_KEY.tflock" >/dev/null 2>&1; then fail "lock object present after migrate; STOP and inspect"; fi
+  node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({ok:true,migrate_rc:0,post_version:process.argv[2],backup_key:process.argv[3],state_sha256:process.argv[4],resources:Number(process.argv[5]),envelope:true,lock_absent:true,at:new Date().toISOString()},null,1))' "$P/migrate.json" "$V2" "$BK" "$S2" "$CNT"
+  echo "MIGRATE_OK rc=0 envelope=true resources=$CNT lock_absent=true post_sha256=$S2 (keep $P and the S3 backup for rollback/cleanup)"
+  ;;
+verify)
+  require_ok "$P/migrate.json"; require_ok "$P/baseline.json"; config_is_final || stop "versions.tf is not the PR B final config (fallback removed, state enforced = true)"
+  set +e; tofu_p plan -refresh-only -input=false -no-color -lock=false > "$P/verify-refresh.out" 2>&1; RC=$?; set -e
+  [ "$RC" -eq 0 ] || { tail -20 "$P/verify-refresh.out" >&2; fail "refresh-only plan failed under the final config"; }
+  if grep -q 'Warning: Unencrypted method configured' "$P/verify-refresh.out"; then fail "the unencrypted warning is still present: PR B is not the tree"; fi
+  tofu_p plan -input=false -no-color -lock=false -out="$P/post-verify.tfplan" > "$P/plan-post.out" 2>&1 || { tail -20 "$P/plan-post.out" >&2; fail "post-migration plan failed"; }
+  grep -q 'Plan: 11 to add, 0 to change, 0 to destroy\.' "$P/plan-post.out" || { grep -E 'Plan:|Error:' "$P/plan-post.out" >&2 || true; fail "post-migration plan is not 11 add / 0 change / 0 destroy"; }
+  tofu_p show -json "$P/post-verify.tfplan" > "$P/post-verify.plan.json"
+  node "$CHECKER" --plan-json "$P/post-verify.plan.json" --plan-file "$P/post-verify.tfplan" | tee "$P/checker-post.out" | tail -1; grep -q '^PASS' "$P/checker-post.out" || fail "PR 1025 checker did not PASS after migration"
+  node "$S10CHECK" --plan-json "$P/post-verify.plan.json" --allow-placeholder | tee "$P/s10-post.out" | tail -1; grep -q 'PASS' "$P/s10-post.out" || fail "PR 1039 checker did not PASS after migration"
+  node -e '
+const fs=require("fs");const g=f=>{const d=JSON.parse(fs.readFileSync(f,"utf8"));const m=new Map();for(const r of d.resource_changes||[]){m.set(r.address,JSON.stringify(r.change.actions))}return m};
+const a=g(process.argv[1]),b=g(process.argv[2]);let add=0,chg=0,del=0,extra=0;for(const [k,v] of b){if(!a.has(k)){extra++;continue}const x=JSON.parse(a.get(k)),y=JSON.parse(v);if(JSON.stringify(x)!==JSON.stringify(y))chg++}for(const k of a.keys()){if(!b.has(k))del++}
+const ok=add===0&&chg===0&&del===0&&extra===0&&a.size===b.size&&a.size>0;if(!ok)process.exit(1);console.log("delta=0/0/0 addresses="+b.size)' "$P/pre-verify.plan.json" "$P/post-verify.plan.json" > "$P/delta.txt" || fail "pre/post plan address or action sets differ"
+  PS="$(sha256 "$P/post-verify.tfplan")"; JS="$(sha256 "$P/post-verify.plan.json")"
+  node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({ok:true,refresh_rc:0,warning_absent:true,counts:"11/0/0",delta:"0/0/0",plan_sha256:process.argv[2],json_sha256:process.argv[3],note:"verification-only plan with placeholder secret; never apply this file",at:new Date().toISOString()},null,1))' "$P/verify.json" "$PS" "$JS"
+  echo "VERIFY_OK refresh_rc=0 warning_absent=true full_plan=11/0/0 delta=0/0/0 checkers=PASS post_plan_sha256=$PS"
+  ;;
+rollback)
+  require_ok "$P/backup.json"
+  if config_is_migration || config_is_final; then stop "revert PR A first (open the revert PR, or git checkout <pre-PR-A-main-sha> -- infra/tofu/live/staging/frankfurt/provider-sites/versions.tf); then rerun rollback"; fi
+  if [ -z "${TF_VAR_origin_domain:-}" ] || [ -z "${TF_VAR_wildcard_zone_id:-}" ]; then stop "TF_VAR_origin_domain/TF_VAR_wildcard_zone_id required for the rollback baseline plan"; fi
+  BK="$(json_get "$P/backup.json" backup_key)"; BS="$(json_get "$P/backup.json" state_sha256)"; BO="$(json_get "$P/backup.json" backup_version 2>/dev/null || true)"
+  if [ ! -f "$P/pre-kms.tfstate" ] || [ "$(sha256 "$P/pre-kms.tfstate" 2>/dev/null || true)" != "$BS" ]; then
+    if [ -n "$BO" ]; then aws s3api get-object --bucket "$STATE_BUCKET" --key "$BK" --version-id "$BO" "$P/restore.tfstate" >/dev/null
+    else aws s3api get-object --bucket "$STATE_BUCKET" --key "$BK" "$P/restore.tfstate" >/dev/null; fi
+    [ "$(sha256 "$P/restore.tfstate")" = "$BS" ] || fail "S3 backup sha256 does not match the recorded backup hash; do not restore"
+  else cp "$P/pre-kms.tfstate" "$P/restore.tfstate"; fi
+  [ "$(sha256 "$P/restore.tfstate")" = "$BS" ] || fail "restore file hash mismatch"
+  aws s3api put-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --body "$P/restore.tfstate" --query '{ETag:ETag,VersionId:VersionId}' --output json > "$P/rollback-put.json"
+  state_head > "$P/state-rollback.json"; RV="$(json_get "$P/state-rollback.json" VersionId)"
+  aws s3api get-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --version-id "$RV" "$P/restored-state.tfstate" >/dev/null
+  [ "$(sha256 "$P/restored-state.tfstate")" = "$BS" ] || fail "restored state object hash differs from the backup"
+  set +e; tofu_p plan -refresh-only -input=false -no-color -lock=false > "$P/rollback-refresh.out" 2>&1; RC=$?; set -e
+  [ "$RC" -eq 0 ] || { tail -20 "$P/rollback-refresh.out" >&2; fail "rollback refresh-only plan failed"; }
+  grep -q 'No changes\. Your infrastructure still matches the configuration\.' "$P/rollback-refresh.out" || grep -q 'Changes to Outputs:' "$P/rollback-refresh.out" || fail "rollback refresh-only plan is not a no-change refresh"
+  grep -q 'Error:' "$P/rollback-refresh.out" && fail "rollback refresh-only plan printed an error"
+  tofu_p plan -input=false -no-color -lock=false > "$P/rollback-full.out" 2>&1 || fail "rollback full plan failed"
+  grep -q 'Plan: 11 to add, 0 to change, 0 to destroy\.' "$P/rollback-full.out" || fail "rollback full plan is not the 11-add pre-migration baseline"
+  node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({ok:true,state_sha256:process.argv[2],rollback_version:process.argv[3],refresh_rc:0,baseline:"11/0/0",at:new Date().toISOString()},null,1))' "$P/rollback.json" "$BS" "$RV"
+  echo "ROLLBACK_OK state_sha256=$BS refresh_rc=0 baseline=11/0/0 reminder=open-the-revert-PR-for-PR-A-before-any-edge-apply"
+  ;;
+cleanup)
+  require_ok "$P/verify.json"; [ "${1:-}" = "--confirm-delete-plaintext" ] || stop "cleanup deletes the backup and old plaintext versions; pass --confirm-delete-plaintext only after the rollback window is consciously closed"
+  PV="$(json_get "$P/migrate.json" post_version)"; BK="$(json_get "$P/backup.json" backup_key)"
+  aws s3api list-object-versions --bucket "$STATE_BUCKET" --prefix "$STACK_KEY" --query 'Versions[].[Key,VersionId,IsLatest,LastModified]' --output json > "$P/versions.json"
+  node -e '
+const fs=require("fs");const vs=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));const key=process.argv[2];const del=vs.filter(v=>v[0]===key&&v[1]!==process.argv[3]);console.log(JSON.stringify(del.map(v=>v[1])))' "$P/versions.json" "$STACK_KEY" "$PV" > "$P/del-state.json"
+  node -e 'const a=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const id of a)console.log(id)' "$P/del-state.json" > "$P/del-state.txt"
+  awk '{print}' "$P/del-state.txt" | while IFS= read -r id; do [ -n "$id" ] && aws s3api delete-object --bucket "$STATE_BUCKET" --key "$STACK_KEY" --version-id "$id" >/dev/null; done
+  aws s3api list-object-versions --bucket "$STATE_BUCKET" --prefix "$BK" --query 'Versions[].[VersionId]' --output json > "$P/versions-backup.json"
+  node -e 'const a=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const v of a)console.log(v[0])' "$P/versions-backup.json" > "$P/del-backup.txt"
+  awk '{print}' "$P/del-backup.txt" | while IFS= read -r id; do [ -n "$id" ] && aws s3api delete-object --bucket "$STATE_BUCKET" --key "$BK" --version-id "$id" >/dev/null; done
+  SD="$(wc -l < "$P/del-state.txt" | tr -d ' ')"; BD="$(wc -l < "$P/del-backup.txt" | tr -d ' ')"
+  REM="$(aws s3api list-object-versions --bucket "$STATE_BUCKET" --prefix "$STACK_KEY" --query 'length(Versions[])' --output text 2>/dev/null || echo unknown)"
+  node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({ok:true,deleted_state_versions:Number(process.argv[2]),deleted_backup_versions:Number(process.argv[3]),remaining_state_versions:process.argv[4],at:new Date().toISOString()},null,1))' "$P/cleanup.json" "$SD" "$BD" "$REM"
+  EV="${P}.cleanup-evidence.json"; cp "$P/cleanup.json" "$EV"
+  echo "CLEANUP_OK deleted_state_versions=$SD deleted_backup_versions=$BD remaining_state_versions=$REM"
+  rm -rf "$P"
+  echo "PRIVATE_DIR_REMOVED=true evidence=$EV"
+  ;;
+*) stop "usage: $0 preflight|baseline|backup|migrate|verify|rollback|cleanup [--confirm-delete-plaintext]" ;;
+esac
+```
