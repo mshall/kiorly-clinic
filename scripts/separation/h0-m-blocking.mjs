@@ -2,7 +2,9 @@
 // Q-383 step G1 / F0: compute M_blocking (open PRs that would break the registration chain or strict head equality after H0).
 // Read-only (gh api list calls only). Classification is pure and reuses the chain's own path rules, so it cannot drift from them.
 // Usage: node h0-m-blocking.mjs [--deferred repo#n[@headsha],...] [--register <C04_DEFERRAL_REGISTER.json>] [--json]   repo in clinic|marketplace|provider-services|backend-components
-// --register / --deferred add a DEFERRED report section (report only: the blocking computation reads --deferred alone). --json prints one object instead of the human lines.
+// Deferral source (ONE semantics): with --register the deferral set IS the register, every entry bound to its recorded head (a VALID entry defers; a VOIDED entry, whose head moved, does NOT defer and the PR stays in blocking; an invalid, duplicate or unknown entry is exit 2).
+// Without --register, --deferred (backwards compatible) is the deferral set. --deferred together with --register is refused (exit 2, fail closed): two sources could disagree. Both add a DEFERRED report section derived from the same set, so status, in_blocking and the exit code always agree.
+// --json prints one object instead of the human lines (exits 2 and 3 print plain text, fail closed by exit code).
 // Exit: 0 M_blocking empty AND every PR known, 1 non-empty (includes any UNKNOWN_FILES PR, which --deferred can never remove), 2 bad input, 3 ERROR (any gh failure, non-JSON, truncation, partial result). Fail closed: never prints an empty/OK blocker list on error.
 // Draft rule (documented): drafts are NOT exempt; a draft PR is classified like any other and counts in M unless deferred in writing.
 import { execFileSync } from 'node:child_process';
@@ -190,16 +192,18 @@ function deferredLines(r) {
 
 export function run(argv, list = listOpenPrs, write = console.log) {
   const i = argv.indexOf('--deferred');
+  const ri = argv.indexOf('--register');
+  if (i >= 0 && ri >= 0) { write('bad input: --deferred and --register are mutually exclusive'); return 2; }
   let deferred = [];
   if (i >= 0) deferred = (argv[i + 1] ?? '').split(',').filter(Boolean);
   let parsed;
   try { parsed = parseDeferred(deferred); } catch (err) { write(`bad input: ${err.message}`); return 2; }
   const json = argv.includes('--json');
-  const ri = argv.indexOf('--register');
   let entries = null; // null = no deferred section (old output, byte for byte)
   if (ri >= 0) {
     const path = argv[ri + 1];
     try { entries = loadRegister(path); } catch (err) { if (err instanceof RegisterError) { write(`bad input: register ${err.code}`); return 2; } throw err; }
+    deferred = entries.map((x) => `${x.repo}#${x.number}@${x.head}`); // the register defers, each entry bound to its recorded head
   } else if (parsed.length) {
     entries = parsed.map((x) => ({ repo: x.repo, number: x.number, head: x.head, cls: 'UNRECORDED' }));
   }
