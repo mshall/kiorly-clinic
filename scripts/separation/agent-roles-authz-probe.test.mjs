@@ -74,13 +74,13 @@ test('NotAction and NotResource are honoured', () => {
   assert.equal(req(q, 'r', 's3:GetObject', 'arn:aws:s3:::locked/x'), 'deny');
 });
 
-test('conditional Allow is not counted; conditional Deny is applied (conservative)', () => {
+test('conditional Allow is not counted as a grant; conditional Deny is not trusted as a block (both indeterminate)', () => {
   const a = mini(doc({ Effect: 'Allow', Action: 's3:GetObject', Resource: '*', Condition: { StringEquals: { 'aws:x': 'y' } } }));
   const ea = evaluateRequest(a, { principal: 'r', action: 's3:GetObject', resource: 'arn:aws:s3:::b/x' });
-  assert.equal(ea.decision, 'deny');
-  assert.ok(ea.reasons.includes('conditional-allow-ignored'));
+  assert.equal(ea.decision, 'indeterminate');
+  assert.ok(ea.reasons.includes('conditional-allow-may-grant'));
   const d = mini(doc({ Effect: 'Allow', Action: '*', Resource: '*' }, { Effect: 'Deny', Action: 's3:*', Resource: '*', Condition: { Bool: { 'aws:x': 'true' } } }));
-  assert.equal(req(d, 'r', 's3:GetObject', 'arn:aws:s3:::b/x'), 'deny');
+  assert.equal(req(d, 'r', 's3:GetObject', 'arn:aws:s3:::b/x'), 'indeterminate');
 });
 
 test('KMS: key policy must grant; identity alone is not enough; missing key policy is indeterminate', () => {
@@ -225,4 +225,104 @@ test('CLI run through a symlinked script path still evaluates (never a silent ex
 test('--json output carries the offline-model caveat', () => {
   const r = cli({ policies: fixturePolicies(), expectations: fixtureExpectations() }, ['--json']);
   assert.equal(JSON.parse(r.stdout).model, 'offline-unverified');
+});
+
+// Q-788 review-28 P2: a conditional statement must never let an `expect: deny` pass (fail-closed on negative expectations).
+const COND = { StringEquals: { 'aws:RequestedRegion': 'eu-central-1' } };
+const decide = (pol, a, r) => evaluateRequest(pol, { principal: 'r', action: a, resource: r });
+const probeDeny = (pol, a, r) => runProbe(pol, [{ id: 'x', principal: 'r', action: a, resource: r, expect: 'deny' }]).results[0];
+
+test('conditional Allow can never satisfy expect deny (identity): indeterminate, not deny', () => {
+  const p = mini(doc({ Effect: 'Allow', Action: 'iam:*', Resource: '*', Condition: COND }));
+  const e = decide(p, 'iam:CreateRole', '*');
+  assert.equal(e.decision, 'indeterminate');
+  assert.ok(e.reasons.includes('conditional-allow-may-grant'));
+  assert.equal(probeDeny(p, 'iam:CreateRole', '*').pass, false);
+});
+
+test('conditional Allow via NotAction / NotResource also taints a deny expectation', () => {
+  const na = mini(doc({ Effect: 'Allow', NotAction: 'iam:Get*', Resource: '*', Condition: COND }));
+  assert.equal(probeDeny(na, 'iam:CreateRole', '*').pass, false);
+  const nr = mini(doc({ Effect: 'Allow', Action: 's3:*', NotResource: 'arn:aws:s3:::other/*', Condition: COND }));
+  assert.equal(probeDeny(nr, 's3:GetObject', 'arn:aws:s3:::b/x').pass, false);
+  const outside = probeDeny(nr, 's3:GetObject', 'arn:aws:s3:::other/x');
+  assert.equal(outside.actual, 'deny');
+  assert.equal(outside.pass, true);
+});
+
+test('unrelated conditional Allow does not taint a genuine deny', () => {
+  const p = mini(doc({ Effect: 'Allow', Action: 's3:GetObject', Resource: '*', Condition: COND }));
+  assert.equal(probeDeny(p, 'iam:CreateRole', '*').pass, true);
+});
+
+test('conditional Allow in a permission boundary (identity Allow unconditional) taints a deny expectation', () => {
+  const p = mini(doc({ Effect: 'Allow', Action: 's3:*', Resource: '*' }), doc({ Effect: 'Allow', Action: 's3:*', Resource: '*', Condition: COND }));
+  assert.equal(decide(p, 's3:GetObject', 'arn:aws:s3:::b/x').decision, 'indeterminate');
+  assert.equal(probeDeny(p, 's3:GetObject', 'arn:aws:s3:::b/x').pass, false);
+});
+
+test('conditional Deny cannot satisfy expect deny when an Allow exists; an unconditional Deny still can', () => {
+  const p = mini(doc({ Effect: 'Allow', Action: 's3:*', Resource: '*' }, { Effect: 'Deny', Action: 's3:*', Resource: 'arn:aws:s3:::b/*', Condition: COND }));
+  const e = decide(p, 's3:GetObject', 'arn:aws:s3:::b/x');
+  assert.equal(e.decision, 'indeterminate');
+  assert.ok(e.reasons.includes('conditional-deny-may-not-apply'));
+  assert.equal(probeDeny(p, 's3:GetObject', 'arn:aws:s3:::b/x').pass, false);
+  const q = mini(doc({ Effect: 'Allow', Action: 's3:*', Resource: '*' }, { Effect: 'Deny', Action: 's3:*', Resource: 'arn:aws:s3:::b/*' }));
+  assert.equal(probeDeny(q, 's3:GetObject', 'arn:aws:s3:::b/x').pass, true);
+});
+
+test('conditional Deny does not let expect allow pass either', () => {
+  const p = mini(doc({ Effect: 'Allow', Action: 's3:*', Resource: '*' }, { Effect: 'Deny', Action: 's3:*', Resource: '*', Condition: COND }));
+  const r = runProbe(p, [{ id: 'a', principal: 'r', action: 's3:GetObject', resource: 'arn:aws:s3:::b/x', expect: 'allow' }]).results[0];
+  assert.equal(r.pass, false);
+});
+
+test('conditional resource-policy Allow / Deny taint (non-KMS and KMS)', () => {
+  const rp = (st) => [{ resource: 'arn:aws:s3:::b/*', kind: 's3-bucket', policy: doc(st) }];
+  const a = mini(doc({ Effect: 'Allow', Action: 'ec2:Describe*', Resource: '*' }), null,
+    rp({ Effect: 'Allow', Principal: '*', Action: 's3:*', Resource: 'arn:aws:s3:::b/*', Condition: COND }));
+  assert.equal(probeDeny(a, 's3:GetObject', 'arn:aws:s3:::b/x').pass, false);
+  const d = mini(doc({ Effect: 'Allow', Action: 's3:*', Resource: '*' }), null,
+    rp({ Effect: 'Deny', Principal: '*', Action: 's3:*', Resource: 'arn:aws:s3:::b/*', Condition: COND }));
+  assert.equal(probeDeny(d, 's3:GetObject', 'arn:aws:s3:::b/x').pass, false);
+  const key = 'arn:aws:kms:eu-central-1:000000000000:key/00000000-0000-0000-0000-000000000000';
+  const k = mini(doc({ Effect: 'Allow', Action: 'ec2:Describe*', Resource: '*' }), null,
+    [{ resource: key, kind: 'kms-key', policy: doc({ Effect: 'Allow', Principal: '*', Action: 'kms:*', Resource: '*', Condition: COND }) }]);
+  assert.equal(probeDeny(k, 'kms:Decrypt', key).pass, false);
+});
+
+test('conditional trust-policy Allow / Deny taint an assume deny expectation', () => {
+  const mk = (st) => ({ account: '000000000000', principals: {
+    caller: { identityPolicies: [doc({ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: '*' })], permissionBoundary: null },
+    tgt: { trustPolicy: doc(st), identityPolicies: [], permissionBoundary: null } } });
+  const ex = [{ id: 'as', kind: 'assume', principal: 'caller', target: 'tgt', expect: 'deny' }];
+  const a = mk({ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::000000000000:role/caller' }, Action: 'sts:AssumeRole', Condition: COND });
+  assert.equal(runProbe(a, ex).results[0].pass, false);
+  const dd = mk({ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::000000000000:role/caller' }, Action: 'sts:AssumeRole' });
+  dd.principals.tgt.trustPolicy.Statement.push({ Effect: 'Deny', Principal: { AWS: 'arn:aws:iam::000000000000:role/caller' }, Action: 'sts:AssumeRole', Condition: COND });
+  assert.equal(evaluateAssume(dd, { principal: 'caller', target: 'tgt' }).decision, 'indeterminate');
+  assert.equal(runProbe(dd, ex).results[0].pass, false);
+});
+
+test('text output prints reasons on ok lines (operator sees why)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'arp-r-'));
+  try {
+    const pf = join(dir, 'p.json'); const ef = join(dir, 'e.json');
+    writeFileSync(pf, JSON.stringify(mini(doc({ Effect: 'Allow', Action: 's3:GetObject', Resource: '*' }))));
+    writeFileSync(ef, JSON.stringify([{ id: 'n1', principal: 'r', action: 'iam:CreateRole', resource: '*', expect: 'deny' }]));
+    const out = spawnSync(process.execPath, [script, '--policies', pf, '--expectations', ef], { encoding: 'utf8' }).stdout;
+    assert.match(out, /ok\s+n1 .*reasons=no-allow/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('prototype-chain names are not valid principals (Object.hasOwn)', () => {
+  const p = mini(doc({ Effect: 'Allow', Action: 's3:*', Resource: '*' }));
+  assert.throws(() => runProbe(p, [{ id: 'x', principal: 'constructor', action: 's3:GetObject', resource: '*', expect: 'deny' }]), ProbeInputError);
+  assert.throws(() => runProbe(p, [{ id: 'y', kind: 'assume', principal: 'r', target: 'toString', expect: 'deny' }]), ProbeInputError);
+});
+
+test('globMatch: runs of * do not blow up (linear time)', () => {
+  const t0 = Date.now();
+  assert.equal(globMatch('*'.repeat(40) + 'z', 'a'.repeat(300), false), false);
+  assert.ok(Date.now() - t0 < 1000);
 });

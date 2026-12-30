@@ -16,8 +16,13 @@
 //   - any matching explicit Deny (identity, boundary, resource policy) wins;
 //   - identity grant = identity Allow AND (no boundary OR boundary Allow); resource policy that names the role ARN (or "*") grants directly;
 //   - KMS key ARNs: the key policy must grant (direct, or root delegation plus an identity grant); no key policy supplied = "indeterminate";
-//   - statements with a Condition: an Allow is IGNORED (not counted), a Deny IS applied; conditions are never evaluated;
-//   - "indeterminate" never satisfies an expectation. Anything this model cannot decide fails closed.
+//   - conditions are never evaluated. A statement with a Condition is neither counted as a grant nor trusted as a block:
+//     if the result would be "deny" but a matching conditional Allow could grant it, or the result would be "allow" but a matching
+//     conditional Deny could block it, the decision is "indeterminate" (reasons conditional-allow-may-grant / conditional-deny-may-not-apply).
+//     A conditional statement therefore can never make an expectation pass in EITHER direction; evaluate it live;
+//   - "indeterminate" never satisfies an expectation. Anything this model cannot decide fails closed (for both expect allow and expect deny);
+//   - resourcePolicies are selected by the attachment `resource` glob matched against the REQUEST resource: a bucket policy must be
+//     attached as 'arn:aws:s3:::bucket' AND 'arn:aws:s3:::bucket/*' (two entries) or with a pattern covering objects, else it is not consulted.
 // The offline result is a MODEL of the exported policies, not proof of live behaviour: run the LIVE probes below after the apply.
 //
 // LIVE PROBES (TEXT ONLY, NOT RUN BY THIS FILE; for agents AFTER the founder apply, read-only agent credentials, TEST, eu-central-1;
@@ -45,9 +50,20 @@ const bad = (m) => { throw new ProbeInputError(m); };
 
 const SECRET_RE = /(AKIA|ASIA)[0-9A-Z]{16}|aws_secret_access_key|SecretAccessKey|SessionToken|-----BEGIN [A-Z ]*PRIVATE KEY/i;
 
+// Linear-space two-pointer glob (* = any run, ? = one char). No regex, so long runs of * cannot backtrack catastrophically.
 export function globMatch(pattern, value, ignoreCase) {
-  const re = new RegExp('^' + String(pattern).replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$', ignoreCase ? 'i' : '');
-  return re.test(String(value));
+  let p = String(pattern);
+  let v = String(value);
+  if (ignoreCase) { p = p.toLowerCase(); v = v.toLowerCase(); }
+  let pi = 0; let vi = 0; let star = -1; let mark = 0;
+  while (vi < v.length) {
+    if (pi < p.length && p[pi] === '*') { star = pi++; mark = vi; }
+    else if (pi < p.length && (p[pi] === '?' || p[pi] === v[vi])) { pi++; vi++; }
+    else if (star >= 0) { pi = star + 1; vi = ++mark; }
+    else return false;
+  }
+  while (pi < p.length && p[pi] === '*') pi++;
+  return pi === p.length;
 }
 const arr = (x) => (x === undefined ? [] : Array.isArray(x) ? x : [x]);
 const anyGlob = (patterns, v, ic) => arr(patterns).some((p) => globMatch(p, v, ic));
@@ -95,10 +111,10 @@ function validate(policies, expectations) {
     if (e.expect !== 'allow' && e.expect !== 'deny') bad(`${w}: expect must be allow or deny`);
     if (typeof e.principal !== 'string' || !e.principal) bad(`${w}: principal required`);
     if (e.kind === 'assume') {
-      if (typeof e.target !== 'string' || !policies.principals[e.target]) bad(`${w}: target must be a known principal`);
+      if (typeof e.target !== 'string' || !Object.hasOwn(policies.principals, e.target)) bad(`${w}: target must be a known principal`);
     } else {
       if (e.kind !== undefined) bad(`${w}: unknown kind`);
-      if (!policies.principals[e.principal]) bad(`${w}: principal not in policies.principals`);
+      if (!Object.hasOwn(policies.principals, e.principal)) bad(`${w}: principal not in policies.principals`);
       if (typeof e.action !== 'string' || !/^[A-Za-z0-9-]+:[A-Za-z0-9*?]+$/.test(e.action)) bad(`${w}: action must look like service:Action`);
       if (typeof e.resource !== 'string' || !e.resource) bad(`${w}: resource required`);
     }
@@ -133,41 +149,55 @@ function scanDoc(doc, kind, action, resource, hits) {
   });
 }
 
-// Identity + boundary verdict for one principal entry.
-function identityVerdict(entry, action, resource, reasons) {
+// Identity + boundary verdict for one principal entry. condAllow = a conditional Allow could still complete a grant;
+// condDeny = a conditional Deny matched (identity or boundary).
+function identityVerdict(entry, action, resource) {
   let deny = null;
   let allow = false;
-  let condAllow = false;
+  let idCond = false;
+  let condDeny = false;
   (arr(entry?.identityPolicies)).forEach((d, i) => {
     const hits = [];
     scanDoc(d, `identity[${i}]`, action, resource, hits);
     for (const { s, tag } of hits) {
-      if (s.Effect === 'Deny') deny = deny || tag;
-      else if (s.Condition) condAllow = true;
+      if (s.Effect === 'Deny') { if (s.Condition) condDeny = true; else deny = deny || tag; }
+      else if (s.Condition) idCond = true;
       else allow = true;
     }
   });
   let boundaryOk = true;
+  let boundaryCond = false;
   if (entry?.permissionBoundary) {
     const hits = [];
     scanDoc(entry.permissionBoundary, 'boundary', action, resource, hits);
     boundaryOk = false;
     for (const { s, tag } of hits) {
-      if (s.Effect === 'Deny') deny = deny || tag;
-      else if (!s.Condition) boundaryOk = true;
+      if (s.Effect === 'Deny') { if (s.Condition) condDeny = true; else deny = deny || tag; }
+      else if (s.Condition) boundaryCond = true;
+      else boundaryOk = true;
     }
   }
-  if (condAllow && !allow) reasons.push('conditional-allow-ignored');
-  if (allow && !boundaryOk) reasons.push('boundary-no-allow');
-  return { deny, grant: allow && boundaryOk };
+  const grant = allow && boundaryOk;
+  const condAllow = !grant && (allow || idCond) && (boundaryOk || boundaryCond);
+  return { deny, grant, condAllow, condDeny, boundaryBlocks: allow && !boundaryOk && !boundaryCond };
+}
+
+// Conditional statements can never satisfy an expectation: a would-be deny with a possible conditional grant, or a would-be allow
+// with a possible conditional block, becomes indeterminate.
+function settle(base, t) {
+  if (base.decision === 'deny' && t.condAllow) return { decision: 'indeterminate', reasons: [...base.reasons, 'conditional-allow-may-grant'] };
+  if (base.decision === 'allow' && t.condDeny) return { decision: 'indeterminate', reasons: [...base.reasons, 'conditional-deny-may-not-apply'] };
+  return base;
 }
 
 export function evaluateRequest(policies, { principal, action, resource }) {
   const reasons = [];
   const entry = policies.principals[principal];
   const callerArn = roleArn(policies, principal);
-  const idv = identityVerdict(entry, action, resource, reasons);
+  const idv = identityVerdict(entry, action, resource);
   if (idv.deny) return { decision: 'deny', reasons: [`explicit-deny:${idv.deny}`] };
+  if (idv.boundaryBlocks) reasons.push('boundary-no-allow');
+  const t = { condAllow: idv.condAllow, condDeny: idv.condDeny };
   const rps = arr(policies.resourcePolicies).filter((r) => globMatch(r.resource, resource, false));
   let direct = false;
   let account = false;
@@ -177,8 +207,11 @@ export function evaluateRequest(policies, { principal, action, resource }) {
     for (const { s, tag } of hits) {
       const pm = principalMatch(s.Principal, callerArn, policies.account);
       if (!pm) continue;
-      if (s.Effect === 'Deny') return { decision: 'deny', reasons: [`explicit-deny:${tag}`] };
-      if (s.Condition) { reasons.push('conditional-allow-ignored'); continue; }
+      if (s.Effect === 'Deny') {
+        if (s.Condition) { t.condDeny = true; continue; }
+        return { decision: 'deny', reasons: [`explicit-deny:${tag}`] };
+      }
+      if (s.Condition) { t.condAllow = true; continue; }
       if (pm === 'direct') direct = true; else account = true;
     }
   }
@@ -186,12 +219,12 @@ export function evaluateRequest(policies, { principal, action, resource }) {
   if (isKmsKey) {
     const keyPolicies = rps.filter((r) => r.kind === 'kms-key');
     if (!keyPolicies.length) return { decision: 'indeterminate', reasons: [...reasons, 'kms-key-policy-not-supplied'] };
-    if (direct || (account && idv.grant)) return { decision: 'allow', reasons: [direct ? 'key-policy-direct' : 'key-policy-root-delegation+identity'] };
-    return { decision: 'deny', reasons: [...reasons, 'no-key-policy-grant'] };
+    if (direct || (account && idv.grant)) return settle({ decision: 'allow', reasons: [direct ? 'key-policy-direct' : 'key-policy-root-delegation+identity'] }, t);
+    return settle({ decision: 'deny', reasons: [...reasons, 'no-key-policy-grant'] }, t);
   }
-  if (idv.grant) return { decision: 'allow', reasons: ['identity-allow'] };
-  if (direct) return { decision: 'allow', reasons: ['resource-policy-direct'] };
-  return { decision: 'deny', reasons: [...reasons, 'no-allow'] };
+  if (idv.grant) return settle({ decision: 'allow', reasons: ['identity-allow'] }, t);
+  if (direct) return settle({ decision: 'allow', reasons: ['resource-policy-direct'] }, t);
+  return settle({ decision: 'deny', reasons: [...reasons, 'no-allow'] }, t);
 }
 
 export function evaluateAssume(policies, { principal, target }) {
@@ -199,8 +232,10 @@ export function evaluateAssume(policies, { principal, target }) {
   const targetArn = roleArn(policies, target);
   const reasons = [];
   const caller = policies.principals[principal];
-  const idv = caller ? identityVerdict(caller, 'sts:AssumeRole', targetArn, reasons) : { deny: null, grant: false };
+  const idv = caller ? identityVerdict(caller, 'sts:AssumeRole', targetArn) : { deny: null, grant: false, condAllow: false, condDeny: false, boundaryBlocks: false };
   if (idv.deny) return { decision: 'deny', reasons: [`explicit-deny:${idv.deny}`] };
+  if (idv.boundaryBlocks) reasons.push('boundary-no-allow');
+  const t = { condAllow: idv.condAllow, condDeny: idv.condDeny };
   let direct = false;
   let account = false;
   const hits = [];
@@ -208,13 +243,16 @@ export function evaluateAssume(policies, { principal, target }) {
   for (const { s, tag } of hits) {
     const pm = principalMatch(s.Principal, callerArn, policies.account);
     if (!pm) continue;
-    if (s.Effect === 'Deny') return { decision: 'deny', reasons: [`explicit-deny:${tag}`] };
-    if (s.Condition) { reasons.push('conditional-allow-ignored'); continue; }
+    if (s.Effect === 'Deny') {
+      if (s.Condition) { t.condDeny = true; continue; }
+      return { decision: 'deny', reasons: [`explicit-deny:${tag}`] };
+    }
+    if (s.Condition) { t.condAllow = true; continue; }
     if (pm === 'direct') direct = true; else account = true;
   }
-  if (direct) return { decision: 'allow', reasons: ['trust-names-caller'] };
-  if (account && idv.grant) return { decision: 'allow', reasons: ['trust-account+identity-allow'] };
-  return { decision: 'deny', reasons: [...reasons, direct || account ? 'no-identity-allow' : 'not-in-trust-policy'] };
+  if (direct) return settle({ decision: 'allow', reasons: ['trust-names-caller'] }, t);
+  if (account && idv.grant) return settle({ decision: 'allow', reasons: ['trust-account+identity-allow'] }, t);
+  return settle({ decision: 'deny', reasons: [...reasons, account ? 'no-identity-allow' : 'not-in-trust-policy'] }, t);
 }
 
 export function runProbe(policies, expectations) {
@@ -253,7 +291,7 @@ export function main(argv) {
     process.stdout.write(JSON.stringify({ ok: r.ok, model: 'offline-unverified', results: r.results }, null, 2) + '\n');
   } else {
     for (const x of r.results) {
-      process.stdout.write(`${x.pass ? 'ok  ' : 'FAIL'} ${x.id} ${x.principal} ${x.action} ${x.resource} expected=${x.expect} actual=${x.actual}${x.pass ? '' : ` reasons=${x.reasons.join(',')}`}\n`);
+      process.stdout.write(`${x.pass ? 'ok  ' : 'FAIL'} ${x.id} ${x.principal} ${x.action} ${x.resource} expected=${x.expect} actual=${x.actual} reasons=${x.reasons.join(',')}\n`);
     }
     const failed = r.results.filter((x) => !x.pass);
     process.stdout.write(r.ok
