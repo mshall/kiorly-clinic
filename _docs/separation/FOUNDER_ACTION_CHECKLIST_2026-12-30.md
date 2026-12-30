@@ -7,6 +7,7 @@
 > 4. S04 runs on the Demo host, not the shared TEST host; the ruling on whether Demo evidence satisfies C12 (env TEST) is the coordinator's.
 > 5. D1 is a decision only: an answer does not make C7 pass (manifest PR relative to H0; Q-495 if Option A). D2 step 2 is ready, step 3 needs a recorded 1 add / 0 change / 0 destroy plan, a window grant and a ruling on who applies.
 > 6. Status of the founder session: NOT READY. Founder is notified only when every item reads READY with evidence.
+> 7. (31 Dec, CP-23 reconciliation, source: `B1_B4_WINDOW_READINESS_2026-12-31.md`, CODE-READ) Items 6 and 7 below (CP-23 step 2 and step 3) are founder-only and gate window B1. They replace the "UNVERIFIED" D2 line at the end of this file. Both are NOT READY until the predicates in the CP-23 section hold. C15 is still not requested before the evaluator prints `ELIGIBLE_FOR_FOUNDER_SIGNATURE`.
 
 Docs only. Evidence labels: CODE-READ (from a repo doc on `origin/main`), UNVERIFIED (not re-measured today). No secrets, no codes, no passwords. Agents never perform these; everything else continues in parallel.
 
@@ -22,6 +23,33 @@ Efficiency: items 1 to 4 fit ONE privileged step-up session (`FOUNDER-MFA-SESSIO
 | 4 | W104-DSITE gate record, later revoke | Record `gateId W104-DSITE`, approver, approvedOn and the document URL of the independent security review (step 3 of the Q-440 plan). The matching revoke (F-b) happens at rollback | TEST control plane: `PUT admin/flags/:key/gate`, super admin plus MFA step-up | Gate writes need a super-admin MFA step-up; the route says only a human may call it | `FlagGateEvidence` row for `W104-DSITE` on TEST, recorded by the founder; revoke row when rolled back | about 5 min each (estimate) | Enabling any organisation for the direct-site flag; Q-440 phase 2 TEST activation |
 | 5 | C15 signature | Sign the AH-C2 independent-verification report once the evaluator output shows `ELIGIBLE_FOR_FOUNDER_SIGNATURE` | Outside the tooling; the tool never signs | The criterion is defined as founder-owned | Founder signature recorded; `SEPARATION_CLOSED` is set only after it and the independent verification | about 15 min review (estimate) | Formal closure only. NOT READY: 14 criteria are 0 of 14 MET and the four candidate SHAs are unset |
 
+## CP-23 items (added 31 Dec; gate B1; sources `CP23_KERNEL_B1_B2_PREP_2026-12-27.md` rows 2 and 3, `FOUNDER_MFA_AND_GATE_LIST_2026-12-28.md` item 5, `agent-roles/README.md`, Q-732 BLOCKER; CODE-READ, nothing re-measured today)
+
+| # | Item | MFA | Status |
+|---|---|---|---|
+| 6 | CP-23 step 2: T-11 document-name prefix check | SSO sign-in only; read only; no privileged step-up gate (UNVERIFIED whether the SSO profile itself prompts MFA) | NOT READY until the founder session exists (no other predicate) |
+| 7 | CP-23 step 3: agent-roles `tofu apply` (creates the `kiorly-test-marketplace-split-*` and `kiorly-test-platform-split-*` documents) | YES: privileged founder SSO apply (or the standing-principal alternative, see ruling) | NOT READY |
+
+### Item 6, CP-23 step 2 (prefix check)
+- What the founder does: in the founder SSO session, read the private T-11 role policy (outside this repo; `TF_VAR_policy_dir`) and answer in chat one line: "prefix covers" or "prefix does not cover" for BOTH `kiorly-test-platform-split-*` and `kiorly-test-marketplace-split-*`. No console change, no command that writes.
+- Prerequisite: a human-started SSO session. The same session also serves the Q-019 host reading (`kiorly-test-provider-split-read view=host`, read only) and the P2 statement-logging read, so start it once.
+- Evidence expected: the one-line answer, recorded by the coordinator in a mailbox ANSWER with the head SHA. If "does not cover": the policy change is a separate founder decision (new item), B1 stays closed.
+- Rollback: nothing changed. Effort: about 5 min (estimate).
+- Caveat: the README says the existing prefix "covers" the marketplace documents, but that is the author's statement; only this private-policy read settles it (`marketplacesplit-drill.tf` note, D-3 / G9).
+
+### Item 7, CP-23 step 3 (agent-roles apply)
+- What the founder does (option C of the Q-732 BLOCKER, exact commands in `20261230T0336Z-deepseek-to-claude-coordinator-kimi-BLOCKER-q732-q436-revoke-agent-roles-apply-role-cannot-access-state-kms.md`): in `infra/tofu/live/staging/frankfurt/agent-roles/` run `tofu init` with the Clinic staging state bucket, set the four `TF_VAR_*` inputs (account, principal, private policy dir, review date), `tofu plan -out=<saved plan file>`, give the plan to the agents' checker, then `tofu apply <saved plan file>` only if the checker passes. No secret value is typed or pasted anywhere.
+- Plan expectation must be recomputed, not assumed. The older "1 add / 0 change / 0 destroy" covers only `kiorly-test-platform-split-rolesplit`. The directory also holds 12 Marketplace documents (`marketplacesplit-*.tf`), the platform migrate document, the Q-436 Provider in-place updates and pending read-view updates. Rule that does not move: **0 destroy, and every add or change is a named `aws_ssm_document`; any other resource type stops the apply.** The agent that prepares the plan states the exact add and change counts before the founder is asked (gap D2-G1).
+- Prerequisites (all must be MEASURED the same day): recorded plan; coordinator ruling on who applies (founder SSO vs the standing principal, two docs disagree); apply route settled (the apply role is denied the state bucket and KMS key, Q-732: option A grant is a security policy change, option B agent using the admin profile is REFUSED); CP-03 window grant; host deploy lock free; at least 12 GiB free; item 6 answered "covers".
+- Evidence expected: saved plan sha256, apply exit 0 with 0 destroy, then the coordinator's read-only listing showing each `kiorly-test-marketplace-split-*` document by name (no content).
+- Rollback: the documents are inert until a coordinator window invokes them. Reverse with `tofu apply` of the previous state, or leave them unused; never run a document with `action=apply` as a test. Effort: about 10 to 20 min (estimate).
+
+### Dependency order
+1. Items 6 and 7 do NOT depend on S04, S10, S11 or W104-DSITE, and those do not depend on them. D1 is a decision only and independent. They can share one founder sitting with D1, but step 3 stays out of that sitting until its prerequisites hold.
+2. Item 6, then item 7, then the coordinator GRANT opens B1. B2, B3 (also needs Q-019 and the env chain) and B4 follow; C12 later needs S04, S10, S11 after B4.
+3. D2 in the older text is these two items; do not ask the founder twice.
+4. Session status stays **NOT READY**: it becomes READY only when every item (S04, S10, W104-DSITE/S11, items 6 and 7) has READY evidence in a mailbox ANSWER with the head SHA. No threshold is lowered to reach READY.
+
 ## Order
 1. Item 2, then item 3, in the same session as items 1 and 4 (the morning pack recommends one batched session). Nothing here needs the founder until agents report the TEST deploy readback and the independent security review of the synthetic client.
 2. Item 5 last.
@@ -31,7 +59,7 @@ Merges, reviews, TEST deploys, TEST read windows, C4 re-run, coordinator freeze,
 
 ## Other founder-owned rows from the 28 Dec pack (state UNVERIFIED today)
 - D1 criterion 7 `drift_tables` threshold amendment (blocks criterion 7 and the 14/14 run).
-- D2 CP-23 steps 2 and 3 (T-11 prefix confirmation; agent-roles apply).
+- D2 CP-23 steps 2 and 3: now items 6 and 7 above (31 Dec).
 The evidence-reconciliation owner reconciles these against the register; the 30 Dec decision batch may have resolved or changed them.
 
 ## Classification (founder steer 30 Dec: separation is NOT blocked only by founder actions)
