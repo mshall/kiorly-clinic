@@ -1,0 +1,131 @@
+{
+  "schema": "c04-deferral-register/1",
+  "note": "Documentation register of approved C04 Group D deferrals. h0-m-blocking.mjs does not read this file: the coordinator passes the deferred_argument below to --deferred. The script prints only the BLOCKING list and a count, so a deferred PR is visible here and by diffing runs with and without --deferred.",
+  "approved_by_records": [
+    "20261230T1620Z-claude-independent-reviewer-186 ... rev2-APPROVE",
+    "20261230T1620Z-claude-independent-reviewer-187 ... rev2-APPROVE"
+  ],
+  "review_records": [
+    "-186",
+    "-187"
+  ],
+  "proposal": "_docs/separation/C04_GROUP_D_DEFERRAL_PROPOSAL_2026-12-31.md",
+  "recorded_at": "2026-12-30",
+  "stale_rule": "A record is valid only while the live head equals head_at_record_time. If the head moves (any push) the record is void: the head-bound repo#n@head entry no longer matches and h0-m-blocking.mjs returns the PR to M_blocking. Re-read 'gh pr view <n> -R <repo> --json headRefOid' before passing the argument; never edit the head in place without a new independent review.",
+  "deferrals": [
+    {
+      "repo": "clinic",
+      "number": 995,
+      "head_at_record_time": "46038b5a435d24ca3a2f793f2905b41a8de92c0e",
+      "outcome": "DEFER",
+      "subclass": "HOLD-AND-MERGE-LATER",
+      "reason": "Q-431 P2; held for H0/R10 by its own title; no AH-C2 criterion; ip-exposure.yml already on main",
+      "review_record_refs": [
+        "-186",
+        "-187"
+      ],
+      "expiry_condition": "Released only after the F12 closure ANSWER is on Clinic main; a push voids it",
+      "owner": "deepseek"
+    },
+    {
+      "repo": "clinic",
+      "number": 996,
+      "head_at_record_time": "55c31ce7512a02fd31db3d83378be4b83c9ef759",
+      "outcome": "DEFER",
+      "subclass": "HOLD-AND-MERGE-LATER",
+      "reason": "Q-431 P3, stacked on 995; same evidence",
+      "review_record_refs": [
+        "-186",
+        "-187"
+      ],
+      "expiry_condition": "As 995, plus 995 merged and 996 retargeted to main and re-reviewed",
+      "owner": "deepseek"
+    },
+    {
+      "repo": "clinic",
+      "number": 997,
+      "head_at_record_time": "28bc65e89bebad069542386a1649d0a1395fc3b8",
+      "outcome": "DEFER",
+      "subclass": "HOLD-AND-MERGE-LATER",
+      "reason": "Q-431 P4; changes safe-merge.sh and adds a workflow; held",
+      "review_record_refs": [
+        "-186",
+        "-187"
+      ],
+      "expiry_condition": "As 996, plus 996 merged",
+      "owner": "deepseek"
+    },
+    {
+      "repo": "clinic",
+      "number": 998,
+      "head_at_record_time": "3132be7425fdb951a4464d63b6a97abb2b440952",
+      "outcome": "DEFER",
+      "subclass": "HOLD-AND-MERGE-LATER",
+      "reason": "Q-431 P5; changes ip-exposure.yml and safe-merge.sh; held",
+      "review_record_refs": [
+        "-186",
+        "-187"
+      ],
+      "expiry_condition": "As 997, plus 997 merged",
+      "owner": "deepseek"
+    },
+    {
+      "repo": "marketplace",
+      "number": 706,
+      "head_at_record_time": "a72fc6b60f6829bf352f30eefa444476f3d8488a",
+      "outcome": "DEFER",
+      "subclass": "NEVER-MERGE-RED-VEHICLE",
+      "reason": "R10 section 4 never-merge list; triage row F. Head commit carries a Claude co-author trailer, so deepseek (not a claude name) is the independent approver for 706 matters",
+      "review_record_refs": [
+        "-186",
+        "-187"
+      ],
+      "expiry_condition": "Never merges; expires when the PR-4 implementation lands as a NEW PR and 706 is closed unmerged",
+      "owner": "cursor"
+    },
+    {
+      "repo": "backend-components",
+      "number": 255,
+      "head_at_record_time": "2a1818dff148a0f4313c19039e4f8a8994bfee9e",
+      "outcome": "DEFER",
+      "subclass": "NEVER-MERGE-RED-VEHICLE",
+      "reason": "Q-125 design with intentional red tests; triage: leave draft, never merge",
+      "review_record_refs": [
+        "-186",
+        "-187"
+      ],
+      "expiry_condition": "Never merges as is; expires when an implementation PR supersedes it",
+      "owner": "kimi"
+    },
+    {
+      "repo": "backend-components",
+      "number": 240,
+      "head_at_record_time": "3761bee950f9c907999882dc84dbc8567262d5cc",
+      "outcome": "DEFER",
+      "subclass": "NEVER-MERGE-RED-VEHICLE",
+      "reason": "R10 section 4 never-merge list (it.failing); triage row F",
+      "review_record_refs": [
+        "-186",
+        "-187"
+      ],
+      "expiry_condition": "Never merges; expires when the implementation lands as a NEW PR",
+      "owner": "cursor"
+    }
+  ],
+  "closed_as_superseded": [
+    {
+      "repo": "marketplace",
+      "number": 726,
+      "head": "9ba9437478e4d13b684eefc2c2ce120006f3bd93",
+      "superseded_by": "marketplace#749 (squash cbb6ba39d05724e13d136bb6280195611cc363ff)",
+      "closed": "2026-12-30",
+      "branch_deleted": false
+    }
+  ],
+  "undetermined_not_touched": [
+    "marketplace#748",
+    "marketplace#581 (founder class G)",
+    "backend-components#177 (founder class G)"
+  ],
+  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc"
+}
