@@ -72,6 +72,18 @@ const jobReply = (id: string, extra: Record<string, unknown> = {}) => ({
   kind: "ok" as const,
   job: { id, ...extra },
 });
+/** A stored job that really is this request's job (id = idempotency key, same project/cell/tenant/metadata). */
+const matchingJob = (key: string, extra: Record<string, unknown> = {}): HubCallResult => ({
+  kind: "ok",
+  job: {
+    id: key,
+    projectId: INPUT.projectId,
+    residencyCell: INPUT.residencyCell,
+    tenantId: "tenant_fixture",
+    metadata: { organizationName: "Fixture Clinic Org", vertical: "PHARMACY", sourceKind: "CSV", scope: {} },
+    ...extra,
+  },
+});
 
 type ApiCall =
   | { method: "POST"; key: string; input: HubCreateJobInput }
@@ -255,11 +267,46 @@ describe("Q-332 createHubJobIdempotent: create once, re-read by the same key, ne
   });
 
   it("timeout then GET found: POST + GET with the SAME key, original job returned, no second POST", async () => {
-    const { api, calls } = scriptedApi([{ kind: "unavailable", reason: "timeout" }, jobReply("hub_job_B")]);
+    const { api, calls } = scriptedApi([{ kind: "unavailable", reason: "timeout" }, matchingJob]);
     const out = await createHubJobIdempotent(api, INPUT, "mhc_key_b");
-    assert.deepEqual(out, { ok: true, hubJobId: "hub_job_B", replayed: true, posts: 1, reads: 1 });
+    assert.deepEqual(out, { ok: true, hubJobId: "mhc_key_b", replayed: true, posts: 1, reads: 1 });
     assert.deepEqual(calls.map((c) => c.method), ["POST", "GET"]);
     assert.deepEqual(new Set(calls.map((c) => c.key)), new Set(["mhc_key_b"]));
+  });
+
+  it("Q-999 blocker: POST timeout then GET a DIFFERENT stored job fails closed duplicate_job_mismatch (never links the wrong Hub id)", async () => {
+    const other = (key: string): HubCallResult => ({
+      kind: "ok",
+      job: { id: key, projectId: "other_project", residencyCell: "fixture-cell", tenantId: "tenant_fixture", metadata: { organizationName: "SOMEONE ELSE", vertical: "other", sourceKind: "API" } },
+    });
+    for (const first of [
+      { kind: "unavailable" as const, reason: "timeout" as const },
+      { kind: "unavailable" as const, reason: "server" as const, status: 503 },
+      { kind: "unavailable" as const, reason: "network" as const },
+    ]) {
+      const { api, calls } = scriptedApi([first, other]);
+      const out = await createHubJobIdempotent(api, INPUT, "mhc_key_mismatch");
+      assert.deepEqual(out, {
+        ok: false,
+        reason: "duplicate_job_mismatch",
+        status: 409,
+        code: "DUPLICATE_JOB",
+        posts: 1,
+        reads: 1,
+      });
+      assert.equal("hubJobId" in out, false, "a mismatched stored job must not be linked as this request's Hub job");
+      assert.deepEqual(calls.map((c) => c.method), ["POST", "GET"]);
+      assert.deepEqual(new Set(calls.map((c) => c.key)), new Set(["mhc_key_mismatch"]));
+    }
+  });
+
+  it("Q-999 blocker: POST timeout then GET a stored job with the same id but different metadata fails closed duplicate_job_mismatch", async () => {
+    const sameIdWrongMetadata = (key: string): HubCallResult => matchingJob(key, { metadata: { organizationName: "SOMEONE ELSE", vertical: "other", sourceKind: "API", scope: {} } });
+    const { api, calls } = scriptedApi([{ kind: "unavailable", reason: "timeout" }, sameIdWrongMetadata]);
+    const out = await createHubJobIdempotent(api, INPUT, "mhc_key_meta");
+    assert.deepEqual(out, { ok: false, reason: "duplicate_job_mismatch", status: 409, code: "DUPLICATE_JOB", posts: 1, reads: 1 });
+    assert.equal("hubJobId" in out, false);
+    assert.deepEqual(calls.map((c) => c.method), ["POST", "GET"]);
   });
 
   it("timeout, GET 404, then POST again: same key, same body, one job", async () => {

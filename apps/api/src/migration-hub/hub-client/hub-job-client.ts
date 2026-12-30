@@ -268,12 +268,16 @@ function refusalReason(r: { status: number; code: string }): HubCreateFailureRea
  * Create a Hub job exactly once for `idempotencyKey`.
  *  - 201 is a first create; 200 `replayed:true` is the Hub replaying the original job for the same key and request.
  *  - Lost or failed responses (timeout, network, 5xx incl. 503 JOB_STORE_UNAVAILABLE) and retryable POST refusals
- *    (408, 429) re-read the key; only a key that is confirmed absent is POSTed again, with the same key and body
- *    (bounded by `maxPosts`).
+ *    (408, 429) re-read the key. A stored job found under the key is accepted ONLY when it matches this request
+ *    (`matchesRequest`: id = key, project/cell/tenant/metadata); a different job stored under the key fails closed
+ *    `duplicate_job_mismatch` (409 `DUPLICATE_JOB` fallback, never linked to our ref). 408/429 retry the POST only
+ *    when the key is confirmed absent; timeout/5xx retry it (same key and body, bounded by `maxPosts`) when the
+ *    re-read says absent OR failed — the Hub's own (key, body) idempotency makes the same-body replay safe.
  *  - 409 DUPLICATE_JOB re-reads the key and is accepted only when the stored job matches this request.
  *  - Every other refusal is final: no re-read, no retry (409 IDEMPOTENCY_KEY_REUSED, 400s, auth).
  *  - A refused/failed re-read is NOT a create refusal: it returns `unavailable` (the caller keeps the ref PENDING and
- *    the same key remains recoverable), never `rejected` or `duplicate_job_mismatch` (nothing was compared).
+ *    the same key remains recoverable), never `rejected` or `duplicate_job_mismatch` (nothing was compared); when the
+ *    re-read itself returns a job, that job IS compared and a mismatch is `duplicate_job_mismatch`.
  * The key is never re-minted here: the caller owns it and passes the same value for the whole operation.
  */
 export async function createHubJobIdempotent(
@@ -329,7 +333,12 @@ export async function createHubJobIdempotent(
       return { ok: false, reason: "duplicate_job_mismatch", status: created.status, code: created.code, posts, reads };
     }
 
-    if (existing.kind === "ok") return { ok: true, hubJobId: existing.job.id, replayed: true, posts, reads };
+    if (existing.kind === "ok") {
+      // A lost POST response may be followed by a stored job under the same key; only accept it when it is THIS request's job.
+      // A different job under the key (key reuse / namespace collision) must never be linked to our ref: fail closed like the 409 branch.
+      if (matchesRequest(existing.job, input, key)) return { ok: true, hubJobId: existing.job.id, replayed: true, posts, reads };
+      return { ok: false, reason: "duplicate_job_mismatch", status: 409, code: "DUPLICATE_JOB", posts, reads };
+    }
     if (existing.kind === "rejected") {
       // A refused re-read after a timeout/5xx is not a create refusal (the Hub may own the job; the ref stays PENDING).
       return { ok: false, reason: "unavailable", posts, reads };
