@@ -11,7 +11,7 @@ import { evaluate, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED } from './tes
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'test-env-equivalence.mjs');
 const H = (c) => c.repeat(64);
 const rows = (reviewer = 'indep-reviewer') => ({
-  Q1: { host: 'x.example.test', sha: 'a'.repeat(40) },
+  Q1: { host: 'h.example.test', sha: 'a'.repeat(40) },
   Q2: { imageDigest: `sha256:${H('b')}` },
   Q3: { handler: 'index.handler', codeSha256: 'abc=', runtime: 'nodejs22.x' },
   Q4: { seedVariables: { MODE: 'mock', DEMO_SEED_ALLOWED: 'true' }, appRunnerKeys: ['A', 'B'] },
@@ -22,7 +22,10 @@ const rows = (reviewer = 'indep-reviewer') => ({
   Q9: { pilotHits: 0, mode: 'mock' },
   Q10: { reviewer, builders: ['builder-a'], coordinatorDecision: 'RECORDED', outputSha256: Object.fromEntries(ROW_IDS.slice(0, 9).map((k) => [k, H('c')])) },
 });
-const side = (environment, r = rows()) => ({ schemaVersion: 1, environment, rows: r });
+const side = (environment, r = rows()) => {
+  r.Q1.host = environment === 'TEST' ? 'test.example.test' : 'demo.example.test';
+  return { schemaVersion: 1, environment, rows: r };
+};
 const pair = () => [side('TEST'), side('DEMO')];
 const verdictOf = (rep, id) => rep.rows.find((r) => r.id === id).verdict;
 
@@ -121,5 +124,95 @@ test('CLI: exit codes 0, 1, 2 and no write', () => {
     assert.equal(run('--test', w('bad.json', '{not json'), '--demo', w('d.json', d)).status, 2);
     assert.equal(run('--test', join(dir, 'nope.json'), '--demo', w('d.json', d)).status, 2);
     assert.equal(run().status, 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ---- red-first additions (independent review): sub-rules that mutants showed were untested, and bypasses.
+const failing = (id, mut, want = NOT_EQUIVALENT) => {
+  const [t, d] = pair(); mut(d.rows[id], t.rows[id]);
+  const rep = evaluate(t, d);
+  assert.equal(verdictOf(rep, id), want);
+  assert.notEqual(rep.verdict, EQUIVALENT);
+};
+test('Q1 same host on both sides is a self-comparison, never EQUIVALENT', () => {
+  const [t, d] = pair(); d.rows.Q1.host = ` ${t.rows.Q1.host.toUpperCase()} `;
+  assert.equal(verdictOf(evaluate(t, d), 'Q1'), NOT_EQUIVALENT);
+});
+test('Q1 SHA must be lowercase 40-hex (uppercase, short, padded all UNVERIFIED)', () => {
+  for (const bad of ['A'.repeat(40), 'a'.repeat(39), 'a'.repeat(41), ` ${'a'.repeat(40)}`, 'a'.repeat(7)]) {
+    const [t, d] = pair(); t.rows.Q1.sha = bad; d.rows.Q1.sha = bad;
+    assert.equal(verdictOf(evaluate(t, d), 'Q1'), UNVERIFIED, bad);
+  }
+});
+test('Q1 uppercase SHA on one side is not treated as equal', () => failing('Q1', (r) => { r.sha = 'A'.repeat(40); }, UNVERIFIED));
+test('Q4 empty seedVariables on both sides is UNVERIFIED (no evidence)', () => {
+  const [t, d] = pair(); t.rows.Q4.seedVariables = {}; d.rows.Q4.seedVariables = {};
+  assert.equal(verdictOf(evaluate(t, d), 'Q4'), UNVERIFIED);
+});
+test('Q4 key-set difference and appRunnerKeys difference are NOT_EQUIVALENT', () => {
+  failing('Q4', (r) => { delete r.seedVariables.DEMO_SEED_ALLOWED; });
+  failing('Q4', (r) => { r.appRunnerKeys = ['A', 'C']; });
+});
+test('Q6 each rule: dbRoleCount 3 on both sides, empty trustShape', () => {
+  const [t, d] = pair(); t.rows.Q6.dbRoleCount = 3; d.rows.Q6.dbRoleCount = 3;
+  assert.equal(verdictOf(evaluate(t, d), 'Q6'), NOT_EQUIVALENT);
+  const [t2, d2] = pair(); t2.rows.Q6.trustShape = {}; d2.rows.Q6.trustShape = {};
+  assert.equal(verdictOf(evaluate(t2, d2), 'Q6'), UNVERIFIED);
+});
+test('Q7 launchLockedUnchanged false on both sides is NOT_EQUIVALENT', () => {
+  const [t, d] = pair(); t.rows.Q7.launchLockedUnchanged = false; d.rows.Q7.launchLockedUnchanged = false;
+  assert.equal(verdictOf(evaluate(t, d), 'Q7'), NOT_EQUIVALENT);
+});
+test('Q8 NAT gateway or pilot-host origin on both sides is NOT_EQUIVALENT', () => {
+  const [t, d] = pair(); t.rows.Q8.natGateways = 1; d.rows.Q8.natGateways = 1;
+  assert.equal(verdictOf(evaluate(t, d), 'Q8'), NOT_EQUIVALENT);
+  const [t2, d2] = pair(); t2.rows.Q8.cloudfrontOrigins = ['clinics.test.kiorly.com']; d2.rows.Q8.cloudfrontOrigins = ['clinics.test.kiorly.com'];
+  assert.equal(verdictOf(evaluate(t2, d2), 'Q8'), NOT_EQUIVALENT);
+});
+test('Q9 live mode or pilot hits on both sides is NOT_EQUIVALENT', () => {
+  const [t, d] = pair(); t.rows.Q9.mode = 'live'; d.rows.Q9.mode = 'live';
+  assert.equal(verdictOf(evaluate(t, d), 'Q9'), NOT_EQUIVALENT);
+  const [t2, d2] = pair(); t2.rows.Q9.pilotHits = 2; d2.rows.Q9.pilotHits = 2;
+  assert.equal(verdictOf(evaluate(t2, d2), 'Q9'), NOT_EQUIVALENT);
+});
+test('Q10 independence is case- and whitespace-insensitive; empty builders is UNVERIFIED', () => {
+  const [t, d] = pair(); t.rows.Q10.builders = [' INDEP-Reviewer ']; d.rows.Q10.builders = [' INDEP-Reviewer '];
+  assert.equal(verdictOf(evaluate(t, d), 'Q10'), NOT_EQUIVALENT);
+  const [t2, d2] = pair(); t2.rows.Q10.builders = []; d2.rows.Q10.builders = [];
+  assert.equal(verdictOf(evaluate(t2, d2), 'Q10'), UNVERIFIED);
+});
+test('Q10 needs a 64-hex output hash for each of Q1 to Q9 (9 not 8, bad hex rejected)', () => {
+  for (const mut of [(o) => { delete o.Q9; }, (o) => { o.Q3 = 'abc'; }, (o) => { o.Q5 = H('C'); }]) {
+    const [t, d] = pair(); mut(t.rows.Q10.outputSha256);
+    assert.equal(verdictOf(evaluate(t, d), 'Q10'), UNVERIFIED);
+  }
+});
+test('Q10 coordinatorDecision other than RECORDED is NOT_EQUIVALENT', () => {
+  const [t, d] = pair(); t.rows.Q10.coordinatorDecision = 'PENDING'; d.rows.Q10.coordinatorDecision = 'PENDING';
+  assert.equal(verdictOf(evaluate(t, d), 'Q10'), NOT_EQUIVALENT);
+});
+test('only 9 rows (Q10 absent on both sides) is UNVERIFIED overall, never EQUIVALENT', () => {
+  const [t, d] = pair(); delete t.rows.Q10; delete d.rows.Q10;
+  const rep = evaluate(t, d);
+  assert.equal(rep.verdict, UNVERIFIED); assert.equal(rep.rows.length, 10);
+});
+test('extra row key beyond Q10 is INVALID_INPUT', () => {
+  const [t, d] = pair(); t.rows.Q11 = {};
+  assert.equal(evaluate(t, d).verdict, 'INVALID_INPUT');
+});
+test('one UNVERIFIED row blocks EQUIVALENT even when 9 rows are EQUIVALENT', () => {
+  const [t, d] = pair(); delete d.rows.Q9;
+  const rep = evaluate(t, d);
+  assert.equal(rep.rows.filter((r) => r.verdict === EQUIVALENT).length, 9);
+  assert.equal(rep.verdict, UNVERIFIED);
+});
+test('CLI first line is the UNVERIFIED verdict and exit 1 when a row is missing', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'teq-'));
+  try {
+    const [t, d] = pair(); delete d.rows.Q2;
+    const w = (n, o) => { const p = join(dir, n); writeFileSync(p, JSON.stringify(o)); return p; };
+    const r = spawnSync(process.execPath, [SCRIPT, '--test', w('t.json', t), '--demo', w('d.json', d)], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout.split('\n')[0], /: UNVERIFIED$/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

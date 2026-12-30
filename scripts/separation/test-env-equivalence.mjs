@@ -29,6 +29,7 @@ const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const SECRET_KEY = /secret|passw(or)?d|token|access[-_]?key|private[-_]?key|credential/i;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
+const norm = (v) => String(v).trim().toLowerCase();
 const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 function canon(v) {
   if (Array.isArray(v)) return v.map(canon);
@@ -69,7 +70,8 @@ const isArrStr = (a) => Array.isArray(a) && a.length > 0 && a.every(isStr);
 const RULES = {
   Q1: { // build-id.json
     shape: (r) => need(r, [['host', isStr], ['sha', (v) => HEX40.test(v ?? '')]]),
-    compare: fieldEq(['sha']),
+    // The two sides must be different hosts: the same host on both sides is one environment compared against itself.
+    compare: (t, d) => [...(norm(t.host) === norm(d.host) ? [`host: TEST and DEMO name the same host ${JSON.stringify(t.host)} (self-comparison)`] : []), ...fieldEq(['sha'])(t, d)],
   },
   Q2: { // image identifier and ECR digest
     shape: (r) => need(r, [['imageDigest', (v) => DIGEST.test(v ?? '')]]),
@@ -81,7 +83,7 @@ const RULES = {
   },
   Q4: { // non-secret config keys only
     shape: (r) => {
-      const p = need(r, [['seedVariables', isObj], ['appRunnerKeys', isArrStr]]);
+      const p = need(r, [['seedVariables', (v) => isObj(v) && Object.keys(v).length > 0], ['appRunnerKeys', isArrStr]]);
       if (p.length) return p;
       const bad = Object.keys(r.seedVariables).filter((k) => !Q4_ALLOWED_KEYS.includes(k));
       return bad.length ? [`seedVariables holds keys outside the allow-list: ${bad.join(',')}`] : [];
@@ -104,7 +106,7 @@ const RULES = {
     },
   },
   Q6: { // identities
-    shape: (r) => need(r, [['trustShape', (v) => isObj(v) || isStr(v)], ['dbRoleCount', Number.isInteger], ['reviewerExists', (v) => typeof v === 'boolean'],
+    shape: (r) => need(r, [['trustShape', (v) => (isObj(v) && Object.keys(v).length > 0) || isStr(v)], ['dbRoleCount', Number.isInteger], ['reviewerExists', (v) => typeof v === 'boolean'],
       ['applicantStatus', isStr], ['pendingSynthetic', Number.isInteger], ['pendingTotal', Number.isInteger]]),
     compare: (t, d) => {
       const diffs = fieldEq(['trustShape', 'dbRoleCount', 'reviewerExists', 'applicantStatus', 'pendingSynthetic', 'pendingTotal'])(t, d);
@@ -144,15 +146,15 @@ const RULES = {
   },
   Q10: { // governance register row
     shape: (r) => {
-      const p = need(r, [['reviewer', isStr], ['builders', (v) => Array.isArray(v) && v.every(isStr)], ['coordinatorDecision', isStr],
+      const p = need(r, [['reviewer', isStr], ['builders', isArrStr], ['coordinatorDecision', isStr],
         ['outputSha256', (v) => isObj(v) && ROW_IDS.slice(0, 9).every((k) => HEX64.test(v[k] ?? ''))]]);
       return p;
     },
     compare: (t, d) => {
       const diffs = [];
-      if (t.reviewer !== d.reviewer) diffs.push(`reviewer: TEST=${t.reviewer} DEMO=${d.reviewer}`);
+      if (norm(t.reviewer) !== norm(d.reviewer)) diffs.push(`reviewer: TEST=${t.reviewer} DEMO=${d.reviewer}`);
       for (const [s, r] of [['TEST', t], ['DEMO', d]]) {
-        if (r.builders.includes(r.reviewer)) diffs.push(`${s} reviewer ${r.reviewer} also built or operated a side (not independent)`);
+        if (r.builders.some((b) => norm(b) === norm(r.reviewer))) diffs.push(`${s} reviewer ${r.reviewer} also built or operated a side (not independent)`);
         if (r.coordinatorDecision !== 'RECORDED') diffs.push(`${s} coordinatorDecision is ${r.coordinatorDecision}, expected RECORDED`);
       }
       return diffs;
