@@ -161,3 +161,39 @@ test('direct comment body: file and read hint use the repo-relative path, sha is
     assert.ok(c.includes('type FYI') === false && /MAILBOX FYI \| from t \| to all \|/.test(c), `front matter read from the resolved file: ${c}`);
   }
 });
+
+// Q-869 (follow-up of PR 1070 reviews 206/207): the `-ef` same-file check and the two directory-name checks had no killing test.
+// `$(basename ...)` strips trailing newlines, so a file literally named "<name>.md\n" resolves to the pushed "<name>.md" (a DIFFERENT file):
+// without `-ef` the hash of the pushed sibling matches origin/main and the notice for the wrong file is posted.
+test('-ef: a file whose name is the pushed name plus a trailing newline is a different file and is refused (default, --direct and SKIP_PUSH_CHECK=1)', () => {
+  const nl = `${REL}\n`;
+  for (const extra of [[], ['--direct']]) {
+    const f = fixture(); writeFileSync(join(f.work, nl), BODY + 'a different file\n');   // sibling "<name>.md\n" differs; the pushed "<name>.md" is identical to origin/main
+    assert.ok(existsSync(join(f.work, nl)) && readFileSync(join(f.work, REL), 'utf8') === BODY, 'fixture: both files exist and are distinct');
+    refused(f.run(...extra, nl), f);
+    refused(f.runIn(join(f.work, '_docs/agent-mailbox'), {}, ...extra, `${NAME}\n`), f);   // relative, from the mailbox directory
+    refused(f.run(...extra, join(f.work, nl)), f);                                            // absolute
+  }
+  const g = fixture(); writeFileSync(join(g.work, nl), BODY);   // even identical bytes: it is not the file that was pushed
+  refused(g.runIn(g.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, nl), g);
+});
+test('-ef: the same file named through a symlinked parent directory is still accepted (the check compares file identity, not spelling)', () => {
+  const f = fixture(); const d = mkdtempSync(join(tmpdir(), 'mbguard-ef-')); symlinkSync(f.work, join(d, 'clone'));
+  const r = f.runIn(d, {}, join(d, 'clone', REL)); assert.equal(r.status, 0, r.stderr); assert.equal(f.calls().length, 1);
+});
+// Under SKIP_PUSH_CHECK=1 the git repo checks do not run, so the two directory-name checks are the only directory protection.
+test('SKIP_PUSH_CHECK=1: the directory must be named agent-mailbox (first directory-name check)', () => {
+  for (const dir of ['_docs/other', '_docs/agent-mailbox/sub', '_docs/agent-mailboxes', '_docs/Agent-Mailbox']) {
+    const rel = `${dir}/${NAME}`; const f = fixture({ pushed: false, rel });
+    refused(f.runIn(f.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, rel), f);
+  }
+});
+test('SKIP_PUSH_CHECK=1: the parent of the directory must be named _docs (second directory-name check)', () => {
+  for (const dir of ['x/agent-mailbox', 'docs/agent-mailbox', 'agent-mailbox', '_doc/agent-mailbox']) {
+    const rel = `${dir}/${NAME}`; const f = fixture({ pushed: false, rel });
+    refused(f.runIn(f.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, rel), f);
+  }
+});
+test('SKIP_PUSH_CHECK=1: the correct directory pair is still accepted for an unpushed file (the checks are not over-strict)', () => {
+  const f = fixture({ pushed: false }); const r = f.runIn(f.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, REL); assert.equal(r.status, 0, r.stderr); assert.equal(f.calls().length, 1);
+});
