@@ -267,8 +267,11 @@ test('Q-736 review fix + IR re-review: public docs/script have no 12-digit run, 
   assert.equal(runbook.includes('PROVIDER_EDGE_PLAN_CHECK_2026-12-29.md'), false);
   assert.match(runbook, /module\.provider_site_edge\.aws_cloudfront_cache_policy\.per_host\[0\]/);
   assert.match(runbook, /bash scripts\/separation\/provider-edge-apply\.sh/);
-  assert.match(runbook, /FRESH-ACCOUNT ONLY/);
-  assert.equal((runbook.match(/fresh-account only/g) || []).length >= 2, true);
+  // RULING 20261230T0452Z: the old fresh-account `-target` blocks are retired; the checked-plan script is the one apply path (see q736-founder-command-hygiene.test.mjs).
+  assert.equal(runbook.includes('FRESH-ACCOUNT ONLY from here'), false);
+  assert.equal(/tofu apply -target/.test(runbook), false);
+  assert.match(runbook, /The old fresh-account `-target` bootstrap sequence is retired/);
+  assert.match(runbook, /part of the 11-add plan/);
   // The founder script itself: syntax, safety primitives, stop-before-apply confirmation, no account id, portable hashing (node, not sha256sum).
   const script = readFileSync(join(D, '..', '..', 'scripts', 'separation', 'provider-edge-apply.sh'), 'utf8');
   assert.equal(/[0-9]{12}/.test(script), false);

@@ -69,47 +69,16 @@ The three expiry alarms publish to the stack-created topic `kiorly-provider-site
 
 ## Apply order
 
-> **Edge apply: apply the saved plan that was checked, not fresh `-target` commands.** For the current state the one path is `bash scripts/separation/provider-edge-apply.sh` (founder-run script: plan -> `tofu show -json` -> `provider-edge-plan-check.mjs` -> read-only wildcard/distribution checks -> **STOP for a typed confirmation that names F9 and the records** (`RECORDED-F9-AND-CHECKS:<hash12>`) -> re-hash -> `tofu apply "$TMP/plan.tfplan"`). Rules and exact prerequisites: `_docs/provider-domains/PROVIDER_EDGE_PLAN_CHECK_2026-12-30.md`. **The `-target` steps below are FRESH-ACCOUNT ONLY** (labelled per command); on the current state they build a different plan from the checked one.
+> **Edge apply: apply the saved plan that was checked, not fresh `-target` commands.** For the current state the one path is `bash scripts/separation/provider-edge-apply.sh` (founder-run script: plan -> `tofu show -json` -> `provider-edge-plan-check.mjs` -> read-only wildcard/distribution checks -> **STOP for a typed confirmation that names F9 and the records** (`RECORDED-F9-AND-CHECKS:<hash12>`) -> re-hash -> `tofu apply "$TMP/plan.tfplan"`). Rules and exact prerequisites: `_docs/provider-domains/PROVIDER_EDGE_PLAN_CHECK_2026-12-30.md`.
 
 Plan addresses carry the module prefix and count index, e.g. `module.provider_site_edge.aws_cloudfront_cache_policy.per_host[0]` (not bare `<type>.<name>`).
 
 
-**FRESH-ACCOUNT ONLY from here to the end of this section.** On the current state (5 instances already in state from 18 Dec) do NOT run these `-target` commands; use `bash scripts/separation/provider-edge-apply.sh` above. For a fresh account: each step is one command; read the plan between steps. The certificate (step 1) and the SNS topic + alarms (step 3) are already in state from 18 Dec — skip them on the current state. Step 2 (validation) is a wait only because the certificate is already ISSUED.
+**The old fresh-account `-target` bootstrap sequence is retired.** The seven targeted `tofu apply` steps that used to follow (certificate, validation, SNS topic + alarms, KVS/function/policies, connection group + wildcard tenant, wildcard DNS) are **not runnable from this runbook on the current state**. **Only the certificate, the SNS topic and the three expiry alarms were applied on 18 Dec 2026** (state serial 1); the certificate validation is a wait only, and the KVS/function/policies, connection group, wildcard tenant and wildcard DNS are **not applied yet** — they are still the 11-add plan (§ Expected plan). The old steps remain in git history if a genuine fresh-account bootstrap is ever needed; for the current state the only apply path is the checked plan through `bash scripts/separation/provider-edge-apply.sh` above. Do not paste targeted applies.
 
-```bash
-# Already applied 18 Dec 2026 — SKIP on the current state (fresh-account only)
-tofu apply -target=module.provider_site_edge.aws_acm_certificate.wildcard
-```
+**F9 (state protection), before the apply:** the 11-add apply writes the ingress signing key (`origin_edge_secret`) into the provider-sites OpenTofu state, which is plaintext JSON with SSE-S3 only (Q-448 F9; Q-616). Before applying, either migrate this stack to KMS-encrypted state or record the coordinator/founder acceptance of SSE-S3 state with its bucket access controls. The script enforces this record through the typed confirmation; do not skip it.
 
-```bash
-# fresh-account only
-tofu apply -target=module.provider_site_edge.aws_acm_certificate_validation.wildcard
-```
-
-```bash
-# Already applied 18 Dec 2026 — SKIP on the current state (fresh-account only)
-tofu apply -target=module.provider_site_edge.aws_sns_topic.cert_alerts -target=module.provider_site_edge.aws_cloudwatch_metric_alarm.cert_expiry
-```
-
-**STOP — F9 (state protection), before step 4:** (on the current state the script enforces this record through the typed confirmation; the note applies to both paths) the 11-add apply writes the ingress signing key (`origin_edge_secret`) into the provider-sites OpenTofu state, which is plaintext JSON with SSE-S3 only (Q-448 F9; Q-616). Before running step 4, either migrate this stack to KMS-encrypted state or record the coordinator/founder acceptance of SSE-S3 state with its bucket access controls. Do not skip this line.
-
-```bash
-# fresh-account only
-tofu apply -target=module.provider_site_edge.aws_cloudfront_key_value_store.ingress -target=module.provider_site_edge.aws_cloudfrontkeyvaluestore_key.ingress_secret -target=module.provider_site_edge.aws_cloudfront_function.host_header -target=module.provider_site_edge.aws_cloudfront_cache_policy.per_host -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.ingress_signature -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.journey -target=module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites
-```
-
-```bash
-# fresh-account only
-tofu apply -target=module.provider_site_edge.aws_cloudfront_connection_group.sites -target=module.provider_site_edge.aws_cloudfront_distribution_tenant.wildcard
-```
-
-Last, the wildcard DNS record (`create_wildcard_dns = true` in the TEST `terraform.tfvars`). It is additive: every exact record in the zone keeps winning; only names that have no record start reaching this edge, which refuses hosts it does not know.
-
-```bash
-# fresh-account only
-tofu apply -target=module.provider_site_edge.aws_route53_record.wildcard
-tofu plan          # expected: no changes
-```
+The plan's wildcard DNS record (`create_wildcard_dns = true` in the TEST `terraform.tfvars`) is additive: every exact record in the zone keeps winning; only names that have no record start reaching this edge, which refuses hosts it does not know. It is created by the same checked plan; there is no separate targeted apply.
 
 The tenant and DNS make the edge reachable. Serving a page still needs a published snapshot and its store, and a journey call still needs its own route (below).
 
@@ -119,29 +88,32 @@ The distribution creates two extra uncached behaviours: `/api/v1/public/provider
 
 **Q-612 (D-AG) wires the journey route in the origin code; the running TEST host stays route-off until a release carries it and the founder gate is set.** With `KX_SITES_ROUTE=on`, Caddy's `@sites` sends `/api/v1/public/provider-sites/journey` and `.../journey/*` to `platform-provider:4020` (same signed edge headers and same visitor `X-Forwarded-For` hop as the snapshot path; `provider-services`' `ProviderSiteJourneyModule` verifies the signed host), and `platform-provider` reads the optional `/opt/kx/env/sites.env` (`PROVIDER_SITE_INGRESS_SECRETS`, the same rendered file `platform-sites` uses; absent = journey refuses every request, fail closed). `infra/tofu/deploy/scripts/test-sites-route.sh` covers the sub-route (route off → final 404; route on → `platform-provider:4020` with the visitor hop; sibling paths stay on the snapshot server; an API service id never reaches it). **Do not expect the checks below to pass on TEST until** all of: a release includes the Q-612 workspace change (`Caddyfile` + `platform-provider` `env_file`) and the provider image with `ProviderSiteJourneyModule`; the `sites` secret `/kx/test/sites` exists so both services read the ingress secret; `KX_SITES_ROUTE=on` is set (human gate); and a site + snapshot are published. Until then they answer the snapshot server's uniform empty 404, never `403 FEATURE_DISABLED` or 200.
 
-```bash
-tofu apply -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.journey -target=module.provider_site_edge.aws_cloudfront_function.host_header -target=module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites
-```
-
-That update's plan is expected to show 1 to add (the journey origin request policy), 2 to change (function, distribution), 0 to destroy; on the current not-applied edge it is part of the normal 11-add plan.
+The journey origin request policy, the function change and the multi-tenant distribution are **part of the 11-add plan**; on the current not-applied edge they need no separate apply. Apply them through the same checked plan (`bash scripts/separation/provider-edge-apply.sh`); do not run a targeted apply.
 
 Checks once the journey route is live (after the Q-612 release, the `sites` secret, `KX_SITES_ROUTE=on` and a published site). Set `HOST` to a published test site:
 
 ```bash
 HOST='<fixture>.test.kiorly.com'
 J="https://$HOST/api/v1/public/provider-sites/journey"
-curl -sS -i "$J"                                  # 200 with the products, or 403 FEATURE_DISABLED while the switch is off
-curl -sS -i -X POST "$J/session"                  # same rule; never a CloudFront 403 "not configured to allow" page
-curl -sS -o /dev/null -w '%{http_code}\n' -X DELETE "$J/session"   # 405
-curl -sS -o /dev/null -w '%{http_code}\n' -X POST "https://$HOST/"  # 403 from CloudFront: every other path is read only
-curl -sS -D - -o /dev/null "$J" | grep -i '^x-cache'               # never "Hit from cloudfront"
+curl -sS -i "$J"
+curl -sS -i -X POST "$J/session"
+curl -sS -o /dev/null -w '%{http_code}\n' -X DELETE "$J/session"
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST "https://$HOST/"
+curl -sS -D - -o /dev/null "$J" | grep -i '^x-cache'
 ```
+
+Expected answers (the block carries no comments, so it can be pasted into the default zsh):
+- `GET $J`: 200 with the products, or `403 FEATURE_DISABLED` while the switch is off.
+- `POST $J/session`: same rule; never a CloudFront 403 "not configured to allow" page.
+- `DELETE $J/session`: 405.
+- `POST https://$HOST/`: 403 from CloudFront; every other path is read only.
+- `x-cache` on `$J`: never `Hit from cloudfront`.
 
 The origin must set `TRUSTED_PROXY_HOPS` for the proxies in front of it: the edge drops any client `X-Forwarded-For` and CloudFront writes the viewer address (Caddy `@sites` hands the visitor hop to `platform-sites` and, for the journey sub-route, to `platform-provider:4020`; both run with `TRUSTED_PROXY_HOPS=1`).
 
-Signing key rotation: set the origin to `PROVIDER_SITE_INGRESS_SECRETS=<new>,<old>` first, then put `<new>` in Secrets Manager and apply `aws_cloudfrontkeyvaluestore_key.ingress_secret`, wait for the edge to propagate, then remove `<old>` from the origin.
+Signing key rotation: **no checked apply path exists yet** — the current checker passes only exactly the 11 expected creates from the current state, and an update of `aws_cloudfrontkeyvaluestore_key.ingress_secret` is refused with STOP (`provider-edge-plan-check.mjs`). A reviewed checker change for an update plan is needed before rotation is run. **Until then, do not put `<new>` in Secrets Manager and do not remove `<old>` from the origin.** The intended future procedure (after that reviewed change): set the origin to `PROVIDER_SITE_INGRESS_SECRETS=<new>,<old>` first, put `<new>` in Secrets Manager, apply the checked plan, wait for the edge to propagate, then remove `<old>` from the origin.
 
-External fixture hostnames (owned test domains only): add a key to `custom_tenants` after DNS control is proven, then `tofu apply -target='module.provider_site_edge.aws_cloudfront_distribution_tenant.custom["<key>"]'`.
+External fixture hostnames (owned test domains only): **no checked apply path exists yet** — adding a key to `custom_tenants` produces an extra create that the current checker refuses with STOP once the 11 are in state; a reviewed checker change is needed before a custom tenant is added. After DNS control is proven and that change is in place, add the key and run the checked-plan script for the new plan; do not run a targeted apply.
 
 ## Rollback (nothing below is run by an agent)
 
