@@ -68,7 +68,7 @@ test('Q-360: the read document keeps the three write-document names; only the re
   const readRes = tf.match(/resource "aws_ssm_document" "db_split_read" \{([\s\S]*?)\n\}/)?.[1];
   assert.ok(readRes, 'db_split_read resource found');
   assert.match(readRes, /name            = "kiorly-test-db-split-read"/);
-  assert.match(readRes, /\|tables\)\$"/, 'view allowedPattern includes tables');
+  assert.match(readRes, /\|tables\|specialtycounts\|specialtycolumns\)\$"/, 'view allowedPattern includes tables and the Q-751 counts views');
   assert.match(readRes, /description = "[^"]*tables[^"]*"/, 'view description mentions tables');
   assert.match(readRes, /allowedPattern = local\.split_read_names_pattern/);
 });
