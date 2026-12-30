@@ -180,3 +180,7 @@ Cost of re-freezing if PRs land later (stated for the record): (a) F1 to F11 aga
 ## 8. Not claimed
 
 Not a freeze, not a registration, not a review record, not an approval of the manifest, not evidence. Reads after 17:00Z were not repeated. The mailbox notification (`scripts/mailbox-notify.sh`) is not run by this change. UNVERIFIED: the verifier accepting a mixed or per-criterion head set; which PR C13 and C14 still need; the source of the 19:42Z owner window cited for 1068; the real step count for 1062 (D4 optional).
+
+## 9. Addendum: Provider-services candidate head after PS 205 (2026-12-30)
+
+Provider-services PR 205 (test-only flaky-test fix, risk 2, one APPROVE required, three on record) was merged through `scripts/ci/safe-merge.sh --repo mshall/kiorly-provider-services` at verified head `22c9ffdf4dd0837b6e8ae750cb8ed99363073016`. New Provider-services main head: `fb755cb0e7321405e927f93daee23a6a83de80dd`. `ci` run 52803616696 on that head: completed success, `ci-required` success. This replaces `3d68e7203f114a9a18846a1cd9b07d5db78177f3` as the Provider-services candidate head. Evidence labels: MERGED, CI_GREEN (run-level); not a freeze, not a review record.
