@@ -66,38 +66,44 @@ The three expiry alarms publish to the stack-created topic `kiorly-provider-site
 
 ## Apply order
 
-> **Edge apply: apply the saved plan that was checked, not fresh `-target` commands.** For the provider-sites edge apply, use `scripts/separation/provider-edge-plan-check.mjs` (rules and exact commands: `_docs/provider-domains/PROVIDER_EDGE_PLAN_CHECK_2026-12-30.md`) on the saved `plan.tfplan`, then apply **that file** (`tofu apply plan.tfplan` after re-hashing). The `-target` commands below build a different plan and would not be the plan that PASSed; keep them for fresh-account or other cases only. Resolve the F9 state-protection STOP (Q-616) and the alarm/`www` decisions before the apply. Plan addresses carry the module prefix and count index, e.g. `module.provider_site_edge.aws_cloudfront_cache_policy.per_host[0]`.
+> **Edge apply: apply the saved plan that was checked, not fresh `-target` commands.** For the current state the one path is `bash scripts/separation/provider-edge-apply.sh` (founder-run script: plan -> `tofu show -json` -> `provider-edge-plan-check.mjs` -> read-only wildcard/distribution checks -> **STOP for a typed confirmation that names F9 and the records** (`RECORDED-F9-AND-CHECKS:<hash12>`) -> re-hash -> `tofu apply "$TMP/plan.tfplan"`). Rules and exact prerequisites: `_docs/provider-domains/PROVIDER_EDGE_PLAN_CHECK_2026-12-30.md`. **The `-target` steps below are FRESH-ACCOUNT ONLY** (labelled per command); on the current state they build a different plan from the checked one.
+
+Plan addresses carry the module prefix and count index, e.g. `module.provider_site_edge.aws_cloudfront_cache_policy.per_host[0]` (not bare `<type>.<name>`).
 
 
-Each step is one command; read the plan between steps. The certificate (step 1) and the SNS topic + alarms (step 3) are already in state from 18 Dec — skip them unless applying to an empty state. Step 2 (validation) is a wait only because the certificate is already ISSUED.
+**FRESH-ACCOUNT ONLY from here to the end of this section.** On the current state (5 instances already in state from 18 Dec) do NOT run these `-target` commands; use `bash scripts/separation/provider-edge-apply.sh` above. For a fresh account: each step is one command; read the plan between steps. The certificate (step 1) and the SNS topic + alarms (step 3) are already in state from 18 Dec — skip them on the current state. Step 2 (validation) is a wait only because the certificate is already ISSUED.
 
 ```bash
-# Already applied 18 Dec 2026 — SKIP on the current state (fresh account only)
+# Already applied 18 Dec 2026 — SKIP on the current state (fresh-account only)
 tofu apply -target=module.provider_site_edge.aws_acm_certificate.wildcard
 ```
 
 ```bash
+# fresh-account only
 tofu apply -target=module.provider_site_edge.aws_acm_certificate_validation.wildcard
 ```
 
 ```bash
-# Already applied 18 Dec 2026 — SKIP on the current state (fresh account only)
+# Already applied 18 Dec 2026 — SKIP on the current state (fresh-account only)
 tofu apply -target=module.provider_site_edge.aws_sns_topic.cert_alerts -target=module.provider_site_edge.aws_cloudwatch_metric_alarm.cert_expiry
 ```
 
-**STOP — F9 (state protection), before step 4:** the 11-add apply writes the ingress signing key (`origin_edge_secret`) into the provider-sites OpenTofu state, which is plaintext JSON with SSE-S3 only (Q-448 F9; Q-616). Before running step 4, either migrate this stack to KMS-encrypted state or record the coordinator/founder acceptance of SSE-S3 state with its bucket access controls. Do not skip this line.
+**STOP — F9 (state protection), before step 4:** (on the current state the script enforces this record through the typed confirmation; the note applies to both paths) the 11-add apply writes the ingress signing key (`origin_edge_secret`) into the provider-sites OpenTofu state, which is plaintext JSON with SSE-S3 only (Q-448 F9; Q-616). Before running step 4, either migrate this stack to KMS-encrypted state or record the coordinator/founder acceptance of SSE-S3 state with its bucket access controls. Do not skip this line.
 
 ```bash
+# fresh-account only
 tofu apply -target=module.provider_site_edge.aws_cloudfront_key_value_store.ingress -target=module.provider_site_edge.aws_cloudfrontkeyvaluestore_key.ingress_secret -target=module.provider_site_edge.aws_cloudfront_function.host_header -target=module.provider_site_edge.aws_cloudfront_cache_policy.per_host -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.ingress_signature -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.journey -target=module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites
 ```
 
 ```bash
+# fresh-account only
 tofu apply -target=module.provider_site_edge.aws_cloudfront_connection_group.sites -target=module.provider_site_edge.aws_cloudfront_distribution_tenant.wildcard
 ```
 
 Last, the wildcard DNS record (`create_wildcard_dns = true` in the TEST `terraform.tfvars`). It is additive: every exact record in the zone keeps winning; only names that have no record start reaching this edge, which refuses hosts it does not know.
 
 ```bash
+# fresh-account only
 tofu apply -target=module.provider_site_edge.aws_route53_record.wildcard
 tofu plan          # expected: no changes
 ```

@@ -21,7 +21,7 @@
  * Exit codes: 0 PASS, 1 STOP (plan refused), 2 INVALID/USAGE (unreadable input or bad arguments).
  */
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -123,15 +123,17 @@ export function checkProviderEdgePlan(planJsonText, opts) {
     const safe = safeActions(actions);
     const change = rc.change;
     const actionsKey = actions.join('+');
-    if (actionsKey === 'no-op' || actionsKey === 'read') {
-      const imports = Object.prototype.hasOwnProperty.call(change, 'importing') && change.importing !== undefined && change.importing !== null;
-      const moved = rc.previous_address !== undefined && rc.previous_address !== null;
-      if (imports || moved) {
-        counts.other++;
-        violations.push({ code: 'STATE_CHANGE', address, actions: safe, impact: { note: imports ? 'no-op entry imports existing state (change.importing)' : 'no-op entry moves state (previous_address)' } });
-      } else { counts.noop++; }
+    // Q-736 IR follow-up: importing or moved state is a STOP on ANY action. A create carrying `change.importing` (or `previous_address`) used to pass;
+    // Terraform does not emit that today, but refusing it everywhere is the cheap hardening the review asked for.
+    const imports = Object.prototype.hasOwnProperty.call(change, 'importing') && change.importing !== undefined && change.importing !== null;
+    const moved = (rc.previous_address !== undefined && rc.previous_address !== null)
+      || (Object.prototype.hasOwnProperty.call(change, 'previous_address') && change.previous_address !== undefined && change.previous_address !== null);
+    if (imports || moved) {
+      counts.other++;
+      violations.push({ code: 'STATE_CHANGE', address, actions: safe, impact: { note: imports ? 'entry imports existing state (change.importing)' : 'entry moves state (previous_address)' } });
       continue;
     }
+    if (actionsKey === 'no-op' || actionsKey === 'read') { counts.noop++; continue; }
     if (actionsKey === 'create') {
       counts.create++;
       if (!expected.has(address)) {
@@ -252,6 +254,12 @@ export function main(argv) {
   return result.verdict === 'PASS' ? 0 : result.verdict === 'STOP' ? 1 : 2;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Real paths on both sides: on macOS a temp dir under /var/folders is a symlink to /private/var/folders, so a raw path compare would make a
+// symlinked invocation silently run nothing (exit 0). This only decides whether to run main(); the pure exports are unaffected.
+const isMain = (() => {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(path.resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+})();
+if (isMain) {
   process.exitCode = main(process.argv.slice(2));
 }

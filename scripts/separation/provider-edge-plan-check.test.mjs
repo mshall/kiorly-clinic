@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -228,19 +228,150 @@ test('Q-736 review fix: adversarial address/actions/key newlines cannot inject r
   assert.equal(t2.includes('up\ndate'), false);
 });
 
-test('Q-736 review fix: public doc has no 12-digit run, no false redaction claim, names real module addresses and applies the checked plan file', () => {
+test('Q-736 IR follow-up: importing / moved state is a STOP on ANY action, including a create (previously passed)', () => {
+  const base = JSON.parse(readFileSync(join(FIX, 'valid-11-create.plan.json'), 'utf8'));
+  assert.equal(checkProviderEdgePlan(JSON.stringify(base), { planSha256: SHA }).verdict, 'PASS');
+  const withImporting = JSON.parse(JSON.stringify(base));
+  withImporting.resource_changes[0].change.importing = { id: 'existing-id' };
+  const r1 = checkProviderEdgePlan(JSON.stringify(withImporting), { planSha256: SHA });
+  assert.equal(r1.verdict, 'STOP');
+  assert.equal(r1.violations.some((v) => v.code === 'STATE_CHANGE' && v.address === withImporting.resource_changes[0].address && /imports existing state/.test(v.impact.note)), true);
+  const withRcMove = JSON.parse(JSON.stringify(base));
+  withRcMove.resource_changes[1].previous_address = 'module.provider_site_edge.aws_cloudfront_key_value_store.old[0]';
+  const r2 = checkProviderEdgePlan(JSON.stringify(withRcMove), { planSha256: SHA });
+  assert.equal(r2.verdict, 'STOP');
+  assert.equal(r2.violations.some((v) => v.code === 'STATE_CHANGE' && /moves state/.test(v.impact.note)), true);
+  const withChangeMove = JSON.parse(JSON.stringify(base));
+  withChangeMove.resource_changes[2].change.previous_address = 'module.provider_site_edge.aws_cloudfront_function.old[0]';
+  assert.equal(checkProviderEdgePlan(JSON.stringify(withChangeMove), { planSha256: SHA }).verdict, 'STOP');
+});
+
+test('Q-736 review fix + IR re-review: public docs/script have no 12-digit run, no false redaction claim, real module addresses, and the founder command is the bash script with a typed confirmation', () => {
   const doc = readFileSync(join(D, '..', '..', '_docs', 'provider-domains', 'PROVIDER_EDGE_PLAN_CHECK_2026-12-30.md'), 'utf8');
   assert.equal(/[0-9]{12}/.test(doc), false);
   assert.equal(/sensitive values are redacted by the tool/i.test(doc), false);
   assert.match(doc, /tofu show -json` keeps them in plain text/);
   assert.match(doc, /module\.provider_site_edge\.aws_cloudfront_cache_policy\.per_host\[0\]/);
-  assert.match(doc, /tofu apply "\$TMP\/plan\.tfplan"|tofu apply "\$TMP\/plan\.tfplan"/);
   assert.match(doc, /F9|Q-616/);
+  // IR re-review blocker 1+2: the founder command is one bash script, stops before apply for a typed confirmation, and is not a pasted block.
+  assert.equal(doc.includes('set -euo pipefail'), false);
+  assert.equal(doc.includes('sha256sum'), false);
+  assert.match(doc, /bash scripts\/separation\/provider-edge-apply\.sh/);
+  assert.match(doc, /RECORDED-F9-AND-CHECKS/);
+  assert.match(doc, /does not run `tofu init`/);
+  assert.match(doc, /Q-613/);
+  assert.match(doc, /Q-615/);
+  assert.equal((doc.match(/Fixtures and red-first tests/g) || []).length, 1);
   const runbook = readFileSync(join(D, '..', '..', '_docs', 'provider-domains', 'FOUNDER_APPLY_COMMANDS.md'), 'utf8');
   assert.equal(/[0-9]{12}/.test(runbook), false);
   assert.equal(runbook.includes('PROVIDER_EDGE_PLAN_CHECK_2026-12-29.md'), false);
   assert.match(runbook, /module\.provider_site_edge\.aws_cloudfront_cache_policy\.per_host\[0\]/);
-  assert.match(runbook, /Apply the checked plan file|PROVIDER_EDGE_PLAN_CHECK_2026-12-30\.md/);
+  assert.match(runbook, /bash scripts\/separation\/provider-edge-apply\.sh/);
+  assert.match(runbook, /FRESH-ACCOUNT ONLY/);
+  assert.equal((runbook.match(/fresh-account only/g) || []).length >= 2, true);
+  // The founder script itself: syntax, safety primitives, stop-before-apply confirmation, no account id, portable hashing (node, not sha256sum).
+  const script = readFileSync(join(D, '..', '..', 'scripts', 'separation', 'provider-edge-apply.sh'), 'utf8');
+  assert.equal(/[0-9]{12}/.test(script), false);
+  assert.equal(script.includes('sha256sum'), false);
+  for (const line of ['set -euo pipefail', 'umask 077', 'mktemp -d', "trap 'rm -rf \"$TMP\"' EXIT", 'tofu plan -out="$TMP/plan.tfplan"', 'tofu show -json "$TMP/plan.tfplan"', 'tofu apply "$TMP/plan.tfplan"', 'RECORDED-F9-AND-CHECKS', 'read -r CONFIRM', 'tofu init']) {
+    assert.equal(script.includes(line), true, `script must contain: ${line}`);
+  }
+  // the apply is strictly after the typed confirmation and the re-hash guard
+  assert.equal(script.indexOf('tofu apply "$TMP/plan.tfplan"') > script.indexOf('read -r CONFIRM'), true);
+  assert.equal(script.indexOf('tofu apply "$TMP/plan.tfplan"') > script.indexOf('changed since PASS'), true);
+  assert.equal(/^tofu apply /m.test(script), true);
+  assert.equal(/(^|\n)tofu apply (?!")/m.test(script), false);
+  const syntax = spawnSync('bash', ['-n', join(D, '..', '..', 'scripts', 'separation', 'provider-edge-apply.sh')], { encoding: 'utf8' });
+  assert.equal(syntax.status, 0, syntax.stderr);
+});
+
+test('Q-736 IR follow-up: provider-edge-apply.sh stops before apply — checker STOP, read-only check non-empty, missing env, and no/wrong typed confirmation all apply nothing; only the exact RECORDED-F9-AND-CHECKS:<hash12> applies the checked plan file', () => {
+  const root = mkdtempSync(join(tmpdir(), 'q736-apply-'));
+  try {
+    const sep = join(root, 'scripts', 'separation'); mkdirSync(sep, { recursive: true });
+    writeFileSync(join(sep, 'provider-edge-apply.sh'), readFileSync(join(D, 'provider-edge-apply.sh'), 'utf8'));
+    writeFileSync(join(sep, 'provider-edge-plan-check.mjs'), readFileSync(SCRIPT, 'utf8'));
+    mkdirSync(join(root, 'infra', 'tofu', 'live', 'staging', 'frankfurt', 'provider-sites', '.terraform'), { recursive: true });
+    const bin = join(root, 'bin'); mkdirSync(bin);
+    const applyLog = join(root, 'apply.log');
+    writeFileSync(join(bin, 'tofu'), [
+      '#!/usr/bin/env bash',
+      'case "$1" in',
+      '  state) printf "%s\\n" cert validation sns key function connection wildcard-route ;;',
+      '  plan) printf "FAKE-TFPLAN-BYTES" > "${2#-out=}" ;;',
+      '  show) cat "$FAKE_PLAN_JSON" ;;',
+      '  apply) echo "FAKE-APPLY $2" >> "$FAKE_APPLY_LOG" ;;',
+      '  *) echo "unexpected tofu $*" >&2; exit 9 ;;',
+      'esac',
+    ].join('\n') + '\n');
+    writeFileSync(join(bin, 'aws'), [
+      '#!/usr/bin/env bash',
+      'case "$2" in',
+      '  list-resource-record-sets) [ -n "${FAKE_WILD:-}" ] && echo "$FAKE_WILD" ;;',
+      '  list-distributions) [ -n "${FAKE_DIST:-}" ] && echo "$FAKE_DIST" ;;',
+      'esac',
+      'exit 0',
+    ].join('\n') + '\n');
+    chmodSync(join(bin, 'tofu'), 0o755); chmodSync(join(bin, 'aws'), 0o755);
+    const hash = createHash('sha256').update('FAKE-TFPLAN-BYTES').digest('hex');
+    const cleanEnv = { ...process.env }; delete cleanEnv.NODE_TEST_CONTEXT; delete cleanEnv.NODE_TEST_WORKER_ID; delete cleanEnv.NODE_OPTIONS; // a node --test child must not inherit the worker context into the script's own `node` calls
+    const baseEnv = {
+      ...cleanEnv, PATH: `${bin}:${process.env.PATH}`, FAKE_APPLY_LOG: applyLog, FAKE_PLAN_JSON: join(FIX, 'valid-11-create.plan.json'),
+      STATE_BUCKET: 'kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1', TF_VAR_origin_domain: 'sites-origin.test.kiorly.com', TF_VAR_wildcard_zone_id: 'ZTEST', TF_VAR_origin_edge_secret: 'not-a-real-secret',
+    };
+    const run = (over = {}, input = '') => spawnSync('bash', [join(sep, 'provider-edge-apply.sh')], { encoding: 'utf8', input, env: { ...baseEnv, ...over }, timeout: 30000 });
+    const applied = () => { try { return readFileSync(applyLog, 'utf8'); } catch { return ''; } };
+
+    // 1) PASS, but no typed confirmation: nothing applied (exit 3).
+    let r = run();
+    assert.equal(r.status, 3, r.stderr);
+    assert.equal(applied(), '');
+    assert.match(r.stdout, /PASS provider-edge plan: 11 expected creates/);
+    assert.match(r.stdout, /F9 state-protection/);
+    assert.match(r.stdout, /Q-613/);
+    assert.match(r.stdout, /Q-615/);
+    assert.match(r.stderr, /NOTHING WAS APPLIED/);
+
+    // 2) wrong confirmation: nothing applied.
+    r = run({}, 'yes\n');
+    assert.equal(r.status, 3, r.stderr);
+    assert.equal(applied(), '');
+
+    // 3) exact confirmation: the ONE tofu apply is on the saved plan file ($TMP/plan.tfplan), never on status/list/other files.
+    r = run({}, `RECORDED-F9-AND-CHECKS:${hash.slice(0, 12)}\n`);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.match(applied(), /^FAKE-APPLY .*plan\.tfplan\n$/);
+    assert.equal(applied().split('\n').filter(Boolean).length, 1);
+
+    // 4) checker STOP (update plan): exit 1, nothing applied even with the correct confirmation.
+    writeFileSync(applyLog, '');
+    r = run({ FAKE_PLAN_JSON: join(FIX, 'update.plan.json') }, `RECORDED-F9-AND-CHECKS:${hash.slice(0, 12)}\n`);
+    assert.equal(r.status, 1, r.stderr + r.stdout);
+    assert.equal(applied(), '');
+    assert.match(r.stderr, /checker refused this plan/);
+
+    // 5) read-only pre-apply checks: a wildcard record or a distribution claiming *.test.kiorly.com stops before the confirmation.
+    r = run({ FAKE_WILD: '\\\\052.test.kiorly.com.' }, `RECORDED-F9-AND-CHECKS:${hash.slice(0, 12)}\n`);
+    assert.equal(r.status, 1, r.stderr + r.stdout);
+    assert.equal(applied(), '');
+    assert.match(r.stderr, /wildcard record already exists/);
+    r = run({ FAKE_DIST: 'E123' }, `RECORDED-F9-AND-CHECKS:${hash.slice(0, 12)}\n`);
+    assert.equal(r.status, 1, r.stderr + r.stdout);
+    assert.equal(applied(), '');
+    assert.match(r.stderr, /already claims \*\.test\.kiorly\.com/);
+
+    // 6) prerequisites fail closed: missing env var or missing tofu init, nothing applied.
+    const env2 = { ...baseEnv }; delete env2.STATE_BUCKET;
+    r = spawnSync('bash', [join(sep, 'provider-edge-apply.sh')], { encoding: 'utf8', input: '', env: env2 });
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /STATE_BUCKET is not set/);
+    rmSync(join(root, 'infra', 'tofu', 'live', 'staging', 'frankfurt', 'provider-sites', '.terraform'), { recursive: true, force: true });
+    r = run({}, `RECORDED-F9-AND-CHECKS:${hash.slice(0, 12)}\n`);
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /tofu init has not been run/);
+    assert.equal(applied(), '');
+    assert.equal(existsSync(join(root, 'scripts', 'separation', 'provider-edge-apply.sh')), true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('Q-736 purity: the checker is pure (no network, shell, AWS, or secret reads) and never applies anything', () => {
