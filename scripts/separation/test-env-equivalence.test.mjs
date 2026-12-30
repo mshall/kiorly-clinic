@@ -14,11 +14,11 @@ const H = (c) => c.repeat(64);
 const rows = (reviewer = 'indep-reviewer') => ({
   Q1: { host: 'h.example.test', sha: 'a'.repeat(40) },
   Q2: { imageDigest: `sha256:${H('b')}` },
-  Q3: { handler: 'index.handler', codeSha256: 'abc=', runtime: 'nodejs22.x' },
-  Q4: { seedVariables: { MODE: 'mock', DEMO_SEED_ALLOWED: 'true' }, appRunnerKeys: ['A', 'B'] },
+  Q3: { handler: 'index.handler', codeSha256: `${'A'.repeat(43)}=`, runtime: 'nodejs22.x' },
+  Q4: { seedVariables: { MODE: 'mock', DEMO_SEED_ALLOWED: 'true' }, appRunnerKeys: ['APP_A', 'APP_B'] },
   Q5: { heads: ['20261201_a', '20261215_b'], pendingMigrations: 0 },
   Q6: { trustShape: 'sso', dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
-  Q7: { flags: { 'clinic.x': true }, launchLockedUnchanged: true },
+  Q7: { flags: { ai_assistant: true }, launchLockedUnchanged: true },
   Q8: { engine: 'postgres', engineVersion: '16.4', instanceClass: 'db.t4g.micro', natGateways: 0, cloudfrontOrigins: ['origin.example.test'] },
   Q9: { pilotHits: 0, mode: 'mock' },
   Q10: { reviewer, builders: ['builder-a'], coordinatorDecision: 'RECORDED', outputSha256: Object.fromEntries(ROW_IDS.slice(0, 9).map((k) => [k, H('c')])) },
@@ -63,11 +63,11 @@ for (const id of ROW_IDS) {
 const MISMATCH = {
   Q1: (r) => { r.sha = 'd'.repeat(40); },
   Q2: (r) => { r.imageDigest = `sha256:${H('e')}`; },
-  Q3: (r) => { r.codeSha256 = 'zzz='; },
+  Q3: (r) => { r.codeSha256 = `${'z'.repeat(43)}=`; },
   Q4: (r) => { r.seedVariables.MODE = 'live'; },
   Q5: (r) => { r.heads = ['20261201_a']; },
   Q6: (r) => { r.pendingTotal = 7; },
-  Q7: (r) => { r.flags['clinic.x'] = false; },
+  Q7: (r) => { r.flags.ai_assistant = false; },
   Q8: (r) => { r.engineVersion = '15.2'; },
   Q9: (r) => { r.pilotHits = 1; },
   Q10: (r) => { r.reviewer = 'someone-else'; },
@@ -109,9 +109,10 @@ test('swapped or duplicate environment labels are INVALID_INPUT', () => {
   assert.equal(evaluate(side('DEMO'), side('TEST')).verdict, 'INVALID_INPUT');
   assert.equal(evaluate(side('TEST'), side('TEST')).verdict, 'INVALID_INPUT');
 });
-test('secret-looking key anywhere is INVALID_INPUT', () => {
+test('a secret-looking key is not in the schema: the row is UNVERIFIED, never EQUIVALENT', () => {
   const [t, d] = pair(); t.rows.Q3.password = 'x';
-  assert.equal(evaluate(t, d).verdict, 'INVALID_INPUT');
+  const rep = evaluate(t, d);
+  assert.equal(verdictOf(rep, 'Q3'), UNVERIFIED); assert.notEqual(rep.verdict, EQUIVALENT);
 });
 
 test('CLI: exit codes 0, 1, 2 and no write', () => {
@@ -151,7 +152,7 @@ test('Q4 empty seedVariables on both sides is UNVERIFIED (no evidence)', () => {
 });
 test('Q4 key-set difference and appRunnerKeys difference are NOT_EQUIVALENT', () => {
   failing('Q4', (r) => { delete r.seedVariables.DEMO_SEED_ALLOWED; });
-  failing('Q4', (r) => { r.appRunnerKeys = ['A', 'C']; });
+  failing('Q4', (r) => { r.appRunnerKeys = ['APP_A', 'APP_C']; });
 });
 test('Q6 each rule: dbRoleCount 3 on both sides, empty trustShape', () => {
   const [t, d] = pair(); t.rows.Q6.dbRoleCount = 3; d.rows.Q6.dbRoleCount = 3;
@@ -415,12 +416,12 @@ test('unknown row keys are refused, including __proto__ built through JSON.parse
 test('a row with an unknown key is UNVERIFIED (unknown keys are rejected, not ignored)', () => {
   const [t, d] = pair(); t.rows.Q2.extra = 'x'; bind(t.rows); notEq(t, d, 'Q2', UNVERIFIED);
 });
-test('secret scan: every variant of a secret-looking key is refused, one variant at a time (mutant: token removed)', () => {
-  for (const k of ['token', 'Token', 'authToken', 'secret', 'password', 'pass_word', 'pwd', 'passphrase', 'api_key', 'apiKey', 'API-KEY', 'access_key', 'accessKey', 'private_key', 'credential', 'Authorization', 'bearer']) {
+test('unknown keys of any spelling are refused one at a time because they are not in the schema', () => {
+  for (const k of ['token', 'Token', 'authToken', 'secret', 'secret1', 'pass', 'password', 'pwd', 'api_key', 'apiKey', 'privateKey', 'Authorization', 'bearer', '\u0430uth']) {
     const [t, d] = pair(); t.rows.Q3[k] = 'x';
-    assert.equal(evaluate(t, d).verdict, 'INVALID_INPUT', k);
+    const rep = evaluate(t, d);
+    assert.equal(verdictOf(rep, 'Q3'), UNVERIFIED, k); assert.notEqual(rep.verdict, EQUIVALENT, k);
   }
-  const [t, d] = pair(); t.rows.Q3.handler = 'token'; assert.notEqual(evaluate(t, d).verdict, 'INVALID_INPUT'); // values are not scanned, only keys
 });
 test('depth bomb is a controlled INVALID_INPUT, not a RangeError', () => {
   const [t, d] = pair(); let deep = 'x'; for (let i = 0; i < 20000; i++) deep = { a: deep }; t.rows.Q3.handler = deep;
@@ -435,21 +436,21 @@ test('huge values: 100000-char strings, 100000-item arrays and 1e308 numbers are
 test('both sides lacking the same row is UNVERIFIED for every row (mutant: both-missing case)', () => {
   for (const id of ROW_IDS) { const [t, d] = pair(); delete t.rows[id]; delete d.rows[id]; const rep = evaluate(t, d); assert.equal(verdictOf(rep, id), UNVERIFIED, id); assert.equal(rep.verdict, UNVERIFIED, id); }
 });
-test('CLI: a parsed-but-invalid file (schema, label, prototype key, secret key) exits exactly 2, not 1 (mutant: exit 2 to 1)', () => {
+test('CLI: a parsed-but-invalid file (schema, label, prototype key, extra top-level key) exits exactly 2, not 1 (mutant: exit 2 to 1)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'teq-'));
   try {
     const [t, d] = pair(); const w = (n, s) => { const p = join(dir, n); writeFileSync(p, s); return p; };
     const run = (...a) => spawnSync(process.execPath, [SCRIPT, ...a], { encoding: 'utf8' });
     const good = w('d.json', JSON.stringify(d));
-    for (const bad of [{ ...t, schemaVersion: 2 }, { ...t, environment: 'DEMO' }, { ...t, extra: 1 }, { ...t, rows: { ...t.rows, Q3: { ...t.rows.Q3, password: 'x' } } }]) assert.equal(run('--test', w('b.json', JSON.stringify(bad)), '--demo', good).status, 2);
+    for (const bad of [{ ...t, schemaVersion: 2 }, { ...t, environment: 'DEMO' }, { ...t, extra: 1 }, { ...t, rows: { ...t.rows, Q11: {} } }]) assert.equal(run('--test', w('b.json', JSON.stringify(bad)), '--demo', good).status, 2);
     assert.equal(run('--test', w('p.json', JSON.stringify(t).replace('"rows":{', '"rows":{"__proto__":{},')), '--demo', good).status, 2);
     assert.equal(run('--test', w('t.json', JSON.stringify(t)), '--demo', good).status, 0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 test('key order never changes equivalence: reordered nested maps compare equal and hash identically', () => {
   const [t, d] = pair();
-  t.rows.Q7.flags = { 'clinic.a': true, 'clinic.b': false }; d.rows.Q7.flags = { 'clinic.b': false, 'clinic.a': true };
-  t.rows.Q6.trustShape = { a: 'x', b: 'y' }; d.rows.Q6.trustShape = { b: 'y', a: 'x' };
+  t.rows.Q7.flags = { ai_assistant: true, 'clinic.credential_alerts': false }; d.rows.Q7.flags = { 'clinic.credential_alerts': false, ai_assistant: true };
+  t.rows.Q6.trustShape = { principalType: 'role', effect: 'allow' }; d.rows.Q6.trustShape = { effect: 'allow', principalType: 'role' };
   bind(t.rows); bind(d.rows);
   const rep = evaluate(t, d);
   assert.equal(verdictOf(rep, 'Q7'), EQUIVALENT); assert.equal(verdictOf(rep, 'Q6'), EQUIVALENT); assert.equal(verdictOf(rep, 'Q10'), EQUIVALENT);

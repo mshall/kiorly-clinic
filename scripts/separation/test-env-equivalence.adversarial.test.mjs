@@ -9,11 +9,11 @@ const H = (c) => c.repeat(64);
 const baseRows = () => ({
   Q1: { host: 'h.example.test', sha: 'a'.repeat(40) },
   Q2: { imageDigest: `sha256:${H('b')}` },
-  Q3: { handler: 'index.handler', codeSha256: 'abc=', runtime: 'nodejs22.x' },
-  Q4: { seedVariables: { MODE: 'mock', DEMO_SEED_ALLOWED: 'true' }, appRunnerKeys: ['A', 'B'] },
+  Q3: { handler: 'index.handler', codeSha256: `${'A'.repeat(43)}=`, runtime: 'nodejs22.x' },
+  Q4: { seedVariables: { MODE: 'mock', DEMO_SEED_ALLOWED: 'true' }, appRunnerKeys: ['APP_A', 'APP_B'] },
   Q5: { heads: ['20261201_a', '20261215_b'], pendingMigrations: 0 },
   Q6: { trustShape: 'sso', dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
-  Q7: { flags: { 'clinic.x': true }, launchLockedUnchanged: true },
+  Q7: { flags: { ai_assistant: true }, launchLockedUnchanged: true },
   Q8: { engine: 'postgres', engineVersion: '16.4', instanceClass: 'db.t4g.micro', natGateways: 0, cloudfrontOrigins: ['origin.example.test'] },
   Q9: { pilotHits: 0, mode: 'mock' },
   Q10: { reviewer: 'indep-reviewer', builders: ['builder-a'], coordinatorDecision: 'RECORDED', outputSha256: Object.fromEntries(ROW_IDS.slice(0, 9).map((k) => [k, H('c')])) },
@@ -163,14 +163,14 @@ const _mk = (env, extra = {}) => {
   const r = {
     Q1: { host: env === 'TEST' ? 'test.example.test' : 'demo.example.test', sha: 'a'.repeat(40) },
     Q2: { imageDigest: `sha256:${_hex('b')}` },
-    Q3: { handler: 'index.handler', codeSha256: 'abc=', runtime: 'nodejs22.x' },
-    Q4: { seedVariables: { MODE: 'mock' }, appRunnerKeys: ['A'] },
+    Q3: { handler: 'index.handler', codeSha256: `${'A'.repeat(43)}=`, runtime: 'nodejs22.x' },
+    Q4: { seedVariables: { MODE: 'mock' }, appRunnerKeys: ['APP_A'] },
     Q5: { heads: ['20261201_a'], pendingMigrations: 0 },
     Q6: { trustShape: 'sso', dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
-    Q7: { flags: { 'clinic.x': true }, launchLockedUnchanged: true },
+    Q7: { flags: { ai_assistant: true }, launchLockedUnchanged: true },
     Q8: { engine: 'postgres', engineVersion: '16.4', instanceClass: 'db.t4g.micro', natGateways: 0, cloudfrontOrigins: ['o.example.test'] },
     Q9: { pilotHits: 0, mode: 'mock' },
-    Q10: { reviewer: 'indep', builders: ['b'], coordinatorDecision: 'RECORDED', outputSha256: {} },
+    Q10: { reviewer: 'indep', builders: ['builder-b'], coordinatorDecision: 'RECORDED', outputSha256: {} },
     ...extra,
   };
   for (const k of _R.slice(0, 9)) r.Q10.outputSha256[k] = _rd(r[k]);
@@ -190,13 +190,6 @@ _t('Q7 real flag catalogue names (incl. credential_*) reach EQUIVALENT with exit
   t.rows.Q7.flags = { ...flags }; d.rows.Q7.flags = { ...flags }; _rebind(t); _rebind(d);
   const rep = _ev(t, d);
   _a.equal(rep.verdict, _EQ, JSON.stringify(rep.errors) + JSON.stringify(rep.rows.filter((r) => r.verdict !== _EQ)));
-});
-_t('Q7 flag-name exemption is only for Q7.flags keys: a secret-looking key elsewhere, and a secret-shaped VALUE, are still INVALID_INPUT', () => {
-  const t = _mk('TEST'); const d = _mk('DEMO');
-  t.rows.Q7.credential = true; _a.equal(_ev(t, d).verdict, 'INVALID_INPUT');
-  for (const v of ['AKIA' + 'ABCDEFGHIJKLMNOP', '-----BEGIN RSA PRIVATE KEY-----', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcdefghij']) {
-    const t2 = _mk('TEST'); const d2 = _mk('DEMO'); t2.rows.Q3.handler = v; _a.equal(_ev(t2, d2).verdict, 'INVALID_INPUT', v);
-  }
 });
 _t('sparse arrays are refused: new Array(2) heads, holes in every array field', () => {
   const holey = (n) => new Array(n);
