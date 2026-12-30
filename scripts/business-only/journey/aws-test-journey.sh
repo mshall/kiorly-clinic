@@ -119,11 +119,11 @@ if want edge; then
   # S11 (Q-440 G6): the signed direct-site sequence in s11-direct.mjs; an unsigned call is never made and no 4xx other than the N0/N1 403 shapes counts as green.
   STEP=S11
   if [ -z "${BO_DIRECT_BASE_URL:-}" ] || [ -z "${BO_DIRECT_CLIENT_KEY:-}" ] || [ -z "${BO_DIRECT_CLIENT_SECRET:-}" ]; then
-    row S11 BLOCKED "no DIRECT_SITE credential/flag on TEST (W154 and the founder flag gate); not green"
+    row S11 BLOCKED "no DIRECT_SITE credential/flag on TEST (W154 and the founder flag gate); not green"; fail=1
   else
     s11out="$(FI_RUN_ID="$FI_RUN_ID" node "$D/s11-direct.mjs" || true)"; s11rows=0
     while IFS=$'\t' read -r tag sid sst sdetail; do
-      [ "$tag" = ROW ] || continue; s11rows=$((s11rows+1)); row "$sid" "$sst" "$sdetail"; [ "$sst" != FAIL ] || fail=1
+      [ "$tag" = ROW ] || continue; s11rows=$((s11rows+1)); row "$sid" "$sst" "$sdetail"; [ "$sst" = PASS ] || fail=1   # BLOCKED or anything else is never green
     done <<< "$s11out"
     [ "$s11rows" -gt 0 ] || { row S11 FAIL "s11-direct.mjs returned no verdict"; fail=1; }
   fi
