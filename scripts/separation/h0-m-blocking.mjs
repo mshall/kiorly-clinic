@@ -6,7 +6,7 @@
 // Draft rule (documented): drafts are NOT exempt; a draft PR is classified like any other and counts in M unless deferred in writing.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { isDocsPath, inputPathHits, MAILBOX_PREFIX } from './ah-c2-registration-chain.mjs';
+import { isDocsPath, inputPathHits, MAILBOX_PREFIX, INPUT_EXACT, INPUT_PREFIXES, DEFAULT_MANIFEST_PATH } from './ah-c2-registration-chain.mjs';
 
 // The single declared repo list (tests assert it exactly; the deferral regex and the lister both derive from it).
 export const REPOS = Object.freeze({
@@ -19,6 +19,14 @@ export const KEYS = Object.freeze(Object.keys(REPOS));
 export const PR_LIMIT = 300; // pr list --limit; a result with length >= PR_LIMIT is treated as truncated (ERROR)
 export const FILES_API_CAP = 3000; // GitHub's pulls/files hard cap; a list this long may be truncated (ERROR)
 const HEX40 = /^[0-9a-f]{40}$/;
+
+// The ONE declared list of Clinic paths whose change puts a PR in M (doc section 1.1; tests assert the doc names each).
+// The manifest is listed explicitly: inputPathHits exempts it (the skeleton hash governs it after H0), so the chain alone would miss it.
+export const M_PATH_RULES = Object.freeze({
+  exact: Object.freeze([...new Set([...INPUT_EXACT, DEFAULT_MANIFEST_PATH])]),
+  prefixes: Object.freeze([...INPUT_PREFIXES]),
+  mailboxPrefix: MAILBOX_PREFIX,
+});
 
 // pr = { repo, number, isDraft?, headRefOid?, files?: [{ filename, status, previous_filename? }] }
 // extra = optional { evidenceFiles, namedInputs, addedEvidenceFiles } (manifest-referenced evidence; empty by default).
@@ -34,6 +42,8 @@ export function classifyPr(pr, extra = {}) {
   const inputs = { evidenceFiles: [], namedInputs: [], addedEvidenceFiles: [], ...extra };
   const hits = inputPathHits(paths.filter((p) => isDocsPath(p)), inputs);
   if (hits.length) reasons.push(`verifier input path (R1_INPUT_PATH_CHANGED): ${hits.slice(0, 5).join(', ')}`);
+  const manifestHits = paths.filter((p) => M_PATH_RULES.exact.includes(p));
+  if (manifestHits.length) reasons.push(`pinned input or manifest changed (${DEFAULT_MANIFEST_PATH} is governed by the skeleton hash after H0): ${manifestHits.slice(0, 5).join(', ')}`);
   const mutated = pr.files.filter((x) => (x.filename.startsWith(MAILBOX_PREFIX) || (x.previous_filename ?? '').startsWith(MAILBOX_PREFIX)) && x.status !== 'added').map((x) => x.filename);
   if (mutated.length) reasons.push(`existing mailbox file changed (R1_MAILBOX_RECORD_MUTATED): ${mutated.slice(0, 5).join(', ')}`);
   return { ...base, inM: reasons.length > 0, reasons };

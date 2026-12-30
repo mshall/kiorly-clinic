@@ -1,7 +1,9 @@
 // Q-383 G1: M_blocking classifier (pure, no network). Red first: the module does not exist yet.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyPr, evaluate, run } from './h0-m-blocking.mjs';
+import { readFileSync } from 'node:fs';
+import { classifyPr, evaluate, run, M_PATH_RULES } from './h0-m-blocking.mjs';
+import { INPUT_EXACT, DEFAULT_MANIFEST_PATH } from './ah-c2-registration-chain.mjs';
 
 const f = (filename, status = 'modified', previous_filename) => ({ filename, status, ...(previous_filename ? { previous_filename } : {}) });
 
@@ -145,4 +147,32 @@ test('drafts are not exempt: evaluate counts a draft like any other PR (document
   assert.equal(evaluate(code, { deferred: ['clinic#3'] }).blocking.length, 0);
   const out = []; run([], () => [{ repo: 'marketplace', number: 2, isDraft: true }], (l) => out.push(l));
   assert.match(out[0], /marketplace#2 \(draft\)/);
+});
+
+// Review B1 (kimi, deepseek at c2ba3ee2): the manifest is exempt from inputPathHits (skeleton hash governs it) but a PR touching it must still be in M.
+const DOC = readFileSync(new URL('../../_docs/separation/Q383_C04_FREEZE_DECISION_AND_CANDIDATE_MANIFEST_2026-12-30.md', import.meta.url), 'utf8');
+test('B1: a Clinic PR touching only ah-c2-manifest.json is in M for every status (added, modified, removed, renamed from/to)', () => {
+  for (const status of ['added', 'modified', 'removed']) {
+    const r = classifyPr({ repo: 'clinic', number: 9, files: [f('_docs/separation/ah-c2-manifest.json', status)] });
+    assert.equal(r.inM, true, status); assert.match(r.reasons.join(' '), /ah-c2-manifest\.json/, status);
+  }
+  assert.equal(classifyPr({ repo: 'clinic', number: 9, files: [f('_docs/other/m.json', 'renamed', '_docs/separation/ah-c2-manifest.json')] }).inM, true);
+  assert.equal(classifyPr({ repo: 'clinic', number: 9, files: [f('_docs/separation/ah-c2-manifest.json', 'renamed', '_docs/other/m.json')] }).inM, true);
+});
+test('B1: every path in the ONE declared M_PATH_RULES.exact list puts a PR in M, and the doc names each of them', () => {
+  assert.ok(M_PATH_RULES.exact.includes(DEFAULT_MANIFEST_PATH));
+  for (const x of INPUT_EXACT) assert.ok(M_PATH_RULES.exact.includes(x), `INPUT_EXACT ${x} missing from M_PATH_RULES.exact`);
+  for (const p of M_PATH_RULES.exact) {
+    assert.equal(classifyPr({ repo: 'clinic', number: 10, files: [f(p)] }).inM, true, p);
+    assert.ok(DOC.includes(p) || DOC.includes(p.split('/').pop()), `doc does not name ${p}`);
+  }
+  for (const pre of M_PATH_RULES.prefixes) assert.ok(DOC.includes(pre), `doc does not name prefix ${pre}`);
+  assert.ok(DOC.includes(M_PATH_RULES.mailboxPrefix));
+});
+test('B2: the doc states the true test count and the full exit-code contract', () => {
+  const n = readFileSync(new URL('./h0-m-blocking.test.mjs', import.meta.url), 'utf8').match(/^test\(/gm).length;
+  assert.match(DOC, new RegExp(`\\b${n} unit tests\\b`), `doc must say "${n} unit tests"`);
+  assert.doesNotMatch(DOC, /\b12 unit tests\b/);
+  assert.match(DOC, /exit 0[^\n]*exit 1[^\n]*exit 2[^\n]*exit 3/s);
+  assert.match(DOC, /ERROR/);
 });

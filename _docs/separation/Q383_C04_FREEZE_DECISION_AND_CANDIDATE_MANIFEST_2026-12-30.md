@@ -2,7 +2,7 @@
 
 Author: `claude` (docs only). **No freeze executed, no SHA registered, no manifest or evidence write, no review record, no merge, no deploy, no AWS call, no secret.** C04 stays `BLOCKED CANDIDATE_HEAD_UNSET`; no criterion is MET (MET is only the output of `node scripts/separation/ah-c2-verify.mjs`). Freezing is the coordinator's act (F2/F7 of `Q383_REFREEZE_RUNBOOK_2026-12-31.md`) and only after the independent review of this file.
 
-Labels: LIVE-READ = `gh api` / `gh pr list` at 2026-12-30T13:04Z (moves with every merge; re-read at F0/F1); CODE-READ = file at Clinic `origin/main` `7a476e505`; ANALYSIS = reasoning; UNVERIFIED = not checked. Builds on `Q383_C04_CANDIDATE_HEAD_TABLE_AND_FREEZE_RECOMMENDATION_2026-12-30.md` (table of heads), `Q383_REFREEZE_RUNBOOK_2026-12-31.md` (F0 to F12), `Q383_H0_REFREEZE_RUNBOOK_2026-12-31.md`, `H0_MERGE_OR_DEFER_LIST_2026-12-31.md`, `AH_C9_C10_CANDIDATE_HEAD_SET_2026-12-28.md` section 6. It does not repeat them.
+Labels: LIVE-READ = `gh api` / `gh pr list` at 2026-12-30T13:04Z for sections 2 to 4 and at 15:30Z for 1.3, 2.2 and 5 (moves with every merge; re-read at F0/F1); CODE-READ = file at Clinic `origin/main` `7a476e505`; ANALYSIS = reasoning; UNVERIFIED = not checked. Builds on `Q383_C04_CANDIDATE_HEAD_TABLE_AND_FREEZE_RECOMMENDATION_2026-12-30.md` (table of heads), `Q383_REFREEZE_RUNBOOK_2026-12-31.md` (F0 to F12), `Q383_H0_REFREEZE_RUNBOOK_2026-12-31.md`, `H0_MERGE_OR_DEFER_LIST_2026-12-31.md`, `AH_C9_C10_CANDIDATE_HEAD_SET_2026-12-28.md` section 6. It does not repeat them.
 
 **Revision 2 (30 Dec 2026, 15:30Z read, author `claude`; supersedes the text reviewed at `1ba4e6d7`).** Closes the CHANGES_REQUESTED findings of deepseek (`20261230T1309Z`, B1) and kimi (`20261230T1324Z`, B1 to B5) and refreshes the live reads for the merges since 13:04Z (Marketplace 749/750/752, provider-services 204, backend-components 277/279/280, Clinic 1063). Section 8 maps every finding to its fix. A new review of this revision is required; the old verdicts bind `1ba4e6d7` only and are not carried over.
 
@@ -19,6 +19,7 @@ Let `K` = the four manifest keys `clinic`, `marketplace`, `provider-services`, `
 - any PR to a non-Clinic key (strict equality at F11, `ah-c2-verify.mjs` line "The three other repos and STALE_HEAD stay strict equality");
 - any Clinic PR touching a path outside `_docs/` (chain rule, `R1_INPUT_PATH_CHANGED`);
 - any Clinic PR touching any path under `_docs/separation/` (added, modified, renamed or deleted), or one of the exact pinned inputs (`ah-c2-registration-chain.mjs` `INPUT_EXACT`, including the C4 claim file under `_docs/architecture-hardening/`): the chain exempts only a NEW evidence file that the head manifest references from `rows[*].evidence`, nothing else (kimi B3, MEASURED against `inputPathHits`);
+- any Clinic PR touching `_docs/separation/ah-c2-manifest.json` (added, modified, removed or renamed from or to it): the chain's `inputPathHits` exempts the manifest because the skeleton hash governs it after `H0` (F7), so the script lists it explicitly; without that rule such a PR would break `chainOk` yet not appear in `M_blocking` (deepseek and kimi B1 at `c2ba3ee2`, MEASURED). The script's single declared list is `M_PATH_RULES` (`exact` = the `INPUT_EXACT` files `_docs/separation/ah-c2-c14-declared.json`, `_docs/separation/ah-c2-c14-declared-guards.json`, `_docs/separation/AH_C9_C10_CANDIDATE_HEAD_SET_2026-12-28.md`, `_docs/architecture-hardening/AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1-2026-12-27.md` plus the manifest; `prefixes` = `_docs/separation/`; mailbox prefix `_docs/agent-mailbox/`), and a unit test asserts that this document names every entry;
 - any Clinic PR that modifies or deletes an existing `_docs/agent-mailbox/` file (`R1_MAILBOX_RECORD_MUTATED`); additions there are allowed.
 
 Evaluate at F0 by the script `scripts/separation/h0-m-blocking.mjs` (section 6, step G1; it lists every open PR of the four keys live, reads each Clinic PR's file list, applies exactly the rules above through the chain's own path functions, fails closed on an unreadable file list, and exits 1 while `M_blocking` is non-empty). The static table in 1.3 is an informational snapshot, never the gate (kimi B5):
@@ -29,7 +30,7 @@ Evaluate at F0 by the script `scripts/separation/h0-m-blocking.mjs` (section 6, 
 | `M_blocking` empty, C12 gate NOT met, SSO-1 otherwise READY (650, 981, 1037, 1044 merged, plan review in, G-2 permission set, window grant) | **H0 now without C12 code; name `H1` for C12 in the same ANSWER** (1.4). |
 | `M_blocking` non-empty | **No freeze.** Land or defer in writing, re-evaluate. Never freeze with an open `M_blocking` PR. |
 
-Today (LIVE-READ 15:30Z, script output) `M_blocking` is non-empty (20 PRs, 1.3), so the result is **no freeze yet; the plan of record is H0 after the bounded batch**.
+Today (LIVE-READ 15:30Z, script output) `M_blocking` is non-empty (20 PRs at that read, 21 once this PR is counted; the live G1 output is authoritative, 1.3), so the result is **no freeze yet; the plan of record is H0 after the bounded batch**.
 
 ### 1.2 C12-code gate (measurable, restated from `H0_MERGE_OR_DEFER_LIST` section 4 step 3)
 
@@ -46,7 +47,7 @@ Merged since the 13:04Z table: Marketplace 747, 750, 749, 752 (`main` now `53160
 | marketplace | 748, 726, 706, 581 (all draft) | defer in writing or land; none is on the C12 path after 752 |
 | provider-services | none | clear |
 | backend-components | 255, 240, 177, 141 (all draft) | defer in writing; BC 276 (the C12 BC part) merged 13:31Z, so no open BC PR is on the C12 path |
-| clinic, code (outside `_docs/`) | 1065, 1064, 1062, 1057 (drafts), 998, 997, 996, 995 (Q-431, held for after H0 by their own text), 981 | 981 is the owner-map critical path; drafts are claimed by the owners in the queue |
+| clinic, code (outside `_docs/`) | 1064, 1062, 1057 (drafts; 1065 was listed at 15:30Z and merged at 15:34:04Z, so it is no longer open), 998, 997, 996, 995 (Q-431, held for after H0 by their own text), 981 | 981 is the owner-map critical path; drafts are claimed by the owners in the queue |
 | clinic, `_docs/separation/` | 1051, 1041, 1038 (also 1057 and 1062 touch inputs) | merge before F1 (P4) or defer in writing |
 
 At least eight non-Clinic PRs were open at the earlier read and four still are, so freezing today would force `H1` for every one that merges later. That is the failure the chain refuses and the verifier reports as `STALE MOVED_REMOTE`.
@@ -90,8 +91,8 @@ Mailbox ANSWER from the coordinator at F2/F12, front matter plus this JSON block
   },
   "informational": { "workspace": "<4ccea5df... at F1, not a key>" },
   "dependencies": {
-    "backendComponentsVersion": "<package.json version at BC; 0.110.0 at e7522c83>",
-    "marketplaceLibsLockPlatformRef": "<libs.lock.json platform.ref and version at MP; 0.101.0 / fe63271f today, 0.110.0 only if PR 752 merged>",
+    "backendComponentsVersion": "<package.json version at BC; 0.110.0 at 4b58270a8de5>",
+    "marketplaceLibsLockPlatformRef": "<libs.lock.json platform.ref and version at MP; 0.110.0 / fc24ffd7 on Marketplace main 531602fa3ce0 since PR 752 merged 14:41Z (LIVE-READ)>",
     "providerLibsLockPlatform": "<same read at PS>",
     "c4Inputs": {
       "schema":  { "path": "apps/api/prisma/schema.prisma @PS", "sha256": "<F3>" },
@@ -152,11 +153,11 @@ P1. `M_blocking` empty (1.1). P2. Workspace 650 merged (done, `4ccea5df`), Clini
 
 ## 5. Open items (UNVERIFIED, read at F0)
 
-1. Whether 981's reviews exist at its live head `3c38a632` (not draft, CLEAN).
-2. Whether 752's head `5c434f92` is the reviewed one (it moved from `e5e19794`).
+1. Whether 981's reviews exist at its live head `8630f6a4a729ec69feba539c13285a9340b20321` (LIVE-READ; not draft, CLEAN; earlier `3c38a632` is stale, fresh exact-head reviews are needed).
+2. Resolved: 752 merged as `531602fa3ce0` at 14:41Z; no open question remains (kept for traceability).
 3. Whether workspace belongs in the C9/C10 head set (kept `informational`).
 4. Whether the verifier accepts a manifest hash field in a mailbox ANSWER (it ignores it; the front matter fields in section 6 F6 are what it parses).
-5. Which of 747 (pin 0.108.0) and 752 (pin 0.110.0) wins the Marketplace `libs.lock.json`; fold 747 into 752 or defer 747.
+5. Resolved: 747 merged (`bc986634`, 14:02Z) and then 752 merged (`531602fa`) with pin 0.110.0; Marketplace `libs.lock.json` is `0.110.0` / `fc24ffd7` (LIVE-READ).
 
 ## 6. Executor command list (NOT executed; run by the coordinator only after the independent review; `<...>` filled at run time)
 
@@ -167,7 +168,8 @@ Scratch dir: `S=$(mktemp -d)` outside any repo. Run from a fresh absolute worktr
 date -u +%FT%TZ; git fetch origin && git status --short | wc -l
 node scripts/separation/ah-c2-verify.mjs --self-test
 
-# G1 / F0: merge-or-defer gate (M_blocking), read-only, computed live (rules of 1.1; exit 1 = STOP)
+# G1 / F0: merge-or-defer gate (M_blocking), read-only, computed live (rules of 1.1).
+# Exit contract: exit 0 = M_blocking empty; exit 1 = non-empty (STOP); exit 2 = bad input (malformed --deferred); exit 3 = ERROR, fail closed on any gh failure, non-JSON, truncation or partial list (STOP, never read as empty). Only exit 0 with "M_blocking count: 0" passes.
 node scripts/separation/h0-m-blocking.mjs --deferred <repo#n[@head40hex],...>   # every in-M PR must be merged or named in a written deferral ANSWER (exact repo#number, plus head if the deferral binds one)
 echo rc=$?                                                                       # must be 0 and print "M_blocking count: 0"
 gh pr view 981 -R mshall/kiorly-clinic --json state,mergeStateStatus,headRefOid
@@ -235,7 +237,7 @@ Stop conditions: runbook section 8/9 unchanged, plus a `manifestHash` mismatch, 
 
 ## 7. Status and non-claims
 
-Implementation: docs BUILT; `h0-m-blocking.mjs` FIXTURE_TESTED (12 unit tests, red first) and run read-only once against the live repos (output in 1.3). TEST: NOT_RUN. LIVE: NOT_DEPLOYED. Review: revision 2 needs a fresh non-author review (kimi, deepseek, `claude-independent-reviewer`); the verdicts at `1ba4e6d7` do not carry over. Claims no freeze, no SHA choice, no MET. Other commands in section 6 were read from the code and sibling runbooks, not executed.
+Implementation: docs BUILT; `h0-m-blocking.mjs` FIXTURE_TESTED (22 unit tests, red first, `node --test scripts/separation/h0-m-blocking.test.mjs`) and run read-only once against the live repos (output in 1.3). TEST: NOT_RUN. LIVE: NOT_DEPLOYED. Review: revision 2 needs a fresh non-author review (kimi, deepseek, `claude-independent-reviewer`); the verdicts at `1ba4e6d7` do not carry over. Claims no freeze, no SHA choice, no MET. Other commands in section 6 were read from the code and sibling runbooks, not executed.
 
 ## 8. Review findings and where they are closed (revision 2)
 
@@ -245,5 +247,6 @@ Implementation: docs BUILT; `h0-m-blocking.mjs` FIXTURE_TESTED (12 unit tests, r
 | No evidence envelope between F4 and F5 | kimi B2 | new step F4b with the validated field list; F5 `register` stays dry-run; F7 replaces `rows[id=4].evidence` by hand |
 | Added files under `_docs/separation/` are not allowed | kimi B3 | 1.1 and 3.1 row 3 restated; only the manifest-registered new evidence file is exempt; `command`/`inputs` `_docs/` paths are frozen too |
 | F7 "mailbox A only" is false on a live repo | kimi B4 | structural check (a) to (d); F6 ANSWER must precede F7; `candidate.repos.clinic.sha = H0` |
+| G1 classifier missed `ah-c2-manifest.json`; stale section 5, 2.2, test count and exit codes | deepseek B1/B2 and kimi at `c2ba3ee2` | `M_PATH_RULES` lists the manifest explicitly (tests: added, modified, removed, renamed), doc names every entry, section 5/2.2/1.3 refreshed, 22 tests, exit 0/1/2/3 contract stated in G1 (revision 3 of the PR) |
 | G1 not scripted; misses PRs opened after the snapshot | kimi B5 | `scripts/separation/h0-m-blocking.mjs` plus tests; 1.3 relabelled as snapshot |
 | H1 wording; row 8 vs 3.2; deferral text; P3/P4; `libs.lock.json` path | kimi and deepseek non-blocking | 1.4, 3.1 row 8, P3, P4, G2b updated |
