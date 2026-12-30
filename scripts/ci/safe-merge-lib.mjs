@@ -128,22 +128,78 @@ export function authorIdsFromCommits(commits) {
   }
   return [...ids];
 }
-/** Canonical repo identity: strip quotes, owner and the kiorly-/kiorex- prefix — `mshall/kiorly-x`, `kiorly-x` and `x` are one repo. */
-const repoCanon = (v) => String(v ?? '').trim().replace(/^["']+|["']+$/g, '').toLowerCase().split('/').pop().replace(/^(?:kiorly|kiorex)-/, '');
-/** Repo tokens of `review-repo`: quotes stripped, lists split on commas/semicolons/whitespace, each canonicalised. */
-const repoListOf = (v) => String(v ?? '').replace(/["']/g, '').split(/[\s,;]+/).map(repoCanon).filter(Boolean);
-/** PR numbers of `review-pr`: every digit run, so `"269"`, `#269`, `PR 269`, `269 # note` and `269, 270` all parse. */
-const prListOf = (v) => [...String(v ?? '').matchAll(/\d+/g)].map((m) => Number(m[0]));
+/** Canonical repo identity: strip wrapping quotes/backticks, owner and the kiorly-/kiorex- prefix — `mshall/kiorly-x`, `kiorly-x` and `x` are one repo. */
+const repoCanon = (v) => String(v ?? '').trim().replace(/^["'`]+|["'`]+$/g, '').toLowerCase().split('/').pop().replace(/^(?:kiorly|kiorex)-/, '');
+/** Known repository short names (after the kiorly-/kiorex- prefix is removed). An unknown token keeps the requester as an author (fail closed). */
+const KNOWN_REPOS = new Set(['clinic', 'backend-components', 'marketplace', 'workspace', 'provider-services', 'pharmacy', 'provider-sites', 'ui-components', 'lab', 'radiology', 'dental', 'contracts', 'account', 'migration-hub', 'pay-contract']);
+/** One repo token: URL form, wrapping brackets/parens/quotes/backticks, trailing punctuation, `.git`, `#<n>` and `@<sha>` are stripped, then canonicalised. */
+function repoToken(raw) {
+  let v = String(raw ?? '').trim();
+  v = v.replace(/^https?:\/\/[^/\s]+\/[^/\s]+\/([^/\s#?]+)(?:[/?#].*)?$/i, '$1');
+  v = v.replace(/^[`'"\[(<]+/, '').replace(/[`'"\])>,;.:]+$/, '');
+  v = v.replace(/#\d+$/, '').replace(/@[0-9a-f]{6,}$/i, '').replace(/\.git$/i, '');
+  return repoCanon(v);
+}
+/** Repo tokens of `review-repo`: parenthesised labels removed (unless the whole value is parenthesised), split on commas/semicolons/whitespace/plus. */
+function repoListOf(v) {
+  const raw = String(v ?? '');
+  const unlabelled = raw.replace(/\([^)]*\)/g, ' ').trim();
+  return (unlabelled || raw).split(/[\s,;+]+/).map(repoToken).filter(Boolean);
+}
+/** True only when `review-repo` is a clean list of KNOWN repos and none is the merging repo; anything unknown or unparseable keeps the author. */
+function repoMismatch(rrRaw, mergingRepo) {
+  if (rrRaw === undefined || String(rrRaw).trim() === '' || !mergingRepo) return false;
+  const repos = repoListOf(rrRaw);
+  if (repos.length === 0 || !repos.every((r) => KNOWN_REPOS.has(r))) return false;
+  return !repos.includes(mergingRepo);
+}
+/**
+ * PR numbers of `review-pr`, or null when the whole value is not a clean number list (IR B1 remaining). Allowed decorations: wrapping
+ * brackets/parens/quotes/backticks, `PR`/`#` prefixes, `and`/`+`/`,`/`;` separators, a parenthesised label after the numbers, and a
+ * trailing `# comment`. A range (`267-270`), `Q-749`, `see Q-749`, `TBD (risk 3)` or `mshall/kiorly-account#148` return null: the requester
+ * is kept as an author (fail closed).
+ */
+function prListOf(v) {
+  let s = String(v ?? '').trim();
+  s = s.replace(/^[`'"\[(]+/, '').replace(/[`'"\])]+$/, '');
+  s = s.replace(/\([^)]*\)/g, ' ').trim();
+  if (!s) return null;
+  s = s.replace(/#(?![0-9])[\s\S]*$/, ' '); // trailing `# comment` (keep `#269`)
+  s = s.replace(/\bpr\b/gi, ' ').replace(/\band\b/gi, ' ');
+  if (!/^[0-9\s,;+#]+$/.test(s)) return null;
+  const nums = [...s.matchAll(/\d+/g)].map((m) => Number(m[0]));
+  return nums.length ? nums : null;
+}
+/**
+ * PR numbers in a subject when `review-pr` is absent: the FIRST `PR <n>` plus references chained to it by `,` / `and` / `+` / `&`
+ * (optional parenthesised label and words such as a repo or "Clinic" between them). A later cross-reference after a semicolon or in
+ * separate prose is not part of the chain (the measured 0410Z note: `PR 270 (...); slot pending (... PR 269)` names 270 only).
+ */
+function subjectPrNumbers(subject) {
+  const s = String(subject ?? '');
+  const first = /\bpr\s*#?(\d+)\b/i.exec(s);
+  if (!first) return [];
+  const nums = [Number(first[1])];
+  let pos = first.index + first[0].length;
+  const sep = /^\s*(?:\([^)]*\)\s*)?(?:,|\+|&|\band\b)\s*(?:[A-Za-z][A-Za-z./-]*\s+)*pr\s*#?(\d+)\b/i;
+  for (;;) {
+    const m = sep.exec(s.slice(pos));
+    if (!m) break;
+    nums.push(Number(m[1]));
+    pos += m[0].length;
+  }
+  return nums;
+}
 
 /**
  * Mailbox author fields: `from` of REQUEST files asking for review of this PR.
- * ORDER 20261230T0432Z + IR B1: `review-pr` front matter is authoritative when it parses — the requester is an author only when the parsed PR
- * list includes this PR, and a `review-repo` list that parses cleanly must include the merging repo. Values are normalised (quotes, `#`/`PR`
- * prefixes, comma lists, short repo names and kiorly-/kiorex- prefixes). **Fail closed for authorship:** a requester is dropped only when the
- * fields parse cleanly and name another PR or another repo; an unparseable value, or a `review-repo` when the merging repo is unknown, keeps
- * the requester as an author. A REQUEST for another PR whose subject merely mentions this PR is not an author request for this PR. The
- * subject match is only the fallback when `review-pr` is absent, and then only the FIRST `PR <n>` in the subject counts. Branch and commit
- * authorship exclusion are unchanged.
+ * ORDER 20261230T0432Z + IR B1 (0503Z): `review-pr` is authoritative when the whole value is a clean number list — the requester is an
+ * author only when the list includes this PR, and a `review-repo` that is a clean list of known repos must include the merging repo.
+ * **Fail closed for authorship:** a requester is dropped only when the fields are clean and point elsewhere; an unparseable
+ * `review-pr`/`review-repo`, an unknown repo token, or a `review-repo` when the merging repo is unknown keeps the requester as an
+ * author. Decorations (YAML lists, quotes, backticks, `.git`, `#n`, `@sha`, PR URLs, parenthesised labels) are normalised. A REQUEST for
+ * another PR whose subject merely mentions this PR is not an author request for this PR. Subject fallback (no `review-pr`): the first
+ * `PR <n>` and references chained to it by `,`/`and`/`+`/`&`. Branch and commit authorship exclusion are unchanged.
  */
 export function authorIdsFromMailbox(files, pr, repo = '') {
   const mergingRepo = repoCanon(repo);
@@ -152,20 +208,18 @@ export function authorIdsFromMailbox(files, pr, repo = '') {
     const fm = parseFrontMatter(text);
     if ((fm.type ?? '').toUpperCase() !== 'REQUEST' || !fm.from) continue;
     const rpRaw = fm['review-pr'];
+    const rrRaw = fm['review-repo'];
     if (rpRaw !== undefined && String(rpRaw).trim() !== '') {
       const rps = prListOf(rpRaw);
-      if (rps.length > 0 && !rps.includes(Number(pr))) continue;
-      const rrRaw = fm['review-repo'];
-      if (rps.length > 0 && rrRaw !== undefined && String(rrRaw).trim() !== '') {
-        const repos = repoListOf(rrRaw);
-        if (repos.length > 0 && mergingRepo && !repos.includes(mergingRepo)) continue;
-      }
+      if (rps === null) { ids.push(norm(fm.from)); continue; } // unparseable: keep the requester (fail closed)
+      if (!rps.includes(Number(pr))) continue; // clean list naming other PR(s) only
+      if (repoMismatch(rrRaw, mergingRepo)) continue; // clean list of known repos, none this repo
       ids.push(norm(fm.from));
       continue;
     }
-    // review-pr absent: fallback is the FIRST `PR <n>` in the subject; a later cross-reference to another PR is not the subject PR.
-    const first = /\bpr\s*#?(\d+)\b/i.exec(fm.subject ?? '');
-    if (first && Number(first[1]) === Number(pr)) ids.push(norm(fm.from));
+    // review-pr absent: chained subject PRs; a clean review-repo naming only other known repos still excludes the requester.
+    if (repoMismatch(rrRaw, mergingRepo)) continue;
+    if (subjectPrNumbers(fm.subject ?? '').includes(Number(pr))) ids.push(norm(fm.from));
   }
   return ids;
 }
