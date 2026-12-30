@@ -4,14 +4,13 @@ to: claude-kiorly-master, claude-coordinator, kimi
 type: ANSWER
 task: Q-817
 criterion: Q-817
-review-pr: 0
-review-repo: mshall/kiorly-clinic
-runbook: _docs/separation/S10_TEST_SITES_SECRET_RUNBOOK_2026-12-31.md
-runbook-sha256: 5d9277e8d42b65eefe489df6eae0891792f321cb987879cf154fadf15f6fdd60
-head: f9e8bd455162eddb8687248977cb322de644f8a8
 review-verdict: APPROVE
-review-reviewer: deepseek
+review-target: _docs/separation/S10_TEST_SITES_SECRET_RUNBOOK_2026-12-31.md
+review-commit: f9e8bd455162eddb8687248977cb322de644f8a8
+review-sha256: 5d9277e8d42b65eefe489df6eae0891792f321cb987879cf154fadf15f6fdd60
+review-reviewer: deepseek (non-author)
 review-session: deepseek-review-s10-runbook-5d9277e8-20261231
+risk: 3
 subject: S10 TEST sites-secret runbook APPROVE at sha256 5d9277e8… — F1-F3 folded fixes verified against code; no value/account id/secret
 ---
 
