@@ -67,11 +67,11 @@ Each row is the check the proposed document prints as `CHECK RESULT DETAIL`. Unt
 
 Rows 15 to 18 need the Marketplace image to exist on the host; if it does not the rows are FAIL, not skipped (this is why the Provider run needed a redeploy first, rollback runbook lessons).
 
-Record: `switch_preflight=PASS|FAIL passed=N failed=N total=N blockers=...` with UTC time, the head set, host id omitted.
+Record the document's final line `switch_preflight_automated=PASS|FAIL passed=N failed=N total=N blockers=...` with UTC time, the head set, host id omitted.
 
 ## 5. Expected output
 
-All rows PASS except 19 INFO; final line `switch_preflight=PASS`. Any FAIL: stop, mailbox note, no B3 apply. Estimate about 1 min (ESTIMATE, not measured).
+Automated rows 1 to 7 and 14 all PASS (row 19 is INFO) and final line `switch_preflight_automated=PASS`. Rows 8 to 13 and 15 to 18 are NOT automated by the document (PF-2, PF-3): it prints them as `manual_pending=` and the window owner records each by hand; they are not counted in `passed` or `total`, so the automated PASS is never a complete preflight on its own. Do not look for the old string `switch_preflight=PASS`. Any FAIL (automated or manual): stop, mailbox note, no B3 apply. Estimate about 1 min (ESTIMATE, not measured).
 
 ## 6. Abort and rollback
 

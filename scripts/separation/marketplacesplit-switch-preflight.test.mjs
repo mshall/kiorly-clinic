@@ -43,12 +43,12 @@ test('read only: no write, stop, start, remove, state marker, lock take, dump or
 // ---------------- behaviour ----------------
 const MP = 'kx-test-platform-marketplace-1';
 const OWNER = 'kx-test-platform-api-1';
-function run({ mpState = 'absent', ownerDb = 'platform', envFile = false, disk = 50000000, mem = 4000000, lockFree = true, wm = 'stable', snapshot = false, dockerDown = false } = {}) {
+function run({ mpState = 'absent', ownerDb = 'platform', envFile = false, disk = 50000000, mem = 4000000, lockFree = true, wm = 'stable', snapshot = false, dockerDown = false, dfBroken = false, memMissing = false, wmFail = 0 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'mpq833-'));
   const bin = join(root, 'bin'); mkdirSync(bin); mkdirSync(join(root, 'run')); mkdirSync(join(root, 'sw')); mkdirSync(join(root, 'tmp'));
   const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
   put('flock', lockFree ? 'exit 0' : 'exit 1'); put('sleep', 'exit 0');
-  put('df', `printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/x 100000000 1 ${disk} 1%% /\\n'`);
+  put('df', dfBroken ? 'exit 1' : `printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/x 100000000 1 ${disk} 1%% /\\n'`);
   put('docker', `echo "$@" >> "${root}/docker.log"
 ${dockerDown ? 'echo "Cannot connect to the Docker daemon" >&2; exit 1' : ''}
 if [ "$1" = inspect ]; then
@@ -62,11 +62,11 @@ q="\${@: -1}"
 case "$q" in
   *"select table_name from information_schema.columns"*) echo orders;;
   *"count(*) from information_schema.columns"*) echo 1;;
-  *"max("*) n=$(cat "${root}/n" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/n"; ${wm === 'moving' ? 'printf "2026-12-30 10:00:%02d.000\\n" "$((n+1))"' : 'echo "2026-12-30 09:00:00.000"'};;
+  *"max("*) n=$(cat "${root}/n" 2>/dev/null || echo 0); echo $((n+1)) > "${root}/n"; ${wmFail ? `[ $((n+1)) = ${wmFail} ] && { echo 'psql: read failed' >&2; exit 1; }; ` : ''}${wm === 'moving' ? 'printf "2026-12-30 10:00:%02d.000\\n" "$((n+1))"' : 'echo "2026-12-30 09:00:00.000"'};;
   *) echo 0;;
 esac`);
   writeFileSync(join(root, 'kxlib.sh'), 'KX_ENV=test; KX_DB_MODE=host\n');
-  writeFileSync(join(root, 'meminfo'), `MemTotal: 8000000 kB\nMemAvailable: ${mem} kB\n`);
+  if (!memMissing) writeFileSync(join(root, 'meminfo'), `MemTotal: 8000000 kB\nMemAvailable: ${mem} kB\n`);
   if (snapshot) writeFileSync(join(root, 'sw', 'snapshot.ok'), 'verified_utc=2026-12-30 09:00:00\n');
   const envPath = join(root, 'marketplace-split.env');
   if (envFile) writeFileSync(envPath, 'DATABASE_URL=stub\n');
@@ -109,6 +109,10 @@ for (const [name, opts, row] of [
   ['memory below 1024 MiB', { mem: 1023 * 1024 }, 'host_mem_available_mib'],
   ['deploy lock held', { lockFree: false }, 'no_deploy_running'],
   ['shared copy moving', { wm: 'moving' }, 'shared_copy_quiet'],
+  ['disk free unreadable (df prints nothing)', { dfBroken: true }, 'disk_free_root_gib'],
+  ['memory unreadable (meminfo missing)', { memMissing: true }, 'host_mem_available_mib'],
+  ['first watermark read fails', { wmFail: 1 }, 'shared_copy_quiet'],
+  ['second watermark read fails', { wmFail: 2 }, 'shared_copy_quiet'],
 ]) {
   test(`FAIL closed: ${name}`, () => {
     const r = run(opts);
