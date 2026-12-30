@@ -54,7 +54,7 @@ What the script does, in order (private `mktemp -d` dir, `umask 077`):
 
 1. checks the required environment variables are exported (never a secret on argv) and prints `tofu state list | sort` (must show the 5 instances already applied);
 2. `tofu plan -out="$TMP/plan.tfplan"` -> `tofu show -json` into the private temp dir -> sha256 of the saved plan file -> `provider-edge-plan-check.mjs --plan-json <json> --plan-file <plan.tfplan>`; a checker STOP ends the script with nothing applied;
-3. runs the read-only pre-apply checks (Route 53 `contains(Name, \`052.\`)` must print nothing; CloudFront `contains(Aliases.Items, \`"*.test.kiorly.com"\`)` must print nothing) and stops if either is non-empty;
+3. runs the read-only pre-apply checks (Route 53 `contains(Name, '052.') || starts_with(Name, '*')` must print nothing — it matches the `\052.` escaped form Route 53 returns and a literal `*` form, not exact records; CloudFront `contains(Aliases.Items, '*.test.kiorly.com')` must print nothing) and stops if either is non-empty;
 4. prints the **STOP checklist** and requires a typed confirmation that names F9 and the records: type exactly `RECORDED-F9-AND-CHECKS:<first 12 of plan-sha256>`; anything else exits 3 with nothing applied;
 5. re-hashes the saved plan file (must equal the PASS hash) and runs `tofu apply "$TMP/plan.tfplan"` on **that checked file**; the temp dir (plan + plaintext JSON) is removed on exit.
 

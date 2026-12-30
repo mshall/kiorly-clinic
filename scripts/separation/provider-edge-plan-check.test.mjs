@@ -273,7 +273,7 @@ test('Q-736 review fix + IR re-review: public docs/script have no 12-digit run, 
   const script = readFileSync(join(D, '..', '..', 'scripts', 'separation', 'provider-edge-apply.sh'), 'utf8');
   assert.equal(/[0-9]{12}/.test(script), false);
   assert.equal(script.includes('sha256sum'), false);
-  for (const line of ['set -euo pipefail', 'umask 077', 'mktemp -d', "trap 'rm -rf \"$TMP\"' EXIT", 'tofu plan -out="$TMP/plan.tfplan"', 'tofu show -json "$TMP/plan.tfplan"', 'tofu apply "$TMP/plan.tfplan"', 'RECORDED-F9-AND-CHECKS', 'read -r CONFIRM', 'tofu init']) {
+  for (const line of ['set -euo pipefail', 'umask 077', 'mktemp -d', "trap 'rm -rf \"$TMP\"' EXIT", 'tofu plan -out="$TMP/plan.tfplan"', 'tofu show -json "$TMP/plan.tfplan"', 'tofu apply "$TMP/plan.tfplan"', 'RECORDED-F9-AND-CHECKS', 'read -r CONFIRM', 'tofu init', "contains(Name, '052.')", "starts_with(Name, '*')", "contains(Aliases.Items, '*.test.kiorly.com')"]) {
     assert.equal(script.includes(line), true, `script must contain: ${line}`);
   }
   // the apply is strictly after the typed confirmation and the re-hash guard
@@ -304,13 +304,27 @@ test('Q-736 IR follow-up: provider-edge-apply.sh stops before apply — checker 
       '  *) echo "unexpected tofu $*" >&2; exit 9 ;;',
       'esac',
     ].join('\n') + '\n');
+    // The fake `aws` EVALUATES the script's actual --query literals against fixtures (no canned output by scenario):
+    //  - Route 53 wildcard: the script must match the wire form (escaped \052.) AND a literal * form; exact records never match.
+    //  - CloudFront: the script's alias query must match an alias equal to *.test.kiorly.com and never www.test.kiorly.com.
     writeFileSync(join(bin, 'aws'), [
-      '#!/usr/bin/env bash',
-      'case "$2" in',
-      '  list-resource-record-sets) [ -n "${FAKE_WILD:-}" ] && echo "$FAKE_WILD" ;;',
-      '  list-distributions) [ -n "${FAKE_DIST:-}" ] && echo "$FAKE_DIST" ;;',
-      'esac',
-      'exit 0',
+      '#!/usr/bin/env node',
+      'const args = process.argv.slice(2);',
+      'const qi = args.indexOf("--query");',
+      'const query = qi === -1 ? "" : String(args[qi + 1] || "");',
+      'const out = [];',
+      'if (args[1] === "list-resource-record-sets") {',
+      '  const names = String(process.env.FAKE_R53 || "").split(",").map((s) => s.trim()).filter(Boolean);',
+      "  const escaped = query.includes(\"contains(Name, '052.')\") || query.includes('contains(Name, `052.`)');",
+      "  const literal = query.includes(\"starts_with(Name, '*')\") || query.includes(\"contains(Name, '*.')\");",
+      '  for (const n of names) if ((escaped && n.includes("052.")) || (literal && n.startsWith("*"))) out.push(n);',
+      '} else if (args[1] === "list-distributions") {',
+      '  const dists = JSON.parse(process.env.FAKE_CF || "{}");',
+      '  const want = "*.test.kiorly.com";',
+      '  for (const [id, aliases] of Object.entries(dists)) if (query.includes(want) && Array.isArray(aliases) && aliases.includes(want)) out.push(id);',
+      '}',
+      'if (out.length) process.stdout.write(out.join("\\t") + "\\n");',
+      'process.exit(0);',
     ].join('\n') + '\n');
     chmodSync(join(bin, 'tofu'), 0o755); chmodSync(join(bin, 'aws'), 0o755);
     const hash = createHash('sha256').update('FAKE-TFPLAN-BYTES').digest('hex');
@@ -350,15 +364,25 @@ test('Q-736 IR follow-up: provider-edge-apply.sh stops before apply — checker 
     assert.equal(applied(), '');
     assert.match(r.stderr, /checker refused this plan/);
 
-    // 5) read-only pre-apply checks: a wildcard record or a distribution claiming *.test.kiorly.com stops before the confirmation.
-    r = run({ FAKE_WILD: '\\\\052.test.kiorly.com.' }, `RECORDED-F9-AND-CHECKS:${hash.slice(0, 12)}\n`);
+    // 5) read-only pre-apply checks against fixtures, through the fake `aws` that evaluates the script's actual query literals:
+    //    wildcard in Route 53's escaped \052. form -> STOP; wildcard in literal * form -> STOP; exact records only -> not a wildcard.
+    r = run({ FAKE_R53: '\\052.test.kiorly.com.,www.test.kiorly.com.' }, `RECORDED-F9-AND-CHECKS:${hash.slice(0, 12)}\n`);
     assert.equal(r.status, 1, r.stderr + r.stdout);
     assert.equal(applied(), '');
     assert.match(r.stderr, /wildcard record already exists/);
-    r = run({ FAKE_DIST: 'E123' }, `RECORDED-F9-AND-CHECKS:${hash.slice(0, 12)}\n`);
+    r = run({ FAKE_R53: '*.test.kiorly.com.,www.test.kiorly.com.' }, `RECORDED-F9-AND-CHECKS:${hash.slice(0, 12)}\n`);
+    assert.equal(r.status, 1, r.stderr + r.stdout);
+    assert.equal(applied(), '');
+    assert.match(r.stderr, /wildcard record already exists/);
+    r = run({ FAKE_R53: 'www.test.kiorly.com.,mail.test.kiorly.com.' }, '');
+    assert.equal(r.status, 3, r.stderr + r.stdout); // exact records are not a wildcard; no confirmation -> nothing applied
+    //    CloudFront: the fake evaluates the actual alias query; *.test.kiorly.com stops, a non-wildcard alias does not.
+    r = run({ FAKE_CF: '{"E123":["*.test.kiorly.com"],"E999":["www.test.kiorly.com"]}' }, `RECORDED-F9-AND-CHECKS:${hash.slice(0, 12)}\n`);
     assert.equal(r.status, 1, r.stderr + r.stdout);
     assert.equal(applied(), '');
     assert.match(r.stderr, /already claims \*\.test\.kiorly\.com/);
+    r = run({ FAKE_CF: '{"E999":["www.test.kiorly.com"]}' }, '');
+    assert.equal(r.status, 3, r.stderr + r.stdout);
 
     // 6) prerequisites fail closed: missing env var or missing tofu init, nothing applied.
     const env2 = { ...baseEnv }; delete env2.STATE_BUCKET;

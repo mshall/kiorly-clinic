@@ -45,11 +45,11 @@ tofu plan -out plan.tfplan
 
 Stop unless the plan is exactly those 11 adds and 0 change / 0 destroy — in particular, a 16-add plan means the wrong state bucket (empty state) and an apply would try to create a second certificate, a duplicate SNS topic name and duplicate alarms. A change or destroy outside this list is also a stop; the old "first apply = 16 adds" text described an empty state and is no longer the current expectation.
 
-Before applying, confirm the zone still has no wildcard record (the first command must print nothing; Route 53 returns the `*` of a wildcard record name octal-escaped as `\052`, so the query matches `052.` — do **not** rewrite it to `*.`) and no other distribution claims it (nor must the second):
+Before applying, confirm the zone still has no wildcard record (the first command must print nothing; Route 53 returns the `*` of a wildcard record name octal-escaped as `\052`, and some tools show a literal `*`, so the query matches **both** `052.` and a name starting with `*`; an exact record such as `www` matches neither) and no other distribution claims it (nor must the second):
 
 ```bash
-aws route53 list-resource-record-sets --hosted-zone-id "$TF_VAR_wildcard_zone_id" --query 'ResourceRecordSets[?contains(Name, `052.`)].Name' --output text
-aws cloudfront list-distributions --query 'DistributionList.Items[?Aliases.Items && contains(Aliases.Items, `"*.test.kiorly.com"`)].Id' --output text
+aws route53 list-resource-record-sets --hosted-zone-id "$TF_VAR_wildcard_zone_id" --query "ResourceRecordSets[?contains(Name, '052.') || starts_with(Name, '*')].Name" --output text
+aws cloudfront list-distributions --query "DistributionList.Items[?Aliases.Items && contains(Aliases.Items, '*.test.kiorly.com')].Id" --output text
 ```
 
 Reserved-name precondition: `www.test.kiorly.com` and `mail.test.kiorly.com` have no exact record today. Provider-services reserves those slugs and the snapshot server answers unknown hosts with the same empty 404, but the TLS contract section 6 check is not met for those two names. Either add exact records or record the acceptance before `create_wildcard_dns = true` is applied.

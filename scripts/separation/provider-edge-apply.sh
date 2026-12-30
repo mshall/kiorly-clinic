@@ -55,9 +55,9 @@ if ! node "$CHECKER" --plan-json "$TMP/plan.json" --plan-file "$TMP/plan.tfplan"
 fi
 
 echo
-echo "4/5 read-only pre-apply checks (runbook FOUNDER_APPLY_COMMANDS.md, before 'create_wildcard_dns = true'):"
-WILD="$(aws route53 list-resource-record-sets --hosted-zone-id "$TF_VAR_wildcard_zone_id" --query 'ResourceRecordSets[?contains(Name, `052.`)].Name' --output text)"
-DIST="$(aws cloudfront list-distributions --query 'DistributionList.Items[?Aliases.Items && contains(Aliases.Items, `"*.test.kiorly.com"`)].Id' --output text)"
+echo "4/5 read-only pre-apply checks (runbook FOUNDER_APPLY_COMMANDS.md, before 'create_wildcard_dns = true'; wildcard matched as Route 53's \\052. form and as a literal *):"
+WILD="$(aws route53 list-resource-record-sets --hosted-zone-id "$TF_VAR_wildcard_zone_id" --query "ResourceRecordSets[?contains(Name, '052.') || starts_with(Name, '*')].Name" --output text)"
+DIST="$(aws cloudfront list-distributions --query "DistributionList.Items[?Aliases.Items && contains(Aliases.Items, '*.test.kiorly.com')].Id" --output text)"
 if [ -n "$WILD" ]; then echo "STOP: a wildcard record already exists in the zone: $WILD; NOTHING WAS APPLIED." >&2; exit 1; fi
 if [ -n "$DIST" ]; then echo "STOP: a distribution already claims *.test.kiorly.com: $DIST; NOTHING WAS APPLIED." >&2; exit 1; fi
 echo "  wildcard record: none; distribution claiming *.test.kiorly.com: none."
