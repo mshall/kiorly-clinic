@@ -12,13 +12,13 @@ import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runProbe } from './agent-roles-authz-probe.mjs';
+import { EXPECTED_ADD, EXPECTED_CHANGE } from './agent-roles-plan-check.mjs';
 
+const docName = (n) => `kiorly-test-${n.replaceAll('_', '-')}`;
+// Derived from the plan checker sets (single source of truth; never copied or widened here); db_split_read keeps its historic last position.
 export const DOC_NAMES = Object.freeze([
-  ...['b1-rollback', 'rolesplit', 'rolecheck', 'b2-install', 'b2-copy', 'b2-verify', 'switch-snapshot', 'switch-freeze', 'switch-write-env', 'switch-remove-env', 'switch-verify', 'restore-drill'].map((n) => `kiorly-test-marketplace-split-${n}`),
-  'kiorly-test-platform-split-migrate', 'kiorly-test-platform-split-rolesplit',
-  ...['rolesplit', 'rolecheck', 'parity', 'restart', 'logs-outbox', 'p5', 'mpenv', 'p5a', 'switch-preflight', 'switch-freeze', 'switch-write-env', 'switch-remove-env', 'switch-verify'].map((n) => `kiorly-test-provider-split-${n}`),
-  'kiorly-test-db-split-read',
-]);
+  ...EXPECTED_ADD, ...EXPECTED_CHANGE.filter((n) => !n.startsWith('db_')), ...EXPECTED_CHANGE.filter((n) => n.startsWith('db_')),
+].map(docName));
 const NOT_IN_PLAN = ['kiorly-test-db-split-append-host-list', 'kiorly-test-db-split-create-db'];
 const BUCKET = '<state-bucket>';
 const BUCKET_ARN = `arn:aws:s3:::${BUCKET}`;
@@ -53,69 +53,94 @@ export function buildPolicy() {
 }
 
 export const policySha256 = (p) => createHash('sha256').update(JSON.stringify(p)).digest('hex');
-const arr = (x) => (x === undefined ? [] : Array.isArray(x) ? x : [x]);
-const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 
-export function validatePolicy(p) {
-  const e = [];
-  const st = arr(p && p.Statement);
-  if (!p || p.Version !== '2012-10-17' || st.length === 0) return ['policy: Version/Statement missing'];
-  const sids = st.map((s) => s.Sid);
-  if (new Set(sids).size !== sids.length || sids.some((s) => !s)) e.push('Sid missing or duplicated (one row = one statement)');
-  const txt = JSON.stringify(p);
-  if (/\d{12}/.test(txt)) e.push('placeholder form: a 12-digit run (account id) is present');
-  for (const m of txt.matchAll(/arn:aws:(?:s3|kms|ssm)[^"]*/g)) {
-    const a = m[0];
-    if (a.startsWith('arn:aws:s3:::') && !a.startsWith(`arn:aws:s3:::${BUCKET}`)) e.push(`placeholder form: bucket is not ${BUCKET}: ${a}`);
-    if (a.startsWith('arn:aws:kms:') && a !== KMS_ARN) e.push(`placeholder form: KMS ARN is not the placeholder key: ${a}`);
-    if (a.startsWith('arn:aws:ssm:') && !a.startsWith('arn:aws:ssm:eu-central-1:<ACCOUNT>:document/')) e.push(`placeholder form / region: ${a}`);
-  }
-  const by = Object.fromEntries(st.map((s) => [s.Sid, s]));
-  for (const s of st) {
-    const w = `statement ${s.Sid}`;
-    if (s.NotAction !== undefined || s.NotResource !== undefined || s.Principal !== undefined || s.NotPrincipal !== undefined) e.push(`${w}: NotAction/NotResource/Principal not allowed`);
-    if (s.Effect === 'Allow') {
-      for (const a of arr(s.Action)) {
-        if (/\*|\?/.test(a)) e.push(`${w}: wildcard Allow action ${a}`);
-        if (/^(iam|secretsmanager|ec2|rds|lambda):/.test(a) || ['ssm:DeleteDocument', 'ssm:SendCommand', 'ssm:ModifyDocumentPermission', 'ssm:StartAutomationExecution', 'ssm:ListDocuments'].includes(a)) e.push(`${w}: forbidden Allow action ${a}`);
-      }
-      for (const r of arr(s.Resource)) if (r === '*' || /\*|\?/.test(r)) e.push(`${w}: wildcard Allow resource ${r}`);
-      if (s.Resource === undefined) e.push(`${w}: Allow without Resource`);
-    }
-    if (s.Condition) {
-      const pre = JSON.stringify(s.Condition).includes('s3:prefix');
-      const listOnly = arr(s.Action).every((a) => ['s3:ListBucket', 's3:ListBucketVersions'].includes(a));
-      if (pre && !listOnly) e.push(`${w}: s3:prefix condition on a non-list action`);
-      if (s.Effect === 'Deny') e.push(`${w}: Deny with a Condition cannot be pasted into the offline probe`);
-    }
-  }
-  const need = (sid, actions, resource) => {
-    const s = by[sid];
-    if (!s) return e.push(`statement ${sid} missing`);
-    if (!sameSet(arr(s.Action), actions)) e.push(`statement ${sid}: actions differ from the procedure row`);
-    if (!sameSet(arr(s.Resource), arr(resource))) e.push(`statement ${sid}: resource differs from the procedure row`);
+// Strict JSON parser: rejects duplicate keys (any depth), __proto__, BOM, trailing junk. Throws on any surprise (fail closed).
+export function strictParse(text) {
+  if (typeof text !== 'string' || text.length === 0) throw new Error('empty input');
+  let i = 0;
+  const fail = (m) => { throw new Error(`${m} at ${i}`); };
+  const ws = () => { while (i < text.length && ' \t\n\r'.includes(text[i])) i++; };
+  const str = () => {
+    const start = i; if (text[i] !== '"') fail('string expected'); i++;
+    while (i < text.length && text[i] !== '"') { if (text[i] === '\\') i++; if (text.charCodeAt(i) < 0x20) fail('control char'); i++; }
+    if (i >= text.length) fail('unterminated string'); i++;
+    return JSON.parse(text.slice(start, i));
   };
-  need('StateObject', ['s3:GetObject', 's3:PutObject'], STATE_ARN);
-  need('LockObject', ['s3:GetObject', 's3:PutObject', 's3:DeleteObject'], LOCK_ARN); // lock release needs DeleteObject (explicit Deny overrides Allow)
-  need('BucketList', ['s3:ListBucket', 's3:ListBucketVersions'], BUCKET_ARN);
-  need('BucketVersioning', ['s3:GetBucketVersioning'], BUCKET_ARN);
-  need('StateObjectVersion', ['s3:GetObjectVersion'], STATE_ARN);
-  need('Kms', ['kms:Decrypt', 'kms:GenerateDataKey', 'kms:DescribeKey'], KMS_ARN);
-  need('DocumentWrite', WRITE, DOC_ARNS);
-  need('DocumentRead', READ, DOC_ARNS);
-  need('DenyAccountActions', DENY_STAR, '*');
-  need('DenyBucketActions', ['s3:PutBucketPolicy', 's3:DeleteBucket'], BUCKET_ARN);
-  need('DenyStateObjectDelete', ['s3:DeleteObject'], STATE_ARN);
-  const cond = by.BucketList && JSON.stringify(by.BucketList.Condition);
-  if (cond !== JSON.stringify({ StringLike: { 's3:prefix': 'staging/frankfurt/agent-roles/*' } })) e.push('statement BucketList: condition must be StringLike s3:prefix = staging/frankfurt/agent-roles/*');
-  if (by.BucketVersioning && by.BucketVersioning.Condition) e.push('statement BucketVersioning: must carry no Condition');
-  for (const n of NOT_IN_PLAN) if (txt.includes(n)) e.push(`document not in the plan is present: ${n}`);
-  // lock-delete trap: any Deny of s3:DeleteObject whose resource can match the lock key
-  for (const s of st) {
-    if (s.Effect !== 'Deny') continue;
-    if (arr(s.Action).some((a) => ['s3:DeleteObject', 's3:*', '*'].includes(a)) && arr(s.Resource).some((r) => r === '*' || r === LOCK_ARN || r === `${BUCKET_ARN}/*` || r === `${STATE_ARN}*`)) e.push(`statement ${s.Sid}: Deny of s3:DeleteObject can match the lock object and would break lock release`);
-  }
+  const val = () => {
+    ws(); const c = text[i];
+    if (c === '{') {
+      i++; const o = Object.create(null); ws();
+      if (text[i] === '}') { i++; return o; }
+      for (;;) {
+        ws(); const k = str(); if (k === '__proto__') fail('__proto__ key'); if (Object.hasOwn(o, k)) fail(`duplicate key ${k}`);
+        ws(); if (text[i++] !== ':') fail('colon expected'); o[k] = val(); ws();
+        if (text[i] === ',') { i++; continue; } if (text[i] === '}') { i++; return o; } fail('comma or } expected');
+      }
+    }
+    if (c === '[') {
+      i++; const a = []; ws(); if (text[i] === ']') { i++; return a; }
+      for (;;) { a.push(val()); ws(); if (text[i] === ',') { i++; continue; } if (text[i] === ']') { i++; return a; } fail('comma or ] expected'); }
+    }
+    if (c === '"') return str();
+    const m = /^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/.exec(text.slice(i));
+    if (!m) fail('unexpected token'); i += m[0].length; return JSON.parse(m[0]);
+  };
+  const v = val(); ws(); if (i !== text.length) fail('trailing content');
+  return JSON.parse(JSON.stringify(v)); // plain-prototype copy (keys already proven unique)
+}
+
+const isPlain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const canonLowerActions = () => new Set(buildPolicy().Statement.flatMap((s) => [s.Action].flat()).map((a) => a.toLowerCase()));
+const walk = (x, f, path = '$') => { f(x, path); if (Array.isArray(x)) x.forEach((v, k) => walk(v, f, `${path}[${k}]`)); else if (isPlain(x)) for (const [k, v] of Object.entries(x)) walk(v, f, `${path}.${k}`); };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// EXACT ALLOW-LIST: the document must equal the canonical built policy structurally (statement count and ORDER, each statement's
+// Sid/Effect/Action/Resource/Condition including array order, key set, Version). Order is deliberately strict: the reviewed sha256 is
+// over the canonical text, so any reorder is a different artifact. The diagnostics only explain WHY; the final equality is the gate.
+export function validatePolicy(p) {
+  if (!isPlain(p)) return ['policy: not a JSON object'];
+  const e = [];
+  const canon = buildPolicy();
+  const lower = canonLowerActions();
+  for (const k of Object.keys(p)) if (!['Version', 'Statement'].includes(k)) e.push(`unknown top-level key ${k}`);
+  if (p.Version !== canon.Version) e.push('Version must be 2012-10-17');
+  if (!Array.isArray(p.Statement)) return [...e, 'Statement must be an array'];
+  if (p.Statement.length !== canon.Statement.length) e.push(`statement count ${p.Statement.length} != ${canon.Statement.length}`);
+  const known = new Map(canon.Statement.map((s) => [s.Sid, s]));
+  const seen = new Set();
+  const KEYS = ['Sid', 'Effect', 'Action', 'Resource', 'Condition'];
+  p.Statement.forEach((s, n) => {
+    if (!isPlain(s)) return e.push(`statement[${n}]: not an object`);
+    const w = `statement ${s.Sid ?? `[${n}]`}`;
+    for (const k of Object.keys(s)) if (!KEYS.includes(k)) e.push(`${w}: key ${k} not allowed (NotAction/NotResource/Principal/unknown)`);
+    if (typeof s.Sid !== 'string' || !known.has(s.Sid)) return e.push(`${w}: Sid not in the canonical policy (extra statement)`);
+    if (seen.has(s.Sid)) e.push(`${w}: duplicated`); seen.add(s.Sid);
+    const c = known.get(s.Sid);
+    if (s.Effect !== c.Effect) e.push(`${w}: Effect must be exactly ${c.Effect}`);
+    for (const a of [s.Action ?? []].flat()) {
+      if (typeof a !== 'string') { e.push(`${w}: non-string action`); continue; }
+      if (!lower.has(a.toLowerCase())) e.push(`${w}: action ${a} is outside the canonical set`);
+      else if (![c.Action].flat().includes(a)) e.push(`${w}: action ${a} is not the canonical spelling/placement (case variants rejected)`);
+      if (s.Effect !== 'Deny' && /[*?]/.test(a)) e.push(`${w}: wildcard Allow action ${a}`);
+    }
+    for (const r of [s.Resource ?? []].flat()) if (s.Effect !== 'Deny' && /[*?]/.test(String(r)) && !s.Condition) e.push(`${w}: wildcard Allow resource ${r}`);
+    if (!same(s.Action, c.Action)) e.push(`${w}: Action differs from the canonical row`);
+    if (!same(s.Resource, c.Resource)) e.push(`${w}: Resource differs from the canonical row`);
+    if (!same(s.Condition, c.Condition)) e.push(`${w}: Condition differs from the canonical row (missing or altered)`);
+  });
+  for (const sid of known.keys()) if (!seen.has(sid)) e.push(`statement ${sid} missing`);
+  const lockTrap = p.Statement.some((s) => isPlain(s) && s.Effect === 'Deny' && [s.Action ?? []].flat().some((a) => ['s3:deleteobject', 's3:*', '*'].includes(String(a).toLowerCase())) && [s.Resource ?? []].flat().some((r) => r === '*' || r === `${STATE_ARN}.tflock` || r === `${BUCKET_ARN}/*`));
+  if (lockTrap) e.push('a Deny of s3:DeleteObject can match the lock object and would break lock release');
+  walk(p, (x, path) => { if (isPlain(x)) for (const k of ['NotAction', 'NotResource', 'NotPrincipal', 'Principal']) if (k in x) e.push(`${path}.${k} not allowed`); });
+  if (!same(p, canon)) e.push('policy does not equal the canonical built policy (exact allow-list: order, spelling and key set included)');
   return e;
+}
+
+// Text entry point: strict parse then the exact allow-list. Any throw is a finding (fail closed).
+export function lintPolicyText(text) {
+  let doc;
+  try { doc = strictParse(text); } catch (err) { return [`not strict JSON: ${err.message}`]; }
+  try { return validatePolicy(doc); } catch (err) { return [`linter error (fail closed): ${err.message}`]; }
 }
 
 const ACCT = '000000000000';
@@ -167,10 +192,11 @@ export function main(argv) {
     return 0;
   }
   if (a[0] === '--check' && a[1]) {
-    let doc; try { doc = JSON.parse(readFileSync(a[1], 'utf8')); } catch { process.stderr.write('cannot read or parse the file\n'); return 2; }
-    const f = validatePolicy(doc);
-    process.stdout.write(f.length ? f.map((x) => `FINDING ${x}`).join('\n') + '\n' : `OK placeholder-form policy valid; policy-sha256=${policySha256(doc)}\n`);
-    return f.length ? 1 : 0;
+    let text; try { text = readFileSync(a[1], 'utf8'); } catch { process.stderr.write('cannot read the file\n'); return 2; }
+    const f = lintPolicyText(text);
+    if (f.length) { process.stdout.write(f.map((x) => `FINDING ${x}`).join('\n') + '\n'); return 1; }
+    process.stdout.write(`OK placeholder-form policy equals the canonical policy; policy-sha256=${policySha256(strictParse(text))}\n`);
+    return 0;
   }
   if (a[0] === '--probe') {
     const { policies, expectations } = probeInputs();
