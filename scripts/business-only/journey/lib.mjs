@@ -36,19 +36,28 @@ export function scrubbedEnv(base, extra = {}, { refusing = false } = {}) {
 }
 
 /**
- * Base URL guard of the remote journey (W512 fix): accepts ONLY a loopback stack or a host with a `.test.` label (for example clinics.test.<domain>) over https,
+ * Base URL guard of the remote journey (W512 fix): accepts ONLY a loopback stack or a `<label>.test.kiorly.com` host (never the pilot host clinics.test.kiorly.com or its sub-hosts) over https, or an exact BO_EXTRA_TEST_HOSTS host,
  * and still refuses any host that names prod, huawei, live or pilot. The earlier regex refused every `kiorly.com/` path, which also refused the real TEST host.
  */
+/** Q-787: the live pilot App Runner (Dr Ahmed's tenant) answers on this host. It is NOT a TEST stack (EVP F1/F5) and no allow-list entry can re-admit it or any sub-host. */
+export const PILOT_HOST = "clinics.test.kiorly.com";
+
 export function isTestBaseUrl(base) {
   let u; try { u = new URL(base); } catch { return false; }
   if (u.username || u.password) return false;
+  const host = u.hostname.toLowerCase();
+  // Fail closed on shapes that hide a host: empty host, trailing dot, empty label, or an IDN/punycode label (lookalike risk).
+  if (!host || host.endsWith(".") || host.includes("..") || host.split(".").some((l) => l.startsWith("xn--"))) return false;
+  // Q-787: pilot denial first, before every accept branch (loopback, operator list, `.test.` pattern).
+  if (host === PILOT_HOST || host.endsWith(`.${PILOT_HOST}`)) return false;
   if (u.protocol === "http:" && u.hostname === "127.0.0.1") return true;
   if (u.protocol !== "https:") return false;
   if (/(prod|huawei|live|pilot)/i.test(u.hostname)) return false;
   // W529: the separate synthetic Demo TEST stack is served from its own CloudFront name (no `.test.` label). The operator names that exact host in BO_EXTRA_TEST_HOSTS (comma list, exact match, never a pattern).
   const extra = (process.env.BO_EXTRA_TEST_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
-  if (extra.includes(u.hostname.toLowerCase())) return true;
-  return /^[a-z0-9-]+\.test\.[a-z0-9.-]+$/i.test(u.hostname);
+  if (extra.includes(host)) return true;
+  // Q-787: the pattern is pinned to the kiorly.com TEST zone; any other `<x>.test.<domain>` host is refused (use BO_EXTRA_TEST_HOSTS with the exact host).
+  return /^[a-z0-9-]+\.test\.kiorly\.com$/.test(host);
 }
 
 export function freePort() {

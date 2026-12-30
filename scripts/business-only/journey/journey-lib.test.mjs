@@ -54,7 +54,7 @@ describe("business-only journey harness", () => {
     assert.deepEqual(steps.filter((s) => s.kind !== "LOCAL").map((s) => s.id), ["S10", "S11"]);
   });
   it("base URL guard accepts the TEST host and loopback, refuses everything else (W512)", () => {
-    for (const ok of ["https://clinics.test.kiorly.com/api/v1", "http://127.0.0.1:3000/api/v1"]) assert.equal(isTestBaseUrl(ok), true, ok);
+    for (const ok of ["https://staging.test.kiorly.com/api/v1", "https://STAGING.Test.Kiorly.COM/api/v1", "https://staging.test.kiorly.com:8443/api/v1", "http://127.0.0.1:3000/api/v1"]) assert.equal(isTestBaseUrl(ok), true, ok);
     for (const bad of ["https://clinics.kiorly.com/api/v1", "https://api.kiorly.com", "https://clinic.kiorly.com/api/v1", "https://pilot.test.kiorly.com/api", "https://live.test.kiorly.com/api",
       "https://prod.test.kiorly.com/api", "https://x.huawei.test.kiorly.com/api", "http://clinics.test.kiorly.com/api", "https://u:p@clinics.test.kiorly.com/api", "https://test.kiorly.com.evil.example/api", "http://127.0.0.2:3000", "nonsense"])
       assert.equal(isTestBaseUrl(bad), false, bad);
@@ -73,5 +73,50 @@ describe("W529 extra test hosts", () => {
       process.env.BO_EXTRA_TEST_HOSTS = "live.example.com";
       assert.equal(isTestBaseUrl("https://live.example.com/api/v1"), false);
     } finally { if (prev === undefined) delete process.env.BO_EXTRA_TEST_HOSTS; else process.env.BO_EXTRA_TEST_HOSTS = prev; }
+  });
+});
+
+describe("Q-787 pilot-host denial (fail closed, no real data)", () => {
+  const withEnv = (value, fn) => {
+    const prev = process.env.BO_EXTRA_TEST_HOSTS;
+    try { if (value === undefined) delete process.env.BO_EXTRA_TEST_HOSTS; else process.env.BO_EXTRA_TEST_HOSTS = value; fn(); }
+    finally { if (prev === undefined) delete process.env.BO_EXTRA_TEST_HOSTS; else process.env.BO_EXTRA_TEST_HOSTS = prev; }
+  };
+  it("refuses the pilot host in every spelling (the pilot is Dr Ahmed's live tenant)", () => {
+    withEnv(undefined, () => {
+      for (const bad of [
+        "https://clinics.test.kiorly.com/api/v1", "https://clinics.test.kiorly.com", "https://CLINICS.TEST.KIORLY.COM/api/v1",
+        "https://clinics.test.kiorly.com:443/api/v1", "https://clinics.test.kiorly.com:8443/api/v1", "https://clinics.test.kiorly.com./api/v1",
+        "https://api.clinics.test.kiorly.com/api/v1", "https://a.b.clinics.test.kiorly.com/api/v1", "https://clinics.test.kiorly.com%2e/api/v1",
+        "https://clinics\u3002test\u3002kiorly\u3002com/api/v1", "https://\uFF43linics.test.kiorly.com/api/v1", "https://clinics.test.kiorly.com\\@evil.example/api/v1",
+        "https://clinics.test.kiorly.com@staging.test.kiorly.com/api/v1", "https://staging.test.kiorly.com@clinics.test.kiorly.com/api/v1",
+      ]) assert.equal(isTestBaseUrl(bad), false, bad);
+    });
+  });
+  it("the operator allow-list can never re-admit the pilot host or a sub-host", () => {
+    withEnv("clinics.test.kiorly.com,api.clinics.test.kiorly.com,CLINICS.TEST.KIORLY.COM", () => {
+      for (const bad of ["https://clinics.test.kiorly.com/api/v1", "https://api.clinics.test.kiorly.com/api/v1", "https://clinics.test.kiorly.com:8443/x"])
+        assert.equal(isTestBaseUrl(bad), false, bad);
+    });
+  });
+  it("refuses lookalike, suffix, IDN, trailing-dot and non-kiorly .test. hosts (fail closed)", () => {
+    withEnv(undefined, () => {
+      for (const bad of [
+        "https://clinics.test.kiorly.com.evil.example/api/v1", "https://clinics-test.kiorly.com/api/v1", "https://clinicsXtest.kiorly.com/api/v1",
+        "https://evilclinics.test.kiorly.com.attacker.io/api", "https://x.test.example.org/api/v1", "https://x.test.evil.example/api/v1",
+        "https://staging.test.kiorly.com./api/v1", "https://staging..test.kiorly.com/api/v1", "https://xn--clinics-9ya.test.kiorly.com/api/v1",
+        "https://clinic\u0455.test.kiorly.com/api/v1", "https://staging.test.kiorly.com.cn/api", "https://kiorly.com/api", "https://test.kiorly.com/api",
+        "ftp://staging.test.kiorly.com/api", "//staging.test.kiorly.com/api", "https://[::1]/api", "http://localhost:3000", "http://127.0.0.1.evil.example:3000",
+        "", "   ", "https://",
+      ]) assert.equal(isTestBaseUrl(bad), false, bad);
+    });
+  });
+  it("designated TEST forms still pass: loopback, <label>.test.kiorly.com except the pilot, and an exact allow-listed host", () => {
+    withEnv("d1abc.cloudfront.net", () => {
+      for (const ok of ["http://127.0.0.1:3000/api/v1", "https://staging.test.kiorly.com/api/v1", "https://d1abc.cloudfront.net/api/v1", "https://D1ABC.cloudfront.net:443/api/v1"])
+        assert.equal(isTestBaseUrl(ok), true, ok);
+      assert.equal(isTestBaseUrl("https://d1abc.cloudfront.net./api/v1"), false);
+      assert.equal(isTestBaseUrl("https://d1abc.cloudfront.net.evil.example/api/v1"), false);
+    });
   });
 });
