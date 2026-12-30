@@ -1,0 +1,229 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.10.0",
+  "planned_values": {
+    "root_module": {}
+  },
+  "resource_changes": [
+    {
+      "address": "module.provider_site_edge.aws_acm_certificate_validation.wildcard[0]",
+      "mode": "managed",
+      "type": "aws_acm_certificate_validation",
+      "name": "wildcard",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "wildcard"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    },
+    {
+      "address": "module.provider_site_edge.aws_cloudfront_key_value_store.ingress[0]",
+      "mode": "managed",
+      "type": "aws_cloudfront_key_value_store",
+      "name": "ingress",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "ingress"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    },
+    {
+      "address": "module.provider_site_edge.aws_cloudfrontkeyvaluestore_key.ingress_secret[0]",
+      "mode": "managed",
+      "type": "aws_cloudfrontkeyvaluestore_key",
+      "name": "ingress_secret",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "ingress_secret"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    },
+    {
+      "address": "module.provider_site_edge.aws_cloudfront_function.host_header[0]",
+      "mode": "managed",
+      "type": "aws_cloudfront_function",
+      "name": "host_header",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "host_header"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    },
+    {
+      "address": "module.provider_site_edge.aws_cloudfront_cache_policy.per_host[0]",
+      "mode": "managed",
+      "type": "aws_cloudfront_cache_policy",
+      "name": "per_host",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "per_host"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    },
+    {
+      "address": "module.provider_site_edge.aws_cloudfront_origin_request_policy.ingress_signature[0]",
+      "mode": "managed",
+      "type": "aws_cloudfront_origin_request_policy",
+      "name": "ingress_signature",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "ingress_signature"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    },
+    {
+      "address": "module.provider_site_edge.aws_cloudfront_origin_request_policy.journey[0]",
+      "mode": "managed",
+      "type": "aws_cloudfront_origin_request_policy",
+      "name": "journey",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "journey"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    },
+    {
+      "address": "module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites[0]",
+      "mode": "managed",
+      "type": "aws_cloudfront_multitenant_distribution",
+      "name": "sites",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "sites"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    },
+    {
+      "address": "module.provider_site_edge.aws_cloudfront_connection_group.sites[0]",
+      "mode": "managed",
+      "type": "aws_cloudfront_connection_group",
+      "name": "sites",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "sites"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    },
+    {
+      "address": "module.provider_site_edge.aws_cloudfront_distribution_tenant.wildcard[0]",
+      "mode": "managed",
+      "type": "aws_cloudfront_distribution_tenant",
+      "name": "wildcard",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "wildcard"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    },
+    {
+      "address": "module.provider_site_edge.aws_route53_record.wildcard[0]",
+      "mode": "managed",
+      "type": "aws_route53_record",
+      "name": "wildcard",
+      "provider_name": "registry.opentofu.org/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "wildcard"
+        },
+        "after_unknown": {},
+        "before_sensitive": false,
+        "after_sensitive": false
+      }
+    }
+  ],
+  "output_changes": {},
+  "prior_state": {
+    "format_version": "1.0",
+    "values": {}
+  },
+  "deferred_changes": [
+    {
+      "reason": "resource_deferred",
+      "resource_address": "module.provider_site_edge.aws_cloudfront_function.host_header[0]"
+    }
+  ]
+}

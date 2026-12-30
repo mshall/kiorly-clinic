@@ -17,7 +17,7 @@ MEASURED; full evidence in [`Q448_PROVIDER_SITE_INFRA_VALIDATION_2026-12-29.md`]
 - The existing TEST hosted zone for `test.kiorly.com` and its zone id (MEASURED 29 Dec: `Z09450272NB6O70TDDFKF`, NS delegation matches).
 - The shared renderer origin host (`sites-origin.test.kiorly.com` in TEST; the S10 API edge is applied).
 - An ingress signing key stored in Secrets Manager (at least 32 characters, no commas or whitespace), with the same value set as the first entry of `PROVIDER_SITE_INGRESS_SECRETS` on the origin. The origin's `/kx/test/sites` secret has **not** been created yet (D-AG step 3, about 0.4 USD/month fixed).
-- The OpenTofu state bucket of the TEST account: `kx-tofu-state-990597228737-eu-central-1`.
+- The OpenTofu state bucket of the TEST account: `kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1`.
 - Use the TEST account and MFA session. Do not use these against production. Do not run on a laptop without the plan review below.
 
 Run from the repository root, in one shell. Fill the value in angle brackets. **Do not** derive the state bucket from the Clinic stack's `backend.tf`: `kiorex-tofu-state-staging-euc1` does not hold this stack's state, and pointing at it produces a 16-add plan on an empty state (MEASURED 29 Dec). **Do not** set `TF_ENCRYPTION`: this stack's state is plaintext with SSE-S3 bucket encryption, and enforced client-side encryption fails to load it (`encountered unencrypted payload without unencrypted method configured`, MEASURED 29 Dec).
@@ -26,7 +26,7 @@ Run from the repository root, in one shell. Fill the value in angle brackets. **
 
 ```bash
 export AWS_PROFILE=aws-kiorly-profile
-export STATE_BUCKET="kx-tofu-state-990597228737-eu-central-1"
+export STATE_BUCKET="kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1"
 unset TF_ENCRYPTION
 export TF_VAR_origin_edge_secret="$(aws secretsmanager get-secret-value --region eu-central-1 --secret-id '<edge-secret-id>' --query SecretString --output text)"
 export TF_VAR_origin_domain='sites-origin.test.kiorly.com'
@@ -45,11 +45,11 @@ tofu plan -out plan.tfplan
 
 Stop unless the plan is exactly those 11 adds and 0 change / 0 destroy — in particular, a 16-add plan means the wrong state bucket (empty state) and an apply would try to create a second certificate, a duplicate SNS topic name and duplicate alarms. A change or destroy outside this list is also a stop; the old "first apply = 16 adds" text described an empty state and is no longer the current expectation.
 
-Before applying, confirm the zone still has no wildcard record (the first command must print nothing; Route 53 returns the `*` of a wildcard record name octal-escaped as `\052`, so the query matches `052.` — do **not** rewrite it to `*.`) and no other distribution claims it (nor must the second):
+Before applying, confirm the zone still has no wildcard record (the first command must print nothing; Route 53 returns the `*` of a wildcard record name octal-escaped as `\052`, and some tools show a literal `*`, so the query matches **both** `052.` and a name starting with `*`; an exact record such as `www` matches neither) and no other distribution claims it (nor must the second):
 
 ```bash
-aws route53 list-resource-record-sets --hosted-zone-id "$TF_VAR_wildcard_zone_id" --query 'ResourceRecordSets[?contains(Name, `052.`)].Name' --output text
-aws cloudfront list-distributions --query 'DistributionList.Items[?Aliases.Items && contains(Aliases.Items, `"*.test.kiorly.com"`)].Id' --output text
+aws route53 list-resource-record-sets --hosted-zone-id "$TF_VAR_wildcard_zone_id" --query "ResourceRecordSets[?contains(Name, '052.') || starts_with(Name, '*')].Name" --output text
+aws cloudfront list-distributions --query "DistributionList.Items[?Aliases.Items && contains(Aliases.Items, '*.test.kiorly.com')].Id" --output text
 ```
 
 Reserved-name precondition: `www.test.kiorly.com` and `mail.test.kiorly.com` have no exact record today. Provider-services reserves those slugs and the snapshot server answers unknown hosts with the same empty 404, but the TLS contract section 6 check is not met for those two names. Either add exact records or record the acceptance before `create_wildcard_dns = true` is applied.
@@ -62,39 +62,48 @@ The TEST stack does not own the certificate validation CNAME (`create_validation
 
 ### Certificate alarms (unmonitored today)
 
-The three expiry alarms publish to the stack-created topic `kiorly-provider-sites-test-cert-alerts`, which has **zero subscriptions**; the monitored TEST sink `kx-test-alerts-edge` has the `admin@kiorly.com` email subscription. This row does **not** switch the alarms. The follow-up is to pass `alarm_topic_arn = "arn:aws:sns:us-east-1:990597228737:kx-test-alerts-edge"` in the TEST `terraform.tfvars`; the measured plan for that change is 11 add, 3 change (alarm actions), 1 destroy (the empty topic). Because it adds a destroy, it needs a coordinator/founder decision before it is folded into an apply.
+The three expiry alarms publish to the stack-created topic `kiorly-provider-sites-test-cert-alerts`, which has **zero subscriptions**; the monitored TEST sink `kx-test-alerts-edge` has the `admin@kiorly.com` email subscription. This row does **not** switch the alarms. The follow-up is to pass `alarm_topic_arn = "arn:aws:sns:us-east-1:<TEST-ACCOUNT-ID>:kx-test-alerts-edge"` in the TEST `terraform.tfvars`; the measured plan for that change is 11 add, 3 change (alarm actions), 1 destroy (the empty topic). Because it adds a destroy, it needs a coordinator/founder decision before it is folded into an apply.
 
 ## Apply order
 
-Each step is one command; read the plan between steps. The certificate (step 1) and the SNS topic + alarms (step 3) are already in state from 18 Dec — skip them unless applying to an empty state. Step 2 (validation) is a wait only because the certificate is already ISSUED.
+> **Edge apply: apply the saved plan that was checked, not fresh `-target` commands.** For the current state the one path is `bash scripts/separation/provider-edge-apply.sh` (founder-run script: plan -> `tofu show -json` -> `provider-edge-plan-check.mjs` -> read-only wildcard/distribution checks -> **STOP for a typed confirmation that names F9 and the records** (`RECORDED-F9-AND-CHECKS:<hash12>`) -> re-hash -> `tofu apply "$TMP/plan.tfplan"`). Rules and exact prerequisites: `_docs/provider-domains/PROVIDER_EDGE_PLAN_CHECK_2026-12-30.md`. **The `-target` steps below are FRESH-ACCOUNT ONLY** (labelled per command); on the current state they build a different plan from the checked one.
+
+Plan addresses carry the module prefix and count index, e.g. `module.provider_site_edge.aws_cloudfront_cache_policy.per_host[0]` (not bare `<type>.<name>`).
+
+
+**FRESH-ACCOUNT ONLY from here to the end of this section.** On the current state (5 instances already in state from 18 Dec) do NOT run these `-target` commands; use `bash scripts/separation/provider-edge-apply.sh` above. For a fresh account: each step is one command; read the plan between steps. The certificate (step 1) and the SNS topic + alarms (step 3) are already in state from 18 Dec — skip them on the current state. Step 2 (validation) is a wait only because the certificate is already ISSUED.
 
 ```bash
-# Already applied 18 Dec 2026 — SKIP on the current state (fresh account only)
+# Already applied 18 Dec 2026 — SKIP on the current state (fresh-account only)
 tofu apply -target=module.provider_site_edge.aws_acm_certificate.wildcard
 ```
 
 ```bash
+# fresh-account only
 tofu apply -target=module.provider_site_edge.aws_acm_certificate_validation.wildcard
 ```
 
 ```bash
-# Already applied 18 Dec 2026 — SKIP on the current state (fresh account only)
+# Already applied 18 Dec 2026 — SKIP on the current state (fresh-account only)
 tofu apply -target=module.provider_site_edge.aws_sns_topic.cert_alerts -target=module.provider_site_edge.aws_cloudwatch_metric_alarm.cert_expiry
 ```
 
-**STOP — F9 (state protection), before step 4:** the 11-add apply writes the ingress signing key (`origin_edge_secret`) into the provider-sites OpenTofu state, which is plaintext JSON with SSE-S3 only (Q-448 F9; Q-616). Before running step 4, either migrate this stack to KMS-encrypted state or record the coordinator/founder acceptance of SSE-S3 state with its bucket access controls. Do not skip this line.
+**STOP — F9 (state protection), before step 4:** (on the current state the script enforces this record through the typed confirmation; the note applies to both paths) the 11-add apply writes the ingress signing key (`origin_edge_secret`) into the provider-sites OpenTofu state, which is plaintext JSON with SSE-S3 only (Q-448 F9; Q-616). Before running step 4, either migrate this stack to KMS-encrypted state or record the coordinator/founder acceptance of SSE-S3 state with its bucket access controls. Do not skip this line.
 
 ```bash
+# fresh-account only
 tofu apply -target=module.provider_site_edge.aws_cloudfront_key_value_store.ingress -target=module.provider_site_edge.aws_cloudfrontkeyvaluestore_key.ingress_secret -target=module.provider_site_edge.aws_cloudfront_function.host_header -target=module.provider_site_edge.aws_cloudfront_cache_policy.per_host -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.ingress_signature -target=module.provider_site_edge.aws_cloudfront_origin_request_policy.journey -target=module.provider_site_edge.aws_cloudfront_multitenant_distribution.sites
 ```
 
 ```bash
+# fresh-account only
 tofu apply -target=module.provider_site_edge.aws_cloudfront_connection_group.sites -target=module.provider_site_edge.aws_cloudfront_distribution_tenant.wildcard
 ```
 
 Last, the wildcard DNS record (`create_wildcard_dns = true` in the TEST `terraform.tfvars`). It is additive: every exact record in the zone keeps winning; only names that have no record start reaching this edge, which refuses hosts it does not know.
 
 ```bash
+# fresh-account only
 tofu apply -target=module.provider_site_edge.aws_route53_record.wildcard
 tofu plan          # expected: no changes
 ```
