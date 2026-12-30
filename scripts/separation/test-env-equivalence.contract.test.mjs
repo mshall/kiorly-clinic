@@ -8,10 +8,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  evaluate, evidence, rowDigest, duplicateKeyFound, renderText, renderJson, SCHEMA_FIELDS, TRUST_SHAPE_KEYS, ROW_IDS, EXIT, MAX_AGE_HOURS, DEMO_LABEL,
+  evidence, rowDigest, duplicateKeyFound, renderText, renderJson, SCHEMA_FIELDS, TRUST_SHAPE_KEYS, ROW_IDS, EXIT, MAX_AGE_HOURS, DEMO_LABEL,
   EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, FLAG_NAMES,
 } from './test-env-equivalence.mjs';
-import { realistic } from './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
+import { realistic, evaluate } from './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
 const ALL_FLAGS = Object.fromEntries(FLAG_NAMES.map((k) => [k, true])); // Q7 requires the COMPLETE inventory flag set (review 184/185 D1)
 
 const HERE = dirname(fileURLToPath(import.meta.url));

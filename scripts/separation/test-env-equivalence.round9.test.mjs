@@ -8,9 +8,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as T from './test-env-equivalence.mjs';
-import { fixtureSide, realistic } from './test-env-equivalence.fixture.mjs'; // importing the fixture switches the synthetic guard off in THIS process only
+import { fixtureSide, realistic, evaluate } from './test-env-equivalence.fixture.mjs'; // importing the fixture switches the synthetic guard off in THIS process only
 
-const { evaluate, rowDigest, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, EQUIVALENT_TEST_CLOCK, EXIT, MAX_AGE_HOURS, evidence, duplicateKeyFound, flagNamesFrom, renderText, FLAG_NAMES } = T;
+const { rowDigest, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, EQUIVALENT_TEST_CLOCK, EXIT, MAX_AGE_HOURS, evidence, duplicateKeyFound, flagNamesFrom, renderText, FLAG_NAMES } = T;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, 'test-env-equivalence.mjs');
 const DOC = join(HERE, '..', '..', '_docs', 'separation', 'S04_C12_TEST_ENV_EQUIVALENCE_VERDICT_TOOL_2026-12-31.md');
@@ -68,13 +68,13 @@ test('D5: each placeholder form alone makes the row NOT_EQUIVALENT through the C
     assert.equal(rep.verdict, NOT_EQUIVALENT, label); assert.ok(row(rep, id).reasons.includes('TEST: SYNTHETIC_PLACEHOLDER'), label);
   }
 });
-test('D5: the guard is on by default in a fresh process (no fixture import): the same synthetic pair is NOT_EQUIVALENT and syntheticAllowed is false; after allowSyntheticForTests it is reported true', () => {
+test('D5: the guard is on by default in a fresh process (no fixture import): the same synthetic pair is NOT_EQUIVALENT and syntheticAllowed is false; with the per-call allowSynthetic option it is reported true and is never EQUIVALENT', () => {
   const [t, d] = pair(); const tf = join(dir, 'in-t.json'); const df = join(dir, 'in-d.json'); writeFileSync(tf, JSON.stringify(t)); writeFileSync(df, JSON.stringify(d));
   const code = `import { evaluate } from ${JSON.stringify(pathToFileURL(SCRIPT).href)}; import { readFileSync } from 'node:fs';
     const r = evaluate(JSON.parse(readFileSync(${JSON.stringify(tf)}, 'utf8')), JSON.parse(readFileSync(${JSON.stringify(df)}, 'utf8')));
     console.log(JSON.stringify({ v: r.verdict, s: r.syntheticAllowed, d: r.demoTreatedAsTest }));`;
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }); assert.deepEqual(JSON.parse(r.stdout), { v: NOT_EQUIVALENT, s: false, d: false }, r.stderr);
-  assert.equal(evaluate(t, d).syntheticAllowed, true); assert.equal(evaluate(t, d).verdict, EQUIVALENT); // this process imported the fixture
+  assert.equal(evaluate(t, d).syntheticAllowed, true); assert.equal(evaluate(t, d).verdict, 'EQUIVALENT_SYNTHETIC'); // the fixture's evaluate passes allowSynthetic: true
 });
 
 // ================================================================ D2: the real clock only; the test clock can never be evidence
@@ -87,8 +87,8 @@ test('D2/D-B: ANY use of the API clock option is a test run: clockOverridden tru
   }
   assert.equal(EQUIVALENT_TEST_CLOCK, 'EQUIVALENT_TEST_CLOCK');
   assert.equal(evaluate(t, d, { now: Date.now() }).verdict, EQUIVALENT_TEST_CLOCK);
-  const real = evaluate(t, d); assert.equal(real.clockOverridden, false); assert.equal(real.verdict, EQUIVALENT); assert.equal(real.demoTreatedAsTest, true);
-  assert.equal(evaluate(t, d, { now: undefined }).verdict, EQUIVALENT); // an absent option is the real clock
+  const real = evaluate(t, d); assert.equal(real.clockOverridden, false); assert.equal(real.verdict, 'EQUIVALENT_SYNTHETIC'); assert.equal(real.demoTreatedAsTest, false);
+  assert.equal(evaluate(t, d, { now: undefined }).verdict, 'EQUIVALENT_SYNTHETIC'); // an absent option is the real clock
 });
 test('D2/D-B repro: evidence 24 h 2 min old is stale on the real clock (exit 1); the same files with a clock 4 minutes behind are NOT evidence (EQUIVALENT_TEST_CLOCK, demoTreatedAsTest false)', () => {
   const at = new Date(Date.now() - (24 * HOUR + 2 * MIN)); const [t, d] = pair(at);
@@ -218,7 +218,7 @@ test('M5 rows: a null, string, number or array row is UNVERIFIED (never EQUIVALE
 });
 test('M6 text rendering: the exact lines for an equivalent run, an invalid run and a finding', () => {
   const [t, d] = pair(); const eq = renderText(evaluate(t, d)).split('\n');
-  assert.equal(eq[0], `${T.TOOL_VERSION}: EQUIVALENT`); assert.equal(eq[1], 'label demo_is_not_test: demoTreatedAsTest true'); assert.equal(eq[2], 'clockOverridden false'); assert.equal(eq[3], 'evidence max age 24 h');
+  assert.equal(eq[0], `${T.TOOL_VERSION}: EQUIVALENT_SYNTHETIC`); assert.equal(eq[1], 'label demo_is_not_test: demoTreatedAsTest false'); assert.equal(eq[2], 'clockOverridden false'); assert.equal(eq[3], 'evidence max age 24 h');
   assert.deepEqual(eq.slice(4), ROW_IDS.map((id) => `  ${id.padEnd(4)} EQUIVALENT`));
   const inv = renderText(evaluate({ schemaVersion: 2 }, d)).split('\n'); assert.equal(inv[0], `${T.TOOL_VERSION}: INVALID_INPUT`); assert.equal(inv[1], 'label demo_is_not_test: demoTreatedAsTest false'); assert.equal(inv[2], 'clockOverridden false'); assert.equal(inv[3], '  ERROR test: schemaVersion must be 1');
   const [t2, d2] = both((r, s) => { if (s === 'DEMO') r.Q9.pilotHits = 3; }); const f = renderText(evaluate(t2, d2)).split('\n'); assert.equal(f.find((l) => l.startsWith('  Q9 ')), '  Q9   NOT_EQUIVALENT: DEMO pilotHits: NOT_ZERO');
@@ -247,14 +247,14 @@ test('M7b arrays and maps: items, counts and key shapes at their limits (heads, 
   assert.equal(rv('Q5', (r) => { r.heads = ['00000000_a', '20261201_a', `12345678901234_${'abc_'.repeat(20)}`]; }), EQUIVALENT);
   for (const bad of ['1234567_a', '123456789012345_a', '20261201_', `20261201_${'abc_'.repeat(20)}a`, '20261201_A', '20261201a', '2026120a_x']) assert.equal(rv('Q5', (r) => { r.heads = [bad]; }), UNVERIFIED, bad);
   assert.equal(rv('Q5', (r) => { r.heads = []; }), UNVERIFIED); assert.equal(rv('Q5', (r) => { r.heads = Array.from({ length: 1000 }, (_, i) => head(i)); }), EQUIVALENT); assert.equal(rv('Q5', (r) => { r.heads = Array.from({ length: 1001 }, (_, i) => head(i)); }), UNVERIFIED);
-  for (const good of ['A_B', 'A0_B0', `${'A'.repeat(24)}_${'B'.repeat(24)}`, 'A_B_C_D_E_F_G_H_I'.slice(0, 17), `A${'_B'.repeat(8)}`, 'A1_2']) assert.equal(rv('Q4', (r) => { r.appRunnerKeys = [good]; }), EQUIVALENT, good);
-  for (const bad of ['A', 'a_b', '_A', 'A_', `${'A'.repeat(25)}_B`, `A_${'B'.repeat(25)}`, `A${'_B'.repeat(9)}`, 'A__B', '0A_B', 'A-B']) assert.equal(rv('Q4', (r) => { r.appRunnerKeys = [bad]; }), UNVERIFIED, bad);
+  for (const good of ['A_B', 'A0_B0', `${'A'.repeat(24)}_${'B'.repeat(24)}`, 'A_B_C_D_E_F_G_H_I'.slice(0, 17), `A${'_B'.repeat(8)}`, 'A1_2', 'A', 'PORT', 'TZ']) assert.equal(rv('Q4', (r) => { r.appRunnerKeys = [good]; }), EQUIVALENT, good);
+  for (const bad of ['a_b', '_A', 'A_', `${'A'.repeat(25)}_B`, `A_${'B'.repeat(25)}`, `A${'_B'.repeat(9)}`, 'A__B', '0A_B', 'A-B']) assert.equal(rv('Q4', (r) => { r.appRunnerKeys = [bad]; }), UNVERIFIED, bad);
   assert.equal(rv('Q4', (r) => { r.appRunnerKeys = []; }), UNVERIFIED);
   assert.equal(rv('Q8', (r) => { r.cloudfrontOrigins = Array.from({ length: 200 }, (_, i) => `o${i}.kiorly.com`); }), EQUIVALENT); assert.equal(rv('Q8', (r) => { r.cloudfrontOrigins = Array.from({ length: 201 }, (_, i) => `o${i}.kiorly.com`); }), UNVERIFIED);
   assert.equal(rv('Q10', (r) => { r.builders = Array.from({ length: 200 }, (_, i) => `b${i}`); }), EQUIVALENT); assert.equal(rv('Q10', (r) => { r.builders = Array.from({ length: 201 }, (_, i) => `b${i}`); }), UNVERIFIED);
   assert.equal(rv('Q10', (r) => { r.builders = [r.reviewer]; }), NOT_EQUIVALENT);
-  for (const good of ['0', 'a', 'seed,reset', `a${'0.'.repeat(31)}0`, 'a.b:c-d_e,f']) assert.equal(rv('Q4', (r) => { r.seedVariables.ENV_TAG = good; }), EQUIVALENT, good);
-  for (const bad of ['', 'A', `a${'0.'.repeat(31)}00`, `a${'0'.repeat(30)}`, '-a', '_a', 'a b', 'a/b']) assert.equal(rv('Q4', (r) => { r.seedVariables.ENV_TAG = bad; }), UNVERIFIED, bad);
+  for (const good of ['0', 'a', 'seed,reset', `a${'0.'.repeat(127)}`, 'a.b:c-d_e,f']) assert.equal(rv('Q4', (r) => { r.seedVariables.ENV_TAG = good; }), EQUIVALENT, good);
+  for (const bad of ['', 'A', `a${'0.'.repeat(127)}00`, `a${'0'.repeat(30)}`, '-a', '_a', 'a b', 'a/b']) assert.equal(rv('Q4', (r) => { r.seedVariables.ENV_TAG = bad; }), UNVERIFIED, bad);
   // hosts: label and length shape
   const hostOk = (h) => rv('Q8', (r) => { r.cloudfrontOrigins = [h]; });
   for (const good of ['a', 'a0', '0a', 'a-b', 'a--b', 'a.b.c', 'a1.b2.c3-d', 'xn--abc.kiorly.com', `${'a'.repeat(20)}.`.repeat(12) + 'a']) assert.equal(hostOk(good), EQUIVALENT, good);

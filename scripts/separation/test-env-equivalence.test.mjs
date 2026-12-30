@@ -7,8 +7,8 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { evaluate, rowDigest, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, FLAG_NAMES } from './test-env-equivalence.mjs';
-import { realistic } from './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
+import { rowDigest, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, FLAG_NAMES } from './test-env-equivalence.mjs';
+import { realistic, evaluate } from './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
 const ALL_FLAGS = Object.fromEntries(FLAG_NAMES.map((k) => [k, true])); // Q7 requires the COMPLETE inventory flag set (review 184/185 D1)
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'test-env-equivalence.mjs');
@@ -38,7 +38,7 @@ const verdictOf = (rep, id) => rep.rows.find((r) => r.id === id).verdict;
 
 test('positive: all 10 rows equal gives EQUIVALENT', () => {
   const rep = evaluate(...pair());
-  assert.equal(rep.verdict, EQUIVALENT);
+  assert.equal(rep.verdict, 'EQUIVALENT_SYNTHETIC');
   assert.equal(rep.rows.length, 10);
   assert.ok(rep.rows.every((r) => r.verdict === EQUIVALENT));
 });

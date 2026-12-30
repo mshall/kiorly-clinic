@@ -9,9 +9,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as T from './test-env-equivalence.mjs';
 import './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
-import { fixtureSide, realistic } from './test-env-equivalence.fixture.mjs';
+import { fixtureSide, realistic, evaluate } from './test-env-equivalence.fixture.mjs';
 
-const { evaluate, rowDigest, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, FLAG_NAMES, Q4_ALLOWED_KEYS, SCHEMA } = T;
+const { rowDigest, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, FLAG_NAMES, Q4_ALLOWED_KEYS, SCHEMA } = T;
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'test-env-equivalence.mjs');
 const HOUR = 3600 * 1000;
 const H = (c) => c.repeat(64);
@@ -53,8 +53,8 @@ const cli = (t, d, ...args) => {
 // ---------------------------------------------------------------- D1: completeness
 test('D1 baseline: the complete flag set (every inventory flag) and all six Q4 keys is EQUIVALENT', () => {
   assert.ok(FLAG_NAMES.length >= 168, `inventory yields ${FLAG_NAMES.length} flags`);
-  const rep = evaluate(...pair()); assert.equal(rep.verdict, EQUIVALENT, JSON.stringify(rep.rows.filter((r) => r.verdict !== EQUIVALENT)));
-  assert.equal(rep.demoTreatedAsTest, true);
+  const rep = evaluate(...pair()); assert.equal(rep.verdict, 'EQUIVALENT_SYNTHETIC', JSON.stringify(rep.rows.filter((r) => r.verdict !== EQUIVALENT)));
+  assert.equal(rep.demoTreatedAsTest, false);
 });
 test('D1: a flag map with ONE flag (identical on both sides) is never EQUIVALENT, and an empty map neither', () => {
   for (const flags of [{ [FLAG_NAMES[0]]: true }, {}]) {

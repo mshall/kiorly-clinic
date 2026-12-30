@@ -3,7 +3,8 @@
 // The field list is walked from the baseline rows (not copied from the tool), so a new field is covered automatically.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate, rowDigest, ROW_IDS, EQUIVALENT, FLAG_NAMES } from './test-env-equivalence.mjs';
+import { rowDigest, ROW_IDS, EQUIVALENT, FLAG_NAMES } from './test-env-equivalence.mjs';
+import { evaluate } from './test-env-equivalence.fixture.mjs'; // the fixture's evaluate passes the per-call allowSynthetic option (library tests only)
 import './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
 const ALL_FLAGS = Object.fromEntries(FLAG_NAMES.map((k) => [k, true])); // Q7 requires the COMPLETE inventory flag set (review 184/185 D1)
 
@@ -85,7 +86,7 @@ const check = (mutate, rowId, tag, exemptBoth = false, hashKey = null) => {
 const rawEval = (t, d) => evaluate(JSON.parse(JSON.stringify(t)), JSON.parse(JSON.stringify(d)));
 
 test('sanity: the baseline pair is EQUIVALENT and the walker found every leaf of every row', () => {
-  assert.equal(evaluate(mkSide('TEST'), mkSide('DEMO')).verdict, EQUIVALENT);
+  assert.equal(evaluate(mkSide('TEST'), mkSide('DEMO')).verdict, 'EQUIVALENT_SYNTHETIC');
   assert.ok(leaves.length >= 38, `leaves ${leaves.length}`);
   for (const id of ROW_IDS) assert.ok(leaves.some((p) => p[0] === id), `no leaf for ${id}`);
 });
@@ -159,7 +160,8 @@ import { fileURLToPath as _fu } from 'node:url';
 import { dirname as _dn, join as _jn } from 'node:path';
 import _t from 'node:test';
 import _a from 'node:assert/strict';
-import { evaluate as _ev, rowDigest as _rd, ROW_IDS as _R, EQUIVALENT as _EQ } from './test-env-equivalence.mjs';
+import { rowDigest as _rd, ROW_IDS as _R, EQUIVALENT as _EQ } from './test-env-equivalence.mjs';
+import { evaluate as _ev } from './test-env-equivalence.fixture.mjs';
 const _hex = (c) => c.repeat(64);
 const _mk = (env, extra = {}) => {
   const r = {
@@ -192,7 +194,7 @@ _t('Q7 real flag catalogue names (incl. credential_*) reach EQUIVALENT with exit
   const t = _mk('TEST'); const d = _mk('DEMO');
   t.rows.Q7.flags = { ...flags }; d.rows.Q7.flags = { ...flags }; _rebind(t); _rebind(d);
   const rep = _ev(t, d);
-  _a.equal(rep.verdict, _EQ, JSON.stringify(rep.errors) + JSON.stringify(rep.rows.filter((r) => r.verdict !== _EQ)));
+  _a.equal(rep.verdict, 'EQUIVALENT_SYNTHETIC', JSON.stringify(rep.errors) + JSON.stringify(rep.rows.filter((r) => r.verdict !== _EQ)));
 });
 _t('sparse arrays are refused: new Array(2) heads, holes in every array field', () => {
   const holey = (n) => new Array(n);

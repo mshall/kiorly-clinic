@@ -15,7 +15,8 @@ import * as T from './test-env-equivalence.mjs';
 import './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
 const ALL_FLAGS = Object.fromEntries(T.FLAG_NAMES.map((k) => [k, true])); // Q7 requires the COMPLETE inventory flag set (review 184/185 D1)
 
-const { evaluate, ROW_IDS, rowDigest } = T;
+const { ROW_IDS, rowDigest } = T;
+import { evaluate } from './test-env-equivalence.fixture.mjs';
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'test-env-equivalence.mjs');
 const NEW = typeof T.CAPTURED_AT_KEY === 'string'; // freshness-aware contract present
 const SRC_GRAMS = (() => { const s = `${readFileSync(SCRIPT, 'utf8')}\n${T.FLAG_NAMES.join('\n')}`; const g = new Set(); for (let i = 0; i + 4 <= s.length; i++) g.add(s.slice(i, i + 4)); return g; })();
@@ -83,7 +84,7 @@ const setAt = (o, p, val) => { let c = o; for (let i = 0; i < p.length - 1; i++)
 const rebind = (s) => { for (const k of ROW_IDS.slice(0, 9)) if (s.rows[k]) s.rows.Q10.outputSha256[k] = rowDigest(s.rows[k]); };
 
 test('L0: the baseline pair is accepted (the fixture itself is valid)', { skip: !NEW }, () => {
-  assert.equal(evaluate(...pair()).verdict, 'EQUIVALENT');
+  assert.equal(evaluate(...pair()).verdict, 'EQUIVALENT_SYNTHETIC');
 });
 
 test('L1: adversarial string in EVERY string slot of either side never appears in any output form', () => {

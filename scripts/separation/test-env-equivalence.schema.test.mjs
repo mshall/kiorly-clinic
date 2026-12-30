@@ -8,8 +8,8 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { evaluate, rowDigest, snapshot, SCHEMA_FIELDS, ROW_IDS, EQUIVALENT, UNVERIFIED, FLAG_NAMES } from './test-env-equivalence.mjs';
-import { realistic } from './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
+import { rowDigest, snapshot, SCHEMA_FIELDS, ROW_IDS, EQUIVALENT, UNVERIFIED, FLAG_NAMES } from './test-env-equivalence.mjs';
+import { realistic, evaluate } from './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
 const ALL_FLAGS = Object.fromEntries(FLAG_NAMES.map((k) => [k, true])); // Q7 requires the COMPLETE inventory flag set (review 184/185 D1)
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -85,7 +85,7 @@ const channels = (t, d) => {
 test('sanity: the baseline is EQUIVALENT (exit 0) and its evidence is the re-built canonical row', () => {
   const [t, d] = pair();
   const rep = evaluate(t, d);
-  assert.equal(rep.verdict, EQUIVALENT, JSON.stringify(rep.rows.filter((r) => r.verdict !== EQUIVALENT)));
+  assert.equal(rep.verdict, 'EQUIVALENT_SYNTHETIC', JSON.stringify(rep.rows.filter((r) => r.verdict !== EQUIVALENT)));
   assert.equal(run(t, d).status, 0);
   assert.deepEqual(Object.keys(rep.rows[0].evidence.TEST), ['host', 'sha']);
   assert.match(rep.rows[0].evidence.TEST.host, /^h:[0-9a-f]{12}$/); assert.notEqual(rep.rows[0].evidence.TEST.host, rep.rows[0].evidence.DEMO.host);
@@ -104,8 +104,9 @@ for (const path of LEAVES) {
       for (const [what, text] of c) noLeak(text, `${path.join('.')} <- ${name} in ${what}`);
       assert.notEqual(rep.verdict, EQUIVALENT, `${path.join('.')} <- ${name}`);
       const row = rep.rows.find((r) => r.id === path[0]);
-      assert.equal(row.verdict, UNVERIFIED, `${path.join('.')} <- ${name}`);
-      assert.equal(row.evidence.TEST, null, 'a rejected side has no evidence');
+      // T23: a runner variable NAME without an underscore (PORT, TZ) is now a valid shape, so a name-shaped sentinel is a valid, differing name (NOT_EQUIVALENT), reported only as a tag.
+      const nameShaped = path[1] === 'appRunnerKeys' && row.verdict === 'NOT_EQUIVALENT';
+      if (!nameShaped) { assert.equal(row.verdict, UNVERIFIED, `${path.join('.')} <- ${name}`); assert.equal(row.evidence.TEST, null, 'a rejected side has no evidence'); }
     }
   });
 }
@@ -201,14 +202,14 @@ test('stateful Proxy (valid on the first read, hostile afterwards) cannot change
   t.rows.Q1 = flip(t.rows.Q1); t.rows.Q3 = flip(t.rows.Q3);
   const rep = evaluate(t, d);
   noLeak(JSON.stringify(rep), 'report');
-  assert.equal(rep.verdict, EQUIVALENT, JSON.stringify(rep.rows.filter((r) => r.verdict !== EQUIVALENT)));
+  assert.equal(rep.verdict, 'EQUIVALENT_SYNTHETIC', JSON.stringify(rep.rows.filter((r) => r.verdict !== EQUIVALENT)));
   assert.match(rep.rows[0].evidence.TEST.host, /^h:[0-9a-f]{12}$/);
   for (const reads of allReads) for (const [k, n] of reads) assert.ok(n <= 2, `${String(k)} read ${n} times`); // one descriptor read and one inside the copy at most; never a re-read for use
 });
 test('only property descriptors are read: a Proxy whose get trap is hostile (and whose descriptors are valid) is evaluated from the descriptors', () => {
   const [t, d] = pair();
   t.rows.Q1 = new Proxy(t.rows.Q1, { get(o, k, r) { const v = Reflect.get(o, k, r); return typeof v === 'string' ? SENT.akia : v; } });
-  const rep = evaluate(t, d); noLeak(JSON.stringify(rep), 'report'); assert.equal(rep.verdict, EQUIVALENT);
+  const rep = evaluate(t, d); noLeak(JSON.stringify(rep), 'report'); assert.equal(rep.verdict, 'EQUIVALENT_SYNTHETIC');
 });
 test('a getter that returns a different value on every read is refused (accessor) and a toggling array length cannot slip through', () => {
   const [t, d] = pair(); let n = 0;
@@ -247,7 +248,7 @@ test('the real flag catalogue (every key that is a flag-name) passes the Q7 flag
   assert.ok(names.length >= 168, `only ${names.length} real flag names`);
   assert.ok(names.includes('clinic.credential_alerts'));
   const [t, d] = pair(); const flags = Object.fromEntries(names.map((k) => [k, true])); t.rows.Q7.flags = { ...flags }; d.rows.Q7.flags = { ...flags }; rebind(t); rebind(d);
-  const rep = evaluate(t, d); assert.equal(rep.verdict, EQUIVALENT, JSON.stringify(rep.rows.filter((r) => r.verdict !== EQUIVALENT)));
+  const rep = evaluate(t, d); assert.equal(rep.verdict, 'EQUIVALENT_SYNTHETIC', JSON.stringify(rep.rows.filter((r) => r.verdict !== EQUIVALENT)));
   assert.equal(run(t, d).status, 0);
 });
 test('hash fields are hex-only: Q1 sha and Q10 output hashes reject letters beyond a-f and uppercase', () => {

@@ -2,10 +2,11 @@
 // Builds one side of a SYNTHETIC input (placeholder hosts, repeated-character digests) so the tests can exercise the evaluator. It is never evidence of any
 // environment and the doc deliberately gives no runnable recipe that turns it into a file.
 import { createHash } from 'node:crypto';
-import { FLAG_NAMES, ROW_IDS, Q4_ALLOWED_KEYS, rowDigest, allowSyntheticForTests } from './test-env-equivalence.mjs';
+import { FLAG_NAMES, ROW_IDS, Q4_ALLOWED_KEYS, rowDigest, evaluate as realEvaluate } from './test-env-equivalence.mjs';
 
-// Importing this module switches the synthetic-placeholder guard off IN THIS PROCESS (unit tests only; the CLI never imports it).
-allowSyntheticForTests();
+// The unit-test evaluate: the same function with the per-call option that switches the placeholder guard off for THAT call only (there is no process-wide
+// switch). Its reports say `syntheticAllowed: true` and can never carry the evidence verdict. The CLI never imports this module.
+export const evaluate = (t, d, opts = {}) => realEvaluate(t, d, { ...opts, allowSynthetic: true });
 
 // realistic(side): a deep copy whose KNOWN placeholder identity values (the `*.example.test` hosts, repeated-character sha / digests) are replaced by well-formed,
 // high-entropy, non-reserved values; anything else (including deliberate tampering) is left as is. Q10 digests are re-bound only where they were bound before.

@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from './test-env-equivalence.mjs';
-import { fixtureSide } from './test-env-equivalence.fixture.mjs'; // switches the synthetic guard off in this process
+import { fixtureSide, evaluate } from './test-env-equivalence.fixture.mjs'; // switches the synthetic guard off in this process
 
-const { evaluate, rowDigest, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, snapshot, flagNamesFrom, SCHEMA, FLAG_NAMES } = T;
+const { rowDigest, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, snapshot, flagNamesFrom, SCHEMA, FLAG_NAMES } = T;
 const bind = (s) => { for (const k of ROW_IDS.slice(0, 9)) s.rows.Q10.outputSha256[k] = rowDigest(s.rows[k]); return s; };
 const row = (rep, id) => rep.rows.find((r) => r.id === id);
 /** Verdict of row `id` when `mut(row)` is applied to BOTH sides. */
@@ -68,13 +68,13 @@ test('text patterns: exact repeat bounds and anchors (handler, runtime, versions
   assert.equal(heads([head('0'.repeat(8), 'a'), head('9'.repeat(14), 'a'), head('20261201', `${'a_'.repeat(40)}`), head('20261201', '_'), head('20261201', '0')]), EQUIVALENT);
   for (const bad of [head('0'.repeat(7), 'a'), head('0'.repeat(15), 'a'), head('20261201', `${'a_'.repeat(40)}a`), `#${head('20261201', 'a')}`, `${head('20261201', 'a')}#`, `${head('20261201', 'a')}\n`, `${'20261201'}a`, head('20261201', '')]) assert.equal(heads([bad]), UNVERIFIED, bad.slice(0, 30));
   const envs = (x) => rv('Q4', (r) => { r.appRunnerKeys = x; });
-  assert.equal(envs(['A_B', 'A0_0', `A${'0'.repeat(23)}_${'B'.repeat(24)}`.slice(0, 48), `A${'_B'.repeat(8)}`, `A${'_0'.repeat(8)}`, `${'Z'.repeat(1)}_${'9'.repeat(1)}`]), EQUIVALENT);
-  for (const bad of ['#A_B', 'A_B#', 'A_B\n', `A${'0'.repeat(24)}_B`, `A_${'B'.repeat(25)}`, `A${'_B'.repeat(9)}`, 'A', 'A_', '_B', 'a_B', 'A_b', 'AB', '0_B', '-A_B']) assert.equal(envs([bad]), UNVERIFIED, bad.slice(0, 30));
+  assert.equal(envs(['A_B', 'A0_0', `A${'0'.repeat(23)}_${'B'.repeat(24)}`.slice(0, 48), `A${'_B'.repeat(8)}`, `A${'_0'.repeat(8)}`, `${'Z'.repeat(1)}_${'9'.repeat(1)}`, 'PORT', 'TZ', 'A']), EQUIVALENT); // T23: names without an underscore (PORT, TZ) are real
+  for (const bad of ['#A_B', 'A_B#', 'A_B\n', `A${'0'.repeat(24)}_B`, `A_${'B'.repeat(25)}`, `A${'_B'.repeat(9)}`, 'A_', '_B', 'a_B', 'A_b', '0_B', '-A_B']) assert.equal(envs([bad]), UNVERIFIED, bad.slice(0, 30));
   const seed = (v) => rv('Q4', (r) => { r.seedVariables.ENV_TAG = v; });
   for (const g of ['0', 'a', '9z', 'a0_.,:-', `a${'0'.repeat(23)}.${'1'.repeat(23)}.${'2'.repeat(15)}`]) assert.equal(seed(g), EQUIVALENT, g);
-  for (const b of ['', '-a', '_a', '.a', ',a', ':a', 'A', '#a', 'a#', 'a\n', 'a b', `a${'0-'.repeat(32)}`, `a${'0'.repeat(63)}`]) assert.equal(seed(b), UNVERIFIED, b.slice(0, 20));
-  assert.equal(seed(`a${'0.'.repeat(31)}0`), EQUIVALENT); // 64 characters, no long run
-  assert.equal(seed(`a${'0.'.repeat(31)}00`), UNVERIFIED); // 65 characters
+  for (const b of ['', '-a', '_a', '.a', ',a', ':a', 'A', '#a', 'a#', 'a\n', 'a b', `a${'0'.repeat(63)}`]) assert.equal(seed(b), UNVERIFIED, b.slice(0, 20));
+  assert.equal(seed(`a${'0.'.repeat(127)}`), EQUIVALENT); // 255 characters (T23: the real Demo SEED_ALLOWED_OPERATIONS is 129), no long run
+  assert.equal(seed(`a${'0.'.repeat(127)}00`), UNVERIFIED); // 257 characters
 });
 test('the long-unbroken-run guard: 24 characters pass, 25 fail, in text and host fields; separators break a run', () => {
   const seed = (v) => rv('Q4', (r) => { r.seedVariables.ENV_TAG = v; });
@@ -157,7 +157,7 @@ test('cross checks annotate only rows that are already NOT_EQUIVALENT or turn EQ
 });
 test('an exception while reading the options becomes a fixed INVALID_INPUT with the default flags (clock not overridden, demo not treated as test)', () => {
   const t = fixtureSide('TEST', new Date()); const d = fixtureSide('DEMO', new Date());
-  const rep = evaluate(t, d, { get now() { throw new Error('boom secret-text'); } });
+  const rep = T.evaluate(t, d, { get now() { throw new Error('boom secret-text'); }, allowSynthetic: true });
   assert.equal(rep.verdict, 'INVALID_INPUT'); assert.deepEqual(rep.errors, ['INTERNAL_ERROR at $']); assert.deepEqual(rep.rows, []); assert.equal(rep.clockOverridden, false); assert.equal(rep.demoTreatedAsTest, false); assert.deepEqual(rep.labels, ['demo_is_not_test']);
   assert.ok(!JSON.stringify(rep).includes('boom'));
 });

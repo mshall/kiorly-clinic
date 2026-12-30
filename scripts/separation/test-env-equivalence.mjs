@@ -60,7 +60,7 @@ export const TOOL_VERSION = 'test-env-equivalence/0.4.0';
 export const CAPTURED_AT_KEY = 'capturedAt';
 export const MAX_AGE_HOURS = 24; // fixed: no option, no override
 export const DEMO_LABEL = 'demo_is_not_test';
-export const EXIT = Object.freeze({ EQUIVALENT: 0, NOT_EQUIVALENT: 1, UNVERIFIED: 2, INVALID_INPUT: 2 }); // any other verdict word (EQUIVALENT_TEST_CLOCK included) is 2
+export const EXIT = Object.freeze({ EQUIVALENT: 0, NOT_EQUIVALENT: 1, UNVERIFIED: 2, INVALID_INPUT: 2 }); // any other verdict word (EQUIVALENT_TEST_CLOCK and EQUIVALENT_SYNTHETIC included) is 2
 const CLOCK_SKEW_MS = 5 * 60 * 1000; // a capture timestamp this far ahead of the verifier clock is tolerated; further ahead is EVIDENCE_FROM_FUTURE
 export const ROW_IDS = Object.freeze(['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10']);
 export const EQUIVALENT = 'EQUIVALENT';
@@ -212,8 +212,8 @@ export const SCHEMA = Object.freeze({
   Q2: S.obj({ imageDigest: S.digest() }),
   Q3: S.obj({ handler: S.text({ re: /^[a-z0-9_-]{1,32}(\/[a-z0-9_-]{1,32}){0,3}\.[A-Za-z_][A-Za-z0-9_]{0,31}$/, max: 64 }), codeSha256: S.b64sha(), runtime: S.text({ re: /^(nodejs[0-9]{2}\.x|python3\.[0-9]{1,2}|java[0-9]{2}|dotnet[0-9]{1,2}|ruby3\.[0-9]|provided(\.al20[0-9]{2})?)$/ }) }),
   Q4: S.obj({
-    seedVariables: S.map({ allowedSet: new Set(Q4_ALLOWED_KEYS), required: Q4_ALLOWED_KEYS, value: S.text({ re: /^[a-z0-9][a-z0-9_.,:-]{0,63}$/ }) }),
-    appRunnerKeys: S.arr(S.text({ re: /^[A-Z][A-Z0-9]*(_[A-Z0-9]+){1,8}$/, max: 64 })), // environment variable NAMES: upper case, at least one underscore; each part is bounded by the 24-character run guard
+    seedVariables: S.map({ allowedSet: new Set(Q4_ALLOWED_KEYS), required: Q4_ALLOWED_KEYS, value: S.text({ re: /^[a-z0-9][a-z0-9_.,:-]{0,254}$/ }) }),
+    appRunnerKeys: S.arr(S.text({ re: /^[A-Z][A-Z0-9]*(_[A-Z0-9]+){0,8}$/, max: 64 })), // environment variable NAMES: upper case (real names such as PORT and TZ have no underscore; underscores optional, at most 8 groups); each part is bounded by the 24-character run guard
   }),
   Q5: S.obj({ heads: S.arr(S.text({ re: /^[0-9]{8,14}_[a-z0-9_]{1,80}$/ })), pendingMigrations: S.int() }),
   Q6: S.obj({
@@ -275,9 +275,7 @@ const isPilot = (h) => h === PILOT_HOST || h.endsWith(`.${PILOT_HOST}`);
 
 // SYNTHETIC / PLACEHOLDER guard: an input that looks like documentation or test data (reserved or example host names, digests made of at most three distinct
 // characters, reviewer names starting `example`) is never evidence. The row is NOT_EQUIVALENT with SYNTHETIC_PLACEHOLDER. The only way to switch the guard off is
-// `allowSyntheticForTests()` (an in-process call from unit-test code; the CLI cannot reach it) and every report produced after it says `syntheticAllowed: true`.
-let syntheticAllowed = false;
-export function allowSyntheticForTests() { syntheticAllowed = true; }
+// the per-call library option `evaluate(t, d, { allowSynthetic: true })` (strictly the boolean `true`; used by the unit-test fixture only; the CLI cannot reach it, and there is no process-wide switch). A run with that option says `syntheticAllowed: true` and can never report the evidence verdict (see EQUIVALENT_SYNTHETIC).
 const SYNTHETIC_TLDS = new Set(['test', 'example', 'invalid', 'localhost']);
 const isSyntheticHost = (h) => SYNTHETIC_TLDS.has(h.slice(h.lastIndexOf('.') + 1)) || /(^|\.)example\.(com|org|net)$/.test(h);
 const lowEntropy = (x) => new Set(x).size <= 3;
@@ -396,7 +394,7 @@ function dimensions(id, tp, dp) {
 }
 
 // Returns { out, tp, dp }: tp/dp are the re-built canonical rows (undefined when absent or not valid). Evidence is built from them only.
-function evaluateRow(id, testRow, demoRow, now) {
+function evaluateRow(id, testRow, demoRow, now, allowSynthetic) {
   const out = { id, verdict: UNVERIFIED, reasons: [], evidence: { TEST: null, DEMO: null }, dimensions: dimensions(id) };
   const rule = RULES[id]; const picked = {}; const ts = {}; const stamp = {};
   for (const [s, r] of [['TEST', testRow], ['DEMO', demoRow]]) {
@@ -410,7 +408,7 @@ function evaluateRow(id, testRow, demoRow, now) {
   if (out.reasons.length) return { out, tp: picked.TEST, dp: picked.DEMO, st: stamp };
   out.dimensions = dimensions(id, picked.TEST, picked.DEMO);
   const stale = freshness(ts, now);
-  const synth = syntheticAllowed || !SYNTHETIC[id] ? [] : [['TEST', picked.TEST], ['DEMO', picked.DEMO]].filter(([, r]) => SYNTHETIC[id](r)).map(([s]) => `${s}: SYNTHETIC_PLACEHOLDER`);
+  const synth = allowSynthetic || !SYNTHETIC[id] ? [] : [['TEST', picked.TEST], ['DEMO', picked.DEMO]].filter(([, r]) => SYNTHETIC[id](r)).map(([s]) => `${s}: SYNTHETIC_PLACEHOLDER`);
   const diffs = [...synth, ...stale, ...rule.compare(picked.TEST, picked.DEMO)];
   if (diffs.length) { out.verdict = NOT_EQUIVALENT; out.reasons = diffs; return { out, tp: picked.TEST, dp: picked.DEMO, st: stamp }; }
   out.verdict = EQUIVALENT;
@@ -431,31 +429,35 @@ function crossChecks(rows, picks, stamps) {
   }
 }
 
-const base = (extra) => ({ tool: TOOL_VERSION, labels: [DEMO_LABEL], demoTreatedAsTest: false, clockOverridden: false, syntheticAllowed, ...extra });
+const base = (extra, syntheticAllowed = false) => ({ tool: TOOL_VERSION, labels: [DEMO_LABEL], demoTreatedAsTest: false, clockOverridden: false, syntheticAllowed, ...extra });
 // evaluate(testSide, demoSide, { now }) : the report. `now` (integer ms) exists for hermetic tests ONLY: supplying it at all makes the run a test run
 // (clockOverridden true, demoTreatedAsTest false, EQUIVALENT reported as EQUIVALENT_TEST_CLOCK), whatever its value. Nothing of the input is echoed.
 export const EQUIVALENT_TEST_CLOCK = 'EQUIVALENT_TEST_CLOCK';
+// Same idea for the placeholder guard (round 11 F2): a run with the per-call option `allowSynthetic: true` that would be EQUIVALENT reports
+// EQUIVALENT_SYNTHETIC and demoTreatedAsTest false, whatever the data, so the guard-off path can never produce the evidence verdict.
+export const EQUIVALENT_SYNTHETIC = 'EQUIVALENT_SYNTHETIC';
 export function evaluate(testSide, demoSide, opts = {}) {
   // Any exception while reading hostile input (Proxy traps, getters) becomes a fixed INVALID_INPUT: the exception text is never reported.
-  try { return evaluateInner(testSide, demoSide, opts); } catch { return base({ verdict: 'INVALID_INPUT', errors: ['INTERNAL_ERROR at $'], rows: [] }); }
+  try { return evaluateInner(testSide, demoSide, opts); } catch { return base({ verdict: 'INVALID_INPUT', errors: ['INTERNAL_ERROR at $'], rows: [] }); } // syntheticAllowed is not read from hostile options here: false
 }
 function evaluateInner(rawTest, rawDemo, opts) {
+  const allowSynthetic = opts.allowSynthetic === true;
   const clockOverridden = opts.now !== undefined;
-  if (clockOverridden && !Number.isSafeInteger(opts.now)) return base({ verdict: 'INVALID_INPUT', errors: ['INVALID_NOW'], rows: [], clockOverridden });
+  if (clockOverridden && !Number.isSafeInteger(opts.now)) return base({ verdict: 'INVALID_INPUT', errors: ['INVALID_NOW'], rows: [], clockOverridden }, allowSynthetic);
   const now = clockOverridden ? opts.now : Date.now();
   const a = prepareSide(rawTest, 'test', 'TEST'); const b = prepareSide(rawDemo, 'demo', 'DEMO'); // the only reads of the caller's objects
   const errs = [...a.errs, ...b.errs];
-  if (errs.length) return base({ verdict: 'INVALID_INPUT', errors: errs, rows: [], clockOverridden });
+  if (errs.length) return base({ verdict: 'INVALID_INPUT', errors: errs, rows: [], clockOverridden }, allowSynthetic);
   const picks = { TEST: {}, DEMO: {} }; const stamps = { TEST: {}, DEMO: {} };
   const rows = ROW_IDS.map((id) => {
-    const { out, tp, dp, st } = evaluateRow(id, a.side.rows[id], b.side.rows[id], now);
+    const { out, tp, dp, st } = evaluateRow(id, a.side.rows[id], b.side.rows[id], now, allowSynthetic);
     picks.TEST[id] = tp; picks.DEMO[id] = dp; stamps.TEST[id] = st.TEST; stamps.DEMO[id] = st.DEMO; // undefined where the row is absent or invalid
     return out;
   });
   crossChecks(rows, picks, stamps);
   const proven = rows.every((r) => r.verdict === EQUIVALENT);
-  const verdict = rows.some((r) => r.verdict === NOT_EQUIVALENT) ? NOT_EQUIVALENT : proven ? (clockOverridden ? EQUIVALENT_TEST_CLOCK : EQUIVALENT) : UNVERIFIED;
-  return base({ verdict, demoTreatedAsTest: verdict === EQUIVALENT, clockOverridden, maxAgeHours: MAX_AGE_HOURS, errors: [], rows });
+  const verdict = rows.some((r) => r.verdict === NOT_EQUIVALENT) ? NOT_EQUIVALENT : proven ? (clockOverridden ? EQUIVALENT_TEST_CLOCK : allowSynthetic ? EQUIVALENT_SYNTHETIC : EQUIVALENT) : UNVERIFIED;
+  return base({ verdict, demoTreatedAsTest: verdict === EQUIVALENT, clockOverridden, maxAgeHours: MAX_AGE_HOURS, errors: [], rows }, allowSynthetic);
 }
 
 // ---------------------------------------------------------------- strict JSON text reader (exit 2 on any defect; codes only)
@@ -509,9 +511,13 @@ export function renderText(report) {
 const FLAGS_WITH_VALUE = new Set(['--test', '--demo']);
 export function main(argv) {
   const get = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : undefined; };
+  const seen = new Set(); // a repeated flag is an error (round 11 F1): a later value is never silently ignored
   for (let i = 0; i < argv.length; i++) {
-    if (FLAGS_WITH_VALUE.has(argv[i])) { if (argv[i + 1] === undefined) { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; } i++; }
-    else if (argv[i] !== '--json') { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; } // an unknown token is never echoed
+    const isValueFlag = FLAGS_WITH_VALUE.has(argv[i]);
+    if (!isValueFlag && argv[i] !== '--json') { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; } // an unknown token is never echoed
+    if (seen.has(argv[i])) { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; }
+    seen.add(argv[i]);
+    if (isValueFlag) { if (argv[i + 1] === undefined) { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; } i++; }
   }
   const testPath = get('--test'); const demoPath = get('--demo');
   if (!testPath || !demoPath) { console.error('usage: test-env-equivalence.mjs --test test.json --demo demo.json [--json]'); return EXIT.INVALID_INPUT; }
