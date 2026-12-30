@@ -127,7 +127,7 @@ test('the shipped placeholder allowlist loads, is marked PLACEHOLDER with a TODO
 test('CLI: exit 0 pass, 1 fail, 2 malformed/usage; sha256 of the input file is printed; no secret echoed', () => {
   const dir = mkdtempSync(join(tmpdir(), 's10pc-'));
   try {
-    const al = join(dir, 'allow.json'); writeFileSync(al, JSON.stringify(ALLOW));
+    const al = join(dir, 'allow.json'); writeFileSync(al, JSON.stringify({ ...ALLOW, status: 'REVIEWED' }));
     const good = join(dir, 'good.json'); const goodText = plan(rc('module.m.aws_route53_record.rec[0]', ['create'])); writeFileSync(good, goodText);
     const badf = join(dir, 'bad.json'); writeFileSync(badf, plan(rc('module.m.aws_route53_record.rec[0]', ['create', 'delete'])));
     const junk = join(dir, 'junk.json'); writeFileSync(junk, '{nope');
@@ -148,4 +148,62 @@ test('CLI: exit 0 pass, 1 fail, 2 malformed/usage; sha256 of the input file is p
     const j = JSON.parse(sh('--plan-json', badf, '--allowlist', al, '--json').stdout);
     assert.equal(j.verdict, 'FAIL');
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('F1: CLI with a non-REVIEWED allowlist never exits 0 on PASS unless --allow-placeholder is given', () => {
+  const dir = mkdtempSync(join(tmpdir(), 's10pc-'));
+  try {
+    const good = join(dir, 'good.json'); writeFileSync(good, plan(rc('module.m.aws_route53_record.rec[0]', ['create'])));
+    const sh = (...a) => spawnSync(process.execPath, [SCRIPT, ...a], { encoding: 'utf8' });
+    for (const status of ['PLACEHOLDER', 'TEST-FIXTURE', undefined]) {
+      const al = join(dir, `a-${status}.json`); writeFileSync(al, JSON.stringify({ ...ALLOW, status }));
+      const r = sh('--plan-json', good, '--allowlist', al);
+      assert.equal(r.status, 2, `status ${status}: ${r.stdout}`);
+      assert.match(r.stdout, /not REVIEWED/);
+      assert.match(r.stdout, /--allow-placeholder/);
+      const o = sh('--plan-json', good, '--allowlist', al, '--allow-placeholder');
+      assert.equal(o.status, 0, o.stdout);
+      assert.match(o.stdout, /UNVERIFIED/);
+    }
+    const rev = join(dir, 'rev.json'); writeFileSync(rev, JSON.stringify({ ...ALLOW, status: 'REVIEWED' }));
+    assert.equal(sh('--plan-json', good, '--allowlist', rev).status, 0);
+    const bad = join(dir, 'bad.json'); writeFileSync(bad, plan(rc('module.m.aws_route53_record.rec[0]', ['delete'])));
+    const ph = join(dir, 'ph.json'); writeFileSync(ph, JSON.stringify({ ...ALLOW, status: 'PLACEHOLDER' }));
+    assert.equal(sh('--plan-json', bad, '--allowlist', ph).status, 1);
+    assert.equal(sh('--plan-json', bad, '--allowlist', ph, '--allow-placeholder').status, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('F1: the shipped placeholder allowlist cannot yield exit 0 without --allow-placeholder', () => {
+  const a = loadAllowlist(join(D, 's10-plan-check.allowlist.json'));
+  const dir = mkdtempSync(join(tmpdir(), 's10pc-'));
+  try {
+    const addr = a.allowedAddresses[0];
+    const f = join(dir, 'p.json'); writeFileSync(f, plan(rc(addr, ['create'])));
+    const r = spawnSync(process.execPath, [SCRIPT, '--plan-json', f], { encoding: 'utf8' });
+    assert.equal(r.status, 2, r.stdout);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+for (const t of ['aws_s3_access_point_policy', 'aws_ecr_registry_policy', 'aws_s3control_access_point_policy', 'aws_s3_bucket_policy', 'aws_iam_role', 'aws_vpc_endpoint_policy', 'aws_glue_resource_policy', 'aws_ssoadmin_permission_set', 'aws_apigatewayv2_authorizer_role_grant']) {
+  test(`F2: ${t} is access-control class and fails R3 with an empty IAM/KMS allowlist`, () => {
+    const addr = `module.m.${t}.x[0]`;
+    const allow = { ...ALLOW, allowedAddresses: [addr], allowedTypes: [t], iamKmsPolicyAllowedAddresses: [] };
+    const r = run(plan({ address: addr, type: t, change: { actions: ['create'], after_unknown: {}, after_sensitive: {} } }), allow);
+    assert.equal(r.verdict, 'FAIL');
+    assert.equal(rule(r, 'R3-iam-kms-policy-allowlist').pass, false);
+    const ok = run(plan({ address: addr, type: t, change: { actions: ['create'], after_unknown: {}, after_sensitive: {} } }), { ...allow, iamKmsPolicyAllowedAddresses: [addr] });
+    assert.equal(rule(ok, 'R3-iam-kms-policy-allowlist').pass, true);
+  });
+}
+
+test('F2: non-access cloudfront cache/origin-request policies of the shipped allowlist still pass R3', () => {
+  const a = loadAllowlist(join(D, 's10-plan-check.allowlist.json'));
+  const rcs = a.allowedAddresses.map((addr) => {
+    const type = addr.split('.').slice(-2)[0];
+    return { address: addr, type, change: { actions: ['create'], after_unknown: {}, after_sensitive: {} } };
+  });
+  const r = run(plan(...rcs), a);
+  assert.equal(rule(r, 'R3-iam-kms-policy-allowlist').pass, true, JSON.stringify(rule(r, 'R3-iam-kms-policy-allowlist')));
+  assert.equal(r.verdict, 'PASS');
 });

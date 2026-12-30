@@ -14,8 +14,11 @@
  *   R5 the plan is not errored, incomplete or deferred
  * Prints add/change/destroy counts and the sha256 of the input file. The allowlist is a PLACEHOLDER until Q-791 reconcile (see its TODO).
  *
- * Usage: node scripts/separation/s10-plan-check.mjs --plan-json plan.json [--allowlist file] [--json]
- * Exit: 0 all rules pass, 1 at least one rule fails, 2 invalid input or usage.
+ * Usage: node scripts/separation/s10-plan-check.mjs --plan-json plan.json [--allowlist file] [--json] [--allow-placeholder]
+ * Only the reviewed repo allowlist is authoritative: a custom --allowlist needs its own independent review and status REVIEWED.
+ * `allowedActions` in a reviewed S10 allowlist must never include `update`. Empty allowed sets are fail-closed (any change fails).
+ * A PASS with an allowlist whose status is not REVIEWED exits 2 unless --allow-placeholder is given.
+ * Exit: 0 all rules pass, 1 at least one rule fails, 2 invalid input or usage, or PASS on a non-REVIEWED allowlist without --allow-placeholder.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -29,7 +32,12 @@ const SAFE_ADDR = /^[A-Za-z0-9_.\[\]-]{1,300}$/;
 const SAFE_TYPE = /^[a-z][a-z0-9_]{0,100}$/;
 const SAFE_ACTION = /^[a-z][a-z0-9_-]{0,31}$/;
 /** Resource types whose change is access-control relevant. Matched by type name only. */
-const IAM_KMS_POLICY = /^(aws_iam_|aws_kms_|aws_s3_bucket_policy$|aws_s3_bucket_public_access_block$|aws_s3_bucket_acl$|aws_s3_bucket_ownership_controls$|aws_ecr_repository_policy$|aws_lambda_permission$|aws_cloudfront_origin_access_|aws_sns_topic_policy$|aws_sqs_queue_policy$|aws_secretsmanager_secret_policy$|.*_resource_policy$|.*_bucket_policy$|.*_key_policy$)/;
+const IAM_KMS_POLICY = /^(aws_iam_|aws_kms_|aws_s3_bucket_policy$|aws_s3_bucket_public_access_block$|aws_s3_bucket_acl$|aws_s3_bucket_ownership_controls$|aws_ecr_repository_policy$|aws_ecr_registry_policy$|aws_s3_access_point_policy$|aws_s3control_.*policy$|aws_lambda_permission$|aws_cloudfront_origin_access_|aws_sns_topic_policy$|aws_sqs_queue_policy$|aws_secretsmanager_secret_policy$|.*_resource_policy$|.*_bucket_policy$|.*_key_policy$)/;
+/** Fail-closed catch-all: any type naming a policy / permission / role / grant / ACL / access point is access-control class... */
+const ACCESS_GENERIC = /(_policy|_permission|_permissions|_permission_set|_role|_grant|_acl|_access_point|_access_points|_trust|_principal)(_|$)/;
+/** ...except these reviewed non-access CloudFront policies (caching, origin request, response headers). */
+const NON_ACCESS = /^aws_cloudfront_(cache|origin_request|response_headers|continuous_deployment)_policy$/;
+const isAccessClass = (t) => IAM_KMS_POLICY.test(t) || (ACCESS_GENERIC.test(t) && !NON_ACCESS.test(t));
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const strList = (v, name) => {
   if (!Array.isArray(v) || !v.every((x) => typeof x === 'string')) throw new Error(`allowlist.${name} must be an array of strings`);
@@ -99,7 +107,7 @@ export function checkS10Plan(planJsonText, opts) {
     }
     if (!SAFE_ADDR.test(address) || !addrOk.has(address)) f.R2.push(`${a}: address not in allowlist`);
     if (type === null || !typeOk.has(type)) f.R2.push(`${a}: resource type ${type ?? '(unprintable)'} not in allowlist`);
-    if (type !== null && IAM_KMS_POLICY.test(type) && !iamOk.has(address)) f.R3.push(`${a}: IAM/KMS/policy-class change (${type}) not in iamKmsPolicyAllowedAddresses`);
+    if (type !== null && isAccessClass(type) && !iamOk.has(address)) f.R3.push(`${a}: IAM/KMS/policy-class change (${type}) not in iamKmsPolicyAllowedAddresses`);
     if (type === null && !iamOk.has(address) && /(^|\.)aws_(iam|kms)_|policy/.test(address)) f.R3.push(`${a}: IAM/KMS/policy-class change not in iamKmsPolicyAllowedAddresses`);
   });
 
@@ -137,13 +145,14 @@ export function formatReport(r) {
   return lines.join('\n') + '\n';
 }
 
-const USAGE = 'usage: s10-plan-check.mjs --plan-json <tofu-show-json-file> [--allowlist <file>] [--json]\n';
+const USAGE = 'usage: s10-plan-check.mjs --plan-json <tofu-show-json-file> [--allowlist <file>] [--json] [--allow-placeholder]\n';
 
 export function main(argv) {
-  const args = { planJson: null, allowlist: DEFAULT_ALLOWLIST, json: false };
+  const args = { planJson: null, allowlist: DEFAULT_ALLOWLIST, json: false, allowPlaceholder: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') args.json = true;
+    else if (a === '--allow-placeholder') args.allowPlaceholder = true;
     else if (a === '--plan-json') args.planJson = argv[++i] ?? null;
     else if (a === '--allowlist') args.allowlist = argv[++i] ?? null;
     else if (a === '--help' || a === '-h') { process.stdout.write(USAGE); return 0; }
@@ -166,7 +175,12 @@ export function main(argv) {
     return 2;
   }
   process.stdout.write(args.json ? JSON.stringify(result, null, 2) + '\n' : formatReport(result));
-  return result.verdict === 'PASS' ? 0 : 1;
+  if (result.verdict !== 'PASS') return 1;
+  if (result.allowlistStatus !== 'REVIEWED' && !args.allowPlaceholder) {
+    process.stdout.write(`INVALID s10-plan-check: allowlist status is ${result.allowlistStatus}, not REVIEWED; a PASS is not an approval. Re-run with --allow-placeholder only to inspect.\n`);
+    return 2;
+  }
+  return 0;
 }
 
 const isMain = (() => {
