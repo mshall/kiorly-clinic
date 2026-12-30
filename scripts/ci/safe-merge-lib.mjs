@@ -128,27 +128,37 @@ export function authorIdsFromCommits(commits) {
   }
   return [...ids];
 }
+/** Canonical repo identity: strip quotes, owner and the kiorly-/kiorex- prefix — `mshall/kiorly-x`, `kiorly-x` and `x` are one repo. */
+const repoCanon = (v) => String(v ?? '').trim().replace(/^["']+|["']+$/g, '').toLowerCase().split('/').pop().replace(/^(?:kiorly|kiorex)-/, '');
+/** Repo tokens of `review-repo`: quotes stripped, lists split on commas/semicolons/whitespace, each canonicalised. */
+const repoListOf = (v) => String(v ?? '').replace(/["']/g, '').split(/[\s,;]+/).map(repoCanon).filter(Boolean);
+/** PR numbers of `review-pr`: every digit run, so `"269"`, `#269`, `PR 269`, `269 # note` and `269, 270` all parse. */
+const prListOf = (v) => [...String(v ?? '').matchAll(/\d+/g)].map((m) => Number(m[0]));
+
 /**
  * Mailbox author fields: `from` of REQUEST files asking for review of this PR.
- * ORDER 20261230T0432Z: when a REQUEST has `review-pr` front matter it is authoritative — the author is counted only when review-pr equals this PR
- * (and review-repo, when present, equals the merging repo; an unknown merging repo fails closed). A REQUEST for another PR whose subject merely
- * mentions this PR (for example "slot taken by Q-749 PR 269") is NOT an author request for this PR. The subject match is only the fallback when
- * `review-pr` is absent, and then only the FIRST `PR <n>` reference in the subject counts: a later cross-reference in parentheses
- * (for example "Review requested — BC PR 270 (... taken by Q-749 PR 269)") is not the request's subject PR. Branch and commit authorship
- * exclusion are unchanged.
+ * ORDER 20261230T0432Z + IR B1: `review-pr` front matter is authoritative when it parses — the requester is an author only when the parsed PR
+ * list includes this PR, and a `review-repo` list that parses cleanly must include the merging repo. Values are normalised (quotes, `#`/`PR`
+ * prefixes, comma lists, short repo names and kiorly-/kiorex- prefixes). **Fail closed for authorship:** a requester is dropped only when the
+ * fields parse cleanly and name another PR or another repo; an unparseable value, or a `review-repo` when the merging repo is unknown, keeps
+ * the requester as an author. A REQUEST for another PR whose subject merely mentions this PR is not an author request for this PR. The
+ * subject match is only the fallback when `review-pr` is absent, and then only the FIRST `PR <n>` in the subject counts. Branch and commit
+ * authorship exclusion are unchanged.
  */
 export function authorIdsFromMailbox(files, pr, repo = '') {
-  const repoN = String(repo ?? '').trim().toLowerCase();
+  const mergingRepo = repoCanon(repo);
   const ids = [];
   for (const { text } of files) {
     const fm = parseFrontMatter(text);
     if ((fm.type ?? '').toUpperCase() !== 'REQUEST' || !fm.from) continue;
-    const rp = fm['review-pr'];
-    if (rp !== undefined && String(rp).trim() !== '') {
-      if (!/^\d+$/.test(String(rp).trim()) || Number(String(rp).trim()) !== Number(pr)) continue;
-      const rr = fm['review-repo'];
-      if (rr !== undefined && String(rr).trim() !== '') {
-        if (!repoN || String(rr).trim().toLowerCase() !== repoN) continue;
+    const rpRaw = fm['review-pr'];
+    if (rpRaw !== undefined && String(rpRaw).trim() !== '') {
+      const rps = prListOf(rpRaw);
+      if (rps.length > 0 && !rps.includes(Number(pr))) continue;
+      const rrRaw = fm['review-repo'];
+      if (rps.length > 0 && rrRaw !== undefined && String(rrRaw).trim() !== '') {
+        const repos = repoListOf(rrRaw);
+        if (repos.length > 0 && mergingRepo && !repos.includes(mergingRepo)) continue;
       }
       ids.push(norm(fm.from));
       continue;
@@ -226,7 +236,7 @@ function readVerdictFiles(root, baseRef, pr) {
 function readSubjectFiles(root, baseRef, pr) {
   const run = (args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   let listed = '';
-  try { listed = run(['grep', '-l', '-i', '-E', `^subject:.*pr[[:space:]]*#?${pr}([^0-9]|$)|^review-pr:[[:space:]]*${pr}[[:space:]]*$`, baseRef, '--', MAILBOX_DIR]); } catch (e) { if (e.status !== 1) throw e; }
+  try { listed = run(['grep', '-l', '-i', '-E', `^subject:.*pr[[:space:]]*#?${pr}([^0-9]|$)|^review-pr:[[:space:]]*${pr}([^0-9]|$)|^review-pr:.*[^0-9]${pr}([^0-9]|$)`, baseRef, '--', MAILBOX_DIR]); } catch (e) { if (e.status !== 1) throw e; }
   return listed.split('\n').filter(Boolean).map((line) => { const path = line.replace(/^[^:]+:/, ''); return { path, text: run(['show', `${baseRef}:${path}`]) }; });
 }
 

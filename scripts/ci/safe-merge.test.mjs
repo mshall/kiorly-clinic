@@ -436,7 +436,8 @@ test('ORDER 0432Z: review-pr matching makes the requester an author; a review-re
   ];
   assert.deepEqual(authorIdsFromMailbox(files, 269, 'mshall/kiorly-backend-components').sort(), ['claude', 'cursor', 'deepseek']);
   assert.deepEqual(authorIdsFromMailbox(files, 269, 'mshall/kiorly-clinic').sort(), ['claude', 'cursor', 'kimi']);
-  assert.deepEqual(authorIdsFromMailbox(files, 269).sort(), ['claude', 'cursor'], 'a review-repo without a known merging repo is not counted');
+  // Fail closed: when the merging repo is unknown, a stated review-repo cannot prove another repo, so the requester stays an author.
+  assert.deepEqual(authorIdsFromMailbox(files, 269).sort(), ['claude', 'cursor', 'deepseek', 'kimi'], 'a review-repo without a known merging repo keeps the requester as an author (fail closed)');
 });
 test('ORDER 0432Z wrapper: a REQUEST for another PR whose subject mentions this PR does not make its author an author', () => {
   const fx = makeFixture({
@@ -494,6 +495,40 @@ test('ORDER 0432Z wrapper: a legacy review REQUEST whose first PR reference is t
     risk: 3, files: CODE, headRef: 'kimi/q749-dsar', commitAuthor: { name: 'Kimi Bot', email: 'kimi@kiorly.local' },
     verdicts: [approve('deepseek', 'd1'), approve('claude-reviewer', 'c1')],
     extraMailbox: [{ name: '202612300410Z-deepseek-to-all-REQUEST-review-bc-pr5.md', text: reqNote('deepseek', 'Re-review of PR 5 (after PR 6 was handled)') }],
+  });
+  const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '3'] });
+  assert.notEqual(r.code, 0, r.out);
+  assert.equal(fx.mergeLog(), '');
+});
+
+// IR B1 on 4e080e57: a REQUEST with non-canonical review-repo / review-pr must NOT silently drop its author (fail open); only a clean
+// "another PR" or "another repo" drops the requester. Short repo names, quotes and lists are normalised.
+test('ORDER 0432Z/IR B1: non-canonical review-pr and review-repo forms are normalised (short repo names, quotes, lists, PR/# prefixes)', () => {
+  const r = (rp, rr) => reqNote('deepseek', 'Review PR 269', { ...(rp !== undefined ? { 'review-pr': rp } : {}), ...(rr !== undefined ? { 'review-repo': rr } : {}) });
+  const files = [
+    { path: 'short', text: r('269', 'kiorly-clinic') },
+    { path: 'shortest', text: r('269', 'clinic') },
+    { path: 'quoted', text: r('"269"', '"mshall/kiorly-clinic"') },
+    { path: 'hash', text: r('#269', 'mshall/kiorly-clinic') },
+    { path: 'prword', text: r('PR 269', 'mshall/kiorly-clinic') },
+    { path: 'note', text: r('269 # note', 'mshall/kiorly-clinic') },
+    { path: 'list', text: r('269, 270', 'mshall/kiorly-clinic') },
+    { path: 'list2', text: r('270, 269', 'mshall/kiorly-clinic, mshall/kiorly-marketplace') },
+    { path: 'otherlist', text: r('874, 240, 706', 'mshall/kiorly-clinic') },
+    { path: 'unparseable', text: r('TBD', 'mshall/kiorly-clinic') },
+    { path: 'otherrepo', text: r('269', 'kiorly-marketplace') },
+  ];
+  for (const f of files) {
+    const got = authorIdsFromMailbox([f], 269, 'mshall/kiorly-clinic');
+    const expectAuthor = ['short', 'shortest', 'quoted', 'hash', 'prword', 'note', 'list', 'list2', 'unparseable'].includes(f.path);
+    assert.deepEqual(got, expectAuthor ? ['deepseek'] : [], f.path);
+  }
+});
+test('ORDER 0432Z/IR B1 wrapper: a REQUEST naming the PR with a short repo name still counts its author (self-approval refused)', () => {
+  const fx = makeFixture({
+    risk: 3, files: CODE, headRef: 'kimi/q749-dsar', commitAuthor: { name: 'Kimi Bot', email: 'kimi@kiorly.local' },
+    verdicts: [approve('deepseek', 'd1'), approve('claude-reviewer', 'c1')],
+    extraMailbox: [{ name: '202612300410Z-deepseek-to-all-REQUEST-review-pr5.md', text: reqNote('deepseek', 'Re-review of the fix', { 'review-pr': 5, 'review-repo': 'kiorly-clinic' }) }],
   });
   const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '3'] });
   assert.notEqual(r.code, 0, r.out);
