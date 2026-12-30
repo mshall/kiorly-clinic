@@ -374,3 +374,83 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
     assert.ok(old.indexOf("launch-guard.mjs") < old.indexOf("configure-aws-credentials"));
   });
 });
+
+
+describe("probe child env allowlist (reviewer-41/43 non-blocking finding; J2 scope only)", () => {
+  const canaryEnv = {
+    AWS_REGION: "eu-central-1",
+    AWS_ACCESS_KEY_ID: "CANARYAKIAREVIEW430001",
+    AWS_SECRET_ACCESS_KEY: "CANARYSECRETREVIEW43002",
+    AWS_SESSION_TOKEN: "CANARYSESSIONREVIEW43003",
+    AWS_SECURITY_TOKEN: "CANARYSECURITYREVIEW4304",
+    AWS_PROFILE: "canary-deploy-profile",
+    JWT_SECRET: "CANARYJWTREVIEW430005",
+    GITHUB_TOKEN: "CANARYGHTOKENREVIEW43006",
+    NPM_TOKEN: "CANARYNPMREVIEW430007",
+    PATH: "/custom/node/bin:/usr/bin",
+    HOME: "/tmp/probe-allow-home",
+    LANG: "C.UTF-8",
+    TZ: "UTC",
+  };
+  const forbiddenKeys = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_SECURITY_TOKEN", "AWS_PROFILE", "AWS_REGION", "JWT_SECRET", "GITHUB_TOKEN", "NPM_TOKEN"];
+  const allowedKeys = new Set([
+    "PATH", "TMPDIR", "HOME", "LANG", "LC_ALL", "TZ", "FI_GUARDED", "FI_OUT",
+    "BO_DIRECT_PHASE", "BO_DIRECT_BASE_URL", "BO_DIRECT_CLIENT_KEY", "BO_DIRECT_CLIENT_SECRET", "BO_DIRECT_CLINIC_A", "BO_DIRECT_CLINICIAN_A", "BO_DIRECT_TYPE_A",
+    "BO_DIRECT_CLINIC_B", "BO_DIRECT_PATIENT_PHONE",
+  ]);
+  const canaries = Object.values(canaryEnv).filter((v) => v.startsWith("CANARY"));
+
+  it("probe child env never inherits AWS credentials or ambient secret canaries in n0 or booking phases", async () => {
+    for (const phase of ["n0", "booking"]) {
+      const m = machine(phase === "booking" ? { s11Status: 0, s11Rows: [["S11", "PASS", "ok"]] } : {});
+      const r = rig(m, { env: { ...canaryEnv } });
+      assert.equal(await r.run("run", { phase }), 0, r.all());
+      const probe = m.calls.find((c) => String(c.args[0]).endsWith("s11-direct.mjs"));
+      assert.ok(probe, "probe child was spawned");
+      for (const k of forbiddenKeys) assert.ok(!(k in probe.env), `forbidden key ${k} reached probe child in phase ${phase}`);
+      const envText = JSON.stringify(probe.env);
+      for (const c of canaries) assert.ok(!envText.includes(c), `canary value leaked into probe env: ${c.slice(0, 14)}`);
+      for (const k of Object.keys(probe.env)) assert.ok(allowedKeys.has(k), `unexpected key in probe env: ${k}`);
+    }
+  });
+
+  it("probe child env keeps the allowlisted runtime vars and required journey inputs (positive)", async () => {
+    for (const phase of ["n0", "booking"]) {
+      const m = machine(phase === "booking" ? { s11Status: 0, s11Rows: [["S11", "PASS", "ok"]] } : {});
+      const r = rig(m, { env: { ...canaryEnv } });
+      assert.equal(await r.run("run", { phase }), 0, r.all());
+      const e = m.calls.find((c) => String(c.args[0]).endsWith("s11-direct.mjs")).env;
+      assert.equal(e.PATH, canaryEnv.PATH);
+      assert.equal(e.HOME, canaryEnv.HOME);
+      assert.equal(e.LANG, canaryEnv.LANG);
+      assert.equal(e.TZ, canaryEnv.TZ);
+      assert.equal(e.FI_GUARDED, "1");
+      assert.equal(typeof e.FI_OUT, "string");
+      assert.ok(e.FI_OUT.length > 0);
+      assert.equal(e.BO_DIRECT_PHASE, phase);
+      assert.equal(e.BO_DIRECT_BASE_URL, `${APP}/api/v1`);
+      assert.equal(e.BO_DIRECT_CLIENT_KEY, KEY);
+      assert.equal(e.BO_DIRECT_CLIENT_SECRET, FAKE_SECRET);
+      assert.equal(e.BO_DIRECT_CLINIC_A, IDS.clinicIdA);
+      assert.equal(e.BO_DIRECT_CLINICIAN_A, IDS.clinicianId);
+      assert.equal(e.BO_DIRECT_TYPE_A, IDS.typeId);
+      if (phase === "booking") {
+        assert.equal(e.BO_DIRECT_CLINIC_B, IDS.clinicIdB);
+        assert.equal(e.BO_DIRECT_PATIENT_PHONE, "+15550100123");
+      } else {
+        assert.ok(!("BO_DIRECT_CLINIC_B" in e), "booking-only clinic B absent in n0");
+        assert.ok(!("BO_DIRECT_PATIENT_PHONE" in e), "booking-only phone absent in n0");
+      }
+    }
+  });
+
+  it("aws and seed-invoke children still receive AWS credentials from deps.env (only the probe child is stripped)", async () => {
+    const m = machine();
+    const r = rig(m, { env: { ...canaryEnv } });
+    assert.equal(await r.run("run"), 0, r.all());
+    const awsCall = m.calls.find((c) => c.file === "aws");
+    assert.ok(awsCall && awsCall.env.AWS_ACCESS_KEY_ID === canaryEnv.AWS_ACCESS_KEY_ID, "aws CLI keeps env credentials");
+    const inv = m.calls.find((c) => String(c.args[0]).endsWith("seed-invoke.mjs") && c.args.includes("action=issue"));
+    assert.ok(inv && inv.env.AWS_ACCESS_KEY_ID === canaryEnv.AWS_ACCESS_KEY_ID && inv.env.AWS_SECRET_ACCESS_KEY === canaryEnv.AWS_SECRET_ACCESS_KEY, "seed-invoke keeps AWS session credentials");
+  });
+});
