@@ -13,14 +13,14 @@ const stackDir = join(here, '..', '..', 'infra', 'tofu', 'live', 'staging', 'fra
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const stmt = (p, sid) => p.Statement.find((s) => s.Sid === sid);
 
-test('the 28 names equal the plan checker targets resolved through the stack .tf files', () => {
+test('the 29 names equal the plan checker targets resolved through the stack .tf files', () => {
   const byAddr = {};
   for (const f of readdirSync(stackDir).filter((x) => x.endsWith('.tf'))) {
     const t = readFileSync(join(stackDir, f), 'utf8');
     for (const m of t.matchAll(/resource "aws_ssm_document" "([a-z0-9_]+)" \{\s*\n\s*name\s*=\s*"([^"]+)"/g)) byAddr[m[1]] = m[2];
   }
   const names = printTargets().map((l) => l.replace('-target=aws_ssm_document.', '')).map((a) => byAddr[a]);
-  assert.equal(names.length, 28);
+  assert.equal(names.length, 29);
   assert.ok(names.every(Boolean), 'every target resolves to a document name');
   assert.deepEqual([...DOC_NAMES].sort(), [...names].sort());
   assert.ok(!DOC_NAMES.includes('kiorly-test-db-split-append-host-list') && !DOC_NAMES.includes('kiorly-test-db-split-create-db'));
@@ -180,8 +180,8 @@ test('fail closed on non-JSON, duplicate keys, __proto__, trailing junk and empt
   }
   assert.notEqual(dupStmt, good); assert.notEqual(dupCond, good); assert.notEqual(dupTop, good);
 });
-test('the 28 documents are derived from the plan checker sets (imported, not copied)', () => {
-  assert.equal(EXPECTED_ADD.length + EXPECTED_CHANGE.length, 28);
-  assert.equal(DOC_NAMES.length, 28);
+test('the 29 documents are derived from the plan checker sets (imported, not copied)', () => {
+  assert.equal(EXPECTED_ADD.length + EXPECTED_CHANGE.length, 29);
+  assert.equal(DOC_NAMES.length, 29);
   assert.deepEqual([...DOC_NAMES].sort(), [...EXPECTED_ADD, ...EXPECTED_CHANGE].map((n) => `kiorly-test-${n.replaceAll('_', '-')}`).sort());
 });
