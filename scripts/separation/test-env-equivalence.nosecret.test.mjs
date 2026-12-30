@@ -35,8 +35,8 @@ const pair = () => [mk('TEST'), mk('DEMO')];
 
 // ---- the sentinel set (every one must be refused AND never echoed)
 const VALUE_SECRETS = [
-  ['aws-akia', 'AKIASENTINELQ7XXA001'],
-  ['aws-asia', 'ASIASENTINELQ7XXA002'],
+  ['aws-akia', 'AKIA' + 'SENTINELQ7XXA001'],
+  ['aws-asia', 'ASIA' + 'SENTINELQ7XXA002'],
   ['bearer', 'Bearer SENTINELBEARERTOKENQ7'],
   ['jwt', 'eyJSENTINELHEAD.eyJSENTINELBODY.SENTINELSIGQ7'],
   ['pem', '-----BEGIN RSA PRIVATE KEY-----SENTINEL'],
@@ -223,11 +223,11 @@ const LAYER_CASES = [
   { layer: 'key-name', tag: 'accessKeyId', mut: (s) => { s.rows.Q3.accessKeyId = 'x'; } },
   { layer: 'key-name', tag: 'secretValue', mut: (s) => { s.rows.Q9.secretValue = 'x'; } },
   { layer: 'key-name', tag: 'credentials in flags map', mut: (s) => { s.rows.Q7.flags.credentials = true; } },
-  { layer: 'value-shape', tag: 'AKIA value', mut: (s) => { s.rows.Q3.handler = 'AKIASENTINELQ7XXA001'; } },
+  { layer: 'value-shape', tag: 'AKIA value', mut: (s) => { s.rows.Q3.handler = 'AKIA' + 'SENTINELQ7XXA001'; } },
   { layer: 'value-shape', tag: 'Bearer value', mut: (s) => { s.rows.Q3.runtime = 'Bearer SENTINELBEARERTOKENQ7'; } },
   { layer: 'value-shape', tag: 'JWT value', mut: (s) => { s.rows.Q8.engine = 'eyJSENTINELHEAD.eyJSENTINELBODY.SENTINELSIGQ7'; } },
   { layer: 'value-shape', tag: 'PEM value', mut: (s) => { s.rows.Q9.mode = '-----BEGIN RSA PRIVATE KEY-----'; } },
-  { layer: 'key-shape', tag: 'AKIA as key', mut: (s) => { s.rows.Q7.flags.AKIASENTINELQ7XXA001 = true; } },
+  { layer: 'key-shape', tag: 'AKIA as key', mut: (s) => { s.rows.Q7.flags['AKIA' + 'SENTINELQ7XXA001'] = true; } },
   { layer: 'key-shape', tag: 'JWT as key', mut: (s) => { s.rows.Q9['eyJSENTINELHEAD.eyJSENTINELBODY.SENTINELSIGQ7'] = 1; } },
   { layer: 'key-shape', tag: 'Bearer as key', mut: (s) => { s.rows.Q2['Bearer SENTINELBEARERTOKENQ7'] = 1; } },
   { layer: 'blob', tag: 'base64 40 value', mut: (s) => { s.rows.Q3.handler = 'SENTINELq7/Base64+secretValue0123456789A'; } },

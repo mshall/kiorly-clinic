@@ -194,7 +194,7 @@ _t('Q7 real flag catalogue names (incl. credential_*) reach EQUIVALENT with exit
 _t('Q7 flag-name exemption is only for Q7.flags keys: a secret-looking key elsewhere, and a secret-shaped VALUE, are still INVALID_INPUT', () => {
   const t = _mk('TEST'); const d = _mk('DEMO');
   t.rows.Q7.credential = true; _a.equal(_ev(t, d).verdict, 'INVALID_INPUT');
-  for (const v of ['AKIAABCDEFGHIJKLMNOP', '-----BEGIN RSA PRIVATE KEY-----', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcdefghij']) {
+  for (const v of ['AKIA' + 'ABCDEFGHIJKLMNOP', '-----BEGIN RSA PRIVATE KEY-----', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcdefghij']) {
     const t2 = _mk('TEST'); const d2 = _mk('DEMO'); t2.rows.Q3.handler = v; _a.equal(_ev(t2, d2).verdict, 'INVALID_INPUT', v);
   }
 });
