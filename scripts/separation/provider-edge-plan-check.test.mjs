@@ -398,6 +398,26 @@ test('Q-736 IR follow-up: provider-edge-apply.sh stops before apply — checker 
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test('Q-736 follow-up (ORDER 0432Z / IR N1-N3): the doc block is only the bash line; the runbook Plan block has no hand tofu plan and no zsh-breaking trailing comments', () => {
+  const doc = readFileSync(join(D, '..', '..', '_docs', 'provider-domains', 'PROVIDER_EDGE_PLAN_CHECK_2026-12-30.md'), 'utf8');
+  const runbook = readFileSync(join(D, '..', '..', '_docs', 'provider-domains', 'FOUNDER_APPLY_COMMANDS.md'), 'utf8');
+  // N1: pasting the block must be a single command; comments moved into prose (no `#` line, no backticked tofu init inside a code block).
+  assert.equal(/```bash\nbash scripts\/separation\/provider-edge-apply\.sh\n```/.test(doc), true);
+  assert.equal(doc.includes('# From the Clinic repo root'), false);
+  assert.equal(doc.includes('#   export '), false);
+  // N2: the runbook Plan block no longer runs `tofu plan -out plan.tfplan` (a hand plan would hold the signing key on disk and is not the checked plan);
+  //     it keeps `tofu init` and points to the script.
+  assert.equal(/^tofu plan -out plan\.tfplan$/m.test(runbook), false);
+  assert.match(runbook, /^tofu init -backend-config="bucket=\$STATE_BUCKET"/m);
+  assert.match(runbook, /bash scripts\/separation\/provider-edge-apply\.sh/);
+  assert.match(runbook, /Do not run `tofu plan` by hand/);
+  // N3: no trailing `#` comments with parentheses inside the runbook Plan block (default zsh has no interactive comments).
+  assert.equal(runbook.includes('# both must be non-empty'), false);
+  assert.equal(runbook.includes('# expected: 5 instances'), false);
+  // The Plan block still starts at the repository root for the env exports and only cd's for init/state.
+  assert.equal(/export STATE_BUCKET=.*\n(?:.*\n)*?cd infra\/tofu\/live\/staging\/frankfurt\/provider-sites\ntofu init/.test(runbook), true);
+});
+
 test('Q-736 purity: the checker is pure (no network, shell, AWS, or secret reads) and never applies anything', () => {
   const src = readFileSync(SCRIPT, 'utf8');
   for (const bad of ['child_process', 'fetch(', 'http://', 'https://', 'aws ', 'execSync', 'spawn(']) assert.equal(src.includes(bad), false, `checker must not contain ${bad}`);

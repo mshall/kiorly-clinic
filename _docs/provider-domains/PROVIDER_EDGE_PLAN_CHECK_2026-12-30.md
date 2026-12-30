@@ -34,17 +34,11 @@ Fixtures and red-first tests: `scripts/separation/provider-edge-plan-check.test.
 
 ## Exact founder command (founder only, own MFA session — never an agent)
 
-The founder command is **one script run with `bash`** — never pasted into an interactive shell:
+The founder command is **one script run with `bash`** — never pasted into an interactive shell. Prerequisites, exported in the founder's own TEST session exactly as in the runbook "Plan" section (never on argv): `AWS_PROFILE=aws-kiorly-profile`, `STATE_BUCKET="kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1"`, `unset TF_ENCRYPTION`, `TF_VAR_origin_domain=sites-origin.test.kiorly.com`, `TF_VAR_wildcard_zone_id`, and `TF_VAR_origin_edge_secret` from the founder's secret store. `tofu init` must have been run once in `infra/tofu/live/staging/frankfurt/provider-sites` with the TEST state backend (the script does not run `tofu init` and fails closed if it has not been run).
+
+From the Clinic repository root:
 
 ```bash
-# From the Clinic repo root, in the founder's own TEST session (runbook "Plan" exports):
-#   export AWS_PROFILE=aws-kiorly-profile
-#   export STATE_BUCKET="kx-tofu-state-<TEST-ACCOUNT-ID>-eu-central-1"
-#   unset TF_ENCRYPTION
-#   export TF_VAR_origin_domain=sites-origin.test.kiorly.com
-#   export TF_VAR_wildcard_zone_id=...
-#   export TF_VAR_origin_edge_secret="$(aws secretsmanager get-secret-value ...)"   # founder's secret store only, never on argv
-# After `tofu init` has been run ONCE in infra/tofu/live/staging/frankfurt/provider-sites with the TEST backend:
 bash scripts/separation/provider-edge-apply.sh
 ```
 
