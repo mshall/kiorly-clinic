@@ -19,7 +19,7 @@ Subscription exhaustion; weekly or monthly quota; token limits; provider outages
 2. Inventory its work read-only (branches, worktrees, PRs, claims); never edit, delete or rebase them. A parallel agent may write the inventory file.
 3. Preserve the work: all branches and worktrees stay as they are.
 4. Reassign queue rows by their fallback owners and workload; keep row ids, claimed path sets and acceptance criteria; mark the row `was <agent>, <status> <date>`.
-5. Reassign pending reviews by the tier rules: a reviewer never reviews its own change; tier 4 needs the independent reviewer plus one non-Claude non-author; tier 3 needs two distinct non-author approvals including one non-Claude.
+5. Reassign pending reviews by the tier rules: a reviewer never reviews its own change; every tier needs one qualified independent non-author reviewer bound to the exact head with a `review-independence` label (cross-family preferred, not mandatory; founder ruling 31 Dec 2026 (`_docs/governance/REVIEW_POLICY_SINGLE_INDEPENDENT_2026-12-31.md`)); higher tiers get a deeper review, not a second reviewer.
 6. Verify handoff integrity before another agent continues the work (section 5).
 7. Send one mailbox ORDER to the receiving agents (rows by id, priority order, review reassignments, standing rules) and update the register and queue in the same push.
 
@@ -44,7 +44,7 @@ Security, review and quality gates; the review tiers; evidence labels; the launc
 No agent buys, upgrades or tops up a subscription, plan or quota to cover an absence. Such a purchase is a financial commitment and founder-only.
 
 ## 9. Escalation
-When fewer than 2 independent non-Claude reviewers are available, the coordinator says plainly which PRs are blocked by availability (PR number, tier, head SHA, what review is missing) and informs the founder in the next report. Blocked PRs wait; they are not merged under a weaker rule.
+When no qualified independent reviewer (cross-family preferred, same-family independent allowed, never the author or its supervisor) is available, the coordinator says plainly which PRs are blocked by availability (PR number, tier, head SHA, what review is missing) and informs the founder in the next report. Blocked PRs wait; they are not merged under a weaker rule.
 
 ## 10. Change control
 Changes to this policy go through a normal docs PR with review. Index and agent-instruction pointers (`AGENTS.md`, governance indexes) are added by a separate PR.

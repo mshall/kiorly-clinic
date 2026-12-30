@@ -16,4 +16,4 @@ Status values: `AVAILABLE`, `QUOTA_EXHAUSTED`, `UNAVAILABLE`. All times UTC. "Ex
 - Cursor's branches and worktrees are preserved and must not be touched, deleted or altered by anyone. Read-only inspection is allowed for the inventory.
 - Cursor's open rows were reassigned in `WORK_QUEUE.md` (marker `was cursor, QUOTA_EXHAUSTED 2026-12-28`); the mailbox ORDER `*cursor-quota-exhausted-reassignment*` lists the rows per agent.
 - No subscription or quota is purchased as a result of this register (policy section 8).
-- Fewer than 2 independent non-Claude reviewers available: policy section 9 (escalation to the founder naming the blocked PRs).
+- No qualified independent reviewer available (single-reviewer ruling, 31 Dec 2026): policy section 9 (escalation to the founder naming the blocked PRs).

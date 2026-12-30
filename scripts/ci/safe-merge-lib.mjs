@@ -60,9 +60,14 @@ export function resolveRisk(labelRisk, argRisk) {
   const vals = [labelRisk, argRisk].filter((v) => Number.isInteger(v) && v >= 1 && v <= 4);
   return vals.length ? Math.max(...vals) : null;
 }
-export function requiredReviewCount(risk) {
-  return risk >= 3 ? 2 : 1;
+/** Founder ruling 31 Dec 2026: ONE qualified independent exact-head review at EVERY risk level (higher risk = deeper review, not more reviewers). */
+export function requiredReviewCount(_risk) {
+  return 1;
 }
+/** Operational reviewer pool (founder ruling 31 Dec 2026): claude, deepseek, kimi, cursor and their numbered/named sub-identities. ChatGPT/Codex/OpenAI are never in it. */
+export const REVIEWER_FAMILIES = ['claude', 'deepseek', 'kimi', 'cursor'];
+const EXCLUDED_REVIEWER_TOKENS = ['chatgpt', 'codex', 'openai', 'gpt'];
+export const INDEPENDENCE_LABELS = ['SAME_FAMILY_INDEPENDENT', 'CROSS_FAMILY_INDEPENDENT'];
 
 /** Simple `key: value` front matter between the first two `---` lines. */
 export function parseFrontMatter(text) {
@@ -77,6 +82,23 @@ export function parseFrontMatter(text) {
   return {}; // unterminated front matter is not a record
 }
 
+/** Duplicate `review-*` front-matter keys (PR 1089 review): the parser is last-wins, so a record with a repeated review key is invalid (fail closed). Returns the repeated key names and every review-pr value. */
+export function reviewKeyDuplicates(text) {
+  const lines = String(text).split(/\r?\n/);
+  const seen = new Set(); const dups = new Set(); const prs = [];
+  if (lines[0]?.trim() !== '---') return { dups: [], prs };
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i].trim() === '---') break;
+    const m = /^([A-Za-z][A-Za-z0-9_-]*):\s*(.*?)\s*$/.exec(lines[i]);
+    if (!m) continue;
+    const k = m[1].toLowerCase();
+    if (!k.startsWith('review-')) continue;
+    if (k === 'review-pr') prs.push(Number(m[2]));
+    if (seen.has(k)) dups.add(k); else seen.add(k);
+  }
+  return { dups: [...dups], prs };
+}
+
 /**
  * @param {{path:string,text:string}[]} files mailbox files read from origin/main
  * Record keys: type: ANSWER, review-repo, review-pr, review-head (40 hex), review-verdict (APPROVE|CHANGES_REQUESTED|REJECT),
@@ -87,7 +109,9 @@ export function parseVerdictRecords(files) {
   for (const { path, text } of files) {
     const fm = parseFrontMatter(text);
     if ((fm.type ?? '').toUpperCase() !== 'ANSWER' || !fm['review-pr']) continue;
+    const d = reviewKeyDuplicates(text);
     records.push({
+      dupKeys: d.dups, prAll: d.prs,
       path,
       repo: fm['review-repo'] ?? '',
       pr: Number(fm['review-pr']),
@@ -95,6 +119,7 @@ export function parseVerdictRecords(files) {
       verdict: (fm['review-verdict'] ?? '').toUpperCase(),
       reviewer: (fm['review-reviewer'] ?? '').toLowerCase(),
       session: (fm['review-session'] ?? '').toLowerCase(),
+      independence: (fm['review-independence'] ?? '').toUpperCase(),
     });
   }
   return records;
@@ -109,6 +134,12 @@ export function branchBelongsToAgent(branch, agent) {
 const norm = (v) => String(v ?? '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const workerOf = (id) => /(?:^|-)(w\d+)(?:-|$)/.exec(id)?.[1] ?? null;
 const familyOf = (id) => id.split('-')[0];
+/** Reviewer family when the identity is in the operational pool (and carries no ChatGPT/Codex/OpenAI token); otherwise null. */
+const poolFamily = (id) => {
+  const n = norm(id);
+  if (!n || n.split('-').some((t) => EXCLUDED_REVIEWER_TOKENS.includes(t))) return null;
+  return REVIEWER_FAMILIES.includes(familyOf(n)) ? familyOf(n) : null;
+};
 
 /** Author identities from a PR branch: `<agent>/<task>` gives the agent, `<family>/<wNNN>-<task>` gives `<family>-<wNNN>` and `<wNNN>`. */
 export function authorIdsFromBranch(branch) {
@@ -350,6 +381,10 @@ export function evaluateReviews({ records, repo, pr, head, risk, agent, authors 
   if (!Number.isInteger(risk) || risk < 1 || risk > 4) problems.push('risk level missing (add a risk-N label or pass --risk N): refusing to guess');
   if (!agent) problems.push('invoking agent unknown');
   if (problems.length) return { ok: false, problems, approvals: [] };
+  // PR 1089 review: a record with a repeated review-* key is invalid evidence for any PR it names (fail closed, whole gate).
+  for (const r of records) {
+    if (r.dupKeys?.length && (r.pr === pr || (r.prAll ?? []).includes(pr))) problems.push(`${r.path}: duplicate front-matter key(s) ${r.dupKeys.join(', ')}; the record is invalid (fail closed)`);
+  }
   // W626 (PR 726 Low): review-repo is REQUIRED and must equal the PR's repository; a record without it is evidence for no repository (PR numbers repeat across repos).
   const noRepo = (r) => String(r.repo ?? '').trim() === '';
   const sameRepo = (r) => !noRepo(r) && String(r.repo).trim().toLowerCase() === String(repo ?? '').trim().toLowerCase();
@@ -367,12 +402,17 @@ export function evaluateReviews({ records, repo, pr, head, risk, agent, authors 
   const approvals = [];
   for (const r of byReviewer.values()) {
     if (isAuthorIdentity(r.reviewer, blocked) || isAuthorIdentity(r.session, blocked)) { problems.push(`${r.path}: reviewer ${r.reviewer} is the invoking agent or the PR author (self-review never counts)`); continue; }
-    if (r.verdict === 'APPROVE') approvals.push(r);
-    else problems.push(`${r.path}: ${r.reviewer} latest verdict on this head is ${r.verdict || '(none)'}, not APPROVE` + (noRepo(r) ? ' (record has no review-repo; a blocking verdict still counts)' : ''));
+    if (r.verdict === 'APPROVE') {
+      const fam = poolFamily(r.reviewer);
+      if (!fam) { problems.push(`${r.path}: reviewer ${r.reviewer} is not in the operational reviewer pool (claude, deepseek, kimi, cursor); ChatGPT/Codex/OpenAI and unlisted identities never count`); continue; }
+      if (!INDEPENDENCE_LABELS.includes(r.independence)) { problems.push(`${r.path}: review-independence must be SAME_FAMILY_INDEPENDENT or CROSS_FAMILY_INDEPENDENT (found ${r.independence || 'none'}); a different session name alone is not independence`); continue; }
+      if (r.independence === 'CROSS_FAMILY_INDEPENDENT' && blocked.some((a) => poolFamily(a) === fam)) { problems.push(`${r.path}: labelled CROSS_FAMILY_INDEPENDENT but reviewer family ${fam} is the author family; the label cannot override identity`); continue; }
+      approvals.push(r);
+    } else problems.push(`${r.path}: ${r.reviewer} latest verdict on this head is ${r.verdict || '(none)'}, not APPROVE` + (noRepo(r) ? ' (record has no review-repo; a blocking verdict still counts)' : ''));
   }
   const need = requiredReviewCount(risk);
   if (approvals.length < need) {
-    problems.push(`risk ${risk} needs ${need} APPROVE record(s) from distinct reviewers (by name, not by session) bound to head ${head.slice(0, 8)}; found ${approvals.length}` +
+    problems.push(`risk ${risk} needs ${need} APPROVE record(s) from an independent pool reviewer with a review-independence label (one voice per reviewer name, not per session) bound to head ${head.slice(0, 8)}; found ${approvals.length}` +
       (stale.length ? ` (${stale.length} approval(s) are for an older head and are void)` : ''));
   }
   return { ok: problems.length === 0, problems, approvals };
