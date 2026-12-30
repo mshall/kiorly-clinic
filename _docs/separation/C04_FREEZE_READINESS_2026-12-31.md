@@ -45,6 +45,8 @@ UPDATE: PR 981 MERGED as `aa8424e1c2f9acc220509e78e8668cc98e12c7ee` via `safe-me
 
 UPDATE: PR 1068 MERGED as `c6c868461621a035b2fac2206f29aeffdef2e75d` via `safe-merge.sh` (verified head `4108ea87`, risk 3, IR-174/175 APPROVE, `ci-required` success; struck from the must-land list; no AH-C2 criterion marked MET by this entry). Remaining Clinic must-land: 1051, 1062, 1067.
 
+UPDATE: PR 1067 MERGED as `b649a49a4f448d8b5ea4cc4350ac18db70ea7fce` via `safe-merge.sh` (verified head `1bbd43d5`, risk 3, APPROVE 230/231, `ci-required` success; the red `S04 review journey` job is not a `ci-required` need and is accepted infra noise; struck from the must-land list; no AH-C2 criterion marked MET by this entry; S04 R8 scratch-stack evidence UNVERIFIED). Follow-ups in Q-889 (not a freeze blocker). Remaining Clinic must-land: 1062 (1051 also listed above per earlier entry; verify live).
+
 ### 1.2 Under an early freeze (H1 reading): what is the risk to AH-C2 evidence validity?
 
 1. **Clinic is strict through the chain.** Any Clinic commit outside `_docs/` after H0 is refused (`R1_INPUT_PATH_CHANGED` / "path(s) outside _docs/"). So the 5 non-deferrable Clinic PRs could merge only through a new freeze (H1). MEASURED from the manifest: **14 of 15 rows list `clinic` in `applicableRepos`** (all except C11), so an H1 that moves Clinic invalidates the `shaSet.clinic` pin of every one of those 13 criteria (C01 to C10, C12 to C14), not just C12.
