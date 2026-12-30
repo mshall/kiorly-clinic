@@ -128,13 +128,31 @@ export function authorIdsFromCommits(commits) {
   }
   return [...ids];
 }
-/** Mailbox author fields: `from` of REQUEST files whose subject names the PR (the author asking for review). */
-export function authorIdsFromMailbox(files, pr) {
+/**
+ * Mailbox author fields: `from` of REQUEST files asking for review of this PR.
+ * ORDER 20261230T0432Z: when a REQUEST has `review-pr` front matter it is authoritative — the author is counted only when review-pr equals this PR
+ * (and review-repo, when present, equals the merging repo; an unknown merging repo fails closed). A REQUEST for another PR whose subject merely
+ * mentions this PR (for example "slot taken by Q-749 PR 269") is NOT an author request for this PR. The subject match is only the fallback when
+ * `review-pr` is absent. Branch and commit authorship exclusion are unchanged.
+ */
+export function authorIdsFromMailbox(files, pr, repo = '') {
   const re = new RegExp(`\\bpr\\s*#?${pr}\\b`, 'i');
+  const repoN = String(repo ?? '').trim().toLowerCase();
   const ids = [];
   for (const { text } of files) {
     const fm = parseFrontMatter(text);
-    if ((fm.type ?? '').toUpperCase() === 'REQUEST' && re.test(fm.subject ?? '') && fm.from) ids.push(norm(fm.from));
+    if ((fm.type ?? '').toUpperCase() !== 'REQUEST' || !fm.from) continue;
+    const rp = fm['review-pr'];
+    if (rp !== undefined && String(rp).trim() !== '') {
+      if (!/^\d+$/.test(String(rp).trim()) || Number(String(rp).trim()) !== Number(pr)) continue;
+      const rr = fm['review-repo'];
+      if (rr !== undefined && String(rr).trim() !== '') {
+        if (!repoN || String(rr).trim().toLowerCase() !== repoN) continue;
+      }
+      ids.push(norm(fm.from));
+      continue;
+    }
+    if (re.test(fm.subject ?? '')) ids.push(norm(fm.from));
   }
   return ids;
 }
@@ -200,10 +218,12 @@ function readVerdictFiles(root, baseRef, pr) {
   });
 }
 
+// REQUEST files that can name this PR: subject mentions it, OR the authoritative `review-pr` front matter equals it (ORDER 20261230T0432Z:
+// a REQUEST whose review-pr is this PR counts even when the subject does not mention the number; authorIdsFromMailbox then applies the rules).
 function readSubjectFiles(root, baseRef, pr) {
   const run = (args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   let listed = '';
-  try { listed = run(['grep', '-l', '-i', '-E', `^subject:.*pr[[:space:]]*#?${pr}([^0-9]|$)`, baseRef, '--', MAILBOX_DIR]); } catch (e) { if (e.status !== 1) throw e; }
+  try { listed = run(['grep', '-l', '-i', '-E', `^subject:.*pr[[:space:]]*#?${pr}([^0-9]|$)|^review-pr:[[:space:]]*${pr}[[:space:]]*$`, baseRef, '--', MAILBOX_DIR]); } catch (e) { if (e.status !== 1) throw e; }
   return listed.split('\n').filter(Boolean).map((line) => { const path = line.replace(/^[^:]+:/, ''); return { path, text: run(['show', `${baseRef}:${path}`]) }; });
 }
 
@@ -250,7 +270,7 @@ function cli(argv) {
       const root = opt('--root'); const pr = Number(opt('--pr'));
       const ids = new Set(authorIdsFromBranch(opt('--branch')));
       for (const id of authorIdsFromCommits(parseConcatenatedJson(readFileSync(opt('--commits'), 'utf8')))) ids.add(id);
-      for (const id of authorIdsFromMailbox(readSubjectFiles(root, opt('--base') ?? 'origin/main', pr), pr)) ids.add(id);
+      for (const id of authorIdsFromMailbox(readSubjectFiles(root, opt('--base') ?? 'origin/main', pr), pr, opt('--repo') ?? '')) ids.add(id);
       console.log([...ids].join(','));
       return 0;
     }

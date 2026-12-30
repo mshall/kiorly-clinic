@@ -81,7 +81,7 @@ echo "$GATE_OUT"
 # Review records come from the trusted base branch (origin/main), fetched now.
 git fetch -q origin main || die "cannot fetch origin/main (needed to read review records)"
 gh api --paginate "repos/$REPO/pulls/$PR/commits" >"$TMP/commits.json" || die "cannot list PR commits (needed to derive the PR author)"
-AUTHORS="$(node "$LIB" author-ids --root "$ROOT" --base origin/main --pr "$PR" --branch "$F_HEADREF" --commits "$TMP/commits.json")" || die "cannot derive the PR author identities"
+AUTHORS="$(node "$LIB" author-ids --root "$ROOT" --base origin/main --repo "$REPO" --pr "$PR" --branch "$F_HEADREF" --commits "$TMP/commits.json")" || die "cannot derive the PR author identities"
 node "$LIB" reviews --root "$ROOT" --base origin/main --repo "$REPO" --pr "$PR" --head "$VERIFIED" --risk "$RISK" --agent "$AGENT" --authors "$AUTHORS" || die "review requirements not met"
 
 # Last look: the head must still be the verified one right before the merge, and the merge itself is bound to it.

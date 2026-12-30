@@ -418,3 +418,53 @@ test('MEDIUM: a renamed code file cannot pass as docs (the previous path counts)
   const plain = makeFixture({ files: ['_docs/a.md', { filename: '_docs/moved.md', previous_filename: '_docs/old.md', status: 'renamed' }], verdicts: [approve('kimi', 'k1')] });
   assert.equal(runWrapper(plain, { subject: 'docs: move [skip ci]' }).code, 0, 'docs renamed to docs stays docs');
 });
+
+// ORDER 20261230T0432Z (safe-merge author false positive): when a REQUEST has review-pr front matter, that field is authoritative;
+// the subject match is only the fallback when review-pr is absent. review-repo (when present) must equal the merging repo.
+const reqNote = (from, subject, extra = {}) => ['---', `from: ${from}`, 'to: all', 'type: REQUEST', `subject: ${subject}`, ...Object.entries(extra).map(([k, v]) => `${k}: ${v}`), '---', 'body', ''].join('\n');
+test('ORDER 0432Z: a REQUEST for another PR whose subject mentions this PR does not make its author an author', () => {
+  const files = [{ path: 'a', text: reqNote('deepseek', 'Review requested — BC PR 270 ... slot 0.106.0 taken by Q-749 PR 269', { 'review-pr': 270, 'review-repo': 'mshall/kiorly-backend-components' }) }];
+  assert.deepEqual(authorIdsFromMailbox(files, 269, 'mshall/kiorly-backend-components'), []);
+  assert.deepEqual(authorIdsFromMailbox(files, 270, 'mshall/kiorly-backend-components'), ['deepseek']);
+});
+test('ORDER 0432Z: review-pr matching makes the requester an author; a review-repo mismatch does not; subject is the fallback only without review-pr', () => {
+  const files = [
+    { path: 'a', text: reqNote('deepseek', 'Re-review of the fix', { 'review-pr': 269, 'review-repo': 'mshall/kiorly-backend-components' }) },
+    { path: 'b', text: reqNote('kimi', 'Please review PR 269', { 'review-pr': 269, 'review-repo': 'mshall/kiorly-clinic' }) },
+    { path: 'c', text: reqNote('claude', 'Please review PR 269') },
+    { path: 'd', text: reqNote('cursor', 'Please review PR 269', { 'review-repo': 'mshall/kiorly-clinic' }) },
+  ];
+  assert.deepEqual(authorIdsFromMailbox(files, 269, 'mshall/kiorly-backend-components').sort(), ['claude', 'cursor', 'deepseek']);
+  assert.deepEqual(authorIdsFromMailbox(files, 269, 'mshall/kiorly-clinic').sort(), ['claude', 'cursor', 'kimi']);
+  assert.deepEqual(authorIdsFromMailbox(files, 269).sort(), ['claude', 'cursor'], 'a review-repo without a known merging repo is not counted');
+});
+test('ORDER 0432Z wrapper: a REQUEST for another PR whose subject mentions this PR does not make its author an author', () => {
+  const fx = makeFixture({
+    risk: 3, files: CODE, headRef: 'kimi/q749-dsar', commitAuthor: { name: 'Kimi Bot', email: 'kimi@kiorly.local' },
+    verdicts: [approve('deepseek', 'd1'), approve('claude-reviewer', 'c1')],
+    extraMailbox: [{ name: '202612300410Z-deepseek-to-all-REQUEST-next.md', text: reqNote('deepseek', 'Review requested — BC PR 270 ... slot 0.106.0 taken by Q-749 PR 5', { 'review-pr': 6, 'review-repo': 'mshall/kiorly-backend-components' }) }],
+  });
+  const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '3'] });
+  assert.equal(r.code, 0, r.out);
+  assert.match(fx.mergeLog(), /--squash/);
+});
+test('ORDER 0432Z wrapper: a REQUEST whose review-pr is this PR makes its author an author even when the subject does not name the PR', () => {
+  const fx = makeFixture({
+    risk: 3, files: CODE, headRef: 'kimi/q749-dsar', commitAuthor: { name: 'Kimi Bot', email: 'kimi@kiorly.local' },
+    verdicts: [approve('deepseek', 'd1'), approve('claude-reviewer', 'c1')],
+    extraMailbox: [{ name: '202612300410Z-deepseek-to-all-REQUEST-next.md', text: reqNote('deepseek', 'Re-review requested of the fix', { 'review-pr': 5, 'review-repo': 'mshall/kiorly-clinic' }) }],
+  });
+  const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '3'] });
+  assert.notEqual(r.code, 0, r.out);
+  assert.equal(fx.mergeLog(), '');
+});
+test('ORDER 0432Z wrapper: a REQUEST for this PR number but another review-repo does not make its author an author', () => {
+  const fx = makeFixture({
+    risk: 3, files: CODE, headRef: 'kimi/q749-dsar', commitAuthor: { name: 'Kimi Bot', email: 'kimi@kiorly.local' },
+    verdicts: [approve('deepseek', 'd1'), approve('claude-reviewer', 'c1')],
+    extraMailbox: [{ name: '202612300410Z-deepseek-to-all-REQUEST-next.md', text: reqNote('deepseek', 'Re-review of PR 5', { 'review-pr': 5, 'review-repo': 'mshall/kiorly-backend-components' }) }],
+  });
+  const r = runWrapper(fx, { subject: 'feat: x', extra: ['--risk', '3'] });
+  assert.equal(r.code, 0, r.out);
+  assert.match(fx.mergeLog(), /--squash/);
+});
