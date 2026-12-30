@@ -18,9 +18,12 @@ import { strictParse } from './g2-policy-build.mjs';
 export const ROLE_NAME = 'kiorly-test-g5-j2-verification';
 export const ENVIRONMENT_NAME = 'demo-direct-site';
 export const WORKFLOW_REF = 'mshall/kiorly-clinic/.github/workflows/demo-direct-site.yml@refs/heads/main';
-export const SUBJECT = 'repo:mshall/kiorly-clinic:environment:demo-direct-site';
+// This repository emits GitHub's immutable subject (use_immutable_subject: true); see infra/tofu/bootstrap/variables.tf subject_prefix.
+export const SUBJECT_PREFIX = 'repo:mshall@2468189/kiorly-clinic@1228186725';
+export const SUBJECT = `${SUBJECT_PREFIX}:environment:demo-direct-site`;
 export const AUDIENCE = 'sts.amazonaws.com';
-export const MAX_SESSION_DURATION = 1800; // 30 min: exceeds workflow job timeout-minutes 20, bounds OIDC session to half an hour; role-duration-seconds 1800 in workflow
+export const MAX_SESSION_DURATION = 3600; // IAM minimum for a role (CreateRole accepts 3600..43200)
+export const WORKFLOW_SESSION_DURATION = 1800; // workflow role-duration-seconds: exceeds job timeout-minutes 20 with margin
 export const OIDC_PROVIDER_SUFFIX = 'oidc-provider/token.actions.githubusercontent.com';
 export const PRINCIPAL_LABEL = 'g5-option-q-verification-model';
 
@@ -121,7 +124,7 @@ export function canonicalPolicyForm(doc) {
     if ('NotAction' in s) out.NotAction = arr(s.NotAction).map(String).sort();
     if ('NotResource' in s) out.NotResource = arr(s.NotResource).map(String).sort();
     if ('Condition' in s) out.Condition = normCond(s.Condition);
-    for (const k of Object.keys(s)) if (k !== 'Sid' && !(k in out)) out[k] = s[k];
+    for (const k of Object.keys(s)) if (k !== 'Sid' && !Object.hasOwn(out, k)) out[k] = s[k];
     return out;
   }).map((s) => JSON.stringify(canon(s))).sort();
   const extraTop = {};
@@ -279,11 +282,14 @@ export function buildTrustCases() {
     { id: 'deny-other-workflow-file', claims: { ...base, job_workflow_ref: WORKFLOW_REF.replace('demo-direct-site.yml', 'deploy-aws-demo.yml') }, expect: 'deny' },
     { id: 'deny-reusable-workflow-suffix-format', claims: { ...base, job_workflow_ref: WORKFLOW_REF + '/../other.yml@refs/heads/main' }, expect: 'deny' },
     { id: 'deny-other-repo-marketplace', claims: { ...base, job_workflow_ref: WORKFLOW_REF.replace('mshall/kiorly-clinic', 'mshall/kiorly-marketplace') }, expect: 'deny' },
-    { id: 'deny-other-org-sub', claims: { ...base, sub: SUBJECT.replace('repo:mshall/', 'repo:other-org/') }, expect: 'deny' },
-    { id: 'deny-other-env-production', claims: { ...base, sub: 'repo:mshall/kiorly-clinic:environment:production' }, expect: 'deny' },
-    { id: 'deny-other-env-staging', claims: { ...base, sub: 'repo:mshall/kiorly-clinic:environment:staging' }, expect: 'deny' },
-    { id: 'deny-branch-only-sub-no-environment', claims: { ...base, sub: 'repo:mshall/kiorly-clinic:ref:refs/heads/main' }, expect: 'deny' },
+    { id: 'deny-other-org-sub', claims: { ...base, sub: SUBJECT.replace('repo:mshall@', 'repo:other-org@') }, expect: 'deny' },
+    { id: 'deny-other-env-production', claims: { ...base, sub: `${SUBJECT_PREFIX}:environment:production` }, expect: 'deny' },
+    { id: 'deny-other-env-staging', claims: { ...base, sub: `${SUBJECT_PREFIX}:environment:staging` }, expect: 'deny' },
+    { id: 'deny-branch-only-sub-no-environment', claims: { ...base, sub: `${SUBJECT_PREFIX}:ref:refs/heads/main` }, expect: 'deny' },
     { id: 'deny-env-name-prefix-only', claims: { ...base, sub: SUBJECT + '-extra' }, expect: 'deny' },
+    { id: 'deny-name-based-sub', claims: { ...base, sub: 'repo:mshall/kiorly-clinic:environment:demo-direct-site' }, expect: 'deny' },
+    { id: 'deny-other-owner-id', claims: { ...base, sub: SUBJECT.replace('@2468189', '@2468180') }, expect: 'deny' },
+    { id: 'deny-other-repo-id', claims: { ...base, sub: SUBJECT.replace('@1228186725', '@1228186720') }, expect: 'deny' },
     { id: 'deny-wrong-audience', claims: { ...base, aud: 'not-sts.amazonaws.com' }, expect: 'deny' },
     { id: 'deny-missing-sub', claims: { aud: AUDIENCE, job_workflow_ref: WORKFLOW_REF }, expect: 'deny' },
     { id: 'deny-missing-job-workflow-ref', claims: { aud: AUDIENCE, sub: SUBJECT }, expect: 'deny' },

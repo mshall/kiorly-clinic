@@ -22,10 +22,11 @@ function cli(args = [], input) {
 }
 
 test('constants and role/environment/workflow pins are exact literal strings (catches builder constant drift)', () => {
-  assert.equal(SUBJECT, 'repo:mshall/kiorly-clinic:environment:demo-direct-site');
+  assert.equal(SUBJECT, 'repo:mshall@2468189/kiorly-clinic@1228186725:environment:demo-direct-site');
   assert.equal(WORKFLOW_REF, 'mshall/kiorly-clinic/.github/workflows/demo-direct-site.yml@refs/heads/main');
   assert.equal(AUDIENCE, 'sts.amazonaws.com');
-  assert.equal(MAX_SESSION_DURATION, 1800);
+  assert.equal(MAX_SESSION_DURATION, 3600);
+  assert.equal(probeNs.WORKFLOW_SESSION_DURATION, 1800);
   assert.equal(ROLE_NAME, 'kiorly-test-g5-j2-verification');
   assert.equal(ENVIRONMENT_NAME, 'demo-direct-site');
 });
@@ -55,7 +56,7 @@ test('trust policy shape: exact sub/aud StringEquals, exact no-wildcard job_work
   assert.equal(s.Effect, 'Allow');
   assert.equal(s.Action, 'sts:AssumeRoleWithWebIdentity');
   assert.equal(s.Principal.Federated, 'arn:aws:iam::<ACCOUNT>:oidc-provider/token.actions.githubusercontent.com');
-  assert.equal(s.Condition.StringEquals['token.actions.githubusercontent.com:sub'], 'repo:mshall/kiorly-clinic:environment:demo-direct-site');
+  assert.equal(s.Condition.StringEquals['token.actions.githubusercontent.com:sub'], 'repo:mshall@2468189/kiorly-clinic@1228186725:environment:demo-direct-site');
   assert.equal(s.Condition.StringEquals['token.actions.githubusercontent.com:aud'], 'sts.amazonaws.com');
   assert.equal(s.Condition.StringLike['token.actions.githubusercontent.com:job_workflow_ref'], 'mshall/kiorly-clinic/.github/workflows/demo-direct-site.yml@refs/heads/main');
   for (const v of Object.values(s.Condition.StringEquals)) assert.ok(!/[*?]/.test(v));
@@ -65,9 +66,9 @@ test('trust policy shape: exact sub/aud StringEquals, exact no-wildcard job_work
 test('offline probe passes all identity and OIDC cases (counts pinned to 65 identity + 23 trust)', () => {
   const r = runOfflineProbe();
   assert.equal(r.identityTotal, 65, JSON.stringify(r));
-  assert.equal(r.trustTotal, 23, JSON.stringify(r));
+  assert.equal(r.trustTotal, 26, JSON.stringify(r));
   assert.equal(r.identityMet, 65);
-  assert.equal(r.trustMet, 23);
+  assert.equal(r.trustMet, 26);
   assert.equal(r.ok, true);
   assert.deepEqual(r.identityFailedIds, []);
   assert.deepEqual(r.trustFailedIds, []);
@@ -166,11 +167,11 @@ test('CLI default, --json and --hash modes work and report exact summary lines a
   const d = cli();
   assert.equal(d.status, 0, d.stderr);
   assert.match(d.stdout, /identity expectations 65\/65 met/);
-  assert.match(d.stdout, /oidc trust cases 23\/23 met/);
+  assert.match(d.stdout, /oidc trust cases 26\/26 met/);
   const j = JSON.parse(cli(['--json']).stdout);
   assert.equal(j.ok, true);
   assert.equal(j.identityMet, 65);
-  assert.equal(j.trustMet, 23);
+  assert.equal(j.trustMet, 26);
   assert.equal(j.trustSha256, policySha256(buildTrustPolicy('<ACCOUNT>')));
   assert.equal(j.permissionSha256, policySha256(buildPermissionPolicy('<ACCOUNT>')));
   assert.match(cli(['--hash', 'trust']).stdout.trim(), /^policy-sha256=[0-9a-f]{64}$/);
@@ -478,10 +479,11 @@ if (op === 'cloudformation describe-stacks') out(S.fnName ?? 'kiorly-clinics-man
 if (op === 'iam get-role') {
   if (S.getRoleError) fail(S.getRoleError, 'GetRole');
   if (q === 'Role.AssumeRolePolicyDocument') out(JSON.stringify(S.trust ?? {}));
-  if (q === 'Role.MaxSessionDuration') out(1800);
+  if (q === 'Role.MaxSessionDuration') out(3600);
   if (q === 'Role.InstanceProfile') out('None');
 }
 if (op === 'iam get-role-policy') out('{}');
+if (op === 'iam get-open-id-connect-provider') { if (S.noProvider) fail('NoSuchEntity', 'GetOpenIDConnectProvider'); out(S.audienceMissing ? 'False' : 'True'); }
 if (op === 'iam list-instance-profiles-for-role' && q === 'length(InstanceProfiles)') out(S.instanceProfiles ?? 0);
 if (op === 'iam list-role-policies') out(1);
 if (op === 'iam list-attached-role-policies') out(0);
@@ -513,6 +515,7 @@ if (pos[0] === 'variable' && pos[1] === 'list') {
 } else if (pos[0] === 'api') {
   if (S.ghError) bad('HTTP 401');
   if (pos[1] === 'user') data = { login: 'dispatcher' };
+  else if (pos[1].endsWith('/actions/oidc/customization/sub')) data = S.oidc;
   else if (pos[1].endsWith('/deployment-branch-policies')) data = S.policies;
   else if (pos[1].endsWith('/environments')) data = { environments: (S.environments ?? []).map((name) => ({ name })) };
   else data = S.environment;
@@ -634,4 +637,58 @@ test('T31 administrator bypass is turned off in the UI and read back as can_admi
   const doc = readFileSync(join(HERE, '../../_docs/separation/G5_OPTION_Q_VERIFICATION_PRINCIPAL_DESIGN_2026-12-31.md'), 'utf8');
   assert.ok(doc.includes('Allow administrators to bypass configured protection rules'));
   assert.ok(!doc.includes('no parameter to disable administrator bypass** of Environment protection rules (the complete'));
+});
+
+const readRepo = (p) => readFileSync(join(HERE, '../..', p), 'utf8');
+const DOC_PATH = '_docs/separation/G5_OPTION_Q_VERIFICATION_PRINCIPAL_DESIGN_2026-12-31.md';
+
+test('T32 trusted subject is the immutable form recorded for this repository, and nothing else', () => {
+  const prefix = readRepo('infra/tofu/bootstrap/variables.tf').match(/"mshall\/kiorly-clinic"\s*=\s*\{[^}]*subject_prefix\s*=\s*"([^"]+)"/)[1];
+  assert.equal(SUBJECT, `${prefix}:environment:${ENVIRONMENT_NAME}`);
+  const t = buildTrustPolicy(SUB_ACCT);
+  assert.equal(t.Statement[0].Condition.StringEquals['token.actions.githubusercontent.com:sub'], SUBJECT);
+  const prov = `arn:aws:iam::${SUB_ACCT}:${OIDC_PROVIDER_SUFFIX}`;
+  for (const sub of [
+    'repo:mshall/kiorly-clinic:environment:demo-direct-site',
+    SUBJECT.replace('@2468189', '@2468180'),
+    SUBJECT.replace('@1228186725', '@1228186720'),
+  ]) assert.equal(evaluateTrust(t, { aud: AUDIENCE, sub, job_workflow_ref: WORKFLOW_REF }, prov), 'deny', sub);
+  const ids = probeNs.buildTrustCases().map((c) => c.id);
+  for (const id of ['deny-name-based-sub', 'deny-other-owner-id', 'deny-other-repo-id']) assert.ok(ids.includes(id), id);
+  assert.ok(readRepo(DOC_PATH).includes(`subjects             = ["${SUBJECT}"]`));
+});
+
+test('T33 sitting re-reads the OIDC subject prefix and STOPs on any difference', () => {
+  const good = { use_default: true, use_immutable_subject: true, sub_claim_prefix: SUBJECT.replace(':environment:demo-direct-site', '') };
+  const run = (oidc, extra = {}) => runBlock('actions/oidc/customization/sub', { oidc, ...extra }).out;
+  assert.deepEqual(run(good), ['SUB_PREFIX_MATCH true']);
+  for (const bad of [{ use_immutable_subject: false }, { use_default: false }, { sub_claim_prefix: 'repo:mshall/kiorly-clinic' }]) {
+    assert.deepEqual(run({ ...good, ...bad }), ['STOP_SUB_PREFIX_MISMATCH'], JSON.stringify(bad));
+  }
+  assert.deepEqual(run(good, { ghError: true }), ['STOP_SUB_PREFIX_READ_FAILED']);
+});
+
+test('T34 role session duration is one IAM accepts, and the workflow asks for less', () => {
+  assert.ok(MAX_SESSION_DURATION >= 3600 && MAX_SESSION_DURATION <= 43200, 'IAM CreateRole accepts 3600..43200 only');
+  assert.ok(probeNs.WORKFLOW_SESSION_DURATION >= 900 && probeNs.WORKFLOW_SESSION_DURATION < MAX_SESSION_DURATION);
+  const doc = readRepo(DOC_PATH);
+  assert.ok(doc.includes(`max_session_duration = ${MAX_SESSION_DURATION}`));
+  assert.ok(doc.includes(`role-duration-seconds: ${probeNs.WORKFLOW_SESSION_DURATION}`));
+  assert.ok(!/MaxSessionDuration`? *=? *1800/.test(doc));
+});
+
+test('T35 account gate also confirms the GitHub OIDC provider exists in the TEST account', () => {
+  const run = (state) => runBlock('TEST_ACCOUNT_CONFIRMED', state).out;
+  assert.deepEqual(run({}), ['TEST_ACCOUNT_CONFIRMED', 'OIDC_PROVIDER_PRESENT true']);
+  assert.deepEqual(run({ noProvider: true }), ['TEST_ACCOUNT_CONFIRMED', 'STOP_OIDC_PROVIDER_NOT_CONFIRMED']);
+  assert.deepEqual(run({ audienceMissing: true }), ['TEST_ACCOUNT_CONFIRMED', 'STOP_OIDC_PROVIDER_NOT_CONFIRMED']);
+});
+
+test('T36 unknown statement keys named like prototype members still change the hash', () => {
+  const perm = buildPermissionPolicy(SUB_ACCT);
+  for (const k of ['constructor', 'toString', 'hasOwnProperty']) {
+    const m = JSON.parse(JSON.stringify(perm));
+    m.Statement[0][k] = 'x';
+    assert.notEqual(policySha256(m), policySha256(perm), k);
+  }
 });
