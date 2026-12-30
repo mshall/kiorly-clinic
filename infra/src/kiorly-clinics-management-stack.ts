@@ -314,7 +314,8 @@ export class KiorlyClinicsManagementStack extends cdk.Stack {
         SEED_TARGET_ENV: envSlug ?? "clinic-platform-cell",
         SEED_EXPECTED_DB_NAME: "clinic",
         SEED_ARTIFACT_VERSION: process.env.SEED_ARTIFACT_VERSION ?? process.env.GITHUB_SHA ?? "local",
-        SEED_ALLOWED_OPERATIONS: isDemoEnv ? "demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org,fixture.kx-s04-reviewer" : "migrate,seed",
+        // Q-796 G5 (REG-S11-G5-TRANSPORT option A): the G5 synthetic issuer is on the TEST Demo function only (never the pilot/LIVE list, never tofu).
+        SEED_ALLOWED_OPERATIONS: isDemoEnv ? "demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org,fixture.kx-s04-reviewer,fixture.direct-site-synth" : "migrate,seed",
         // Demo environment only: the demo-seed guard (non-production declared + explicit allow). The live stack never sets these.
         ...(isDemoEnv ? { DEMO_SEED_ALLOWED: "true", KIORLY_ENV: envSlug! } : {}),
       },
