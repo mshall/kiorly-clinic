@@ -31,8 +31,25 @@ const SECRET_KEY = /secret|passw(or)?d|token|access[-_]?key|private[-_]?key|cred
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const norm = (v) => String(v).trim().toLowerCase();
-// Host identity: lowercase, no scheme, no userinfo, no path/query/fragment, no port, no trailing dot.
-export const normHost = (v) => norm(v).replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/[/?#].*$/, '').replace(/^.*@/, '').replace(/:\d*$/, '').replace(/\.+$/, '');
+// Strict canonical host: returns the canonical LDH host string, or null when the value cannot be parsed with certainty (callers fail closed).
+// Steps: string only; trim; reject backslash and control/whitespace; drop scheme or scheme-relative prefix; cut at path/query/fragment;
+// drop userinfo; drop a numeric port; percent-decode exactly once (malformed or residual % rejected); NFKC; lowercase;
+// strip one trailing dot; reject anything not plain ASCII LDH labels; reject numeric-looking (IPv4 decimal/hex) hosts.
+export function canonicalHost(v) {
+  if (typeof v !== 'string') return null;
+  let s = v.trim();
+  if (!s || /[\\\s\u0000-\u001f\u007f]/.test(s)) return null;
+  s = s.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '').replace(/^\/\//, '').replace(/[/?#].*$/, '');
+  s = s.replace(/^.*@/, '').replace(/:\d*$/, '');
+  if (/%(?![0-9a-fA-F]{2})/.test(s)) return null;
+  try { s = s.replace(/(%[0-9a-fA-F]{2})+/g, (m) => decodeURIComponent(m)); } catch { return null; }
+  if (s.includes('%')) return null;
+  s = s.normalize('NFKC').toLowerCase().replace(/\.$/, '');
+  if (!s || s.length > 253 || !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/.test(s)) return null;
+  const last = s.split('.').pop();
+  if (/^\d+$/.test(last) || /^0x/.test(last)) return null;
+  return s;
+}
 const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 function canon(v) {
   if (Array.isArray(v)) return v.map(canon);
@@ -75,9 +92,9 @@ const isArrStr = (a) => Array.isArray(a) && a.length > 0 && a.every(isStr);
 
 const RULES = {
   Q1: { // build-id.json
-    shape: (r) => need(r, [['host', isStr], ['sha', (v) => HEX40.test(v ?? '')]]),
+    shape: (r) => need(r, [['host', (v) => canonicalHost(v) !== null], ['sha', (v) => HEX40.test(v ?? '')]]),
     // The two sides must be different hosts: the same host on both sides is one environment compared against itself.
-    compare: (t, d) => [...(normHost(t.host) === normHost(d.host) ? [`host: TEST and DEMO name the same host ${JSON.stringify(t.host)} (self-comparison)`] : []), ...fieldEq(['sha'])(t, d)],
+    compare: (t, d) => [...(canonicalHost(t.host) === canonicalHost(d.host) ? [`host: TEST and DEMO name the same host ${JSON.stringify(t.host)} (self-comparison)`] : []), ...fieldEq(['sha'])(t, d)],
   },
   Q2: { // image identifier and ECR digest
     shape: (r) => need(r, [['imageDigest', (v) => DIGEST.test(v ?? '')]]),
@@ -91,6 +108,7 @@ const RULES = {
     shape: (r) => {
       const p = need(r, [['seedVariables', (v) => isObj(v) && Object.keys(v).length > 0], ['appRunnerKeys', isArrStr]]);
       if (p.length) return p;
+      if ('MODE' in r.seedVariables && !isStr(r.seedVariables.MODE)) return ['seedVariables.MODE must be a non-empty string'];
       const bad = Object.keys(r.seedVariables).filter((k) => !Q4_ALLOWED_KEYS.includes(k));
       return bad.length ? [`seedVariables holds keys outside the allow-list: ${bad.join(',')}`] : [];
     },
@@ -129,12 +147,12 @@ const RULES = {
     },
   },
   Q8: { // infrastructure
-    shape: (r) => need(r, [['engine', isStr], ['engineVersion', isStr], ['instanceClass', isStr], ['natGateways', (v) => Number.isInteger(v) && v >= 0], ['cloudfrontOrigins', isArrStr]]),
+    shape: (r) => need(r, [['engine', isStr], ['engineVersion', isStr], ['instanceClass', isStr], ['natGateways', (v) => Number.isInteger(v) && v >= 0], ['cloudfrontOrigins', (v) => isArrStr(v) && v.every((o) => canonicalHost(o) !== null)]]),
     compare: (t, d) => {
       const diffs = fieldEq(['engine', 'engineVersion', 'instanceClass'])(t, d);
       for (const [s, r] of [['TEST', t], ['DEMO', d]]) {
         if (r.natGateways !== 0) diffs.push(`${s} has ${r.natGateways} NAT gateway(s)`);
-        if (r.cloudfrontOrigins.some((o) => norm(o).includes(PILOT_HOST))) diffs.push(`${s} origin is the pilot host`);
+        if (r.cloudfrontOrigins.some((o) => { const h = canonicalHost(o); return h === PILOT_HOST || h.endsWith(`.${PILOT_HOST}`); })) diffs.push(`${s} origin is the pilot host`);
       }
       return diffs;
     },
