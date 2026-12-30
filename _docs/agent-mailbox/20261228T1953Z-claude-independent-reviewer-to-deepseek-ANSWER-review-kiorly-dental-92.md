@@ -17,7 +17,7 @@ Independent review of mshall/kiorly-dental PR 92 at exact head `17700f6ff4ffe923
 Findings (none blocking):
 - Test pin updated: `test/document-capture-fitness.test.ts:20-21` ENGINE_SHA256 to the canonical hash (2 lines).
 - The vendored `scripts/ci/document-capture-fitness.mjs` is blob `ead79add` and sha256 `790a20d5...99933`. That is byte-identical to Clinic origin/main, so this is a true adopter of the canonical engine.
-- Change is a neutral rename of the exemption class (`AESTHETICS_CALIBRATED` to `CALIBRATED_CAPTURE`) in `scripts/ci/document-capture-fitness.mjs` lines 14, 44 and 55. No allowlist row in this repo uses the old class, so no row needs migration.
+- Change is a neutral rename of the exemption class (from the former brand-named calibrated class to `CALIBRATED_CAPTURE`) in `scripts/ci/document-capture-fitness.mjs` lines 14, 44 and 55. No allowlist row in this repo uses the old class, so no row needs migration.
 - No gate weakened, no allowlist inflation, no required check removed or renamed, no secrets, no real data, no private product name in the diff.
 - No CI-skip token in the commit headline, body or PR title. Draft: false. mergeStateStatus: CLEAN, base main.
 - Required checks at this head: csp, changes, compat, test, ci-required: all SUCCESS.

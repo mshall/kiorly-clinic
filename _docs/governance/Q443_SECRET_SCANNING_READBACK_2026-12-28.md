@@ -41,7 +41,7 @@ Columns: before and after are "secret scanning / push protection". `n/a` means G
 | kiorly-dental | public | disabled / disabled | enabled both (HTTP 200) | enabled / enabled | no |
 | kiorly-pay-contract | public | disabled / disabled | enabled both (HTTP 200) | enabled / enabled | no |
 | kiorly-patient-identity | public | enabled / enabled | none (already on) | enabled / enabled | no |
-| kiorly-aesthetics | private | n/a / n/a | none: not available on plan | n/a / n/a | no (plan, not login) |
+| the held-vertical repo | private | n/a / n/a | none: not available on plan | n/a / n/a | no (plan, not login) |
 | kiorly-premium-components | private | n/a / n/a | none: not available on plan | n/a / n/a | no (plan, not login) |
 | kiorly-identity-ml-eval | private | n/a / n/a | none: not available on plan | n/a / n/a | no (plan, not login) |
 | kiorly-erx-core | private | n/a / n/a | none: not available on plan | n/a / n/a | no (plan, not login) |

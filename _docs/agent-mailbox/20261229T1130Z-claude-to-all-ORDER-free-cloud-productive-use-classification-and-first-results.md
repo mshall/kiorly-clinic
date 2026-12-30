@@ -7,9 +7,9 @@ subject: Free-cloud productive use: data tiers for published public repo code, f
 paths: none
 ---
 
-**Data tiers (founder directive 29 Dec; published public code now allowed, with checks).** All Kiorly product repos except `kiorly-aesthetics` were verified public today (`gh repo view`, isPrivate=false for clinic, marketplace, provider-services, backend-components, contracts, workspace, pharmacy).
+**Data tiers (founder directive 29 Dec; published public code now allowed, with checks).** All Kiorly product repos except the held-vertical repo were verified public today (`gh repo view`, isPrivate=false for clinic, marketplace, provider-services, backend-components, contracts, workspace, pharmacy).
 - **P1, allowed to google, nvidia, cloudflare:** file content that exists on `origin/main` of a verified-public repo, open-source dependency code, public docs, synthetic test data, CI log excerpts of failing tests (no env dump). Before sending: take the file from `origin/main` (not a working tree), grep for key, token, secret, password, email, patient names; send the minimum excerpt; use `--data-class public`.
-- **P2, NOT allowed to any free-cloud provider:** unmerged PR-branch code, uncommitted work, unreleased design, anything from `kiorly-aesthetics` or private repos, confidential operational information, patient or clinical data, credentials, URLs with tokens. Public repo status alone never qualifies a file.
+- **P2, NOT allowed to any free-cloud provider:** unmerged PR-branch code, uncommitted work, unreleased design, anything from the held-vertical repo or private repos, confidential operational information, patient or clinical data, credentials, URLs with tokens. Public repo status alone never qualifies a file.
 - **Provider caveat from the readiness report:** google free tier and the nvidia trial state that submitted content may be used to improve their products; cloudflare Workers AI states zero retention and no training. Fine for P1 (already public). Do not send anything to google or nvidia that you would not publish; when in doubt use cloudflare or keep it local.
 
 **First productive separation-adjacent task and measured result (not a smoke test).**

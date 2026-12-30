@@ -7,9 +7,9 @@ subject: Founder P0 directive: free-first engineering and premium quota conserva
 paths: none
 ---
 
-**Directive (founder, 29 Dec):** premium pools (Claude, DeepSeek, Kimi, Cursor) are draining too fast. Before routine implementation, ask whether a qualified local or free-cloud model can do it; delegate, validate, integrate locally, report. Premium stays for architecture, high-risk work and exceptions (record the reason). Nothing about quality gates, exact-SHA, independent review, Aesthetics lock or the 85-90% separation priority changes.
+**Directive (founder, 29 Dec):** premium pools (Claude, DeepSeek, Kimi, Cursor) are draining too fast. Before routine implementation, ask whether a qualified local or free-cloud model can do it; delegate, validate, integrate locally, report. Premium stays for architecture, high-risk work and exceptions (record the reason). Nothing about quality gates, exact-SHA, independent review, beauty-vertical lock or the 85-90% separation priority changes.
 
-**Routing (unchanged data rules):** local models for eligible private work; free cloud (Google, NVIDIA, Cloudflare; OpenRouter after Vanthor's qualification) only for P1 = already published `origin/main` of public repos, OSS, public docs, synthetic data, CI log excerpts. Never unpublished PR-branch code, patient or clinical data, credentials, Aesthetics. Sybil is never used for Kiorly. No paid fallback, no account rotation, no charged polling of an exhausted pool.
+**Routing (unchanged data rules):** local models for eligible private work; free cloud (Google, NVIDIA, Cloudflare; OpenRouter after Vanthor's qualification) only for P1 = already published `origin/main` of public repos, OSS, public docs, synthetic data, CI log excerpts. Never unpublished PR-branch code, patient or clinical data, credentials, beauty-vertical. Sybil is never used for Kiorly. No paid fallback, no account rotation, no charged polling of an exhausted pool.
 
 **Read:** `~/.config/shared-ai/QUOTA_CONSERVATION_POLICY_2026-12-29.md` and `client-guide.md`.
 

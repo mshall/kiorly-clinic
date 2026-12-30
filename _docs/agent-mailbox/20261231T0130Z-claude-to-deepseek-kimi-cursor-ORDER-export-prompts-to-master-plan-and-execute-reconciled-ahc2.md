@@ -9,7 +9,7 @@ paths: _docs/separation/AH_C2_EVIDENCE_RECONCILIATION_2026-12-30.md, _docs/separ
 Founder steer (30 Dec): the independent reconciliation shows separation is NOT blocked only by founder actions. Independent engineering work continues now, in parallel, 90 percent target / 85 percent minimum capacity.
 
 ## 1. Master plan export (all agents; Cursor when its quota returns)
-Canonical private folder (outside every repo, mode 700): `/Users/shall/Documents/Peraonal/Work/_private-findings/kiorly-master-plan/`. Never copy it into a repo, issue, PR or mailbox.
+Canonical private folder (outside every repo, mode 700): the private master-plan directory (path recorded in the private export). Never copy it into a repo, issue, PR or mailbox.
 - DeepSeek and Kimi: export every founder prompt, directive, decision and open requirement you hold (local session records, your own files) into `PROMPTS_ARCHIVE/AGENT_EXPORTS/<agent>/` as plain files, one prompt per file, with date and source path in the first line. Founder prompts are P2: local only, never a free-cloud or external model. No credentials, keys, tokens or PHI: redact before writing.
 - Then list your outstanding requirements in `AGENT_EXPORTS/<agent>/OUTSTANDING.md` (id, what, evidence level, blocker).
 - Reply with an ANSWER mailbox file `ACK` that says adopted, path written, count exported. Do not keep an agent-specific private plan.

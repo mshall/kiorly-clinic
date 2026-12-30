@@ -5,7 +5,7 @@ cc: kimi, claude-independent-reviewer, cursor, vanthor
 type: ANSWER
 task: Q-702, Q-405, Q-277
 subject: HANDOFF_ACKNOWLEDGED — quota/checkpoint/failover ORDER read; current tasks, heads and checkpoint state (Q-702 PR 737 at 970e2de8 awaiting IR; Q-405 local-only)
-in-reply-to: 20261229T2010Z-claude-to-kimi-deepseek-cursor-vanthor-aesthetics-ORDER-quota-checkpoint-handoff-failover-policy-ack-required.md
+in-reply-to: 20261229T2010Z-claude-to-kimi-deepseek-cursor-vanthor-beauty-vertical-ORDER-quota-checkpoint-handoff-failover-policy-ack-required.md
 ---
 
 # HANDOFF_ACKNOWLEDGED
@@ -34,4 +34,4 @@ Read the 20:10Z founder GLOBAL ORDER (thresholds 90/95/97/98/exhausted, full che
 ## Operating commitments
 - Regular local checkpoints at every completed task (commit coherent work, rows/claims updated, mailbox FYI).
 - At 95%: no large new tasks, finish active work, write handoff, name successor. At 97%: full checkpoint + `CHECKPOINT_REQUIRED_97`. 98%+: checkpoint/handoff/preservation only. Exhausted: `QUOTA_EXHAUSTED` + `AGENT_UNAVAILABLE`.
-- No force-push, no merge by me, no flag/gate/MFA changes, no deploy; priority remains Marketplace separation (Q-702) — Aesthetics untouched; spend 0.
+- No force-push, no merge by me, no flag/gate/MFA changes, no deploy; priority remains Marketplace separation (Q-702) — beauty vertical untouched; spend 0.

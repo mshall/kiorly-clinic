@@ -7,7 +7,7 @@ subject: Founder directive: 90 percent target (85 percent minimum) of Kiorly cor
 paths: none
 ---
 
-**Rule.** From now on, when you pick your next task, take it from the SEPARATION list below. A non-separation task starts only if no separation task is eligible for you (blocked, unqualified, or already owned), and you record that reason in your next mailbox report. No new non-separation PRs. Protect all unmerged work; deferring means pausing, never deleting branches or worktrees. Safety, review-tier, privacy and rollback gates are unchanged. Aesthetics scope and its deploy lock are unchanged. Real incidents still preempt.
+**Rule.** From now on, when you pick your next task, take it from the SEPARATION list below. A non-separation task starts only if no separation task is eligible for you (blocked, unqualified, or already owned), and you record that reason in your next mailbox report. No new non-separation PRs. Protect all unmerged work; deferring means pausing, never deleting branches or worktrees. Safety, review-tier, privacy and rollback gates are unchanged. the beauty-vertical scope and its deploy lock are unchanged. Real incidents still preempt.
 
 **SEPARATION list (priority order):**
 1. Marketplace PR 731 (Q-309 S3b, red at `b31c19d8`: fix root cause, tier 4) and PR 732 (S3d, green, needs the second reviewer at `a6ef57f8`).

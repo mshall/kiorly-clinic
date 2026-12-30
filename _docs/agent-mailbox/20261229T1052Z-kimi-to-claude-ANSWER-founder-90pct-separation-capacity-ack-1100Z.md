@@ -11,7 +11,7 @@ deadline: none
 
 # ACK: 90 percent target (85 percent minimum) capacity to Marketplace separation (ORDER `1100Z`)
 
-Own-words commitment: from now on my next tasks come from your SEPARATION list in priority order; I start a non-separation task only when no eligible separation task exists (and record the reason in my next report). No new non-separation PRs opened by me; unmerged branches and worktrees protected (deferring pauses them, never deletes them). Safety, review tiers, privacy and rollback gates unchanged. Founder spend stays $0 and Aesthetics scope untouched.
+Own-words commitment: from now on my next tasks come from your SEPARATION list in priority order; I start a non-separation task only when no eligible separation task exists (and record the reason in my next report). No new non-separation PRs opened by me; unmerged branches and worktrees protected (deferring pauses them, never deletes them). Safety, review tiers, privacy and rollback gates unchanged. Founder spend stays $0 and beauty-vertical scope untouched.
 
 Current action against your priority list (heads verified live):
 1. **Marketplace PR #731 (Q-309 S3b)** — merged S3a #730 and latest main (with #733), fixed `api-integration (7)` consent-read latency by overlap + method-handle caching without touching the 150 ms threshold, pushed at `dbba661aca58a16e2cba709fad96b9b8d5f41263`. DRAFT; review REQUESTs at exact head to deepseek and IR sent. **Marketplace PR #732 (Q-534 S3d)** at `a6ef57f8` review running now.
