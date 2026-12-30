@@ -1,14 +1,16 @@
-# S04 / C12 equivalence verdict tool (docs note, v0.2.0)
+# S04 / C12 equivalence verdict tool (docs note, v0.3.0)
 
 Label: FIXTURE_TESTED. Nothing was run against AWS; no criterion is marked MET here (only `ah-c2-verify.mjs` assigns MET). Implements runsheet section 2 (`S04_C12_TEST_ENV_EQUIVALENCE_RUNSHEET_2026-12-31.md`), rows Q1 to Q10, and journey step J0. A table-driven test (`test-env-equivalence.contract.test.mjs`, T1 to T3) keeps this file and the script in agreement.
 
-`node scripts/separation/test-env-equivalence.mjs --test test.json --demo demo.json [--json] [--max-age-hours N] [--now ISO]`
+`node scripts/separation/test-env-equivalence.mjs --test test.json --demo demo.json [--json] [--max-age-hours N] [--now ISO --test-only-clock-not-evidence]`
 
 ## Contract
 
 - Offline, deterministic given `--now`: two JSON files of recorded, non-secret read-only output (one per side, `environment` `TEST` and `DEMO`). No network, no AWS, no credentials, no writes.
 - Per-row verdict `EQUIVALENT`, `NOT_EQUIVALENT` or `UNVERIFIED`. Overall `EQUIVALENT` only when all 10 rows are `EQUIVALENT`; any `NOT_EQUIVALENT` wins over `UNVERIFIED`. A row with no input on either side, or a malformed row, is `UNVERIFIED`.
 - Label `demo_is_not_test` is in every report (text line and `labels` in `--json`), on every verdict. `demoTreatedAsTest` is `true` only for overall `EQUIVALENT`, i.e. every one of the 10 dimensions independently evidenced, fresh and equal to the designated TEST side (founder rule: an environment is never treated as TEST on less). It is an input to the independent reviewer's register row (Q10); `REG-DEMO-NOT-TEST` stands.
+- Report fields: `verdict`, `labels` (always `demo_is_not_test`, unconditional: it is the contract label, not a claim about this run), `demoTreatedAsTest`, `clockOverridden`, `maxAgeHours`, `errors`, `rows`. In `dimensions`, `host: MISMATCH` on an `EQUIVALENT` Q1 row is expected: the two sides must use different hosts (`SELF_COMPARISON` otherwise); it is not a contradiction.
+- Complete evidence only (fail closed): Q7 `flags` must hold every flag of the committed inventory `_docs/flags/FLAG_INVENTORY.json` (168 names that pass the name filter; the set is read from the inventory, never hard-coded) on both sides, with boolean values; a missing, extra, unknown or mistyped flag, or an empty map, makes the row `UNVERIFIED`. Q4 `seedVariables` must hold all six keys (`SEED_TARGET_ENV`, `SEED_ALLOWED_OPERATIONS`, `DEMO_SEED_ALLOWED`, `MODE`, `KIORLY_ENV`, `ENV_TAG`); the values are compared per key, so the known `SEED_ALLOWED_OPERATIONS` difference is a `NOT_EQUIVALENT`, never an absent key. Q5 `heads` are compared between the sides only (they are not derived from the repo, so a head list that is identically short on both sides is not detected: the independent reviewer records the repo head list in the register row).
 - Strict by design: any difference blocks the row (runsheet rule), including the known `SEED_ALLOWED_OPERATIONS` difference until it is fixed.
 
 ## Exit codes
@@ -18,8 +20,11 @@ Label: FIXTURE_TESTED. Nothing was run against AWS; no criterion is marked MET h
 | 0 | `EQUIVALENT` |
 | 1 | `NOT_EQUIVALENT`, `UNVERIFIED` |
 | 2 | `INVALID_INPUT` |
+| 3 | `CLOCK_OVERRIDDEN` |
 
-Exit 2 covers: unreadable file (`INPUT_UNREADABLE`), not JSON (`INPUT_NOT_JSON`), byte order mark (`INPUT_HAS_BOM`), a repeated key in any object (`DUPLICATE_KEY`), schema or label errors (swapped `environment`, unknown top-level key, prototype key, non-plain input), and a bad flag or flag value.
+Exit 3 (`CLOCK_OVERRIDDEN`) is a run whose verifier clock was overridden (`--now` with `--test-only-clock-not-evidence`) and whose verdict would otherwise be `EQUIVALENT`: a test run, never evidence (`clockOverridden` is `true`, `demoTreatedAsTest` is `false`); other verdicts keep their normal code.
+
+Exit 2 covers: unreadable file (`INPUT_UNREADABLE`), not JSON (`INPUT_NOT_JSON`), byte order mark (`INPUT_HAS_BOM`), a repeated key in any object (`DUPLICATE_KEY`), schema or label errors (swapped `environment`, unknown top-level key, prototype key, non-plain input), and a bad flag or flag value (`INVALID_MAX_AGE_HOURS`: not a number, zero, or above 24; `NOW_REQUIRES_TEST_ONLY_FLAG`: `--now` without `--test-only-clock-not-evidence`; `INVALID_ARGUMENT`: unknown token, or the test-only flag without `--now`).
 
 ## Output rule (no input-derived text, ever)
 
@@ -46,11 +51,21 @@ Every key is REQUIRED, values are typed (closed enums, booleans, bounded integer
 
 ## Freshness (evidence age, not an observation period)
 
-Every row of each side carries `capturedAt` (UTC, `YYYY-MM-DDTHH:MM:SS[.mmm]Z`; metadata of the capture, excluded from the Q10-bound row digest, never printed). No calendar wait is implied: this only refuses old recordings.
+Every row of each side carries `capturedAt` (UTC, `YYYY-MM-DDTHH:MM:SS[.mmm]Z`; part of the row, so it is covered by the Q10-bound row digest and re-stamping a recording is a `DIGEST_MISMATCH`; never printed). No calendar wait is implied: this only refuses old recordings.
 
-Default max age: 24 h (`--max-age-hours N`, `evaluate(..., { maxAgeHours })`). Justification: one capture session by the independent reviewer fits in a working day, and flags, heads, image and config are not assumed to stay equal beyond it without a fresh read. `--now ISO` fixes the verifier clock for hermetic runs.
+Default max age: 24 h, and 24 h is also the MAXIMUM: `--max-age-hours N` (and `evaluate(..., { maxAgeHours })`) can only lower it (the CLI refuses N above 24 with `INVALID_MAX_AGE_HOURS`; the API falls back to 24). Justification: freshness here is a measurable evidence-age criterion, not a calendar wait (pre-launch evidence gates, `GLOBAL_AGENT_OPERATING_POLICY.md` section 15); one capture session by the independent reviewer fits in a working day, and flags, heads, image and config are not assumed to stay equal beyond it without a fresh read, so a larger bound would only let an old recording pass.
+
+The verifier clock is the real clock. `--now ISO` is for hermetic tests only and is refused unless `--test-only-clock-not-evidence` is also given; such a run (and any API call whose `now` is more than 5 minutes from the real clock) reports `clockOverridden: true` and `demoTreatedAsTest: false`, and the CLI exits 3 instead of 0, so its output cannot be taken as evidence.
 
 Reason codes (row `NOT_EQUIVALENT`): `EVIDENCE_TIMESTAMP_MISSING` (absent), `EVIDENCE_STALE` (older than max age), `EVIDENCE_FROM_FUTURE` (more than 5 minutes ahead of the clock), `EVIDENCE_SIDES_TOO_FAR_APART` (TEST and DEMO captured more than max age apart). A malformed timestamp makes the row `UNVERIFIED`.
+
+## Producing an input
+
+`node scripts/separation/test-env-equivalence.example.mjs TEST > test.json` (and `DEMO > demo.json`) prints a SYNTHETIC valid side (all inventory flags, all six Q4 keys, `capturedAt` on every row, bound Q10 digests): a template for the shape, never evidence. `outputSha256.Qn` is the sha256 of the canonical (keys sorted at every level) JSON of that side's row `Qn` including its `capturedAt`:
+
+```
+node -e "const c=o=>Array.isArray(o)?o.map(c):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,c(o[k])])):o;const s=JSON.parse(require('fs').readFileSync(0,'utf8'));for(const k of ['Q1','Q2','Q3','Q4','Q5','Q6','Q7','Q8','Q9'])console.log(k,require('crypto').createHash('sha256').update(JSON.stringify(c(s.rows[k]))).digest('hex'))" < test.json
+```
 
 ## Other reason codes
 

@@ -8,7 +8,8 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { evaluate, rowDigest, snapshot, SCHEMA_FIELDS, ROW_IDS, EQUIVALENT, UNVERIFIED } from './test-env-equivalence.mjs';
+import { evaluate, rowDigest, snapshot, SCHEMA_FIELDS, ROW_IDS, EQUIVALENT, UNVERIFIED, FLAG_NAMES } from './test-env-equivalence.mjs';
+const ALL_FLAGS = Object.fromEntries(FLAG_NAMES.map((k) => [k, true])); // Q7 requires the COMPLETE inventory flag set (review 184/185 D1)
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, 'test-env-equivalence.mjs');
@@ -19,10 +20,10 @@ const mk = (env) => {
     Q1: { host: env === 'TEST' ? 'test.example.test' : 'demo.example.test', sha: 'a'.repeat(40) },
     Q2: { imageDigest: `sha256:${H('b')}` },
     Q3: { handler: 'index.handler', codeSha256: `${'A'.repeat(43)}=`, runtime: 'nodejs22.x' },
-    Q4: { seedVariables: { MODE: 'mock', DEMO_SEED_ALLOWED: 'true' }, appRunnerKeys: ['APP_A', 'APP_B'] },
+    Q4: { seedVariables: { SEED_TARGET_ENV: 'test', SEED_ALLOWED_OPERATIONS: 'seed,reset', DEMO_SEED_ALLOWED: 'true', MODE: 'mock', KIORLY_ENV: 'test', ENV_TAG: 'test' }, appRunnerKeys: ['APP_A', 'APP_B'] },
     Q5: { heads: ['20261201_a', '20261215_b'], pendingMigrations: 0 },
     Q6: { trustShape: { statementCount: 1, effect: 'allow', action: 'sts:AssumeRole', principalType: 'aws', principalCount: 1, wildcardPrincipal: false, conditionCount: 1, sessionNameConstrained: true, mfaRequired: false }, dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
-    Q7: { flags: { ai_assistant: true, 'clinic.credential_alerts': false }, launchLockedUnchanged: true },
+    Q7: { flags: { ...ALL_FLAGS, 'clinic.credential_alerts': false }, launchLockedUnchanged: true },
     Q8: { engine: 'postgres', engineVersion: '16.4', instanceClass: 'db.t4g.micro', natGateways: 0, cloudfrontOrigins: ['origin.example.test'] },
     Q9: { pilotHits: 0, mode: 'mock' },
     Q10: { reviewer: 'indep-reviewer', builders: ['builder-a'], coordinatorDecision: 'RECORDED', outputSha256: {} },

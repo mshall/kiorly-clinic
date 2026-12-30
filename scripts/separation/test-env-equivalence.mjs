@@ -26,13 +26,17 @@
 // `capturedAt` (UTC, `YYYY-MM-DDTHH:MM:SS[.mmm]Z`). A missing, future or older-than-max-age timestamp makes the row NOT_EQUIVALENT; the two
 // sides must also have been captured within the max age of each other. Max age default 24 h (DEFAULT_MAX_AGE_HOURS): one capture session by
 // the independent reviewer fits in a working day and no recorded dimension (flags, heads, image, config) is expected to stay equal beyond it
-// without recapture; a parameter, never hard-coded in the rules (`--max-age-hours`, `--now` for hermetic runs).
+// without recapture. `--max-age-hours N` can only LOWER it (N <= 24, MAX_AGE_HOURS_LIMIT; larger is exit 2 / clamped to 24 in the API). `capturedAt` is part of the
+// Q10-bound row digest, so re-stamping a recording breaks Q10. `--now` needs `--test-only-clock-not-evidence`: such a run reports `clockOverridden: true`, never
+// `demoTreatedAsTest`, and exits 3 (never 0) when otherwise EQUIVALENT; the API treats any clock more than 5 minutes from the real clock the same way.
+// Completeness (fail closed): Q7 `flags` must hold EVERY flag of the inventory (`_docs/flags/FLAG_INVENTORY.json`), Q4 `seedVariables` all six Q4_ALLOWED_KEYS.
 //
 // Contract label: every report carries the label `demo_is_not_test`. The Demo stack is never treated as TEST (`demoTreatedAsTest` true)
 // unless the overall verdict is EQUIVALENT, i.e. all 10 dimensions are independently evidenced, fresh and equal to the designated TEST side.
 //
-// Usage: node test-env-equivalence.mjs --test test.json --demo demo.json [--json] [--max-age-hours N] [--now ISO]
-// Exit (EXIT): 0 EQUIVALENT, 1 NOT_EQUIVALENT or UNVERIFIED, 2 INVALID_INPUT (unreadable, not JSON, BOM, duplicate key, schema, bad flag).
+// Usage: node test-env-equivalence.mjs --test test.json --demo demo.json [--json] [--max-age-hours N<=24] [--now ISO --test-only-clock-not-evidence]
+// Exit (EXIT): 0 EQUIVALENT, 1 NOT_EQUIVALENT or UNVERIFIED, 2 INVALID_INPUT (unreadable, not JSON, BOM, duplicate key, schema, bad flag), 3 EQUIVALENT under an overridden clock (test only, not evidence).
+// A synthetic example input pair: `test-env-equivalence.example.mjs`.
 import { readFileSync } from 'node:fs';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -43,11 +47,16 @@ function loadFlagNames() {
 }
 export const FLAG_NAMES = Object.freeze(loadFlagNames());
 
-export const TOOL_VERSION = 'test-env-equivalence/0.2.0';
+export const TOOL_VERSION = 'test-env-equivalence/0.3.0';
 export const CAPTURED_AT_KEY = 'capturedAt';
 export const DEFAULT_MAX_AGE_HOURS = 24;
+// Policy number: the evidence max age can only be LOWERED from 24 h, never raised. Freshness is a measurable criterion (evidence age), not a calendar wait
+// (pre-launch evidence gates, GLOBAL_AGENT_OPERATING_POLICY section 15): one independent-reviewer capture session fits in a working day and flags, heads,
+// image and config are not assumed to stay equal beyond it without a fresh read. A larger bound would let a recording be argued fresh.
+export const MAX_AGE_HOURS_LIMIT = 24;
+export const TEST_CLOCK_FLAG = '--test-only-clock-not-evidence';
 export const DEMO_LABEL = 'demo_is_not_test';
-export const EXIT = Object.freeze({ EQUIVALENT: 0, NOT_EQUIVALENT: 1, UNVERIFIED: 1, INVALID_INPUT: 2 });
+export const EXIT = Object.freeze({ EQUIVALENT: 0, NOT_EQUIVALENT: 1, UNVERIFIED: 1, INVALID_INPUT: 2, CLOCK_OVERRIDDEN: 3 }); // 3: verdict EQUIVALENT under an overridden clock (a test run, never evidence)
 const CLOCK_SKEW_MS = 5 * 60 * 1000; // a capture timestamp this far ahead of the verifier clock is tolerated; further ahead is EVIDENCE_FROM_FUTURE
 export const ROW_IDS = Object.freeze(['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10']);
 export const EQUIVALENT = 'EQUIVALENT';
@@ -150,8 +159,8 @@ function canon(v) {
 }
 
 // sha256 of the canonical (sorted-key) JSON of a row: the binding Q10 outputSha256 must carry for the same side's row.
-// The capture timestamp is metadata of the capture, not part of the recorded evidence, so it is excluded from the bound digest.
-export const rowDigest = (row) => { const r = isObj(row) && has(row, CAPTURED_AT_KEY) ? Object.fromEntries(Object.entries(row).filter(([k]) => k !== CAPTURED_AT_KEY)) : row; return createHash('sha256').update(JSON.stringify(canon(r))).digest('hex'); };
+// The digest covers the WHOLE row as recorded, `capturedAt` included, so re-stamping a recording invalidates Q10 (review 184/185 D2 iii).
+export const rowDigest = (row) => createHash('sha256').update(JSON.stringify(canon(row))).digest('hex');
 
 // ---------------------------------------------------------------- fixed output vocabulary and digest tags
 // The ONLY strings that may appear in an evidence value: members of this set (enum labels, fixed words) or a tag.
@@ -171,6 +180,8 @@ const RUN = /[A-Za-z0-9]{25,}/; // no identifier-like field may hold a long unbr
 const S = {
   text: ({ re, max = 64, lower = false, run = true }) => sp((v, p) => {
     if (typeof v !== 'string') return bad(p, 'must be a string');
+    // Defence in depth: every `re` in SCHEMA is a tight ASCII pattern that already rejects anything non-canonical, so this fixed-point check is unreachable
+    // through the public schema (mutant M17 survives by design; re-justified, not killed).
     if (canonStr(v, max) !== v) return bad(p, 'is empty, padded, too long, or holds non-canonical, control, zero-width, bidi or percent-encoded characters');
     if (lower && v !== v.toLowerCase()) return bad(p, 'must be lowercase');
     if (!re.test(v)) return bad(p, 'has an unexpected format');
@@ -202,7 +213,8 @@ const S = {
       if (allowedSet ? !allowedSet.has(k) : allowed ? !allowed.includes(k) : !(canonStr(k, 64) === k && key.test(k) && !RUN.test(k))) { probs.push(`${sp2} is a key outside the allow-list or format`); continue; }
       probs.push(...value(v[k], sp2));
     }
-    for (const r of required) if (!has(v, r)) probs.push(`${p}.${r} missing`);
+    const missing = required.filter((r) => !has(v, r)).length;
+    if (missing > 0) probs.push(`${p} is missing ${missing} required key(s)`); // a count only: complete sets are mandatory (fail closed)
     return probs;
   }, (v) => Object.fromEntries(Object.keys(v).map((k) => [k, value.pick(v[k])]))),
   obj: (fields) => {
@@ -237,7 +249,7 @@ export const SCHEMA = Object.freeze({
   Q2: S.obj({ imageDigest: S.digest() }),
   Q3: S.obj({ handler: S.text({ re: /^[a-z0-9_-]{1,32}(\/[a-z0-9_-]{1,32}){0,3}\.[A-Za-z_][A-Za-z0-9_]{0,31}$/, max: 64 }), codeSha256: S.b64sha(), runtime: S.text({ re: /^(nodejs[0-9]{2}\.x|python3\.[0-9]{1,2}|java[0-9]{2}|dotnet[0-9]{1,2}|ruby3\.[0-9]|provided(\.al20[0-9]{2})?)$/, lower: true, max: 24 }) }),
   Q4: S.obj({
-    seedVariables: S.map({ allowed: Q4_ALLOWED_KEYS, required: ['MODE'], value: S.text({ re: /^[a-z0-9][a-z0-9_.,:-]{0,63}$/, lower: true, max: 64 }) }),
+    seedVariables: S.map({ allowed: Q4_ALLOWED_KEYS, required: Q4_ALLOWED_KEYS, value: S.text({ re: /^[a-z0-9][a-z0-9_.,:-]{0,63}$/, lower: true, max: 64 }) }),
     appRunnerKeys: S.arr(S.text({ re: /^[A-Z][A-Z0-9]{0,23}(_[A-Z0-9]{1,24}){1,8}$/, max: 64 })), // environment variable NAMES: upper case with at least one underscore
   }),
   Q5: S.obj({ heads: S.arr(S.text({ re: /^[0-9]{8,14}_[a-z0-9_]{1,80}$/, lower: true, max: 96 })), pendingMigrations: S.int() }),
@@ -245,7 +257,7 @@ export const SCHEMA = Object.freeze({
     trustShape: TRUST_SHAPE(),
     dbRoleCount: S.int(), reviewerExists: S.bool(), applicantStatus: S.enm(...APPLICANT_STATUSES), pendingSynthetic: S.int(), pendingTotal: S.int(),
   }),
-  Q7: S.obj({ flags: S.map({ allowedSet: FLAG_SET, value: S.bool(), max: 5000 }), launchLockedUnchanged: S.bool() }),
+  Q7: S.obj({ flags: S.map({ allowedSet: FLAG_SET, required: FLAG_NAMES, value: S.bool(), max: 5000 }), launchLockedUnchanged: S.bool() }),
   Q8: S.obj({
     engine: S.enm('postgres', 'aurora-postgresql'), engineVersion: S.text({ re: /^[0-9]{1,3}(\.[0-9]{1,3}){0,2}$/, max: 16 }),
     instanceClass: S.text({ re: /^db\.[a-z0-9]{2,8}\.[a-z0-9]{3,12}$/, lower: true, max: 32 }), natGateways: S.int(), cloudfrontOrigins: S.arr(S.host(), { max: 200 }),
@@ -411,26 +423,26 @@ function evaluateRow(id, testRow, demoRow, now, maxAgeMs) {
   if (testRow === undefined) out.reasons.push('no TEST input');
   if (demoRow === undefined) out.reasons.push('no DEMO input');
   if (out.reasons.length) return { out };
-  const rule = RULES[id]; const picked = {}; const ts = {};
+  const rule = RULES[id]; const picked = {}; const ts = {}; const stamp = {};
   for (const [s, r] of [['TEST', testRow], ['DEMO', demoRow]]) {
     let body = r; let t = { missing: true };
     if (isObj(r)) { t = parseTs(r[CAPTURED_AT_KEY]); body = Object.fromEntries(Object.entries(r).filter(([k]) => k !== CAPTURED_AT_KEY)); }
     const probs = rule.shape(body);
     if (t.problem) probs.push(`${id}.${CAPTURED_AT_KEY} has an unexpected format`);
     for (const p of probs) out.reasons.push(`${s}: ${p}`);
-    if (probs.length === 0) { picked[s] = SCHEMA[id].pick(body); out.evidence[s] = evidence(picked[s]); ts[s] = t.ms; }
+    if (probs.length === 0) { picked[s] = SCHEMA[id].pick(body); out.evidence[s] = evidence(picked[s]); ts[s] = t.ms; stamp[s] = r[CAPTURED_AT_KEY]; }
   }
-  if (out.reasons.length) return { out, tp: picked.TEST, dp: picked.DEMO };
+  if (out.reasons.length) return { out, tp: picked.TEST, dp: picked.DEMO, st: stamp };
   out.dimensions = dimensions(id, picked.TEST, picked.DEMO);
   const stale = freshness(ts, now, maxAgeMs);
   const diffs = [...stale, ...rule.compare(picked.TEST, picked.DEMO)];
-  if (diffs.length) { out.verdict = NOT_EQUIVALENT; out.reasons = diffs; return { out, tp: picked.TEST, dp: picked.DEMO }; }
+  if (diffs.length) { out.verdict = NOT_EQUIVALENT; out.reasons = diffs; return { out, tp: picked.TEST, dp: picked.DEMO, st: stamp }; }
   out.verdict = EQUIVALENT;
-  return { out, tp: picked.TEST, dp: picked.DEMO };
+  return { out, tp: picked.TEST, dp: picked.DEMO, st: stamp };
 }
 
 // Cross-row checks per side (on the re-built rows): Q4 MODE must equal Q9 mode; Q10 outputSha256 must equal the digest of that side's own Q1..Q9 rows.
-function crossChecks(rows, picks) {
+function crossChecks(rows, picks, stamps) {
   const flag = (id, reason) => { const r = rows.find((x) => x.id === id); if (r.verdict === EQUIVALENT) { r.verdict = NOT_EQUIVALENT; r.reasons = []; } if (r.verdict === NOT_EQUIVALENT) r.reasons.push(reason); };
   for (const s of ['TEST', 'DEMO']) {
     const pr = picks[s];
@@ -438,20 +450,22 @@ function crossChecks(rows, picks) {
     if (q4 !== undefined && q9 !== undefined && q4 !== q9) { flag('Q4', `${s} Q4.MODE: DIFFERS_FROM_Q9`); flag('Q9', `${s} Q9.mode: DIFFERS_FROM_Q4`); }
     const hashes = pr.Q10?.outputSha256;
     if (hashes) for (const k of ROW_IDS.slice(0, 9)) {
-      if (pr[k] !== undefined && hashes[k] !== rowDigest(pr[k])) flag('Q10', `${s} outputSha256.${k}: DIGEST_MISMATCH`);
+      if (pr[k] !== undefined && hashes[k] !== rowDigest({ ...pr[k], [CAPTURED_AT_KEY]: stamps[s][k] })) flag('Q10', `${s} outputSha256.${k}: DIGEST_MISMATCH`);
     }
   }
 }
 
-const base = (extra) => ({ tool: TOOL_VERSION, labels: [DEMO_LABEL], demoTreatedAsTest: false, ...extra });
+const base = (extra) => ({ tool: TOOL_VERSION, labels: [DEMO_LABEL], demoTreatedAsTest: false, clockOverridden: false, ...extra });
 // evaluate(testSide, demoSide, { now: ms, maxAgeHours }) : the report. Options are numbers only (validated); nothing of the input is echoed.
 export function evaluate(testSide, demoSide, opts = {}) {
   // Any exception while reading hostile input (Proxy traps, getters) becomes a fixed INVALID_INPUT: the exception text is never reported.
   try { return evaluateInner(testSide, demoSide, opts); } catch { return base({ verdict: 'INVALID_INPUT', errors: ['INTERNAL_ERROR at $'], rows: [] }); }
 }
 function evaluateInner(rawTest, rawDemo, opts) {
-  const now = Number.isFinite(opts.now) ? opts.now : Date.now();
-  const maxAgeHours = Number.isFinite(opts.maxAgeHours) && opts.maxAgeHours > 0 ? opts.maxAgeHours : DEFAULT_MAX_AGE_HOURS;
+  const real = Date.now();
+  const now = Number.isFinite(opts.now) ? opts.now : real;
+  const clockOverridden = Math.abs(now - real) > CLOCK_SKEW_MS; // a verifier clock that is not the real clock makes the run a test, never evidence
+  const maxAgeHours = Number.isFinite(opts.maxAgeHours) && opts.maxAgeHours > 0 && opts.maxAgeHours <= MAX_AGE_HOURS_LIMIT ? opts.maxAgeHours : DEFAULT_MAX_AGE_HOURS; // out of range: the default, never more
   const maxAgeMs = maxAgeHours * 3600 * 1000;
   const a = prepareSide(rawTest, 'test'); const b = prepareSide(rawDemo, 'demo'); // the only reads of the caller's objects
   const errs = [...a.errs, ...b.errs];
@@ -460,17 +474,18 @@ function evaluateInner(rawTest, rawDemo, opts) {
     if (b.side.environment !== 'DEMO') errs.push('demo input must declare environment DEMO');
   }
   if (errs.length) return base({ verdict: 'INVALID_INPUT', errors: errs, rows: [] });
-  const picks = { TEST: {}, DEMO: {} };
+  const picks = { TEST: {}, DEMO: {} }; const stamps = { TEST: {}, DEMO: {} };
   const rows = ROW_IDS.map((id) => {
-    const { out, tp, dp } = evaluateRow(id, a.side.rows[id], b.side.rows[id], now, maxAgeMs);
+    const { out, tp, dp, st } = evaluateRow(id, a.side.rows[id], b.side.rows[id], now, maxAgeMs);
     if (tp !== undefined) picks.TEST[id] = tp;
     if (dp !== undefined) picks.DEMO[id] = dp;
+    if (st) { stamps.TEST[id] = st.TEST; stamps.DEMO[id] = st.DEMO; }
     return out;
   });
-  crossChecks(rows, picks);
+  crossChecks(rows, picks, stamps);
   const verdict = rows.some((r) => r.verdict === NOT_EQUIVALENT) ? NOT_EQUIVALENT
     : rows.every((r) => r.verdict === EQUIVALENT) ? EQUIVALENT : UNVERIFIED;
-  return base({ verdict, demoTreatedAsTest: verdict === EQUIVALENT, maxAgeHours, errors: [], rows });
+  return base({ verdict, demoTreatedAsTest: verdict === EQUIVALENT && !clockOverridden, clockOverridden, maxAgeHours, errors: [], rows });
 }
 
 // ---------------------------------------------------------------- strict JSON text reader (exit 2 on any defect; codes only)
@@ -513,7 +528,7 @@ function readJson(p, label) {
 // ---------------------------------------------------------------- output (every string is static or built from static parts)
 export const renderJson = (report) => JSON.stringify(report, null, 2);
 export function renderText(report) {
-  const lines = [`${report.tool}: ${report.verdict}`, `label ${DEMO_LABEL}: demoTreatedAsTest ${report.demoTreatedAsTest}`];
+  const lines = [`${report.tool}: ${report.verdict}`, `label ${DEMO_LABEL}: demoTreatedAsTest ${report.demoTreatedAsTest}`, `clockOverridden ${report.clockOverridden}`];
   if (report.maxAgeHours !== undefined) lines.push(`evidence max age ${report.maxAgeHours} h`);
   for (const e of report.errors) lines.push(`  ERROR ${e}`);
   for (const r of report.rows) lines.push(`  ${r.id.padEnd(4)} ${r.verdict}${r.reasons.length ? `: ${r.reasons.join('; ')}` : ''}`);
@@ -522,20 +537,24 @@ export function renderText(report) {
 
 // ---------------------------------------------------------------- CLI
 const FLAGS_WITH_VALUE = new Set(['--test', '--demo', '--max-age-hours', '--now']);
+const BARE_FLAGS = new Set(['--json', TEST_CLOCK_FLAG]);
 export function main(argv) {
   const get = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : undefined; };
   for (let i = 0; i < argv.length; i++) {
     if (FLAGS_WITH_VALUE.has(argv[i])) { if (argv[i + 1] === undefined) { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; } i++; }
-    else if (argv[i] !== '--json') { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; } // an unknown token is never echoed
+    else if (!BARE_FLAGS.has(argv[i])) { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; } // an unknown token is never echoed
   }
   const testPath = get('--test'); const demoPath = get('--demo');
-  if (!testPath || !demoPath) { console.error('usage: test-env-equivalence.mjs --test test.json --demo demo.json [--json] [--max-age-hours N] [--now ISO]'); return EXIT.INVALID_INPUT; }
+  if (!testPath || !demoPath) { console.error('usage: test-env-equivalence.mjs --test test.json --demo demo.json [--json] [--max-age-hours N<=24] [--now ISO --test-only-clock-not-evidence]'); return EXIT.INVALID_INPUT; }
   const opts = {};
-  const mh = get('--max-age-hours'); if (mh !== undefined) { if (!/^[0-9]{1,4}(\.[0-9]{1,2})?$/.test(mh) || Number(mh) <= 0) { console.error('INVALID_MAX_AGE_HOURS'); return EXIT.INVALID_INPUT; } opts.maxAgeHours = Number(mh); }
-  const nw = get('--now'); if (nw !== undefined) { const t = parseTs(nw); if (t.ms === undefined) { console.error('INVALID_NOW'); return EXIT.INVALID_INPUT; } opts.now = t.ms; }
+  const mh = get('--max-age-hours'); if (mh !== undefined) { if (!/^[0-9]{1,4}(\.[0-9]{1,2})?$/.test(mh) || Number(mh) <= 0 || Number(mh) > MAX_AGE_HOURS_LIMIT) { console.error('INVALID_MAX_AGE_HOURS'); return EXIT.INVALID_INPUT; } opts.maxAgeHours = Number(mh); }
+  const nw = get('--now'); const tc = argv.includes(TEST_CLOCK_FLAG);
+  if (nw !== undefined && !tc) { console.error('NOW_REQUIRES_TEST_ONLY_FLAG'); return EXIT.INVALID_INPUT; }
+  if (nw === undefined && tc) { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; }
+  if (nw !== undefined) { const t = parseTs(nw); if (t.ms === undefined) { console.error('INVALID_NOW'); return EXIT.INVALID_INPUT; } opts.now = t.ms; }
   let report;
   try { report = evaluate(readJson(testPath, 'test'), readJson(demoPath, 'demo'), opts); } catch (e) { console.error(e instanceof ReadError ? e.code : 'INTERNAL_ERROR'); return EXIT.INVALID_INPUT; }
   console.log(argv.includes('--json') ? renderJson(report) : renderText(report));
-  return EXIT[report.verdict];
+  return report.verdict === EQUIVALENT && report.clockOverridden ? EXIT.CLOCK_OVERRIDDEN : EXIT[report.verdict];
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) { try { process.exitCode = main(process.argv.slice(2)); } catch { console.error('INTERNAL_ERROR'); process.exitCode = EXIT.INVALID_INPUT; } }

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as T from './test-env-equivalence.mjs';
+const ALL_FLAGS = Object.fromEntries(T.FLAG_NAMES.map((k) => [k, true])); // Q7 requires the COMPLETE inventory flag set (review 184/185 D1)
 
 const { evaluate, ROW_IDS, rowDigest } = T;
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'test-env-equivalence.mjs');
@@ -47,10 +48,10 @@ const baseRows = () => ({
   Q1: { host: 'h.example.test', sha: 'a'.repeat(40) },
   Q2: { imageDigest: `sha256:${H('b')}` },
   Q3: { handler: 'index.handler', codeSha256: `${'A'.repeat(43)}=`, runtime: 'nodejs22.x' },
-  Q4: { seedVariables: { MODE: 'mock', DEMO_SEED_ALLOWED: 'true' }, appRunnerKeys: ['APP_A', 'APP_B'] },
+  Q4: { seedVariables: { SEED_TARGET_ENV: 'test', SEED_ALLOWED_OPERATIONS: 'seed,reset', DEMO_SEED_ALLOWED: 'true', MODE: 'mock', KIORLY_ENV: 'test', ENV_TAG: 'test' }, appRunnerKeys: ['APP_A', 'APP_B'] },
   Q5: { heads: ['20261201_a', '20261215_b'], pendingMigrations: 0 },
   Q6: { trustShape: NEW ? { ...TRUST } : 'sso', dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
-  Q7: { flags: { ai_assistant: true }, launchLockedUnchanged: true },
+  Q7: { flags: { ...ALL_FLAGS }, launchLockedUnchanged: true },
   Q8: { engine: 'postgres', engineVersion: '16.4', instanceClass: 'db.t4g.micro', natGateways: 0, cloudfrontOrigins: ['origin.example.test'] },
   Q9: { pilotHits: 0, mode: 'mock' },
   Q10: { reviewer: 'indep-reviewer', builders: ['builder-a'], coordinatorDecision: 'RECORDED', outputSha256: Object.fromEntries(ROW_IDS.slice(0, 9).map((k) => [k, H('c')])) },
@@ -58,8 +59,8 @@ const baseRows = () => ({
 const bind = (r) => { for (const k of ROW_IDS.slice(0, 9)) r.Q10.outputSha256[k] = rowDigest(r[k]); return r; };
 const side = (environment) => {
   const r = baseRows(); r.Q1.host = environment === 'TEST' ? 'test.example.test' : 'demo.example.test';
-  bind(r);
   if (NEW) for (const k of ROW_IDS) r[k][T.CAPTURED_AT_KEY] = iso();
+  bind(r); // the digest covers capturedAt, so bind after stamping
   return { schemaVersion: 1, environment, rows: r };
 };
 const pair = () => [side('TEST'), side('DEMO')];

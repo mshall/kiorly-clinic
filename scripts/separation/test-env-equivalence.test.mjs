@@ -7,7 +7,8 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { evaluate, rowDigest, canonStr, canonicalHost, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED } from './test-env-equivalence.mjs';
+import { evaluate, rowDigest, canonStr, canonicalHost, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, FLAG_NAMES } from './test-env-equivalence.mjs';
+const ALL_FLAGS = Object.fromEntries(FLAG_NAMES.map((k) => [k, true])); // Q7 requires the COMPLETE inventory flag set (review 184/185 D1)
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'test-env-equivalence.mjs');
 const H = (c) => c.repeat(64);
@@ -15,10 +16,10 @@ const rows = (reviewer = 'indep-reviewer') => ({
   Q1: { host: 'h.example.test', sha: 'a'.repeat(40) },
   Q2: { imageDigest: `sha256:${H('b')}` },
   Q3: { handler: 'index.handler', codeSha256: `${'A'.repeat(43)}=`, runtime: 'nodejs22.x' },
-  Q4: { seedVariables: { MODE: 'mock', DEMO_SEED_ALLOWED: 'true' }, appRunnerKeys: ['APP_A', 'APP_B'] },
+  Q4: { seedVariables: { SEED_TARGET_ENV: 'test', SEED_ALLOWED_OPERATIONS: 'seed,reset', DEMO_SEED_ALLOWED: 'true', MODE: 'mock', KIORLY_ENV: 'test', ENV_TAG: 'test' }, appRunnerKeys: ['APP_A', 'APP_B'] },
   Q5: { heads: ['20261201_a', '20261215_b'], pendingMigrations: 0 },
   Q6: { trustShape: { statementCount: 1, effect: 'allow', action: 'sts:AssumeRole', principalType: 'aws', principalCount: 1, wildcardPrincipal: false, conditionCount: 1, sessionNameConstrained: true, mfaRequired: false }, dbRoleCount: 4, reviewerExists: false, applicantStatus: 'PENDING', pendingSynthetic: 1, pendingTotal: 1 },
-  Q7: { flags: { ai_assistant: true }, launchLockedUnchanged: true },
+  Q7: { flags: { ...ALL_FLAGS }, launchLockedUnchanged: true },
   Q8: { engine: 'postgres', engineVersion: '16.4', instanceClass: 'db.t4g.micro', natGateways: 0, cloudfrontOrigins: ['origin.example.test'] },
   Q9: { pilotHits: 0, mode: 'mock' },
   Q10: { reviewer, builders: ['builder-a'], coordinatorDecision: 'RECORDED', outputSha256: Object.fromEntries(ROW_IDS.slice(0, 9).map((k) => [k, H('c')])) },
@@ -152,7 +153,8 @@ test('Q4 empty seedVariables on both sides is UNVERIFIED (no evidence)', () => {
   assert.equal(verdictOf(evaluate(t, d), 'Q4'), UNVERIFIED);
 });
 test('Q4 key-set difference and appRunnerKeys difference are NOT_EQUIVALENT', () => {
-  failing('Q4', (r) => { delete r.seedVariables.DEMO_SEED_ALLOWED; });
+  failing('Q4', (r) => { r.seedVariables.DEMO_SEED_ALLOWED = 'false'; }); // a differing value
+  failing('Q4', (r) => { delete r.seedVariables.DEMO_SEED_ALLOWED; }, UNVERIFIED); // a missing key: all six keys are required (round 8, D1)
   failing('Q4', (r) => { r.appRunnerKeys = ['APP_A', 'APP_C']; });
 });
 test('Q6 each rule: dbRoleCount 3 on both sides, empty trustShape', () => {
@@ -373,7 +375,7 @@ test('Q1 the pilot host as TEST or DEMO host is NOT_EQUIVALENT (naming that side
 });
 test('Q4 MODE is REQUIRED: absent on both sides (with Q9 mock) is UNVERIFIED, never EQUIVALENT (review 142 defect 1)', () => {
   const [t, d] = pair(); delete t.rows.Q4.seedVariables.MODE; delete d.rows.Q4.seedVariables.MODE; bind(t.rows); bind(d.rows);
-  const rep = notEq(t, d, 'Q4', UNVERIFIED); assert.match(rep.rows[3].reasons.join(';'), /MODE missing/);
+  const rep = notEq(t, d, 'Q4', UNVERIFIED); assert.match(rep.rows[3].reasons.join(';'), /is missing 1 required key/);
   const [t2, d2] = pair(); delete d2.rows.Q4.seedVariables.MODE; bind(d2.rows); notEq(t2, d2, 'Q4', UNVERIFIED);
 });
 test('Q4 MODE must be exactly mock: " Mock ", "MOCK", " mock", "mock " are UNVERIFIED on both sides; "live" is NOT_EQUIVALENT (defect 2)', () => {
@@ -450,7 +452,7 @@ test('CLI: a parsed-but-invalid file (schema, label, prototype key, extra top-le
 });
 test('key order never changes equivalence: reordered nested maps compare equal and hash identically', () => {
   const [t, d] = pair();
-  t.rows.Q7.flags = { ai_assistant: true, 'clinic.credential_alerts': false }; d.rows.Q7.flags = { 'clinic.credential_alerts': false, ai_assistant: true };
+  t.rows.Q7.flags = { ...ALL_FLAGS }; d.rows.Q7.flags = Object.fromEntries(Object.entries(ALL_FLAGS).reverse());
   t.rows.Q6.trustShape = { ...t.rows.Q6.trustShape }; d.rows.Q6.trustShape = Object.fromEntries(Object.entries(d.rows.Q6.trustShape).reverse());
   bind(t.rows); bind(d.rows);
   const rep = evaluate(t, d);
