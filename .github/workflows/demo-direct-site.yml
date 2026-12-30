@@ -1,0 +1,82 @@
+# Synthetic DIRECT_SITE probe against the SEPARATE Demo TEST stack "kiorly-clinics-management-demo" (AWS TEST only), design J2'
+# (_docs/separation/G5_J2_RUNNER_PATH_DESIGN_2026-12-31.md, REG-S11-G5-TRANSPORT). Manual only. Synthetic data only. Never targets the live pilot stack.
+#
+# The runner generates a one-run secret, masks it, sends ONLY its cost-12 hash to the Demo seed Lambda (action issue), probes the public Demo URL, then revokes
+# (action retire). The Lambda keeps no secret. Step order and outcomes are linted by scripts/demo-direct-site-run.test.mjs.
+#
+# DISABLED UNTIL THE FOUNDER CHOOSES (class D). TODO(class D): which role may run this in CI is the founder's pending choice, option P (widen the existing deploy
+# role trust) or option Q (a dedicated role behind a GitHub Environment, which also changes the OIDC subject). This file creates and changes no role, no trust
+# policy and no OIDC claim: it uses the same secret the Demo deploy workflow uses. The job below runs only when the repository variable
+# G5_J2_CLASS_D_CHOICE is set to P or Q, which the founder (or the coordinator on the founder's recorded decision) sets after the decision.
+# Not wired into any other workflow; the launch guard is the same call the Demo deploy makes and is never edited or bypassed here.
+name: Demo synthetic direct-site probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "n0 (before the founder gate: expects the feature-disabled answer). The booking phase is the J1 follow-up and is not offered here."
+        required: false
+        default: n0
+        type: choice
+        options: [n0]
+
+permissions:
+  id-token: write
+  contents: read
+
+# one Demo operation at a time, shared with the Demo deploy; a queued run never cancels a running one
+concurrency:
+  group: deploy-aws-demo
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-central-1
+
+jobs:
+  direct-site-probe:
+    if: ${{ vars.G5_J2_CLASS_D_CHOICE == 'P' || vars.G5_J2_CLASS_D_CHOICE == 'Q' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Node.js dependencies
+        uses: ./.github/actions/setup-node-deps
+      - name: Launch block (fail closed, V20 G19/G20)
+        run: node launch-gates/launch-guard.mjs --target clinic-demo-test --repo kiorly-clinic --sha "$(git rev-parse HEAD 2>/dev/null || echo unknown)" --resources "kiorly-clinics-management-demo"
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # no DIRECT_SITE client may be active before we start: a foreign or stale one is never touched and never adopted
+      - name: Precheck, no active DIRECT_SITE client
+        id: precheck
+        timeout-minutes: 3
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: node scripts/demo-direct-site-run.mjs precheck --run-id "$RUN_ID"
+
+      - name: "Run: issue and probe"
+        timeout-minutes: 10
+        env:
+          RUN_ID: ${{ github.run_id }}
+          PHASE: ${{ github.event.inputs.phase || 'n0' }}
+        run: node scripts/demo-direct-site-run.mjs run --run-id "$RUN_ID" --phase "$PHASE"
+
+      # retire and postcheck run after success, failure, timeout and cancellation, but only once the precheck passed (so a foreign client is never revoked)
+      - name: Retire the synthetic client
+        if: always() && steps.precheck.outcome == 'success'
+        timeout-minutes: 3
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: node scripts/demo-direct-site-run.mjs retire --run-id "$RUN_ID"
+
+      - name: Postcheck, no active DIRECT_SITE client
+        if: always() && steps.precheck.outcome == 'success'
+        timeout-minutes: 3
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: node scripts/demo-direct-site-run.mjs postcheck --run-id "$RUN_ID"

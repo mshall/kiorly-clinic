@@ -10,9 +10,15 @@
  *   retire       deactivates the synthetic client and removes tenant B's org OFF row. A DIRECT_SITE client that is not the synthetic one is never touched:
  *                retire then reports it (FOREIGN_DIRECT_SITE_CLIENT_ACTIVE) instead of claiming zero.
  *   describe     read only: active DIRECT_SITE client count, persisted flag snapshot version and key state, served build id (X-Kiorly-Web-Build-Id).
+ *   issue        (G5 J2', REG-S11-G5-TRANSPORT) ensure, but the synthetic client stores a bcrypt cost-12 HASH supplied by the runner instead of an unknown one. The runner keeps
+ *                the secret, signs its own probe and calls retire afterwards. Refused (nothing written) while ANY other DIRECT_SITE client is active
+ *                (FOREIGN_DIRECT_SITE_CLIENT_ACTIVE) and while the synthetic client is active with a DIFFERENT hash (SYNTHETIC_CLIENT_ACTIVE: no silent rotation of a
+ *                live credential; rotate by retire then issue). The same hash while active is a replay of the same request and returns the same ids. Scope, allowlist
+ *                (clinics A1 and B1), tenant allowlist, IP allowlist and name are fixed by this code, never by the caller.
  * Declared TEST environments only (production, pilot and anything undeclared are refused before the database or the network is touched).
  * Never switches a flag ON and never writes launch evidence, a control-plane value or an authentication policy: those stay founder-only.
- * The secret and the client key never reach a file, a log line or a result.
+ * The secret NEVER reaches this code (the runner sends a hash); the client key and the synthetic ids appear only in the result of `issue`, which the Lambda
+ * returns to the invoker and never logs (infra/lambda/db-seed/seed-contract.mjs directSiteSynthLogLine). Other actions never print a key or a secret.
  */
 import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
@@ -22,7 +28,9 @@ import { DIRECT_SITE_CLIENT_KEY_PREFIX, DIRECT_SITE_ERROR, DIRECT_SITE_FLAG_KEY,
 import { generateClientSecret, hashIntegrationSecret } from "../src/integrations/integration-token.contract";
 import { KX_E2E_DOCTOR_EMAIL, KX_E2E_EMAIL_DOMAIN, KX_E2E_TENANT_NAME } from "./kx-e2e-org.seed";
 
-export const DIRECT_SITE_SYNTH_ACTIONS = ["ensure", "verify-pre", "verify-post", "retire", "describe"] as const;
+export const DIRECT_SITE_SYNTH_ACTIONS = ["ensure", "verify-pre", "verify-post", "retire", "describe", "issue"] as const;
+/** bcryptjs output at cost 12. Same pattern in infra/lambda/db-seed/seed-contract.mjs (the Lambda validates first, this code validates again). */
+export const DIRECT_SITE_SYNTH_SECRET_HASH_PATTERN = /^\$2[ab]\$12\$[./A-Za-z0-9]{53}$/;
 export type DirectSiteSynthAction = (typeof DIRECT_SITE_SYNTH_ACTIONS)[number];
 export const DIRECT_SITE_SYNTH_TEST_ENVIRONMENTS: readonly string[] = ["test", "demo", "kx-test"];
 /** The live pilot Clinic (clinic-platform-cell). Same list in infra/lambda/db-seed/seed-contract.mjs (a test pins both). */
@@ -45,6 +53,7 @@ const CALL_TIMEOUT_MS = 20_000;
 type Env = Record<string, string | undefined>;
 type Fetch = typeof globalThis.fetch;
 export type DirectSiteSynthOptions = { env?: Env; fetch?: Fetch };
+export type DirectSiteSynthArgs = { baseUrl?: string; secretHash?: string };
 export type DirectSiteSynthResult = { action: string; ok: boolean; code?: string; [field: string]: unknown };
 
 /** A refusal with a stable code. The message never carries a caller value, a secret or a key. */
@@ -141,7 +150,10 @@ async function ensureClinic(prisma: PrismaClient, tenantId: string, licenseNumbe
   });
 }
 
-async function ensure(prisma: PrismaClient): Promise<DirectSiteSynthResult> {
+type Provisioned = { a: Awaited<ReturnType<typeof fixtureA>>; b1: { id: string }; c: { id: string }; clientKey: string };
+
+/** Tenant B, its clinics, the org OFF row and the synthetic client (whose secret hash is `secretHash`). Shared by `ensure` (an unknown hash) and `issue` (the runner's). */
+async function provision(prisma: PrismaClient, secretHash: string): Promise<Provisioned> {
   const a = await fixtureA(prisma);
   await assertSyntheticAllowlist(prisma, [a.clinic.id]);
   const market = await prisma.market.findFirst({ where: { code: "EG" } });
@@ -150,7 +162,7 @@ async function ensure(prisma: PrismaClient): Promise<DirectSiteSynthResult> {
     (await prisma.tenant.findFirst({ where: { name: SYNTH_TENANT_B_NAME } })) ??
     (await prisma.tenant.create({ data: { name: SYNTH_TENANT_B_NAME, nameAr: TENANT_B_NAME_AR, marketId: market.id, baseCurrency: "EGP", defaultLocale: "en", deploymentCell: market.hostCell } }));
   const b1 = await ensureClinic(prisma, tenantB.id, LICENSE_B1, { en: "[TEST] KX E2E Clinic B1", ar: "[تجريبي] عيادة الاختبار ب1", email: `clinic-b1${EMAIL_SUFFIX}`, phone: "201000000197" });
-  await ensureClinic(prisma, tenantB.id, LICENSE_C, { en: "[TEST] KX E2E Clinic C (not allowlisted)", ar: "[تجريبي] عيادة الاختبار ج (غير مسموح بها)", email: `clinic-c1${EMAIL_SUFFIX}`, phone: "201000000198" });
+  const cClinic = await ensureClinic(prisma, tenantB.id, LICENSE_C, { en: "[TEST] KX E2E Clinic C (not allowlisted)", ar: "[تجريبي] عيادة الاختبار ج (غير مسموح بها)", email: `clinic-c1${EMAIL_SUFFIX}`, phone: "201000000198" });
 
   // tenant B's organisation-level OFF for the direct-site flag: the negative control (N1). The only flag row this fixture ever writes, and it is OFF.
   await prisma.tenantFeatureFlag.upsert({
@@ -162,16 +174,48 @@ async function ensure(prisma: PrismaClient): Promise<DirectSiteSynthResult> {
   const allowedClinicIds = [a.clinic.id, b1.id];
   await assertSyntheticAllowlist(prisma, allowedClinicIds);
   const existing = await prisma.platformIntegrationClient.findMany({ where: { name: SYNTH_CLIENT_NAME }, orderBy: { createdAt: "asc" } });
-  // the issued secret is never kept: verify issues its own, in memory, for the length of one run
-  const data = { scopes: [DIRECT_SITE_SCOPE], allowedClinicIds, allowedTenantIds: [], ipAllowlist: [], deactivatedAt: null, secretHash: await unknownSecretHash() };
+  // `ensure` keeps an unknown hash (verify issues its own secret, in memory, for the length of one run); `issue` stores the runner's hash
+  const data = { scopes: [DIRECT_SITE_SCOPE], allowedClinicIds, allowedTenantIds: [], ipAllowlist: [], deactivatedAt: null, secretHash };
+  let clientKey: string;
   if (!existing.length) {
-    await prisma.platformIntegrationClient.create({ data: { name: SYNTH_CLIENT_NAME, clientKey: `${DIRECT_SITE_CLIENT_KEY_PREFIX}${randomBytes(12).toString("base64url")}`, ...data } });
+    clientKey = `${DIRECT_SITE_CLIENT_KEY_PREFIX}${randomBytes(12).toString("base64url")}`;
+    await prisma.platformIntegrationClient.create({ data: { name: SYNTH_CLIENT_NAME, clientKey, ...data } });
   } else {
+    clientKey = existing[0]!.clientKey;
     await prisma.platformIntegrationClient.update({ where: { id: existing[0]!.id }, data });
     const extra = existing.slice(1).map((c) => c.id);
     if (extra.length) await prisma.platformIntegrationClient.updateMany({ where: { id: { in: extra } }, data: { deactivatedAt: new Date(), secretHash: await unknownSecretHash() } });
   }
+  return { a, b1, c: cClinic, clientKey };
+}
+
+async function ensure(prisma: PrismaClient): Promise<DirectSiteSynthResult> {
+  await provision(prisma, await unknownSecretHash());
   return { action: "ensure", ok: true, activeDirectSiteClients: await activeDirectSiteClients(prisma), syntheticClientActive: true, tenantBOrgOff: true };
+}
+
+/**
+ * G5 J2': provision exactly like `ensure`, but store the runner's hash. Order matters (fail closed, nothing written on a refusal):
+ *   1. any other active DIRECT_SITE client -> FOREIGN_DIRECT_SITE_CLIENT_ACTIVE (same code `retire` uses);
+ *   2. the synthetic client active with a different hash -> SYNTHETIC_CLIENT_ACTIVE (same hash = replay of the same request, proceeds idempotently);
+ *   3. organisation A, its doctor and consultation type must exist (read before any write);
+ *   4. provision, then read the ids the runner needs.
+ * The check in 1 and 2 and the write in 4 are not one transaction: the deploy-aws-demo concurrency group serialises the runner, a manual caller is not bound by it
+ * (stated in the design, R5). A race fails closed anyway: the second hash overwrites the first and the first runner's probe gets 401, it never opens access.
+ */
+async function issue(prisma: PrismaClient, secretHash: string): Promise<DirectSiteSynthResult> {
+  const active = await prisma.platformIntegrationClient.findMany({ where: { scopes: { has: DIRECT_SITE_SCOPE }, deactivatedAt: null }, select: { name: true, secretHash: true } });
+  if (active.some((c) => c.name !== SYNTH_CLIENT_NAME)) return refuse("FOREIGN_DIRECT_SITE_CLIENT_ACTIVE", "refused: another DIRECT_SITE client is active");
+  if (active.some((c) => c.secretHash !== secretHash)) return refuse("SYNTHETIC_CLIENT_ACTIVE", "refused: the synthetic client is active with another credential (retire first)");
+  const a = await fixtureA(prisma);
+  const doctor = await prisma.user.findFirst({ where: { tenantId: a.tenant.id, email: KX_E2E_DOCTOR_EMAIL } });
+  const type = await prisma.appointmentType.findFirst({ where: { tenantId: a.tenant.id, clinicId: a.clinic.id, nameEn: "Consultation" } });
+  if (!doctor || !type) return refuse("FIXTURE_A_ABSENT", "fixture.kx-e2e-org has no doctor or consultation type");
+  const done = await provision(prisma, secretHash);
+  return {
+    action: "issue", ok: true, activeDirectSiteClients: await activeDirectSiteClients(prisma), syntheticClientActive: true, tenantBOrgOff: true,
+    issued: { clientKey: done.clientKey, clinicIdA: done.a.clinic.id, clinicIdB: done.b1.id, clinicIdC: done.c.id, clinicianId: doctor.id, typeId: type.id },
+  };
 }
 
 type Probe = { probe: string; status: number; ok: boolean };
@@ -297,18 +341,24 @@ async function describeState(prisma: PrismaClient, base: URL | null, env: Env, f
   };
 }
 
-const REFUSAL_CODES = new Set(["UNKNOWN_ACTION", "ENV_PRODUCTION", "ENV_UNDECLARED", "ENV_NOT_TEST", "DB_LOOKS_PRODUCTION", "BASE_URL_REQUIRED", "TARGET_HOST_REFUSED", "NON_TEST_TENANT", "ALLOWLIST_NOT_SYNTHETIC"]);
+const REFUSAL_CODES = new Set(["SECRET_HASH_REQUIRED", "SECRET_HASH_MALFORMED", "SECRET_HASH_NOT_ACCEPTED", "BASE_URL_NOT_ACCEPTED", "RUN_ID_MALFORMED", "FOREIGN_DIRECT_SITE_CLIENT_ACTIVE", "SYNTHETIC_CLIENT_ACTIVE", "FIXTURE_A_ABSENT", "UNKNOWN_ACTION", "ENV_PRODUCTION", "ENV_UNDECLARED", "ENV_NOT_TEST", "DB_LOOKS_PRODUCTION", "BASE_URL_REQUIRED", "TARGET_HOST_REFUSED", "NON_TEST_TENANT", "ALLOWLIST_NOT_SYNTHETIC"]);
 
 /**
- * The CLI body (prisma/direct-site-synth.cli.ts only wires it to the process). Env: DIRECT_SITE_SYNTH_ACTION, DIRECT_SITE_SYNTH_BASE_URL.
+ * The CLI body (prisma/direct-site-synth.cli.ts only wires it to the process). Env: DIRECT_SITE_SYNTH_ACTION, DIRECT_SITE_SYNTH_BASE_URL,
+ * DIRECT_SITE_SYNTH_SECRET_HASH (action issue only; the environment, never argv), DIRECT_SITE_SYNTH_RUN_ID (correlation; validated, not used here).
  * Writes exactly one result line. Exit code: 0 done (verify passed), 2 verify ran and an expectation failed, 3 refused, 1 failed.
  */
 export async function runDirectSiteSynthCli(env: Env, write: (line: string) => void, makePrisma: () => PrismaClient, fetchFn?: Fetch): Promise<number> {
   const action = env.DIRECT_SITE_SYNTH_ACTION?.trim() ?? "";
   const baseUrl = env.DIRECT_SITE_SYNTH_BASE_URL?.trim() || undefined;
+  const secretHash = env.DIRECT_SITE_SYNTH_SECRET_HASH?.trim() || undefined;
+  const runId = env.DIRECT_SITE_SYNTH_RUN_ID?.trim() || undefined;
   let result: DirectSiteSynthResult;
   try {
     assertDirectSiteSynthEnvironment(env);
+    if (runId !== undefined && !/^[0-9]{1,20}$/.test(runId)) refuse("RUN_ID_MALFORMED", "refused: the run id is not 1 to 20 digits");
+    // the hash is validated again before any database access (the Lambda validated it first)
+    checkSecretHashArgs(action, { baseUrl, secretHash });
   } catch (e) {
     result = { action, ok: false, code: e instanceof DirectSiteSynthRefusal ? e.code : "FAILED" };
     write(`${formatResultLine(result)}\n`);
@@ -316,7 +366,7 @@ export async function runDirectSiteSynthCli(env: Env, write: (line: string) => v
   }
   const prisma = makePrisma();
   try {
-    result = await runDirectSiteSynth(prisma, action, { baseUrl }, { env, fetch: fetchFn });
+    result = await runDirectSiteSynth(prisma, action, { baseUrl, secretHash }, { env, fetch: fetchFn });
   } finally {
     await prisma.$disconnect();
   }
@@ -325,13 +375,26 @@ export async function runDirectSiteSynthCli(env: Env, write: (line: string) => v
   return REFUSAL_CODES.has(String(result.code)) ? 3 : 1;
 }
 
+/** `secretHash` belongs to `issue` alone and must be a cost-12 bcrypt hash; `issue` takes no base URL. Fixed text: the value is never echoed. */
+function checkSecretHashArgs(action: string, args: DirectSiteSynthArgs): void {
+  if (action !== "issue") {
+    if (args.secretHash !== undefined) refuse("SECRET_HASH_NOT_ACCEPTED", "refused: a secret hash is accepted only for action issue");
+    return;
+  }
+  const hash = args.secretHash;
+  if (hash === undefined || hash === "") return refuse("SECRET_HASH_REQUIRED", "refused: action issue needs a secret hash");
+  if (!DIRECT_SITE_SYNTH_SECRET_HASH_PATTERN.test(hash)) refuse("SECRET_HASH_MALFORMED", "refused: the secret hash is not a bcrypt hash at cost 12");
+  if (args.baseUrl !== undefined) refuse("BASE_URL_NOT_ACCEPTED", "refused: action issue takes no base URL");
+}
+
 /** Never throws: a refusal or a failure comes back as { ok: false, code } (never an error message, which could carry a database detail). */
-export async function runDirectSiteSynth(prisma: PrismaClient, action: string, args: { baseUrl?: string }, opts: DirectSiteSynthOptions = {}): Promise<DirectSiteSynthResult> {
+export async function runDirectSiteSynth(prisma: PrismaClient, action: string, args: DirectSiteSynthArgs, opts: DirectSiteSynthOptions = {}): Promise<DirectSiteSynthResult> {
   const env = opts.env ?? process.env;
   const fetchFn = opts.fetch ?? globalThis.fetch;
   try {
     if (!(DIRECT_SITE_SYNTH_ACTIONS as readonly string[]).includes(action)) refuse("UNKNOWN_ACTION", "unknown action");
     assertDirectSiteSynthEnvironment(env);
+    checkSecretHashArgs(action, args);
     const raw = args.baseUrl?.trim();
     if ((action === "verify-pre" || action === "verify-post") && !raw) refuse("BASE_URL_REQUIRED", "verify needs the base URL of the served TEST API");
     const base = raw && (action === "verify-pre" || action === "verify-post" || action === "describe") ? assertTargetBaseUrl(raw) : null;
@@ -346,6 +409,8 @@ export async function runDirectSiteSynth(prisma: PrismaClient, action: string, a
         return await retire(prisma);
       case "describe":
         return await describeState(prisma, base, env, fetchFn);
+      case "issue":
+        return await issue(prisma, args.secretHash!);
     }
   } catch (e) {
     return { action, ok: false, code: e instanceof DirectSiteSynthRefusal ? e.code : "FAILED" };

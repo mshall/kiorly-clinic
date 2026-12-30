@@ -9,7 +9,7 @@
  *   | fixture.kx-s04-reviewer (Demo-only synthetic platform reviewer, args { action: ensure|retire|status, reviewerPassword (ensure only, >= 16 chars) }; the password is never logged or returned)
  *   | fixture.kx-s04-applicant (Q-786 Demo-only FRESH synthetic verification applicant, args { action: create, applicantPassword (>= 16 chars) }; creates ONE new
  *     applicant-<stamp>@kx-test-only.kiorly.test in the [TEST_ONLY] tenant; no reset, no delete; audit s04.applicant.created; password never logged or returned)
- *   | fixture.direct-site-synth (Q-440 G5, TEST-only synthetic DIRECT_SITE client, args { action: ensure|verify-pre|verify-post|retire|describe, baseUrl (verify, describe) };
+ *   | fixture.direct-site-synth (Q-440 G5, TEST-only synthetic DIRECT_SITE client, args { action: ensure|verify-pre|verify-post|retire|describe|issue, runId (required), baseUrl (verify, describe), secretHash (issue only: bcrypt cost 12) };
  *     returns `result`, the sanitized status-code-only result line; the client secret never leaves the child).
  * `steps` is never defaulted: a request without it is rejected, and `migrate` runs only when it is listed. Legacy shapes still understood:
  *   { steps, reset?, env? } (explicit steps), {kxTestOnlyPlan, ownerPassword}, {kxE2eOrg, ownerPassword, kxE2eBusinessOnly?}. Empty, unknown or version-mismatched payloads are rejected.
@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 import { redact } from "../db-seed/seed-exec.mjs";
 import {
   DIRECT_SITE_SYNTH_OPERATION, DIRECT_SITE_SYNTH_OPERATIONS, FIXTURE_OPERATIONS, PROTOCOL, SeedContractError, arg, isProductionClass, assertDatabaseIdentity, assertDirectSiteSynthTestEnvironment,
-  legacyFixtureMapping, parseDirectSiteSynthResult, publicPlan, rejection, sanitizeDirectSiteSynthResult, validateRequest,
+  directSiteSynthLogLine, legacyFixtureMapping, parseDirectSiteSynthResult, publicPlan, rejection, sanitizeDirectSiteSynthResult, validateRequest,
 } from "../db-seed/seed-contract.mjs";
 
 const root = process.env.LAMBDA_TASK_ROOT ?? path.dirname(fileURLToPath(import.meta.url));
@@ -227,13 +227,15 @@ export async function handler(event, deps = {}) {
     return { ok: s.exit === 0, plan: shown, steps: [{ name: s.name, exit: s.exit }] };
   }
 
-  // Q-440 G5: the child creates the DIRECT_SITE secret in its own memory, so nothing it prints is logged (echo off); only the sanitized result line
-  // (status codes, counts, versions, build ids) is logged and returned.
+  // Q-440 G5: nothing the child prints is logged (echo off). `issue` (G5 J2') receives a bcrypt HASH from the runner through the child ENVIRONMENT only (never argv,
+  // stdin, plan or log); no other action receives one. Only directSiteSynthLogLine() (action, exit, runId, counts) is logged; the sanitized result, which carries
+  // `issued` (client key and ids) for `issue` only, is returned to the caller and never logged.
   if (plan.operation === DIRECT_SITE_SYNTH_OPERATION) {
-    const s = runStep("direct-site-synth", ["npx", "tsx", "prisma/direct-site-synth.cli.ts"], { ...env, DIRECT_SITE_SYNTH_ACTION: args.action, DIRECT_SITE_SYNTH_BASE_URL: args.baseUrl ?? "" }, undefined, undefined, { echo: false });
+    const childEnv = { ...env, DIRECT_SITE_SYNTH_ACTION: args.action, DIRECT_SITE_SYNTH_BASE_URL: args.baseUrl ?? "", DIRECT_SITE_SYNTH_SECRET_HASH: args.action === "issue" ? args.secretHash : "", DIRECT_SITE_SYNTH_RUN_ID: args.runId };
+    const s = runStep("direct-site-synth", ["npx", "tsx", "prisma/direct-site-synth.cli.ts"], childEnv, undefined, undefined, { echo: false });
     const parsed = parseDirectSiteSynthResult(s.stdout);
     const result = parsed && parsed.action === args.action ? sanitizeDirectSiteSynthResult(parsed) : null;
-    console.log(`[demo-seed] direct-site-synth ${args.action} exit ${s.exit} ${JSON.stringify(result)}`);
+    console.log(directSiteSynthLogLine({ action: args.action, exit: s.exit, runId: args.runId, result }));
     return { ok: s.exit === 0 && result?.ok === true, plan: shown, steps: [{ name: s.name, exit: s.exit }], result };
   }
 
