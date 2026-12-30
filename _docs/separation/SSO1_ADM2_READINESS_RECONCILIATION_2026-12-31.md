@@ -138,7 +138,7 @@ One step-up MFA moment covers both F-a and F-b if they run inside one super-admi
 | S10, S11 | Q-613/615/616 (register); runbook findings F1 to F3 folded (Q-817, 31 Dec), re-read confirmation by deepseek or kimi | coordinator, deepseek or kimi |
 | S13, S14 | REG-AHC2-DESIGNATED-TEST-ENV; Q-782, Q-819 | founder decision, deepseek, kimi |
 | S17, S18 | Q-818 review verdict (NEW review row), coordinator decision on read-back principal | kimi or IR, coordinator |
-| A1 | Q-793 (re-scoped: record and tool BUILT 31 Dec; reviewer ANSWER still open) | kimi or IR |
+| A1 | Q-793 (re-scoped: record and tool MERGED; reviewer ANSWER bound to the frozen window head still open) | kimi or IR |
 | A2 | Q-383 H0 (PR 1048 open) | coordinator |
 | A5, A6 | Q-794 slice 2 (BC 276, workspace 660, Marketplace 752, Q-843), Q-795 (PR 1061) | deepseek |
 | A7, A8 | Q-815, Q-799 | kimi, deepseek, codex |
@@ -146,3 +146,10 @@ One step-up MFA moment covers both F-a and F-b if they run inside one super-admi
 ## 5. Non-claims and statuses
 
 Nothing was created, assigned, planned, applied, deployed or dispatched. No criterion is marked MET and `SEPARATION_CLOSED` is not declared. No founder attendance is requested; the founder is asked nothing by this file. The only items that could reach the founder are the already-registered ones: S5 (one-line capability answer), S13 (class D), S10-related decision classes the coordinator assigns. Four statuses: implementation = docs BUILT; TEST = NOT_RUN; LIVE = NOT_TOUCHED; activation = NOT_ACTIVE.
+
+## A1 / Q-793 status update (claude-kiorly-master, 30 Dec)
+
+- MEASURED: Clinic PR 1063 merged by safe-merge at verified head `4e3bc297615e00f7d08d97a721a431bbd9888672` (merge `93d3166b0f31fc0537dde546a00923c32679909c`), risk 3 (queue row), 3 files (delta record, `p0-delta-check.mjs`, test), `ci-required` SUCCESS at that head, two distinct non-author APPROVE records (claude-independent-reviewer-138, -139) bound to it.
+- MEASURED: the PR only adds a read-only tool and an evidence record; it changes no protected path.
+- UNVERIFIED: the reviewers did not run integration tests, CDK synth or typecheck themselves (CI ran them on the PR head).
+- NOT DONE: the Q-793 ANSWER binding the P0 security review to the frozen window head is still open; this merge is evidence only, not that verdict and not the W104-DSITE gate record. Status: implementation BUILT and merged; TEST NOT_RUN; LIVE NOT_TOUCHED; activation NOT_ACTIVE.
