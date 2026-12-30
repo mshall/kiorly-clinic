@@ -18,6 +18,7 @@ assert.ok(req.resolve("@kiorly/contracts"), "@kiorly/contracts must resolve (npm
 
 function startStub() {
   let gateOff = true;
+  let cancelFail = false;
   const seen = [];
   const srv = createServer((rq, rs) => {
     const url = new URL(rq.url, "http://localhost");
@@ -43,7 +44,7 @@ function startStub() {
       if (method === "POST" && bi >= 0 && last === "bookings") return send(201, { appointmentId: "appt-synth-1", bookingSource: "CLINIC_LINK", externalReference: idem });
       if (method === "GET" && bi >= 0) return send(200, { appointmentId: "appt-synth-1", bookingSource: "CLINIC_LINK" });
       if (method === "POST" && bi >= 0 && last === "cancel") {
-        if (process.env.STUB_CANCEL_FAIL === "1") return send(500, { code: "CANCEL_FAIL" });
+        if (cancelFail) return send(500, { code: "CANCEL_FAIL" });
         return send(200, { ok: true });
       }
       return send(404, { code: "NOT_FOUND" });
@@ -55,6 +56,7 @@ function startStub() {
       resolve({
         url: `http://127.0.0.1:${port}/api/v1`,
         setGate: (off) => { gateOff = off; },
+        setCancelFail: (v) => { cancelFail = v; },
         seen,
         close: () => new Promise((r) => srv.close(r)),
       });
@@ -158,7 +160,9 @@ test("happy N0 -> booking sequence in same run dir exits 0 with S11 PASS and S11
   const n0b = await runHelper({ phase: "n0", outDir: dir2, baseUrl: stub.url });
   foldRowsLikeShell(n0b.stdout, dir2);
   stub.setGate(false);
+  stub.setCancelFail(true);
   const bk2 = await runHelper({ phase: "booking", outDir: dir2, baseUrl: stub.url, cancelFail: true });
+  stub.setCancelFail(false);
   assert.ok(parseRows(bk2.stdout).some((x) => x.id === "S11c" && x.status === "FAIL"));
   assert.notEqual(bk2.code, 0, "S11c cancel FAIL must not exit 0 when run directly");
 });
