@@ -31,7 +31,13 @@ const MAX_DEPTH = 32;
 const PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const SECRET_KEY = /secret|passw|passphrase|pwd|token|accesskey|apikey|privatekey|credential|authorization|bearer/;
+// A key is secret-bearing when its normalized name (lowercase, separators removed) ENDS in a credential word, so `authToken`, `api_key`,
+// `clientSecret`, `credentials` are refused while legitimate identifiers such as `clinic.credential_alerts` are not. The keys of the
+// Q7 `flags` map are flag identifiers (validated by the Q7 key pattern, boolean values only) and are exempt from the key check.
+const SECRET_KEY = /(secret|secretkey|passw|password|passwd|passphrase|pwd|token|accesskey|apikey|privatekey|credentials?|authorization|bearer)$/;
+const FLAGS_PATH = '$.rows.Q7.flags';
+// Secret-shaped VALUES: AWS access key ids, PEM private key headers, JWTs, GitHub tokens.
+const SECRET_VALUE = /AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}|\bgh[pousr]_[A-Za-z0-9]{30,}/;
 // Characters never allowed in a compared string: control, format (zero-width, bidi, soft hyphen, BOM), line/paragraph separators,
 // private-use, unassigned, surrogates, and variation selectors / invisible fillers.
 const FORBIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\p{Cs}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u3164\uffa0\ufe00-\ufe0f]/u;
@@ -97,12 +103,13 @@ const S = {
   hex: (n) => (v, p) => (typeof v === 'string' && new RegExp(`^[0-9a-f]{${n}}$`).test(v) ? [] : bad(p, `must be ${n} lowercase hex characters`)),
   digest: () => (v, p) => (typeof v === 'string' && /^sha256:[0-9a-f]{64}$/.test(v) ? [] : bad(p, 'must be sha256:<64 lowercase hex>')),
   host: () => (v, p) => (typeof v === 'string' && canonStr(v, 253) === v && canonicalHost(v) === v ? [] : bad(p, 'must be a bare canonical lowercase ASCII host (no scheme, port, path, userinfo, case or encoding variants)')),
-  int: ({ min = 0, max = 1e9 } = {}) => (v, p) => (Number.isSafeInteger(v) && v >= min && v <= max ? [] : bad(p, `must be an integer in ${min}..${max}`)),
+  int: ({ min = 0, max = 1e9 } = {}) => (v, p) => (Number.isSafeInteger(v) && !Object.is(v, -0) && v >= min && v <= max ? [] : bad(p, `must be an integer in ${min}..${max}`)),
   bool: () => (v, p) => (typeof v === 'boolean' ? [] : bad(p, 'must be a boolean')),
   lit: (x) => (v, p) => (v === x ? [] : bad(p, `must be exactly ${JSON.stringify(x)}`)),
   arr: (item, { max = MAX_ITEMS } = {}) => (v, p) => {
     if (!Array.isArray(v)) return bad(p, 'must be an array');
     if (v.length === 0 || v.length > max) return bad(p, `must hold 1..${max} items`);
+    for (let i = 0; i < v.length; i++) if (!(i in v)) return bad(p, `has a hole at index ${i} (sparse array)`);
     return v.flatMap((x, i) => item(x, `${p}[${i}]`));
   },
   // map: keys of a given shape (or an allow-list), values of one spec, optional required keys.
@@ -159,13 +166,14 @@ function scanFile(root) {
   const stack = [[root, '$', 0]]; let nodes = 0;
   while (stack.length) {
     const [v, path, depth] = stack.pop();
+    if (typeof v === 'string') { if (SECRET_VALUE.test(v)) return { secret: `${path} (secret-shaped value)` }; continue; }
     if (v === null || typeof v !== 'object') continue;
     if (depth > MAX_DEPTH) return { tooDeep: path };
     if (++nodes > 2_000_000) return { tooDeep: 'node limit' };
-    if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) stack.push([v[i], `${path}[${i}]`, depth + 1]); continue; }
+    if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) { if (!(i in v)) return { sparse: `${path}[${i}]` }; stack.push([v[i], `${path}[${i}]`, depth + 1]); } continue; }
     for (const k of Object.keys(v)) {
       if (PROTO_KEYS.has(k)) return { proto: `${path}.${k}` };
-      if (SECRET_KEY.test(k.normalize('NFKC').toLowerCase().replace(/[\s_.\-]/g, ''))) return { secret: `${path}.${k}` };
+      if (path !== FLAGS_PATH && SECRET_KEY.test(k.normalize('NFKC').toLowerCase().replace(/[\s_.\-]/g, ''))) return { secret: `${path}.${k}` };
       stack.push([v[k], `${path}.${k}`, depth + 1]);
     }
   }
@@ -178,6 +186,7 @@ export function validateSide(side, label) {
   if (!isObj(side)) return [`${label}: input must be a JSON object`];
   const scan = scanFile(side);
   if (scan.tooDeep) return [`${label}: nesting deeper than ${MAX_DEPTH} (${scan.tooDeep})`];
+  if (scan.sparse) return [`${label}: sparse array (hole at ${scan.sparse})`];
   if (scan.proto) return [`${label}: prototype key refused (${scan.proto})`];
   if (scan.secret) errs.push(`${label}: key looks like a secret (${scan.secret}); recorded output must be non-secret`);
   for (const k of Object.keys(side)) if (!['schemaVersion', 'environment', 'rows'].includes(k)) errs.push(`${label}: unknown top-level key ${JSON.stringify(k.slice(0, 40))}`);
