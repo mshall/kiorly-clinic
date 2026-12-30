@@ -803,9 +803,14 @@ test('IR B2 0609Z: a repo word separated from PR by punctuation or a removed par
   // whitespace alone still qualifies: Marketplace PR 269 is Marketplace, not clinic (no review-repo)
   assert.deepEqual(authorIdsFromMailbox(subj('Review Marketplace PR 269'), 269, 'mshall/kiorly-clinic'), []);
   assert.deepEqual(authorIdsFromMailbox(subj('Review Marketplace PR 269'), 269, 'mshall/kiorly-marketplace'), ['alice']);
-  // direct-word lab PR 269 with no review-repo is lab (not clinic); a review-repo naming clinic protects it
-  assert.deepEqual(authorIdsFromMailbox(subj('Review lab PR 269'), 269, 'mshall/kiorly-clinic'), []);
-  assert.deepEqual(authorIdsFromMailbox([{ path: 's', text: reqNote('alice', 'Review lab PR 269', { 'review-repo': 'mshall/kiorly-clinic' }) }], 269, 'mshall/kiorly-clinic'), ['alice']);
+  // RULING 0624Z item 3: bare lowercase English alias words no longer qualify (`lab`, `account`, `hub`) — the requester is kept
+  for (const s of ['Review patient account PR 269', 'Review the pay hub PR 269', 'Deflake lab PR 269', 'Review lab PR 269']) {
+    assert.deepEqual(authorIdsFromMailbox(subj(s), 269, 'mshall/kiorly-clinic'), ['alice'], s);
+  }
+  // capitalised or hyphenated repo words still qualify
+  assert.deepEqual(authorIdsFromMailbox(subj('Review Clinic PR 269'), 269, 'mshall/kiorly-backend-components'), []);
+  assert.deepEqual(authorIdsFromMailbox(subj('Review backend-components PR 269'), 269, 'mshall/kiorly-clinic'), []);
+  assert.deepEqual(authorIdsFromMailbox(subj('Review bc PR 269'), 269, 'mshall/kiorly-clinic'), []);
 });
 test('IR B3 0609Z: #, ", and" and / chain forms name the later numbers (incl. the real Clinic PRs 995/996/997/998 note)', () => {
   const subj = (s) => [{ path: 's', text: reqNote('alice', s) }];
@@ -833,4 +838,15 @@ test('IR B1 0623Z: a PR named only inside parentheses is read when there is no o
   assert.deepEqual(authorIdsFromMailbox(cross, 270, 'mshall/kiorly-backend-components'), ['alice']);
   // review-pr present but empty behaves like absent
   assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: reqNote('alice', 'Review the fix (PR 269)', { 'review-pr': '' }) }], 269, 'mshall/kiorly-clinic'), ['alice']);
+});
+
+test('RULING 0624Z item 3: English words that are also repo aliases keep the requester; capitalised/hyphenated repo words still qualify', () => {
+  const subj = (s) => [{ path: 's', text: reqNote('alice', s) }];
+  for (const s of ['Review patient account PR 269', 'Review the pay hub PR 269', 'Deflake lab PR 269']) {
+    assert.deepEqual(authorIdsFromMailbox(subj(s), 269, 'mshall/kiorly-clinic'), ['alice'], s);
+  }
+  // Capitalised single-word qualifiers still name their repo
+  for (const [s, repo] of [['Review Clinic PR 269', 'clinic'], ['Review Marketplace PR 269', 'marketplace'], ['Review Hub PR 269', 'migration-hub']]) {
+    assert.deepEqual(authorIdsFromMailbox(subj(s), 269, 'mshall/kiorly-clinic'), repo === 'clinic' ? ['alice'] : [], s);
+  }
 });

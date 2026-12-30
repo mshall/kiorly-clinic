@@ -232,7 +232,9 @@ function numReadings(tok) {
  * PR references in a subject after removing matched parentheses (placeholders keep the gap): every `PR <n>` / `PRs <n>`, chains
  * `PRs <n> and <m>`, `PRs <n>, <m>, and <k>`, `PRs <n>/<m>`, `PRs #<n> and #<m>`, and a `d,ddd` token's readings. A repo qualifier counts
  * only when the alias is separated from `PR`/`PRs` by WHITESPACE ALONE (`Export results to the lab, PR 269` and `Review dental (new) PR 269`
- * are unqualified — IR B2 0609Z). The measured 0410Z note still names 270 only (its `Q-749 PR 269` cross-reference is parenthesised).
+ * are unqualified — IR B2 0609Z); a bare lowercase English word that is also an alias (`account`, `hub`, `lab`) is unqualified, while a
+ * capitalised (`Clinic`, `Marketplace`) or hyphenated (`backend-components`) repo word and `bc`/`mp` qualify (RULING 0624Z item 3). The
+ * measured 0410Z note still names 270 only (its `Q-749 PR 269` cross-reference is parenthesised).
  * `allowParens` is the IR 0623Z fallback: used only when there is no `review-pr` and no PR reference OUTSIDE parentheses in the subject.
  */
 function subjectPrRefs(subject, allowParens = false) {
@@ -244,8 +246,13 @@ function subjectPrRefs(subject, allowParens = false) {
   while ((m = SUBJECT_PR.exec(s))) {
     const before = s.slice(0, m.index);
     const wm = /([A-Za-z][A-Za-z0-9-]*)[ \t]+$/.exec(before);
-    const lastWord = wm ? wm[1].toLowerCase() : '';
-    const repo = REPO_ALIASES.has(lastWord) ? REPO_ALIASES.get(lastWord) : null;
+    const word = wm ? wm[1] : '';
+    const lower = word.toLowerCase();
+    // RULING 0624Z item 3: a bare lowercase English word (`account`, `hub`, `lab`) is not a repo qualifier; a single-word alias
+    // qualifies only when capitalised (`Clinic`, `Marketplace`, `Hub`), plus the conventional short forms `bc`/`mp`; hyphenated repo
+    // names (`backend-components`, `ui-components`) always qualify. A review-repo naming the merging repo protects the requester anyway.
+    const qualifies = REPO_ALIASES.has(lower) && (word !== lower || lower === 'bc' || lower === 'mp' || lower.includes('-'));
+    const repo = qualifies ? REPO_ALIASES.get(lower) : null;
     for (const n of numReadings(m[2])) refs.push({ n, repo });
     if (/^prs$/i.test(m[1])) {
       let rest = s.slice(m.index + m[0].length);
