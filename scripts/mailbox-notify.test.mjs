@@ -60,10 +60,9 @@ test('absolute path to a mailbox file OUTSIDE the checkout (temp clone) is sent 
   const r = f.run(abs); assert.equal(r.status, 0, r.stderr);
   assert.equal(f.calls()[0], 'workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=_docs/agent-mailbox/20261230T0000Z-claude-t-to-all.md -f issue=1019');
 });
-test('absolute path that is NOT under an _docs/agent-mailbox directory is left unchanged (the workflow then rejects it, fail closed)', () => {
+test('absolute path that is NOT under an _docs/agent-mailbox directory is refused before any post (guard, exit 4)', () => {
   const f = fixture(); const other = mkdtempSync(join(tmpdir(), 'kmbox-other-')); const abs = join(other, 'notes.md'); writeFileSync(abs, '---\nfrom: t\n---\n');
-  const r = f.run(abs); assert.equal(r.status, 0, r.stderr);
-  assert.equal(f.calls()[0], `workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=${abs} -f issue=1019`);
+  const r = f.run(abs); assert.equal(r.status, 4, r.stderr); assert.deepEqual(f.calls(), []);
 });
 test('--via-bot falls back to the direct comment when dispatch fails', () => {
   const f = fixture({ dispatchFails: true }); const r = f.run(F, '--via-bot');

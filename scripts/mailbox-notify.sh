@@ -33,6 +33,23 @@ if [ -f "$DENY" ] && [ "${MAILBOX_NOTIFY_ALLOW_DENYLIST:-0}" != "1" ]; then
     fi
   done < "$DENY"
 fi
+# Pushed-file guard (30 Dec 2026; the notice twice preceded the push). Before ANY post (bot dispatch or direct comment) the file must
+# be under _docs/agent-mailbox/, carry front matter with from/to/type/subject, and be on origin/main with the same blob as the working
+# file. Otherwise exit 4 with one fixed message and post nothing. MAILBOX_NOTIFY_SKIP_PUSH_CHECK=1 skips only the origin/main check
+# (same switch as mailbox-send.sh); a checkout with no origin remote cannot verify and continues with a warning.
+GUARD_MSG="NOT SENT: the mailbox file must be under _docs/agent-mailbox/, have from/to/type/subject front matter, and be pushed to origin/main with identical content. Push it first, then run this once more."
+guard_fail() { echo "$GUARD_MSG" >&2; exit 4; }
+case "$F" in /*) GREL="$F"; case "$GREL" in */_docs/agent-mailbox/*.md) GREL="_docs/agent-mailbox/$(basename "$GREL")";; esac;; *) GREL="${F#./}";; esac
+case "$GREL" in _docs/agent-mailbox/*.md) ;; *) guard_fail;; esac
+case "${GREL#_docs/agent-mailbox/}" in */*|*..*) guard_fail;; esac
+for k in from to type subject; do grep -q "^$k: *[^ ]" "$F" || guard_fail; done
+if [ "${MAILBOX_NOTIFY_SKIP_PUSH_CHECK:-0}" != "1" ]; then
+  if git remote get-url origin >/dev/null 2>&1; then
+    git fetch -q origin main >/dev/null 2>&1 || guard_fail
+    # absent on origin/main: rev-parse prints nothing and fails, so the blob compare below also covers existence
+    [ "$(git rev-parse "origin/main:$GREL" 2>/dev/null)" = "$(git hash-object -- "$F")" ] || guard_fail
+  else echo "warning: no origin remote, cannot verify the file is pushed" >&2; fi
+fi
 if [ "$VIA_BOT" = 1 ]; then
   REL="${F#"$(git rev-parse --show-toplevel 2>/dev/null || echo /nonexistent)"/}"
   # A caller in a temporary clone or another directory passes an absolute path that is not under this checkout; the workflow
