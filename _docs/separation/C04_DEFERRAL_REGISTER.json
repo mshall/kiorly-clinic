@@ -112,34 +112,6 @@
       "owner": "cursor"
     },
     {
-      "repo": "clinic",
-      "number": 1072,
-      "head_at_record_time": "9a0cd9979ab01b3c9ba67e6d5c60c6427f685f74",
-      "outcome": "DEFER",
-      "subclass": "HOLD-AND-MERGE-LATER",
-      "reason": "Read-only shared-package version/CHANGELOG collision report (closure item 3); 3 files, none a workflow or gate; no AH-C2 criterion names it; C14 reads ci-required at the candidate and a later reviewed-PR merge is not a direct push",
-      "review_record_refs": [
-        "-234",
-        "-235"
-      ],
-      "expiry_condition": "Released only after the F12 closure ANSWER is on Clinic main; a push voids it",
-      "owner": "claude"
-    },
-    {
-      "repo": "clinic",
-      "number": 1073,
-      "head_at_record_time": "3ef519346fed47abe901da405038204392509552",
-      "outcome": "DEFER",
-      "subclass": "HOLD-AND-MERGE-LATER",
-      "reason": "Q-815 J2 probe child env allowlist; runner is not on the C12 evidence path (test-window.sh and s11-direct.mjs are; this wrapper is not referenced by either); J2 workflow stays disabled and flag LAUNCH_LOCKED; premise superseded by G5 Option Q (Q-880); on the SSO-1 P0 adjacent list, so a later merge needs a Q-793 P0 delta record",
-      "review_record_refs": [
-        "-234",
-        "-235"
-      ],
-      "expiry_condition": "Released only after the F12 closure ANSWER is on Clinic main and the Q-793 P0 delta record names it; a push voids it",
-      "owner": "kimi"
-    },
-    {
       "repo": "marketplace",
       "number": 748,
       "head_at_record_time": "529ca4d6aeab4dc8400ea41466995f9336d5e49f",
@@ -196,10 +168,10 @@
     "marketplace#581 (founder class G; C05 names it, see verdicts doc)",
     "backend-components#177 (founder class G; C05 names it, see verdicts doc)"
   ],
-  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,clinic#1072@9a0cd9979ab01b3c9ba67e6d5c60c6427f685f74,clinic#1073@3ef519346fed47abe901da405038204392509552,marketplace#748@529ca4d6aeab4dc8400ea41466995f9336d5e49f,marketplace#754@e0a12ed1467806f2a54b4722db04bf5f2a5a959a,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d",
+  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,marketplace#748@529ca4d6aeab4dc8400ea41466995f9336d5e49f,marketplace#754@e0a12ed1467806f2a54b4722db04bf5f2a5a959a,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d",
   "r3_review_requested": [
     "claude-independent-reviewer-234",
     "claude-independent-reviewer-235"
   ],
-  "r3_note": "Entries 1072, 1073, 748, 754 and 141 were added by claude-kiorly-master (coordinator delegate) on the evidence in _docs/separation/H0_BLOCKERS_VERDICTS_2026-12-31.md. They take effect only when this change is merged after two fresh non-author APPROVE records (-234, -235) at the exact PR head. Marketplace 581 and backend-components 177 are deliberately NOT deferred here: C05 evidence plans name them (see the verdicts doc)."
+  "r3_note": "Entries 748, 754 and 141 were added by claude-kiorly-master (coordinator delegate) on the evidence in _docs/separation/H0_BLOCKERS_VERDICTS_2026-12-31.md. Clinic 1072 and 1073 were first proposed here and then removed (r4, before any merge of this change) because both are already MERGED on Clinic main (c9fd055b, a5bbc90f); a register must not carry an entry for a hold that no longer exists. They take effect only when this change is merged after fresh non-author APPROVE records at the exact PR head. Marketplace 581 and backend-components 177 are deliberately NOT deferred here: C05 evidence plans name them (see the verdicts doc)."
 }
