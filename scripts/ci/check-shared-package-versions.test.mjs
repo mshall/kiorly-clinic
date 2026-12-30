@@ -668,3 +668,110 @@ test('R2 import is side-effect free: importing the module does not run the CLI (
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(script)}); console.log('imported')`], { encoding: 'utf8', env: { PATH: '/nonexistent' } });
   assert.equal(r.status, 0); assert.equal(r.stdout, 'imported\n');
 });
+
+// Q-895: tests that close the low surviving mutants of the Q-895 mutation run (anchors of the numeric test, trailing-punctuation strip, 404 marker, CHANGELOG_MISSING text, exact pre-release branch values).
+test('Q895 cmp pre-release: an alphanumeric id that ends in digits is NOT numeric (the ^ anchor of the numeric test), both argument orders', () => {
+  assert.equal(M.cmp('1.0.0-rc1', '1.0.0-rc2'), -1); assert.equal(M.cmp('1.0.0-rc2', '1.0.0-rc1'), 1);
+  assert.equal(M.cmp('1.0.0-rc1', '1.0.0-rc1'), 0);
+  assert.equal(M.cmp('1.0.0-rc1', '1.0.0-1'), 1); assert.equal(M.cmp('1.0.0-1', '1.0.0-rc1'), -1);
+  assert.equal(M.cmp('1.0.0-1a', '1.0.0-2a'), -1); assert.equal(M.cmp('1.0.0-2a', '1.0.0-1a'), 1);
+});
+test('Q895 cmp pre-release: a numeric id is below ANY alphanumeric id, also one that sorts below digits in ASCII (leading "-")', () => {
+  assert.equal(M.cmp('1.0.0--x', '1.0.0-1'), 1); assert.equal(M.cmp('1.0.0-1', '1.0.0--x'), -1);
+  assert.equal(M.cmp('1.0.0-a.-x', '1.0.0-a.7'), 1); assert.equal(M.cmp('1.0.0-a.7', '1.0.0-a.-x'), -1);
+});
+test('Q895 cmp pre-release: exact -1/1 for the non-numeric branches (release vs pre-release, shorter vs longer, mixed, plain string order)', () => {
+  assert.equal(M.cmp('1.0.0', '1.0.0-rc'), 1); assert.equal(M.cmp('1.0.0-rc', '1.0.0'), -1);
+  assert.equal(M.cmp('1.0.0-rc', '1.0.0-rc.1'), -1); assert.equal(M.cmp('1.0.0-rc.1', '1.0.0-rc'), 1);
+  assert.equal(M.cmp('1.0.0-1', '1.0.0-a'), -1); assert.equal(M.cmp('1.0.0-a', '1.0.0-1'), 1);
+  assert.equal(M.cmp('1.0.0-a', '1.0.0-b'), -1); assert.equal(M.cmp('1.0.0-b', '1.0.0-a'), 1);
+});
+test('Q895 changelog heading token: a run of trailing punctuation (:;,) is stripped, not just one character', () => {
+  const t = '## 0.4.0::\n## 0.3.0;,\n## 0.2.0,;:\n## 0.1.0:\n';
+  assert.deepEqual(changelogHeadings(t).map((h) => h.version), ['0.4.0', '0.3.0', '0.2.0', '0.1.0']);
+  assert.deepEqual(checkChangelog(t), []);
+});
+test('Q895 runChecks CHANGELOG_MISSING message is exact and unpinned text cannot drift', async () => {
+  const res = await runChecks(cfg1, mkIo({ 'r@main:package.json': '{"version":"0.2.0"}' }));
+  assert.deepEqual(res.findings, [{ level: 'INCOMPLETE', code: 'CHANGELOG_MISSING', msg: 'CHANGELOG.md not found on main: cannot check it', scope: 'r' }]);
+  const res2 = await runChecks({ packages: [{ repo: 'r', versionFile: 'package.json', changelog: 'docs/CHANGES.md' }], consumers: [] }, mkIo({ 'r@main:package.json': '{"version":"0.2.0"}' }));
+  assert.equal(res2.findings[0].msg, 'docs/CHANGES.md not found on main: cannot check it');
+});
+test('Q895 gh 404 marker is the exact "(HTTP 404)" text for file() and compare(): a longer code or a missing paren is a failure, not null/unknown', async () => {
+  const fail = (stderr) => M.makeGhIo(() => { throw Object.assign(new Error('x'), { stderr }); });
+  for (const s of ['Not Found (HTTP 4040)', 'Not Found (HTTP 404', 'Not Found HTTP 404)']) {
+    await assert.rejects(fail(s).file('o/r', 'f', 'main'), s); await assert.rejects(fail(s).compare('o/r', 'abcdef1'), s);
+  }
+  assert.equal(await fail('Not Found (HTTP 404)').compare('o/r', 'abcdef1'), 'unknown');
+});
+test('Q895 changelog heading prefix is exactly "## " (two hashes and a space): "##x0.3.0" and "###0.3.0" are not headings', () => {
+  assert.deepEqual(changelogHeadings('##x0.3.0\n###0.2.0\n## 0.1.0\n').map((h) => h.version), ['0.1.0']);
+});
+
+// Q-895 round 2: non-equivalent survivors found by reviewer 249's finer mutation set.
+test('Q895 isNextVersion: every core component must match (major, minor and patch are all compared)', () => {
+  assert.equal(isNextVersion('1.2.3', '2.2.4'), false); assert.equal(isNextVersion('1.2.3-rc', '2.2.3'), false);
+  assert.equal(isNextVersion('1.2.3', '5.3.0'), false); assert.equal(isNextVersion('1.2.3', '2.3.0'), false);
+  assert.equal(isNextVersion('1.2.3', '1.3.1'), false);
+  assert.equal(isNextVersion('1.2.3', '1.2.4'), true); assert.equal(isNextVersion('1.2.3', '1.3.0'), true); assert.equal(isNextVersion('1.2.3', '2.0.0'), true);
+  assert.equal(isNextVersion('1.9.9', '2.0.0'), true); assert.equal(isNextVersion('1.2.3', '3.0.0'), false);
+});
+test('Q895 parse: the dots of the core are literal dots (regex wildcard cannot replace them)', () => {
+  for (const v of ['1x2.3', '1.2x3', '1x2x3', '1-2.3']) assert.equal(M.parse(v), null, v);
+  assert.deepEqual(M.parse('1.2.3'), { core: [1, 2, 3], pre: null });
+});
+test('Q895 checkConsumerPin: an undefined pin version against an unreadable (null) package version is a PIN_VERSION_MISMATCH', () => {
+  const r = checkConsumerPin({ pin: { ref: 'abcdef1234567', version: undefined }, versionAtRef: null, compareStatus: 'behind', mainVersion: '0.2.0' });
+  assert.deepEqual(r.map((x) => `${x.level}:${x.code}`), ['ERROR:PIN_VERSION_MISMATCH']);
+});
+test('Q895 openPrs: a null row is the fixed "malformed PR row" failure, not a TypeError', async () => {
+  await assert.rejects(M.makeGhIo(() => '[null]').openPrs('o/r'), (e) => e instanceof M.CheckError && e.label === 'malformed PR row');
+  const io = mkIo({ 'r@main:package.json': '{"version":"0.2.0"}', 'r@main:CHANGELOG.md': '## 0.2.0\n' }, { openPrs: M.makeGhIo(() => '[null]').openPrs });
+  const res = await runChecks(cfg1, io);
+  assert.deepEqual(res.findings, [{ level: 'INCOMPLETE', code: 'IO_FAILURE', msg: 'could not read: malformed PR row', scope: 'r' }]);
+});
+test('Q895 finding order is observable and pinned (changelog)', () => {
+  assert.deepEqual(checkChangelog('## v0.9.0\n## [0.8.0]\n## 0.7.0\n## 0.7.0\n## 0.6.0\n## 0.6.0\n## 0.9.0\n## 0.2.0\n## 0.5.0\n## 0.1.0\n## 0.0.1\n## Unreleased\n## Unreleased\n').map((x) => `${x.code}:${x.msg}`), [
+    'MALFORMED_HEADING:CHANGELOG line 1 looks like a release heading but is not x.y.z[-pre]',
+    'MALFORMED_HEADING:CHANGELOG line 2 looks like a release heading but is not x.y.z[-pre]',
+    'DUPLICATE_HEADING:CHANGELOG heading 0.7.0 appears twice (line 4)',
+    'DUPLICATE_HEADING:CHANGELOG heading 0.6.0 appears twice (line 6)',
+    'ORDER:CHANGELOG 0.6.0 (line 6) sits above the higher 0.9.0',
+    'GAP:CHANGELOG 0.2.0 -> 0.9.0 is not previous+1',
+    'ORDER:CHANGELOG 0.2.0 (line 8) sits above the higher 0.5.0',
+    'GAP:CHANGELOG 0.1.0 -> 0.5.0 is not previous+1',
+    'UNRELEASED_STACK:2 stacked "Unreleased" sections: the collision class (use release fragments)',
+  ]);
+});
+test('Q895 finding order is observable and pinned (open PR bumps, consumer pin, PR page order)', async () => {
+  const L = (fs) => fs.map((x) => `${x.level}:${x.code}:${x.msg}`);
+  assert.deepEqual(L(checkOpenPrBumps({ mainVersion: '0.5.0', prs: [
+    { number: 1, baseVersion: '0.5.0', headVersion: 'x' }, { number: 2, baseVersion: '0.4.0', headVersion: '0.5.0' },
+    { number: 3, baseVersion: '0.5.0', headVersion: '0.9.0' }, { number: 4, baseVersion: '0.5.0', headVersion: '0.6.0' },
+    { number: 5, baseVersion: '0.5.0', headVersion: '0.6.0' }, { number: 6, baseVersion: '0.5.0', headVersion: '0.6.0' },
+    { number: 7, baseVersion: '0.5.0', headVersion: '0.9.0' }] })), [
+    'ERROR:BAD_VERSION:PR 1 declares <invalid:2d711642>, not x.y.z',
+    'ERROR:STALE_BUMP:PR 2 bumps to 0.5.0 but main is already 0.5.0',
+    'WARN:NOT_NEXT:PR 3 declares 0.9.0, not the next version after main 0.5.0',
+    'WARN:NOT_NEXT:PR 7 declares 0.9.0, not the next version after main 0.5.0',
+    'ERROR:SAME_VERSION:PR 3 and PR 7 both bump to 0.9.0',
+    'ERROR:SAME_VERSION:PR 4 and PR 5 and PR 6 both bump to 0.6.0',
+  ]);
+  assert.deepEqual(L(checkConsumerPin({ pin: { ref: 'abcdef1234', version: '0.1.0' }, versionAtRef: '0.2.0', compareStatus: 'diverged', mainVersion: '0.3.0' })), [
+    'ERROR:PIN_VERSION_MISMATCH:pin says 0.1.0 but package.json at abcdef12 is 0.2.0',
+    'ERROR:PIN_NOT_ON_MAIN:pinned commit abcdef12 is not an ancestor of main (diverged)',
+    'INFO:PIN_LAG:pin 0.1.0, main 0.3.0',
+  ]);
+  const rows = (a, b) => JSON.stringify(Array.from({ length: b - a + 1 }, (_, i) => ({ number: a + i, baseSha: H40('a'), headSha: H40('b') })));
+  const r = await M.makeGhIo((args) => (/[&?]page=1$/.test(args[0]) ? rows(1, 100) : rows(101, 103))).openPrs('o/r');
+  assert.deepEqual(r.prs.map((p) => p.number), Array.from({ length: 103 }, (_, i) => i + 1));
+  const io = mkIo({ 'r@main:package.json': '{"version":"0.2.0"}', 'r@main:CHANGELOG.md': '## 0.2.0\n', ['r@' + H40('b') + ':package.json']: '{"version":"0.3.0"}', ['r@' + H40('a') + ':package.json']: '{"version":"0.2.0"}', ['r@' + H40('c') + ':package.json']: '{"version":"0.9.0"}' },
+    { openPrs: async () => ({ prs: [{ number: 5, baseSha: H40('a'), headSha: H40('b') }, { number: 6, baseSha: H40('a'), headSha: H40('c') }, { number: 7, baseSha: H40('a'), headSha: H40('b') }], complete: true }) });
+  const res = await runChecks(cfg1, io);
+  assert.deepEqual(L(res.findings), ['WARN:NOT_NEXT:PR 6 declares 0.9.0, not the next version after main 0.2.0', 'ERROR:SAME_VERSION:PR 5 and PR 7 both bump to 0.3.0']);
+});
+test('Q895 finding order is observable and pinned (bad version after a stale bump; pin mismatch before unreadable status)', () => {
+  const L = (fs) => fs.map((x) => `${x.level}:${x.code}`);
+  assert.deepEqual(L(checkOpenPrBumps({ mainVersion: '0.5.0', prs: [{ number: 1, baseVersion: '0.4.0', headVersion: '0.5.0' }, { number: 2, baseVersion: '0.4.0', headVersion: 'bad' }] })), ['ERROR:STALE_BUMP', 'ERROR:BAD_VERSION']);
+  assert.deepEqual(L(checkConsumerPin({ pin: { ref: 'abcdef1234', version: '0.1.0' }, versionAtRef: '0.2.0', compareStatus: 'zzz', mainVersion: '0.3.0' })), ['ERROR:PIN_VERSION_MISMATCH', 'INCOMPLETE:PIN_STATUS_UNREADABLE', 'INFO:PIN_LAG']);
+});
