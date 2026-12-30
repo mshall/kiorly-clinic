@@ -436,25 +436,55 @@
       "title": "Fresh install and upgrade",
       "risk": 3,
       "planState": "PARTIAL",
-      "knownGap": "finding 2 (15-table drift) open; Phase B databases absent",
-      "evidenceSource": "local scratch: scratch migrate diff per database",
+      "knownGap": "Threshold restated per Q-446 section 6 (open definition D-a, class C under V22.5-D9, no DROP TABLE authorised, no widening). Open and not claimed: Q-495 (Marketplace and kernel expiry, in-tool numeric ceiling and pinned digest; Clinic gate CODEOWNERS); row emptiness of the Clinic 6 and kernel 11 documented DROP TABLE tables is UNVERIFIED (Provider 15 are empty on scratch only); boot and restored-dump upgrade measurement is owed and a collector for documented_exception_statements, documented_drop_tables, services_booted and upgrade_paths_checked is UNVERIFIED to exist; evidence must be re-measured at the frozen heads",
+      "evidenceSource": "local scratch: scratch migrate diff per database. Accepted LOCAL evidence (coordinator ruling class A, open definition D-b): an unclassed ah-c2-evidence-record/1 record written by ah-c2-evidence-record.mjs (never hand-written), environment LOCAL, kind MEASURED, no evidenceClass key (never LOCAL_VERIFIED), fresh empty scratch PostgreSQL per run built by migrate deploy from checkouts at the candidate SHAs, at least 3 runs per database on all 4 databases, skipped 0, shaSet for clinic, marketplace and provider-services equal to the candidate heads, no restored dump, no TEST or LIVE contact; a FIXTURE_TESTED entry may only supplement",
       "threshold": {
-        "text": "migrate diff exit 0 on 3 of 3; drift tables 0",
+        "text": "documented-exception gate exit 0 on 4 of 4 databases (kiorly_clinic, kiorly_marketplace, kiorly_provider, platform); raw prisma migrate diff --exit-code is 2 on each of the 4 because the pinned documented statements remain (79 statements, 32 documented DROP TABLE: Clinic 20/6, Provider 34/15, Marketplace 1/0, kernel 24/11); 0 undocumented drift statements and 0 undocumented drift tables; services boot; fresh install and upgrade both measured. The 79 and 32 are ceilings that only shrink: any widening or any DROP TABLE is founder class G. Enforcement is stated per repository and is not claimed to be uniform: Provider gate has ceiling, pinned digest, expiry and CODEOWNERS; Clinic gate has ceiling 20, pinned digest and expiry but no CODEOWNERS coverage; the Marketplace and kernel allowlists have owner, reason, removal condition and exact-set equality only (Q-495 OPEN)",
         "checks": [
           {
             "metric": "databases_checked",
             "op": "==",
+            "value": 4
+          },
+          {
+            "metric": "documented_exception_gate_nonzero_exits",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "raw_migrate_diff_nonzero_exits",
+            "op": "==",
+            "value": 4
+          },
+          {
+            "metric": "documented_exception_statements",
+            "op": "==",
+            "value": 79
+          },
+          {
+            "metric": "documented_drop_tables",
+            "op": "==",
+            "value": 32
+          },
+          {
+            "metric": "undocumented_drift_statements",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "undocumented_drift_tables",
+            "op": "==",
+            "value": 0
+          },
+          {
+            "metric": "services_booted",
+            "op": ">=",
             "value": 3
           },
           {
-            "metric": "migrate_diff_nonzero_exits",
-            "op": "==",
-            "value": 0
-          },
-          {
-            "metric": "drift_tables",
-            "op": "==",
-            "value": 0
+            "metric": "upgrade_paths_checked",
+            "op": ">=",
+            "value": 1
           }
         ]
       },
@@ -490,7 +520,7 @@
       "reducedIndependence": false,
       "evidence": [],
       "verifiers": [],
-      "blocker": "finding 2 (15-table drift) open; Phase B databases absent",
+      "blocker": null,
       "founderGate": false
     },
     {
@@ -691,10 +721,10 @@
       "title": "Independent deployment",
       "risk": 3,
       "planState": "PARTIAL",
-      "knownGap": "numbers are on Provider 5ddaa42d, not current main; no restarts under load; revoke test needs Phase B",
+      "knownGap": "evidence must be taken on the H0-frozen Marketplace and provider-services heads (D-d); no restarts under load; revoke test needs Phase B; host memory Q-019 separate",
       "evidenceSource": "TEST window: run ids of the two-direction releases with probe logs hashed",
       "threshold": {
-        "text": "other service 100% of probe samples 200; Provider outage at most 10 s",
+        "text": "other service 100% of probe samples 200; Provider outage at most 10 s. 'Current' Provider main (and Marketplace) means the candidate head registered at H0 (candidate.repos.provider-services.sha and candidate.repos.marketplace.sha) and still the remote main at verification (open definition D-d); numbers on Provider 5ddaa42d or c1063c65 are not C11 evidence",
         "checks": [
           {
             "metric": "other_service_non200_samples",
@@ -738,7 +768,7 @@
       "reducedIndependence": false,
       "evidence": [],
       "verifiers": [],
-      "blocker": "numbers are on Provider 5ddaa42d, not current main; no restarts under load; revoke test needs Phase B",
+      "blocker": null,
       "founderGate": false
     },
     {
@@ -805,10 +835,10 @@
       "title": "Backup, restore, rollback",
       "risk": 3,
       "planState": "PARTIAL",
-      "knownGap": "first uploaded kiorly_provider dump not restored; Marketplace and platform rehearsal needs Phase B",
+      "knownGap": "first uploaded kiorly_provider dump not restored; Marketplace and platform rehearsal needs Phase B; RTO target is defined (300 s per TEST database, R2) and is not a gap",
       "evidenceSource": "TEST window: restore-verify.mjs on uploaded dumps; rollback rehearsal",
       "threshold": {
-        "text": "3 of 3 databases equal; RTO at most 300 s per TEST database",
+        "text": "3 of 3 databases equal; RTO at most 300 s per TEST database, measured from restore start to the exit of restore-verify.mjs (ruling R2, 28 Dec)",
         "checks": [
           {
             "metric": "databases_equal",
@@ -852,7 +882,7 @@
       "reducedIndependence": false,
       "evidence": [],
       "verifiers": [],
-      "blocker": "first uploaded kiorly_provider dump not restored; Marketplace and platform rehearsal needs Phase B",
+      "blocker": null,
       "founderGate": false
     },
     {

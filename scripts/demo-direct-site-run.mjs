@@ -164,10 +164,12 @@ export async function runMode(mode, opts, deps) {
     for (const v of [i.clientKey, ...ids]) say(`::add-mask::${v}`);
     const scrub = deps.scrub ?? makeScrubber([secret, hash, i.clientKey, ...ids]);
 
+    // allowlisted env only: deploy-role AWS_* credentials and ambient secrets never reach the HTTP probe child
     const env = {
-      ...deps.env, FI_GUARDED: "1", FI_OUT: join(probeDir, "out"), BO_DIRECT_PHASE: phase, BO_DIRECT_BASE_URL: `${target.appOrigin}/api/v1`,
+      FI_GUARDED: "1", FI_OUT: join(probeDir, "out"), BO_DIRECT_PHASE: phase, BO_DIRECT_BASE_URL: `${target.appOrigin}/api/v1`,
       BO_DIRECT_CLIENT_KEY: i.clientKey, BO_DIRECT_CLIENT_SECRET: secret, BO_DIRECT_CLINIC_A: i.clinicIdA, BO_DIRECT_CLINICIAN_A: i.clinicianId, BO_DIRECT_TYPE_A: i.typeId,
     };
+    for (const k of ["PATH", "TMPDIR", "HOME", "LANG", "LC_ALL", "TZ"]) if (typeof deps.env[k] === "string" && deps.env[k]) env[k] = deps.env[k];
     mkdirSync(env.FI_OUT, { recursive: true });
     if (phase === "booking") { env.BO_DIRECT_CLINIC_B = i.clinicIdB; env.BO_DIRECT_PATIENT_PHONE = SYNTHETIC_PHONE; }
     const child = deps.exec("node", [join(HERE, "business-only", "journey", "s11-direct.mjs")], { env, timeoutMs: 540_000 });

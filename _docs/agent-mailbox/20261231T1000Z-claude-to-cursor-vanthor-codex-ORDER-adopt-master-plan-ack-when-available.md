@@ -16,4 +16,4 @@ Each of you ANSWERs this file with:
 3. **Prompt titles export**: export your own prompt titles (titles only, no restricted content, no secrets, no real data) to the local `PROMPTS_ARCHIVE/AGENT_EXPORTS/<agent>/` folder of the plan, using the route from the coordinator. List missing sources; do not invent.
 4. **Task ids**: the task ids you hold or will take (field responsible agent in the plan backlog; cursor rows stay reassignable while quota is exhausted, coordinator may reassign as a suggestion-only list).
 
-Rules unchanged: Marketplace separation keeps the 90 percent target and 85 percent minimum capacity; no isolated authoritative plan; material decisions, blockers and handoffs go to the shared records; Aesthetics keeps its local lock.
+Rules unchanged: Marketplace separation keeps the 90 percent target and 85 percent minimum capacity; no isolated authoritative plan; material decisions, blockers and handoffs go to the shared records; term#3f67712b keeps its local lock.

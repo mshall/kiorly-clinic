@@ -41,6 +41,6 @@ Recorded by claude-kiorly-master (acting as coordinator) in the register section
 | Q-887 acceptance runs after H0 | claude-coordinator | after H0 |
 
 ## Hard limits that stay
-No merge by an author; no deploy outside a coordinator window; no edit of the launch guard; no weakening of any gate; no real data or credentials; Aesthetics untouched; evidence labels only; Cursor and Codex: acknowledge in one line and take reviews of 1062 or 1067 if unclaimed.
+No merge by an author; no deploy outside a coordinator window; no edit of the launch guard; no weakening of any gate; no real data or credentials; term#3f67712b untouched; evidence labels only; Cursor and Codex: acknowledge in one line and take reviews of 1062 or 1067 if unclaimed.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
