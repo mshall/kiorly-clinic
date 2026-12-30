@@ -22,41 +22,45 @@
 // image digests, SHAs) are compared by exact match inside the process and reported only as MATCH / MISMATCH / UNKNOWN per static dimension;
 // their evidence is a tag. A JSON.parse error message and any file path are never printed. Enforced by `test-env-equivalence.leak.test.mjs`.
 //
-// Freshness (runsheet: no calendar wait; this is an evidence-AGE check, not an observation period): every row of each side carries
-// `capturedAt` (UTC, `YYYY-MM-DDTHH:MM:SS[.mmm]Z`). A missing, future or older-than-max-age timestamp makes the row NOT_EQUIVALENT; the two
-// sides must also have been captured within the max age of each other. Max age default 24 h (DEFAULT_MAX_AGE_HOURS): one capture session by
-// the independent reviewer fits in a working day and no recorded dimension (flags, heads, image, config) is expected to stay equal beyond it
-// without recapture. `--max-age-hours N` can only LOWER it (N <= 24, MAX_AGE_HOURS_LIMIT; larger is exit 2 / clamped to 24 in the API). `capturedAt` is part of the
-// Q10-bound row digest, so re-stamping a recording breaks Q10. `--now` needs `--test-only-clock-not-evidence`: such a run reports `clockOverridden: true`, never
-// `demoTreatedAsTest`, and exits 3 (never 0) when otherwise EQUIVALENT; the API treats any clock more than 5 minutes from the real clock the same way.
-// Completeness (fail closed): Q7 `flags` must hold EVERY flag of the inventory (`_docs/flags/FLAG_INVENTORY.json`), Q4 `seedVariables` all six Q4_ALLOWED_KEYS.
+// FAIL CLOSED BY CONSTRUCTION (round 9 simplification): the default verdict is NOT proof. Exit 0 / `EQUIVALENT` / `demoTreatedAsTest` true happen ONLY when all
+// 10 rows are positively proven from well-formed input captured within MAX_AGE_HOURS (fixed 24 h, no option) of the REAL clock. There is no CLI clock override, no
+// max-age option and no example generator. The API option `now` (hermetic tests only) can never produce an evidence-grade result: any run that supplies it is
+// `clockOverridden` true, `demoTreatedAsTest` false, and reports `EQUIVALENT_TEST_CLOCK` instead of `EQUIVALENT`.
+// Freshness (an evidence-AGE check, not an observation period): every row of each side carries `capturedAt` (UTC, `YYYY-MM-DDTHH:MM:SS[.mmm]Z`), part of the
+// Q10-bound row digest (re-stamping breaks Q10). Missing, older than 24 h (no skew allowance), or more than 5 minutes in the future (the only skew allowance)
+// is NOT_EQUIVALENT; the two sides must be captured within 24 h of each other.
+// Completeness (fail closed): Q7 `flags` must hold EVERY flag of the inventory (`_docs/flags/FLAG_INVENTORY.json`; the inventory is read closed: any key that is not a
+// valid name, other than the one documented template family key, makes the required set EMPTY so every Q7 is UNVERIFIED), Q4 `seedVariables` all six Q4_ALLOWED_KEYS.
 //
-// Contract label: every report carries the label `demo_is_not_test`. The Demo stack is never treated as TEST (`demoTreatedAsTest` true)
-// unless the overall verdict is EQUIVALENT, i.e. all 10 dimensions are independently evidenced, fresh and equal to the designated TEST side.
+// Contract label: every report carries the label `demo_is_not_test`. The Demo stack is never treated as TEST (`demoTreatedAsTest` true) unless the verdict is EQUIVALENT.
 //
-// Usage: node test-env-equivalence.mjs --test test.json --demo demo.json [--json] [--max-age-hours N<=24] [--now ISO --test-only-clock-not-evidence]
-// Exit (EXIT): 0 EQUIVALENT, 1 NOT_EQUIVALENT or UNVERIFIED, 2 INVALID_INPUT (unreadable, not JSON, BOM, duplicate key, schema, bad flag), 3 EQUIVALENT under an overridden clock (test only, not evidence).
-// A synthetic example input pair: `test-env-equivalence.example.mjs`.
+// Usage: node test-env-equivalence.mjs --test test.json --demo demo.json [--json]
+// Exit (EXIT): 0 EQUIVALENT (evidence-grade), 1 NOT_EQUIVALENT (findings), 2 UNVERIFIED or INVALID_INPUT (could not check). Anything unrecognised exits 2.
 import { readFileSync } from 'node:fs';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-// Flag names are a CLOSED set: the committed inventory (`_docs/flags/FLAG_INVENTORY.json`). Unreadable or missing => empty set => every flag key is rejected (fail closed).
+// Flag names are a CLOSED set: the committed inventory (`_docs/flags/FLAG_INVENTORY.json`). Fail closed: an unreadable file, a non-string key, or ANY key that is not a
+// valid flag name (other than the one documented template family key) yields the EMPTY set, and an empty set rejects every Q7 flags map (UNVERIFIED).
+const NON_FLAG_INVENTORY_KEYS = new Set(['clinic.specialty_templates.<code>']);
+const FLAG_NAME_RE = /^[a-z][a-z0-9._-]{0,63}$/;
+export function flagNamesFrom(inventory) {
+  try {
+    const keys = inventory.rows.map((r) => r.key);
+    if (keys.length === 0 || keys.some((k) => typeof k !== 'string' || !(FLAG_NAME_RE.test(k) || NON_FLAG_INVENTORY_KEYS.has(k)))) return [];
+    return keys.filter((k) => FLAG_NAME_RE.test(k));
+  } catch { return []; }
+}
 function loadFlagNames() {
-  try { return JSON.parse(readFileSync(new URL('../../_docs/flags/FLAG_INVENTORY.json', import.meta.url), 'utf8')).rows.map((r) => r.key).filter((k) => typeof k === 'string' && /^[a-z][a-z0-9._-]{0,63}$/.test(k)); } catch { return []; }
+  try { return flagNamesFrom(JSON.parse(readFileSync(new URL('../../_docs/flags/FLAG_INVENTORY.json', import.meta.url), 'utf8'))); } catch { return []; }
 }
 export const FLAG_NAMES = Object.freeze(loadFlagNames());
 
-export const TOOL_VERSION = 'test-env-equivalence/0.3.0';
+export const TOOL_VERSION = 'test-env-equivalence/0.4.0';
 export const CAPTURED_AT_KEY = 'capturedAt';
-export const DEFAULT_MAX_AGE_HOURS = 24;
-// Policy number: the evidence max age can only be LOWERED from 24 h, never raised. Freshness is a measurable criterion (evidence age), not a calendar wait
-// (pre-launch evidence gates, GLOBAL_AGENT_OPERATING_POLICY section 15): one independent-reviewer capture session fits in a working day and flags, heads,
-// image and config are not assumed to stay equal beyond it without a fresh read. A larger bound would let a recording be argued fresh.
-export const MAX_AGE_HOURS_LIMIT = 24;
-export const TEST_CLOCK_FLAG = '--test-only-clock-not-evidence';
+export const MAX_AGE_HOURS = 24; // fixed: no option, no override
 export const DEMO_LABEL = 'demo_is_not_test';
-export const EXIT = Object.freeze({ EQUIVALENT: 0, NOT_EQUIVALENT: 1, UNVERIFIED: 1, INVALID_INPUT: 2, CLOCK_OVERRIDDEN: 3 }); // 3: verdict EQUIVALENT under an overridden clock (a test run, never evidence)
+export const EXIT = Object.freeze({ EQUIVALENT: 0, NOT_EQUIVALENT: 1, UNVERIFIED: 2, INVALID_INPUT: 2 }); // any other verdict word (EQUIVALENT_TEST_CLOCK included) is 2
 const CLOCK_SKEW_MS = 5 * 60 * 1000; // a capture timestamp this far ahead of the verifier clock is tolerated; further ahead is EVIDENCE_FROM_FUTURE
 export const ROW_IDS = Object.freeze(['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'Q9', 'Q10']);
 export const EQUIVALENT = 'EQUIVALENT';
@@ -65,7 +69,6 @@ export const UNVERIFIED = 'UNVERIFIED';
 export const PILOT_HOST = 'clinics.test.kiorly.com';
 export const Q4_ALLOWED_KEYS = Object.freeze(['SEED_TARGET_ENV', 'SEED_ALLOWED_OPERATIONS', 'DEMO_SEED_ALLOWED', 'MODE', 'KIORLY_ENV', 'ENV_TAG']);
 
-const MAX_STR = 512;
 const MAX_ITEMS = 1000;
 const MAX_DEPTH = 32;
 const PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -86,8 +89,7 @@ function snap(v, path, depth, st) {
   if (Array.isArray(v)) {
     if (proto !== Array.prototype) throw new Refuse('NOT_PLAIN_ARRAY', path);
     const len = v.length;
-    if (!Number.isSafeInteger(len) || len < 0 || len > MAX_RAW) throw new Refuse('NOT_PLAIN_ARRAY', path);
-    if (keys.length !== len + 1) throw new Refuse(keys.length < len + 1 ? 'SPARSE_ARRAY' : 'NOT_PLAIN_ARRAY', path);
+    if (len > MAX_RAW || keys.length !== len + 1) throw new Refuse('NOT_PLAIN_ARRAY', path); // keys are the indices plus `length`: any extra, symbol or missing key is not a plain array
     const out = [];
     for (let i = 0; i < len; i++) {
       const d = Object.getOwnPropertyDescriptor(v, String(i));
@@ -112,45 +114,10 @@ function snap(v, path, depth, st) {
 // The one entry point to hostile input. Returns a plain deep copy or throws Refuse (code and sanitized path only).
 export function snapshot(root) { return snap(root, '$', 0, { nodes: 0 }); }
 
-// Characters never allowed in a compared string: control, format (zero-width, bidi, soft hyphen, BOM), line/paragraph separators,
-// private-use, unassigned, surrogates, and variation selectors / invisible fillers.
-const FORBIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}\p{Cs}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u3164\uffa0\ufe00-\ufe0f]/u;
-
-// ONE canonicalizer for every compared string. Returns the canonical form, or null when the value cannot be canonicalized with certainty.
-// Steps: string only, 1..max length; percent-decode at most once (malformed or residual % rejected); NFKC; reject forbidden characters
-// (checked before and after normalisation); trim; non-empty. Strict fields additionally require value === canonical (a fixed point), so
-// padded, fullwidth, percent-encoded, zero-width and bidi variants are refused instead of silently repaired.
-export function canonStr(v, max = MAX_STR) {
-  if (typeof v !== 'string' || v.length === 0 || v.length > max) return null;
-  if (FORBIDDEN.test(v)) return null;
-  let s = v;
-  if (s.includes('%')) {
-    if (/%(?![0-9a-fA-F]{2})/.test(s)) return null;
-    try { s = s.replace(/(%[0-9a-fA-F]{2})+/g, (m) => decodeURIComponent(m)); } catch { return null; }
-    if (s.includes('%')) return null;
-  }
-  s = s.normalize('NFKC');
-  if (FORBIDDEN.test(s)) return null;
-  s = s.trim();
-  return s.length > 0 ? s : null;
-}
-// Lenient host canonicalizer (kept as defence in depth for the pilot-host and self-comparison checks): drops scheme, userinfo, port,
-// path; percent-decodes once; NFKC; lowercase; strips one trailing dot; requires plain ASCII LDH labels and a non-numeric last label.
-export function canonicalHost(v) {
-  if (typeof v !== 'string') return null;
-  let s = v.trim();
-  if (!s || s.length > 2048 || /[\\\s\u0000-\u001f\u007f]/.test(s)) return null;
-  s = s.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '').replace(/^\/\//, '').replace(/[/?#].*$/, '');
-  s = s.replace(/^.*@/, '').replace(/:\d*$/, '');
-  if (/%(?![0-9a-fA-F]{2})/.test(s)) return null;
-  try { s = s.replace(/(%[0-9a-fA-F]{2})+/g, (m) => decodeURIComponent(m)); } catch { return null; }
-  if (s.includes('%')) return null;
-  s = s.normalize('NFKC').toLowerCase().replace(/\.$/, '');
-  if (!s || s.length > 253 || !/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/.test(s)) return null;
-  const last = s.split('.').pop();
-  if (/^\d+$/.test(last) || /^0x/.test(last)) return null;
-  return s;
-}
+// Strict bare host: lowercase ASCII LDH labels only (no scheme, port, path, userinfo, case, percent or Unicode variants: each is a failed match, never repaired),
+// at most 253 characters, last label not numeric (no IPv4 or 0x forms), no long unbroken alphanumeric run.
+const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/;
+const isCanonicalHost = (v) => typeof v === 'string' && v.length <= 253 && HOST_RE.test(v) && !/^([0-9]+|0x.*)$/.test(v.slice(v.lastIndexOf('.') + 1));
 const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 function canon(v) {
   if (Array.isArray(v)) return v.map(canon);
@@ -178,13 +145,10 @@ const bad = (path, why) => [`${path} ${why}`];
 const sp = (chk, pick = (v) => v) => Object.assign(chk, { pick });
 const RUN = /[A-Za-z0-9]{25,}/; // no identifier-like field may hold a long unbroken alphanumeric run (a 40-letter secret cannot be one)
 const S = {
-  text: ({ re, max = 64, lower = false, run = true }) => sp((v, p) => {
+  text: ({ re, max = Infinity, run = true }) => sp((v, p) => {
     if (typeof v !== 'string') return bad(p, 'must be a string');
-    // Defence in depth: every `re` in SCHEMA is a tight ASCII pattern that already rejects anything non-canonical, so this fixed-point check is unreachable
-    // through the public schema (mutant M17 survives by design; re-justified, not killed).
-    if (canonStr(v, max) !== v) return bad(p, 'is empty, padded, too long, or holds non-canonical, control, zero-width, bidi or percent-encoded characters');
-    if (lower && v !== v.toLowerCase()) return bad(p, 'must be lowercase');
-    if (!re.test(v)) return bad(p, 'has an unexpected format');
+    if (v.length === 0 || v.length > max) return bad(p, 'is empty or too long'); // `max` only where the pattern alone does not bound the length
+    if (!re.test(v)) return bad(p, 'has an unexpected format'); // every `re` is a tight ASCII pattern: padded, non-canonical, control, zero-width, bidi and percent forms cannot match
     if (run && RUN.test(v)) return bad(p, 'holds a long unbroken alphanumeric run');
     return [];
   }),
@@ -192,7 +156,7 @@ const S = {
   digest: () => sp((v, p) => (typeof v === 'string' && /^sha256:[0-9a-f]{64}$/.test(v) ? [] : bad(p, 'must be sha256:<64 lowercase hex>'))),
   enm: (...vals) => { vals.forEach((x) => EVIDENCE_VOCAB.add(x)); return sp((v, p) => (typeof v === 'string' && vals.includes(v) ? [] : bad(p, 'must be one of the allowed values'))); },
   b64sha: () => sp((v, p) => (typeof v === 'string' && /^[A-Za-z0-9+/]{43}=$/.test(v) ? [] : bad(p, 'must be a 44-character base64 sha256'))),
-  host: () => sp((v, p) => (typeof v === 'string' && canonStr(v, 253) === v && canonicalHost(v) === v && !RUN.test(v) ? [] : bad(p, 'must be a bare canonical lowercase ASCII host (no scheme, port, path, userinfo, case or encoding variants, no long unbroken run)'))),
+  host: () => sp((v, p) => (isCanonicalHost(v) && !RUN.test(v) ? [] : bad(p, 'must be a bare canonical lowercase ASCII host (no scheme, port, path, userinfo, case or encoding variants, no long unbroken run)'))),
   int: ({ min = 0, max = 1e9 } = {}) => sp((v, p) => (Number.isSafeInteger(v) && !Object.is(v, -0) && v >= min && v <= max ? [] : bad(p, `must be an integer in ${min}..${max}`))),
   bool: () => sp((v, p) => (typeof v === 'boolean' ? [] : bad(p, 'must be a boolean'))),
   arr: (item, { max = MAX_ITEMS } = {}) => sp((v, p) => {
@@ -201,20 +165,19 @@ const S = {
     for (let i = 0; i < v.length; i++) if (!(i in v)) return bad(p, `has a hole at index ${i} (sparse array)`);
     return v.flatMap((x, i) => item(x, `${p}[${i}]`));
   }, (v) => v.map((x) => item.pick(x))),
-  // map: keys of a given shape (or an allow-list), values of one spec, optional required keys.
-  map: ({ key, allowed, allowedSet, required = [], value, max = MAX_ITEMS }) => sp((v, p) => {
+  // map: keys from a CLOSED allow-list (a Set), values of one spec, required keys (complete sets are mandatory).
+  map: ({ allowedSet, required, value }) => sp((v, p) => {
     if (!isObj(v)) return bad(p, 'must be an object');
     const keys = Object.keys(v);
-    if (keys.length === 0 || keys.length > max) return bad(p, `must hold 1..${max} entries`);
+    if (keys.length === 0) return bad(p, 'must hold at least one entry'); // distinct keys, each in a closed set: the count is bounded by the set
     const probs = [];
     for (let i = 0; i < keys.length; i++) {
       const k = keys[i]; const sp2 = `${p}.${seg(k, i)}`;
-      if (PROTO_KEYS.has(k)) { probs.push(`${p} has a prototype key`); continue; }
-      if (allowedSet ? !allowedSet.has(k) : allowed ? !allowed.includes(k) : !(canonStr(k, 64) === k && key.test(k) && !RUN.test(k))) { probs.push(`${sp2} is a key outside the allow-list or format`); continue; }
-      probs.push(...value(v[k], sp2));
+      if (allowedSet.has(k)) probs.push(...value(v[k], sp2));
+      else probs.push(`${sp2} is a key outside the allow-list`);
     }
     const missing = required.filter((r) => !has(v, r)).length;
-    if (missing > 0) probs.push(`${p} is missing ${missing} required key(s)`); // a count only: complete sets are mandatory (fail closed)
+    if (missing > 0) probs.push(`${p} is missing ${missing} required key(s)`); // a count only
     return probs;
   }, (v) => Object.fromEntries(Object.keys(v).map((k) => [k, value.pick(v[k])]))),
   obj: (fields) => {
@@ -222,7 +185,7 @@ const S = {
     return sp((v, p) => {
       if (!isObj(v)) return bad(p, 'must be an object');
       const probs = [];
-      Object.keys(v).forEach((k, i) => { if (PROTO_KEYS.has(k) || !has(fields, k)) probs.push(`${p}.#${i} is an unknown or prototype key`); });
+      Object.keys(v).forEach((k, i) => { if (!has(fields, k)) probs.push(`${p}.#${i} is an unknown or prototype key`); });
       for (const k of Object.keys(fields)) probs.push(...(has(v, k) ? fields[k](v[k], `${p}.${k}`) : [`${p}.${k} missing`]));
       return probs;
     }, (v) => Object.fromEntries(Object.keys(fields).map((k) => [k, fields[k].pick(v[k])])));
@@ -247,24 +210,24 @@ const FLAG_SET = new Set(FLAG_NAMES);
 export const SCHEMA = Object.freeze({
   Q1: S.obj({ host: S.host(), sha: S.hex(40) }),
   Q2: S.obj({ imageDigest: S.digest() }),
-  Q3: S.obj({ handler: S.text({ re: /^[a-z0-9_-]{1,32}(\/[a-z0-9_-]{1,32}){0,3}\.[A-Za-z_][A-Za-z0-9_]{0,31}$/, max: 64 }), codeSha256: S.b64sha(), runtime: S.text({ re: /^(nodejs[0-9]{2}\.x|python3\.[0-9]{1,2}|java[0-9]{2}|dotnet[0-9]{1,2}|ruby3\.[0-9]|provided(\.al20[0-9]{2})?)$/, lower: true, max: 24 }) }),
+  Q3: S.obj({ handler: S.text({ re: /^[a-z0-9_-]{1,32}(\/[a-z0-9_-]{1,32}){0,3}\.[A-Za-z_][A-Za-z0-9_]{0,31}$/, max: 64 }), codeSha256: S.b64sha(), runtime: S.text({ re: /^(nodejs[0-9]{2}\.x|python3\.[0-9]{1,2}|java[0-9]{2}|dotnet[0-9]{1,2}|ruby3\.[0-9]|provided(\.al20[0-9]{2})?)$/ }) }),
   Q4: S.obj({
-    seedVariables: S.map({ allowed: Q4_ALLOWED_KEYS, required: Q4_ALLOWED_KEYS, value: S.text({ re: /^[a-z0-9][a-z0-9_.,:-]{0,63}$/, lower: true, max: 64 }) }),
-    appRunnerKeys: S.arr(S.text({ re: /^[A-Z][A-Z0-9]{0,23}(_[A-Z0-9]{1,24}){1,8}$/, max: 64 })), // environment variable NAMES: upper case with at least one underscore
+    seedVariables: S.map({ allowedSet: new Set(Q4_ALLOWED_KEYS), required: Q4_ALLOWED_KEYS, value: S.text({ re: /^[a-z0-9][a-z0-9_.,:-]{0,63}$/ }) }),
+    appRunnerKeys: S.arr(S.text({ re: /^[A-Z][A-Z0-9]*(_[A-Z0-9]+){1,8}$/, max: 64 })), // environment variable NAMES: upper case, at least one underscore; each part is bounded by the 24-character run guard
   }),
-  Q5: S.obj({ heads: S.arr(S.text({ re: /^[0-9]{8,14}_[a-z0-9_]{1,80}$/, lower: true, max: 96 })), pendingMigrations: S.int() }),
+  Q5: S.obj({ heads: S.arr(S.text({ re: /^[0-9]{8,14}_[a-z0-9_]{1,80}$/ })), pendingMigrations: S.int() }),
   Q6: S.obj({
     trustShape: TRUST_SHAPE(),
     dbRoleCount: S.int(), reviewerExists: S.bool(), applicantStatus: S.enm(...APPLICANT_STATUSES), pendingSynthetic: S.int(), pendingTotal: S.int(),
   }),
-  Q7: S.obj({ flags: S.map({ allowedSet: FLAG_SET, required: FLAG_NAMES, value: S.bool(), max: 5000 }), launchLockedUnchanged: S.bool() }),
+  Q7: S.obj({ flags: S.map({ allowedSet: FLAG_SET, required: FLAG_NAMES, value: S.bool() }), launchLockedUnchanged: S.bool() }),
   Q8: S.obj({
-    engine: S.enm('postgres', 'aurora-postgresql'), engineVersion: S.text({ re: /^[0-9]{1,3}(\.[0-9]{1,3}){0,2}$/, max: 16 }),
-    instanceClass: S.text({ re: /^db\.[a-z0-9]{2,8}\.[a-z0-9]{3,12}$/, lower: true, max: 32 }), natGateways: S.int(), cloudfrontOrigins: S.arr(S.host(), { max: 200 }),
+    engine: S.enm('postgres', 'aurora-postgresql'), engineVersion: S.text({ re: /^[0-9]{1,3}(\.[0-9]{1,3}){0,2}$/ }),
+    instanceClass: S.text({ re: /^db\.[a-z0-9]{2,8}\.[a-z0-9]{3,12}$/ }), natGateways: S.int(), cloudfrontOrigins: S.arr(S.host(), { max: 200 }),
   }),
   Q9: S.obj({ pilotHits: S.int(), mode: S.enm('mock', 'live', 'sandbox') }),
   Q10: S.obj({
-    reviewer: S.text({ re: /^[a-z][a-z0-9-]{1,47}$/, lower: true, max: 48 }), builders: S.arr(S.text({ re: /^[a-z][a-z0-9-]{1,47}$/, lower: true, max: 48 }), { max: 200 }), coordinatorDecision: S.enm('RECORDED', 'PENDING', 'DECLINED'),
+    reviewer: S.text({ re: /^[a-z][a-z0-9-]{1,47}$/ }), builders: S.arr(S.text({ re: /^[a-z][a-z0-9-]{1,47}$/ }), { max: 200 }), coordinatorDecision: S.enm('RECORDED', 'PENDING', 'DECLINED'),
     outputSha256: S.obj(Object.fromEntries(ROW_IDS.slice(0, 9).map((k) => [k, S.hex(64)]))),
   }),
 });
@@ -276,15 +239,15 @@ export const SCHEMA_FIELDS = Object.freeze(Object.fromEntries(Object.entries({
 }).map(([k, v]) => [k, Object.freeze(v)])));
 
 // ---------------------------------------------------------------- input preparation (file level, exit 2)
-// prepareSide: snapshot first (single read), then structural checks on the COPY. Returns { errs, side } (side is the plain copy or null).
-export function prepareSide(raw, label) {
+// prepareSide(raw, label, environment): snapshot first (single read), then structural checks on the COPY. Returns { errs, side } (side is the plain copy or null).
+export function prepareSide(raw, label, environment) {
   let side;
   try { side = snapshot(raw); } catch (e) { return { errs: [e instanceof Refuse ? `${label}: ${e.code} at ${e.path}` : `${label}: INTERNAL_ERROR at $`], side: null }; }
   const errs = [];
   if (!isObj(side)) return { errs: [`${label}: input must be a JSON object`], side: null };
   Object.keys(side).forEach((k, i) => { if (!['schemaVersion', 'environment', 'rows'].includes(k)) errs.push(`${label}: unknown top-level key at position ${i}`); });
   if (side.schemaVersion !== 1) errs.push(`${label}: schemaVersion must be 1`);
-  if (!['TEST', 'DEMO'].includes(side.environment)) errs.push(`${label}: environment must be TEST or DEMO`);
+  if (side.environment !== environment) errs.push(`${label}: environment must be ${environment}`);
   if (!isObj(side.rows)) errs.push(`${label}: rows must be an object`);
   else Object.keys(side.rows).forEach((k, i) => { if (!ROW_IDS.includes(k)) errs.push(`${label}: unknown row at position ${i}`); });
   return { errs, side };
@@ -310,6 +273,22 @@ const fieldEq = (fields) => (t, d) => fields.filter((f) => !same(t[f], d[f])).ma
 const shapeOf = (id) => (r) => SCHEMA[id](r, id);
 const isPilot = (h) => h === PILOT_HOST || h.endsWith(`.${PILOT_HOST}`);
 
+// SYNTHETIC / PLACEHOLDER guard: an input that looks like documentation or test data (reserved or example host names, digests made of at most three distinct
+// characters, reviewer names starting `example`) is never evidence. The row is NOT_EQUIVALENT with SYNTHETIC_PLACEHOLDER. The only way to switch the guard off is
+// `allowSyntheticForTests()` (an in-process call from unit-test code; the CLI cannot reach it) and every report produced after it says `syntheticAllowed: true`.
+let syntheticAllowed = false;
+export function allowSyntheticForTests() { syntheticAllowed = true; }
+const SYNTHETIC_TLDS = new Set(['test', 'example', 'invalid', 'localhost']);
+const isSyntheticHost = (h) => SYNTHETIC_TLDS.has(h.slice(h.lastIndexOf('.') + 1)) || /(^|\.)example\.(com|org|net)$/.test(h);
+const lowEntropy = (x) => new Set(x).size <= 3;
+const SYNTHETIC = {
+  Q1: (r) => isSyntheticHost(r.host) || lowEntropy(r.sha),
+  Q2: (r) => lowEntropy(r.imageDigest.slice('sha256:'.length)),
+  Q3: (r) => lowEntropy(r.codeSha256.slice(0, 43)),
+  Q8: (r) => r.cloudfrontOrigins.some(isSyntheticHost),
+  Q10: (r) => [r.reviewer, ...r.builders].some((n) => n.startsWith('example')),
+};
+
 const RULES = {
   Q1: { // build-id.json
     shape: shapeOf('Q1'),
@@ -325,9 +304,7 @@ const RULES = {
     shape: shapeOf('Q4'),
     compare: (t, d) => {
       const diffs = [];
-      const tk = Object.keys(t.seedVariables).sort(); const dk = Object.keys(d.seedVariables).sort();
-      if (!same(tk, dk)) diffs.push('seedVariables keys: MISMATCH');
-      for (const k of tk) if (dk.includes(k) && !same(t.seedVariables[k], d.seedVariables[k])) diffs.push(`seedVariables.${k}: MISMATCH`); // k is a member of Q4_ALLOWED_KEYS (schema-validated)
+      for (const k of Q4_ALLOWED_KEYS) if (!same(t.seedVariables[k], d.seedVariables[k])) diffs.push(`seedVariables.${k}: MISMATCH`); // the schema requires exactly these keys on both sides
       if (!same([...t.appRunnerKeys].sort(), [...d.appRunnerKeys].sort())) diffs.push('appRunnerKeys: MISMATCH');
       for (const [s, r] of [['TEST', t], ['DEMO', d]]) if (r.seedVariables.MODE !== 'mock') diffs.push(`${s} seedVariables.MODE: NOT_MOCK`);
       return diffs;
@@ -392,7 +369,8 @@ const RULES = {
 };
 
 // Freshness of one row on both sides. Returns reason codes (empty = fresh). `ts` are the already validated timestamps (ms) or undefined (missing).
-function freshness(ts, now, maxAgeMs) {
+function freshness(ts, now) {
+  const maxAgeMs = MAX_AGE_HOURS * 3600 * 1000;
   const out = [];
   for (const s of ['TEST', 'DEMO']) {
     if (ts[s] === undefined) out.push(`${s} ${CAPTURED_AT_KEY}: EVIDENCE_TIMESTAMP_MISSING`);
@@ -403,9 +381,9 @@ function freshness(ts, now, maxAgeMs) {
   return out;
 }
 const TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
-// Returns { ms } (valid), { missing: true } or { problem } (malformed). Nothing of the input is returned except the parsed number.
+// Returns { ms } (valid), {} (absent) or { problem } (malformed). Nothing of the input is returned except the parsed number.
 function parseTs(v) {
-  if (v === undefined) return { missing: true };
+  if (v === undefined) return {};
   if (typeof v !== 'string' || !TS_RE.test(v)) return { problem: true };
   const ms = Date.parse(v);
   if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 19) !== v.slice(0, 19)) return { problem: true }; // rejects impossible dates (Feb 31)
@@ -414,18 +392,15 @@ function parseTs(v) {
 
 // Static dimension verdicts (MATCH / MISMATCH / UNKNOWN) per schema field: the only way identity-like values are reported.
 function dimensions(id, tp, dp) {
-  return Object.fromEntries(SCHEMA_FIELDS[id].map((f) => [f, tp && dp ? (same(tp[f], dp[f]) ? 'MATCH' : 'MISMATCH') : 'UNKNOWN']));
+  return Object.fromEntries(SCHEMA_FIELDS[id].map((f) => [f, tp ? (same(tp[f], dp[f]) ? 'MATCH' : 'MISMATCH') : 'UNKNOWN']));
 }
 
 // Returns { out, tp, dp }: tp/dp are the re-built canonical rows (undefined when absent or not valid). Evidence is built from them only.
-function evaluateRow(id, testRow, demoRow, now, maxAgeMs) {
+function evaluateRow(id, testRow, demoRow, now) {
   const out = { id, verdict: UNVERIFIED, reasons: [], evidence: { TEST: null, DEMO: null }, dimensions: dimensions(id) };
-  if (testRow === undefined) out.reasons.push('no TEST input');
-  if (demoRow === undefined) out.reasons.push('no DEMO input');
-  if (out.reasons.length) return { out };
   const rule = RULES[id]; const picked = {}; const ts = {}; const stamp = {};
   for (const [s, r] of [['TEST', testRow], ['DEMO', demoRow]]) {
-    let body = r; let t = { missing: true };
+    let body = r; let t = {};
     if (isObj(r)) { t = parseTs(r[CAPTURED_AT_KEY]); body = Object.fromEntries(Object.entries(r).filter(([k]) => k !== CAPTURED_AT_KEY)); }
     const probs = rule.shape(body);
     if (t.problem) probs.push(`${id}.${CAPTURED_AT_KEY} has an unexpected format`);
@@ -434,8 +409,9 @@ function evaluateRow(id, testRow, demoRow, now, maxAgeMs) {
   }
   if (out.reasons.length) return { out, tp: picked.TEST, dp: picked.DEMO, st: stamp };
   out.dimensions = dimensions(id, picked.TEST, picked.DEMO);
-  const stale = freshness(ts, now, maxAgeMs);
-  const diffs = [...stale, ...rule.compare(picked.TEST, picked.DEMO)];
+  const stale = freshness(ts, now);
+  const synth = syntheticAllowed || !SYNTHETIC[id] ? [] : [['TEST', picked.TEST], ['DEMO', picked.DEMO]].filter(([, r]) => SYNTHETIC[id](r)).map(([s]) => `${s}: SYNTHETIC_PLACEHOLDER`);
+  const diffs = [...synth, ...stale, ...rule.compare(picked.TEST, picked.DEMO)];
   if (diffs.length) { out.verdict = NOT_EQUIVALENT; out.reasons = diffs; return { out, tp: picked.TEST, dp: picked.DEMO, st: stamp }; }
   out.verdict = EQUIVALENT;
   return { out, tp: picked.TEST, dp: picked.DEMO, st: stamp };
@@ -455,37 +431,31 @@ function crossChecks(rows, picks, stamps) {
   }
 }
 
-const base = (extra) => ({ tool: TOOL_VERSION, labels: [DEMO_LABEL], demoTreatedAsTest: false, clockOverridden: false, ...extra });
-// evaluate(testSide, demoSide, { now: ms, maxAgeHours }) : the report. Options are numbers only (validated); nothing of the input is echoed.
+const base = (extra) => ({ tool: TOOL_VERSION, labels: [DEMO_LABEL], demoTreatedAsTest: false, clockOverridden: false, syntheticAllowed, ...extra });
+// evaluate(testSide, demoSide, { now }) : the report. `now` (integer ms) exists for hermetic tests ONLY: supplying it at all makes the run a test run
+// (clockOverridden true, demoTreatedAsTest false, EQUIVALENT reported as EQUIVALENT_TEST_CLOCK), whatever its value. Nothing of the input is echoed.
+export const EQUIVALENT_TEST_CLOCK = 'EQUIVALENT_TEST_CLOCK';
 export function evaluate(testSide, demoSide, opts = {}) {
   // Any exception while reading hostile input (Proxy traps, getters) becomes a fixed INVALID_INPUT: the exception text is never reported.
   try { return evaluateInner(testSide, demoSide, opts); } catch { return base({ verdict: 'INVALID_INPUT', errors: ['INTERNAL_ERROR at $'], rows: [] }); }
 }
 function evaluateInner(rawTest, rawDemo, opts) {
-  const real = Date.now();
-  const now = Number.isFinite(opts.now) ? opts.now : real;
-  const clockOverridden = Math.abs(now - real) > CLOCK_SKEW_MS; // a verifier clock that is not the real clock makes the run a test, never evidence
-  const maxAgeHours = Number.isFinite(opts.maxAgeHours) && opts.maxAgeHours > 0 && opts.maxAgeHours <= MAX_AGE_HOURS_LIMIT ? opts.maxAgeHours : DEFAULT_MAX_AGE_HOURS; // out of range: the default, never more
-  const maxAgeMs = maxAgeHours * 3600 * 1000;
-  const a = prepareSide(rawTest, 'test'); const b = prepareSide(rawDemo, 'demo'); // the only reads of the caller's objects
+  const clockOverridden = opts.now !== undefined;
+  if (clockOverridden && !Number.isSafeInteger(opts.now)) return base({ verdict: 'INVALID_INPUT', errors: ['INVALID_NOW'], rows: [], clockOverridden });
+  const now = clockOverridden ? opts.now : Date.now();
+  const a = prepareSide(rawTest, 'test', 'TEST'); const b = prepareSide(rawDemo, 'demo', 'DEMO'); // the only reads of the caller's objects
   const errs = [...a.errs, ...b.errs];
-  if (errs.length === 0) {
-    if (a.side.environment !== 'TEST') errs.push('test input must declare environment TEST');
-    if (b.side.environment !== 'DEMO') errs.push('demo input must declare environment DEMO');
-  }
-  if (errs.length) return base({ verdict: 'INVALID_INPUT', errors: errs, rows: [] });
+  if (errs.length) return base({ verdict: 'INVALID_INPUT', errors: errs, rows: [], clockOverridden });
   const picks = { TEST: {}, DEMO: {} }; const stamps = { TEST: {}, DEMO: {} };
   const rows = ROW_IDS.map((id) => {
-    const { out, tp, dp, st } = evaluateRow(id, a.side.rows[id], b.side.rows[id], now, maxAgeMs);
-    if (tp !== undefined) picks.TEST[id] = tp;
-    if (dp !== undefined) picks.DEMO[id] = dp;
-    if (st) { stamps.TEST[id] = st.TEST; stamps.DEMO[id] = st.DEMO; }
+    const { out, tp, dp, st } = evaluateRow(id, a.side.rows[id], b.side.rows[id], now);
+    picks.TEST[id] = tp; picks.DEMO[id] = dp; stamps.TEST[id] = st.TEST; stamps.DEMO[id] = st.DEMO; // undefined where the row is absent or invalid
     return out;
   });
   crossChecks(rows, picks, stamps);
-  const verdict = rows.some((r) => r.verdict === NOT_EQUIVALENT) ? NOT_EQUIVALENT
-    : rows.every((r) => r.verdict === EQUIVALENT) ? EQUIVALENT : UNVERIFIED;
-  return base({ verdict, demoTreatedAsTest: verdict === EQUIVALENT && !clockOverridden, clockOverridden, maxAgeHours, errors: [], rows });
+  const proven = rows.every((r) => r.verdict === EQUIVALENT);
+  const verdict = rows.some((r) => r.verdict === NOT_EQUIVALENT) ? NOT_EQUIVALENT : proven ? (clockOverridden ? EQUIVALENT_TEST_CLOCK : EQUIVALENT) : UNVERIFIED;
+  return base({ verdict, demoTreatedAsTest: verdict === EQUIVALENT, clockOverridden, maxAgeHours: MAX_AGE_HOURS, errors: [], rows });
 }
 
 // ---------------------------------------------------------------- strict JSON text reader (exit 2 on any defect; codes only)
@@ -535,26 +505,19 @@ export function renderText(report) {
   return lines.join('\n');
 }
 
-// ---------------------------------------------------------------- CLI
-const FLAGS_WITH_VALUE = new Set(['--test', '--demo', '--max-age-hours', '--now']);
-const BARE_FLAGS = new Set(['--json', TEST_CLOCK_FLAG]);
+// ---------------------------------------------------------------- CLI (three options only: --test, --demo, --json)
+const FLAGS_WITH_VALUE = new Set(['--test', '--demo']);
 export function main(argv) {
   const get = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : undefined; };
   for (let i = 0; i < argv.length; i++) {
     if (FLAGS_WITH_VALUE.has(argv[i])) { if (argv[i + 1] === undefined) { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; } i++; }
-    else if (!BARE_FLAGS.has(argv[i])) { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; } // an unknown token is never echoed
+    else if (argv[i] !== '--json') { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; } // an unknown token is never echoed
   }
   const testPath = get('--test'); const demoPath = get('--demo');
-  if (!testPath || !demoPath) { console.error('usage: test-env-equivalence.mjs --test test.json --demo demo.json [--json] [--max-age-hours N<=24] [--now ISO --test-only-clock-not-evidence]'); return EXIT.INVALID_INPUT; }
-  const opts = {};
-  const mh = get('--max-age-hours'); if (mh !== undefined) { if (!/^[0-9]{1,4}(\.[0-9]{1,2})?$/.test(mh) || Number(mh) <= 0 || Number(mh) > MAX_AGE_HOURS_LIMIT) { console.error('INVALID_MAX_AGE_HOURS'); return EXIT.INVALID_INPUT; } opts.maxAgeHours = Number(mh); }
-  const nw = get('--now'); const tc = argv.includes(TEST_CLOCK_FLAG);
-  if (nw !== undefined && !tc) { console.error('NOW_REQUIRES_TEST_ONLY_FLAG'); return EXIT.INVALID_INPUT; }
-  if (nw === undefined && tc) { console.error('INVALID_ARGUMENT'); return EXIT.INVALID_INPUT; }
-  if (nw !== undefined) { const t = parseTs(nw); if (t.ms === undefined) { console.error('INVALID_NOW'); return EXIT.INVALID_INPUT; } opts.now = t.ms; }
+  if (!testPath || !demoPath) { console.error('usage: test-env-equivalence.mjs --test test.json --demo demo.json [--json]'); return EXIT.INVALID_INPUT; }
   let report;
-  try { report = evaluate(readJson(testPath, 'test'), readJson(demoPath, 'demo'), opts); } catch (e) { console.error(e instanceof ReadError ? e.code : 'INTERNAL_ERROR'); return EXIT.INVALID_INPUT; }
+  try { report = evaluate(readJson(testPath, 'test'), readJson(demoPath, 'demo')); } catch (e) { console.error(e instanceof ReadError ? e.code : 'INTERNAL_ERROR'); return EXIT.INVALID_INPUT; }
   console.log(argv.includes('--json') ? renderJson(report) : renderText(report));
-  return report.verdict === EQUIVALENT && report.clockOverridden ? EXIT.CLOCK_OVERRIDDEN : EXIT[report.verdict];
+  return EXIT[report.verdict] ?? EXIT.INVALID_INPUT; // an unknown verdict word is never 0
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) { try { process.exitCode = main(process.argv.slice(2)); } catch { console.error('INTERNAL_ERROR'); process.exitCode = EXIT.INVALID_INPUT; } }

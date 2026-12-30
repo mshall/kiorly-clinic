@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as T from './test-env-equivalence.mjs';
+import './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
 const ALL_FLAGS = Object.fromEntries(T.FLAG_NAMES.map((k) => [k, true])); // Q7 requires the COMPLETE inventory flag set (review 184/185 D1)
 
 const { evaluate, ROW_IDS, rowDigest } = T;

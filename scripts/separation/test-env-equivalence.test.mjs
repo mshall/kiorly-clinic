@@ -7,7 +7,8 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { evaluate, rowDigest, canonStr, canonicalHost, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, FLAG_NAMES } from './test-env-equivalence.mjs';
+import { evaluate, rowDigest, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, FLAG_NAMES } from './test-env-equivalence.mjs';
+import { realistic } from './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
 const ALL_FLAGS = Object.fromEntries(FLAG_NAMES.map((k) => [k, true])); // Q7 requires the COMPLETE inventory flag set (review 184/185 D1)
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'test-env-equivalence.mjs');
@@ -121,12 +122,12 @@ test('CLI: exit codes 0, 1, 2 and no write', () => {
   const dir = mkdtempSync(join(tmpdir(), 'teq-'));
   try {
     const [t, d] = pair();
-    const w = (n, o) => { const p = join(dir, n); writeFileSync(p, typeof o === 'string' ? o : JSON.stringify(o)); return p; };
+    const w = (n, o) => { const p = join(dir, n); writeFileSync(p, typeof o === 'string' ? o : JSON.stringify(realistic(o))); return p; };
     const run = (...a) => spawnSync(process.execPath, [SCRIPT, ...a], { encoding: 'utf8' });
     assert.equal(run('--test', w('t.json', t), '--demo', w('d.json', d)).status, 0);
     delete t.rows.Q7;
     const r1 = run('--test', w('t2.json', t), '--demo', w('d.json', d), '--json');
-    assert.equal(r1.status, 1);
+    assert.equal(r1.status, 2);
     assert.equal(JSON.parse(r1.stdout).verdict, UNVERIFIED);
     assert.equal(run('--test', w('bad.json', '{not json'), '--demo', w('d.json', d)).status, 2);
     assert.equal(run('--test', join(dir, 'nope.json'), '--demo', w('d.json', d)).status, 2);
@@ -204,13 +205,13 @@ test('one UNVERIFIED row blocks EQUIVALENT even when 9 rows are EQUIVALENT', () 
   assert.equal(rep.rows.filter((r) => r.verdict === EQUIVALENT).length, 9);
   assert.equal(rep.verdict, UNVERIFIED);
 });
-test('CLI first line is the UNVERIFIED verdict and exit 1 when a row is missing', () => {
+test('CLI first line is the UNVERIFIED verdict and exit 2 (could not check) when a row is missing', () => {
   const dir = mkdtempSync(join(tmpdir(), 'teq-'));
   try {
     const [t, d] = pair(); delete d.rows.Q2;
-    const w = (n, o) => { const p = join(dir, n); writeFileSync(p, JSON.stringify(o)); return p; };
+    const w = (n, o) => { const p = join(dir, n); writeFileSync(p, JSON.stringify(realistic(o))); return p; };
     const r = spawnSync(process.execPath, [SCRIPT, '--test', w('t.json', t), '--demo', w('d.json', d)], { encoding: 'utf8' });
-    assert.equal(r.status, 1);
+    assert.equal(r.status, 2);
     assert.match(r.stdout.split('\n')[0], /: UNVERIFIED$/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -404,8 +405,6 @@ test('Q8 pilot host: exact and subdomain are NOT_EQUIVALENT (each branch); case/
 test('hosts and strings are never coerced: array, number, object, boolean host values are UNVERIFIED (mutant String(v))', () => {
   for (const h of [['h.example.test'], 5, { a: 1 }, true, null]) { const [t, d] = pair(); d.rows.Q1.host = h; bind(d.rows); notEq(t, d, 'Q1', UNVERIFIED); }
   for (const o of [['x.test'], 5, { a: 1 }]) { const [t, d] = both('Q8', (r) => { r.cloudfrontOrigins = [o]; }); notEq(t, d, 'Q8', UNVERIFIED); }
-  assert.equal(canonicalHost(['a.test']), null); assert.equal(canonicalHost(5), null);
-  assert.equal(canonStr(['a']), null); assert.equal(canonStr('a%2561'), null); assert.equal(canonStr('a%41'), 'aA'); assert.equal(canonStr(' x '), 'x');
 });
 test('unknown row keys are refused, including __proto__ built through JSON.parse (mutant: prototype key accepted)', () => {
   const [t, d] = pair();
@@ -444,10 +443,10 @@ test('CLI: a parsed-but-invalid file (schema, label, prototype key, extra top-le
   try {
     const [t, d] = pair(); const w = (n, s) => { const p = join(dir, n); writeFileSync(p, s); return p; };
     const run = (...a) => spawnSync(process.execPath, [SCRIPT, ...a], { encoding: 'utf8' });
-    const good = w('d.json', JSON.stringify(d));
+    const good = w('d.json', JSON.stringify(realistic(d)));
     for (const bad of [{ ...t, schemaVersion: 2 }, { ...t, environment: 'DEMO' }, { ...t, extra: 1 }, { ...t, rows: { ...t.rows, Q11: {} } }]) assert.equal(run('--test', w('b.json', JSON.stringify(bad)), '--demo', good).status, 2);
     assert.equal(run('--test', w('p.json', JSON.stringify(t).replace('"rows":{', '"rows":{"__proto__":{},')), '--demo', good).status, 2);
-    assert.equal(run('--test', w('t.json', JSON.stringify(t)), '--demo', good).status, 0);
+    assert.equal(run('--test', w('t.json', JSON.stringify(realistic(t))), '--demo', good).status, 0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 test('key order never changes equivalence: reordered nested maps compare equal and hash identically', () => {

@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evaluate, rowDigest, snapshot, SCHEMA_FIELDS, ROW_IDS, EQUIVALENT, UNVERIFIED, FLAG_NAMES } from './test-env-equivalence.mjs';
+import { realistic } from './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
 const ALL_FLAGS = Object.fromEntries(FLAG_NAMES.map((k) => [k, true])); // Q7 requires the COMPLETE inventory flag set (review 184/185 D1)
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -69,7 +70,7 @@ const setAt = (o, p, val) => { getAt(o, p.slice(0, -1))[p[p.length - 1]] = val; 
 const run = (t, d, ...flags) => {
   const dir = mkdtempSync(join(tmpdir(), 'teq-'));
   try {
-    const w = (n, o) => { const p = join(dir, n); writeFileSync(p, typeof o === 'string' ? o : JSON.stringify(o)); return p; };
+    const w = (n, o) => { const p = join(dir, n); writeFileSync(p, typeof o === 'string' ? o : JSON.stringify(realistic(o))); return p; };
     return spawnSync(process.execPath, [SCRIPT, '--test', w('t.json', t), '--demo', w('d.json', d), ...flags], { encoding: 'utf8' });
   } finally { rmSync(dir, { recursive: true, force: true }); }
 };
@@ -154,7 +155,7 @@ test('error and reason text carry only row ids, positions, known schema field na
   const rep = evaluate(t, d);
   const text = rep.rows.flatMap((r) => r.reasons).join('\n');
   assert.match(text, /Q3\.#\d+ is an unknown or prototype key/);
-  assert.match(text, /Q7\.flags\.#\d+ is a key outside the allow-list or format/);
+  assert.match(text, /Q7\.flags\.#\d+ is a key outside the allow-list/);
   noLeak(text, 'reasons');
 });
 
@@ -171,7 +172,7 @@ test('evidence is built from the schema fields, not from the input object (key o
 });
 test('CLI --json evidence never carries a rejected input; JSON.parse error text (which can quote input) is never printed', () => {
   const [t, d] = pair(); t.rows.Q2.imageDigest = SENT.plain; rebind(t);
-  const r = run(t, d, '--json'); assert.equal(r.status, 1); noLeak(r.stdout + r.stderr, '--json');
+  const r = run(t, d, '--json'); assert.equal(r.status, 2); noLeak(r.stdout + r.stderr, '--json');
   const bad = run(`{"schemaVersion": 1, "x": "${SENT.plain}" ${SENT.bearerLong}`, d);
   assert.equal(bad.status, 2); noLeak(bad.stdout + bad.stderr, 'parse error');
   assert.match(bad.stderr, /INPUT_NOT_JSON/);

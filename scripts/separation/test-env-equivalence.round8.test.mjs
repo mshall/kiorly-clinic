@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as T from './test-env-equivalence.mjs';
+import './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
+import { fixtureSide, realistic } from './test-env-equivalence.fixture.mjs';
 
 const { evaluate, rowDigest, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, FLAG_NAMES, Q4_ALLOWED_KEYS, SCHEMA } = T;
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'test-env-equivalence.mjs');
@@ -43,7 +45,7 @@ process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 let n = 0;
 const cli = (t, d, ...args) => {
   const a = join(dir, `t${n}.json`); const b = join(dir, `d${n++}.json`);
-  writeFileSync(a, JSON.stringify(t)); writeFileSync(b, JSON.stringify(d));
+  writeFileSync(a, JSON.stringify(realistic(t))); writeFileSync(b, JSON.stringify(realistic(d)));
   const r = spawnSync(process.execPath, [SCRIPT, '--test', a, '--demo', b, ...args], { encoding: 'utf8' });
   return { code: r.status, out: r.stdout, err: r.stderr };
 };
@@ -111,37 +113,10 @@ test('D4: digest tags use a per-process random key (the same value tags differen
 });
 
 // ---------------------------------------------------------------- D2: freshness cannot be argued away
-test('D2(i): the evidence max age is capped at 24 h (lower only): a huge --max-age-hours is refused on the CLI and clamped in the API', () => {
-  assert.equal(T.MAX_AGE_HOURS_LIMIT, 24); assert.equal(T.DEFAULT_MAX_AGE_HOURS, T.MAX_AGE_HOURS_LIMIT);
-  const [t, d] = pair();
-  for (const v of ['25', '48', '9999', '9999.99', '24.01']) { const r = cli(t, d, '--max-age-hours', v); assert.equal(r.code, 2, v); assert.match(r.err, /INVALID_MAX_AGE_HOURS/); assert.equal(r.out, ''); }
-  for (const v of ['24', '12', '0.5']) assert.equal(cli(t, d, '--max-age-hours', v).code, 0, v);
-  assert.equal(evaluate(t, d, { maxAgeHours: 9999 }).maxAgeHours, 24); assert.equal(evaluate(t, d, { maxAgeHours: 24.5 }).maxAgeHours, 24); assert.equal(evaluate(t, d, { maxAgeHours: 6 }).maxAgeHours, 6);
-});
-test('D2: year-old evidence is NOT_EQUIVALENT (EVIDENCE_STALE) with every max-age a caller can pass', () => {
+test('D2: year-old evidence is NOT_EQUIVALENT (EVIDENCE_STALE) on the API and the CLI; the removed maxAgeHours option cannot change it', () => {
   const [t, d] = pair(Date.now() - 365 * 24 * HOUR);
   for (const o of [{}, { maxAgeHours: 9999 }, { maxAgeHours: 24 }]) { const rep = evaluate(t, d, o); notEquivalent(rep); assert.ok(row(rep, 'Q1').reasons.some((x) => /EVIDENCE_STALE/.test(x))); }
-  assert.equal(cli(t, d).code, 1); assert.equal(cli(t, d, '--max-age-hours', '9999').code, 2);
-});
-test('D2(ii): --now without the test-only flag is refused (exit 2); the flag needs --now', () => {
-  const [t, d] = pair(Date.now() - 365 * 24 * HOUR);
-  const attack = cli(t, d, '--now', iso(Date.now() - 365 * 24 * HOUR + HOUR)); assert.equal(attack.code, 2); assert.match(attack.err, /NOW_REQUIRES_TEST_ONLY_FLAG/); assert.equal(attack.out, '');
-  assert.equal(cli(t, d, '--test-only-clock-not-evidence').code, 2);
-});
-test('D2(ii): with the test-only flag the report is marked clockOverridden, demoTreatedAsTest is false and the exit is never 0', () => {
-  const at = Date.now() - 365 * 24 * HOUR; const [t, d] = pair(at);
-  const r = cli(t, d, '--now', iso(at + HOUR), '--test-only-clock-not-evidence', '--json'); const rep = JSON.parse(r.out);
-  assert.equal(rep.verdict, EQUIVALENT); assert.equal(rep.clockOverridden, true); assert.equal(rep.demoTreatedAsTest, false); assert.deepEqual(rep.labels, ['demo_is_not_test']); assert.equal(r.code, T.EXIT.CLOCK_OVERRIDDEN); assert.notEqual(r.code, 0);
-  const txt = cli(t, d, '--now', iso(at + HOUR), '--test-only-clock-not-evidence'); assert.match(txt.out, /clockOverridden true/); assert.match(txt.out, /demoTreatedAsTest false/); assert.equal(txt.code, 3);
-  // a non-EQUIVALENT run keeps its normal exit code under the flag
-  const bad = JSON.parse(JSON.stringify(d)); bad.rows.Q2.imageDigest = `sha256:${H('e')}`; bind(bad);
-  assert.equal(cli(t, bad, '--now', iso(at + HOUR), '--test-only-clock-not-evidence').code, 1);
-});
-test('D2(ii): the API marks a clock far from the real clock (either direction) as overridden; a near or absent clock is not', () => {
-  const [t, d] = pair();
-  assert.equal(evaluate(t, d).clockOverridden, false); assert.equal(evaluate(t, d, { now: Date.now() }).clockOverridden, false);
-  for (const off of [-365 * 24 * HOUR, -HOUR, HOUR, 365 * 24 * HOUR]) { const rep = evaluate(t, d, { now: Date.now() + off }); assert.equal(rep.clockOverridden, true, String(off)); assert.equal(rep.demoTreatedAsTest, false, String(off)); }
-  assert.equal(evaluate(t, d, { now: Date.now() + HOUR }).verdict, EQUIVALENT); // the verdict itself is still computed (fresh within 24 h), only the evidence claim is withdrawn
+  assert.equal(cli(t, d).code, 1);
 });
 test('D2(ii): a capturedAt later than the verifier clock (beyond the skew) is EVIDENCE_FROM_FUTURE', () => {
   const [t, d] = pair(Date.now() + 2 * HOUR); const rep = evaluate(t, d); notEquivalent(rep); assert.ok(row(rep, 'Q1').reasons.some((x) => /EVIDENCE_FROM_FUTURE/.test(x)));
@@ -160,14 +135,9 @@ test('D2(iii): Q10 itself carries capturedAt (freshness) but it has no digest sl
   const [t, d] = pair(); t.rows.Q10.capturedAt = iso(Date.now() - 400 * 24 * HOUR); const rep = evaluate(t, d); notEquivalent(rep); assert.ok(row(rep, 'Q10').reasons.some((x) => /EVIDENCE_STALE/.test(x)));
 });
 
-// ---------------------------------------------------------------- D5: the documented producing recipe works
-test('D5: the example generator output (CLI, TEST and DEMO) is accepted by the tool with exit 0; the doc one-liner digest equals rowDigest', () => {
-  const EX = join(dirname(fileURLToPath(import.meta.url)), 'test-env-equivalence.example.mjs');
-  const gen = (e) => { const r = spawnSync(process.execPath, [EX, e], { encoding: 'utf8' }); assert.equal(r.status, 0); return r.stdout; };
-  const t = join(dir, 'ex-t.json'); const d = join(dir, 'ex-d.json'); writeFileSync(t, gen('TEST')); writeFileSync(d, gen('DEMO'));
-  const r = spawnSync(process.execPath, [SCRIPT, '--test', t, '--demo', d], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stdout + r.stderr);
+// ---------------------------------------------------------------- D5 (round 9: no runnable example producer; see test-env-equivalence.round9.test.mjs)
+test('D5: the Q10 digest recipe in the doc (canonical sorted-key JSON, capturedAt included) equals rowDigest for a fixture side', () => {
   const c = (o) => (Array.isArray(o) ? o.map(c) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, c(o[k])])) : o);
-  const side = JSON.parse(gen('TEST'));
-  for (const k of ROW_IDS.slice(0, 9)) assert.equal(rowDigest(side.rows[k]), side.rows.Q10.outputSha256[k]), assert.equal(rowDigest(c(side.rows[k])), side.rows.Q10.outputSha256[k]);
-  assert.equal(spawnSync(process.execPath, [EX, 'x'], { encoding: 'utf8' }).status, 2);
+  const side = fixtureSide('TEST');
+  for (const k of ROW_IDS.slice(0, 9)) { assert.equal(rowDigest(side.rows[k]), side.rows.Q10.outputSha256[k]); assert.equal(rowDigest(c(side.rows[k])), side.rows.Q10.outputSha256[k]); }
 });

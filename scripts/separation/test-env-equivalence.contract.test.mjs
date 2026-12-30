@@ -8,9 +8,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  evaluate, evidence, rowDigest, duplicateKeyFound, renderText, renderJson, SCHEMA_FIELDS, TRUST_SHAPE_KEYS, ROW_IDS, EXIT, DEFAULT_MAX_AGE_HOURS, DEMO_LABEL,
-  EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, FLAG_NAMES, TEST_CLOCK_FLAG,
+  evaluate, evidence, rowDigest, duplicateKeyFound, renderText, renderJson, SCHEMA_FIELDS, TRUST_SHAPE_KEYS, ROW_IDS, EXIT, MAX_AGE_HOURS, DEMO_LABEL,
+  EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED, FLAG_NAMES,
 } from './test-env-equivalence.mjs';
+import { realistic } from './test-env-equivalence.fixture.mjs'; // switches the synthetic-placeholder guard off in this test process (CLI subprocesses keep it on)
 const ALL_FLAGS = Object.fromEntries(FLAG_NAMES.map((k) => [k, true])); // Q7 requires the COMPLETE inventory flag set (review 184/185 D1)
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -39,7 +40,9 @@ const mk = (env, at = NOW) => {
 };
 const bind = (s) => { for (const k of ROW_IDS.slice(0, 9)) s.rows.Q10.outputSha256[k] = rowDigest(s.rows[k]); return s; };
 const pair = (at) => [bind(mk('TEST', at)), bind(mk('DEMO', at))];
-const ev = (t, d, o = {}) => evaluate(t, d, { now: NOW, ...o });
+// Hermetic clock shim: the API test clock reports EQUIVALENT_TEST_CLOCK (never evidence, round 9); it is mapped back here so the row-logic assertions below keep their meaning.
+// The evidence-grade behaviour (real clock only, no override, no max-age option) is asserted in test-env-equivalence.round9.test.mjs.
+const ev = (t, d, o = {}) => { const r = evaluate(t, d, { now: NOW, ...o }); return r.verdict === 'EQUIVALENT_TEST_CLOCK' ? { ...r, verdict: EQUIVALENT, demoTreatedAsTest: true } : r; };
 const row = (rep, id) => rep.rows.find((r) => r.id === id);
 
 test('C0: baseline (fresh, strict trustShape) is EQUIVALENT and carries the demo_is_not_test contract', () => {
@@ -101,13 +104,13 @@ test('D1: duplicateKeyFound: top level, nested, escaped-equal keys, keys inside 
 });
 const dir = mkdtempSync(join(tmpdir(), 'eqc-'));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
-const put = (name, v) => { const p = join(dir, name); writeFileSync(p, typeof v === 'string' ? v : JSON.stringify(v)); return p; };
-const cli = (t, d, ...extra) => { const r = spawnSync(process.execPath, [SCRIPT, '--test', put('t.json', t), '--demo', put('d.json', d), ...(extra.includes('--now') && !extra.includes(TEST_CLOCK_FLAG) ? [TEST_CLOCK_FLAG] : []), ...extra], { encoding: 'utf8', timeout: 60000 }); return { code: r.status, out: r.stdout, err: r.stderr }; };
+const put = (name, v) => { const p = join(dir, name); writeFileSync(p, typeof v === 'string' ? v : JSON.stringify(realistic(v))); return p; };
+const cli = (t, d, ...extra) => { const r = spawnSync(process.execPath, [SCRIPT, '--test', put('t.json', t), '--demo', put('d.json', d), ...extra], { encoding: 'utf8', timeout: 60000 }); return { code: r.status, out: r.stdout, err: r.stderr }; };
 test('D2: CLI rejects a duplicate key at the top level, in rows, in a row and in trustShape with exit 2 and the code DUPLICATE_KEY; the valid file passes the pre-pass', () => {
-  const [t, d] = pair(); const dj = JSON.stringify(d); const tj = JSON.stringify(t);
+  const [t, d] = pair(); const dj = JSON.stringify(realistic(d)); const tj = JSON.stringify(realistic(t));
   const bad = [tj.replace('"schemaVersion":1,', '"schemaVersion":1,"schemaVersion":1,'), tj.replace('"rows":{', '"rows":{"Q1":{"host":"x.example.test"},'), tj.replace('"Q2":{', '"Q2":{"imageDigest":"x","imageDigest":"y",'), tj.replace('"trustShape":{', '"trustShape":{"effect":"deny","effect":"allow",')];
   for (const b of bad) { assert.ok(b !== tj); const r = cli(b, dj); assert.equal(r.code, 2); assert.match(r.err, /DUPLICATE_KEY/); assert.equal(r.out, ''); }
-  const r = cli(tj, dj, '--now', iso(NOW)); assert.equal(r.code, 0, r.out + r.err);
+  const r = cli(tj, dj); assert.equal(r.code, 0, r.out + r.err);
 });
 test('D3: a BOM, non-JSON, a missing file and a directory are exit 2 with fixed codes', () => {
   const [t, d] = pair();
@@ -129,7 +132,7 @@ test('F1: a missing capturedAt on either side makes that row NOT_EQUIVALENT (EVI
   }
 });
 test('F2: stale evidence (older than the max age) is NOT_EQUIVALENT per row; exactly the max age is fresh; one hour over is stale', () => {
-  const max = DEFAULT_MAX_AGE_HOURS * HOUR;
+  const max = MAX_AGE_HOURS * HOUR;
   for (const id of ROW_IDS) for (const which of ['TEST', 'DEMO']) {
     const [t, d] = pair(); (which === 'TEST' ? t : d).rows[id].capturedAt = iso(NOW - max - 1000);
     const rep = ev(t, d); assert.equal(row(rep, id).verdict, NOT_EQUIVALENT, `${id} ${which}`); assert.ok(stale(rep, id).includes(`${which} capturedAt: EVIDENCE_STALE`));
@@ -142,22 +145,20 @@ test('F3: a capture time ahead of the verifier clock beyond 5 minutes is refused
   assert.ok(stale(ev(t, d), 'Q2').includes('TEST capturedAt: EVIDENCE_FROM_FUTURE'));
   const [t2, d2] = pair(); t2.rows.Q2.capturedAt = iso(NOW + 4 * 60 * 1000); assert.equal(row(ev(t2, d2), 'Q2').verdict, EQUIVALENT);
 });
-test('F4: the two sides must be captured within the max age of each other (EVIDENCE_SIDES_TOO_FAR_APART)', () => {
+test('F4: the two sides must be captured within 24 h of each other (EVIDENCE_SIDES_TOO_FAR_APART); exactly 24 h apart is accepted', () => {
   const [t, d] = pair(); t.rows.Q5.capturedAt = iso(NOW - 20 * HOUR); d.rows.Q5.capturedAt = iso(NOW);
   assert.equal(row(ev(t, d), 'Q5').verdict, EQUIVALENT); // 20 h apart, both fresh within 24 h
-  const [t2, d2] = pair(); t2.rows.Q5.capturedAt = iso(NOW - 5 * HOUR); d2.rows.Q5.capturedAt = iso(NOW);
-  const rep = ev(t2, d2, { maxAgeHours: 6 }); assert.equal(row(rep, 'Q5').verdict, EQUIVALENT);
-  const rep2 = ev(t2, d2, { maxAgeHours: 4.9 }); assert.equal(row(rep2, 'Q5').verdict, NOT_EQUIVALENT);
-  const [t3, d3] = pair(); t3.rows.Q5.capturedAt = iso(NOW - 3 * HOUR); d3.rows.Q5.capturedAt = iso(NOW + 4 * 60 * 1000 - 0);
-  assert.equal(row(ev(t3, d3, { maxAgeHours: 3 }), 'Q5').verdict, NOT_EQUIVALENT);
-  assert.ok(row(ev(t3, d3, { maxAgeHours: 3 }), 'Q5').reasons.some((r) => r === 'capturedAt: EVIDENCE_SIDES_TOO_FAR_APART'));
+  const [t2, d2] = pair(); t2.rows.Q5.capturedAt = iso(NOW - 24 * HOUR); d2.rows.Q5.capturedAt = iso(NOW);
+  assert.equal(row(ev(t2, d2), 'Q5').verdict, EQUIVALENT); // exactly 24 h apart
+  const [t3, d3] = pair(); t3.rows.Q5.capturedAt = iso(NOW - 24 * HOUR); d3.rows.Q5.capturedAt = iso(NOW + 1000);
+  assert.equal(row(ev(t3, d3), 'Q5').verdict, NOT_EQUIVALENT);
+  assert.ok(row(ev(t3, d3), 'Q5').reasons.some((r) => r === 'capturedAt: EVIDENCE_SIDES_TOO_FAR_APART'));
 });
-test('F5: the max age is a parameter with a documented default; invalid options fall back to the default', () => {
-  assert.equal(DEFAULT_MAX_AGE_HOURS, 24);
+test('F5: the max age is the fixed constant 24 h; the removed maxAgeHours option has no effect', () => {
+  assert.equal(MAX_AGE_HOURS, 24);
   const [t, d] = pair(NOW - 10 * HOUR);
-  assert.equal(ev(t, d).verdict, EQUIVALENT); assert.equal(ev(t, d, { maxAgeHours: 9 }).verdict, NOT_EQUIVALENT); assert.equal(ev(t, d, { maxAgeHours: 11 }).verdict, EQUIVALENT);
-  for (const bad of [0, -1, NaN, Infinity, '9', null]) assert.equal(ev(t, d, { maxAgeHours: bad }).maxAgeHours, 24, String(bad));
-  assert.equal(ev(t, d, { maxAgeHours: 9 }).maxAgeHours, 9);
+  assert.equal(ev(t, d).verdict, EQUIVALENT); assert.equal(ev(t, d).maxAgeHours, 24);
+  for (const o of [9, 0, -1, NaN, '9', null]) { const r = ev(t, d, { maxAgeHours: o }); assert.equal(r.verdict, EQUIVALENT, String(o)); assert.equal(r.maxAgeHours, 24); }
 });
 test('F6: malformed capturedAt (not UTC ISO, offset, date only, impossible date, number, object, padded) makes the row UNVERIFIED', () => {
   for (const v of ['2026-12-30', '2026-12-30T12:00:00', '2026-12-30T12:00:00+00:00', '2026-12-30 12:00:00Z', '2026-02-31T12:00:00Z', '2026-12-30T25:00:00Z', ' 2026-12-30T12:00:00Z', '2026-12-30T12:00:00.1234Z', 1767096000000, {}, [], null, true, '', 'now']) {
@@ -171,14 +172,13 @@ test('F7: capturedAt is part of the Q10-bound row digest (round 8, D2 iii), and 
   assert.notEqual(rowDigest(a), rowDigest(b)); assert.notEqual(rowDigest(a), rowDigest({ x: 1 }));
   const [t, d] = pair(); const rep = ev(t, d); assert.ok(!JSON.stringify(rep).includes(t.rows.Q1.capturedAt));
 });
-test('F8: CLI --now and --max-age-hours: hermetic runs, fixed-code errors for bad values, exit codes unchanged', () => {
+test('F8: the CLI has three options only (--test, --demo, --json): every other token, including the removed --now / --max-age-hours / test-clock flag, is exit 2 with no output', () => {
   const [t, d] = pair();
-  assert.equal(cli(t, d, '--now', iso(NOW)).code, EXIT.EQUIVALENT);
-  const old = cli(t, d, '--now', iso(NOW + 25 * HOUR)); assert.equal(old.code, EXIT.NOT_EQUIVALENT); assert.match(old.out, /EVIDENCE_STALE/);
-  assert.equal(cli(t, d, '--now', iso(NOW + 25 * HOUR), '--max-age-hours', '48').code, 2); // above the 24 h cap: refused, never a way to accept old evidence
-  for (const bad of [['--max-age-hours', '0'], ['--max-age-hours', '-1'], ['--max-age-hours', 'x'], ['--max-age-hours', '1e3'], ['--now', 'tomorrow'], ['--now', '2026-12-30'], ['--bogus'], ['--max-age-hours']]) {
+  assert.equal(cli(t, d).code, EXIT.EQUIVALENT);
+  for (const bad of [['--max-age-hours', '9'], ['--max-age-hours'], ['--now', iso(NOW)], ['--test-only-clock-not-evidence'], ['--now', iso(NOW), '--test-only-clock-not-evidence'], ['--bogus']]) {
     const r = cli(t, d, ...bad); assert.equal(r.code, 2, bad.join(' ')); assert.equal(r.out, '');
   }
+  const [t2, d2] = pair(NOW - 25 * HOUR); const old = cli(t2, d2); assert.equal(old.code, EXIT.NOT_EQUIVALENT); assert.match(old.out, /EVIDENCE_STALE/);
 });
 
 // ---------------------------------------------------------------- demo_is_not_test
@@ -193,7 +193,7 @@ test('N1: every report carries the demo_is_not_test label (verdicts EQUIVALENT, 
     assert.match(renderText(rep), new RegExp(`label ${DEMO_LABEL}: demoTreatedAsTest ${rep.verdict === EQUIVALENT}`));
     assert.deepEqual(JSON.parse(renderJson(rep)).labels, ['demo_is_not_test']);
   }
-  const r = cli(...pair(), '--now', iso(NOW), '--json'); assert.deepEqual(JSON.parse(r.out).labels, ['demo_is_not_test']);
+  const r = cli(...pair(), '--json'); assert.deepEqual(JSON.parse(r.out).labels, ['demo_is_not_test']);
 });
 test('N2: Demo is treated as TEST only when ALL 10 dimensions are independently evidenced equivalent: any one failing dimension clears it', () => {
   assert.equal(ev(...pair()).demoTreatedAsTest, true);
@@ -208,11 +208,11 @@ test('N2: Demo is treated as TEST only when ALL 10 dimensions are independently 
   const [t3, d3] = pair(); t3.rows.Q1.host = 'clinics.test.kiorly.com'; bind(t3); assert.equal(ev(t3, d3).demoTreatedAsTest, false, 'pilot host');
 });
 test('N3: the exit-code and verdict contract is distinct and fixed', () => {
-  assert.deepEqual({ ...EXIT }, { EQUIVALENT: 0, NOT_EQUIVALENT: 1, UNVERIFIED: 1, INVALID_INPUT: 2, CLOCK_OVERRIDDEN: 3 });
+  assert.deepEqual({ ...EXIT }, { EQUIVALENT: 0, NOT_EQUIVALENT: 1, UNVERIFIED: 2, INVALID_INPUT: 2 });
   const [t, d] = pair();
-  assert.equal(cli(t, d, '--now', iso(NOW)).code, 0);
+  assert.equal(cli(t, d).code, 0);
   assert.equal(cli(t, { ...d, environment: 'TEST' }).code, 2);
-  const d2 = JSON.parse(JSON.stringify(d)); delete d2.rows.Q3; assert.equal(cli(t, d2, '--now', iso(NOW)).code, 1);
+  const d2 = JSON.parse(JSON.stringify(d)); delete d2.rows.Q3; assert.equal(cli(t, d2).code, EXIT.UNVERIFIED);
 });
 
 // ---------------------------------------------------------------- doc vs script (table driven)
@@ -226,10 +226,10 @@ test('T1: doc dimension table lists exactly the schema fields of every row Q1..Q
   for (const c of rows) assert.deepEqual([...c[2].matchAll(/`([^`]+)`/g)].map((m) => m[1]), [...SCHEMA_FIELDS[c[0]]], c[0]);
 });
 test('T2: doc exit-code table equals EXIT; doc states the default max age; doc lists the trustShape keys', () => {
-  const codes = tableRows(/^\| [0-3] \|/).map((c) => [Number(c[0]), c[1].replace(/`/g, '')]);
-  assert.deepEqual(codes, [[0, 'EQUIVALENT'], [1, 'NOT_EQUIVALENT, UNVERIFIED'], [2, 'INVALID_INPUT'], [3, 'CLOCK_OVERRIDDEN']]);
+  const codes = tableRows(/^\| [0-2] \|/).map((c) => [Number(c[0]), c[1].replace(/`/g, '')]);
+  assert.deepEqual(codes, [[0, 'EQUIVALENT'], [1, 'NOT_EQUIVALENT'], [2, 'UNVERIFIED, INVALID_INPUT']]);
   for (const [n, names] of codes) for (const name of names.split(', ')) assert.equal(EXIT[name], n, name);
-  assert.match(doc, new RegExp(`Default max age: ${DEFAULT_MAX_AGE_HOURS} h`));
+  assert.match(doc, new RegExp(`Fixed max age: ${MAX_AGE_HOURS} h`));
   for (const k of TRUST_SHAPE_KEYS) assert.ok(doc.includes(`\`${k}\``), `doc names trustShape key ${k}`);
   assert.ok(doc.includes(`\`${DEMO_LABEL}\``));
 });
