@@ -31,6 +31,8 @@ const SECRET_KEY = /secret|passw(or)?d|token|access[-_]?key|private[-_]?key|cred
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const norm = (v) => String(v).trim().toLowerCase();
+// Host identity: lowercase, no scheme, no userinfo, no path/query/fragment, no port, no trailing dot.
+export const normHost = (v) => norm(v).replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/[/?#].*$/, '').replace(/^.*@/, '').replace(/:\d*$/, '').replace(/\.+$/, '');
 const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 function canon(v) {
   if (Array.isArray(v)) return v.map(canon);
@@ -75,7 +77,7 @@ const RULES = {
   Q1: { // build-id.json
     shape: (r) => need(r, [['host', isStr], ['sha', (v) => HEX40.test(v ?? '')]]),
     // The two sides must be different hosts: the same host on both sides is one environment compared against itself.
-    compare: (t, d) => [...(norm(t.host) === norm(d.host) ? [`host: TEST and DEMO name the same host ${JSON.stringify(t.host)} (self-comparison)`] : []), ...fieldEq(['sha'])(t, d)],
+    compare: (t, d) => [...(normHost(t.host) === normHost(d.host) ? [`host: TEST and DEMO name the same host ${JSON.stringify(t.host)} (self-comparison)`] : []), ...fieldEq(['sha'])(t, d)],
   },
   Q2: { // image identifier and ECR digest
     shape: (r) => need(r, [['imageDigest', (v) => DIGEST.test(v ?? '')]]),
@@ -132,7 +134,7 @@ const RULES = {
       const diffs = fieldEq(['engine', 'engineVersion', 'instanceClass'])(t, d);
       for (const [s, r] of [['TEST', t], ['DEMO', d]]) {
         if (r.natGateways !== 0) diffs.push(`${s} has ${r.natGateways} NAT gateway(s)`);
-        if (r.cloudfrontOrigins.some((o) => o.includes(PILOT_HOST))) diffs.push(`${s} origin is the pilot host`);
+        if (r.cloudfrontOrigins.some((o) => norm(o).includes(PILOT_HOST))) diffs.push(`${s} origin is the pilot host`);
       }
       return diffs;
     },
@@ -183,6 +185,22 @@ export function evaluateRow(id, testRow, demoRow) {
   return out;
 }
 
+// Cross-row checks per side: Q4 MODE must equal Q9 mode; Q10 outputSha256 must equal the digest of that side's own Q1..Q9 rows.
+function crossChecks(rows, testSide, demoSide) {
+  const flag = (id, reason) => { const r = rows.find((x) => x.id === id); if (r.verdict === EQUIVALENT) { r.verdict = NOT_EQUIVALENT; r.reasons = []; } if (r.verdict === NOT_EQUIVALENT) r.reasons.push(reason); };
+  for (const [s, side] of [['TEST', testSide], ['DEMO', demoSide]]) {
+    const q4 = side.rows.Q4?.seedVariables?.MODE; const q9 = side.rows.Q9?.mode;
+    if (q4 !== undefined && q9 !== undefined && isStr(q4) && isStr(q9) && norm(q4) !== norm(q9)) {
+      const m = `${s} Q4 MODE ${JSON.stringify(q4)} differs from Q9 mode ${JSON.stringify(q9)}`;
+      flag('Q4', m); flag('Q9', m);
+    }
+    const hashes = side.rows.Q10?.outputSha256;
+    if (isObj(hashes)) for (const k of ROW_IDS.slice(0, 9)) {
+      if (isObj(side.rows[k]) && HEX64.test(hashes[k] ?? '') && hashes[k] !== rowDigest(side.rows[k])) flag('Q10', `${s} outputSha256.${k} does not match the ${s} ${k} row evidence`);
+    }
+  }
+}
+
 export function evaluate(testSide, demoSide) {
   const errs = [...validateSide(testSide, 'test'), ...validateSide(demoSide, 'demo')];
   if (errs.length === 0) {
@@ -191,6 +209,7 @@ export function evaluate(testSide, demoSide) {
   }
   if (errs.length) return { tool: TOOL_VERSION, verdict: 'INVALID_INPUT', errors: errs, rows: [] };
   const rows = ROW_IDS.map((id) => evaluateRow(id, testSide.rows[id], demoSide.rows[id]));
+  crossChecks(rows, testSide, demoSide);
   const verdict = rows.some((r) => r.verdict === NOT_EQUIVALENT) ? NOT_EQUIVALENT
     : rows.every((r) => r.verdict === EQUIVALENT) ? EQUIVALENT : UNVERIFIED;
   return { tool: TOOL_VERSION, verdict, errors: [], rows };
