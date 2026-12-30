@@ -324,7 +324,18 @@ describe("Q-332 migration.hub.delegate ON: Hub is the single writer of the creat
     const db = recordingPrisma();
     const hub = scriptedHub([
       { kind: "unavailable", reason: "timeout" },
-      { kind: "ok", job: { id: "hub_job_B" }, replayed: true },
+      // Q-999: the stored job found under the key must be THIS request's job (id = key, same project/cell/tenant/metadata).
+      (key): HubReply => ({
+        kind: "ok",
+        replayed: true,
+        job: {
+          id: key,
+          projectId: "switch_fixture",
+          residencyCell: "fixture-cell",
+          tenantId: operator.tenantId,
+          metadata: { organizationName: "Fixture Clinic Org", vertical: "PHARMACY", sourceKind: "CSV", scope: {} },
+        },
+      }),
     ]);
     const store = refStore();
     const res = (await svc(db.prisma, flags([DELEGATE]).svc, hub.client, store).createJob(operator, INPUT)) as Record<
@@ -338,9 +349,9 @@ describe("Q-332 migration.hub.delegate ON: Hub is the single writer of the creat
     );
     assert.equal(new Set(hub.calls.map((c) => c.key)).size, 1, "one key across every Hub call");
     const key = hub.calls[0]!.key;
-    assert.equal(res.hubJobId, "hub_job_B");
+    assert.equal(res.hubJobId, key);
     assert.equal(store.refs.get(key)!.status, "LINKED");
-    assert.equal(store.refs.get(key)!.hubJobId, "hub_job_B");
+    assert.equal(store.refs.get(key)!.hubJobId, key);
     assert.deepEqual(db.jobWrites(), []);
   });
 
