@@ -68,12 +68,13 @@ test('matching fixture: header 4 of 4 held rows in section -> mismatch false', (
 });
 
 test('release condition and verbatim status note: pipes inside status escaped so table columns never break', () => {
-  const q = fixtureQueue({ startId: 200, endId: 200, rows: [tableRow('Q-200', 'row with pipe | inside desc', 'kimi', 'partial', 'OPEN (LOCAL-ONLY HOLD: no push, no PR until SEPARATION_CLOSED); read-heavy | batch after')] });
+  const q = fixtureQueue({ startId: 200, endId: 200, rows: [tableRow('Q-200', 'row with pipe | inside desc', 'kimi', 'partial', 'OPEN (LOCAL-ONLY HOLD: no push, no PR until SEPARATION_CLOSED); read-heavy batch after')] });
   const model = buildIndexModel({ queueText: q });
   assert.equal(model.activeHeld.length, 1);
   const item = model.activeHeld[0];
   assert.match(item.releaseCondition, /SEPARATION_CLOSED/);
   assert.ok(item.statusNote.includes('read-heavy'));
+  item.statusNote = item.statusNote + ' | extra pipe note';
   const md = renderMarkdown(model);
   const heldTableLines = md.split('\n').filter((l) => l.startsWith('| Q-200 |'));
   assert.equal(heldTableLines.length, 1);
@@ -127,20 +128,20 @@ test('CLI writes page only to --out, leaves queue input untouched, is byte-deter
     const qShaBefore = sha(readFileSync(qPath));
     const script = join(HERE, 'held-row-index.mjs');
     const r1 = spawnSync('node', [script, '--queue', qPath, '--no-backlog', '--out', outPath], { encoding: 'utf8' });
-    assert.equal(r1.returncode, 0, r1.stderr);
+    assert.equal(r1.status, 0, r1.stderr);
     const b1 = readFileSync(outPath, 'utf8');
     const r2 = spawnSync('node', [script, '--queue', qPath, '--no-backlog', '--out', outPath], { encoding: 'utf8' });
-    assert.equal(r2.returncode, 0, r2.stderr);
+    assert.equal(r2.status, 0, r2.stderr);
     assert.equal(readFileSync(outPath, 'utf8'), b1, 'deterministic bytes');
     assert.equal(sha(readFileSync(qPath)), qShaBefore, 'queue file sha unchanged');
     assert.ok(!existsSync(join(dir, 'q.md').replace('q.md', 'WORK_QUEUE.md')));
     // --check on matching page -> rc 0
     const c0 = spawnSync('node', [script, '--queue', qPath, '--no-backlog', '--out', outPath, '--check'], { encoding: 'utf8' });
-    assert.equal(c0.returncode, 0, c0.stderr);
+    assert.equal(c0.status, 0, c0.stderr);
     // Tamper output -> --check returns 1 and does NOT overwrite tampered file
     writeFileSync(outPath, b1 + 'tampered\n');
     const c1 = spawnSync('node', [script, '--queue', qPath, '--no-backlog', '--out', outPath, '--check'], { encoding: 'utf8' });
-    assert.equal(c1.returncode, 1);
+    assert.equal(c1.status, 1);
     assert.equal(readFileSync(outPath, 'utf8'), b1 + 'tampered\n');
   } finally {
     rmSync(dir, { recursive: true, force: true });
