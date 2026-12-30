@@ -46,7 +46,7 @@ Observed: `C04 BLOCKED BLOCKER_RECORDED` (candidate SHAs still `null`, old recor
 | `rows[id=4].blocker` | `null` | pre-H0 edit landed |
 | `rows[id=4].knownGap` | final text ending `heads frozen at H0; kimi is the C4 verifier of record` | pre-H0 edit landed |
 | `rows[id=4].evidence` | old `evidence/c4-non-owned-accounted-20261228.json` only | replaced by the new record in the registration commit |
-| `rows[id=4].threshold` | `152` (`149` transitional + `3` contract), digest `fa0b8bc9…b5b` | fixed; not edited by the registration commit |
+| `rows[id=4].threshold` | threshold object unchanged: its check carries `152` (`149` transitional + `3` contract), digest `fa0b8bc9…b5b` | fixed; not edited by the registration commit — never replace the object with scalar `152` (that would change `manifestSkeleton` and break the chain) |
 
 **No second pre-H0 manifest PR is needed.** The pre-H0 edit exists and is merged; the only manifest change still to come is the **registration commit** at `H0` (excluded fields only), whose exact text/template is in section 4. If the coordinator decides to change any other non-excluded manifest field before `H0`, that must be its own reviewed PR **before** `F2`; after `H0` it is refused.
 
@@ -65,9 +65,9 @@ Basis: `C4_PRE_H0_MANIFEST_AND_REGENERATE_PREP_2026-12-31.md` R0 to R16 and `Q38
 | R6 | deepseek | write the NEW `_docs/separation/evidence/c4-non-owned-accounted-<NEW_SUFFIX>.json` (never suffix `20261228`; `shaSet.clinic = <H0>`; `executedAtUtc` = R5 time; `validUntilUtc` at most `+72h`) in a worktree | file exists; old `20261228` file untouched |
 | R7 | deepseek | `node scripts/separation/ah-c2-evidence-record.mjs check _docs/separation/evidence/c4-non-owned-accounted-<NEW_SUFFIX>.json` | rc 0, `… OK <file> sha256=<hex>`; rc 2 on any refusal |
 | R8 | deepseek | `node scripts/separation/ah-c2-evidence-record.mjs register _docs/separation/evidence/c4-non-owned-accounted-<NEW_SUFFIX>.json` (no `--write`) | rc 0, sha256 line + `dry run (no --write): manifest not modified` |
-| R9 | kimi | independent recompute (runbook section 7), then mailbox `ANSWER` with `criterion: 4`, `review-repo: clinic`, `review-session: kimi-c4-verifier-20261230-38d8d88a7ceb`, `bound-head: <H0>`, `review-verdict` | file on `origin/main` readable by the producer |
+| R9 | kimi | independent recompute (runbook section 7), then mailbox `ANSWER` with `type: ANSWER`, `criterion: 4`, `review-repo: clinic`, `review-session: kimi-c4-verifier-20261230-38d8d88a7ceb`, `bound-head: <H0>`, `review-reviewer: kimi`, `review-verdict` | file on `origin/main` readable by the producer |
 | R10 | coordinator | ONE registration commit (section 4) | `git diff --name-status <H0>..HEAD` = manifest `M`, new evidence `A`, mailbox `A` only |
-| R11 | coordinator | `T` = Clinic `origin/main` after R10; `node scripts/separation/ah-c2-registration-chain.mjs --repo-dir <repo> --h0 <H0> --head <T> > <scratch>/chain.json; echo rc=$?`; `node scripts/separation/ah-c2-registration-chain.mjs --verify <scratch>/chain.json; echo rc=$?` | rc 0 and rc 0 (`OK: …`); rc 1 = REFUSED (restart at a new H0) |
+| R11 | coordinator | `T` = Clinic `origin/main` after R10. First: `node scripts/separation/ah-c2-registration-chain.mjs --repo-dir <repo> --h0 <H0> --head <T> > <scratch>/chain.json; echo rc=$?`. Then: `node scripts/separation/ah-c2-registration-chain.mjs --repo-dir <repo> --verify <scratch>/chain.json; echo rc=$?` | rc 0 and rc 0 (`OK: …`); rc 1 = REFUSED (restart at a new H0) |
 | R12 | coordinator | write `<scratch>/heads.json` = `{"clinic":"<T>","marketplace":"<MP>","provider-services":"<PS>","backend-components":"<BC>"}`; `node scripts/separation/ah-c2-reviews-from-mailbox.mjs --ref <T> --source origin/main > <scratch>/reviews.json; echo rc=$?` | rc 0; includes the R9 record |
 | R13 | coordinator | `node scripts/separation/ah-c2-closure-run.mjs --repo-dir <repo> --h0 <H0> --ref <T> --source origin/main --reviews <scratch>/reviews.json --heads <scratch>/heads.json --now <UTC now>` | rc 0 `"valid": true`; rc 1 `INVALID: <reason>` |
 | R14 | coordinator | `node scripts/separation/ah-c2-verify.mjs --reviews <scratch>/reviews.json --remote-heads <scratch>/heads.json --registration-chain <scratch>/chain.json --now <same UTC now>` | C04 line printed as is; `NO_GO` rc 1 is expected while `metOf14 < 14`; rc 2 = INVALID_MANIFEST; **MET only if the verifier prints it** |
@@ -95,24 +95,24 @@ Nothing else. git diff --name-status <H0>..<T> shows: manifest M, new evidence A
 
 No pre-H0 manifest PR text remains to be written: PR 1035 landed the only pre-H0 edit (`verifiers`, `blocker`, `knownGap`). The commit above is the **only** manifest change at H0.
 
-## 5. Open blockers/readiness at 10:58Z (MEASURED; move with every merge/review — re-read at F0)
+## 5. Open blockers/readiness at 11:10Z (MEASURED; move with every merge/review — re-read at F0)
 
 | # | Item | State at read | Needed before H0 |
 |---|---|---|---|
 | 1 | workspace 650 (Q-524) | OPEN, CLEAN, head `33761268`; kimi APPROVE at that head; IR re-review requested (`c36f7a415`); not merged | IR second non-author APPROVE at the exact head, then coordinator safe-merge |
 | 2 | Clinic 981 (Q-532) | DRAFT, `b3d4064e`, CLEAN, far behind main | after 650: kimi merges main, pushes once, fresh deepseek + IR reviews at the new head, undraft, `ci-required`, safe-merge (I am on standby to review) |
-| 3 | BC 273 (Q-794 slice 1) | DIRTY, `c7f97ef0`; deepseek re-review APPROVE at `c7f97ef0`; author to merge main (new head voids records) | conditional for C12; if kept before H0: merge main, delta re-review (kimi/IR/deepseek), CI |
+| 3 | BC 273 (Q-794 slice 1) | OPEN, DRAFT, `3f304f93` (origin/main merged; diff vs main still 6 files; hosted CI 11/11); deepseek APPROVE at `3f304f93`; IR record at this merge head + PR ready still needed | conditional for C12; if kept before H0: IR delta at `3f304f93`, undraft, safe-merge |
 | 4 | BC 272 (Q-807) | OPEN, CLEAN, `cb9f658e`; delta reviews pending | DEFER-AFTER-CLOSURE (blocks activation, not merge); only pre-H0 if the serve flag is turned on (not) |
 | 5 | Clinic 1035 (manifest pre-H0 edit) | **MERGED** (`4aa773cf`) | none; section 2 reflects it |
-| 6 | Clinic 1045 (`fixture.kx-s04-applicant`) | OPEN, CLEAN, `0c9205c0`; IR APPROVE (`582a1d8b1`); kimi re-review pending | MERGE-BEFORE-H0 per merge-or-defer; second non-author review + CI |
-| 7 | Clinic 1047 (G5 allow-list; clean replacement for closed 1046) | OPEN, non-draft, `ed3c05a2`; kimi + IR approvals pending at this head | MERGE-BEFORE-H0; reviews + CI. **Conflicts with 1045 on the shared CDK `SEED_ALLOWED_OPERATIONS` line and `run.test.mjs`**: whichever lands second must merge main and union `fixture.kx-s04-applicant` + `fixture.direct-site-synth` and update all expected lists (pilot/LIVE and tofu stay unchanged) |
-| 8 | Clinic 1037/1039/1040/1044 | OPEN, CLEAN; kimi queue (`bddd6131a`) | MERGE-BEFORE-H0 per merge-or-defer (kimi is the review bottleneck; they do not move the Clinic `main` until merged) |
-| 9 | Clinic 1041 (CP-23 sitting prep doc) | OPEN, CLEAN, `80c115ee`; kimi APPROVE | MERGE-BEFORE-H0 (docs under `_docs/separation/`); one non-author read |
+| 6 | Clinic 1045 (`fixture.kx-s04-applicant`) | OPEN, `0c9205c0`; IR APPROVE (`582a1d8b1`) + kimi APPROVE at this head; hosted CI 13/13 | MERGE-BEFORE-H0; merge-ready on reviews — coordinator safe-merge |
+| 7 | Clinic 1047 (G5 allow-list; clean replacement for closed 1046) | OPEN, non-draft, `ed3c05a2`; kimi + IR APPROVE at this head; hosted CI 12/12 | MERGE-BEFORE-H0; merge-ready on reviews. **Conflicts with 1045 on the shared CDK `SEED_ALLOWED_OPERATIONS` line and `run.test.mjs`**: whichever lands second must merge main and union `fixture.kx-s04-applicant` + `fixture.direct-site-synth` and update all expected lists (pilot/LIVE and tofu stay unchanged). kimi suggests naming 1047 first |
+| 8 | Clinic 1037/1039/1040/1044 | 1037 + 1039 **MERGED** 11:07Z / 11:08Z; 1040 DRAFT `c877cc8d` with kimi + IR APPROVE (needs undraft); 1044 DRAFT `9f24dc85` with second IR review CHANGES_REQUESTED (needs fix + re-review) | 1040 undraft/merge; 1044 fix/re-review; both MERGE-BEFORE-H0 per merge-or-defer |
+| 9 | Clinic 1041 (CP-23 sitting prep doc) | OPEN, `80c115ee`; kimi APPROVE; second non-author read pending | MERGE-BEFORE-H0 (docs under `_docs/separation/`); one more non-author read |
 | 10 | Clinic 995-998 (Q-431) | OPEN; held for H0/R10 by their own text | DEFER-AFTER-CLOSURE; no merge before H0 |
 | 11 | Marketplace 726, 747; BC 273/272; Clinic 1045/1047 | open | coordinator merge-or-defer decisions per `H0_MERGE_OR_DEFER_LIST_2026-12-31.md`; every Clinic code PR not merged before H0 is deferred in writing |
 | 12 | old C4 record `20261228` | `executedAtUtc 2026-12-28T22:30:11Z`, expires `2026-12-31T22:30:11Z`; not an ancestor of current main | never edit/refresh; new record replaces the ref at H0 |
 
-**Earliest realistic H0: not yet** — it needs 650 merged, then 981 updated and merged, plus the merge-before-H0 Clinic PRs (and a quiet Marketplace/provider-services/backend-components window during F1 to F11). The coordinator names `H0`; no agent freezes.
+**Earliest realistic H0: not yet at 11:10Z** — it needs 650 merged, then 981 updated and merged, plus the merge-before-H0 Clinic PRs (and a quiet Marketplace/provider-services/backend-components window during F1 to F11). The coordinator names `H0`; no agent freezes.
 
 ## 6. Non-claims
 
