@@ -33,7 +33,7 @@ export async function runDocumentSubmission({ makeHttp, email = APPLICANT_EMAIL,
   check(sub.status === "PENDING", `a submitted verification must be PENDING, got ${sub.status}`);
   check((await http.call("GET", "/admin/platform/verifications")).status === 403, "a provider must not list the platform review queue");
   if (!review) return `synthetic documents uploaded, submitted, PENDING, review queue refused to the provider; the review decision is a human platform step (privileged MFA): NOT performed`;
-  await review(sub.id);
+  await review(sub.id, http.token);
   const mine = expectStatus(await http.call("GET", "/clinicians/me/verification"), 200, "own verification");
   check(mine.status === "VERIFIED", `expected VERIFIED after review, got ${mine.status}`);
   return "synthetic documents uploaded, submitted, queue refused to the provider, reviewer approved, provider VERIFIED";

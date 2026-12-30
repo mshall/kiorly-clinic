@@ -365,13 +365,13 @@ async function main() {
   // V13 the Demo S04 itself: the fixture applicant reviewed by the Demo-only reviewer ------------------------------------------------------------------
   await step("V13", async () => {
     const { runDocumentSubmission } = await import("./document-fixture.mjs");
-    const detail = await runDocumentSubmission({ makeHttp: () => new Http(api2.base), password: fxPw, stamp: `${stamp}fx`, review: async (id) => {
+    const detail = await runDocumentSubmission({ makeHttp: () => new Http(api2.base), password: fxPw, stamp: `${stamp}fx`, review: async (id, applicantToken) => {
       const h = new Http(api2.base);
       const list = expectStatus(await h.call("GET", "/admin/platform/verifications?status=PENDING", undefined, { token: ctx.rvMfa.tok }), 200, "queue");
       const row = list.items.find((i) => i.id === id);
       check(row && row.tenantName.startsWith("[TEST_ONLY]"), "the fixture applicant must be in the queue under a [TEST_ONLY] organisation");
       // Q-787 R8 (agent-side half): the reviewer file route returns the exact 47-byte placeholder bytes, refuses a missing token and answers 404 for a never-uploaded kind
-      ctx.r8 = await checkReviewerDocumentFiles({ base: api2.base, token: ctx.rvMfa.tok, verificationId: id, kinds: ["SYNDICATE_CARD", "SPECIALTY_CERTIFICATE"] });
+      ctx.r8 = await checkReviewerDocumentFiles({ base: api2.base, token: ctx.rvMfa.tok, nonReviewerToken: applicantToken, verificationId: id, kinds: ["SYNDICATE_CARD", "SPECIALTY_CERTIFICATE"] });
       expectStatus(await h.call("POST", `/admin/platform/verifications/${id}/decision`, { decision: "approve", checklist: FULL }, { token: ctx.rvMfa.tok }), [200, 201], "approve the fixture applicant");
     } });
     const st = cli("prisma/kx-s04-reviewer.cli.ts", { ...demoEnv, KX_S04_REVIEWER_ACTION: "status" });
@@ -380,7 +380,7 @@ async function main() {
     // what the reviewer can reach beyond the verification queue: recorded, not hidden
     const tenants = await new Http(api2.base).call("GET", "/admin/platform/tenants", undefined, { token: ctx.rvMfa.tok });
     ctx.breadth = tenants.status;
-    return `fixture applicant (the Demo S04 applicant shape) submitted, reviewed through the Demo-only reviewer with MFA, provider VERIFIED; R8 reviewer file route: ${ctx.r8.files.length} kinds 200 application/pdf, 47 bytes, sha256 ${ctx.r8.expectedSha256.slice(0, 12)} equals the fixture, no token refused, never-uploaded kind 404 (browser render of the pseudo-PDF NOT checked, UNVERIFIED); status read-only: ${st.out.trim().split("\n").pop().slice(0, 200)}; breadth note: the reviewer holds the platform role, GET /admin/platform/tenants answers ${tenants.status} (recorded as residual R-1)`;
+    return `fixture applicant (the Demo S04 applicant shape) submitted, reviewed through the Demo-only reviewer with MFA, provider VERIFIED; R8 reviewer file route: ${ctx.r8.files.length} kinds 200 application/pdf, 47 bytes, sha256 ${ctx.r8.expectedSha256.slice(0, 12)} equals the fixture, no token or applicant token refused, wrong methods and path variants 4xx, never-uploaded kind 404 (browser render of the pseudo-PDF NOT checked, UNVERIFIED); status read-only: ${st.out.trim().split("\n").pop().slice(0, 200)}; breadth note: the reviewer holds the platform role, GET /admin/platform/tenants answers ${tenants.status} (recorded as residual R-1)`;
   });
 
   // V14 revocation and re-provision ----------------------------------------------------------------------------------------------------------------

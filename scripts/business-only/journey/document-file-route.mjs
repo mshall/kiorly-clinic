@@ -11,13 +11,20 @@ const sha = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 const expected = Buffer.from(FIXTURE_DOCUMENT_TEXT);
 const fail = (m) => { throw new Error(m); };
 
-async function get(base, verificationId, kind, token) {
-  const res = await fetch(`${base}/admin/platform/verifications/${verificationId}/documents/${kind}/file`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+const ROUTE = (verificationId, kind) => `/admin/platform/verifications/${verificationId}/documents/${kind}/file`;
+
+/** One request, never following redirects (a 3xx is not a 200). A network error fails closed with a message that carries no URL and no token. */
+async function send(base, path, token, method = "GET") {
+  let res;
+  try { res = await fetch(`${base}${path}`, { method, redirect: "manual", headers: token ? { authorization: `Bearer ${token}` } : {} }); }
+  catch (e) { fail(`request failed (${method} ${path.replace(/^.*\/documents\//, "documents/")}): ${e?.cause?.code ?? e?.name ?? "network error"}`); }
   return { res, body: Buffer.from(await res.arrayBuffer()) };
 }
+const get = (base, verificationId, kind, token) => send(base, ROUTE(verificationId, kind), token);
+const refused = (s) => s === 401 || s === 403;
 
 /** Returns `{ files: [{ kind, status, length, sha256, contentType }], expectedSha256 }`; throws on the first deviation. */
-export async function checkReviewerDocumentFiles({ base, token, verificationId, kinds, skipNeverUploaded = false }) {
+export async function checkReviewerDocumentFiles({ base, token, verificationId, kinds, nonReviewerToken = null, skipNeverUploaded = false }) {
   const files = [];
   for (const kind of kinds) {
     const { res, body } = await get(base, verificationId, kind, token);
@@ -30,6 +37,20 @@ export async function checkReviewerDocumentFiles({ base, token, verificationId, 
   }
   const anon = await get(base, verificationId, kinds[0], null);
   if (anon.res.status !== 401 && anon.res.status !== 403) fail(`review file ${kinds[0]} without a token: expected 401 or 403, got ${anon.res.status}`);
+  if (nonReviewerToken) {
+    const other = await get(base, verificationId, kinds[0], nonReviewerToken);
+    if (!refused(other.res.status)) fail(`review file ${kinds[0]} with a non-reviewer token: expected 401 or 403, got ${other.res.status}`);
+  }
+  for (const method of ["POST", "PUT", "DELETE"]) {
+    const w = await send(base, ROUTE(verificationId, kinds[0]), token, method);
+    if (w.res.status < 400 || w.res.status > 499) fail(`${method} on the review file route: expected a 4xx, got ${w.res.status}`);
+  }
+  for (const [label, path] of [["trailing slash", `${ROUTE(verificationId, kinds[0])}/`], ["upper-case file", ROUTE(verificationId, kinds[0]).replace(/\/file$/, "/FILE")]]) {
+    for (const [who, tok] of [["without a token", null], ...(nonReviewerToken ? [["with a non-reviewer token", nonReviewerToken]] : [])]) {
+      const v = await send(base, path, tok);
+      if (v.res.status < 400 || v.res.status > 499) fail(`path variant (${label}) ${who}: expected a 4xx, got ${v.res.status}`);
+    }
+  }
   if (!skipNeverUploaded) {
     const never = await get(base, verificationId, "NOT_UPLOADED_KIND", token);
     if (never.res.status !== 404) fail(`review file for a never-uploaded kind NOT_UPLOADED_KIND: expected 404, got ${never.res.status}`);
