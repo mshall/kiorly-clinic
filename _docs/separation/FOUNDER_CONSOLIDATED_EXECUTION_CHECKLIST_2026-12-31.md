@@ -179,7 +179,7 @@ The directive names "S10 `kiorly.sites` with saved plan 0 destroy". **Reconcilia
 | Decision Q-616 (state protection F9: migrate to KMS state or accept SSE-S3) | NOT READY | row OPEN; proposed answer 30 Dec in `20261230T0326Z` |
 | Decision Q-615 (`www` / `mail`: exact records or accept unknown-host 404) | NOT READY | row OPEN; proposal: accept the 404 for this TEST edge apply |
 | Decision Q-613 (alarm topic, variant 11 add / 3 change / 1 destroy) | NOT READY | row OPEN; the variant adds a destroy, so it needs its own plan review and is out of the 11-add apply |
-| Founder approval of the `/kx/test/sites` secret cost (about 0.4 USD per month) | NOT READY | not recorded; needs row (route to Q-449) |
+| Founder approval of the `/kx/test/sites` secret cost (about 0.4 USD per month) | APPROVED (31 Dec batch 2, Option A, resource-specific); creation NOT_STARTED | `REG-S10-SECRET-COST` in the register; runbook Q-817; no longer a founder ask |
 | Identity that applies the stack confirmed (S10-G6) | NOT READY | deepseek recommends the founder's own profile; coordinator ruling not recorded |
 | Reconcile read of the workspace stack for `kiorly.sites` (R) | NOT READY | MEASURED only on 29 Dec; same-day read is part of the sitting |
 | Checker for a non-zero workspace plan (only if R is not 0/0/0) | MISSING | needs row |
@@ -241,7 +241,7 @@ The directive names "S10 `kiorly.sites` with saved plan 0 destroy". **Reconcilia
 | E7 | Same-day host and disk measurement is stale by design: re-measure on the day | actions 8, 3 | coordinator | Q-019 area |
 | E8 | S04: read `CodeSha256`, handler and `status` (founder reads, agents run the offline preflight), record the expected value | action 2 | deepseek (preflight), founder (reads) | Q-782 |
 | E9 | S04-G4 ruling: Demo evidence counts for C12, or a TEST design | action 2 | coordinator | Q-449 |
-| E10 | S10 decisions Q-616, Q-615, Q-613; approval of the `/kx/test/sites` secret cost; S10-G6 identity ruling; corrected scope text | action 3 | coordinator then founder | Q-616, Q-615, Q-613 (OPEN); secret cost and identity: Q-798; text under Q-449 |
+| E10 | S10 decisions Q-616, Q-615, Q-613; secret cost approved (31 Dec, REG-S10-SECRET-COST); S10-G6 identity ruling; corrected scope text | action 3 | coordinator then founder | Q-616, Q-615, Q-613 (OPEN); secret cost and identity: Q-798; text under Q-449 |
 | E11 | Checker or procedure for a non-zero workspace `kiorly.sites` plan, only if the reconcile read is not 0/0/0 | action 3 | deepseek | Q-791 (reconcile read), Q-792 (checker) |
 | E12 | P0 delta check from `90f10237` to the candidate head and commit-pinned `documentUrl` | action 5 | kimi or independent reviewer | Q-793 |
 | E13 | Snapshot route implementation after the coordinator decision on Q-737 | actions 5, 4 (P1) | deepseek | Q-794 |

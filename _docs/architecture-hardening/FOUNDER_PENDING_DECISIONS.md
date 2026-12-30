@@ -505,3 +505,18 @@ Source: founder decision batch received in chat on 31 Dec 2026, recorded by clau
 | ID | Decision | Status | Conditions | Queue |
 |---|---|---|---|---|
 | REG-AHC2-DESIGNATED-TEST-ENV | Class D (sub-step E if B or C): which stack is the designated Clinic TEST for S04/C12? A designate the existing CDK Demo stack as TEST (alias, no rename, no spend) plus independent equivalence record; B new TEST from the OpenTofu staging stack (ESTIMATE about USD 70 to 120 per month, never applied); C second CDK slug. Coordinator recommendation: A, fallback C | PENDING APPROVAL; PREPARATION_DONE (card only; nothing created or executed) | Equivalence checklist `S04_C12_TEST_ENVIRONMENT_EVIDENCE_PLAN_2026-12-31.md` section 5 by an independent reviewer; Boundary row hard gate; Demo results never auto-count; blocks S04, C12, G5 verification, W104-DSITE F-a only | Q-819, Q-449 |
+
+### Q-449 reconciliation 2026-12-31 (additive; evidence pointers only, approval is not implementation)
+
+Reconciled by claude-kiorly-master against `origin/main` `c4f6658ab`. Only rows whose status provably changed by the 31 Dec batch 2 items (1) to (7) are listed. No row is closed: every execution status below is below Implemented, and nothing here marks an AH-C2 criterion MET.
+
+| ID | Changed status | Evidence pointer | Still open |
+|---|---|---|---|
+| REG-S10-SECRET-COST | APPROVED_WITH_CONDITIONS, execution NOT_STARTED; removed from the consolidated founder asks (it was the one new class E ask) | batch 2 section above; order `20261230T1026Z`; runbook `_docs/separation/S10_TEST_SITES_SECRET_RUNBOOK_2026-12-31.md` (Q-817, deepseek APPROVE with 3 non-blocking findings, docs BUILT); checklist section 4.4 row updated | creation in a founder-authenticated step; S10 decisions Q-616, Q-615, Q-613 and S10-G6 identity ruling stay open |
+| REG-DEMO-NOT-TEST | APPROVED, IN_EFFECT; S04-G4 closed | `_docs/separation/Q784_DEMO_NOT_TEST_RULING_2026-12-31.md` (Q-784 DONE); C12 ledger row; S04 pack gap row | S04 and C12 evidence on the designated TEST (Q-819) |
+| REG-AHC2-DESIGNATED-TEST-ENV | unchanged PENDING APPROVAL; recommendation A now needs an independently established equivalence record, not a label | ruling file section 2 and 3; card `DESIGNATED_TEST_ENV_DECISION_CARD_2026-12-31.md` | founder names the designated TEST environment |
+| REG-G2-PERMISSION-SET | APPROVED_WITH_CONDITIONS, PREPARATION_PENDING (older row marked RESOLVED) | Q-816 row OPEN; card `Q789_PERMISSION_SET_DECISION_CARD_2026-12-31.md` | Option B procedure written and independently reviewed; founder-run only; Q-732 stays BLOCKED, not applied |
+| REG-S11-G5-TRANSPORT | APPROVED_WITH_CONDITIONS, NOT_STARTED | Q-815 row OPEN; design `G5_J2_RUNNER_PATH_DESIGN_2026-12-31.md`, card `Q796_G5_TRANSPORT_DECISION_CARD_2026-12-31.md` | implementation PR, tests, independent APPROVE at head |
+| REG-FC-HOST-ROLE-BAG | APPROVED_WITH_CONDITIONS, PREPARATION_PENDING | Q-818 row OPEN | check runs inside SSO-1 only; create-only proposal to prepare |
+| REG-USAGE-BUDGET-SPLIT, REG-SITTINGS-AND-PRIORITY | IN_EFFECT (no change from the batch 2 table) | order `20261230T1026Z` | none |
+
