@@ -1,5 +1,7 @@
 # SSO-1 readiness reconciliation (31 Dec 2026, rebuilt from Clinic origin/main)
 
+> NAMING NOTE (31 Dec 2026 final reconciliation, REG-IDENTITY-CENTER-NAMING): in the Identity Center / G-2 decision the letters are fixed as **Option B = narrow temporary founder permission set (preferred)** and **Option A (fallback) = the existing Founder SSO profile with independently verified compensating controls G-3 to G-7 (formerly referred to as Option C)**. Earlier "Option C" wording in this file for the founder-authenticated apply means that same fallback; the substantive authorization is authoritative, the letter is not. Decision closed; do not reopen without materially new security or technical facts. The founder authenticates personally; never collect credentials.
+
 Author: `claude-kiorly-master`. **Docs only.** No AWS call, no founder credential, no secret read, no plan or state read, no apply, no flag or gate change. Every command named here is text for the founder; nothing was executed. **No founder attendance is requested.**
 
 Supersedes for SSO-1 the earlier `SSO1_ADM2_READINESS_RECONCILIATION_2026-12-31.md` (its S3 and S4 rows and several "open" PRs are now merged; it stays as history, ADM-2 content there is unchanged).

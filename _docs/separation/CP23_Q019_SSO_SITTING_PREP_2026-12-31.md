@@ -1,5 +1,7 @@
 # CP-23 steps 2 and 3 and Q-019: preparation for the one founder SSO sitting (31 Dec 2026)
 
+> NAMING NOTE (31 Dec 2026 final reconciliation, REG-IDENTITY-CENTER-NAMING): in the Identity Center / G-2 decision the letters are fixed as **Option B = narrow temporary founder permission set (preferred)** and **Option A (fallback) = the existing Founder SSO profile with independently verified compensating controls G-3 to G-7 (formerly referred to as Option C)**. Earlier "Option C" wording in this file for the founder-authenticated apply means that same fallback; the substantive authorization is authoritative, the letter is not. Decision closed; do not reopen without materially new security or technical facts. The founder authenticates personally; never collect credentials.
+
 Status of the sitting: **NOT READY**. Docs only. No AWS call, no MFA, no apply, no credential was used or is written here. Evidence labels: CODE-READ (repo at `origin/main`), MEASURED-EARLIER (cited, not re-measured), UNVERIFIED. Sources: `AH_C2_MATRIX_2026-12-31.md` section 3 item 4, `FOUNDER_ACTION_CHECKLIST_2026-12-30.md` items 6 and 7, `B1_B4_WINDOW_READINESS_2026-12-31.md` sections 2 and 4, Q-019, Q-436, Q-732 rows, mailbox BLOCKER `20261230T0336Z` and ruling `20261230T0338Z`, and `infra/tofu/live/staging/frankfurt/agent-roles/*.tf`.
 
 ## 1. What the apply must show (CODE-DERIVED)

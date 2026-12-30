@@ -1,6 +1,6 @@
 # Single independent review policy and self-approval audit (31 Dec 2026)
 
-Source: founder ruling of 31 Dec 2026 (broadcast `_docs/agent-mailbox/20261230T2114Z-claude-kiorly-master-to-all-ORDER-founder-ruling-single-independent-review-policy.md`) and the same-day final clarification relayed by the coordinator. The ruling text is canonical; this file is its implementation record. Register row `REG-SINGLE-INDEPENDENT-REVIEW`, queue row `Q-934`.
+Source: founder ruling of 31 Dec 2026 (broadcast `_docs/agent-mailbox/20261230T2114Z-claude-kiorly-master-to-all-ORDER-founder-ruling-single-independent-review-policy.md`) and the same-day final clarification relayed by the coordinator. The ruling text is canonical; this file is its implementation record. Register row `REG-SINGLE-INDEPENDENT-REVIEW`, queue row `Q-942`.
 
 ## The rule
 1. ONE qualified independent reviewer is enough at every risk level (1 to 4). Higher risk means a deeper review and stronger evidence, not more AI reviewers. The general two-reviewer rule and the extra non-Claude reviewer rule are removed.
@@ -43,8 +43,8 @@ Evidence labels: FIXTURE_TESTED = covered by a test in `scripts/ci/safe-merge.te
 | 11b | Pool tests only passing by accident | Pool refusal is tested with a `SAME_FAMILY_INDEPENDENT` label and an author with no pool family, for every excluded token (chatgpt, codex, openai, gpt, also embedded in claude/deepseek/kimi/cursor names) and non-pool names (gemini, someone, w999, lookalike prefixes); mutants `pool-check-off`, `excl-no-*`, family-list edits are killed | FIXTURE_TESTED |
 | 11c | Duplicate `review-*` front-matter keys (last wins in the parser) to hide a CHANGES_REQUESTED or swap head/PR | `reviewKeyDuplicates`: a record with a repeated `review-*` key (case-insensitive, front matter only, any `review-pr` value counts) is invalid and fails the whole gate; checked: 0 of 6660 existing mailbox files have such duplicates, so no historical record is affected; test `review fix 4` | FIXTURE_TESTED |
 | 15 | `SAME_FAMILY_INDEPENDENT` claimed falsely (reviewer did direct or write the change) | Not detectable by code. PROCEDURAL: reviewer attestation, deeper review at risk 3-4, review of the review for gate changes | PROCEDURAL |
-| 17 | Forged record: anyone who can push to main adds `claude-fake-1` with a label (name check is lexical) | Not code-enforced. Same exposure as before (two forged names became one). Follow-up row Q-935: read the commit author that added the record file on `origin/main` and refuse author identities | PROCEDURAL (follow-up filed) |
-| 18 | Blocking record dropped by the record selector (`review-pr: "1089"`, different key case, trailing comment are never read by `git grep`) | Pre-existing, not introduced by this PR; fail-open for blockers. Follow-up row Q-936 | UNVERIFIED fix, follow-up filed |
+| 17 | Forged record: anyone who can push to main adds `claude-fake-1` with a label (name check is lexical) | Not code-enforced. Same exposure as before (two forged names became one). Follow-up row Q-943: read the commit author that added the record file on `origin/main` and refuse author identities | PROCEDURAL (follow-up filed) |
+| 18 | Blocking record dropped by the record selector (`review-pr: "1089"`, different key case, trailing comment are never read by `git grep`) | Pre-existing, not introduced by this PR; fail-open for blockers. Follow-up row Q-944 | UNVERIFIED fix, follow-up filed |
 | 16 | Weakening the gate itself (this PR) | This PR merges under the CURRENT rules (two records for risk >= 3); review focus: hostile input and self-approval | PROCEDURAL |
 
 ## Not verified
