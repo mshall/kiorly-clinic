@@ -25,7 +25,7 @@ Done criterion of Q-794 (200 for the synthetic key, 4xx for an unknown key on a 
 | Newer released version than 0.110.0 | NONE: BC `main` `package.json` is still `0.110.0`; the 7 later commits (Q-807 `e7522c833`, Q-811 `76f33f906`, BC 276 spec, Q-809 `e9dd82578` and `4b58270a8`, Q-810 `a632b1e98`, release docs `fc33ad740`) sit under Unreleased with no version slot (coordinator assigns via `docs/RELEASES.md`) |
 | Integrity | pin is a git commit SHA (no tarball hash for `platform`); `vendored` tarball hashes unchanged by this check |
 | Marketplace CI at `531602fa3` | 28 success, 2 failure; both failures are `release / release` (15:02Z, 15:18Z), the known deploy-release failure for `platform=77e89bb1` that predates 749/752 (not a test failure) |
-| Consumer contract tests run locally | RUN 31 Dec on MP `531602fa3`: unit 393 suites / 5180 passed / 3 skipped / 0 failed; typecheck exit 0; integration/contract (needs DB) UNVERIFIED locally. See `Q794_S11_CONSUMER_COMPAT_RESULT_2026-12-31.md` |
+| Consumer contract tests run locally | RUN 31 Dec on MP `531602fa3`: unit 393 suites / 5180 passed / 3 skipped / 0 failed; typecheck exit 0; integration/contract RUN locally 30 Dec on scratch Postgres (not the TEST environment, not acceptance evidence): contract set 3/3 suites 23/23 tests, flag-OFF 4/4 suites 54/54, full integration 221 suites (217 passed, 4 skipped, 0 failed), 2076 tests (2071 passed, 5 skipped, 0 failed). See `Q794_S11_CONSUMER_COMPAT_RESULT_2026-12-31.md` |
 
 Conclusion: Marketplace already adopts the latest released and approved version (0.110.0). A later adoption needs a new BC release first (Q-807/Q-809/Q-810/Q-811 slot), then a pin PR with CI as the contract-test evidence. Do not pin an unreleased `main` SHA.
 
