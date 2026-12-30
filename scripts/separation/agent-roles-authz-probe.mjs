@@ -37,7 +37,7 @@
 //   aws s3api head-object --bucket kiorex-tofu-state-staging-euc1 --key staging/frankfurt/agent-roles/terraform.tfstate   # with the apply role: expect 403
 //   (simulate-principal-policy does not evaluate KMS key policies or resource policies unless supplied; treat its result as one input.)
 // Full negative list N1 to N10 and rollback: _docs/separation/Q732_OPTION_C_PROCEDURE_AND_CP23_DEPENDENCY_2026-12-31.md section 3.
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export class ProbeInputError extends Error {}
@@ -250,7 +250,7 @@ export function main(argv) {
   if (!args.policies || !args.expectations) bad('usage: --policies <file> --expectations <file> [--json]');
   const r = runProbe(readJson(args.policies, 'policies'), readJson(args.expectations, 'expectations'));
   if (args.json) {
-    process.stdout.write(JSON.stringify({ ok: r.ok, results: r.results }, null, 2) + '\n');
+    process.stdout.write(JSON.stringify({ ok: r.ok, model: 'offline-unverified', results: r.results }, null, 2) + '\n');
   } else {
     for (const x of r.results) {
       process.stdout.write(`${x.pass ? 'ok  ' : 'FAIL'} ${x.id} ${x.principal} ${x.action} ${x.resource} expected=${x.expect} actual=${x.actual}${x.pass ? '' : ` reasons=${x.reasons.join(',')}`}\n`);
@@ -263,7 +263,12 @@ export function main(argv) {
   return r.ok ? 0 : 1;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+function isEntrypoint() {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+}
+
+if (isEntrypoint()) {
   try {
     process.exit(main(process.argv.slice(2)));
   } catch (e) {

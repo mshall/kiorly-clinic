@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -202,4 +202,27 @@ test('no value leakage: canary strings in Sid, Condition, extra fields and malfo
   const m2 = cli({ policies: badEffect, expectations: fixtureExpectations() });
   assert.equal(m2.status, 2);
   assert.ok(!(m2.stdout + m2.stderr).includes('CANARY'));
+});
+
+test('CLI run through a symlinked script path still evaluates (never a silent exit 0)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'q788-link-'));
+  try {
+    const link = join(dir, 'probe-link.mjs');
+    symlinkSync(script, link);
+    const bad = spawnSync(process.execPath, [link, '--policies', '/dev/null', '--expectations', '/dev/null'], { encoding: 'utf8' });
+    assert.equal(bad.status, 2, bad.stdout + bad.stderr);
+    assert.match(bad.stderr, /ERROR agent-roles authz probe/);
+    const pf = join(dir, 'p.json'); const ef = join(dir, 'e.json');
+    writeFileSync(pf, JSON.stringify(fixturePolicies())); writeFileSync(ef, JSON.stringify(fixtureExpectations()));
+    const ok = spawnSync(process.execPath, [link, '--policies', pf, '--expectations', ef], { encoding: 'utf8' });
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    assert.match(ok.stdout, /PASS agent-roles authz probe/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--json output carries the offline-model caveat', () => {
+  const r = cli({ policies: fixturePolicies(), expectations: fixtureExpectations() }, ['--json']);
+  assert.equal(JSON.parse(r.stdout).model, 'offline-unverified');
 });
