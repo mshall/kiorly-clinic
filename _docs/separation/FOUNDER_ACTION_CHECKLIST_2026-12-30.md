@@ -44,3 +44,9 @@ The evidence-reconciliation owner reconciles these against the register; the 30 
 | Other founder-owned rows from the 28 Dec pack | D1 criterion 7 threshold; D2 CP-23 steps 2 and 3 | State UNVERIFIED after the 30 Dec batch; check before asking |
 
 Independent engineering work that continues now: Q-381 snapshot source, Q-383 freeze after PR 731, BC 264 to 266 and Marketplace 739/740 settle, Q-382 restore, Q-384/385 baselines, C4 re-run, C3 readback (Q-597), PR 1020, BC 0.101.0 adoption on PR 731.
+
+## Added by coordinator: REG-Q732-AGENT-ROLES-APPLY (NOT yet batched)
+- Need: apply the two provider-split SSM documents on TEST so the Q-436 revoke can run. The agent apply role is denied the stack state (MEASURED, deepseek BLOCKER Q-732).
+- Recommended: founder runs option C (exact commands in the BLOCKER mailbox file `...q732-q436-revoke-agent-roles-apply-role-cannot-access-state-kms.md`); plan must show exactly 2 in-place updates. About 10 min (estimate).
+- Alternative: option A, grant the role access to that state prefix and key (security policy change).
+- Refused: option B (agent using the admin profile). Until then Q-436 is NOT applied on TEST.
