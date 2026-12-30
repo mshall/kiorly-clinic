@@ -199,49 +199,59 @@ function prListOf(v) {
   const nums = [...s.matchAll(/\d+/g)].map((m) => Number(m[0]));
   return nums.length ? nums : null;
 }
-/** Remove only matched balanced parentheses from a subject (nested pairs included); a stray `(` or `)` stays, so the rest is not lost (IR B3). */
+/** Replace each matched balanced parenthesised group (nested included) with a non-word placeholder; a stray `(` or `)` stays (IR B3 0543Z). */
 function stripBalancedParens(text) {
   const s = String(text ?? '');
-  const remove = new Array(s.length).fill(false);
+  const out = [];
   const stack = [];
   for (let i = 0; i < s.length; i++) {
-    if (s[i] === '(') stack.push(i);
-    else if (s[i] === ')' && stack.length) {
-      const open = stack.pop();
-      for (let k = open; k <= i; k++) remove[k] = true;
+    const ch = s[i];
+    if (ch === '(') { stack.push(out.length); out.push('('); continue; }
+    if (ch === ')' && stack.length) {
+      const at = stack.pop();
+      out.length = at; // drop the '(' and everything inside; nested pairs already collapsed
+      out.push('\uFFFC'); // placeholder: breaks whitespace-only adjacency for a repo qualifier (IR B2 0609Z)
+      continue;
     }
+    out.push(ch);
   }
-  let out = '';
-  for (let i = 0; i < s.length; i++) if (!remove[i]) out += s[i];
-  return out;
+  return out.join('');
 }
 const NUM_TOKEN = '(\\d{1,3}(?:,\\d{3})+|\\d+)';
 const SUBJECT_PR = new RegExp(`\\b(prs?)\\s*#?\\s*${NUM_TOKEN}`, 'gi');
 const parseNum = (t) => Number(String(t).replace(/,/g, ''));
+/** Readings of a number token: a plain number is itself; a `d,ddd` token yields the joined number AND each comma-separated part (IR B1 0609Z). */
+function numReadings(tok) {
+  const raw = String(tok);
+  if (!raw.includes(',')) return [Number(raw)];
+  const out = new Set([Number(raw.replace(/,/g, ''))]);
+  for (const part of raw.split(',')) out.add(Number(part));
+  return [...out];
+}
 /**
- * PR references in a subject after removing balanced parentheses (IR B1): the first `PR <n>` / `PRs <n>`, `PRs <n> and <n>` chains, and every
- * later `PR <n>` mention, each with an optional repo qualifier from the words just before it (`Marketplace PR 685`, `bc PR 211`, `Clinic PR 945`).
- * The measured 0410Z note keeps naming 270 only, because its `Q-749 PR 269` cross-reference is parenthesised.
+ * PR references in a subject after removing matched parentheses (placeholders keep the gap): every `PR <n>` / `PRs <n>`, chains
+ * `PRs <n> and <m>`, `PRs <n>, <m>, and <k>`, `PRs <n>/<m>`, `PRs #<n> and #<m>`, and a `d,ddd` token's readings. A repo qualifier counts
+ * only when the alias is separated from `PR`/`PRs` by WHITESPACE ALONE (`Export results to the lab, PR 269` and `Review dental (new) PR 269`
+ * are unqualified — IR B2 0609Z). The measured 0410Z note still names 270 only (its `Q-749 PR 269` cross-reference is parenthesised).
  */
 function subjectPrRefs(subject) {
   const s = stripBalancedParens(subject);
   const refs = [];
-  const chain = new RegExp(`^\\s*(?:,|\\+|&|\\band\\b)\\s*${NUM_TOKEN}`, 'i');
+  const chain = new RegExp(`^\\s*(?:,\\s*(?:and\\b\\s*)?|;|\\/|\\+|&|\\band\\b)\\s*(?:#\\s*)?${NUM_TOKEN}`, 'i');
   SUBJECT_PR.lastIndex = 0;
   let m;
   while ((m = SUBJECT_PR.exec(s))) {
-    // IR B2 (0543Z): only the word DIRECTLY before `PR`/`PRs` can qualify it — `account deletion PR 269`, `lab result export, PR 269`,
-    // `dental chart PR 269`, `marketplace listing sync PR 269`, `pharmacy queue PR 269` are unqualified, not another-repo references.
-    const before = s.slice(0, m.index).match(/[A-Za-z][A-Za-z0-9-]*/g) ?? [];
-    const lastWord = before.length ? before[before.length - 1].toLowerCase() : '';
+    const before = s.slice(0, m.index);
+    const wm = /([A-Za-z][A-Za-z0-9-]*)[ \t]+$/.exec(before);
+    const lastWord = wm ? wm[1].toLowerCase() : '';
     const repo = REPO_ALIASES.has(lastWord) ? REPO_ALIASES.get(lastWord) : null;
-    refs.push({ n: parseNum(m[2]), repo });
+    for (const n of numReadings(m[2])) refs.push({ n, repo });
     if (/^prs$/i.test(m[1])) {
       let rest = s.slice(m.index + m[0].length);
       for (;;) {
         const cm = chain.exec(rest);
         if (!cm) break;
-        refs.push({ n: parseNum(cm[1]), repo });
+        for (const n of numReadings(cm[1])) refs.push({ n, repo });
         rest = rest.slice(cm[0].length);
       }
     }
@@ -252,7 +262,8 @@ function subjectPrRefs(subject) {
 /**
  * Mailbox author fields: `from` of REQUEST files asking for review of this PR.
  * ORDER 20261230T0432Z + IR B1/B2/B3 (0503Z, 0521Z): the author request is the UNION of (a) the clean `review-pr` number list and (b) every
- * `PR <n>` / `PRs <n> and <n>` reference in the subject after removing balanced parentheses (IR B1/B2; a union can only add authors, the
+ * `PR <n>` / `PRs <n>` reference (including `and` / `, and` / `/` / `#` chains and both readings of a `d,ddd` token) in the subject after
+ * removing balanced parentheses (IR B1/B2; a union can only add authors, the
  * fail-closed direction, and the measured 0410Z note still names 270 only). A subject reference qualified with a repo (`Clinic PR 945`,
  * `Marketplace PR 685`) names that repo only; an unqualified one names the PR when `review-repo` does not cleanly name another known repo.
  * `review-repo` drops on repo only when it is a clean list of known repos and none is the merging repo; parenthesised labels holding digits

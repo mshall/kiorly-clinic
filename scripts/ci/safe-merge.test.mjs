@@ -723,6 +723,7 @@ test('IR B1 0543Z: PRs/chains/1,028 notes are read by the author-ids CLI (no req
       ['c.md', reqNote('carol', 'Re-review of the fix', { 'review-pr': '1,028' })],
       ['d.md', reqNote('dave', 'Review PR 1,028')],
       ['e.md', reqNote('erin', 'Review PRs 268, 269')],
+      ['f.md', reqNote('frank', 'Review PRs 268,269')],
     ];
     for (const [n, t] of notes) writeFileSync(join(dir, '_docs', 'agent-mailbox', n), t);
     git(['add', '-A']); git(['commit', '-q', '-m', 'mailbox']);
@@ -735,6 +736,7 @@ test('IR B1 0543Z: PRs/chains/1,028 notes are read by the author-ids CLI (no req
     assert.equal(ids(1028).includes('carol'), true, 'review-pr 1,028 with a subject that does not name the PR');
     assert.equal(ids(1028).includes('dave'), true, 'subject PR 1,028');
     assert.equal(ids(269).includes('carol'), false, 'carol note is not about PR 269');
+    for (const n of [268, 269]) assert.equal(ids(n).includes('frank'), true, `frank "PRs 268,269" for ${n}`);
     // function-level: Re-review PRs 269 names alice
     assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: reqNote('alice', 'Re-review PRs 269') }], 269, 'mshall/kiorly-clinic'), ['alice']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -777,4 +779,37 @@ test('IR B3 0543Z: only matched parentheses are removed (a stray ( keeps the res
   // matched pairs still remove their content (nested too)
   assert.deepEqual(authorIdsFromMailbox(subj('Review PR 270 (see PR 269)'), 269, 'mshall/kiorly-clinic'), []);
   assert.deepEqual(authorIdsFromMailbox(subj('Review PR 268 (fix (x)) and PR 269'), 269, 'mshall/kiorly-clinic'), ['alice']);
+});
+
+// IR 0609Z on c3958ba1: comma-joined numbers, qualifier across punctuation, and #/, and/// chain forms.
+test('IR B1 0609Z: a d,ddd token contributes both the joined number and each part (comma-joined PR numbers)', () => {
+  const subj = (s) => [{ path: 's', text: reqNote('alice', s) }];
+  for (const n of [269, 270]) assert.deepEqual(authorIdsFromMailbox(subj('Review PR 269,270'), n, 'mshall/kiorly-clinic'), ['alice'], `PR 269,270 for ${n}`);
+  assert.deepEqual(authorIdsFromMailbox(subj('Review PR 269,300 lines changed'), 269, 'mshall/kiorly-clinic'), ['alice'], 'PR 269,300 for 269');
+  for (const n of [268, 269]) assert.deepEqual(authorIdsFromMailbox(subj('Review PRs 268,269'), n, 'mshall/kiorly-clinic'), ['alice'], `PRs 268,269 for ${n}`);
+  for (const n of [269, 270]) assert.deepEqual(authorIdsFromMailbox(subj('Review PRs 268, 269,270'), n, 'mshall/kiorly-clinic'), ['alice'], `PRs 268, 269,270 for ${n}`);
+  // PRs 268,269 + review-pr 268: the union still names the requester for 269
+  assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: reqNote('alice', 'Review PRs 268,269', { 'review-pr': 268, 'review-repo': 'mshall/kiorly-clinic' }) }], 269, 'mshall/kiorly-clinic'), ['alice']);
+  // 1,028 readings: 1028, 1 and 28 all count (union only adds)
+  for (const n of [1028, 1, 28]) assert.deepEqual(authorIdsFromMailbox(subj('Review PR 1,028'), n, 'mshall/kiorly-clinic'), ['alice'], `PR 1,028 for ${n}`);
+});
+test('IR B2 0609Z: a repo word separated from PR by punctuation or a removed parenthetical does not qualify it', () => {
+  const subj = (s) => [{ path: 's', text: reqNote('alice', s) }];
+  for (const s of ['Export results to the lab, PR 269', 'Deletes the account: PR 269', 'Fix sync with pharmacy. PR 269', 'New hub - PR 269', 'Review dental (new) PR 269']) {
+    assert.deepEqual(authorIdsFromMailbox(subj(s), 269, 'mshall/kiorly-clinic'), ['alice'], s);
+  }
+  // whitespace alone still qualifies: Marketplace PR 269 is Marketplace, not clinic (no review-repo)
+  assert.deepEqual(authorIdsFromMailbox(subj('Review Marketplace PR 269'), 269, 'mshall/kiorly-clinic'), []);
+  assert.deepEqual(authorIdsFromMailbox(subj('Review Marketplace PR 269'), 269, 'mshall/kiorly-marketplace'), ['alice']);
+  // direct-word lab PR 269 with no review-repo is lab (not clinic); a review-repo naming clinic protects it
+  assert.deepEqual(authorIdsFromMailbox(subj('Review lab PR 269'), 269, 'mshall/kiorly-clinic'), []);
+  assert.deepEqual(authorIdsFromMailbox([{ path: 's', text: reqNote('alice', 'Review lab PR 269', { 'review-repo': 'mshall/kiorly-clinic' }) }], 269, 'mshall/kiorly-clinic'), ['alice']);
+});
+test('IR B3 0609Z: #, ", and" and / chain forms name the later numbers (incl. the real Clinic PRs 995/996/997/998 note)', () => {
+  const subj = (s) => [{ path: 's', text: reqNote('alice', s) }];
+  for (const n of [268, 269]) assert.deepEqual(authorIdsFromMailbox(subj('Review PRs #268 and #269'), n, 'mshall/kiorly-clinic'), ['alice'], `#268 and #269 for ${n}`);
+  for (const n of [268, 269, 270]) assert.deepEqual(authorIdsFromMailbox(subj('Review PRs 268, 269, and 270'), n, 'mshall/kiorly-clinic'), ['alice'], `268, 269, and 270 for ${n}`);
+  for (const n of [268, 269]) assert.deepEqual(authorIdsFromMailbox(subj('Review PRs 268/269'), n, 'mshall/kiorly-clinic'), ['alice'], `268/269 for ${n}`);
+  for (const n of [995, 996, 997, 998]) assert.deepEqual(authorIdsFromMailbox(subj('Review request — Clinic PRs 995/996/997/998 (Q-431 stack)'), n, 'mshall/kiorly-clinic'), ['alice'], `995/996/997/998 for ${n}`);
+  assert.deepEqual(authorIdsFromMailbox(subj('Review request — Clinic PRs 995/996/997/998 (Q-431 stack)'), 994, 'mshall/kiorly-clinic'), []);
 });
