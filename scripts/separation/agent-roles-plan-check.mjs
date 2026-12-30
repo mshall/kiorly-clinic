@@ -8,13 +8,15 @@
  *
  * STOP on: any delete or replace; any create/update outside the allowed aws_ssm_document set; any IAM, KMS, S3 bucket policy, SNS or other
  * non-document change (IAM/KMS/bucket-policy ones are labelled POLICY_CHANGE); import or moved state; an errored, incomplete or deferred plan;
- * and (unless --loose-counts) a count that differs from the code-derived expectation (ADD 14, CHANGE 14, DESTROY 0; see
- * _docs/separation/CP23_Q019_SSO_SITTING_PREP_2026-12-31.md section 1). The expectation is derived from code, not from state: a different
+ * and (unless --loose-counts) a count that differs from the code-derived expectation (ADD 15, CHANGE 14, DESTROY 0; see
+ * _docs/separation/CP23_Q019_SSO_SITTING_PREP_2026-12-31.md section 1). Q-835 (PR 1056, merged 30 Dec 13:03Z) added
+ * `marketplace_split_b4_verify` in `marketplacesplit-b4-verify.tf`, so the expected add set is 15 documents / 29 targets
+ * (the pre-1056 derivation was 14 add / 28 documents; the stale count is a STOP to re-derive, never silently accepted). The expectation is derived from code, not from state: a different
  * count is a STOP to re-derive, not a licence to apply.
  *
  * Usage:
  *   node scripts/separation/agent-roles-plan-check.mjs --plan-json plan.json (--plan-file plan.tfplan | --plan-sha256 <64-hex>) [--json] [--loose-counts]
- *   node scripts/separation/agent-roles-plan-check.mjs --print-targets      (the 28 -target flags for the saved plan)
+ *   node scripts/separation/agent-roles-plan-check.mjs --print-targets      (the 29 -target flags for the saved plan)
  * Exit: 0 PASS, 1 STOP, 2 INVALID/USAGE.
  */
 import { createHash } from 'node:crypto';
@@ -26,6 +28,7 @@ import path from 'node:path';
 export const EXPECTED_ADD = Object.freeze([
   'marketplace_split_b1_rollback', 'marketplace_split_rolesplit', 'marketplace_split_rolecheck',
   'marketplace_split_b2_install', 'marketplace_split_b2_copy', 'marketplace_split_b2_verify',
+  'marketplace_split_b4_verify',
   'marketplace_split_switch_snapshot', 'marketplace_split_switch_freeze', 'marketplace_split_switch_write_env',
   'marketplace_split_switch_remove_env', 'marketplace_split_switch_verify', 'marketplace_split_restore_drill',
   'platform_split_migrate', 'platform_split_rolesplit',

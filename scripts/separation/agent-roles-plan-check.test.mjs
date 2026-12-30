@@ -14,14 +14,21 @@ const good = () => [...EXPECTED_ADD.map((n) => rc(n, ['create'])), ...EXPECTED_C
 const run = (changes, o = {}, top = {}) => checkAgentRolesPlan(JSON.stringify({ resource_changes: changes, ...top }), { planSha256: SHA, ...o });
 const codes = (r) => r.violations.map((x) => x.code);
 
-test('expected set: 14 add + 14 change, unique, 28 targets', () => {
-  assert.equal(EXPECTED_ADD.length, 14); assert.equal(EXPECTED_CHANGE.length, 14);
-  assert.equal(new Set([...EXPECTED_ADD, ...EXPECTED_CHANGE]).size, 28);
-  assert.equal(printTargets().length, 28);
+test('expected set: 15 add + 14 change, unique, 29 targets (includes b4-verify from PR 1056)', () => {
+  assert.equal(EXPECTED_ADD.length, 15); assert.equal(EXPECTED_CHANGE.length, 14);
+  assert.equal(new Set([...EXPECTED_ADD, ...EXPECTED_CHANGE]).size, 29);
+  assert.equal(printTargets().length, 29);
+  assert.ok(EXPECTED_ADD.includes('marketplace_split_b4_verify'), 'Q-835 b4-verify document must be in the add set');
+  assert.ok(printTargets().includes('-target=aws_ssm_document.marketplace_split_b4_verify'));
 });
-test('exact 14 add / 14 change / 0 destroy passes; no-op ignored', () => {
-  const r = run(good()); assert.equal(r.verdict, 'PASS'); assert.deepEqual(r.counts, { add: 14, change: 14, destroy: 0, noop: 1, other: 0 });
-  assert.match(formatReport(r), /^PASS agent-roles plan: 14 add, 14 change/);
+test('a plan that omits b4-verify (the stale 14 add / 28) stops on count and missing', () => {
+  const stale = good().filter((x) => x.address !== 'aws_ssm_document.marketplace_split_b4_verify');
+  const r = run(stale); assert.equal(r.verdict, 'STOP'); assert.ok(codes(r).includes('COUNT_MISMATCH'));
+  assert.deepEqual(r.missing, ['aws_ssm_document.marketplace_split_b4_verify']);
+});
+test('exact 15 add / 14 change / 0 destroy passes; no-op ignored', () => {
+  const r = run(good()); assert.equal(r.verdict, 'PASS'); assert.deepEqual(r.counts, { add: 15, change: 14, destroy: 0, noop: 1, other: 0 });
+  assert.match(formatReport(r), /^PASS agent-roles plan: 15 add, 14 change/);
 });
 test('the stale "1 add" plan stops on count', () => {
   const r = run([rc('platform_split_rolesplit', ['create'])]); assert.equal(r.verdict, 'STOP'); assert.ok(codes(r).includes('COUNT_MISMATCH'));
@@ -55,7 +62,7 @@ test('import, moved state, errored, incomplete, deferred stop', () => {
   assert.equal(run(good(), {}, { complete: false }).verdict, 'STOP');
   assert.equal(run(good(), {}, { deferred_changes: [{}] }).verdict, 'STOP');
 });
-test('a malformed entry beside 28 good ones stops, also with --loose-counts', () => {
+test('a malformed entry beside 29 good ones stops, also with --loose-counts', () => {
   const bad = [
     { address: 'aws_ssm_document.db_split_read', type: 'aws_ssm_document', change: { actions: [] } },
     { address: 'aws_ssm_document.db_split_read', type: 'aws_ssm_document', change: { actions: [1] } },
@@ -96,6 +103,6 @@ test('CLI: exit codes 0, 1, 2 and --print-targets', () => {
     assert.equal(spawnSync('node', [S, '--plan-json', bad, '--plan-sha256', SHA]).status, 1);
     assert.equal(spawnSync('node', [S, '--plan-json', ok]).status, 2);
     const t = spawnSync('node', [S, '--print-targets'], { encoding: 'utf8' });
-    assert.equal(t.status, 0); assert.equal(t.stdout.trim().split('\n').length, 28);
+    assert.equal(t.status, 0); assert.equal(t.stdout.trim().split('\n').length, 29);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
