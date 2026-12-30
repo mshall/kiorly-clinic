@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { evaluate, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED } from './test-env-equivalence.mjs';
+import { evaluate, rowDigest, ROW_IDS, EQUIVALENT, NOT_EQUIVALENT, UNVERIFIED } from './test-env-equivalence.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'test-env-equivalence.mjs');
 const H = (c) => c.repeat(64);
@@ -24,8 +24,11 @@ const rows = (reviewer = 'indep-reviewer') => ({
 });
 const side = (environment, r = rows()) => {
   r.Q1.host = environment === 'TEST' ? 'test.example.test' : 'demo.example.test';
+  bind(r);
   return { schemaVersion: 1, environment, rows: r };
 };
+// Q10 hashes are bound to the row evidence of the same side (sha256 of the canonical JSON of that row).
+const bind = (r) => { for (const k of ROW_IDS.slice(0, 9)) r.Q10.outputSha256[k] = rowDigest(r[k]); return r; };
 const pair = () => [side('TEST'), side('DEMO')];
 const verdictOf = (rep, id) => rep.rows.find((r) => r.id === id).verdict;
 
@@ -215,4 +218,74 @@ test('CLI first line is the UNVERIFIED verdict and exit 1 when a row is missing'
     assert.equal(r.status, 1);
     assert.match(r.stdout.split('\n')[0], /: UNVERIFIED$/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ---- review 130/131 fixes (red-first)
+test('Q8 pilot host check is case-insensitive', () => {
+  for (const o of ['CLINICS.TEST.KIORLY.COM', 'Clinics.Test.Kiorly.Com.', 'https://Clinics.test.kiorly.com/x']) {
+    const [t, d] = pair(); d.rows.Q8.cloudfrontOrigins = [o]; t.rows.Q8.cloudfrontOrigins = [o];
+    assert.equal(verdictOf(evaluate(t, d), 'Q8'), NOT_EQUIVALENT, o);
+  }
+});
+test('Q1 self-comparison is detected despite scheme, port, case, trailing dot or path', () => {
+  for (const h of ['https://TEST.example.test', 'test.example.test:8443', 'test.example.test.', 'Test.Example.Test/build-id.json', 'http://test.example.test.:80/x']) {
+    const [t, d] = pair(); d.rows.Q1.host = h; bind(d.rows);
+    const rep = evaluate(t, d);
+    assert.equal(verdictOf(rep, 'Q1'), NOT_EQUIVALENT, h);
+    assert.match(rep.rows[0].reasons.join(';'), /self-comparison/);
+  }
+});
+test('Q1 genuinely different hosts with scheme and port still EQUIVALENT', () => {
+  const [t, d] = pair(); t.rows.Q1.host = 'https://test.example.test:443/'; d.rows.Q1.host = 'demo.example.test'; bind(t.rows); bind(d.rows);
+  assert.equal(verdictOf(evaluate(t, d), 'Q1'), EQUIVALENT);
+});
+test('Q4 MODE must agree with Q9 mode on the same side', () => {
+  for (const s of ['TEST', 'DEMO']) {
+    const [t, d] = pair(); const x = s === 'TEST' ? t : d;
+    x.rows.Q4.seedVariables.MODE = 'live'; bind(x.rows);
+    const other = s === 'TEST' ? d : t; other.rows.Q4.seedVariables.MODE = 'live'; bind(other.rows);
+    const rep = evaluate(t, d);
+    assert.equal(verdictOf(rep, 'Q4'), NOT_EQUIVALENT);
+    assert.equal(verdictOf(rep, 'Q9'), NOT_EQUIVALENT);
+    assert.notEqual(rep.verdict, EQUIVALENT);
+  }
+});
+test('Q4 MODE equal to Q9 mode is EQUIVALENT (case and space insensitive)', () => {
+  const [t, d] = pair(); t.rows.Q4.seedVariables.MODE = ' MOCK '; d.rows.Q4.seedVariables.MODE = ' MOCK '; bind(t.rows); bind(d.rows);
+  assert.equal(verdictOf(evaluate(t, d), 'Q4'), EQUIVALENT);
+});
+test('Q10 hashes must match the row evidence of that side', () => {
+  for (const s of ['TEST', 'DEMO']) {
+    const [t, d] = pair(); (s === 'TEST' ? t : d).rows.Q10.outputSha256.Q3 = H('f');
+    const rep = evaluate(t, d);
+    assert.equal(verdictOf(rep, 'Q10'), NOT_EQUIVALENT);
+    assert.match(rep.rows[9].reasons.join(';'), /Q3/);
+    assert.notEqual(rep.verdict, EQUIVALENT);
+  }
+});
+test('Q10 stale hash after a row changed is caught', () => {
+  const [t, d] = pair(); t.rows.Q3.runtime = 'nodejs20.x'; d.rows.Q3.runtime = 'nodejs20.x';
+  assert.equal(verdictOf(evaluate(t, d), 'Q10'), NOT_EQUIVALENT);
+});
+// mutants
+test('Q2 digest format: loosened regex is rejected', () => {
+  for (const v of [`sha256:${H('b')}0`, `sha256:${'b'.repeat(63)}`, `SHA256:${H('b')}`, `sha256:${H('B')}`, H('b'), `x sha256:${H('b')}`, `sha256:${H('b')}\n`, `sha256:${H('g')}`]) {
+    const [t, d] = pair(); t.rows.Q2.imageDigest = v; d.rows.Q2.imageDigest = v; bind(t.rows); bind(d.rows);
+    assert.equal(verdictOf(evaluate(t, d), 'Q2'), UNVERIFIED, JSON.stringify(v));
+  }
+});
+test('DEMO/DEMO and TEST/TEST labels are INVALID_INPUT, never EQUIVALENT', () => {
+  const [, d] = pair(); const d2 = side('DEMO');
+  assert.equal(evaluate(d2, d).verdict, 'INVALID_INPUT');
+  const t1 = side('TEST'), t2 = side('TEST');
+  assert.equal(evaluate(t1, t2).verdict, 'INVALID_INPUT');
+  assert.equal(evaluate(d, side('TEST')).verdict, 'INVALID_INPUT');
+});
+test('Q5 pending migrations on DEMO only (or TEST only) is NOT_EQUIVALENT', () => {
+  for (const s of ['TEST', 'DEMO']) {
+    const [t, d] = pair(); const x = s === 'TEST' ? t : d; x.rows.Q5.pendingMigrations = 2; bind(x.rows);
+    const rep = evaluate(t, d);
+    assert.equal(verdictOf(rep, 'Q5'), NOT_EQUIVALENT);
+    assert.match(rep.rows[4].reasons.join(';'), new RegExp(`${s} has 2 pending`));
+  }
 });

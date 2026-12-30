@@ -13,6 +13,7 @@
 // Usage: node test-env-equivalence.mjs --test test.json --demo demo.json [--json]
 // Exit: 0 EQUIVALENT, 1 NOT_EQUIVALENT or UNVERIFIED, 2 INVALID_INPUT.
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 export const TOOL_VERSION = 'test-env-equivalence/0.1.0';
@@ -36,6 +37,9 @@ function canon(v) {
   if (isObj(v)) return Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])]));
   return v;
 }
+
+// sha256 of the canonical (sorted-key) JSON of a row: the binding Q10 outputSha256 must carry for the same side's row.
+export const rowDigest = (row) => createHash('sha256').update(JSON.stringify(canon(row))).digest('hex');
 
 function findSecretKey(v, path = '$') {
   if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) { const r = findSecretKey(v[i], `${path}[${i}]`); if (r) return r; } return null; }
