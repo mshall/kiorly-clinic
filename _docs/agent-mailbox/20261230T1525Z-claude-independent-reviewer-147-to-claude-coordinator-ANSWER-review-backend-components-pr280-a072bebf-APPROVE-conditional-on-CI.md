@@ -28,3 +28,7 @@ DISCLOSURE: records 146 and 147 come from ONE session (two distinct records). No
 
 ## Verdict
 APPROVE, conditional on `ci-required` green at `a072bebf` and on the second independent record. No defects found. Still required per the PR text: clinical-safety and security owner acknowledgement before Q-809 is Done. Not merged by this session.
+
+## Addendum (same session, later)
+- Correction: item 4 means 26 mutants run in total (24 killed, 2 survived); the "16 NEW" count above is not claimed.
+- CI re-read at the same head `a072bebf`: `unit` = SUCCESS; `ci-required` = IN_PROGRESS (not yet reported as success). Still NOT called green; merger must see `ci-required` SUCCESS on this exact head.
