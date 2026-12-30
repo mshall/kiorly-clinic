@@ -108,9 +108,11 @@ Self-review and admin-bypass analysis — explicit answers to reviewer item 6:
    - Only the named `reviewers` `User` login(s) with `prevent_self_review` active may approve an Environment-gated deployment. Agents never approve Environment deployments (approval by an agent through GitHub API/UI is forbidden; only the designated human(s) click Approve or call the deployment review endpoint from their own human session).
    - Agents' `gh` commands run under the owner's GitHub login (`mshall` in this programme — `gh api user --jq .login` returns the owner account). If a workflow run is dispatched **by `mshall`** (or by a shared token whose `github.actor` is `mshall`) and the founder also approves **as `mshall`**, then with `prevent_self_review: true` GitHub **refuses** `mshall` approving an `mshall`-created job — the job stalls unapproved (fail closed, not bypassed). With `prevent_self_review: false`, `mshall` approving an `mshall` job is a self-approval and **is not an independent control**.
    - Therefore a working **independent** human reviewer gate requires that the Environment `reviewers` `User` id(s) belong to **GitHub user accounts distinct from the dispatch actor login** (for example the founder's separate personal GitHub user account distinct from the shared `mshall` automation/agent login, or named human reviewer accounts that never dispatch the job). Sitting step 0 must confirm `reviewer_login != github.actor` (compare locally in the founder's shell without printing account data — output only a boolean `REVIEWER_DISTINCT_FROM_DISPATCH true`). **If only one shared GitHub account exists for both dispatch and approval, Environment reviewer approval cannot act as an independent control — it either blocks all approvals (`prevent_self_review: true`) or permits self-approval (`false`). State plainly: in a single-account setup the reviewer gate is NOT an independent control**, and founder/coordinator must explicitly record that limitation rather than treat it as segregation of duties.
-3. **Disabling administrator bypass — honest limit**:
-   - GitHub's official `Create or update an environment` endpoint has **no parameter to disable administrator bypass** of Environment protection rules (the complete documented body parameter list is only `wait_timer`, `prevent_self_review`, `reviewers`, `deployment_branch_policy` — DOCS read above). There is no Environment-side switch that prevents a repository administrator from editing or deleting `protection_rules` or reading/adding environment secrets.
-   - Who can change Environment settings via REST: fine-grained tokens need `"Administration" repository permissions (write)` (or classic `repo` scope); anyone with repository admin access can change settings via UI. So **against a holder of repository-admin credentials (or `mshall` token with admin rights), Environment reviewer approval is NOT an unbypassable security boundary** — an admin can edit reviewers or branch policy. (Also relevant: `main` branch protection and rulesets are currently empty per read-only API above, and branch-protection `enforce_admins` is not configured because classic protection is absent.)
+3. **Disabling administrator bypass — a required UI step, with an honest limit**:
+   - GitHub allows it: on the Environment settings page deselect **"Allow administrators to bypass configured protection rules"**, then click **"Save protection rules"** (DOCS: `https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments`). The switch is on by default. The REST `PUT` body has no parameter for it, so the founder sets it in the UI at the sitting.
+   - Read-back: `GET /repos/{owner}/{repo}/environments/{name}` returns the boolean `can_admins_bypass`. The published REST schema does not list this field; its presence was observed on read-only responses from public repositories (author, `MEASURED`). The section 6 block prints `ADMIN_BYPASS_DISABLED true` only for an explicit `false`, and a STOP label for `true`, a missing field or a failed read.
+   - Honest limit: anyone with repository admin access (or a fine-grained token with `"Administration" repository permissions (write)`, or classic `repo` scope) can turn bypass on again or edit reviewers and the branch policy. So **against a holder of repository-admin credentials (including an `mshall` token with admin rights), Environment reviewer approval is NOT an unbypassable security boundary**.
+   - `main` currently has no branch protection and no ruleset rules (measured above). The trust pins a workflow path on a mutable ref, so whoever can push to `main` controls the workflow and runner scripts that run under the role. This is a residual risk to accept at sitting, and the reviewer must check the run's commit before approving.
    - Compensating controls that DO reduce that risk (recommended, set by founder at sitting — never agent):
      - Do not give agent automation tokens `Administration` write scope (current token scopes are `UNVERIFIED` — founder checks token type/scopes locally without printing token values). `prevent_self_review: true` plus distinct human reviewer accounts still blocks non-admin workflow actors from self-approving via the deployment review API.
      - Keep the **IAM-side controls** strong and independent of GitHub reviewer clicks: exact `sub` + `aud` + wildcard-free `job_workflow_ref` trust conditions, `MaxSessionDuration = 1800`, zero managed policies, and the 3-action identity policy. Even an Environment approver cannot widen the AWS role's permissions without an IAM write that the role itself does NOT have (`iam:*` denied, verified by simulation).
@@ -157,7 +159,7 @@ Trust rules and rationale:
 
 Files (all new, additive; donors imported unchanged):
 - `scripts/separation/g5-option-q-authz-probe.mjs` — builders `buildPermissionPolicy`, `buildTrustPolicy`, `REVOCATION_TRUST_DOCUMENT` + `lintTrustDocumentForResource` (rejects `Resource`/`NotResource`/`NotPrincipal`/`NotAction` in trust statements), `buildOfflinePolicies` (shared by `runOfflineProbe` and tests), `canonicalPolicyForm`/`policySha256` (semantic normalization with `Sid` dropped, statement order sorted, `Action`/`Resource`/`NotAction`/`NotResource` scalar/array normalized, `Principal` and `Condition` values normalized; **unknown statement keys and unknown top-level keys preserved** so they change the hash, and missing `Version` mapped to `null` instead of defaulting to `2012-10-17` so a missing Version never hashes like a real `2012-10-17` policy), `lintPolicyText` (`strictParse` + exact structural equality with builder), fail-closed `evaluateTrust`, `buildExpectations` (65 concrete rows: 8 allow + 57 deny), `buildTrustCases` (19 rows) and `runOfflineProbe` (65 `runProbe` identity rows + 23 OIDC trust checks = 19 `buildTrustCases` + 4 structural checks `deny-explicit-deny-precedence`, `deny-wildcard-principal-never-allow`, `deny-action-sts-wildcard-precedence`, `deny-notprincipal-fails-closed`). CLI `--check`/`--hash`/`--print`/`--verify-live` still print only fixed messages or `MATCH`/`MISMATCH`; `--verify-live revoked` compares a trust read-back with `REVOCATION_TRUST_DOCUMENT`.
-- `scripts/separation/g5-option-q-authz-probe.test.mjs` — **28 tests** (probe/policy/CLI tests, design-doc integrity guards T19–T21 and sitting-block execution tests T22–T28), auto-run in hosted CI via `.github/workflows/ci-test-reusable.yml:124` glob `"scripts/separation/*.test.mjs"`. Offline-purity test strips comments and checks code for `child_process` imports, `execSync`/`execFileSync`/`spawnSync`/`spawn`/`exec(` calls, `fetch(`, `node:http(s)`/`net`/`dgram` imports and `require(` calls.
+- `scripts/separation/g5-option-q-authz-probe.test.mjs` — **31 tests** (probe/policy/CLI tests, design-doc integrity guards T19–T21 and sitting-block execution tests T22–T31), auto-run in hosted CI via `.github/workflows/ci-test-reusable.yml:124` glob `"scripts/separation/*.test.mjs"`. Offline-purity test strips comments and checks code for `child_process` imports, `execSync`/`execFileSync`/`spawnSync`/`spawn`/`exec(` calls, `fetch(`, `node:http(s)`/`net`/`dgram` imports and `require(` calls.
 
 Test and mutant evidence (`FIXTURE_TESTED`, local worktree runs at round-2 code state):
 - Red-first evidence: running the expanded 18-test file against the **original PR head (`966d5aa3`) probe** produced **10 pass / 8 fail** (the 8 failures were the count-pin tests updated to 65/23, the tightened purity test failing on probe source, and new tests T14, T15, T16, T17 and T18 exposing missing export/revocation canonical strictness/Deny `Not*` fail-open and missing expectation coverage).
@@ -173,7 +175,7 @@ Test and mutant evidence (`FIXTURE_TESTED`, local worktree runs at round-2 code 
   - M4 disable Deny `Not*` fail-closed check in `evaluateTrust`: **18 pass / 3 fail (of 21)** — KILLED.
   - Mutants run on the **21-test** baseline (`pass + fail == 21`, `fail > 0` each), probe file sha256 asserted unchanged after every restore.
 
-Round 4 (after the `claude-review-worker-1075c` CHANGES_REQUESTED at `1d293e4a`): tests T22–T28 run this doc's `bash` blocks in CI against strict `aws`/`gh` shims and real `jq` (`FIXTURE_TESTED`; 28 pass / 0 fail, and T22–T28 all failed on `1d293e4a`). The round-3 harness below is historical: its shims accepted a `gh` flag the real CLI rejects and modelled a non-existent `InstanceProfile` member, so its section 4.2, step 2 and step 4 results are superseded.
+Round 4 (after the `claude-review-worker-1075c` CHANGES_REQUESTED at `1d293e4a`): tests T22–T28 run this doc's `bash` blocks in CI against strict `aws`/`gh` shims and real `jq` (`FIXTURE_TESTED`; 28 pass / 0 fail, and T22–T28 all failed on `1d293e4a`). Round 5 (after `claude-review-worker-1075d` CHANGES_REQUESTED at `24e84be4`) added the account gate, the bypass read-back and STOP labels with tests T29–T31 (31 pass / 0 fail). The round-3 harness below is historical: its shims accepted a `gh` flag the real CLI rejects and modelled a non-existent `InstanceProfile` member, so its section 4.2, step 2 and step 4 results are superseded.
 
 Round-3 interactive shell harness (historical, `FIXTURE_TESTED`, author-run locally):
 - Every one of the **12 `bash` blocks** in sections 4.2–6 was executed via `zsh -f -i -c` (verified `-o interactive` true — interactive macOS shell mode) against stateful local `aws` and `gh` Python shims and **real `node` and real `jq` (`jq-1.7.1`)**, run with cwd = repo worktree root and `<12-digit TEST account id>` substituted by a synthetic 12-zero test id in the harness only. Assertions all passed:
@@ -190,6 +192,7 @@ Real AWS CLI output-format check against a **local loopback HTTP stub** (no AWS 
 
 How to run these blocks (read before pasting):
 - Run them inside a **`bash` shell** (type `bash` first if your terminal opens macOS `zsh`; the blocks are plain POSIX-style shell and are ALSO verified to parse and execute cleanly under interactive `zsh -f -i` — see test T21 and the sitting-block shim test evidence below).
+- **Account gate (every block that calls AWS):** set `ACCT` to the TEST account id. Each block first compares `aws sts get-caller-identity` with `ACCT` without printing either. `STOP_WRONG_ACCOUNT` or `STOP_ACCOUNT_READ_FAILED` means nothing else in that block ran: no check, change, delete or absence claim. A valid profile for another account answers `NoSuchEntity`, so without this gate a teardown would falsely report the role absent. Any `STOP_` line anywhere is a hard STOP.
 - **No `set -e` is used and every block is completely free of `#` comments** (inline or trailing), so pasting into an interactive shell never kills your terminal session and never passes `#` tokens to `aws`/`gh`. Do not turn on `set -e` before pasting. Check each printed result line against the expected values stated in prose right after each block. For the two `gh variable` / IAM / Environment writes in section 5 and 6, run them ONLY in the designated founder/coordinator shell inside the approved sitting window.
 - Safety properties: read-only IAM calls (`get-role`, `get-role-policy`, `list-role-policies`, `list-attached-role-policies`, `simulate-principal-policy`) plus narrow `cloudformation:DescribeStacks` output and `lambda:GetFunctionConfiguration` single-key queries. Policy readbacks use **`--output json`** (never `--output text`, which flattens policy objects into tab-separated text and fails `--verify-live`). Policy JSON flows in a pipe directly into `node --verify-live` which prints **only** `MATCH` or `MISMATCH` (or `INVALID_POLICY_INPUT` on stderr with exit 2) — never the policy body or account id. `simulate-principal-policy` evaluates the **Cartesian product** of `ActionNames` and `ResourceArns`, so `sim_one` below always passes **exactly one action and one resource per call** and prints only `<fixed label> PASS` or `<fixed label> STOP` plus integer fail counts. AWS stderr is redirected to `/dev/null`.
 
@@ -197,22 +200,41 @@ Expected environment policy readbacks: block below must print `MATCH` twice, the
 
 ```bash
 ACCT='<12-digit TEST account id>'
+CALLER="$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" || CALLER=""
+if [ -z "$CALLER" ]; then
+  printf '%s\n' "STOP_ACCOUNT_READ_FAILED"
+elif [ "$CALLER" != "$ACCT" ]; then
+  printf '%s\n' "STOP_WRONG_ACCOUNT"
+else
+read_one() {
+  local label="$1" got
+  shift
+  if got="$("$@" 2>/dev/null)" && [ -n "$got" ]; then printf '%s\n' "$got"; else printf 'STOP_%s_READ_FAILED\n' "$label"; fi
+}
 ROLE='kiorly-test-g5-j2-verification'
 PROBE='scripts/separation/g5-option-q-authz-probe.mjs'
 node "$PROBE" --hash trust --account "$ACCT"
 node "$PROBE" --hash permission --account "$ACCT"
 aws iam get-role --role-name "$ROLE" --query 'Role.AssumeRolePolicyDocument' --output json 2>/dev/null | node "$PROBE" --verify-live trust --account "$ACCT"
 aws iam get-role-policy --role-name "$ROLE" --policy-name inline --query 'PolicyDocument' --output json 2>/dev/null | node "$PROBE" --verify-live permission --account "$ACCT"
-aws iam list-role-policies --role-name "$ROLE" --query 'length(PolicyNames)' --output text 2>/dev/null
-aws iam list-attached-role-policies --role-name "$ROLE" --query 'length(AttachedPolicies)' --output text 2>/dev/null
-aws iam get-role --role-name "$ROLE" --query 'Role.MaxSessionDuration' --output text 2>/dev/null
-aws iam list-instance-profiles-for-role --role-name "$ROLE" --query 'length(InstanceProfiles)' --output text 2>/dev/null
+read_one INLINE_COUNT aws iam list-role-policies --role-name "$ROLE" --query 'length(PolicyNames)' --output text
+read_one ATTACHED_COUNT aws iam list-attached-role-policies --role-name "$ROLE" --query 'length(AttachedPolicies)' --output text
+read_one SESSION_DURATION aws iam get-role --role-name "$ROLE" --query 'Role.MaxSessionDuration' --output text
+read_one INSTANCE_PROFILE aws iam list-instance-profiles-for-role --role-name "$ROLE" --query 'length(InstanceProfiles)' --output text
+fi
+CALLER=""
 ```
 
 Expected simulation results: block below prints `DEMO_FN_RESOLVED true`, then `A01 PASS` through `A05 PASS` and `ALLOW_SIM_FAIL_COUNT 0`, then `D01 PASS` through `D19 PASS` and `DENY_SIM_FAIL_COUNT 0`. Any `STOP` line or non-zero fail count is a hard STOP. `sim_one` receives 1 action and 1 resource per call so no Cartesian cross-product can occur. `DEMO_FN_NAME` is resolved from stack output `DbSeedFunctionName` using a narrow query (never printed) so allow pairs test the exact real deployed Lambda ARN.
 
 ```bash
 ACCT='<12-digit TEST account id>'
+CALLER="$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" || CALLER=""
+if [ -z "$CALLER" ]; then
+  printf '%s\n' "STOP_ACCOUNT_READ_FAILED"
+elif [ "$CALLER" != "$ACCT" ]; then
+  printf '%s\n' "STOP_WRONG_ACCOUNT"
+else
 ROLE='kiorly-test-g5-j2-verification'
 ROLE_ARN="arn:aws:iam::${ACCT}:role/${ROLE}"
 DEMO_FN_NAME="$(aws cloudformation describe-stacks --stack-name kiorly-clinics-management-demo --region eu-central-1 --query "Stacks[0].Outputs[?OutputKey=='DbSeedFunctionName'].OutputValue | [0]" --output text 2>/dev/null)" || DEMO_FN_NAME=""
@@ -264,18 +286,30 @@ sim_one D17 s3:GetObject "arn:aws:s3:::some-bucket-placeholder/some-key" implici
 sim_one D18 dynamodb:GetItem "$TABLE_ARN" implicitDeny || deny_fail=$((deny_fail+1))
 sim_one D19 kms:Decrypt "$KEY_ARN" implicitDeny || deny_fail=$((deny_fail+1))
 printf 'DENY_SIM_FAIL_COUNT %s\n' "$deny_fail"
+fi
+CALLER=""
 ```
 
 Expected live Lambda allowlist gate (`ALLOWLIST_MATCH`): prints `ALLOWLIST_MATCH true` when the deployed Lambda's `SEED_ALLOWED_OPERATIONS` equals exactly the six-operation CDK Demo string from `infra/src/kiorly-clinics-management-stack.ts:319` AND the function name resolved from stack output `DbSeedFunctionName` matches the Demo `DbSeedFn` prefix. It prints `ALLOWLIST_MATCH false` otherwise and never echoes the value. Query selects **only** `Environment.Variables.SEED_ALLOWED_OPERATIONS` scalar — never `Environment.Variables`.
 
 ```bash
+ACCT='<12-digit TEST account id>'
+CALLER="$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" || CALLER=""
+if [ -z "$CALLER" ]; then
+  printf '%s\n' "STOP_ACCOUNT_READ_FAILED"
+elif [ "$CALLER" != "$ACCT" ]; then
+  printf '%s\n' "STOP_WRONG_ACCOUNT"
+else
 DEMO_FN_NAME="$(aws cloudformation describe-stacks --stack-name kiorly-clinics-management-demo --region eu-central-1 --query "Stacks[0].Outputs[?OutputKey=='DbSeedFunctionName'].OutputValue | [0]" --output text 2>/dev/null)" || DEMO_FN_NAME=""
 EXPECTED_OPS="demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org,fixture.kx-s04-reviewer,fixture.kx-s04-applicant,fixture.direct-site-synth"
 LIVE_OPS="SENTINEL_READ_FAILED"
 case "$DEMO_FN_NAME" in
   kiorly-clinics-management-demo-DbSeedFn*) LIVE_OPS="$(aws lambda get-function-configuration --function-name "$DEMO_FN_NAME" --region eu-central-1 --query 'Environment.Variables.SEED_ALLOWED_OPERATIONS' --output text 2>/dev/null)" || LIVE_OPS="SENTINEL_READ_FAILED" ;;
 esac
+if [ "$LIVE_OPS" = "SENTINEL_READ_FAILED" ]; then printf '%s\n' "STOP_ALLOWLIST_READ_FAILED"; fi
 if [ -n "$LIVE_OPS" ] && [ "$LIVE_OPS" = "$EXPECTED_OPS" ]; then printf '%s\n' "ALLOWLIST_MATCH true"; else printf '%s\n' "ALLOWLIST_MATCH false"; fi
+fi
+CALLER=""
 ```
 
 Live OIDC negative-claims verification (why and how):
@@ -299,17 +333,45 @@ gh variable delete G5_J2_CLASS_D_CHOICE --repo mshall/kiorly-clinic
 - Delete the inline policy named `inline` first: every subsequent API call by the role loses all identity grants (`implicitDeny`). IAM `delete-role-policy` is idempotent and returns empty on success.
 
 ```bash
+ACCT='<12-digit TEST account id>'
+CALLER="$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" || CALLER=""
+if [ -z "$CALLER" ]; then
+  printf '%s\n' "STOP_ACCOUNT_READ_FAILED"
+elif [ "$CALLER" != "$ACCT" ]; then
+  printf '%s\n' "STOP_WRONG_ACCOUNT"
+else
 ROLE='kiorly-test-g5-j2-verification'
-aws iam delete-role-policy --role-name "$ROLE" --policy-name inline 2>/dev/null
-aws iam list-role-policies --role-name "$ROLE" --query 'length(PolicyNames)' --output text 2>/dev/null
-aws iam list-attached-role-policies --role-name "$ROLE" --query 'length(AttachedPolicies)' --output text 2>/dev/null
+read_one() {
+  local label="$1" got
+  shift
+  if got="$("$@" 2>/dev/null)" && [ -n "$got" ]; then printf '%s\n' "$got"; else printf 'STOP_%s_READ_FAILED\n' "$label"; fi
+}
+if DEL_ERR="$(aws iam delete-role-policy --role-name "$ROLE" --policy-name inline 2>&1 >/dev/null)"; then
+  printf '%s\n' "POLICY_DELETE_OK"
+else
+  case "$DEL_ERR" in
+    *"(NoSuchEntity)"*) printf '%s\n' "POLICY_ALREADY_ABSENT" ;;
+    *) printf '%s\n' "STOP_POLICY_DELETE_FAILED" ;;
+  esac
+fi
+DEL_ERR=""
+read_one INLINE_COUNT aws iam list-role-policies --role-name "$ROLE" --query 'length(PolicyNames)' --output text
+read_one ATTACHED_COUNT aws iam list-attached-role-policies --role-name "$ROLE" --query 'length(AttachedPolicies)' --output text
+fi
+CALLER=""
 ```
 
-Expected: `list-role-policies` count prints `0` and `list-attached-role-policies` count prints `0` (any non-zero managed-policy count is unexpected — STOP and investigate which managed policy exists; never detach unknown policies blindly).
+Expected: `POLICY_DELETE_OK` (or `POLICY_ALREADY_ABSENT`), then the `list-role-policies` count prints `0` and `list-attached-role-policies` count prints `0` (any non-zero managed-policy count is unexpected — STOP and investigate which managed policy exists; never detach unknown policies blindly).
 - **Non-vacuous revocation verification (self-contained block — no variables or functions reused from section 4.2):** re-checks allow pairs **`A01`, `A03`, `A04`** (which were proven `allowed` in section 4.2 before revocation) and asserts each now returns `implicitDeny`. Each call has 1 action and 1 resource; output is only labels with `PASS`/`STOP` and integer `REVOKE_SIM_FAIL_COUNT` (expect `0`). It resolves `DEMO_FN_NAME` via a narrow stack-output query and never prints ARNs or names.
 
 ```bash
 ACCT='<12-digit TEST account id>'
+CALLER="$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" || CALLER=""
+if [ -z "$CALLER" ]; then
+  printf '%s\n' "STOP_ACCOUNT_READ_FAILED"
+elif [ "$CALLER" != "$ACCT" ]; then
+  printf '%s\n' "STOP_WRONG_ACCOUNT"
+else
 ROLE='kiorly-test-g5-j2-verification'
 ROLE_ARN="arn:aws:iam::${ACCT}:role/${ROLE}"
 DEMO_FN_NAME="$(aws cloudformation describe-stacks --stack-name kiorly-clinics-management-demo --region eu-central-1 --query "Stacks[0].Outputs[?OutputKey=='DbSeedFunctionName'].OutputValue | [0]" --output text 2>/dev/null)" || DEMO_FN_NAME=""
@@ -332,6 +394,8 @@ sim_one A01 lambda:InvokeFunction "$DEMO_FN_ARN" implicitDeny || revoke_fail=$((
 sim_one A03 lambda:GetFunctionConfiguration "$DEMO_FN_ARN" implicitDeny || revoke_fail=$((revoke_fail+1))
 sim_one A04 cloudformation:DescribeStacks "$DEMO_STACK_ARN" implicitDeny || revoke_fail=$((revoke_fail+1))
 printf 'REVOKE_SIM_FAIL_COUNT %s\n' "$revoke_fail"
+fi
+CALLER=""
 ```
 
 Expected: `DEMO_FN_RESOLVED true`, then `A01 PASS`, `A03 PASS`, `A04 PASS` and `REVOKE_SIM_FAIL_COUNT 0` (previously `allowed` pairs are now `implicitDeny` — revocation is real, not vacuous). `DEMO_FN_RESOLVED false` makes all three print `STOP`, because a simulation against an empty or wrong function name would be `implicitDeny` even before revocation.
@@ -353,10 +417,19 @@ Expected: `DEMO_FN_RESOLVED true`, then `A01 PASS`, `A03 PASS`, `A04 PASS` and `
 ```
 
 ```bash
+ACCT='<12-digit TEST account id>'
+CALLER="$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" || CALLER=""
+if [ -z "$CALLER" ]; then
+  printf '%s\n' "STOP_ACCOUNT_READ_FAILED"
+elif [ "$CALLER" != "$ACCT" ]; then
+  printf '%s\n' "STOP_WRONG_ACCOUNT"
+else
 ROLE='kiorly-test-g5-j2-verification'
 PROBE='scripts/separation/g5-option-q-authz-probe.mjs'
 if aws iam update-assume-role-policy --role-name "$ROLE" --policy-document '{"Version":"2012-10-17","Statement":[{"Sid":"DisabledByRevocation","Effect":"Deny","Action":"sts:AssumeRoleWithWebIdentity","Principal":"*"}]}' >/dev/null 2>&1; then printf '%s\n' "TRUST_UPDATE_OK"; else printf '%s\n' "STOP_TRUST_UPDATE_FAILED"; fi
 aws iam get-role --role-name "$ROLE" --query 'Role.AssumeRolePolicyDocument' --output json 2>/dev/null | node "$PROBE" --verify-live revoked
+fi
+CALLER=""
 ```
 
 Expected: `TRUST_UPDATE_OK`, then `MATCH` (the trust read back from IAM is the revocation document). `STOP_TRUST_UPDATE_FAILED`, `MISMATCH` or `INVALID_POLICY_INPUT` is a hard STOP: the trust is not proven disabled. IAM is eventually consistent, so one re-run of the read-back line after a short pause is acceptable.
@@ -364,6 +437,13 @@ Expected: `TRUST_UPDATE_OK`, then `MATCH` (the trust read back from IAM is the r
 - **Full role deletion (permanent rollback) or end-of-window teardown via tofu**:
   - To delete the principal directly in IAM emergency/one-off teardown after inline policy removal and confirming zero attached managed policies (previous count commands both `0`):
     ```bash
+    ACCT='<12-digit TEST account id>'
+    CALLER="$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" || CALLER=""
+    if [ -z "$CALLER" ]; then
+      printf '%s\n' "STOP_ACCOUNT_READ_FAILED"
+    elif [ "$CALLER" != "$ACCT" ]; then
+      printf '%s\n' "STOP_WRONG_ACCOUNT"
+    else
     if DEL_ERR="$(aws iam delete-role --role-name kiorly-test-g5-j2-verification 2>&1 >/dev/null)"; then
       printf '%s\n' "ROLE_DELETE_OK"
     else
@@ -373,6 +453,8 @@ Expected: `TRUST_UPDATE_OK`, then `MATCH` (the trust read back from IAM is the r
       esac
     fi
     DEL_ERR=""
+    fi
+    CALLER=""
     ```
     Expected: `ROLE_DELETE_OK` or `ROLE_ALREADY_ABSENT`. `STOP_ROLE_DELETE_FAILED` means the role must be treated as still present. Raw error text is never printed. Step 4 confirms absence independently.
   - **Tofu state reconciliation and reviewed revert path (mandatory explanation — IAM CLI changes drift tofu state):** running `delete-role-policy`, `update-assume-role-policy` or `delete-role` outside OpenTofu leaves the SSO-1/ADM-2 module state drifted relative to IAM until reconciled. That drift is **intended during emergency containment** (stopping access outranks state cosmetics), and it must be reconciled **before any later reuse of the principal** by a **reviewed revert PR** removing (or restoring to canonical) the `g5_option_q_verification_principal` `ci-oidc` module entry in the SSO-1 or ADM-2 root, followed by a privileged, reviewed saved-plan `tofu plan` / `tofu apply` in a sitting window executed by founder/coordinator only — never by an agent and never an ad-hoc `tofu destroy`. Because `create_oidc_provider = false`, this module call creates **no** `aws_iam_openid_connect_provider` resource, so its removal cannot delete the account-wide shared GitHub OIDC provider. To avoid drift altogether at the end of a scheduled window, coordinator may instead keep the role entry in tofu and disable only workflow activation via step 1 variable deletion (role remains least-privilege and unused; inline policy and trust remain exact builder policies verified by `--verify-live`).
@@ -389,7 +471,7 @@ gh api -X DELETE repos/mshall/kiorly-clinic/environments/demo-direct-site
 - Never modify or delete `AWS_DEPLOY_ROLE_ARN`, never touch other environments or other workflows' secrets.
 
 **Step 4 — Post-rollback verification and invariants**:
-- Run the read-only block below. A failed read prints a `STOP_` label and is never counted as success. The role is reported absent only when IAM answers `NoSuchEntity`; expired credentials, a wrong profile, a network error or `AccessDenied` print `STOP_ROLE_STATE_UNKNOWN`.
+- Run the read-only block below. A failed read prints a `STOP_` label and is never counted as success. The role is reported absent only when IAM answers `NoSuchEntity`; expired credentials print `STOP_ACCOUNT_READ_FAILED`, a profile for another account prints `STOP_WRONG_ACCOUNT`, and a network error or `AccessDenied` on the role read prints `STOP_ROLE_STATE_UNKNOWN`.
 
 ```bash
 VAR_COUNT="$(gh variable list --repo mshall/kiorly-clinic --json name --jq '[.[] | select(.name=="G5_J2_CLASS_D_CHOICE")] | length' 2>/dev/null)" && printf 'VARIABLE_COUNT %s\n' "$VAR_COUNT" || printf '%s\n' "STOP_VARIABLE_READ_FAILED"
@@ -398,6 +480,13 @@ if ENV_NAMES="$(gh api --paginate repos/mshall/kiorly-clinic/environments --jq '
 else
   printf '%s\n' "STOP_ENVIRONMENT_READ_FAILED"
 fi
+ACCT='<12-digit TEST account id>'
+CALLER="$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" || CALLER=""
+if [ -z "$CALLER" ]; then
+  printf '%s\n' "STOP_ACCOUNT_READ_FAILED"
+elif [ "$CALLER" != "$ACCT" ]; then
+  printf '%s\n' "STOP_WRONG_ACCOUNT"
+else
 if ROLE_ERR="$(aws iam get-role --role-name kiorly-test-g5-j2-verification --query 'Role.MaxSessionDuration' --output text 2>&1 >/dev/null)"; then
   printf '%s\n' "ROLE_PRESENT"
 else
@@ -407,6 +496,8 @@ else
   esac
 fi
 ROLE_ERR=""
+fi
+CALLER=""
 ```
 
 Expected: `VARIABLE_COUNT 0`, `ENVIRONMENT_PRESENT false`, then `ROLE_ABSENT` (role deleted) or `ROLE_PRESENT` only when the role is intentionally retained. Any `STOP_` line is a hard STOP. A retained role that went through step 2 must still show `TRUST_UPDATE_OK`/`MATCH` from the trust block, inline policy count `0` and `REVOKE_SIM_FAIL_COUNT 0`; coordinator records which branch of rollback was chosen.
@@ -472,11 +563,37 @@ GitHub Environment exact creation bodies (founder/coordinator only — never age
   `{"prevent_self_review": true, "reviewers": [{"type": "User", "id": REVIEWER_USER_ID}], "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}`
 - `POST /repos/mshall/kiorly-clinic/environments/demo-direct-site/deployment-branch-policies` JSON body (create once on the new Environment; returns 422 if pattern already exists — check existing list first): `{"name": "main", "type": "branch"}`.
 
+Administrator bypass (founder, in the UI, after the `PUT` above): open Settings → Environments → `demo-direct-site`, deselect "Allow administrators to bypass configured protection rules", click "Save protection rules" and record that confirmation in the sitting record. Then run the read-back. Run it again after any later `PUT` or settings edit, and immediately before setting `G5_J2_CLASS_D_CHOICE=Q`:
+
+```bash
+BYPASS="$(gh api repos/mshall/kiorly-clinic/environments/demo-direct-site --jq '.can_admins_bypass' 2>/dev/null)" || BYPASS="READ_FAILED"
+case "$BYPASS" in
+  false) printf '%s\n' "ADMIN_BYPASS_DISABLED true" ;;
+  true) printf '%s\n' "STOP_ADMIN_BYPASS_ENABLED" ;;
+  *) printf '%s\n' "STOP_ADMIN_BYPASS_READ_FAILED" ;;
+esac
+```
+
+Account gate before the role apply (same shell, same credentials that `tofu` will use):
+
+```bash
+ACCT='<12-digit TEST account id>'
+CALLER="$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" || CALLER=""
+if [ -z "$CALLER" ]; then
+  printf '%s\n' "STOP_ACCOUNT_READ_FAILED"
+elif [ "$CALLER" != "$ACCT" ]; then
+  printf '%s\n' "STOP_WRONG_ACCOUNT"
+else
+  printf '%s\n' "TEST_ACCOUNT_CONFIRMED"
+fi
+CALLER=""
+```
+
 Read-only sitting verification of Environment settings (founder/coordinator runs in `bash`; blocks are comment-free with no `set -e`; prints booleans, counts and `main` branch name only — no reviewer names or account ids):
 
 ```bash
-gh api repos/mshall/kiorly-clinic/environments/demo-direct-site --jq '{preventSelfReview: ([.protection_rules[]? | select(.type=="required_reviewers") | .prevent_self_review][0] == true), reviewerCount: ([.protection_rules[]? | select(.type=="required_reviewers") | (.reviewers|length)][0] // 0), customBranchPolicies: (.deployment_branch_policy.custom_branch_policies == true), protectedBranches: (.deployment_branch_policy.protected_branches)}'
-gh api repos/mshall/kiorly-clinic/environments/demo-direct-site/deployment-branch-policies --jq '{count: .total_count, policies: [.branch_policies[]? | {name, type}]}'
+gh api repos/mshall/kiorly-clinic/environments/demo-direct-site --jq '{preventSelfReview: ([.protection_rules[]? | select(.type=="required_reviewers") | .prevent_self_review][0] == true), reviewerCount: ([.protection_rules[]? | select(.type=="required_reviewers") | (.reviewers|length)][0] // 0), customBranchPolicies: (.deployment_branch_policy.custom_branch_policies == true), protectedBranches: (.deployment_branch_policy.protected_branches)}' 2>/dev/null || printf '%s\n' "STOP_ENVIRONMENT_READ_FAILED"
+gh api repos/mshall/kiorly-clinic/environments/demo-direct-site/deployment-branch-policies --jq '{count: .total_count, policies: [.branch_policies[]? | {name, type}]}' 2>/dev/null || printf '%s\n' "STOP_ENVIRONMENT_READ_FAILED"
 ```
 
 Expected readback JSON: first object has `"preventSelfReview": true`, `"reviewerCount"` equal to configured reviewer count (1 when single designated human reviewer), `"customBranchPolicies": true`, and **`"protectedBranches": false`** (the filter reads `.protected_branches` directly — `// true` is deliberately NOT used because jq `//` treats `false` as empty and turns `false` into `true`; verified locally with `jq-1.7.1` and pinned by T20). Second object is `{"count":1,"policies":[{"name":"main","type":"branch"}]}` (1 custom deployment branch policy, exact name `main`, type `branch`; a `tag` policy named `main` is a STOP).
@@ -494,10 +611,10 @@ If the dispatch is run by founder manually with the same `gh` login as `DISP_LOG
 Strict ordered activation sequence (no step skipped or reordered):
 
 1. **PR merges**: this Q-880 PR merges with fresh non-author APPROVE(s) at its exact head including `claude-independent-reviewer` (and any second distinct non-author reviewer required by coordinator for risk 4), green `ci-required` on exact head, merged by Claude Master/coordinator (author never merges). PR 1073 is already merged (`a5bbc90fade7ac0b9286862c83fa7daf2ae29b44`).
-2. **GitHub Environment configured and protection verified**: founder/coordinator creates `demo-direct-site` with `PUT` body (`prevent_self_review: true`, named human reviewer(s)) and custom branch policy `main` only; runs both read-only `gh api` GET blocks above (all expected booleans/counts match) and the `REVIEWER_DISTINCT_FROM_DISPATCH` block; checks token scopes per section 3; explicitly records founder/coordinator acceptance of (a) Environment admin-bypass limit and (b) six-operation Demo Lambda payload residual risk (section 2). **Any unmet check = STOP.**
-3. **Privileged role apply in SSO-1 or ADM-2 saved-plan sitting**: coordinator/founder reviews saved `tofu plan -out` (expected: 1 role, 1 inline policy, 0 OIDC providers, 0 managed attachments, 0 changes to deploy role or LIVE resources) and applies saved plan with privileged credentials. Then run **all three live blocks of section 4.2**: `--verify-live` both `MATCH`, counts `1`/`0`/`1800`/`0`, `ALLOW_SIM_FAIL_COUNT 0`, `DENY_SIM_FAIL_COUNT 0` and **`ALLOWLIST_MATCH true`**. **Any failure = STOP and run section 5 revocation/rollback.**
+2. **GitHub Environment configured and protection verified**: founder/coordinator creates `demo-direct-site` with `PUT` body (`prevent_self_review: true`, named human reviewer(s)) and custom branch policy `main` only; the founder turns off administrator bypass in the UI, records that confirmation and gets `ADMIN_BYPASS_DISABLED true`; runs both read-only `gh api` GET blocks above (all expected booleans/counts match) and the `REVIEWER_DISTINCT_FROM_DISPATCH` block; checks token scopes per section 3; explicitly records founder/coordinator acceptance of (a) the Environment limit that an administrator can re-enable bypass or edit the rules, the unprotected `main` risk (section 3) and (b) six-operation Demo Lambda payload residual risk (section 2). **Any unmet check = STOP.**
+3. **Privileged role apply in SSO-1 or ADM-2 saved-plan sitting**: coordinator/founder reviews saved `tofu plan -out` (expected: 1 role, 1 inline policy, 0 OIDC providers, 0 managed attachments, 0 changes to deploy role or LIVE resources) and applies saved plan with privileged credentials. Run the account gate block and continue only on `TEST_ACCOUNT_CONFIRMED`. Then run **all three live blocks of section 4.2**: `--verify-live` both `MATCH`, counts `1`/`0`/`1800`/`0`, `ALLOW_SIM_FAIL_COUNT 0`, `DENY_SIM_FAIL_COUNT 0` and **`ALLOWLIST_MATCH true`**. **Any failure = STOP and run section 5 revocation/rollback.**
 4. **Environment secret set**: founder/coordinator creates Environment secret `AWS_G5_VERIFICATION_ROLE_ARN` on `demo-direct-site` containing the new role ARN (`arn:aws:iam::<ACCOUNT>:role/kiorly-test-g5-j2-verification` — entered in GitHub UI by founder/coordinator; never printed in logs, chat, PRs or mailbox). Never modify `AWS_DEPLOY_ROLE_ARN`.
 5. **Separate small workflow wiring PR** (its own reviewed PR after Environment and role exist):
    - In `.github/workflows/demo-direct-site.yml` job `direct-site-probe`: add `environment: demo-direct-site` on the job; change `role-to-assume` (line 51) to `${{ secrets.AWS_G5_VERIFICATION_ROLE_ARN }}`; add `role-duration-seconds: 1800` in `configure-aws-credentials` `with:` block; change job `if:` (line 38) to `vars.G5_J2_CLASS_D_CHOICE == 'Q'` only; keep `timeout-minutes: 20`, launch guard step (lines 45–46 before OIDC credentials — unchanged), `permissions` (`id-token: write`, `contents: read`), `concurrency: deploy-aws-demo` with `cancel-in-progress: false`, and input `phase` options `[n0]` unchanged.
    - Update `scripts/demo-direct-site-run.test.mjs` line 337 (currently asserts no `environment:` line) red-first to assert `environment: demo-direct-site`, `secrets.AWS_G5_VERIFICATION_ROLE_ARN`, `role-duration-seconds: 1800`, `timeout-minutes: 20`, no `AWS_DEPLOY_ROLE_ARN` `role-to-assume`, exact `if:` and unchanged guard/order — then green. Non-author review and green `ci-required` on exact head; merged by coordinator/master.
-6. **Founder/coordinator sets variable and runs first controlled window in TEST**: only after steps 1–5 complete and live hashes still `MATCH`, founder (or coordinator on founder's recorded decision) sets repository variable `G5_J2_CLASS_D_CHOICE` to `Q`. Coordinator schedules one TEST window and dispatches manually from `main` (`workflow_dispatch`, `phase = n0` only — never by an agent without separate explicit assignment). Window record verifies launch guard pass, OIDC assume under Environment protection (recording explicitly whether reviewer was distinct per `REVIEWER_DISTINCT_FROM_DISPATCH` or accepted non-independent single-account), precheck 0 active clients, `run` phase `n0`, `retire` and `postcheck` ending with 0 active clients, `LAUNCH_LOCKED` unchanged and LIVE untouched. At window end disable variable again (`gh variable delete G5_J2_CLASS_D_CHOICE --repo mshall/kiorly-clinic`) and reconcile IAM/tofu per **section 5 step 2** (either routine variable-off retention with `--verify-live` re-verified intact, or full step 2/3/4 teardown with reviewed tofu reconciliation). Evidence label `VERIFIED_TEST` may be recorded by the sitting verifier for that run only; **no G01–G20 launch criterion is marked MET by Q-880**.
+6. **Founder/coordinator sets variable and runs first controlled window in TEST**: only after steps 1–5 complete, live hashes still `MATCH` and the bypass read-back still prints `ADMIN_BYPASS_DISABLED true`, founder (or coordinator on founder's recorded decision) sets repository variable `G5_J2_CLASS_D_CHOICE` to `Q`. Coordinator schedules one TEST window and dispatches manually from `main` (`workflow_dispatch`, `phase = n0` only — never by an agent without separate explicit assignment). Window record verifies launch guard pass, OIDC assume under Environment protection (recording explicitly whether reviewer was distinct per `REVIEWER_DISTINCT_FROM_DISPATCH` or accepted non-independent single-account), precheck 0 active clients, `run` phase `n0`, `retire` and `postcheck` ending with 0 active clients, `LAUNCH_LOCKED` unchanged and LIVE untouched. At window end disable variable again (`gh variable delete G5_J2_CLASS_D_CHOICE --repo mshall/kiorly-clinic`) and reconcile IAM/tofu per **section 5 step 2** (either routine variable-off retention with `--verify-live` re-verified intact, or full step 2/3/4 teardown with reviewed tofu reconciliation). Evidence label `VERIFIED_TEST` may be recorded by the sitting verifier for that run only; **no G01–G20 launch criterion is marked MET by Q-880**.

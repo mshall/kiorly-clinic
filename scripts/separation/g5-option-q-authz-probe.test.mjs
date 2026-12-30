@@ -471,6 +471,9 @@ const out = (s) => { process.stdout.write(String(s) + '\\n'); process.exit(0); }
 const fail = (code, op) => { process.stderr.write('\\nAn error occurred (' + code + ') when calling the ' + op + ' operation: shim\\n'); process.exit(254); };
 const q = opt('--query');
 const op = a[0] + ' ' + a[1];
+if (process.env.SHIM_LOG) require('node:fs').appendFileSync(process.env.SHIM_LOG, op + '\\n');
+if (op === 'sts get-caller-identity') { if (S.stsError) fail('ExpiredToken', 'GetCallerIdentity'); out(S.account ?? '000000000000'); }
+if (S.readError && /^iam (get|list)-/.test(op)) fail(S.readError, 'Read');
 if (op === 'cloudformation describe-stacks') out(S.fnName ?? 'kiorly-clinics-management-demo-DbSeedFnShim-1');
 if (op === 'iam get-role') {
   if (S.getRoleError) fail(S.getRoleError, 'GetRole');
@@ -483,6 +486,7 @@ if (op === 'iam list-instance-profiles-for-role' && q === 'length(InstanceProfil
 if (op === 'iam list-role-policies') out(1);
 if (op === 'iam list-attached-role-policies') out(0);
 if (op === 'iam update-assume-role-policy') { if (S.updateError) fail(S.updateError, 'UpdateAssumeRolePolicy'); process.exit(0); }
+if (op === 'iam delete-role-policy') { if (S.deleteError) fail(S.deleteError, 'DeleteRolePolicy'); process.exit(0); }
 if (op === 'iam delete-role') { if (S.deleteError) fail(S.deleteError, 'DeleteRole'); process.exit(0); }
 if (op === 'iam simulate-principal-policy') out(S.decision ?? 'implicitDeny');
 process.stderr.write('aws: unsupported shim call\\n'); process.exit(252);
@@ -520,17 +524,24 @@ process.stdout.write(r.stdout); process.exit(r.status);
 function runBlock(marker, state = {}) {
   const found = bashFencesOf(docSections456()).filter((b) => b.includes(marker));
   assert.equal(found.length, 1, `exactly one sitting block containing ${marker}, found ${found.length}`);
+  return runFence(found[0], state);
+}
+
+function runFence(fence, state) {
   const dir = mkdtempSync(join(tmpdir(), 'q880-shim-'));
   writeFileSync(join(dir, 'aws'), AWS_SHIM, { mode: 0o755 });
   writeFileSync(join(dir, 'gh'), GH_SHIM, { mode: 0o755 });
+  const log = join(dir, 'calls');
+  writeFileSync(log, '');
   const r = spawnSync('bash', ['--noprofile', '--norc'], {
-    input: found[0].replaceAll('<12-digit TEST account id>', SUB_ACCT),
+    input: fence.replaceAll('<12-digit TEST account id>', SUB_ACCT),
     cwd: join(HERE, '../..'),
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, SHIM_STATE: JSON.stringify(state) },
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, SHIM_STATE: JSON.stringify(state), SHIM_LOG: log },
   });
+  const calls = readFileSync(log, 'utf8').split('\n').filter(Boolean);
   rmSync(dir, { recursive: true, force: true });
-  return { out: r.stdout.trim().split('\n'), all: r.stdout + r.stderr };
+  return { out: r.stdout.trim().split('\n'), all: r.stdout + r.stderr, calls };
 }
 
 test('T22 step 4 post-rollback block prints variable count, environment presence and role absent only on NoSuchEntity', () => {
@@ -547,8 +558,8 @@ test('T22 step 4 post-rollback block prints variable count, environment presence
 
 test('T23 attached instance profiles are really counted (Role.InstanceProfile does not exist in the IAM API)', () => {
   assert.ok(!readFileSync(join(HERE, '../../_docs/separation/G5_OPTION_Q_VERIFICATION_PRINCIPAL_DESIGN_2026-12-31.md'), 'utf8').includes("--query 'Role.InstanceProfile'"));
-  assert.equal(runBlock('MaxSessionDuration\' --output text 2>/dev/null\naws iam', { instanceProfiles: 0 }).out.at(-1), '0');
-  assert.equal(runBlock('MaxSessionDuration\' --output text 2>/dev/null\naws iam', { instanceProfiles: 1 }).out.at(-1), '1');
+  assert.equal(runBlock('list-instance-profiles-for-role', { instanceProfiles: 0 }).out.at(-1), '0');
+  assert.equal(runBlock('list-instance-profiles-for-role', { instanceProfiles: 1 }).out.at(-1), '1');
 });
 
 test('T24 trust revocation reports the update exit status and reads the trust document back', () => {
@@ -589,4 +600,38 @@ test('T28 --verify-live revoked matches only the revocation trust document', () 
   assert.equal(live.status, 1);
   assert.equal(live.stdout, 'MISMATCH\n');
   assert.equal(cli(['--verify-live', 'revoked'], '').status, 2);
+});
+
+const awsFences = () => bashFencesOf(docSections456()).filter((f) => /\baws (iam|lambda|cloudformation|sts) /.test(f));
+
+test('T29 every AWS block confirms the TEST account first: a wrong or unreadable account STOPs with no other AWS call', () => {
+  const fences = awsFences();
+  assert.ok(fences.length >= 9, `expected the sitting AWS blocks, found ${fences.length}`);
+  for (const [state, label] of [[{ account: '111111111111' }, 'STOP_WRONG_ACCOUNT'], [{ stsError: true }, 'STOP_ACCOUNT_READ_FAILED']]) {
+    for (const f of fences) {
+      const r = runFence(f, { ...state, getRoleError: 'NoSuchEntity', deleteError: 'NoSuchEntity' });
+      assert.ok(r.out.includes(label), `${label} missing: ${f.slice(0, 120)} -> ${r.all}`);
+      assert.deepEqual(r.calls, ['sts get-caller-identity'], f.slice(0, 120));
+      assert.ok(!/ROLE_|PASS|^MATCH|ALLOWLIST_MATCH|TRUST_UPDATE|_OK$/m.test(r.all), r.all);
+      assert.ok(!r.all.includes('111111111111'), 'account id must not be printed');
+    }
+  }
+});
+
+test('T30 failed IAM reads print a STOP label instead of nothing', () => {
+  const v = runBlock('list-instance-profiles-for-role', { readError: 'AccessDenied' }).out.slice(-4);
+  assert.deepEqual(v, ['STOP_INLINE_COUNT_READ_FAILED', 'STOP_ATTACHED_COUNT_READ_FAILED', 'STOP_SESSION_DURATION_READ_FAILED', 'STOP_INSTANCE_PROFILE_READ_FAILED']);
+  const d = runBlock('iam delete-role-policy', { readError: 'AccessDenied', deleteError: 'AccessDenied' });
+  assert.deepEqual(d.out, ['STOP_POLICY_DELETE_FAILED', 'STOP_INLINE_COUNT_READ_FAILED', 'STOP_ATTACHED_COUNT_READ_FAILED'], d.all);
+});
+
+test('T31 administrator bypass is turned off in the UI and read back as can_admins_bypass false', () => {
+  const run = (environment, extra = {}) => runBlock('can_admins_bypass', { environment, ...extra }).out;
+  assert.deepEqual(run({ can_admins_bypass: false }), ['ADMIN_BYPASS_DISABLED true']);
+  assert.deepEqual(run({ can_admins_bypass: true }), ['STOP_ADMIN_BYPASS_ENABLED']);
+  assert.deepEqual(run({}), ['STOP_ADMIN_BYPASS_READ_FAILED']);
+  assert.deepEqual(run({ can_admins_bypass: false }, { ghError: true }), ['STOP_ADMIN_BYPASS_READ_FAILED']);
+  const doc = readFileSync(join(HERE, '../../_docs/separation/G5_OPTION_Q_VERIFICATION_PRINCIPAL_DESIGN_2026-12-31.md'), 'utf8');
+  assert.ok(doc.includes('Allow administrators to bypass configured protection rules'));
+  assert.ok(!doc.includes('no parameter to disable administrator bypass** of Environment protection rules (the complete'));
 });
