@@ -37,7 +37,7 @@ fi
 # be a regular (non-symlink), readable, non-empty .md directly inside <repo>/_docs/agent-mailbox/, and be on origin/main with the same
 # blob as the working file. Otherwise exit 4 with one fixed message and post nothing: EVERY environment or lookup failure refuses
 # (fail CLOSED): not a git repo, no origin, fetch failure or timeout, unreadable file, missing on origin/main, hash mismatch.
-# One resolution: the directory of the file is resolved to its real path (symlinks followed) and decides everything below; git runs
+# One resolution (GABS = resolved real directory + file name; the hash, the front-matter read and the comment body all use it, never a raw relative $F): the directory of the file is resolved to its real path (symlinks followed) and decides everything below; git runs
 # with -C against the repo that CONTAINS the file, so a temporary clone is verified against its own origin. MAILBOX_NOTIFY_SKIP_PUSH_CHECK=1
 # skips only the repo/origin/blob checks (same switch as mailbox-send.sh); the directory, name and non-empty checks still apply.
 # MAILBOX_NOTIFY_FETCH_TIMEOUT (seconds, default 60) bounds the fetch.
@@ -50,6 +50,8 @@ case "$GNAME" in *.md) ;; *) guard_fail;; esac
 GDIR="$(cd "$(dirname -- "$F")" 2>/dev/null && pwd -P)" || guard_fail
 [ "$(basename -- "$GDIR")" = agent-mailbox ] && [ "$(basename -- "$(dirname -- "$GDIR")")" = _docs ] || guard_fail   # a sub-directory fails here: its own name is not agent-mailbox
 GREL="_docs/agent-mailbox/$GNAME"
+GABS="$GDIR/$GNAME"   # THE resolved absolute path: every later read, hash or comparison uses this, never the raw $F (git -C resolves a relative path against the repo root, not the caller's cwd)
+[ "$GABS" -ef "$F" ] || guard_fail   # the resolved path must be the very file the caller named
 if [ "${MAILBOX_NOTIFY_SKIP_PUSH_CHECK:-0}" != "1" ]; then
   GROOT="$(git -C "$GDIR" rev-parse --show-toplevel 2>/dev/null)" || guard_fail
   GROOT="$(cd "$GROOT" 2>/dev/null && pwd -P)" || guard_fail
@@ -60,7 +62,7 @@ if [ "${MAILBOX_NOTIFY_SKIP_PUSH_CHECK:-0}" != "1" ]; then
   GFRC=0; { wait "$GFP"; } 2>/dev/null || GFRC=$?
   kill "$GWP" 2>/dev/null || true; wait "$GWP" 2>/dev/null || true
   [ "$GFRC" = 0 ] || guard_fail
-  GHASH="$(git -C "$GROOT" hash-object -- "$F" 2>/dev/null)" || guard_fail
+  GHASH="$(git -C "$GROOT" hash-object -- "$GABS" 2>/dev/null)" || guard_fail
   GREMOTE="$(git -C "$GROOT" rev-parse "origin/main:$GREL" 2>/dev/null)" || guard_fail
   [ -n "$GHASH" ] && [ "$GHASH" = "$GREMOTE" ] || guard_fail
 fi
@@ -69,7 +71,7 @@ if [ "$VIA_BOT" = 1 ]; then
   if gh workflow run mailbox-event.yml -R "$REPO" --ref main -f file="$REL" -f issue="$ISSUE" >/dev/null 2>&1; then echo "event dispatched via bot to $REPO#$ISSUE (comment appears shortly)"; exit 0; fi
   echo "dispatch failed; falling back to direct comment" >&2
 fi
-fm() { sed -n "s/^$1: *//p" "$F" | head -1; }
+fm() { sed -n "s/^$1: *//p" "$GABS" | head -1; }
 SHA="$(git -C "$GDIR" log -1 --format=%h -- "$GNAME" 2>/dev/null || true)"
-BODY="MAILBOX $(fm type) | from $(fm from) | to $(fm to) | cc $(fm cc) | subject: $(fm subject) | file: ${F} | sha: ${SHA:-unpushed} | read: git fetch && git show origin/main:${F}"
+BODY="MAILBOX $(fm type) | from $(fm from) | to $(fm to) | cc $(fm cc) | subject: $(fm subject) | file: ${GREL} | sha: ${SHA:-unpushed} | read: git fetch && git show origin/main:${GREL}"
 gh issue comment "$ISSUE" -R "$REPO" -b "$BODY" >/dev/null && echo "event sent to $REPO#$ISSUE"

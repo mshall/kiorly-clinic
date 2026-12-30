@@ -119,3 +119,45 @@ test('the repo root must be the directory that holds _docs/agent-mailbox: a repo
   git(inner, 'add', '-A'); git(inner, 'commit', '-qm', 'x'); git(inner, 'push', '-q', 'origin', 'main');
   refused(f.run(join(inner, REL.split('/')[2])), f);
 });
+
+// Round 3 (reviewers 202/203): the hash must be of the SAME resolved path as every other check, whatever the caller's cwd.
+const NAME = REL.split('/')[2];
+test('relative path from a sub-directory cwd: accepted when pushed and identical (bare name, ./name, ./repo-relative from the root)', () => {
+  const f = fixture();
+  const mb = join(f.work, '_docs/agent-mailbox');
+  let r = f.runIn(mb, {}, NAME); assert.equal(r.status, 0, r.stderr);
+  r = f.runIn(mb, {}, `./${NAME}`); assert.equal(r.status, 0, r.stderr);
+  r = f.runIn(f.work, {}, `./${REL}`); assert.equal(r.status, 0, r.stderr);
+  assert.equal(f.calls().length, 3);
+  for (const c of f.calls()) assert.equal(c, `workflow run mailbox-event.yml -R mshall/kiorly-clinic --ref main -f file=${REL} -f issue=1019`);
+});
+test('a ".." component is refused even from another cwd (deliberate: no traversal), and a relative path from a sub-directory cwd is refused when the file differs from the pushed content (bot and direct)', () => {
+  const f = fixture({ localBody: BODY + 'edited\n' }); const mb = join(f.work, '_docs/agent-mailbox');
+  refused(f.runIn(mb, {}, NAME), f); refused(f.runIn(mb, {}, '--direct', NAME), f); refused(f.runIn(join(f.work, 'scripts'), {}, `../${REL}`), f);
+});
+test('decoy at the repo root with the pushed bytes + edited real file: refused from the mailbox dir (was fail-open)', () => {
+  const f = fixture({ localBody: BODY + 'edited\n' }); writeFileSync(join(f.work, NAME), BODY);   // decoy: <root>/<name> holds exactly the pushed bytes
+  const mb = join(f.work, '_docs/agent-mailbox');
+  refused(f.runIn(mb, {}, NAME), f); refused(f.runIn(mb, {}, '--direct', NAME), f); refused(f.runIn(mb, {}, `./${NAME}`), f);
+});
+test('decoy at the repo root with edited bytes does not block an identical pushed file in the mailbox dir', () => {
+  const f = fixture(); writeFileSync(join(f.work, NAME), 'garbage\n');
+  const r = f.runIn(join(f.work, '_docs/agent-mailbox'), {}, NAME); assert.equal(r.status, 0, r.stderr); assert.equal(f.calls().length, 1);
+});
+test('one byte of difference with equal length is refused (the blob comparison value is really compared)', () => {
+  const f = fixture({ localBody: BODY.replace('hello', 'hellp') }); assert.equal(f.work.length > 0 && BODY.length, BODY.replace('hello', 'hellp').length);
+  refused(f.run(REL), f); refused(f.runIn(join(f.work, '_docs/agent-mailbox'), {}, NAME), f);
+});
+test('a blob that exists on origin/main but belongs to ANOTHER file name is not accepted for this file', () => {
+  const f = fixture({ pushed: false, localBody: BODY }); const other = '_docs/agent-mailbox/20261230T0002Z-claude-t-to-all-other.md';
+  writeFileSync(join(f.work, other), BODY); git(f.work, 'add', other); git(f.work, 'commit', '-qm', 'other'); git(f.work, 'push', '-q', 'origin', 'main');
+  refused(f.run(REL), f);   // same bytes under a different name: this file itself is not on origin/main
+});
+test('direct comment body: file and read hint use the repo-relative path, sha is the real short hash of the pushed commit (never "unpushed"), from the root and a sub-directory', () => {
+  for (const cwd of ['root', 'mailbox']) {
+    const f = fixture(); const sha = git(f.work, 'log', '-1', '--format=%h', '--', REL).trim(); assert.match(sha, /^[0-9a-f]{7,}$/);
+    const r = cwd === 'root' ? f.run('--direct', REL) : f.runIn(join(f.work, '_docs/agent-mailbox'), {}, '--direct', NAME); assert.equal(r.status, 0, r.stderr);
+    const c = f.calls()[0]; assert.ok(c.includes(`| file: ${REL} | sha: ${sha} | read: git fetch && git show origin/main:${REL}`), c); assert.ok(!c.includes('unpushed'), c);
+    assert.ok(c.includes('type FYI') === false && /MAILBOX FYI \| from t \| to all \|/.test(c), `front matter read from the resolved file: ${c}`);
+  }
+});
