@@ -15,8 +15,8 @@ Companion files being written concurrently by other workers (not duplicated here
 | # | Action (founder directive of 30 Dec) | Verdict | Sitting | Main blocker |
 |---|---|---|---|---|
 | 1 | REG-Q732 option C (founder runs the agent-roles apply for the Q-436 revoke) | NOT READY, **merged into action 8** (same stack, same state, one apply) | SSO-1 | plan checker not on main; same-day measurements |
-| 2 | S04 synthetic provider review | NOT READY | SSO-1 (fallback ADM-2) | Demo function `CodeSha256` and applicant `PENDING` unread; Demo versus TEST ruling for C12 |
-| 3 | S10 provider-sites edge (the `kiorly.sites` part is already applied, reconcile first) | NOT READY | SSO-1 (fallback ADM-2) | three open decisions, secret cost approval, identity ruling, no saved plan yet |
+| 2 | S04 synthetic provider review | NOT READY | SSO-1 (fallback ADM-2) | Demo function `CodeSha256` and applicant `PENDING` unread; Demo versus TEST ruling for C12 (RULED 31 Dec, batch 2: Demo is not TEST for formal acceptance, see register) |
+| 3 | S10 provider-sites edge (the `kiorly.sites` part is already applied, reconcile first) | NOT READY | SSO-1 (fallback ADM-2) | three open decisions, secret cost approval (APPROVED 31 Dec, batch 2, Option A, provisioning still pending), identity ruling, no saved plan yet |
 | 4 | S11 TEST-only flag lift for `clinic.direct_site_api_v1` | NOT READY, **is the effect of action 5 (F-a), not a separate step** | ADM-2 | action 5 prerequisites |
 | 5 | W104-DSITE gate record (F-a), later revoke (F-b) | NOT READY | ADM-2 | F-c, snapshot route 404, G5 transport, persisted-row readback, N0 row |
 | 6 | C15 signature | NOT READY, **not requested** | none (signature outside any tool) | verifier: 0 of 14 MET, candidate SHAs null |
@@ -153,7 +153,7 @@ Prerequisites with state:
 | Deployed Demo image carries `fixture.kx-s04-reviewer` | NOT READY (UNVERIFIED) | deploy run `52103516577`, head `8033eedb`, contains PR 742; whether the function carries it is unread (S04-G1) |
 | Applicant `PENDING` on the Demo database | NOT READY (UNVERIFIED) | last measured 26 Dec (S04-G2) |
 | Founder e2e-seed role may call `lambda:GetFunctionConfiguration` (gate 6) | NOT READY (UNVERIFIED, policy private) | the founder confirms in the session; no agent can |
-| Ruling that Demo evidence counts for C12 (env TEST) or a TEST design | NOT READY | S04-G4: ORDER `20261231T0330Z` assigns the ruling to the coordinator; no ruling found on `origin/main` |
+| Ruling that Demo evidence counts for C12 (env TEST) or a TEST design | RULED (31 Dec, batch 2): Demo is NOT TEST for formal AH-C2 acceptance; supplementary only; designated TEST evidence needed (Q-819) | S04-G4 closed by the founder ruling in `FOUNDER_PENDING_DECISIONS.md` section "2026-12-31 founder decisions (batch 2)" |
 | Optional: fixture clinic phone not marked synthetic (finding P5) | not a blocker | deepseek offers a small fixture PR if the coordinator asks |
 
 ### 4.4 Action 3: S10 provider-sites edge (reconcile first)
@@ -210,7 +210,7 @@ The directive names "S10 `kiorly.sites` with saved plan 0 destroy". **Reconcilia
 | **F-c** register `kiorly-clinic` and write its secret (founder, SSO-1) | text READY, **step NOT READY** | commands file `FOUNDER_FC_REGISTRATION_COMMANDS_2026-12-30.md`, commit `c632bec9a`, Q-738 DONE. Two preconditions in that file are unanswered: the snapshot-serving container and its database (route decision), and the founder's host role may write the secret bag |
 | Snapshot route resolved (404 today: `platform-api` runs the Marketplace role) | NOT READY | proposal merged (Q-737 DONE, Clinic PR 1024 `1dc854451`, snapshot-only owner module recommended); **no implementation row exists** (needs row), and the coordinator decision is not recorded |
 | **P1** persisted `kiorly-clinic` snapshot row read back: `launchLocked: true`, `gateSatisfied: false` | NOT READY | needs F-c, the route, and a read path for the persisted row (Q-710 follow-up, needs row) |
-| G5 transport decision: `fixture.direct-site-synth` is in no `SEED_ALLOWED_OPERATIONS`; enabling it is an IAM or infra change | NOT READY | founder-only decision; no register row found on `origin/main`: needs row |
+| G5 transport decision: `fixture.direct-site-synth` is in no `SEED_ALLOWED_OPERATIONS`; enabling it is an IAM or infra change | DECIDED (31 Dec, batch 2): Option A via reviewed PR, J2 first, J1 second, J3 NAT not approved; implementation NOT READY (Q-815) | register row REG-S11-G5-TRANSPORT, batch 2 |
 | **P2** N0: signed slot request before the gate returns 403 `FEATURE_DISABLED`, scope `global`, with an `S11-N0 PASS` row recorded | NOT READY | needs G5 and an issued synthetic client; the gate checks the row, not the `n0` exit code |
 | Fresh no-deploy-in-progress and deploy lock free, disk above the floor | NOT READY | stale by design; coordinator checks on the day |
 
@@ -271,3 +271,14 @@ Nothing was applied, activated, recorded or contacted. No AH-C2 criterion is mar
 - `CP23_Q019_SSO_SITTING_PREP_2026-12-31.md` (on `origin/main` when this file was pushed): the CP-23 steps 2 and 3 and Q-019 detail, expected plan counts and the host reads. This file does not duplicate it; where the two differ, that file wins for the CP-23 and Q-019 details and this file wins for the cross-action ordering and sittings.
 - `C13_RTO_AND_C14_DISPATCH_DRAFT_2026-12-31.md` (on `origin/main`): C13 RTO and C14 dispatch authority, not founder sittings.
 - `FOUNDER_ACTION_CHECKLIST_2026-12-30.md` (31 Dec block) and `FOUNDER_MFA_SESSION_1_READINESS_2026-12-30.md` are not edited; this file supersedes their ordering for the eight actions. Folding it into the single founder list is row Q-449.
+
+## Batch 2 update (31 Dec 2026 founder decisions)
+
+Recorded in `_docs/architecture-hardening/FOUNDER_PENDING_DECISIONS.md`, section "2026-12-31 founder decisions (batch 2)". Rows E4, E9, E10, E15 and E16 above are superseded as follows; nothing was applied or executed.
+
+- E4 (G-2 permission set): Option B approved as preferred, Option A only as conditional fallback with G-3 to G-7 independently verified (Q-816).
+- E9 (S04-G4): ruled, Demo is not TEST for formal AH-C2 acceptance; TEST evidence row Q-819.
+- E10 (S10): `/kx/test/sites` secret approved (Option A, about USD 0.40 per month, resource-specific); provisioning runbook and cleanup Q-817. The S10-G6 identity ruling is unchanged.
+- E15 (G5 transport): Option A via reviewed PR, J2 first (Q-815).
+- E16 (F-c host role): controlled check in SSO-1 F-c step 1; if denied never broaden automatically; create-only proposal prepared in advance (Q-818).
+- Sittings SSO-1, ADM-2, SIG-3 unchanged; SIG-3 only after 14/14 and ELIGIBLE_FOR_FOUNDER_SIGNATURE; no founder attendance while NOT READY.
