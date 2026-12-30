@@ -397,7 +397,8 @@ describe("demo seed Lambda: fixture.kx-s04-reviewer (W642 gate 3)", () => {
 });
 
 // Q-440 G5: operation fixture.direct-site-synth (TEST-only DIRECT_SITE issuer). Defined in the shared db-seed contract, registered in the Demo handler only.
-// The DIRECT_SITE secret is created in the child's memory: it is never an argument, an environment value, a result field or a log line.
+// G5 J2' (pinned comment edited on purpose, design R6): the DIRECT_SITE secret is never an argument, an environment value, a result field or a log line. A bcrypt HASH
+// (action `issue` only, tests in direct-site-issue.test.mjs) may be an argument; the client key and ids may appear in the `issue` response only, never in a log line.
 import * as contract from "../db-seed/seed-contract.mjs";
 import { handler as pilotHandler } from "../db-seed/run.mjs";
 
@@ -411,7 +412,8 @@ describe("demo seed Lambda: fixture.direct-site-synth (Q-440 G5)", () => {
     SEED_ALLOWED_OPERATIONS: `demo.seed,fixture.kx-test-only-plan,fixture.kx-e2e-org,${OP}`,
   };
   const target = { environment: "demo", database: "clinic" };
-  const v2 = (args, extra = {}) => ({ protocol: 2, operation: OP, target, artifactVersion: "v-1", args, ...extra });
+  // G5 J2': runId is required on every action of this operation (correlation); the default keeps the older tests about other properties readable
+  const v2 = (args, extra = {}) => ({ protocol: 2, operation: OP, target, artifactVersion: "v-1", args: { runId: "26120001", ...args }, ...extra });
   const VERIFY_LINE = `DIRECT_SITE_SYNTH_RESULT ${JSON.stringify({
     action: "verify-pre", ok: true, phase: "pre", pass: true, secret: FAKE_SECRET, clientKey: FAKE_KEY, body: { code: "FEATURE_DISABLED" },
     probes: [{ probe: "P1-slots-A1", status: 403, ok: true, headers: { "x-kiorly-client-secret": FAKE_SECRET } }, { probe: "N3-bad-signature", status: 401, ok: true }, { probe: "made-up", status: 200, ok: true }, { probe: "N6-missing-headers", status: "401", ok: true }],
@@ -530,7 +532,7 @@ describe("demo seed Lambda: fixture.direct-site-synth (Q-440 G5)", () => {
     assert.deepEqual(result.result, { action: "verify-pre", ok: true, phase: "pre", pass: true, probes: [{ probe: "P1-slots-A1", status: 403, ok: true }, { probe: "N3-bad-signature", status: 401, ok: true }] });
   });
 
-  it("the secret and the client key never reach the result or a log line, even when the child prints them (grep)", async () => {
+  it("the secret and the client key never reach the result (every action but `issue`, see direct-site-issue.test.mjs) or a log line (all actions), even when the child prints them (grep)", async () => {
     for (const exit of [0, 1]) {
       const r = rig(ENV, { exit });
       const { result, out } = await r.run(v2({ action: "verify-post", baseUrl: HOST }));
