@@ -2,9 +2,9 @@
 # (migrate, copy, verify-equal, snapshot with restore drill) and platformsplit-migrate.tf. DRAFT, INERT: nothing is applied by merging this file; `tofu apply` and every run of the documents is a coordinator window action
 # (Phase B window B2, after B1). TEST only, no LIVE. Public-safe: no secret, no account id, no host id, no URL or row value is ever printed.
 # Three fixed SSM documents under the T-11 prefix (whether the private role policy covers `kiorly-test-marketplace-split-*` is UNVERIFIED and checked in the founder SSO window, same open point as B1 and B3):
-#   b2-install  action=status|dry|apply|cleanup  tag=<40 hex github sha> of the EXISTING Marketplace release image (option Z, A8z: no install image or wrapper script; `prisma migrate deploy` with a document-supplied config over the baseline directory,
+#   b2-install  action=status|dry|apply|cleanup  tag=<first 8 lowercase hex of the frozen Marketplace head> of the EXISTING Marketplace TEST image $KX_REGISTRY_URL/platform:<sha8> (Marketplace workflow "Deploy to kx-test") (option Z, A8z: no install image or wrapper script; `prisma migrate deploy` with a document-supplied config over the baseline directory,
 #               --entrypoint prisma). The A3 pair on the empty database as the MIGRATOR role; refuses unless the database is empty; proves the result from the catalog (two ledger entries, table set = list + replicated six = 315).
-#               The pin is the sha256 of prisma/split/baseline/marketplace.manifest.json inside the image (measured on Marketplace main 8a4287bb); the registry path of the image is UNVERIFIED.
+#               The pin is the sha256 of prisma/split/baseline/marketplace.manifest.json inside the image (measured on Marketplace main 8a4287bb); that the image object still exists in ECR is UNVERIFIED (checked in the window).
 #   b2-copy     action=dry|apply|outbox-types. One consistent data-only snapshot of the listed tables that exist in the source (309 listed; the declared absent-in-source set, GrowthTouchQuarantine only, is skipped and recorded) restored in one transaction; refuses unless every listed target table is empty; reads the shared database only.
 #   b2-verify   view=catalog|counts|fk|roles|restore|all. Read-only proofs; `restore` is the per-database restore drill into the one fixed scratch database.
 # The role rerun (marketplacesplit-roles.tf, action=apply) and the rolecheck (view=all, skipped_table_absent=0) are the existing B1 documents, unchanged. The table list is the repository file marketplacesplit-b2-tables.txt, embedded with its sha256 and count.
@@ -14,7 +14,7 @@ locals {
   mp_b2_tables_sha   = sha256(local.mp_b2_tables)
   mp_b2_tables_count = length(compact(split("\n", local.mp_b2_tables)))
 
-  # sha256 of prisma/split/baseline/marketplace.manifest.json inside the existing Marketplace release image (option Z). MEASURED from Marketplace main 8a4287bb (the manifest pins both baseline migration files by sha256;
+  # sha256 of prisma/split/baseline/marketplace.manifest.json inside the existing Marketplace TEST image platform:<sha8> (option Z). MEASURED from Marketplace main 8a4287bb (the manifest pins both baseline migration files by sha256;
   # the install document also recomputes those file hashes in the image). RE-DERIVE it if the Marketplace candidate head changes that file: the check at H0 compares this value with the frozen Marketplace head.
   mp_b2_install_sha = "c8d4805695bf5a8863e810069e17ca000b466f9a1f30b814cc6a2bed49c7eeec"
 
@@ -35,10 +35,10 @@ resource "aws_ssm_document" "marketplace_split_b2_install" {
   tags            = { Purpose = "T-11" }
   content = jsonencode({
     schemaVersion = "2.2"
-    description   = "AH-C2 Phase B B2 TEST: install of the committed A3 pair on the EMPTY kiorly_marketplace as the migrator role, with the Prisma CLI of the existing, hash-checked Marketplace release image. Refuses on a non-empty database; proves the ledger and table set from the catalog."
+    description   = "AH-C2 Phase B B2 TEST: install of the committed A3 pair on the EMPTY kiorly_marketplace as the migrator role, with the Prisma CLI of the existing, hash-checked Marketplace TEST image (platform:<sha8>). Refuses on a non-empty database; proves the ledger and table set from the catalog."
     parameters = {
       action = { type = "String", description = "status | dry | apply | cleanup", allowedPattern = "^(status|dry|apply|cleanup)$", default = "status" }
-      tag    = { type = "String", description = "image tag = the 40 hex github sha of the Marketplace release image in the TEST registry (ignored by status)", allowedPattern = "^([0-9a-f]{40})?$", default = "" }
+      tag    = { type = "String", description = "image tag = the first 8 lowercase hex of the frozen Marketplace head, image platform:<sha8> in the TEST registry (ignored by status)", allowedPattern = "^([0-9a-f]{8})?$", default = "" }
     }
     mainSteps = [{
       action = "aws:runShellScript"
