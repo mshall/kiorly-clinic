@@ -10,6 +10,9 @@
  * Expected plan: exactly two creates, the verification role and its single inline policy, nothing else (the OIDC provider and managed
  * attachments are not created by this root). Policy documents are pinned by the same canonical sha256 as g5-option-q-authz-probe.mjs.
  *
+ * managed_policy_arns / inline_policy on the role are provider-computed (unknown at create): tolerated only when the plan's own `configuration` section shows the role
+ * resource does not set them; every other case stops (*_UNVERIFIABLE). Shape checked against genuine tofu output: fixtures/g5-verification-plan/.
+ *
  * Cannot verify (state this at the sitting): that the apply used this plan (G-6 procedure), that agents cannot assume the role (needs the
  * live negative checks after apply), what SCPs or the founder profile permit, the live state, and that the JSON belongs to the plan file
  * (the founder produces both from the same saved file in the same shell; the reviewer gets the file sha256 before the JSON).
@@ -24,7 +27,8 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { ROLE_NAME, MAX_SESSION_DURATION, buildPermissionPolicy, buildTrustPolicy, policySha256 } from './g5-option-q-authz-probe.mjs';
 
-const MODULE = 'module.g5_option_q_verification_principal';
+const MODULE_NAME = 'g5_option_q_verification_principal';
+const MODULE = `module.${MODULE_NAME}`;
 export const ROLE_ADDRESS = `${MODULE}.aws_iam_role.this["${ROLE_NAME}"]`;
 export const POLICY_ADDRESS = `${MODULE}.aws_iam_role_policy.inline["${ROLE_NAME}"]`;
 export const EXPECTED_ADDRESSES = Object.freeze([ROLE_ADDRESS, POLICY_ADDRESS]);
@@ -39,6 +43,24 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // R5: accepts the for_each key (quote, brackets, hyphen); rejects control characters, whitespace, other punctuation and over 300 chars.
 export const isAddr = (a) => typeof a === 'string' && a.length > 0 && a.length <= 300 && /^[A-Za-z0-9_.\[\]"-]+$/.test(a);
 const show = (a) => (isAddr(a) ? a : '(unprintable address)');
+
+
+/**
+ * What the plan's `configuration` section says about one attribute of a resource inside the named module call:
+ * 'absent' (attribute not in the resource's expressions), 'empty' (constant empty list or nothing), 'configured' (anything else), 'unreadable' (module or resource not found).
+ */
+export function configState(plan, moduleName, type, name, attr) {
+  const mod = plan?.configuration?.root_module?.module_calls?.[moduleName]?.module;
+  if (!isObj(mod) || !Array.isArray(mod.resources)) return 'unreadable';
+  const res = mod.resources.filter((r) => isObj(r) && r.mode === 'managed' && r.type === type && r.name === name);
+  if (res.length !== 1 || !isObj(res[0].expressions)) return 'unreadable';
+  const ex = res[0].expressions;
+  if (!Object.prototype.hasOwnProperty.call(ex, attr)) return 'absent';
+  const e = ex[attr];
+  if (isObj(e) && Array.isArray(e.constant_value) && e.constant_value.length === 0) return 'empty';
+  if (Array.isArray(e) && e.length === 0) return 'empty';
+  return 'configured';
+}
 
 function stop(planSha256, code, note) {
   return { verdict: 'STOP', planSha256, counts: { add: 0, change: 0, destroy: 0, noop: 0, other: 0 }, found: [], violations: [{ code, address: null, note }] };
@@ -100,13 +122,25 @@ export function checkG5VerificationPlan(text, opts) {
     if (address === ROLE_ADDRESS) {
       pin('assume_role_policy', want.trust);
       if (after.name !== ROLE_NAME) v('ROLE_NAME_MISMATCH', address);
-      // R7: values compared, never printed. managed_policy_arns is Optional+Computed in the provider, so unknown/absent is tolerated, a non-empty list is not.
+      // R7: values compared, never printed. managed_policy_arns and inline_policy are Optional+Computed on aws_iam_role: a fresh create plans them as
+      // unknown (absent from `after`, after_unknown true). That is tolerated ONLY when the plan's own configuration section proves the role resource does
+      // not set the attribute (or sets a constant empty value); any other case (list present, configured to a non-constant value, configuration
+      // unreadable, attribute absent without an unknown marker) stops. Same rule for both attributes.
       if (after.max_session_duration !== MAX_SESSION_DURATION) v('SESSION_DURATION', address);
-      if (Array.isArray(after.managed_policy_arns) && after.managed_policy_arns.length > 0) v('MANAGED_POLICY', address);
-      if (after.managed_policy_arns !== undefined && after.managed_policy_arns !== null && !Array.isArray(after.managed_policy_arns)) v('MANAGED_POLICY', address);
+      const computedAttr = (attr, code, emptyOk) => {
+        const val = after[attr];
+        if (Array.isArray(val)) { if (val.length > 0) v(code, address); return; }
+        if (val !== undefined && val !== null) { v(code, address); return; }
+        if (val === null) return; // known null: nothing configured
+        if (unk[attr] !== true) { v(`${code}_UNVERIFIABLE`, address, 'absent without unknown marker'); return; }
+        const st = configState(plan, MODULE_NAME, 'aws_iam_role', 'this', attr);
+        if (st === 'absent' || (st === 'empty' && emptyOk)) return;
+        v(`${code}_UNVERIFIABLE`, address, `unknown in plan, configuration ${st}`);
+      };
+      computedAttr('managed_policy_arns', 'MANAGED_POLICY', true);
+      computedAttr('inline_policy', 'INLINE_POLICY_ON_ROLE', true);
       if (after.permissions_boundary !== undefined && after.permissions_boundary !== null && after.permissions_boundary !== '') v('PERMISSIONS_BOUNDARY', address);
       if (unk.permissions_boundary !== undefined && unk.permissions_boundary !== false) v('PERMISSIONS_BOUNDARY', address);
-      if (after.inline_policy !== undefined && after.inline_policy !== null && (!Array.isArray(after.inline_policy) || after.inline_policy.length > 0)) v('INLINE_POLICY_ON_ROLE', address);
     } else pin('policy', want.perm);
   }
   const missing = EXPECTED_ADDRESSES.filter((a) => !seen.has(a));

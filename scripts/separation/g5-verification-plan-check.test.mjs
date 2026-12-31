@@ -2,21 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { checkG5VerificationPlan, formatReport, isAddr, ROLE_ADDRESS, POLICY_ADDRESS, PASS_PREFIX } from './g5-verification-plan-check.mjs';
-import { ROLE_NAME, buildPermissionPolicy, buildTrustPolicy } from './g5-option-q-authz-probe.mjs';
+import { checkG5VerificationPlan, formatReport, isAddr, configState, PASS_PREFIX } from './g5-verification-plan-check.mjs';
+import { SHA, ACC, DIR, ROLE_ADDRESS, POLICY_ADDRESS, ROLE_NAME, buildPermissionPolicy, buildTrustPolicy, roleRc, polRc, good, other, run, codes, loadReal, roleConfig, planText } from './g5-verification-plan-check.fixtures.mjs';
 
-const SHA = 'c'.repeat(64);
-const ACC = '0'.repeat(12);
-const D = dirname(fileURLToPath(import.meta.url));
-const roleRc = (o = {}) => ({ address: ROLE_ADDRESS, mode: 'managed', type: 'aws_iam_role', change: { actions: ['create'], before: null, after: { name: ROLE_NAME, assume_role_policy: JSON.stringify(buildTrustPolicy(ACC)), max_session_duration: 3600, permissions_boundary: null, ...o }, after_unknown: { managed_policy_arns: true, arn: true }, after_sensitive: {} } });
-const polRc = (o = {}) => ({ address: POLICY_ADDRESS, mode: 'managed', type: 'aws_iam_role_policy', change: { actions: ['create'], before: null, after: { policy: JSON.stringify(buildPermissionPolicy(ACC)), ...o }, after_unknown: { role: true }, after_sensitive: {} } });
-const good = () => [roleRc(), polRc()];
-const run = (changes, top = {}, o = {}) => checkG5VerificationPlan(JSON.stringify({ format_version: '1.2', resource_changes: changes, ...top }), { planSha256: SHA, accountId: ACC, ...o });
-const codes = (r) => r.violations.map((x) => x.code);
-const other = (address, type, actions, extra = {}) => ({ address, mode: 'managed', type, change: { actions, before: {}, after: {}, ...extra } });
+const D = DIR;
 
 test('the exact two creates with pinned policies pass; no value printed', () => {
   const r = run(good()); assert.equal(r.verdict, 'PASS'); assert.deepEqual(r.counts, { add: 2, change: 0, destroy: 0, noop: 0, other: 0 });
@@ -116,7 +107,7 @@ test('CLI exit-code contract 0 / 1 / 2 and sha binding', () => {
   const d = mkdtempSync(join(tmpdir(), 'g5v-'));
   try {
     const okJ = join(d, 'ok.json'); const badJ = join(d, 'bad.json'); const f = join(d, 'p.tfplan');
-    writeFileSync(okJ, JSON.stringify({ format_version: '1.2', resource_changes: good() })); writeFileSync(badJ, JSON.stringify({ format_version: '1.2', resource_changes: [roleRc()] })); writeFileSync(f, 'plan-bytes');
+    writeFileSync(okJ, planText(good())); writeFileSync(badJ, planText([roleRc()])); writeFileSync(f, 'plan-bytes');
     const cli = (...a) => spawnSync(process.execPath, [join(D, 'g5-verification-plan-check.mjs'), ...a], { encoding: 'utf8' });
     const base = ['--account-id', ACC];
     const a = cli('--plan-json', okJ, '--plan-file', f, ...base); assert.equal(a.status, 0, a.stdout + a.stderr); assert.match(a.stdout, /^PASS g5-verification plan/); assert.match(a.stdout, /plan-sha256=[0-9a-f]{64}/);
@@ -139,4 +130,78 @@ test('R8 the account id is never echoed', () => {
   const rcs = [roleRc({ assume_role_policy: JSON.stringify(buildTrustPolicy('9'.repeat(12))) }), polRc()];
   const r = checkG5VerificationPlan(JSON.stringify({ format_version: '1', resource_changes: rcs }), { planSha256: SHA, accountId: acc });
   assert.equal(r.verdict, 'STOP'); assert.ok(!formatReport(r).includes(acc)); assert.ok(!JSON.stringify(r).includes(acc)); assert.ok(!JSON.stringify(r).includes('9'.repeat(12)));
+});
+
+// ---- realistic `tofu show -json` layer (genuine OpenTofu 1.13.9 / aws 6.75.0 output, see fixtures/g5-verification-plan/README.md) ----
+const real = () => loadReal();
+const runReal = (plan) => checkG5VerificationPlan(JSON.stringify(plan), { planSha256: SHA, accountId: ACC });
+const realRole = (plan) => plan.resource_changes.find((r) => r.type === 'aws_iam_role');
+const realRoleCfg = (plan) => plan.configuration.root_module.module_calls.g5_option_q_verification_principal.module.resources.find((r) => r.type === 'aws_iam_role');
+
+test('REAL the genuine tofu plan of the committed root passes, via the library and via the CLI with the same exit code', () => {
+  const r = runReal(real()); assert.equal(r.verdict, 'PASS', JSON.stringify(r.violations)); assert.deepEqual(r.counts, { add: 2, change: 0, destroy: 0, noop: 0, other: 0 });
+  const c = spawnSync(process.execPath, [join(D, 'g5-verification-plan-check.mjs'), '--plan-json', join(D, 'fixtures/g5-verification-plan/real-tofu-1.13.9-aws-6.75.0-2add.plan.json'), '--plan-sha256', SHA, '--account-id', ACC], { encoding: 'utf8' });
+  assert.equal(c.status, 0, c.stdout); assert.ok(c.stdout.startsWith(PASS_PREFIX));
+});
+test('REAL shape facts the checker relies on (guards the fixture itself)', () => {
+  const p = real(); const role = realRole(p);
+  assert.equal(role.change.after.managed_policy_arns, undefined, 'provider plans managed_policy_arns as unknown: absent from after');
+  assert.equal(role.change.after_unknown.managed_policy_arns, true); assert.equal(role.change.after_unknown.inline_policy, true);
+  assert.equal(role.change.after.permissions_boundary, null); assert.equal(role.index, ROLE_NAME);
+  assert.equal(configState(p, 'g5_option_q_verification_principal', 'aws_iam_role', 'this', 'managed_policy_arns'), 'absent');
+  assert.equal(configState(p, 'g5_option_q_verification_principal', 'aws_iam_role', 'this', 'inline_policy'), 'absent');
+  assert.ok(!p.resource_changes.some((r) => r.mode === 'data'), 'data sources of a fresh plan live in prior_state, not resource_changes');
+});
+test('REAL managed_policy_arns unknown + configuration absent: tolerated (provider computes it)', () => { assert.equal(runReal(real()).verdict, 'PASS'); });
+test('REAL managed_policy_arns unknown but the role resource configures it to a non-empty or non-constant value: stops', () => {
+  for (const expr of [{ references: ['var.extra'] }, { constant_value: ['arn:aws:iam::aws:policy/AdministratorAccess'] }]) {
+    const p = real(); realRoleCfg(p).expressions.managed_policy_arns = expr; const r = runReal(p);
+    assert.equal(r.verdict, 'STOP'); assert.deepEqual(codes(r), ['MANAGED_POLICY_UNVERIFIABLE']);
+  }
+});
+test('REAL managed_policy_arns unknown and configured as constant empty list: tolerated', () => {
+  const p = real(); realRoleCfg(p).expressions.managed_policy_arns = { constant_value: [] }; assert.equal(runReal(p).verdict, 'PASS');
+});
+test('REAL managed_policy_arns unknown and configuration section missing or the module not found: fail closed', () => {
+  const a = real(); delete a.configuration; assert.deepEqual(codes(runReal(a)).sort(), ['INLINE_POLICY_ON_ROLE_UNVERIFIABLE', 'MANAGED_POLICY_UNVERIFIABLE']);
+  const b = real(); b.configuration.root_module.module_calls = {}; assert.equal(runReal(b).verdict, 'STOP');
+  const c = real(); c.configuration.root_module.module_calls.g5_option_q_verification_principal.module.resources = realRoleCfg(c) ? [realRoleCfg(c), realRoleCfg(c)] : []; assert.equal(runReal(c).verdict, 'STOP', 'ambiguous (duplicate) role resource config');
+});
+test('REAL managed_policy_arns absent from after with NO unknown marker: fail closed (not a provider-computed value)', () => {
+  const p = real(); delete realRole(p).change.after_unknown.managed_policy_arns; const r = runReal(p);
+  assert.equal(r.verdict, 'STOP'); assert.deepEqual(codes(r), ['MANAGED_POLICY_UNVERIFIABLE']);
+});
+test('REAL managed_policy_arns known: non-empty stops, empty list and null pass', () => {
+  for (const [val, want] of [[['arn:aws:iam::aws:policy/ReadOnlyAccess'], 'MANAGED_POLICY'], [[], null], [null, null]]) {
+    const p = real(); const ch = realRole(p).change; ch.after.managed_policy_arns = val; delete ch.after_unknown.managed_policy_arns;
+    const r = runReal(p); if (want) { assert.equal(r.verdict, 'STOP'); assert.deepEqual(codes(r), [want]); } else assert.equal(r.verdict, 'PASS', JSON.stringify(r.violations));
+  }
+});
+test('REAL inline_policy block on the role: configured, known non-empty and unverifiable each stop; known empty passes', () => {
+  const a = real(); realRoleCfg(a).expressions.inline_policy = [{ name: { constant_value: 'x' } }]; assert.deepEqual(codes(runReal(a)), ['INLINE_POLICY_ON_ROLE_UNVERIFIABLE']);
+  const b = real(); const ch = realRole(b).change; ch.after.inline_policy = [{ name: 'x', policy: '{}' }]; delete ch.after_unknown.inline_policy; assert.deepEqual(codes(runReal(b)), ['INLINE_POLICY_ON_ROLE']);
+  const c = real(); const cc = realRole(c).change; cc.after.inline_policy = []; delete cc.after_unknown.inline_policy; assert.equal(runReal(c).verdict, 'PASS');
+});
+test('REAL permissions_boundary: set, or planned unknown, stops; null passes', () => {
+  const a = real(); realRole(a).change.after.permissions_boundary = 'arn:aws:iam::000000000000:policy/x'; assert.deepEqual(codes(runReal(a)), ['PERMISSIONS_BOUNDARY']);
+  const b = real(); delete realRole(b).change.after.permissions_boundary; realRole(b).change.after_unknown.permissions_boundary = true; assert.deepEqual(codes(runReal(b)), ['PERMISSIONS_BOUNDARY']);
+});
+test('REAL the genuine plan with a tampered inline policy, a widened trust, or an extra attachment stops with the specific code', () => {
+  const a = real(); const pol = a.resource_changes.find((r) => r.type === 'aws_iam_role_policy'); const doc = JSON.parse(pol.change.after.policy); doc.Statement[0].Action.push('lambda:*'); pol.change.after.policy = JSON.stringify(doc);
+  assert.deepEqual(codes(runReal(a)), ['POLICY_MISMATCH']);
+  const b = real(); const tr = JSON.parse(realRole(b).change.after.assume_role_policy); tr.Statement[0].Condition.StringLike['token.actions.githubusercontent.com:job_workflow_ref'] = '*'; realRole(b).change.after.assume_role_policy = JSON.stringify(tr);
+  assert.deepEqual(codes(runReal(b)), ['POLICY_MISMATCH']);
+  const c = real(); c.resource_changes.push({ address: 'module.g5_option_q_verification_principal.aws_iam_role_policy_attachment.managed["x|y"]', module_address: 'module.g5_option_q_verification_principal', mode: 'managed', type: 'aws_iam_role_policy_attachment', change: { actions: ['create'], before: null, after: {}, after_unknown: {}, after_sensitive: {} } });
+  const rc = runReal(c); assert.equal(rc.verdict, 'STOP'); assert.ok(codes(rc).includes('MALFORMED_ENTRY'), 'a real attachment key (role|arn) is outside the R5 address charset: stops as unprintable');
+  c.resource_changes.at(-1).address = 'module.g5_option_q_verification_principal.aws_iam_role_policy_attachment.managed["x"]';
+  const rd = runReal(c); assert.ok(codes(rd).includes('POLICY_CHANGE')); assert.ok(codes(rd).includes('COUNT_MISMATCH'));
+});
+
+// ---- R9 doc-guard against the existing design text (the only stable sitting text on main) ----
+test('R9 doc-guard: the design doc step 3 expectation equals what the checker enforces; the doc does not yet name the checker (not invented here)', () => {
+  const doc = readFileSync(join(D, '..', '..', '_docs', 'separation', 'G5_OPTION_Q_VERIFICATION_PRINCIPAL_DESIGN_2026-12-31.md'), 'utf8');
+  assert.ok(doc.includes('expected: 1 role, 1 inline policy, 0 OIDC providers, 0 managed attachments'), 'design step 3 marker changed: re-pin this guard to the new sitting text');
+  const r = runReal(real()); assert.equal(r.verdict, 'PASS');
+  assert.equal(r.counts.add, 2); assert.deepEqual(r.found.map((a) => a.split('.').slice(-2)[0]), ['aws_iam_role', 'aws_iam_role_policy']);
+  assert.ok(!doc.includes('g5-verification-plan-check'), 'the doc now names the checker: replace this assertion with a guard that the quoted PASS line equals PASS_PREFIX');
 });
