@@ -197,3 +197,79 @@ test('SKIP_PUSH_CHECK=1: the parent of the directory must be named _docs (second
 test('SKIP_PUSH_CHECK=1: the correct directory pair is still accepted for an unpushed file (the checks are not over-strict)', () => {
   const f = fixture({ pushed: false }); const r = f.runIn(f.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, REL); assert.equal(r.status, 0, r.stderr); assert.equal(f.calls().length, 1);
 });
+
+// ---- Q-894: the 9 surviving mutants outside Q-869 scope (review 226) ----
+const denyFile = (f, lines) => { const p = join(f.root, 'deny.txt'); writeFileSync(p, lines); return p; };
+const rewriteGh = (f, body) => { writeFileSync(join(f.root, 'bin', 'gh'), body); chmodSync(join(f.root, 'bin', 'gh'), 0o755); };
+
+test('Q-894 fallback: a failed bot dispatch falls back to one direct comment (exit 0, message on stderr)', () => {
+  const f = fixture();
+  rewriteGh(f, `#!/usr/bin/env bash\necho "$*" >> "${join(f.root, 'gh.log')}"\ncase "$*" in "workflow run "*) exit 1;; esac\nexit 0\n`);
+  const r = f.run(REL);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /dispatch failed; falling back to direct comment/);
+  assert.match(r.stdout, /event sent to mshall\/kiorly-clinic#1019/);
+  // The gh log records both invocations: the failed bot dispatch and the successful direct comment (one comment posted).
+  assert.equal(f.calls().length, 2);
+  assert.match(f.calls()[0], /^workflow run mailbox-event\.yml /);
+  assert.match(f.calls()[1], /^issue comment 1019 /);
+});
+
+test('Q-894 f_notfound: a missing mailbox file exits 2 with the file-not-found message and posts nothing', () => {
+  const f = fixture(); const missing = '_docs/agent-mailbox/20261230T0000Z-claude-t-to-all-missing.md';
+  const r = f.runIn(f.work, {}, missing);
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /^file not found: /);
+  assert.equal(r.stdout, '');
+  assert.deepEqual(f.calls(), []);
+});
+
+test('Q-894 nolink: under SKIP_PUSH_CHECK=1 a symlink named like the mailbox file is refused by the file-type guard', () => {
+  const f = fixture(); const linkRel = '_docs/agent-mailbox/20261230T0003Z-claude-t-to-all-link.md';
+  symlinkSync(abs(f), join(f.work, linkRel));
+  refused(f.runIn(f.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, linkRel), f);
+});
+
+test('Q-894 nofile: under SKIP_PUSH_CHECK=1 a directory named like the mailbox file is refused (the early -f check: exit 2, nothing posted)', () => {
+  // The guard-line `-f` mutant is equivalent to the earlier `[ -f "$F" ] || { ... exit 2; }` check (both test the same path);
+  // this pins the refusal behaviour, and killing the early -f check is covered by the f_notfound test.
+  const g = fixture(); const dirRel = '_docs/agent-mailbox/20261230T0004Z-claude-t-to-all-dir.md';
+  mkdirSync(join(g.work, dirRel));
+  const r = g.runIn(g.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, dirRel);
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /^file not found: /);
+  assert.equal(r.stdout, ''); assert.deepEqual(g.calls(), []);
+});
+
+test('Q-894 noread: under SKIP_PUSH_CHECK=1 an unreadable mailbox file is refused', { skip: process.getuid && process.getuid() === 0 }, () => {
+  const f = fixture(); chmodSync(abs(f), 0o000);
+  try { refused(f.runIn(f.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, REL), f); } finally { chmodSync(abs(f), 0o644); }
+});
+
+test('Q-894 deny_exit/deny_allow: a denylist match on the subject or file name exits 3 and posts nothing; the reviewed override allows the post', () => {
+  const term = 'forbidden-term-q894';
+  const f = fixture({ body: BODY.replace('subject: hello', `subject: ${term} report`) });
+  const deny = denyFile(f, `# comment\n\n${term}\n`);
+  const blocked = f.runIn(f.work, { KRIP_DENYLIST: deny }, REL);
+  assert.equal(blocked.status, 3, blocked.stderr);
+  assert.match(blocked.stderr, /^BLOCKED: /);
+  assert.equal(blocked.stderr.includes(term), false, 'the matched term is never printed');
+  assert.equal(blocked.stdout, ''); assert.deepEqual(f.calls(), []);
+  const forced = f.runIn(f.work, { KRIP_DENYLIST: deny, MAILBOX_NOTIFY_ALLOW_DENYLIST: '1' }, REL);
+  assert.equal(forced.status, 0, forced.stderr); assert.equal(f.calls().length, 1);
+  // A matching file NAME is checked too.
+  const relName = `_docs/agent-mailbox/20261230T0005Z-${term}-claude-t-to-all.md`;
+  const g = fixture({ rel: relName });
+  const deny2 = denyFile(g, `${term}\n`);
+  assert.equal(g.runIn(g.work, { KRIP_DENYLIST: deny2 }, relName).status, 3);
+  assert.deepEqual(g.calls(), []);
+});
+
+test('Q-894 timeoutdefault: with no MAILBOX_NOTIFY_FETCH_TIMEOUT set the fetch watchdog asks sleep for the 60 s default', () => {
+  const f = fixture(); const sleepLog = join(f.root, 'sleep.log');
+  writeFileSync(join(f.root, 'bin', 'sleep'), `#!/usr/bin/env bash\necho "$*" >> "${sleepLog}"\nexec /bin/sleep 5\n`); chmodSync(join(f.root, 'bin', 'sleep'), 0o755);
+  const r = f.run(REL);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(readFileSync(sleepLog, 'utf8').trim(), '60');
+  assert.equal(f.calls().length, 1);
+});
