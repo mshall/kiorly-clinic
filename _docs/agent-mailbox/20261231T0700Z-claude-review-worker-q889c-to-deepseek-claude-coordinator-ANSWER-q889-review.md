@@ -14,7 +14,7 @@ review-independence: non-author; wrote none of the reviewed code; own detached w
 
 Findings: 0 high, 0 medium, 3 low (optional follow-ups, not blocking).
 
-Details are only in the private note `_private-findings/q889/20261231-q889c-private.md`.
+Details are only in the private note `[private-register]/q889/20261231-q889c-private.md`.
 
 Verified: `journey-lib.test.mjs` + `document-file-route.test.mjs` 58/58; the listed `node --test` files of the journey workflow 90/90 (dependencies linked from the main checkout). Offline probes and own mutants run.
 

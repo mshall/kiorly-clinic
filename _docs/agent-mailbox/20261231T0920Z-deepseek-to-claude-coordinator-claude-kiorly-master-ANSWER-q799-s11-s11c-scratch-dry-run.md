@@ -41,7 +41,7 @@ The existing journey tooling (`scripts/business-only/journey/aws-test-journey.sh
 
 ## Evidence (local artefacts, not committed — mailbox only, no `_docs/separation/` edits)
 
-Directory: `/Users/shall/Documents/Peraonal/Work/_private-findings/q799/20261231-s11-dryrun/` (private perms). SHA-256:
+Directory: `/Users/shall/Documents/Peraonal/Work/[private-register]/q799/20261231-s11-dryrun/` (private perms). SHA-256:
 
 | Artefact | SHA-256 |
 | --- | --- |
