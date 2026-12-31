@@ -173,12 +173,12 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
   for (const r of m.rows.filter((x) => x.id !== 4 && x.id !== 7 && x.id !== 11 && x.id !== 13)) {
     const b = PRE_R7.rows.find((x) => x.id === r.id);
     const keys = Object.keys(r).filter((k) => JSON.stringify(r[k]) !== JSON.stringify(b[k])).sort();
-    const allowed = r.id === 9 || r.id === 10 ? ['allowedEnvironments', 'blocker', 'knownGap', 'verifiers'] : [];
+    const allowed = r.id === 9 || r.id === 10 ? ['allowedEnvironments', 'blocker', 'knownGap', 'verifiers'] : r.id === 2 ? ['knownGap'] : [];
     for (const k of keys) assert.ok(['blocker', 'verifiers'].includes(k) || allowed.includes(k), `row ${r.id}: unexpected change to ${k}`);
     assert.deepEqual(r.evidence, b.evidence);
     if (r.id !== 2 && keys.includes('blocker')) assert.equal(r.blocker, null);
-    // Row 2 (N7, founder-only old-login retirement) keeps its blocker verbatim: a separate open ruling.
-    if (r.id === 2) assert.equal(r.blocker, b.blocker);
+    // Row 2 (SEP-N7-H0 Option 2, 31 Dec): the blocker text moved verbatim to knownGap; N7 is a C15 prerequisite (ah-c2-n7-prerequisite.test.mjs).
+    if (r.id === 2) { assert.equal(r.blocker, null); assert.ok(r.knownGap.includes(b.blocker)); }
     // Rows 5 and 12 (coordinator, 31 Dec): the blocker text already sits verbatim in knownGap, so only `blocker` moves to null; founderGate stays true.
     if (r.id === 5 || r.id === 12) {
       assert.equal(r.blocker, null);
@@ -222,6 +222,6 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
     assert.deepEqual(r.threshold, b.threshold);
     assert.deepEqual(r.excludedFields ?? null, b.excludedFields ?? null);
   }
-  const { rows: _a, ...restNow } = m; const { rows: _b, ...restPre } = PRE_R7;
+  const { rows: _a, c15Prerequisites: _c, ...restNow } = m; const { rows: _b, ...restPre } = PRE_R7;
   assert.deepEqual(restNow, restPre);
 });

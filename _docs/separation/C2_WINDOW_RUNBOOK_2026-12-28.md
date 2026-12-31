@@ -10,7 +10,7 @@ Row (manifest id 2): metrics `roles_total == 12` and `foreign_secrets == 0`; `re
 |---|---|---|
 | `roles_total` | **No tool emits it.** Inputs: `providersplit-roles-check.sh` (`kiorly-test-provider-split-rolecheck`), `marketplacesplit-roles-check.sh` (`kiorly-test-marketplace-split-rolecheck`), both views `catalog`, `negative`, `all`; check `c01` counts 4 clean roles per database | Derived: sum over the three databases of roles named `<db prefix>_(owner|migrator|runtime|jobs)` that exist and have no superuser, createdb, createrole, replication or bypassrls. Must equal 12 |
 | `foreign_secrets` | **No tool exists** (A2, owner deepseek, `scripts/separation/foreign-secret-audit.mjs` not on main; `git log --grep` and `ls scripts/separation` show none, CODE-READ) | Derived by the future audit: count of service env keys that reference a database or password belonging to another service. Must equal 0, with a negative control that fails with exit 1 |
-| Old login retirement (N7) | founder, separate | `rolcanlogin=false` for the 3 old logins; **not a metric of this row** (see section 5, wording) |
+| Old login retirement (N7) | founder; mandatory C15 prerequisite since 31 Dec (SEP-N7-H0 Option 2) | `rolcanlogin=false` for the 3 old logins; **not a metric of this row** (see section 5, wording) |
 
 Wrong or missing for the platform database: **there is no `platformsplit-roles-check.sh`** (CODE-READ `ls agent-roles | grep -c platformsplit-roles-check` returns 0; the only platform documents are `-roles-split` and `-migrate`). So the platform half of `roles_total` and of the catalog checks has no SSM document. Options for the coordinator: a new parametrised check document (script change, normal PR), or read the platform catalog through the T-11 read-only views and the rolecheck matrix (`scripts/separation/rolecheck-matrix.mjs`, kimi A3, FIXTURE_TESTED only). Not decided here.
 
@@ -18,7 +18,7 @@ Stale or wrong text found (row text is not edited here; proposed wording only):
 
 | # | Where | Today | Proposed |
 |---|---|---|---|
-| 1 | Manifest row 2 `knownGap` and `blocker`: "Phase B; old login role retirement (N7) is founder-only" | the blocker line says N7 must be done; the metrics do not mention N7; readiness 3.2 row 2.6 and `AH_C2_EVIDENCE_C01_C05` section "cheapest test" list N7 as a third check (`rolcanlogin=false`, 3 of 3) | Decide one reading. Aligned wording if N7 is **not** part of MET: "knownGap: Phase B roles not applied on TEST; foreign-secret audit not written. N7 (old login retirement) is a separate founder action tracked outside this row." If N7 **is** part of MET, add a third metric `old_logins_login_enabled == 0` and keep `founderGate: true`. Coordinator ruling item 5 says the first reading: use it |
+| 1 | (SUPERSEDED 31 Dec by SEP-N7-H0 Option 2: the `blocker` text moved verbatim to row 2 `knownGap` and N7 is the mandatory C15 prerequisite `c15Prerequisites` id `N7`; C02 still needs its own evidence.) Manifest row 2 `knownGap` and `blocker`: "Phase B; old login role retirement (N7) is founder-only" | the blocker line says N7 must be done; the metrics do not mention N7; readiness 3.2 row 2.6 and `AH_C2_EVIDENCE_C01_C05` section "cheapest test" list N7 as a third check (`rolcanlogin=false`, 3 of 3) | Decide one reading. Aligned wording if N7 is **not** part of MET: "knownGap: Phase B roles not applied on TEST; foreign-secret audit not written. N7 (old login retirement) is a separate founder action tracked outside this row." If N7 **is** part of MET, add a third metric `old_logins_login_enabled == 0` and keep `founderGate: true`. Coordinator ruling item 5 says the first reading: use it |
 | 2 | `evidenceSource`: "read each service env keys through the read-only view" | no read-only T-11 view for service env keys is named anywhere (UNVERIFIED) | name the view or say "static audit over the service manifests (A2) plus the T-11 role catalog" |
 | 3 | `threshold.text` "4 roles per database (12 total); 0 foreign secrets" | consistent with the checks; but `c01` also needs "no extra attributes", and the EVIDENCE doc adds "0 membership in `platform`" | keep the metrics, state in the evidence file that attribute and membership checks are part of the 12 being counted |
 | 4 | Role document text (`platformsplit-roles-apply.sql`, `platformsplit-roles-split.sh` line 13 `DB=kiorly_platform`, `platformsplit-migrate.sh` line 13, `infra/business-only/profile.json` `databases`) | kernel database named `kiorly_platform` | real name is `platform` (ruling item 1). Measured effect in section 2: applying the document verbatim to `platform` fails, see finding F-DB |
@@ -65,7 +65,7 @@ Not proven by scratch: that the role policy allows the `kiorly-test-marketplace-
 
 ## 3. Window runbook (coordinator-granted TEST window; agents have no TEST access)
 
-Window owner: **coordinator** (claims table, one deploy at a time, no overwrite). Founder-only: the SSO policy check if the private role policy needs a change; N7 (separate, not in this window). C2 has no window of its own: it reads state created by B1 and the platform role step, and is measured in B4.
+Window owner: **coordinator** (claims table, one deploy at a time, no overwrite). Founder-only: the SSO policy check if the private role policy needs a change; N7 (not in this window; now a mandatory C15 prerequisite, SEP-N7-H0 Option 2). C2 has no window of its own: it reads state created by B1 and the platform role step, and is measured in B4.
 
 | Dependency | State |
 |---|---|
@@ -102,7 +102,7 @@ Everything on TEST (roles, passwords, container name, role policy prefix), the A
 
 | # | Item | Owner |
 |---|---|---|
-| 1 | N7 wording: adopt section 1 row 1 first reading (not part of MET) and refresh `knownGap` and `blocker` | coordinator, then a manifest PR (cursor) |
+| 1 | (SUPERSEDED 31 Dec, SEP-N7-H0 Option 2) N7 wording: adopt section 1 row 1 first reading (not part of MET) and refresh `knownGap` and `blocker` | coordinator, then a manifest PR (cursor) |
 | 2 | F-DB: parametrise the platform database name in `platformsplit-roles-apply.sql`, `platformsplit-roles-split.sh`, `platformsplit-migrate.sh` and `rolecheck-matrix.mjs`; adapt `infra/business-only/profile.json` text | script owner via normal PR |
 | 3 | F-NOCHK: a platform rolecheck document or a ruling that the matrix route is accepted | coordinator |
 | 4 | A2 scope: which manifests list Marketplace and platform services | coordinator, deepseek |
