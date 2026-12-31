@@ -1,5 +1,7 @@
 # Q-383 H0 re-freeze: ops-ready command sheet and current-head rehearsal (deepseek, 30 Dec 2026)
 
+> C4 VERIFIER NOTE (31 Dec 2026): C4 verifier of record: see manifest row 4. Mentions of kimi as the C4 verifier below describe row 4 as merged by Clinic PR 1035; Clinic PR 1105 proposes `claude-independent-reviewer` instead (proposed in PR 1105, ruling pending; no approval exists). The session ids and front-matter values quoted below are literals of the PR 1035 state and change only if the ruling lands.
+
 Author: `deepseek` (docs only; non-author of `C4_PRE_H0_MANIFEST_AND_REGENERATE_PREP_2026-12-31.md`, `C4_DRYRUN_2026-12-31.md`, `Q383_H0_REFREEZE_RUNBOOK_2026-12-31.md` and `Q383_REFREEZE_RUNBOOK_2026-12-31.md`, which stay the rule sources). Status: **PREPARATION; nothing frozen or registered.** No candidate SHA is chosen, no manifest field is set, no evidence file is written, no freeze is executed, no C4 MET claim is made. MET is only ever the output of `node scripts/separation/ah-c2-verify.mjs` after `H0`.
 
 This sheet does not restate the rules. It gives the exact command set to run once the coordinator names `H0`, the current manifest state, the measured rehearsal at current heads (expected **`nonOwned 152, unmapped 0, diff 152/0/0`**) and the blockers still open. Sources: `C4_PRE_H0_MANIFEST_AND_REGENERATE_PREP_2026-12-31.md` (R0 to R16), `C4_DRYRUN_2026-12-31.md` (blockers B1 to B7), `H0_MERGE_OR_DEFER_LIST_2026-12-31.md`, `Q383_H0_REFREEZE_RUNBOOK_2026-12-31.md`, `AH_C2_NEXT_ACTION_MAP_2026-12-31.md` (C04).

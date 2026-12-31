@@ -1,5 +1,7 @@
 # C04 candidate freeze readiness (H0 vs H1, frozen set, grant authority, manifest draft) (30 Dec 2026, read 16:55Z to 17:02Z)
 
+> C4 VERIFIER NOTE (31 Dec 2026): C4 verifier of record: see manifest row 4. Mentions of kimi as the C4 verifier below describe row 4 as merged by Clinic PR 1035; Clinic PR 1105 proposes `claude-independent-reviewer` instead (proposed in PR 1105, ruling pending; no approval exists). The session ids and front-matter values quoted below are literals of the PR 1035 state and change only if the ruling lands.
+
 Author: `claude-kiorly-master` (docs only). **No freeze executed, no SHA registered, no manifest, evidence or register write, no review record, no merge, no deploy, no AWS call, no verifier or launch-guard change.** C04 stays `BLOCKED CANDIDATE_HEAD_UNSET`; verifier `metOf14` **0 of 14**, VERDICT NO_GO (MEASURED 17:00Z). MET is only the output of `node scripts/separation/ah-c2-verify.mjs`.
 
 Labels: MEASURED = live `gh` / script run in a fresh worktree of Clinic `origin/main` `95f7cf3de` (moves with every merge; re-read at F0/F1). CODE-READ = file at that SHA. ANALYSIS = reasoning from the two. UNVERIFIED = not checked.
@@ -119,7 +121,7 @@ Freeze (coordinator, minutes): F1 read the four heads in one loop + UTC; F2 mail
 
 Independent review of the manifest and freeze ANSWER (gate: risk 3, two APPROVE records from two different reviewer names, non-author, bound to the exact SHA of the file reviewed; a later CHANGES_REQUESTED blocks; `claude-kiorly-master` and `claude-coordinator` count as authors):
 
-1. **kimi** (also the registered C4 verifier of record, session `kimi-c4-verifier-20261230-38d8d88a7ceb`; foreign family as required by row 4 `minForeignFamily 1`);
+1. **kimi** (also, per PR 1035, the registered C4 verifier; C4 verifier of record: see manifest row 4 (kimi per PR 1035; claude-independent-reviewer proposed in PR 1105, ruling pending); session `kimi-c4-verifier-20261230-38d8d88a7ceb`; foreign family as required by row 4 `minForeignFamily 1`);
 2. **deepseek** for the manifest content review (it authored the C4 evidence and the H0 ops sheet, so it is not the C4 verifier; for the manifest review it is non-author of this file);
 3. fallback second name if either is unavailable: **claude-independent-reviewer-200 to -209**.
 

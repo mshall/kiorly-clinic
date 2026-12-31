@@ -1,5 +1,7 @@
 # Q-383 H0 re-freeze: blocker state, SHA mapping, who runs what, expiry plan (30 Dec 2026)
 
+> C4 VERIFIER NOTE (31 Dec 2026): C4 verifier of record: see manifest row 4. Mentions of kimi as the C4 verifier below describe row 4 as merged by Clinic PR 1035; Clinic PR 1105 proposes `claude-independent-reviewer` instead (proposed in PR 1105, ruling pending; no approval exists). The session ids and front-matter values quoted below are literals of the PR 1035 state and change only if the ruling lands.
+
 Author: `claude` (docs only). Status: PREPARATION. **No freeze was executed, no SHA was chosen, no manifest or evidence register write, no deploy, no TEST window.** C4 stays BLOCKED and every other AH-C2 criterion stays NOT MET until `node scripts/separation/ah-c2-verify.mjs` prints MET.
 
 This file complements, and does not replace, `_docs/separation/Q383_REFREEZE_RUNBOOK_2026-12-31.md` (steps F0 to F12, C4 record draft, verifier steps R1 to R8, read-only dry-run list). Read that file for command-level detail; this one adds the live blocker readback, the SHA-to-repo mapping, the agent/founder split, the timing risk and the fallback when the window closes first. Both files must be final before `H0` is named (the registration chain refuses later edits to `_docs/separation/`, reason `R1_INPUT_PATH_CHANGED`).
