@@ -38,6 +38,7 @@ const FORBIDDEN_ROW_KEYS = ['status', 'state', 'declared', 'result', 'met', 'ver
 const ROW_KEYS = new Set(['id', 'title', 'risk', 'planState', 'knownGap', 'evidenceSource', 'threshold', 'requiredEvidenceKinds',
   'allowedEnvironments', 'applicableRepos', 'authors', 'rowAuthor', 'docEditors', 'verifierRequirement', 'reducedIndependence',
   'evidence', 'verifiers', 'blocker', 'founderGate']);
+const MANIFEST_KEYS = new Set(['schemaVersion', 'tool', 'description', 'policy', 'candidate', 'rows', 'c15Prerequisites']);
 const OPS = { '==': (a, b) => a === b, '>=': (a, b) => a >= b, '<=': (a, b) => a <= b };
 // Rows whose evidence must carry an evidenceClass (C9 ledger and C10 identity, loopback restore, Q-476 / ruling R7). A hand-written
 // unclassed record is refused there; on every other row a class is optional but, when present, must validate.
@@ -58,6 +59,17 @@ export const C07_MESSAGES = Object.freeze({
   C07_RECORD_TOO_COMPLEX: 'row 7 evidence record is nested too deeply or is too large to canonicalise (limit 64 levels, 50000 values); it cannot be checked',
   C07_NO_TOOL_WRITTEN_MEASURED_RECORD: 'row 7 needs at least one tool-written MEASURED LOCAL record; FIXTURE_TESTED may only supplement',
 });
+// SEP-N7-H0 Option 2 (founder decision, 31 Dec 2026): N7 (old login role retirement) is no longer a C02 blocker or an H0
+// prerequisite; it is a mandatory C15 final-closure prerequisite, enforced HERE (code), not by manifest text alone. The check
+// list and the evidence class are pinned in code so a manifest edit cannot shrink them. Verdict stays NO_GO and criterion 15
+// becomes BLOCKED with N7_PREREQUISITE_UNMET unless a valid, head-bound, independently verified N7 record is present.
+export const N7_ID = 'N7';
+export const N7_UNMET = 'N7_PREREQUISITE_UNMET';
+export const N7_REQUIRED_CHECKS = Object.freeze(['revocationExecuted', 'legacyRoleCannotAuthenticate', 'independentServicesOperational',
+  'noUnauthorizedCrossDatabaseAccess', 'rollbackPrepared', 'runtimeEvidenceRecorded', 'dependenciesVerifiedBeforeRevocation']);
+export const N7_EVIDENCE_CLASS = 'TEST_RUNTIME_VERIFIED';
+const N7_ENTRY_KEYS = new Set(['id', 'title', 'decision', 'requirements', 'requiredChecks', 'requiredEvidenceKinds', 'allowedEnvironments',
+  'requiredEvidenceClass', 'applicableRepos', 'evidence']);
 const HEX40 = /^[0-9a-f]{40}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 
@@ -93,6 +105,8 @@ export function validateManifest(m) {
   else for (const [r, v] of Object.entries(repos)) {
     if (!isObj(v) || !(v.sha === null || HEX40.test(v.sha ?? ''))) errs.push(`candidate.repos.${r}.sha must be null or 40 hex`);
   }
+  for (const k of Object.keys(m)) if (!MANIFEST_KEYS.has(k)) errs.push(`unknown manifest key "${k}"`);
+  errs.push(...validateC15Prerequisites(m.c15Prerequisites, repos));
   if (!Array.isArray(m.rows)) { errs.push('rows must be an array'); return errs; }
   if (m.rows.length !== 15) errs.push(`rows must have exactly 15 entries, found ${m.rows.length}`);
   const seen = new Set();
@@ -136,6 +150,34 @@ export function validateManifest(m) {
     if (!Array.isArray(row.verifiers) || !row.verifiers.every((v) => isObj(v) && isStr(v.agent) && isStr(v.session))) errs.push(`${at}: verifiers malformed`);
   }
   for (const id of CRITERIA) if (!seen.has(id)) errs.push(`criterion ${id} has no row`);
+  // N7 left row 2 as a blocker (SEP-N7-H0 Option 2): row 2 must keep naming it in knownGap, never silently drop the requirement.
+  const r2 = m.rows.find((r) => isObj(r) && r.id === 2);
+  if (r2 && !(isStr(r2.knownGap) && /N7/.test(r2.knownGap) && /C15/.test(r2.knownGap))) errs.push('row 2: knownGap must keep naming N7 and its C15 prerequisite (N7 is mandatory, never dropped)');
+  return errs;
+}
+
+// c15Prerequisites: exactly one entry, id N7, with the code-pinned checks, class and kind. Fail closed: a manifest without it is INVALID.
+export function validateC15Prerequisites(list, repos) {
+  const errs = [];
+  if (!Array.isArray(list) || list.length !== 1) return ['c15Prerequisites must be an array with exactly one entry (N7)'];
+  const e = list[0];
+  if (!isObj(e)) return ['c15Prerequisites entry must be an object'];
+  for (const k of Object.keys(e)) if (!N7_ENTRY_KEYS.has(k)) errs.push(`c15Prerequisites.N7: unknown key "${k}"`);
+  if (e.id !== N7_ID) errs.push(`c15Prerequisites entry id must be ${N7_ID}`);
+  if (!isStr(e.title)) errs.push('c15Prerequisites.N7: title missing');
+  if (!isStr(e.decision)) errs.push('c15Prerequisites.N7: decision missing');
+  if (!Array.isArray(e.requirements) || e.requirements.length === 0 || !e.requirements.every(isStr)) errs.push('c15Prerequisites.N7: requirements must be a non-empty string array');
+  if (!Array.isArray(e.requiredChecks) || e.requiredChecks.length !== N7_REQUIRED_CHECKS.length || !N7_REQUIRED_CHECKS.every((c) => e.requiredChecks.includes(c))) errs.push(`c15Prerequisites.N7: requiredChecks must be exactly ${N7_REQUIRED_CHECKS.join(', ')}`);
+  if (!Array.isArray(e.requiredEvidenceKinds) || e.requiredEvidenceKinds.length !== 1 || e.requiredEvidenceKinds[0] !== 'MEASURED') errs.push('c15Prerequisites.N7: requiredEvidenceKinds must be [MEASURED]');
+  if (!Array.isArray(e.allowedEnvironments) || e.allowedEnvironments.length !== 1 || e.allowedEnvironments[0] !== 'TEST') errs.push('c15Prerequisites.N7: allowedEnvironments must be [TEST]');
+  if (e.requiredEvidenceClass !== N7_EVIDENCE_CLASS) errs.push(`c15Prerequisites.N7: requiredEvidenceClass must be ${N7_EVIDENCE_CLASS}`);
+  if (!Array.isArray(e.applicableRepos) || e.applicableRepos.length === 0 || !e.applicableRepos.every(isStr)) errs.push('c15Prerequisites.N7: applicableRepos must be a non-empty string array');
+  else if (isObj(repos)) for (const r of e.applicableRepos) if (!(r in repos)) errs.push(`c15Prerequisites.N7: applicableRepos names unknown repo ${r}`);
+  if (!Array.isArray(e.evidence) || e.evidence.length > 1) errs.push('c15Prerequisites.N7: evidence must be an array of at most one reference');
+  else for (const r of e.evidence) {
+    if (!isObj(r) || !isStr(r.file) || !HEX64.test(r.sha256 ?? '')) errs.push('c15Prerequisites.N7: evidence ref needs file and 64 hex sha256');
+    else if (isAbsolute(r.file) || r.file.split(/[\\/]/).includes('..')) errs.push('c15Prerequisites.N7: evidence path must be relative and inside the manifest directory');
+  }
   return errs;
 }
 
@@ -304,6 +346,70 @@ export function evaluateRow(row, ctx) {
   return out;
 }
 
+// ---------------------------------------------------------------- C15 prerequisite N7 (SEP-N7-H0 Option 2)
+// A valid N7 record: tool-class MEASURED TEST_RUNTIME_VERIFIED evidence, every required check exactly true, bound to the candidate
+// heads, fresh, executed by one agent and verified by a different agent+session of a reviewer-eligible family other than the
+// executor's and not an author of C02, with an APPROVE review record from the trusted base bound to the same heads.
+export function evaluateN7Prerequisite(pr, ctx, c02) {
+  const out = { id: N7_ID, state: 'MET', reasons: [] };
+  const bad = (code, message) => { out.state = N7_UNMET; out.reasons.push({ code, message }); };
+  const { candidate, policy, now } = ctx;
+  if (!c02 || c02.state !== 'MET') bad('N7_C02_NOT_MET', 'C02 must itself be MET on its own credential-isolation evidence (N7 never substitutes for it)');
+  if (pr.evidence.length === 0) { bad('N7_RECORD_MISSING', 'no N7 evidence record in the manifest'); return out; }
+  const ref = pr.evidence[0];
+  const raw = ctx.readEvidence(ref.file);
+  if (raw === null || raw === undefined) { bad('N7_RECORD_MISSING', `${ref.file} not found`); return out; }
+  if (sha256Hex(raw) !== ref.sha256) { bad('N7_HASH_MISMATCH', `${ref.file} does not hash to the manifest value`); return out; }
+  let ev;
+  try { ev = JSON.parse(String(raw)); } catch { bad('N7_RECORD_UNREADABLE', `${ref.file} is not JSON`); return out; }
+  if (!isObj(ev) || ev.prerequisite !== N7_ID) { bad('N7_WRONG_RECORD', `${ref.file} is not an N7 record`); return out; }
+  if (!pr.requiredEvidenceKinds.includes(ev.kind) || ev.mockOnly === true) bad('N7_KIND_NOT_ACCEPTED', 'N7 needs MEASURED, not mock, evidence');
+  if (!pr.allowedEnvironments.includes(ev.environment)) bad('N7_ENV_NOT_ALLOWED', `environment not allowed (${pr.allowedEnvironments.join('|')})`);
+  const classErrs = validateEvidenceClass(ev);
+  if (classErrs.length > 0 || ev.evidenceClass !== pr.requiredEvidenceClass) bad('N7_EVIDENCE_CLASS', `N7 needs a valid ${pr.requiredEvidenceClass} record${classErrs.length ? `: ${classErrs.join('; ')}` : ''}`);
+  if (!Number.isInteger(ev.skipped) || ev.skipped !== 0) bad('N7_SKIPPED', 'skipped count missing or above 0');
+  if (!isStr(ev.command)) bad('N7_NO_COMMAND', 'N7 record names no command');
+  if (!isStr(ev.expected) || ev.expected !== ev.actual) bad('N7_ACTUAL_DIFFERS', 'actual result differs from expected');
+  // every required check is the literal boolean true (a flipped, missing, partial or truthy-string field is refused)
+  for (const c of N7_REQUIRED_CHECKS) {
+    if (/*mut:n7Checks:begin*/ !isObj(ev.checks) || ev.checks[c] !== true /*mut:n7Checks:end*/) bad('N7_CHECK_NOT_TRUE', `N7 check ${c} is not true`);
+  }
+  // heads
+  for (const repo of pr.applicableRepos) {
+    const want = candidate.repos[repo]?.sha ?? null;
+    const have = isObj(ev.shaSet) ? ev.shaSet[repo] : undefined;
+    if (!want) bad('N7_CANDIDATE_HEAD_UNSET', `candidate head for ${repo} is not fixed`);
+    else if (/*mut:n7Head:begin*/ have !== want /*mut:n7Head:end*/) bad('N7_STALE_HEAD', `N7 record sha for ${repo} differs from the candidate`);
+  }
+  // time
+  const executed = Date.parse(ev.executedAtUtc);
+  const until = Date.parse(ev.validUntilUtc);
+  if (Number.isNaN(executed) || Number.isNaN(until)) bad('N7_BAD_TIMESTAMP', 'executedAtUtc or validUntilUtc unreadable');
+  else {
+    if (executed > now.getTime()) bad('N7_FUTURE_TIMESTAMP', 'N7 record timestamp is in the future');
+    if (/*mut:n7Expired:begin*/ until <= now.getTime() || (now.getTime() - executed) / 3_600_000 > policy.maxEvidenceAgeHours /*mut:n7Expired:end*/) bad('N7_EXPIRED', `N7 record expired or older than ${policy.maxEvidenceAgeHours}h`);
+  }
+  // independence
+  const ex = ev.executedBy;
+  const vf = ev.verifiedBy;
+  if (!isObj(ex) || !isStr(ex.agent) || !isStr(ex.session) || !isObj(vf) || !isStr(vf.agent) || !isStr(vf.session)) { bad('N7_NO_INDEPENDENT_VERIFIER', 'N7 record needs executedBy and verifiedBy (agent and session)'); return out; }
+  const vfam = familyOf(vf.agent, policy);
+  const efam = familyOf(ex.agent, policy);
+  const c02Row = ctx.manifest.rows.find((r) => r.id === 2);
+  const c02Agents = new Set([...c02Row.authors.map((a) => a.agent), c02Row.rowAuthor, ...c02Row.docEditors]);
+  const c02Sessions = new Set(c02Row.authors.map((a) => a.session).filter(Boolean));
+  if (/*mut:n7Verifier:begin*/ vfam === null || !vfam.reviewerEligible || vf.agent === ex.agent || vf.session === ex.session || (efam !== null && efam.family === vfam.family) || c02Agents.has(vf.agent) || c02Sessions.has(vf.session) /*mut:n7Verifier:end*/) bad('N7_NO_INDEPENDENT_VERIFIER', 'N7 verifier must be reviewer-eligible, a different agent, session and family from the executor, and not an author of C02');
+  else {
+    for (const repo of pr.applicableRepos) {
+      const rec = latestRecord(ctx.reviews, { id: N7_ID }, vf, repo);
+      const want = candidate.repos[repo]?.sha ?? null;
+      if (!rec) bad('N7_NO_REVIEW_RECORD', `no N7 review record of ${vf.agent} for ${repo}`);
+      else if (rec.source !== policy.trustedReviewSource || rec['review-verdict'] !== 'APPROVE' || !want || rec['review-head'] !== want) bad('N7_REVIEW_NOT_VALID', `N7 review record of ${vf.agent} for ${repo} is untrusted, not APPROVE, or bound to another head`);
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- whole manifest
 export function evaluate(manifest, opts = {}) {
   const errors = validateManifest(manifest);
@@ -319,10 +425,14 @@ export function evaluate(manifest, opts = {}) {
   const rows = [...manifest.rows].sort((a, b) => a.id - b.id).map((r) => evaluateRow(r, ctx));
   const first14 = rows.filter((r) => r.id <= 14);
   const r15 = rows.find((r) => r.id === 15);
+  const c15Prerequisites = manifest.c15Prerequisites.map((p) => evaluateN7Prerequisite(p, ctx, rows.find((r) => r.id === 2)));
   if (r15.state === 'MET') {
     if (/*mut:row15deps:begin*/ first14.some((r) => r.state !== 'MET') /*mut:row15deps:end*/) {
       r15.state = 'NOT_MET';
       r15.reasons.push({ code: 'CRITERIA_1_14_NOT_ALL_MET', message: 'criterion 15 needs criteria 1 to 14 all MET' });
+    } else if (/*mut:n7Gate:begin*/ c15Prerequisites.some((p) => p.state !== 'MET') /*mut:n7Gate:end*/) {
+      r15.state = 'BLOCKED'; // worse than eligible: N7 is a mandatory C15 prerequisite (SEP-N7-H0 Option 2)
+      r15.reasons.push({ code: N7_UNMET, message: 'C15 and SEPARATION_CLOSED stay blocked until N7 (old login role retirement) is completed and independently verified' });
     } else {
       r15.state = VERDICT_ELIGIBLE; // never MET: the founder signs outside the tool
     }
@@ -337,7 +447,7 @@ export function evaluate(manifest, opts = {}) {
     ...base, evaluatedAtUtc: now.toISOString(),
     verdict: eligible ? VERDICT_ELIGIBLE : VERDICT_NO_GO, exitCode: couldNotCheck ? 2 : eligible ? 0 : 1,
     ...(couldNotCheck ? { couldNotCheck } : {}),
-    rows, summary: { metOf14: counts.MET, ...counts, criteria: 15 },
+    rows, c15Prerequisites, summary: { metOf14: counts.MET, ...counts, criteria: 15 },
   };
 }
 

@@ -55,6 +55,39 @@ export function rewriteEvidence(ctx, id, fn) {
   return ctx;
 }
 
+// Hermetic manifests (c4 tests) take the N7 entry and the row 2 knownGap from here so they stay valid under the fail-closed N7 rule.
+export const N7_ROW2_KNOWN_GAP = 'N7 (old login role retirement) is a mandatory C15 prerequisite; fixture.';
+export const n7Entry = () => clone(JSON.parse(readFileSync(REAL_MANIFEST, 'utf8')).c15Prerequisites[0]);
+// SEP-N7-H0 Option 2: a valid, head-bound, independently verified N7 record (synthetic) for the C15 prerequisite.
+export const N7_CHECKS_TRUE = Object.freeze({ revocationExecuted: true, legacyRoleCannotAuthenticate: true, independentServicesOperational: true, noUnauthorizedCrossDatabaseAccess: true, rollbackPrepared: true, runtimeEvidenceRecorded: true, dependenciesVerifiedBeforeRevocation: true });
+export function n7Body(manifest, over = {}) {
+  const pr = manifest.c15Prerequisites[0];
+  const shaSet = {};
+  for (const r of pr.applicableRepos) shaSet[r] = manifest.candidate.repos[r].sha;
+  return {
+    prerequisite: 'N7', kind: 'MEASURED', environment: 'TEST', command: 'synthetic-command-n7', expected: 'expected-n7', actual: 'expected-n7', skipped: 0, mockOnly: false,
+    ...TEST_CLASS_FIELDS, executionEnvironment: 'AWS_TEST_RUNTIME', evidenceClass: 'TEST_RUNTIME_VERIFIED',
+    checks: { ...N7_CHECKS_TRUE }, shaSet, executedAtUtc: EXECUTED, validUntilUtc: VALID_UNTIL,
+    executedBy: { agent: 'claude-n7-exec', session: 'session-n7-exec' }, verifiedBy: { agent: 'kimi-n7-verify', session: 'session-n7-verify' }, ...over,
+  };
+}
+export function addN7Record(ctx) {
+  const pr = ctx.manifest.c15Prerequisites[0];
+  const file = 'evidence/n7.json';
+  ctx.files[file] = JSON.stringify(n7Body(ctx.manifest));
+  pr.evidence = [{ file, sha256: sha(ctx.files[file]) }];
+  for (let i = ctx.reviews.length - 1; i >= 0; i -= 1) if (ctx.reviews[i].criterion === 'N7') ctx.reviews.splice(i, 1);
+  for (const repo of pr.applicableRepos) ctx.reviews.push({ criterion: 'N7', 'review-repo': repo, 'review-head': ctx.manifest.candidate.repos[repo].sha, 'review-verdict': 'APPROVE', 'review-reviewer': 'kimi-n7-verify', 'review-session': 'session-n7-verify', source: ctx.manifest.policy.trustedReviewSource, at: '2026-12-28T11:00:00Z' });
+  return ctx;
+}
+export function rewriteN7(ctx, fn) {
+  const pr = ctx.manifest.c15Prerequisites[0];
+  const file = pr.evidence[0].file;
+  ctx.files[file] = JSON.stringify(fn(JSON.parse(ctx.files[file])));
+  pr.evidence[0].sha256 = sha(ctx.files[file]);
+  return ctx;
+}
+
 export function buildPositive() {
   const manifest = JSON.parse(readFileSync(REAL_MANIFEST, 'utf8'));
   const repos = Object.keys(manifest.candidate.repos);
@@ -80,6 +113,7 @@ export function buildPositive() {
       }
     }
   }
+  addN7Record({ manifest, files, reviews });
   const remoteHeads = Object.fromEntries(repos.map((r) => [r, manifest.candidate.repos[r].sha]));
   return { manifest, files, reviews, remoteHeads, now: NOW };
 }
@@ -115,6 +149,36 @@ export const NEGATIVES = [
     const rec = c.reviews.find((r) => r.criterion === 13);
     rec['review-head'] = hex40('older-review-head');
   }),
+];
+
+// SEP-N7-H0 Option 2 negatives: each must leave criterion 15 BLOCKED with N7_PREREQUISITE_UNMET (or the manifest INVALID, exit 2).
+const n7 = (name, mutate, extra = {}) => neg(name, 15, 'N7_PREREQUISITE_UNMET', mutate, extra);
+const n7Code = (name, code, mutate) => ({ name, n7Code: code, row: 15, code: 'N7_PREREQUISITE_UNMET', build() { const c = buildPositive(); mutate(c); return c; } });
+export const N7_NEGATIVES = [
+  n7('n7_prerequisite_removed_from_manifest', (c) => { delete c.manifest.c15Prerequisites; }, { exitCode: 2 }),
+  n7('n7_prerequisite_id_renamed', (c) => { c.manifest.c15Prerequisites[0].id = 'N8'; }, { exitCode: 2 }),
+  n7('n7_required_check_removed_from_manifest', (c) => { c.manifest.c15Prerequisites[0].requiredChecks.pop(); }, { exitCode: 2 }),
+  n7('n7_row2_blocker_nulled_without_prerequisite', (c) => { c.manifest.c15Prerequisites = []; c.manifest.rows[1].blocker = null; }, { exitCode: 2 }),
+  n7('n7_row2_knowngap_stops_naming_n7', (c) => { c.manifest.rows[1].knownGap = 'Phase B roles not applied on TEST.'; }, { exitCode: 2 }),
+  n7Code('n7_record_missing', 'N7_RECORD_MISSING', (c) => { c.manifest.c15Prerequisites[0].evidence = []; }),
+  n7Code('n7_record_file_missing', 'N7_RECORD_MISSING', (c) => { delete c.files['evidence/n7.json']; }),
+  n7Code('n7_record_hash_mismatch', 'N7_HASH_MISMATCH', (c) => { c.files['evidence/n7.json'] = c.files['evidence/n7.json'].replace('expected-n7', 'tampered'); }),
+  n7Code('n7_record_for_wrong_head', 'N7_STALE_HEAD', (c) => rewriteN7(c, (e) => { e.shaSet.clinic = hex40('older-n7-head'); return e; })),
+  n7Code('n7_review_bound_to_older_head', 'N7_REVIEW_NOT_VALID', (c) => { for (const r of c.reviews) if (r.criterion === 'N7') r['review-head'] = hex40('older-n7-review'); }),
+  n7Code('n7_no_independent_verifier_record', 'N7_NO_INDEPENDENT_VERIFIER', (c) => rewriteN7(c, (e) => { delete e.verifiedBy; return e; })),
+  n7Code('n7_verifier_same_as_executor', 'N7_NO_INDEPENDENT_VERIFIER', (c) => rewriteN7(c, (e) => { e.verifiedBy = { ...e.executedBy }; return e; })),
+  n7Code('n7_verifier_same_family_as_executor', 'N7_NO_INDEPENDENT_VERIFIER', (c) => rewriteN7(c, (e) => { e.verifiedBy = { agent: 'claude-other', session: 'session-other' }; return e; })),
+  n7Code('n7_verifier_is_c02_author', 'N7_NO_INDEPENDENT_VERIFIER', (c) => rewriteN7(c, (e) => { e.verifiedBy = { agent: c.manifest.rows[1].authors[0].agent, session: 'session-x' }; return e; })),
+  n7Code('n7_review_record_missing', 'N7_NO_REVIEW_RECORD', (c) => { c.reviews = c.reviews.filter((r) => r.criterion !== 'N7'); }),
+  n7Code('n7_not_run_record', 'N7_CHECK_NOT_TRUE', (c) => rewriteN7(c, (e) => { e.checks = {}; return e; })),
+  n7Code('n7_partial_fields', 'N7_CHECK_NOT_TRUE', (c) => rewriteN7(c, (e) => { delete e.checks.noUnauthorizedCrossDatabaseAccess; return e; })),
+  n7Code('n7_one_field_flipped', 'N7_CHECK_NOT_TRUE', (c) => rewriteN7(c, (e) => { e.checks.legacyRoleCannotAuthenticate = false; return e; })),
+  n7Code('n7_truthy_string_is_not_true', 'N7_CHECK_NOT_TRUE', (c) => rewriteN7(c, (e) => { e.checks.revocationExecuted = 'true'; return e; })),
+  n7Code('n7_stale_evidence', 'N7_EXPIRED', (c) => rewriteN7(c, (e) => { e.validUntilUtc = '2026-12-28T11:00:00Z'; return e; })),
+  n7Code('n7_mock_evidence', 'N7_KIND_NOT_ACCEPTED', (c) => rewriteN7(c, (e) => { e.mockOnly = true; return e; })),
+  n7Code('n7_wrong_evidence_class', 'N7_EVIDENCE_CLASS', (c) => rewriteN7(c, (e) => { e.evidenceClass = 'LOCAL_VERIFIED'; return e; })),
+  n7Code('n7_skipped_step', 'N7_SKIPPED', (c) => rewriteN7(c, (e) => { e.skipped = 1; return e; })),
+  n7Code('n7_c02_not_met_blocks', 'N7_C02_NOT_MET', (c) => { c.manifest.rows[1].evidence = []; }),
 ];
 
 // Additional negatives that guard the remaining rule logic (each has a mutant in the test file).
@@ -185,6 +249,18 @@ export async function runBattery(mod) {
   NEGATIVES.forEach((n) => check('negative', n));
   EXTRA_NEGATIVES.forEach((n) => check('extra', n));
   EVIDENCE_NEGATIVES.forEach((n) => check('evidence', n));
+  N7_NEGATIVES.forEach((n) => attempt('n7', n.name, () => {
+    const rep = evaluateFixture(mod, n.build());
+    if (rep.verdict === 'ELIGIBLE_FOR_FOUNDER_SIGNATURE') return 'verdict stayed eligible';
+    if (n.exitCode === 2) return rep.exitCode === 2 ? true : `exit ${rep.exitCode}`;
+    const r15 = rep.rows.find((r) => r.id === 15);
+    if (rep.exitCode !== 1 || r15.state === 'MET') return `exit ${rep.exitCode}, C15 ${r15.state}`;
+    // named reason on the prerequisite itself, and criterion 15 blocked by it (unless C02 itself is the cause: C15 is then NOT_MET)
+    const pr = rep.c15Prerequisites?.[0];
+    if (!pr || pr.state !== 'N7_PREREQUISITE_UNMET' || !pr.reasons.some((x) => x.code === n.n7Code)) return `prerequisite ${JSON.stringify(pr?.reasons?.map((x) => x.code))}`;
+    if (n.n7Code !== 'N7_C02_NOT_MET' && !r15.reasons.some((x) => x.code === n.code)) return `C15 reasons ${r15.reasons.map((x) => x.code)}`;
+    return true;
+  }));
   attempt('label', 'same_family_risk2_is_labelled_derived', () => {
     const rep = evaluateFixture(mod, buildSameFamilyRisk2());
     const row = rep.rows.find((r) => r.id === 4);

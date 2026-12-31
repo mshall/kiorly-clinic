@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as verifier from './ah-c2-verify.mjs';
+import { n7Entry, N7_ROW2_KNOWN_GAP } from './ah-c2-verify.fixtures.mjs';
 import { buildRecords } from './ah-c2-reviews-from-mailbox.mjs';
 import { skeletonSha256, clinicDescendantAccepted, chainOk, CHAIN_VERSION } from './ah-c2-registration-chain.mjs';
 
@@ -62,7 +63,7 @@ const row4 = (over = {}) => ({
 });
 
 function manifestWith(row4Over = {}) {
-  const rows = Array.from({ length: 15 }, (_, i) => (i + 1 === 4 ? row4(row4Over) : genericRow(i + 1)));
+  const rows = Array.from({ length: 15 }, (_, i) => (i + 1 === 4 ? row4(row4Over) : i + 1 === 2 ? { ...genericRow(2), knownGap: N7_ROW2_KNOWN_GAP } : genericRow(i + 1)));
   return {
     schemaVersion: 1, tool: 'ah-c2-verify', description: 'Q-428 R1 hermetic fixture',
     policy: {
@@ -75,7 +76,7 @@ function manifestWith(row4Over = {}) {
       ],
     },
     candidate: { note: 'fixture', repos: { clinic: { sha: null }, marketplace: { sha: null }, 'provider-services': { sha: null }, 'backend-components': { sha: null } } },
-    rows,
+    rows, c15Prerequisites: [n7Entry()],
   };
 }
 

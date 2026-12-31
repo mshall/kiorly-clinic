@@ -80,7 +80,8 @@ test('head mismatch: --expect-head drops records bound to another head', () => {
 test('end to end: producer output makes the verifier agree with the hand-built reviews; old head and wrong source stay red', () => {
   const c = buildPositive();
   const toFile = (r, i) => ({ file: `20261228T11${String(i % 60).padStart(2, '0')}Z-r${i}.md`, text: fm({ from: r['review-reviewer'], type: 'ANSWER', criterion: r.criterion, 'review-repo': r['review-repo'], 'review-verdict': r['review-verdict'], 'bound-head': r['review-head'], 'review-session': r['review-session'] }) });
-  const mk = (reviews) => buildRecords(reviews.map(toFile), { source: c.manifest.policy.trustedReviewSource }).records;
+  // N7 (C15 prerequisite) review records are not mailbox criterion records: they pass through unchanged
+  const mk = (reviews) => [...buildRecords(reviews.filter((r) => r.criterion !== 'N7').map(toFile), { source: c.manifest.policy.trustedReviewSource }).records, ...reviews.filter((r) => r.criterion === 'N7')];
   const direct = verifier.evaluate(c.manifest, { now: c.now, reviews: c.reviews.map((r) => ({ ...r })), remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
   const viaProducer = verifier.evaluate(c.manifest, { now: c.now, reviews: mk(c.reviews), remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
   assert.deepEqual(viaProducer.rows.map((r) => [r.id, r.state]), direct.rows.map((r) => [r.id, r.state]));
@@ -89,7 +90,7 @@ test('end to end: producer output makes the verifier agree with the hand-built r
   const old = c.reviews.map((r) => (r.criterion === 4 ? { ...r, 'review-head': 'c'.repeat(40) } : r));
   const rOld = verifier.evaluate(c.manifest, { now: c.now, reviews: mk(old), remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
   assert.ok(rOld.rows.find((r) => r.id === 4).reasons.some((x) => x.code === 'OLD_REVIEW_HEAD'));
-  const bad = buildRecords(c.reviews.map(toFile), { source: 'local-dir' }).records;
+  const bad = buildRecords(c.reviews.filter((r) => r.criterion !== 'N7').map(toFile), { source: 'local-dir' }).records;
   const rBad = verifier.evaluate(c.manifest, { now: c.now, reviews: bad, remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
   assert.ok(rBad.rows.some((r) => r.reasons.some((x) => x.code === 'UNTRUSTED_REVIEW_SOURCE')));
 });

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as verifier from './ah-c2-verify.mjs';
+import { n7Entry, N7_ROW2_KNOWN_GAP } from './ah-c2-verify.fixtures.mjs';
 import { buildRecords } from './ah-c2-reviews-from-mailbox.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -61,7 +62,7 @@ function c4Evidence(clinicSha, over = {}) {
 
 /** Today's state: heads null, row 4 blocker recorded, evidence present, no verifier, no review. */
 function todayState() {
-  const rows = Array.from({ length: 15 }, (_, i) => (i + 1 === 4 ? row4() : genericRow(i + 1)));
+  const rows = Array.from({ length: 15 }, (_, i) => (i + 1 === 4 ? row4() : i + 1 === 2 ? { ...genericRow(2), knownGap: N7_ROW2_KNOWN_GAP } : genericRow(i + 1)));
   const manifest = {
     schemaVersion: 1, tool: 'ah-c2-verify', description: 'Q-428 hermetic fixture',
     policy: {
@@ -74,7 +75,7 @@ function todayState() {
       ],
     },
     candidate: { note: 'fixture', repos: { clinic: { sha: null }, marketplace: { sha: null }, 'provider-services': { sha: null }, 'backend-components': { sha: null } } },
-    rows,
+    rows, c15Prerequisites: [n7Entry()],
   };
   const files = {};
   setEvidence({ manifest, files }, c4Evidence(hex40('clinic-old-record')));
