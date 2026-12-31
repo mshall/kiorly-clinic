@@ -13,7 +13,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-  API_DIR, Http, REPO, buildApiIfMissing, check, createDatabase, dropDatabase, egressVerdict, expectStatus, freePort, gate, migrateAndSeedReference,
+  API_DIR, Http, REPO, buildApiIfMissing, check, createDatabase, dropDatabase, egressVerdict, expectStatus, freePort, gate, isLocalOrCiPgUrl, migrateAndSeedReference,
   refuses, scrubbedEnv, sql, startApi, tcpPeers, withDb, forbiddenEnvKeys,
 } from "./lib.mjs";
 import { runPricingLifecycle } from "./pricing-fixture.mjs";
@@ -24,7 +24,7 @@ const flag = (n) => args.includes(n);
 const val = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
 const adminUrl = process.env.JOURNEY_PG_URL;
 if (!adminUrl) { console.error("JOURNEY_PG_URL (admin URL of a LOCAL or CI Postgres, e.g. postgresql://postgres@127.0.0.1:5671/postgres) is required"); process.exit(2); }
-if (!/@(127\.0\.0\.1|localhost|\[::1\]|postgres)[:/]/.test(adminUrl)) { console.error("refusing: JOURNEY_PG_URL is not a local or CI database"); process.exit(2); }
+if (!isLocalOrCiPgUrl(adminUrl)) { console.error("refusing: JOURNEY_PG_URL is not a local or CI database"); process.exit(2); }
 
 const { steps: STEPS } = JSON.parse(fs.readFileSync(path.join(REPO, "scripts/business-only/journey/steps.json"), "utf8"));
 const REQUIRED = STEPS.filter((s) => s.kind === "LOCAL").map((s) => s.id);

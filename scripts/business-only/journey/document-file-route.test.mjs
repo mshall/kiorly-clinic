@@ -179,3 +179,31 @@ test("Q-889 mutant: the content-type check is anchored at the start of the heade
   if (q.method === "GET" && exactKind0(q) && q.headers.authorization === "Bearer rev") { s.writeHead(200, { "content-type": "text/plain; note=application/pdf" }).end(bytes); return; }
   goodSrv(q, s);
 }, async (base) => { await assert.rejects(() => run(base), /content-type/); }));
+
+test("Q-889 L-1: every kind must be a non-empty string and nonReviewerToken must be a non-blank string", () => withServer(good, async (base) => {
+  for (const badKinds of [[""], [null], ["SYNDICATE_CARD", 42]]) {
+    await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: "app", verificationId: "v1", kinds: badKinds }), /kinds/);
+  }
+  for (const badToken of [" ", 123, {}]) {
+    await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: badToken, verificationId: "v1", kinds: KINDS }), /nonReviewerToken/);
+  }
+}));
+
+test("Q-889 L-1: a non-PDF application/* content type is refused", () => withServer((q, s) => {
+  if (q.method === "GET" && exactKind0(q) && q.headers.authorization === "Bearer rev") { s.writeHead(200, { "content-type": "application/json" }).end(bytes); return; }
+  goodSrv(q, s);
+}, async (base) => { await assert.rejects(() => run(base), /content-type/); }));
+
+test("Q-889 L-1: the never-uploaded kind must answer exactly 404 (403 or 200 are refused)", async () => {
+  for (const status of [403, 200]) {
+    const handler = (q, s) => {
+      if (q.method === "GET" && /NOT_UPLOADED_KIND\/file$/.test(q.url)) {
+        if (q.headers.authorization === "Bearer app") { s.writeHead(403).end(); return; }
+        if (status === 200) { s.writeHead(200, { "content-type": "application/pdf" }).end(bytes); } else { s.writeHead(status).end(); }
+        return;
+      }
+      goodSrv(q, s);
+    };
+    await withServer(handler, async (base) => { await assert.rejects(() => run(base), /never-uploaded kind .* expected 404/); });
+  }
+});
