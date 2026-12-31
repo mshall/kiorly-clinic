@@ -19,7 +19,7 @@ Sources: `scripts/separation/agent-roles-plan-check.mjs` (+ test), `scripts/sepa
 | P2 | Checker for A is on `origin/main` (PR 1037, commit `083bfb19f`) | `git cat-file -e origin/main:scripts/separation/agent-roles-plan-check.mjs` | blob sha at `<HEAD_SHA>` | exists |
 | P3 | Checker for B is `provider-edge-plan-check.mjs` (Q-736, 11 creates). NOT `s10-plan-check.mjs`: its allowlist `status` is `PLACEHOLDER` and a PASS exits 2 unless `--allow-placeholder` (CODE-READ) | `git show origin/main:scripts/separation/s10-plan-check.allowlist.json` shows `"status"` | status word | B uses provider-edge; if the founder script calls s10-plan-check, STOP-C |
 | P4 | Focused checker tests green at `<HEAD_SHA>` | `nice -n 15 node --test scripts/separation/agent-roles-plan-check.test.mjs scripts/separation/provider-edge-plan-check.test.mjs` | tests/pass/fail counts | fail = 0 |
-| P5 | `--print-targets` list equals the 30 names of procedure section 1 (16 add + 14 change) | `node scripts/separation/agent-roles-plan-check.mjs --print-targets \| wc -l`; diff names against section 1 | 30 | 30 and names equal |
+| P5 | `--print-targets` list equals the 36 names of procedure section 1 (19 add + 17 change) | `node scripts/separation/agent-roles-plan-check.mjs --print-targets \| wc -l`; diff names against section 1 | 36 | 36 and names equal |
 | P6 | Policy review of the G-2 option B set done (sha256 of the placeholder-form JSON, verdict) BEFORE assignment | procedure section 4 | policy sha256 | APPROVE exists |
 | P7 | No CI-skip token on the checker or procedure PR heads; docs commits only on main | `git log` of the head | none on code PR | clean |
 
@@ -29,11 +29,11 @@ The founder pastes ONLY the checker output (`node scripts/separation/agent-roles
 
 | # | Line the founder pastes | Must equal | STOP if |
 |---|---|---|---|
-| A1 | First line | `PASS agent-roles plan: 16 add, 14 change (in place), 0 destroy, only aws_ssm_document; plan-sha256=<64-hex>` | first word is `STOP` or `INVALID`; any count differs; any other word |
+| A1 | First line | `PASS agent-roles plan: 19 add, 17 change (in place), 0 destroy, only aws_ssm_document; plan-sha256=<64-hex>` | first word is `STOP` or `INVALID`; any count differs; any other word |
 | A2 | Exit code of the checker | 0 | 1 (STOP) or 2 (INVALID) |
 | A3 | `plan-sha256=` in the checker line | equals the `sha256sum` line of the same file the founder will apply (compare all 64 characters, not a prefix) | any difference, or the founder re-saves the plan afterwards (new file = new sha = new review) |
 | A4 | `no-op entries ignored: N` | any integer is fine, record it | line missing |
-| A5 | Number of `-target=` flags used when planning | 30, produced by `--print-targets` (never hand typed) | not 30, or an untargeted plan |
+| A5 | Number of `-target=` flags used when planning | 36, produced by `--print-targets` (never hand typed) | not 36, or an untargeted plan |
 | A6 | Plan was made with the narrow permission set, identity class | `sts get-caller-identity` role name starts `AWSReservedSSO_kiorly-g2-agent-roles-apply-` (name only) | broad admin role, an agent role, or any negative command in procedure 5b that SUCCEEDED (STOP-N) |
 | A7 | Procedure 5b item 1 lines | head-object on the state key 200 (record presence of `VersionId`), `tofu init` success | any failure that is not AccessDenied on a deliberately failing command |
 | A8 | Procedure 5b item 2 negatives | five AccessDenied code lines (iam list-roles, ssm describe-document `kiorly-test-db-split-append-host-list`, head-object other key, kms describe-key other alias, secretsmanager list-secrets) | any of the five succeeds |
@@ -63,7 +63,7 @@ Checker: `node scripts/separation/provider-edge-plan-check.mjs --plan-json <plan
 | # | Evidence | Compare | STOP / incident |
 |---|---|---|---|
 | C1 | Agent-roles second plan | `No changes` | any diff: BLOCKER mailbox, do not re-apply |
-| C2 | Sorted list of the 16 created document names | equals procedure section 1 (13 marketplace-split, 3 platform-split) | any other name |
+| C2 | Sorted list of the 19 created document names | equals procedure section 1 (13 marketplace-split, 3 platform-split) | any other name |
 | C3 | Revocation (procedure section 6) | assignment removed, permission set deleted, local profile and temp dir removed, post-revocation `get-caller-identity` fails | any item missing |
 | C4 | CloudTrail event NAMES (if available) | only S3, KMS, SSM actions | any IAM event or `DeleteDocument`: incident |
 | C5 | N1 to N10 post-apply negatives (procedure 5c) | `kiorly-test-tofu-apply` still denied on state object and `kms:GenerateDataKey` | widened: incident |
@@ -85,8 +85,8 @@ Synthetic plans built from the exported `EXPECTED_*` sets in a scratch directory
 
 | Fixture | Command | Output (first line) | Exit | Checklist row | Verdict |
 |---|---|---|---|---|---|
-| agent-roles good (16 create + 14 update) | agent-roles-plan-check | `PASS agent-roles plan: 16 add, 14 change (in place), 0 destroy, only aws_ssm_document` | 0 | A1, A2 | would pass A1 |
-| agent-roles + one `delete` of `db_split_read` | same | `STOP ... 16 add, 14 change, 1 destroy, 0 other` and line `- destroy aws_ssm_document.db_split_read` | 1 | A1, A2, STOP-C | CHANGES_REQUESTED |
+| agent-roles good (19 create + 17 update) | agent-roles-plan-check | `PASS agent-roles plan: 19 add, 17 change (in place), 0 destroy, only aws_ssm_document` | 0 | A1, A2 | would pass A1 |
+| agent-roles + one `delete` of `db_split_read` | same | `STOP ... 19 add, 17 change, 1 destroy, 0 other` and line `- destroy aws_ssm_document.db_split_read` | 1 | A1, A2, STOP-C | CHANGES_REQUESTED |
 | agent-roles + `aws_iam_role` update | same | `STOP ... 1 other` and `- policy_change aws_iam_role.r` | 1 | A1, STOP-C | CHANGES_REQUESTED |
 | provider-edge good (11 creates) | provider-edge-plan-check | `PASS provider-edge plan: 11 expected creates, 0 change, 0 destroy, 0 replace` plus `no-op entries ignored: 0` and a `rollback:` line | 0 | B1 to B4 | would pass B1 |
 | provider-edge + one extra `aws_iam_role` create | same | `STOP ... 12 creates (extra creates: 1)` and `- extra create ...aws_iam_role.x[0] [create]` | 1 | B1, STOP-C | CHANGES_REQUESTED |

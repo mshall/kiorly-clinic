@@ -67,18 +67,31 @@ export function hashDocs(fs) {
     while (stack.length) {
       const t = stack.pop();
       for (const m of t.matchAll(/\blocal\.([a-z0-9_]+)/g)) if (!seen.has(m[1]) && locals.has(m[1])) { seen.add(m[1]); parts.push(locals.get(m[1])); stack.push(locals.get(m[1])); }
-      for (const m of t.matchAll(/\$\{path\.module\}\/([A-Za-z0-9_.-]+)/g)) fileSet.add(m[1]);
+      for (const m of t.matchAll(/\$\{path\.module\}\/([A-Za-z0-9_.\/-]+)/g)) fileSet.add(m[1]);
     }
+    // Paths may climb out of the stack directory (../../scripts/...); the fs adapter resolves them against the stack dir (git adapter: at the same revision).
     for (const f of [...fileSet].sort()) { const b = fs.read(f); parts.push(`FILE ${f} ${b ? sha(b) : 'MISSING'}`); }
     out[name] = sha(parts.join('\n--\n'));
   }
   return out;
 }
 
+/** Strict fixture reader: JSON.parse keeps the last of two equal keys silently, so a duplicated document row would pass unnoticed. Any duplicate key at any level throws. */
+export function parseFixtureStrict(text) {
+  const seen = [new Set()]; const re = /"((?:[^"\\]|\\.)*)"\s*:|[{}]/g; let m; let depth = 0; const stack = [new Set()];
+  while ((m = re.exec(text))) {
+    if (m[0] === '{') { depth++; stack.push(new Set()); }
+    else if (m[0] === '}') { depth--; stack.pop(); }
+    else { const k = stack[stack.length - 1]; if (k.has(m[1])) throw new Error(`duplicate key "${m[1]}" in fixture`); k.add(m[1]); }
+  }
+  void seen; void depth;
+  return JSON.parse(text);
+}
+
 export const workingTreeFs = (root) => ({ list: () => readdirSync(root), read: (n) => { try { return readFileSync(path.join(root, n)); } catch { return null; } } });
 export const gitFs = (repo, rev) => ({
   list: () => execFileSync('git', ['-C', repo, 'ls-tree', '--name-only', `${rev}:${STACK_REL}`], { encoding: 'utf8' }).split('\n').filter(Boolean),
-  read: (n) => { try { return execFileSync('git', ['-C', repo, 'show', `${rev}:${STACK_REL}/${n}`], { maxBuffer: 1 << 28 }); } catch { return null; } },
+  read: (n) => { try { return execFileSync('git', ['-C', repo, 'show', `${rev}:${path.posix.normalize(`${STACK_REL}/${n}`)}`], { maxBuffer: 1 << 28 }); } catch { return null; } },
 });
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

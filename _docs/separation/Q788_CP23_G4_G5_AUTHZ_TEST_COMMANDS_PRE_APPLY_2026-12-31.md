@@ -79,7 +79,7 @@ node scripts/separation/agent-roles-plan-check.mjs --plan-json agent-roles.plan.
 | B2 | POSITIVE | three tab-separated fields: a positive size, a timestamp, a version id or `None` | 0 | profile cannot read the state: option C cannot proceed, nothing changed; record `ContentLength`, `LastModified`, `VersionId` for rollback |
 | B3 | POSITIVE (absence) | `An error occurred (404) when calling the HeadObject operation: Not Found` | 254 or 255 (AWS CLI error exit) | the object exists: another run holds the lock; STOP, do not plan |
 | B4 | POSITIVE | `OpenTofu has been successfully initialized!` | 0 | backend or KMS read denied for the founder profile: STOP, BLOCKER (this is the first KMS use) |
-| B5 | POSITIVE | `PASS agent-roles plan: 16 add, 14 change (in place), 0 destroy, only aws_ssm_document; plan-sha256=<64 hex>` | 0 | exit 1 (STOP) or 2 (invalid): do not apply; send the checker output (names, actions, counts, sha only) to the coordinator |
+| B5 | POSITIVE | `PASS agent-roles plan: 19 add, 17 change (in place), 0 destroy, only aws_ssm_document; plan-sha256=<64 hex>` | 0 | exit 1 (STOP) or 2 (invalid): do not apply; send the checker output (names, actions, counts, sha only) to the coordinator |
 
 Only the B5 PASS line plus the independent reviewer APPROVE bound to that plan sha256 and `<HEAD_SHA>` allows the apply (procedure section 1d, step 5).
 

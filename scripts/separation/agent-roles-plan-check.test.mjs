@@ -4,9 +4,9 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
-import { hashDocs, workingTreeFs } from './agent-roles-doc-hash.mjs';
+import { hashDocs, workingTreeFs, gitFs, parseFixtureStrict } from './agent-roles-doc-hash.mjs';
 import { EXPECTED_ADD, EXPECTED_CHANGE, EXPECTED_COUNTS, DEFERRED_N7, checkAgentRolesPlan, formatReport, printTargets } from './agent-roles-plan-check.mjs';
 
 const SHA = 'b'.repeat(64);
@@ -186,13 +186,36 @@ test('A7 mutants: dropping a name, off-by-one counts and add/change swaps are al
 });
 
 // ---- A7 round 1: the classification is proven from content against the recorded baseline hashes, not from a hand-written list ----
-const FIX = JSON.parse(readFileSync(join(D, 'fixtures', 'agent-roles-doc-hashes.json'), 'utf8'));
+const FIX_TEXT = readFileSync(join(D, 'fixtures', 'agent-roles-doc-hashes.json'), 'utf8');
+const FIX = parseFixtureStrict(FIX_TEXT);
 const fixClass = (n) => { const x = FIX.documents[n]; return x.baseline === null ? (DEFERRED_N7.includes(n) ? 'deferred' : 'add') : x.baseline !== x.head ? 'change' : 'unchanged'; };
 test('A7 content proof: recorded head hashes equal the working tree (a document edit forces a regenerated table)', () => {
   const head = hashDocs(workingTreeFs(stackDir));
   assert.deepEqual(Object.keys(head).sort(), Object.keys(FIX.documents).sort());
   for (const n of Object.keys(head)) assert.equal(head[n], FIX.documents[n].head, `${n}: regenerate with agent-roles-doc-hash.mjs --baseline ${FIX.baselineRev}`);
   assert.equal(FIX.baselineRev, 'd9004ccba');
+});
+const repoRoot = join(D, '..', '..');
+const gitHas = (rev) => { try { execFileSync('git', ['-C', repoRoot, 'cat-file', '-e', `${rev}^{commit}`], { stdio: 'ignore' }); return true; } catch { return false; } };
+test('A7 F4 reproducible: the BASELINE column recomputed from git (git show <baseline>:<path>, external files at the baseline too) equals the committed fixture', { skip: !gitHas(FIX.baselineRev) && 'baseline commit not in this (shallow) checkout; CI fetches full history' }, () => {
+  const base = hashDocs(gitFs(repoRoot, FIX.baselineRev));
+  for (const n of Object.keys(FIX.documents)) assert.equal(base[n] ?? null, FIX.documents[n].baseline, `${n}: baseline column drifted; regenerate with agent-roles-doc-hash.mjs --baseline ${FIX.baselineRev}`);
+});
+test('A7 F3 external script files are part of the fingerprint: an edit to p5-ivg-driver.mjs or vertical-booking-p5-parity.mjs changes the affected documents', () => {
+  const real = workingTreeFs(stackDir); const head = hashDocs(real);
+  for (const [file, docs] of [['../../../../../../scripts/separation/p5-ivg-driver.mjs', ['provider_split_p5']], ['../../../../../../scripts/separation/vertical-booking-p5-parity.mjs', ['provider_split_parity']]]) {
+    const mut = { list: real.list, read: (n) => (n === file ? Buffer.from('MUTATED') : real.read(n)) };
+    const h = hashDocs(mut);
+    for (const d of docs) assert.notEqual(h[d], head[d], `${d} must depend on ${file}`);
+    for (const d of Object.keys(head)) if (!docs.includes(d)) assert.equal(h[d], head[d], `${d} must not depend on ${file}`);
+  }
+  assert.ok(real.read('../../../../../../scripts/separation/p5-ivg-driver.mjs'), 'the climbing path resolves to a real file');
+});
+test('A7 F5 a duplicate fixture key is a failure (strict reader)', () => {
+  const dup = FIX_TEXT.replace(/^ "documents": \{\n/m, ' "documents": {\n  "analytics_smoke_read": {"baseline": null, "head": "x"},\n');
+  assert.notEqual(dup, FIX_TEXT);
+  assert.throws(() => parseFixtureStrict(dup), /duplicate key "analytics_smoke_read"/);
+  assert.doesNotThrow(() => parseFixtureStrict(FIX_TEXT));
 });
 test('A7 content proof: add, change, deferred and unchanged sets equal the classification derived from baseline vs head content', () => {
   const names = Object.keys(FIX.documents).sort(); const by = (c) => names.filter((n) => fixClass(n) === c);

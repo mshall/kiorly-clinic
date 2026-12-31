@@ -23,7 +23,7 @@ Q-732 (2 documents) is a strict subset of CP-23 step 3 (36 documents). Both need
 
 ### 1c. Two documents, and what the saved plan must show
 - The two Q-732 documents must appear as `update` (in place), never `replace`, never `delete`.
-- Saved plan, checked by the checker: exactly 36 `aws_ssm_document` changes, 16 `create`, 14 `update`, 0 `delete`, no resource of any other type, no import, no moved state, plan complete and not errored.
+- Saved plan, checked by the checker: exactly 36 `aws_ssm_document` changes, 19 `create`, 17 `update`, 0 `delete`, no resource of any other type, no import, no moved state, plan complete and not errored.
 - Provider checks that a reviewer reads in the sanitized plan JSON: `provider_split_rolesplit.content` contains the section 6c revoke and no `DROP`; `provider_split_rolecheck.content` contains `j09` with `42501`; the embedded sha256 constants match the files at `<HEAD_SHA>` (a reviewer recomputes them from the repository, section 5).
 
 ### 1d. Exact sitting order (one sitting, all founder-run)
@@ -37,15 +37,15 @@ Placeholders only; no values in this file. The base commands are the prep file s
 5. Apply only on checker PASS plus the APPROVE: `tofu apply -input=false agent-roles.tfplan`; `echo "apply exit=$?"`. Expected `Apply complete! Resources: 19 added, 17 changed, 0 destroyed.`
 6. NEW, same session, no extra auth: a second `tofu plan` with the same targets and inputs. Expected "No changes". This proves state and the live documents agree and gives agents their only evidence that nothing drifted (agents cannot read this state).
 7. Optional in the same session: the Q-019 host read from the prep file. `aws sso logout`.
-8. Founder sends: plan sha256, checker PASS line, apply summary line, "No changes" line, the sorted list of the 16 new names. Nothing else.
+8. Founder sends: plan sha256, checker PASS line, apply summary line, "No changes" line, the sorted list of the 19 new names. Nothing else.
 
 **P2 statement-logging gate (coordinator ruling `20261230T1621Z`; hard).** The inert CP-23 step 3 apply (36 SSM documents, sends no password) may proceed with the P2 read recorded NOT MET. **No password-setting document runs with `action=apply` until postgres starts with `log_min_duration_statement=-1` and the P2 reads pass** — this covers B1/B2 `marketplace-split-rolesplit`, `platform-split-rolesplit` and `provider-split-rolesplit` (Q-732 step E). The sitting read runs in `-d postgres` (the `kiorly_marketplace` database does not exist yet); after `kiorly-test-db-split-create-db` creates it, repeat the P2 read in `-d kiorly_marketplace` before any password-setting apply (`CP23_Q019_SSO_SITTING_PREP_2026-12-31.md` Step 2b and standalone "Second P2 read"). The `pg_db_role_setting` audit fails closed: any row naming a logging or pgaudit setting (`log_statement`, `log_min_duration_statement`, `log_min_duration_sample`, `log_transaction_sample_rate`, `log_min_error_statement`, `log_duration`, `pgaudit*`) for any database or role is a STOP; it prints setting names only. Dropping the workspace compose `-c log_min_duration_statement=500` flag is a separate reviewed workspace change; no config is changed by this procedure.
 
 ## 2. Dependency graph: acyclic, one sitting
 
-Nodes: A = PR 1037 (checker) reviewed and merged; B = coordinator grant (CP-03 window, `<HEAD_SHA>`, host lock free, 12 GiB free); C = CP-23 step 2 prefix answer; D = founder apply of the saved plan (this is Q-732 option C AND CP-23 step 3); E = Provider grant `rolesplit action=dry` then `action=apply` (agents, T-11, TEST window); F = `rolecheck view=all` (agents, T-11); G = Q-597 re-read recorded (attach to the AH-C2 manifest waits Q-383); H = CP-23 step 3 result: the 16 new documents exist; I = B1 opens (CP-03 GRANT after C and D).
+Nodes: A = PR 1037 (checker) reviewed and merged; B = coordinator grant (CP-03 window, `<HEAD_SHA>`, host lock free, 12 GiB free); C = CP-23 step 2 prefix answer; D = founder apply of the saved plan (this is Q-732 option C AND CP-23 step 3); E = Provider grant `rolesplit action=dry` then `action=apply` (agents, T-11, TEST window); F = `rolecheck view=all` (agents, T-11); G = Q-597 re-read recorded (attach to the AH-C2 manifest waits Q-383); H = CP-23 step 3 result: the 19 new documents exist; I = B1 opens (CP-03 GRANT after C and D).
 
-Edges: A to D; B to D; C to D (only for the 12 + 2 new documents, see below); D to E; E to F; F to G; D to H; C and D to I. Q-732 is the sub-arrow D to E to F. Q-597 depends on D (documents) and E (grant) only; D does not depend on G. CP-23 step 3 does not depend on Q-732 completing, because D IS Q-732's apply. No node depends on a later node: topological order A, B, C, D, then E, F, G and H, I in parallel.
+Edges: A to D; B to D; C to D (only for the 19 new documents, see below); D to E; E to F; F to G; D to H; C and D to I. Q-732 is the sub-arrow D to E to F. Q-597 depends on D (documents) and E (grant) only; D does not depend on G. CP-23 step 3 does not depend on Q-732 completing, because D IS Q-732's apply. No node depends on a later node: topological order A, B, C, D, then E, F, G and H, I in parallel.
 
 Circularity checked and absent:
 - "The apply route needs the apply role, which needs the grant, which is what Q-732 delivers": removed by option C, because D uses the founder principal, not `kiorly-test-tofu-apply`.
@@ -101,7 +101,7 @@ Reviewer receives: `<HEAD_SHA>`, the checker output and plan sha256, a sanitized
 1. Checker (PR 1037) was independently reviewed and merged before this plan; the merge SHA is at or before `<HEAD_SHA>`.
 2. `<HEAD_SHA>` equals Clinic `origin/main` at the grant time; the saved plan was made from that checkout (founder states `git rev-parse HEAD`).
 3. Resource list: exactly 36 names, all `aws_ssm_document`, equal to the checker's allowlist, equal to the prep file section 1a/1b. Any other type or name: REJECT.
-4. Actions: 19 create, 14 update, 0 delete, 0 replace; the two Q-732 documents are `update`.
+4. Actions: 19 create, 17 update, 0 delete, 0 replace; the two Q-732 documents are `update`.
 5. No `aws_iam_*`, `aws_kms_*`, `aws_s3_*`, `aws_sns_*`, `aws_ssm_association`, role, policy, boundary or trust change; no import, no moved block; plan complete, not errored.
 6. Content spot checks recomputed from the repository at `<HEAD_SHA>`: sha256 of every embedded script/SQL in the 36 documents matches the pins in the plan; `rolesplit` contains section 6c and no `DROP`; `rolecheck` contains `j09` 42501 and `r27` 42883; the two zero-pin documents (`mp_b2_install_sha`, `pk_migrate_sha`) still carry zero pins (inert).
 7. Tags: only `ExpiresReview` differs from the previous values, and it equals the `review_date` the founder states.
