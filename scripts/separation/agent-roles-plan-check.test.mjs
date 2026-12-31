@@ -265,3 +265,9 @@ test('A7 round 3: G2 procedure section 1 table lists exactly the 36 checker targ
   const want = [...EXPECTED_ADD, ...EXPECTED_CHANGE].map((n) => `kiorly-test-${n.replace(/_/g, '-')}`).sort();
   assert.deepEqual(listed.sort(), want); assert.equal(want.length, 36);
 });
+test('A7 round 5: only rc.type lower or mixed-cased (address exact) is refused', () => {
+  for (const type of ['AWS_SSM_DOCUMENT', 'Aws_Ssm_Document']) {
+    const ch = good().filter((c) => c.address !== 'aws_ssm_document.platform_split_migrate'); ch.push({ address: 'aws_ssm_document.platform_split_migrate', type, change: { actions: ['create'], before: {}, after: {} } });
+    const r = run(ch); assert.equal(r.verdict, 'STOP', type); assert.ok(codes(r).includes('OUTSIDE_SET'), type);
+  }
+});
