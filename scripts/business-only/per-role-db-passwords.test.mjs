@@ -477,7 +477,7 @@ describe("Business-only profile: Q-1051 R2 (Q-1056 M1 + L1..L5)", () => {
   });
 
   it("L3: `$${` inside a ${VAR:?message} does not unbalance the reference scan (the superuser variable is still found)", () => {
-    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD:?use $${OTHER}\n") : t));
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", () => "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD:?use $${OTHER}\n") : t));
     const got = checkProfile(dir);
     assert.ok(has(got, /BUSINESS_PG_PASSWORD/), `expected shared-db-password; got ${[...rules(got)].join(",") || "nothing"}`);
   });

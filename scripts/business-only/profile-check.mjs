@@ -62,6 +62,7 @@ function varRefsIn(value) {
       if (str[i + 1] === "{") {
         let depth = 1, j = i + 2;
         for (; j < str.length; j++) {
+          if (str[j] === "$" && str[j + 1] === "$") { j++; continue; }
           if (str[j] === "$" && str[j + 1] === "{") { depth++; j++; continue; }
           if (str[j] === "}") { depth--; if (depth === 0) break; }
         }
@@ -199,9 +200,11 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
   // the postgres service; a postgres service may receive a known app-role variable for role provisioning; ALLOW_* flags, boolean-like
   // literals and `${VAR:?message}` text do not count as password uses. Names only; no password value is printed.
   const PASSWORD_KEY = /(?:^|_)(?:PG)?PASS(?:WORD|WD)$/i;
-  // Q-1051 L-d: `ALLOW_EMPTY_PASSWORD`-style flags are booleans, not passwords; a boolean-like literal is never a password value.
-  const PASSWORD_FLAG_KEY = /(?:^|_)ALLOW_[A-Z0-9_]*PASS(?:WORD|WD)$/i;
+  // Q-1051 L-d / R2 (Q-1056 L1, L2): `ALLOW_*_PASSWORD`-style flags are booleans, not passwords; a boolean-like literal is skipped only for
+  // a non-superuser app-side key (a boolean-like literal used by the superuser or in a URL is still a password).
   const FLAG_VALUE = /^(?:true|false|yes|no|on|off|1|0|enabled|disabled)$/i;
+  // Q-1051 R2 (Q-1056 M1): the postgres role-provisioning exemption covers ONLY app-role provisioning keys; never POSTGRES*/PG* keys.
+  const ROLE_PROVISIONING_KEY = /^(?:CLINIC_APP|PROVIDER_APP)_[A-Z0-9_]*PASS(?:WORD|WD)$/i;
   const passwordUses = new Map(); // variable -> { variable, uses }
   const literalUses = new Map(); // sha256(expr) -> { uses }
   const composePassEnv = []; // every compose service environment, for the multi-pass password scan below
@@ -222,7 +225,7 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
   const notePasswordValue = (file, service, key, value, base) => {
     const refs = varRefsIn(value);
     if (refs.length) for (const variable of refs) recordPassword({ file, service, key, ...base, variable, expr: value });
-    else if (value.trim() && !FLAG_VALUE.test(value.trim())) recordPassword({ file, service, key, ...base, variable: null, expr: value.trim() });
+    else if (value.trim() && !(FLAG_VALUE.test(value.trim()) && base.kind === "app-side")) recordPassword({ file, service, key, ...base, variable: null, expr: value.trim() });
   };
   // Q-1051 (reviewer 314 on PR 1122): the compose password scan runs in passes over every compose environment:
   // 1) URL password positions (app roles) and fail-closed unparsed password variables.
@@ -235,6 +238,7 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
     const roleVars = new Set();
     const supVars = new Set();
     const supLiteralHashes = new Set();
+    const superuserServices = new Set();
     const pending = [];
     for (const { rel, name, envObj, isPostgres } of entries) {
       for (const [key, raw] of Object.entries(envObj)) {
@@ -250,11 +254,12 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
           for (const variable of varRefsIn(value)) if (PASSWORD_NAME.test(variable) && !placed.has(variable)) add("db-password-unparsed", rel, `${name}.${key}: ${variable} appears in a database URL where its role cannot be determined`);
         }
         if (/^POSTGRES(?:QL)?_PASSWORD$/.test(key)) {
+          superuserServices.add(name);
           const refs = varRefsIn(value);
           for (const variable of refs) supVars.add(variable);
-          if (!refs.length && value.trim() && !FLAG_VALUE.test(value.trim())) supLiteralHashes.add(createHash("sha256").update(value.trim()).digest("hex"));
+          if (!refs.length && value.trim()) supLiteralHashes.add(createHash("sha256").update(value.trim()).digest("hex"));
         }
-        if (PASSWORD_KEY.test(key) && !PASSWORD_FLAG_KEY.test(key)) pending.push({ rel, name, key, value, isPostgres, urlParts });
+        if (PASSWORD_KEY.test(key)) pending.push({ rel, name, key, value, isPostgres, urlParts });
       }
     }
     for (const { rel, name, key, value, isPostgres, urlParts } of pending) {
@@ -262,21 +267,29 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
       if (/^POSTGRES(?:QL)?_PASSWORD$/.test(key)) { notePasswordValue(rel, name, key, value, { kind: "superuser", role: null }); continue; }
       const refs = varRefsIn(value);
       if (isPostgres) {
-        // L-c: a postgres service receives an app-role variable to provision that role (for example an init script). A use whose variables are
-        // all known app-role variables is role provisioning, not superuser/app sharing; the POSTGRES_PASSWORD slot above is never exempt.
-        if (refs.length && refs.every((v) => roleVars.has(v))) continue;
+        // L-c (Q-1051 R2 M1): a postgres service receives an app-role variable to provision that role (for example an init script), but the
+        // exemption is only for app-role provisioning KEY names; POSTGRES*/POSTGRESQL*/PG* keys and every other key stay superuser-side.
+        if (ROLE_PROVISIONING_KEY.test(key) && refs.length && refs.every((v) => roleVars.has(v))) continue;
         notePasswordValue(rel, name, key, value, { kind: "superuser", role: null });
       } else {
         notePasswordValue(rel, name, key, value, { kind: "app-side", role: null });
       }
     }
-    for (const { rel, name, envObj, isPostgres } of entries) {
-      if (isPostgres) continue;
+    for (const { rel, name, envObj } of entries) {
+      // Q-1051 R2 (L4): only the superuser database service (the one with POSTGRES(QL)_PASSWORD) is exempt; a sidecar whose image looks
+      // like postgres is scanned like any other service.
+      if (superuserServices.has(name)) continue;
       for (const [key, raw] of Object.entries(envObj)) {
         const value = String(raw ?? "");
         const refs = varRefsIn(value);
+        // passthrough by name (`VAR:` in a map or `- VAR` in a list): the host value is injected, so the name is the reference
+        if (!refs.length && value.trim() === "" && supVars.has(key)) refs.push(key);
         for (const variable of refs) if (supVars.has(variable)) recordPassword({ file: rel, service: name, key, kind: "app-side", role: null, variable, expr: value });
-        if (!refs.length && value.trim() && supLiteralHashes.has(createHash("sha256").update(value.trim()).digest("hex"))) recordPassword({ file: rel, service: name, key, kind: "app-side", role: null, variable: null, expr: value.trim() });
+        // a literal superuser password, alone or as the password part of any URL (for example redis://:literal@host)
+        const literals = [];
+        for (const m of value.matchAll(/[A-Za-z][A-Za-z0-9+.-]*:\/\/[^/@\s]*:([^@\s/]+)@/g)) literals.push(m[1]);
+        if (!refs.length && value.trim()) literals.push(value.trim());
+        for (const lit of literals) if (supLiteralHashes.has(createHash("sha256").update(lit).digest("hex"))) recordPassword({ file: rel, service: name, key, kind: "app-side", role: null, variable: null, expr: lit });
       }
     }
   };
@@ -375,6 +388,7 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
     };
     findMergeKeys(doc, "");
     for (const p of mergePaths) add("yaml-merge-key", rel, `${p}: YAML merge key (<<) hides values from the gate; write the keys explicitly`);
+    if (Object.prototype.hasOwnProperty.call(doc, "include")) add("compose-include", rel, "top-level include: the gate does not follow included compose files");
     const svcs = doc.services ?? {};
     for (const [name, def] of Object.entries(svcs)) {
       if (idSet.has(name.toLowerCase())) add("marketplace-service-id", rel, name);
