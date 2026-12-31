@@ -82,23 +82,37 @@ export function parseFrontMatter(text) {
   return {}; // unterminated front matter is not a record
 }
 
-/** Duplicate `review-*` front-matter keys (PR 1089 review): the parser is last-wins, so a record with a repeated review key is invalid (fail closed). Returns the repeated key names and every review-pr value. */
-export function reviewKeyDuplicates(text) {
+/** Front-matter keys whose repetition is invalid evidence (last wins in the parser): every `review-*` key and `type` (Q-944: a repeated `type` hid a blocking record). */
+const guardedKey = (k) => k.startsWith('review-') || k === 'type';
+/**
+ * One pass over the front matter of a record (fence lines are matched trimmed, so a BOM or trailing blanks do not matter; PR 1089 review 258):
+ * repeated guarded keys, every `review-pr` value as a strict number (`prs`) and as every number it mentions (`prRefs`, tolerant: quotes, `PR`,
+ * `#`, lists and trailing comments cannot hide a PR), every `type` value, and whether any `review-pr` line exists at all.
+ */
+function scanRecordKeys(text) {
   const lines = String(text).split(/\r?\n/);
-  const seen = new Set(); const dups = new Set(); const prs = [];
-  if (lines[0]?.trim() !== '---') return { dups: [], prs };
+  const seen = new Set(); const dups = new Set(); const prs = []; const prRefs = []; const types = [];
+  let hasPr = false;
+  if (lines[0]?.trim() !== '---') return { dups: [], prs, prRefs, types, hasPr };
   for (let i = 1; i < lines.length; i++) {
     if (lines[i].trim() === '---') break;
     const m = /^([A-Za-z][A-Za-z0-9_-]*):\s*(.*?)\s*$/.exec(lines[i]);
     if (!m) continue;
     const k = m[1].toLowerCase();
-    if (!k.startsWith('review-')) continue;
-    if (k === 'review-pr') prs.push(Number(m[2]));
+    if (!guardedKey(k)) continue;
+    if (k === 'review-pr') { hasPr = true; prs.push(Number(m[2])); for (const d of m[2].matchAll(/\d+/g)) prRefs.push(Number(d[0])); }
+    if (k === 'type') types.push(m[2]);
     if (seen.has(k)) dups.add(k); else seen.add(k);
   }
-  return { dups: [...dups], prs };
+  return { dups: [...dups], prs, prRefs, types, hasPr };
+}
+/** Duplicate guarded front-matter keys (PR 1089 review; Q-944 adds `type`): the parser is last-wins, so a record with a repeated key is invalid (fail closed). Returns the repeated key names and every review-pr value. */
+export function reviewKeyDuplicates(text) {
+  const { dups, prs } = scanRecordKeys(text);
+  return { dups, prs };
 }
 
+const unquote = (v) => String(v ?? '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
 /**
  * @param {{path:string,text:string}[]} files mailbox files read from origin/main
  * Record keys: type: ANSWER, review-repo, review-pr, review-head (40 hex), review-verdict (APPROVE|CHANGES_REQUESTED|REJECT),
@@ -108,10 +122,14 @@ export function parseVerdictRecords(files) {
   const records = [];
   for (const { path, text } of files) {
     const fm = parseFrontMatter(text);
-    if ((fm.type ?? '').toUpperCase() !== 'ANSWER' || !fm['review-pr']) continue;
-    const d = reviewKeyDuplicates(text);
+    const d = scanRecordKeys(text);
+    // Q-944: `type` is read tolerantly (quotes, any of several repeated values) and a record is any file that has a review-pr line AND is an ANSWER,
+    // carries a review-verdict key, or repeats a guarded key (so the duplicate check can see it). A verdict-less REQUEST with review-pr is not a record.
+    const isAnswer = d.types.some((t) => t.trim().toUpperCase() === 'ANSWER'); // strict: only this form can carry an approval
+    const looksAnswer = isAnswer || d.types.some((t) => unquote(t).toUpperCase() === 'ANSWER');
+    if (!d.hasPr || !(looksAnswer || 'review-verdict' in fm || d.dups.length)) continue;
     records.push({
-      dupKeys: d.dups, prAll: d.prs,
+      dupKeys: d.dups, prAll: d.prs, prRefs: d.prRefs, isAnswer,
       path,
       repo: fm['review-repo'] ?? '',
       pr: Number(fm['review-pr']),
@@ -359,12 +377,15 @@ export function authorIdsFromMailbox(files, pr, repo = '') {
   return ids;
 }
 /** Is `reviewer` one of the author identities? Equal ids, same worker token (w604), or a bare family name (kimi, claude) against a family author. */
+/** Q-944: `x-2` / `x-b` is the same identity as `x` (a session suffix), in either direction. The shorter id must itself be hyphenated, so a bare family author (`kimi`) does not claim `kimi-2`. */
+const SESSION_SUFFIX = /^(?:[a-z]?\d{1,4}|[a-z])$/;
+const plusSuffix = (longer, shorter) => shorter.includes('-') && longer.length > shorter.length && longer.startsWith(`${shorter}-`) && SESSION_SUFFIX.test(longer.slice(shorter.length + 1));
 export function isAuthorIdentity(reviewer, authorIds) {
   const r = norm(reviewer);
   if (!r) return false;
   const rw = workerOf(r);
   return (authorIds ?? []).map(norm).filter(Boolean).some((a) => {
-    if (a === r) return true;
+    if (a === r || plusSuffix(r, a) || plusSuffix(a, r)) return true;
     const aw = workerOf(a);
     if (rw && aw) return rw === aw;
     return !rw && familyOf(a) === r;
@@ -389,8 +410,20 @@ export function evaluateReviews({ records, repo, pr, head, risk, agent, authors 
   const noRepo = (r) => String(r.repo ?? '').trim() === '';
   const sameRepo = (r) => !noRepo(r) && String(r.repo).trim().toLowerCase() === String(repo ?? '').trim().toLowerCase();
   // Q-119: the missing review-repo only voids approvals; a non-APPROVE record without it still blocks on its review-pr and review-head (fail closed).
-  const forPr = records.filter((r) => r.pr === pr && (sameRepo(r) || (noRepo(r) && r.verdict !== 'APPROVE')));
-  const onHead = forPr.filter((r) => r.head === head);
+  // Q-944: a blocking (non-APPROVE) record is read tolerantly (any number the review-pr value mentions, a quoted or ambiguous review-repo, an abbreviated, empty or
+  // decorated head); only an APPROVE has to be exact. Reject, never fail open.
+  const mergingRepo = repoCanon(repo);
+  const blockingRepoOk = (r) => noRepo(r) || !mergingRepo || sameRepo(r) || repoListOf(r.repo).includes(mergingRepo) || ((st) => st.merging || (st.present && !st.clean && st.tokens.length === 0))(repoState(r.repo, mergingRepo));
+  const names = (r) => r.pr === pr || (r.verdict !== 'APPROVE' && (r.prRefs ?? []).includes(pr));
+  const forPr = records.filter((r) => names(r) && (r.verdict === 'APPROVE' ? sameRepo(r) : blockingRepoOk(r)));
+  const headBinding = (r) => {
+    if (r.head === head) return 'exact';
+    if (r.verdict === 'APPROVE') return 'other';
+    const toks = String(r.head ?? '').match(/[0-9a-f]{7,40}/g);
+    if (!toks) return 'unknown'; // empty or free text: cannot tell which head it is about, so it blocks
+    return toks.some((t) => head.startsWith(t)) ? 'prefix' : 'other';
+  };
+  const onHead = forPr.filter((r) => (r.verdict !== 'APPROVE' || r.isAnswer !== false) && headBinding(r) !== 'other');
   const stale = forPr.filter((r) => r.head !== head && r.verdict === 'APPROVE');
   const blocked = [agent, ...authors];
   // One voice per reviewer IDENTITY (name), however many sessions it opened: the latest record of that reviewer decides.
@@ -403,12 +436,15 @@ export function evaluateReviews({ records, repo, pr, head, risk, agent, authors 
   for (const r of byReviewer.values()) {
     if (isAuthorIdentity(r.reviewer, blocked) || isAuthorIdentity(r.session, blocked)) { problems.push(`${r.path}: reviewer ${r.reviewer} is the invoking agent or the PR author (self-review never counts)`); continue; }
     if (r.verdict === 'APPROVE') {
+      // Q-943: who committed or edited this record on the trusted base. A record the PR author (or a session of it) committed is a forgery risk and never counts.
+      const forged = Array.isArray(r.touchedBy) ? r.touchedBy.filter((id) => isAuthorIdentity(id, authors)) : [];
+      if (forged.length) { problems.push(`${r.path}: the record was committed or edited on the trusted base under PR author identity ${forged.join(', ')}; a reviewer record written by the PR author never counts`); continue; }
       const fam = poolFamily(r.reviewer);
       if (!fam) { problems.push(`${r.path}: reviewer ${r.reviewer} is not in the operational reviewer pool (claude, deepseek, kimi, cursor); ChatGPT/Codex/OpenAI and unlisted identities never count`); continue; }
       if (!INDEPENDENCE_LABELS.includes(r.independence)) { problems.push(`${r.path}: review-independence must be SAME_FAMILY_INDEPENDENT or CROSS_FAMILY_INDEPENDENT (found ${r.independence || 'none'}); a different session name alone is not independence`); continue; }
       if (r.independence === 'CROSS_FAMILY_INDEPENDENT' && blocked.some((a) => poolFamily(a) === fam)) { problems.push(`${r.path}: labelled CROSS_FAMILY_INDEPENDENT but reviewer family ${fam} is the author family; the label cannot override identity`); continue; }
       approvals.push(r);
-    } else problems.push(`${r.path}: ${r.reviewer} latest verdict on this head is ${r.verdict || '(none)'}, not APPROVE` + (noRepo(r) ? ' (record has no review-repo; a blocking verdict still counts)' : ''));
+    } else problems.push(`${r.path}: ${r.reviewer} latest verdict on this head is ${r.verdict || '(none)'}, not APPROVE` + (noRepo(r) ? ' (record has no review-repo; a blocking verdict still counts)' : '') + (headBinding(r) === 'exact' ? '' : ` (review-head recorded as "${r.head}": treated as bound to this head, a blocking verdict never fails open)`));
   }
   const need = requiredReviewCount(risk);
   if (approvals.length < need) {
@@ -418,16 +454,47 @@ export function evaluateReviews({ records, repo, pr, head, risk, agent, authors 
   return { ok: problems.length === 0, problems, approvals };
 }
 
-/** Verdict records on the trusted base ref. Reads with `git grep` + `git show` (never the PR branch, never the working tree). */
-function readVerdictFiles(root, baseRef, pr) {
-  const run = (args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  let listed = '';
-  try { listed = run(['grep', '-l', '-E', `^review-pr:[[:space:]]*${pr}[[:space:]]*$`, baseRef, '--', MAILBOX_DIR]); } catch (e) { if (e.status !== 1) throw e; }
-  return listed.split('\n').filter(Boolean).map((line) => {
-    const path = line.replace(/^[^:]+:/, '');
-    return { path, text: run(['show', `${baseRef}:${path}`]) };
-  });
+/** Blobs `baseRef:<path>` in one `git cat-file --batch` call; a missing blob or a malformed answer throws (exit 2, could not check). */
+function readBlobs(root, baseRef, paths) {
+  if (!paths.length) return [];
+  const out = execFileSync('git', ['-C', root, 'cat-file', '--batch'], { input: paths.map((p) => `${baseRef}:${p}\n`).join(''), maxBuffer: 1024 * 1024 * 1024 });
+  const files = []; let pos = 0;
+  for (const path of paths) {
+    const nl = out.indexOf(10, pos);
+    const header = nl < 0 ? '' : out.subarray(pos, nl).toString('utf8');
+    const m = /^[0-9a-f]{40,64} blob (\d+)$/.exec(header);
+    if (!m) throw new Error(`cannot read ${baseRef}:${path} (${header || 'no answer'})`);
+    const size = Number(m[1]);
+    files.push({ path, text: out.subarray(nl + 1, nl + 1 + size).toString('utf8') });
+    pos = nl + 1 + size + 1;
+  }
+  return files;
 }
+/**
+ * Verdict records on the trusted base ref (never the PR branch, never the working tree). Q-944: the selector is a SUPERSET filter, every mailbox file that
+ * mentions `review-pr` in any case or form; `parseVerdictRecords` and `evaluateReviews` decide, so a decorated `review-pr: "5"`, `Review-PR: 5` or a trailing comment can
+ * no longer drop a CHANGES_REQUESTED. Any git failure other than "no match" throws (exit 2).
+ */
+function readVerdictFiles(root, baseRef) {
+  if (!SAFE_REF.test(baseRef)) throw new Error('unsafe base ref');
+  const run = (args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  let listed = '';
+  try { listed = run(['grep', '-l', '-i', '-F', '-e', 'review-pr', baseRef, '--', MAILBOX_DIR]); } catch (e) { if (e.status !== 1) throw e; }
+  return readBlobs(root, baseRef, listed.split('\n').filter(Boolean).map((line) => line.slice(baseRef.length + 1)));
+}
+/** Q-943: identities (author name, and the e-mail local part unless generic) of EVERY non-merge commit that added or edited `path` on the trusted base. Empty means unknown: throws. */
+function touchedByOf(root, baseRef, path) {
+  const out = execFileSync('git', ['-C', root, 'log', baseRef, '--no-merges', '--full-history', '--format=%an%x09%ae', '--', path], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const ids = new Set();
+  for (const line of out.split('\n').filter(Boolean)) {
+    const [name = '', email = ''] = line.split('\t');
+    const local = email.split('@')[0].toLowerCase();
+    for (const v of [name, GENERIC_EMAIL_LOCAL.has(local) ? '' : local]) { const n = norm(v); if (n) ids.add(n); }
+  }
+  if (!ids.size) throw new Error(`cannot tell who committed ${path} on ${baseRef}`);
+  return [...ids];
+}
+const GENERIC_EMAIL_LOCAL = new Set(['noreply', 'no-reply', 'none', 'unknown', 'root']);
 
 // REQUEST files: every REQUEST note on the trusted base is read and `authorIdsFromMailbox` decides (IR B1 0543Z: the old grep missed
 // `PRs <n> and <n>`, later chain numbers and `1,028` forms, so a requester could be dropped before the function ever saw the note).
@@ -487,7 +554,9 @@ function cli(argv) {
     }
     case 'reviews': {
       const root = opt('--root'); const pr = Number(opt('--pr'));
-      const records = parseVerdictRecords(readVerdictFiles(root, opt('--base') ?? 'origin/main', pr));
+      const base = opt('--base') ?? 'origin/main';
+      const records = parseVerdictRecords(readVerdictFiles(root, base));
+      for (const r of records) if (r.verdict === 'APPROVE' && r.pr === pr) r.touchedBy = touchedByOf(root, base, r.path);
       const r = evaluateReviews({ records, repo: opt('--repo'), pr, head: opt('--head'), risk: Number(opt('--risk')), agent: opt('--agent'), authors: (opt('--authors') ?? '').split(',').filter(Boolean) });
       if (!r.ok) { console.error(`safe-merge REVIEW GATE FAILED for #${pr} @ ${opt('--head')}: ${r.problems.join('; ')}`); return 1; }
       console.log(`reviews OK: ${r.approvals.map((a) => `${a.reviewer}/${a.session}`).join(', ')} approve ${opt('--head')}`);
