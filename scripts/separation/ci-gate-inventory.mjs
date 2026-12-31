@@ -60,17 +60,21 @@
 // commits with no merged-PR attribution (mailbox and direct pushes), which is thousands on the real Clinic window and does not
 // fit the 5000/hour core limit. GraphQL cannot list a commit's files, so `--git-dirs map.json` ({repoKey: path of a full local
 // clone}) answers those paths from the clone (`git diff-tree`, first parent, renames split into old and new path; a shallow clone
-// is refused; a sha the clone lacks falls back to REST). Same classification either way. `--max-requests N` refuses to start when
+// is refused, as is a clone with info/grafts or refs/replace/*, or whose `origin` url is not the repo; git runs with replace refs
+// off and a 120 s timeout; a sha the clone lacks falls back to REST). Same classification either way. stderr lists per repo how many
+// commits local git answered vs REST (a mapped repo with REST fallbacks is warned about; `--require-local` makes that exit 2). `--max-requests N` refuses to start when
 // `gh api rate_limit` shows fewer than N core calls left (exit 2) and stops with exit 2, no evidence, the moment call N+1 would
 // be needed; a secondary rate limit is retried up to 3 attempts honouring Retry-After (capped). Without these flags nothing changes.
 // Usage: node ci-gate-inventory.mjs --collect --declared declared.json --heads heads.json --starts starts.json
-//             [--git-dirs map.json] [--max-requests N] [--controls controls.json] [--now ISO] [--out evidence.json]
+//             [--git-dirs map.json [--require-local]] [--max-requests N] [--controls controls.json] [--now ISO] [--out evidence.json]
 //        node ci-gate-inventory.mjs --input observed.json --declared declared.json [--now ISO] [--out evidence.json]   (FIXTURE)
 //        node ci-gate-inventory.mjs --merged-prs --heads heads.json --starts starts.json [--repo clinic] [--declared declared.json]
-// Exit: 0 all four metrics 0, 1 measured but nonzero (evidence still written), 2 bad input or could not check (request budget), 3 incomplete data (no evidence).
+// Exit: 0 all four metrics 0, 1 measured but nonzero (evidence still written), 2 bad input or could not check (request budget exhausted anywhere, including the negative-control reader; --require-local fallback; collect flags with --input), 3 incomplete data (no evidence).
 // --merged-prs exit: 0 every merged PR has a PR-head success, 1 some do not, 2 bad input, 3 incomplete data.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { classify as classifyDocs } from '../ci/docs-only/allowlist.mjs';
@@ -445,6 +449,7 @@ const FILE_CAP = 300; // REST commit files cap: at or above it the list may be t
 /** The commit list of one repo (compare start...sha) with merged-PR attribution (batched GraphQL, 50 per query) and, for every
  * commit with no merged-PR attribution, its changed paths (old and new path of a rename). Paths come from `spec.gitPaths(sha)`
  * (local git, see localGitPaths) when it returns an array; null or no source means the REST commit endpoint, exactly as before.
+ * `spec.counters` ({local, rest}, optional) counts how many of those commits were answered by local git vs the REST fallback.
  * Any failure throws (never an empty list); API order is kept. */
 export function collectCommits(spec, run) {
   const slug = GITHUB_REPOS[spec.repo]; const [owner, name] = slug.split('/');
@@ -466,11 +471,27 @@ export function collectCommits(spec, run) {
     const local = spec.gitPaths ? spec.gitPaths(sha) : null;
     if (local !== null && local !== undefined) {
       if (!Array.isArray(local)) throw new IncompleteData([`${spec.repo}: local path source returned a non-list for ${sha.slice(0, 8)}`]);
+      if (spec.counters) spec.counters.local++;
       return { sha, prNumbers: [], paths: local };
     }
+    if (spec.counters) spec.counters.rest++;
     const c = JSON.parse(run('gh', ['api', `repos/${slug}/commits/${sha}`, '--jq', '{files: [.files[] | {f: .filename, p: .previous_filename}]}']));
     if (c.files.length >= FILE_CAP) throw new IncompleteData([`${spec.repo}: commit ${sha.slice(0, 8)} file list may be truncated`]);
     return { sha, prNumbers: [], paths: c.files.flatMap((x) => [x.f, x.p].filter(Boolean)) };
+  });
+}
+
+/** Normalised `owner/name` of a GitHub remote url (https, ssh, scp style; userinfo dropped), or null when it is not a github.com url. */
+export function githubSlugOf(url) {
+  const m = /^(?:https?:\/\/(?:[^@/]+@)?|ssh:\/\/(?:[^@/]+@)?|git@)github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?\/?$/i.exec(String(url ?? '').trim());
+  return m ? m[1].toLowerCase() : null;
+}
+
+/** Default git invoker for a clone: replace refs and grafts are switched off (`-c core.useReplaceRefs=false`, GIT_NO_REPLACE_OBJECTS=1),
+ * output is raw bytes (the caller decodes), and a hung git is killed after `timeoutMs` (the timeout throws, so it is never data). */
+export function defaultGit(gitDir, { bin = 'git', timeoutMs = 120_000 } = {}) {
+  return (args) => execFileSync(bin, ['-c', 'core.useReplaceRefs=false', '-C', gitDir, ...args], {
+    encoding: 'buffer', maxBuffer: 256 * 1024 * 1024, timeout: timeoutMs, killSignal: 'SIGKILL', env: { ...process.env, GIT_NO_REPLACE_OBJECTS: '1' },
   });
 }
 
@@ -479,23 +500,44 @@ export function collectCommits(spec, run) {
  * (object or its first parent absent) and the caller falls back to REST. A shallow clone is refused outright (a grafted parent
  * would read as a root commit), as is any git failure on a present object. The path set is every path touched against the FIRST
  * parent (what the REST endpoint lists for a merge), renames split into old and new (--no-renames), so it equals the REST
- * path union whatever the rename detection heuristics say. */
-export function localGitPaths(gitDir, git = (args) => execFileSync('git', ['-C', gitDir, ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })) {
+ * path union whatever the rename detection heuristics say.
+ * Refused at construction (IncompleteData, exit 3): a clone with `info/grafts` or any `refs/replace/*` (they rewrite parents or
+ * trees), and, when `expectedSlug` is given, a clone whose `origin` url is not that GitHub repo (a clone mapped to the wrong key).
+ * Paths are read with `-z` as bytes and decoded as UTF-8; an invalid byte becomes U+FFFD (the path then matches no docs-only prefix
+ * that needs the original byte, so it is classified as code, the safe direction). `git` may return a string or a Buffer. */
+export function localGitPaths(gitDir, git = defaultGit(gitDir), { expectedSlug = null } = {}) {
   const fail = (why) => { throw new IncompleteData([`local git ${gitDir}: ${why}`]); };
+  const txt = (x) => (Buffer.isBuffer(x) ? x.toString('utf8') : String(x));
+  const timedOut = (e) => e?.code === 'ETIMEDOUT' || e?.killed === true;
   let shallow;
-  try { shallow = git(['rev-parse', '--is-shallow-repository']).trim(); } catch (e) { fail(`not a usable git repository (${String(e.message).split('\n')[0]})`); }
+  try { shallow = txt(git(['rev-parse', '--is-shallow-repository'])).trim(); } catch (e) { fail(`not a usable git repository (${String(e.message).split('\n')[0]})`); }
   if (shallow !== 'false') fail('shallow or unreadable clone refused (a cut parent would read as a root commit)');
-  const has = (oid) => { try { git(['cat-file', '-e', `${oid}^{commit}`]); return true; } catch { return false; } };
+  try {
+    const grafts = txt(git(['rev-parse', '--git-path', 'info/grafts'])).trim();
+    if (grafts && existsSync(resolvePath(gitDir, grafts))) fail('info/grafts present, refused (it rewrites parents)');
+    if (txt(git(['for-each-ref', '--count=1', '--format=%(refname)', 'refs/replace/'])).trim() !== '') fail('refs/replace/* present, refused (it rewrites objects)');
+  } catch (e) { if (e instanceof IncompleteData) throw e; fail(`could not check for grafts or replace refs (${String(e.message).split('\n')[0]})`); }
+  if (expectedSlug !== null) {
+    let url; try { url = txt(git(['config', '--get', 'remote.origin.url'])).trim(); } catch (e) { return fail('no origin remote url; the clone cannot be tied to its repository'); }
+    const got = githubSlugOf(url);
+    if (got === null || got !== String(expectedSlug).toLowerCase()) fail(`origin is ${got === null ? 'not a github.com url' : got}, expected ${expectedSlug} (clone mapped to the wrong repo key?)`);
+  }
+  const has = (oid) => { try { git(['cat-file', '-e', `${oid}^{commit}`]); return true; } catch (e) { if (timedOut(e)) throw e; return false; } };
   return (sha) => {
-    if (!HEX40.test(sha) || !has(sha)) return null;
+    if (!HEX40.test(sha)) return null;
+    try { if (!has(sha)) return null; } catch { return fail(`git timed out for ${sha.slice(0, 8)}`); }
     let parents;
-    try { parents = git(['rev-list', '--parents', '-n', '1', sha]).trim().split(/\s+/).slice(1); } catch (e) { return fail(`rev-list failed for ${sha.slice(0, 8)}`); }
+    try {
+      const toks = txt(git(['rev-list', '--parents', '-n', '1', sha])).trim().split(/\s+/);
+      if (toks[0] !== sha) throw new Error('rev-list did not return the commit');
+      parents = toks.slice(1);
+    } catch (e) { return fail(`rev-list failed for ${sha.slice(0, 8)}`); }
     let out;
     try {
       if (parents.length === 0) out = git(['diff-tree', '-r', '--no-renames', '--no-commit-id', '--name-only', '-z', '--root', sha]);
-      else { if (!has(parents[0])) return null; out = git(['diff-tree', '-r', '--no-renames', '--name-only', '-z', parents[0], sha]); }
+      else { let hp; try { hp = has(parents[0]); } catch { return fail(`git timed out for ${sha.slice(0, 8)}`); } if (!hp) return null; out = git(['diff-tree', '-r', '--no-renames', '--name-only', '-z', parents[0], sha]); }
     } catch (e) { return fail(`diff-tree failed for ${sha.slice(0, 8)}`); }
-    return [...new Set(out.split('\0').filter(Boolean))];
+    return [...new Set(txt(out).split('\0').filter(Boolean))];
   };
 }
 
@@ -597,6 +639,7 @@ export function collectDeclaredControlRuns(declared, heads, run) {
     if (!Number.isInteger(appId)) throw new IncompleteData([`negative control ${c?.id}: declared.repos.${c?.repo}.checkAppId must be an integer`]);
     let r;
     try { r = readNegativeControl({ control: c, sha: heads?.[c.repo], appId }, run); } catch (e) {
+      if (e instanceof RequestBudgetExceeded) throw e; // budget exhaustion stays exit 2 (could not check), never wrapped into incomplete data
       throw new IncompleteData([`negative control ${c.id}: reader failed: ${String(e?.message ?? e).split('\n')[0]}`]);
     }
     if (r.run) runs.push(r.run);
@@ -605,9 +648,12 @@ export function collectDeclaredControlRuns(declared, heads, run) {
   return { runs, reads };
 }
 
-export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false, gitPaths = {} }, run) {
+export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false, gitPaths = {}, stats = null }, run) {
   const repos = {};
-  for (const k of REPO_KEYS) repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], reviewed: declared?.repos?.[k]?.reviewedWorkflows ?? [], gitPaths: gitPaths[k] }, run);
+  for (const k of REPO_KEYS) {
+    const counters = { local: 0, rest: 0 }; if (stats) stats[k] = counters;
+    repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], reviewed: declared?.repos?.[k]?.reviewedWorkflows ?? [], gitPaths: gitPaths[k], counters }, run);
+  }
   // only an ABSENT --controls selects the reader; a present one is the explicit source whatever it parses to (null included)
   if (controls !== undefined && !Array.isArray(controls)) throw new IncompleteData(['--controls must be a JSON array of {id, repo, runId}']);
   const fromReader = controls === undefined ? collectDeclaredControlRuns(declared, heads, run) : null;
@@ -644,23 +690,34 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
       if (argv.includes('--git-dirs') && !isStr(gitDirsPath)) { console.error('--git-dirs needs a JSON file {repoKey: path}'); return 2; }
       const gitDirs = gitDirsPath === undefined ? {} : readJson(gitDirsPath);
       if (!isObj(gitDirs) || Object.entries(gitDirs).some(([k, v]) => !REPO_KEYS.includes(k) || !isStr(v))) { console.error(`--git-dirs must map repo keys (${REPO_KEYS.join(', ')}) to paths`); return 2; }
+      const requireLocal = argv.includes('--require-local');
+      if (requireLocal && Object.keys(gitDirs).length === 0) { console.error('--require-local needs --git-dirs with at least one entry'); return 2; }
       const budget = maxArg === undefined ? null : Number(maxArg);
       const brun = budgetedRun(io.run, { max: budget, ...(io.budgetOpts ?? {}) });
       if (budget !== null) { // refuse up front when the hourly core allowance cannot cover the declared budget
         let remaining; try { remaining = Number(brun('gh', ['api', 'rate_limit', '--jq', '.resources.core.remaining']).trim()); } catch (e) { console.error(`could not check: rate limit unreadable (${String(e.message).split('\n')[0]})`); return 2; }
         if (!Number.isInteger(remaining) || remaining < budget) { console.error(`could not check: core rate limit remaining ${remaining} is below the request budget ${budget}`); return 2; }
       }
+      const stats = {};
       try {
-        const gitPaths = Object.fromEntries(Object.entries(gitDirs).map(([k, d]) => [k, localGitPaths(d, io.git ? (a) => io.git(d, a) : undefined)]));
-        observed = collect({ heads, starts, controls, declared, now: new Date(), gitPaths }, brun);
+        const gitPaths = Object.fromEntries(Object.entries(gitDirs).map(([k, d]) => [k, localGitPaths(d, io.git ? (a) => io.git(d, a) : defaultGit(d, io.gitOpts ?? {}), { expectedSlug: GITHUB_REPOS[k] })]));
+        observed = collect({ heads, starts, controls, declared, now: new Date(), gitPaths, stats }, brun);
       } catch (e) {
         if (e instanceof RequestBudgetExceeded) { console.error(`${e.message}; no evidence emitted`); return 2; }
         console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3;
       }
+      // which source answered the no-PR commits, per repo; a mapped repo that fell back to REST is a wrong or stale --git-dirs entry
+      const mapped = REPO_KEYS.filter((k) => gitDirs[k] !== undefined);
+      err(REPO_KEYS.map((k) => `paths ${k}: local git ${stats[k].local}, REST fallback ${stats[k].rest}${gitDirs[k] !== undefined ? ' (mapped)' : ' (no --git-dirs entry)'}\n`).join(''));
+      const fellBack = mapped.filter((k) => stats[k].rest > 0);
+      for (const k of fellBack) err(`warning: --git-dirs entry for ${k} answered ${stats[k].local} commit(s) locally but ${stats[k].rest} fell back to REST (wrong or stale clone?)\n`);
+      if (requireLocal && fellBack.length) { console.error(`--require-local: REST fallback used for ${fellBack.join(', ')}; no evidence emitted`); return 2; }
       err(`gh calls: ${brun.count}${budget !== null ? ` of budget ${budget}` : ''}${brun.waits.length ? `; backoff waits ${brun.waits.join(',')}s` : ''}\n`);
       environment = 'LOCAL';
       listing = () => collectMergedPrSection(heads, starts, brun);
     } else {
+      const collectOnly = ['--git-dirs', '--max-requests', '--require-local', '--heads', '--starts', '--controls'].filter((f) => argv.includes(f));
+      if (collectOnly.length) { console.error(`${collectOnly.join(', ')} only apply with --collect (they would be silently ignored with --input)`); return 2; }
       const inp = arg('--input', argv);
       if (!inp) { console.error('--input or --collect is required'); return 2; }
       observed = readJson(inp); environment = 'FIXTURE';
