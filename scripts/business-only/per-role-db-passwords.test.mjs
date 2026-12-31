@@ -345,12 +345,43 @@ describe("Business-only profile: surviving-mutant gaps (A15)", () => {
     assert.deepEqual(dbPasswordUses("postgresql://u@h:5432/d?sslmode=x&password=${P}").uses, [{ role: "u", expr: "${P}" }]);
   });
 
-  it("M5 a PGPASSWORD on the postgres service is superuser-side, whether the service is found by name or by image", () => {
+  it("M5 a PGPASSWORD on the postgres service is superuser-side: by name it is exempt; a postgres-image service renamed db is scanned as an app service and refused (Q-1051 R3)", () => {
     const withPg = (rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD}\n") : t);
+    const composeOf = (dir) => fs.readFileSync(path.join(dir, COMPOSE), "utf8");
     assert.deepEqual(shared(checkProfile(tree(withPg))), []);
-    // found by image when the service name is not `postgres`
-    const byImage = checkProfile(tree((rel, t) => (rel.endsWith(".yml") ? withPg(rel, t.replace(/^  postgres:\n    image: postgres:18-alpine/m, "  db:\n    image: postgres:18-alpine")).replace("postgres: { condition: service_healthy }", "db: { condition: service_healthy }") : t)));
-    assert.equal(shared(byImage).length, 0, `unexpected: ${shared(byImage).map((f) => f.detail).join("; ")}`);
+    // Q-1051 R3 (Q-1059 M1): the exemption from the superuser-reuse pass is the profile id `postgres`, not the image. A postgres-image service
+    // renamed `db` is still detected by image for the superuser slot, but it is then scanned as an app service: its POSTGRES_PASSWORD/PGPASSWORD
+    // uses make the variable shared and are refused (fail closed). The fixture must really rename the service (a `profiles:` line sits between name and image).
+    const byImageDir = tree((rel, t) => (rel.endsWith(".yml") ? withPg(rel, t.replace(/^  postgres:\n((?:    profiles:.*\n)?)    image: postgres:18-alpine/m, "  db:\n$1    image: postgres:18-alpine")).replaceAll("postgres: { condition: service_healthy }", "db: { condition: service_healthy }") : t));
+    assert.doesNotMatch(composeOf(byImageDir), /^  postgres:$/m, "the by-image fixture must not keep a service named postgres (the rename regex has to match the real compose)");
+    assert.match(composeOf(byImageDir), /^  db:$/m, "the postgres service is renamed db and found only by its image");
+    assert.doesNotMatch(composeOf(byImageDir), /^      postgres: \{ condition: service_healthy \}$/m, "every depends_on entry follows the rename");
+    const byImage = checkProfile(byImageDir);
+    const byImageShared = shared(byImage);
+    assert.ok(byImageShared.length > 0, "R3: a postgres-image service renamed db is scanned as an app service and refused");
+    const byImageDetail = byImageShared.map((f) => f.detail).join("; ");
+    assert.match(byImageDetail, /db\.POSTGRES_PASSWORD/, `the renamed db service use must be named: ${byImageDetail}`);
+    assert.match(byImageDetail, /db\.PGPASSWORD/, `the renamed db service PGPASSWORD use must be named: ${byImageDetail}`);
+    // found by name when the image is not a postgres image (still kills the image-only variant of isPostgres under R3: the name postgres is exempt, a
+    // non-postgres name with that image is not)
+    const byNameDir = tree((rel, t) => (rel.endsWith(".yml") ? withPg(rel, t.replace("    image: postgres:18-alpine", "    image: x/custom-pg:1")) : t));
+    assert.match(composeOf(byNameDir), /^  postgres:\n(?:    profiles:.*\n)?    image: x\/custom-pg:1$/m, "the by-name fixture keeps the postgres service name with a non-postgres image");
+    const byName = checkProfile(byNameDir);
+    assert.equal(shared(byName).length, 0, `unexpected: ${shared(byName).map((f) => f.detail).join("; ")}`);
+  });
+
+  it("M5 image half of isPostgres is pinned (reviewer-322 L1): a postgres-image service renamed db with an extra *_PASSWORD on an app-role variable is classified superuser-side", () => {
+    // Under R3 the exemption is by name, so the renamed db is refused either way; only the wording distinguishes whether the image half of isPostgres
+    // still classifies the renamed postgres-image service as superuser-side. Without the image half the same finding says "shared across app roles/services".
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace(/^  postgres:\n((?:    profiles:.*\n)?)    image: postgres:18-alpine/m, "  db:\n$1    image: postgres:18-alpine")
+        .replaceAll("postgres: { condition: service_healthy }", "db: { condition: service_healthy }")
+        .replace("      POSTGRES_PASSWORD: \${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: \${BUSINESS_PG_PASSWORD:?set a private password}\n      SIDE_PASSWORD: \${CLINIC_APP_PG_PASSWORD}\n")
+      : t));
+    const got = shared(checkProfile(dir));
+    const detail = got.map((f) => f.detail).join("; ");
+    assert.match(detail, /CLINIC_APP_PG_PASSWORD is used for the postgres superuser and an app role/, `the renamed db service must be classified superuser-side by its image: ${detail}`);
+    assert.match(detail, /db\.SIDE_PASSWORD/, `the db.SIDE_PASSWORD use must be named: ${detail}`);
   });
 
   it("M5 the carve-out is only for the postgres service: the same PGPASSWORD on an app service is still refused", () => {
@@ -369,5 +400,193 @@ describe("Business-only profile: surviving-mutant gaps (A15)", () => {
     assert.ok(shared(deep).some((f) => /BUSINESS_PG_PASSWORD/.test(f.detail)), "doubly nested reference");
     const after = checkProfile(swapPasswords("${CLINIC_APP_PG_PASSWORD:-${X}}$BUSINESS_PG_PASSWORD", PROVIDER_PW));
     assert.ok(shared(after).some((f) => /BUSINESS_PG_PASSWORD/.test(f.detail)), "reference after a nested default");
+  });
+});
+
+// Q-1051 (reviewer 314 on PR 1122): F-1 YAML merge keys / extends / non-scalar env values fail closed; F-2 the superuser
+// password variable is refused under any key and in any URL outside the postgres service; L-c/L-d fail-closed false positives.
+describe("Business-only profile: gate follow-ups (Q-1051: F-1, F-2, L-c, L-d)", () => {
+  const CLINIC_PW = "${CLINIC_APP_PG_PASSWORD:?set-a-private-password}";
+  const shared = (got) => got.filter((f) => f.rule === "shared-db-password");
+  const hasRule = (got, rule) => rules(got).has(rule);
+
+  it("F-1: a YAML merge key (<<: *anchor) in a compose environment fails closed instead of hiding the anchored values", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("networks:\n  business:", "x-common: &common\n  PGPASSWORD: ${BUSINESS_PG_PASSWORD}\nnetworks:\n  business:")
+        .replace("    environment:\n      POSTGRES_PASSWORD:", "    environment:\n      <<: *common\n      POSTGRES_PASSWORD:")
+      : t));
+    const got = checkProfile(dir);
+    assert.ok(hasRule(got, "yaml-merge-key"), `expected yaml-merge-key; got ${[...rules(got)].join(",") || "nothing"}`);
+    assert.ok(got.some((f) => f.rule === "yaml-merge-key" && /postgres/.test(f.detail)));
+  });
+
+  it("F-1: extends is refused (fail closed) because the gate does not resolve an inherited service definition", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("  clinic-api:\n    profiles: [business-only]", "  clinic-api:\n    extends: postgres\n    profiles: [business-only]") : t));
+    const got = checkProfile(dir);
+    assert.ok(hasRule(got, "compose-extends"), `expected compose-extends; got ${[...rules(got)].join(",") || "nothing"}`);
+    assert.ok(got.some((f) => f.rule === "compose-extends" && /clinic-api/.test(f.detail)));
+  });
+
+  it("F-1: a non-scalar environment value fails closed instead of being stringified away", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      EXTRA: {nested: value}\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(hasRule(got, "env-non-scalar"), `expected env-non-scalar; got ${[...rules(got)].join(",") || "nothing"}`);
+    assert.ok(got.some((f) => f.rule === "env-non-scalar" && /provider-services\.EXTRA/.test(f.detail)));
+  });
+
+  it("F-2: the superuser variable under any key outside the postgres service is refused (DB_PASS, DB_PWD, DB_SECRET, DB_PASSWORD_FILE, arbitrary)", () => {
+    for (const key of ["DB_PASS", "DB_PWD", "DB_SECRET", "DB_PASSWORD_FILE", "SOMETHING"]) {
+      const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", `      KIORLY_DEPLOYMENT_PROFILE: business-only\n      ${key}: \${BUSINESS_PG_PASSWORD}\n`) : t));
+      const got = checkProfile(dir);
+      assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)), `${key}: expected shared-db-password; got ${[...rules(got)].join(",") || "nothing"}`);
+    }
+  });
+
+  it("F-2: the superuser variable in a non-Postgres URL (redis://) outside the postgres service is refused", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      REDIS_URL: redis://:${BUSINESS_PG_PASSWORD}@redis:6379\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)), `expected shared-db-password for redis://; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("L-c: a postgres service that receives an app-role variable for role provisioning is not reported as superuser/app sharing", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n      CLINIC_APP_PASSWORD: ${CLINIC_APP_PG_PASSWORD}\n      PROVIDER_APP_PASSWORD: ${PROVIDER_APP_PG_PASSWORD}\n") : t));
+    const got = checkProfile(dir);
+    assert.equal(shared(got).length, 0, `unexpected shared-db-password: ${shared(got).map((f) => f.detail).join("; ")}`);
+    // the superuser slot still may not use an app-role variable
+    const wrong = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${CLINIC_APP_PG_PASSWORD:?set a private password}\n") : t));
+    assert.ok(checkProfile(wrong).some((f) => f.rule === "shared-db-password" && /CLINIC_APP_PG_PASSWORD/.test(f.detail)), "app-role variable in the superuser slot is still refused");
+  });
+
+  it("L-d: ${VAR:?message} text is not interpolated, so a variable named only inside the message is not counted as a password use", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace(CLINIC_PW, "${CLINIC_APP_PG_PASSWORD:?set same as ${BUSINESS_PG_PASSWORD}}") : t));
+    const got = checkProfile(dir);
+    assert.equal(shared(got).length, 0, `unexpected shared-db-password for a variable inside a :? message: ${shared(got).map((f) => f.detail).join("; ")}`);
+  });
+
+  it("L-d: an ALLOW_EMPTY_PASSWORD-style boolean flag is not a password and is not reported across services", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n      ALLOW_EMPTY_PASSWORD: 'yes'\n")
+        .replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      ALLOW_EMPTY_PASSWORD: 'yes'\n")
+      : t));
+    const got = checkProfile(dir);
+    assert.equal(shared(got).length, 0, `unexpected shared-db-password for ALLOW_EMPTY_PASSWORD: ${shared(got).map((f) => f.detail).join("; ")}`);
+  });
+});
+
+// Q-1051 R2 (Q-1056 review of PR 1125 at c393dd675): M1 narrow the provisioning exemption; L1/L2 flag-key and boolean-literal
+// exemptions; L3 `$${` inside a `:?` message; L4 passthrough/literal/URL/sidecar gaps; L5 top-level include.
+describe("Business-only profile: Q-1051 R2 (Q-1056 M1 + L1..L5)", () => {
+  const CLINIC_PW = "${CLINIC_APP_PG_PASSWORD:?set-a-private-password}";
+  const shared = (got) => got.filter((f) => f.rule === "shared-db-password");
+  const has = (got, re) => shared(got).some((f) => re.test(f.detail));
+
+  it("M1: the postgres provisioning exemption never covers superuser-style keys (POSTGRES*/PG*); an app-role variable there is refused, even as the only superuser setting", () => {
+    for (const key of ["POSTGRESQL_POSTGRES_PASSWORD", "POSTGRES_ROOT_PASSWORD", "POSTGRES_SUPERUSER_PASSWORD", "PG_SUPERUSER_PASSWORD", "PGPASSWORD"]) {
+      const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", `      POSTGRES_PASSWORD: \${BUSINESS_PG_PASSWORD:?set a private password}\n      ${key}: \${CLINIC_APP_PG_PASSWORD}\n`) : t));
+      const got = checkProfile(dir);
+      assert.ok(has(got, /CLINIC_APP_PG_PASSWORD/), `${key}: expected shared-db-password for an app-role variable in a superuser-style slot; got ${[...rules(got)].join(",") || "nothing"}`);
+    }
+    const only = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRESQL_POSTGRES_PASSWORD: ${CLINIC_APP_PG_PASSWORD}\n") : t));
+    assert.ok(has(checkProfile(only), /CLINIC_APP_PG_PASSWORD/), "only superuser setting: expected shared-db-password");
+  });
+
+  it("L1: an ALLOW_*_PASSWORD key is exempt only for a boolean-like value, not for a variable reference", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n      ALLOW_X_PASSWORD: ${CLINIC_APP_PG_PASSWORD}\n")
+        .replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      ALLOW_X_PASSWORD: ${CLINIC_APP_PG_PASSWORD}\n")
+      : t));
+    const got = checkProfile(dir);
+    assert.ok(has(got, /CLINIC_APP_PG_PASSWORD/), `ALLOW_*_PASSWORD with a variable must be refused; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("L2: a boolean-like literal shared by the superuser and an app-role URL password is still refused", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: on\n")
+        .replace(/\$\{(?:CLINIC|PROVIDER)_APP_PG_PASSWORD:\?[^}]*\}/g, "on")
+      : t));
+    assert.ok(shared(checkProfile(dir)).length > 0, "a boolean-like literal shared by the superuser and an app role must be refused");
+  });
+
+  it("L3: `$${` inside a ${VAR:?message} does not unbalance the reference scan (the superuser variable is still found)", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", () => "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD:?use $${OTHER}\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(has(got, /BUSINESS_PG_PASSWORD/), `expected shared-db-password; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("L4: a superuser variable passed through by name (empty map value or list entry) outside the postgres service is refused", () => {
+    const map = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      BUSINESS_PG_PASSWORD:\n") : t));
+    assert.ok(has(checkProfile(map), /BUSINESS_PG_PASSWORD/), "map passthrough must be refused");
+    const list = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("  clinic-web:\n    profiles: [business-only]\n    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}\n", "  clinic-web:\n    profiles: [business-only]\n    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}\n    environment:\n      - BUSINESS_PG_PASSWORD\n") : t));
+    assert.ok(has(checkProfile(list), /BUSINESS_PG_PASSWORD/), "list passthrough must be refused");
+  });
+
+  it("L4: a literal superuser password inside a non-Postgres URL (redis://) is refused and never echoed", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: top-secret-literal\n")
+        .replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      REDIS_URL: redis://:top-secret-literal@redis:6379\n")
+      : t));
+    const got = checkProfile(dir);
+    assert.ok(shared(got).length > 0, "redis literal reuse must be refused");
+    for (const f of got) assert.ok(!/top-secret-literal/.test(f.detail), "literal value must never be echoed");
+  });
+
+  it("L4: a non-postgres sidecar whose image matches the postgres heuristic is still scanned for the superuser variable", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("  clinic-web:\n    profiles: [business-only]\n    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}\n", "  clinic-web:\n    profiles: [business-only]\n    image: postgres:18-alpine\n    environment:\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD}\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(has(got, /BUSINESS_PG_PASSWORD/), `sidecar with a postgres-like image must be scanned; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("L5: a top-level compose include is refused (fail closed) because the gate does not follow included files", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("services:\n", "include:\n  - other-compose.yml\nservices:\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(rules(got).has("compose-include"), `expected compose-include; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+});
+
+// Q-1051 R3 (Q-1059 review of PR 1125 at 7847afddd): M1 exempt only the real database service; L1 superuser set via
+// POSTGRESQL_POSTGRES_PASSWORD; L2 literal superuser password in a non-Postgres URL query/userinfo; L3 app-role passthrough.
+describe("Business-only profile: Q-1051 R3 (Q-1059 M1 + L1..L3)", () => {
+  const shared = (got) => got.filter((f) => f.rule === "shared-db-password");
+  const has = (got, re) => shared(got).some((f) => re.test(f.detail));
+
+  it("M1: an app service that declares POSTGRES_PASSWORD / POSTGRESQL_PASSWORD is not exempt from the superuser-reuse pass", () => {
+    for (const key of ["POSTGRES_PASSWORD", "POSTGRESQL_PASSWORD"]) {
+      const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", `      KIORLY_DEPLOYMENT_PROFILE: business-only\n      ${key}: \${BUSINESS_PG_PASSWORD}\n`) : t));
+      assert.ok(has(checkProfile(dir), /BUSINESS_PG_PASSWORD/), `${key} on an app service must be refused`);
+    }
+    const two = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD}\n      DB_SECRET: ${BUSINESS_PG_PASSWORD}\n") : t));
+    assert.ok(has(checkProfile(two), /BUSINESS_PG_PASSWORD/), "POSTGRES_PASSWORD + DB_SECRET on an app service");
+    const lit = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: top-secret-literal\n").replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      POSTGRES_PASSWORD: top-secret-literal\n") : t));
+    const got = checkProfile(lit);
+    assert.ok(shared(got).length > 0, "app POSTGRES_PASSWORD = literal superuser password");
+    for (const f of got) assert.ok(!/top-secret-literal/.test(f.detail), "never echo the literal");
+    const side = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("  clinic-web:\n    profiles: [business-only]\n    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}\n", "  clinic-web:\n    profiles: [business-only]\n    image: postgres:18-alpine\n    environment:\n      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD}\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD}\n") : t));
+    assert.ok(has(checkProfile(side), /BUSINESS_PG_PASSWORD/), "sidecar postgres image with POSTGRES_PASSWORD + PGPASSWORD");
+  });
+
+  it("L1: a superuser set only through POSTGRESQL_POSTGRES_PASSWORD is tracked, so an app DB_SECRET with it is refused", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRESQL_POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n")
+        .replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      DB_SECRET: ${BUSINESS_PG_PASSWORD}\n")
+      : t));
+    assert.ok(has(checkProfile(dir), /BUSINESS_PG_PASSWORD/), "DB_SECRET with the POSTGRESQL_POSTGRES_PASSWORD variable must be refused");
+  });
+
+  it("L2: a literal superuser password in a non-Postgres URL (query parameter or userinfo with ':' or '/') is refused", () => {
+    for (const url of ["redis://host:6379?password=top:secret/pw", "redis://:top:secret/pw@redis:6379"]) {
+      const dir = tree((rel, t) => (rel.endsWith(".yml")
+        ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: top:secret/pw\n")
+          .replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", () => `      KIORLY_DEPLOYMENT_PROFILE: business-only\n      REDIS_URL: ${url}\n`)
+        : t));
+      const got = checkProfile(dir);
+      assert.ok(shared(got).length > 0, `${url}: literal superuser reuse must be refused`);
+      for (const f of got) assert.ok(!/top:secret\/pw/.test(f.detail), "never echo the literal");
+    }
+  });
+
+  it("L3: an app-role variable passed through by name to another service is tracked (refused as shared)", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("  clinic-web:\n    profiles: [business-only]\n    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}\n", "  clinic-web:\n    profiles: [business-only]\n    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}\n    environment:\n      - CLINIC_APP_PG_PASSWORD\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(has(got, /CLINIC_APP_PG_PASSWORD/), `app-role variable passthrough to another service must be refused; got ${[...rules(got)].join(",") || "nothing"}`);
   });
 });
