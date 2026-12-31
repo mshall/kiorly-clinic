@@ -36,7 +36,8 @@ const VERS = { schemaVersions: { platform: 'prisma-6' }, migrationVersions: { pl
 function legacy(m, id = 9) {
   const row = m.rows.find((r) => r.id === id);
   const measured = {}; for (const c of row.threshold.checks) measured[c.metric] = c.value;
-  const shaSet = {}; for (const r of row.applicableRepos) shaSet[r] = '1'.repeat(40);
+  // Q-1057: follow the manifest state: fixed candidate SHAs once H0 registered the heads, synthetic '1'*40 while they are null.
+  const shaSet = {}; for (const r of row.applicableRepos) shaSet[r] = m.candidate?.repos?.[r]?.sha ?? '1'.repeat(40);
   return { criterion: id, kind: 'MEASURED', environment: row.allowedEnvironments[0], command: 'node synthetic-check.mjs', expected: 'ok 3/3', actual: 'ok 3/3', skipped: 0, measured, shaSet, executedAtUtc: '2026-12-28T10:00:00Z', validUntilUtc: '2026-12-31T10:00:00Z' };
 }
 const classFields = (cls, over = {}) => {
@@ -182,7 +183,8 @@ test('CLI check: loopback TEST_VERIFIED record exits 2 with REFUSED; valid snaps
 
 // ---- payment-ledger-evidence.mjs (C9 converter)
 
-const SHAS = { clinic: 'a'.repeat(40), marketplace: 'b'.repeat(40), 'provider-services': 'c'.repeat(40) };
+// Q-1057: follow the manifest state (fixed candidate SHAs after H0; synthetic letters while null).
+const SHAS = (() => { const c = manifest().candidate?.repos ?? {}; return { clinic: c.clinic?.sha ?? 'a'.repeat(40), marketplace: c.marketplace?.sha ?? 'b'.repeat(40), 'provider-services': c['provider-services']?.sha ?? 'c'.repeat(40) }; })();
 const WREF = '20261228T0945Z-claude-coordinator-to-kimi-GRANT-test-window.md';
 const rep = (label, mut) => { const i = fixtureInput(); if (mut) MUTATIONS[mut](i); return buildReport(i, { label }); };
 const goodConv = (over = {}) => ({ before: rep('before'), after: rep('after'), testRestore: true, windowRef: WREF, shaSet: SHAS, now: new Date('2026-12-28T10:00:00Z'), ...over });

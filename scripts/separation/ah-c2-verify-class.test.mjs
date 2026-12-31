@@ -196,7 +196,9 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
   for (const id of [7, 11]) {
     const r = m.rows.find((x) => x.id === id);
     const b = PRE_R7.rows.find((x) => x.id === id);
-    assert.deepEqual(r.evidence, b.evidence);
+    // H1: row 7 may carry exactly the registered C07 pointer (file + 64-hex sha256), nothing else; row 11 stays empty.
+    const c07Pointer = id === 7 && r.evidence.length === 1 && r.evidence[0].file === 'evidence/c7-fresh-install-upgrade-20261231h0.json' && /^[0-9a-f]{64}$/.test(String(r.evidence[0].sha256)) && Object.keys(r.evidence[0]).length === 2;
+    assert.deepEqual(c07Pointer ? [] : r.evidence, b.evidence);
     assert.equal(new Set(r.verifiers.map((v) => v.agent)).size, 2); // named only (31 Dec), no review record
     assert.equal(r.blocker, null);
   }
@@ -211,7 +213,25 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
   assert.ok(r4.knownGap.includes('heads frozen at H0') && r4.knownGap.includes('the C4 verifier of record is claude-independent-reviewer'));
   assert.ok(!r4.knownGap.includes('candidate heads not fixed'));
   assert.ok(r4.threshold && typeof r4.threshold === 'object' && !('reviewHead' in r4));
-  assert.deepEqual(r4.evidence, [{ file: 'evidence/c4-non-owned-accounted-20261228.json', sha256: 'b723007a4c92b5650431ffeb59ff47f61da41ebf34b292d94a77fd6efdfeb4c7' }]);
+  // Q-1057: the C4 evidence pointer follows the manifest state. Pre-H0: the 20261228 evidence file; after the H0 registration:
+  // the h0 evidence file whose sha256 the `ah-c2-evidence-record.mjs check` accepts. Any other pointer is still refused here.
+  const registered = Object.values(m.candidate?.repos ?? {}).some((v) => v?.sha);
+  // Q-1058 M1: the candidate object itself is still compared (structure, note, every key) — only the four heads may move from null to the
+  // pinned H0 heads. A dropped/added repo, a changed note, an extra key or any other 40-hex head is refused.
+  const nulled = structuredClone(m.candidate);
+  for (const v of Object.values(nulled.repos)) v.sha = null;
+  assert.deepEqual(nulled, PRE_R7.candidate);
+  if (registered) {
+    assert.deepEqual(r4.evidence, [{ file: 'evidence/c4-non-owned-accounted-20261231h0.json', sha256: 'ed65ee136c9a9b5d24909a605511253790d117a2bf3360d1bee5dbcb05b9ed2f' }]);
+    assert.deepEqual(Object.fromEntries(Object.entries(m.candidate.repos).map(([k, v]) => [k, v.sha])), {
+      clinic: '4dde6a6a854d92db32c19be366f86d7b1be87b83',
+      marketplace: '8e2efbf5ba3d97fc3619adfbde7d645e7a083f9c',
+      'provider-services': '53ea097997b05bac1aac82169b8345dfb0859286',
+      'backend-components': '4b58270a8de55e981faf9d7601237df44b67dea9',
+    });
+  } else {
+    assert.deepEqual(r4.evidence, [{ file: 'evidence/c4-non-owned-accounted-20261228.json', sha256: 'b723007a4c92b5650431ffeb59ff47f61da41ebf34b292d94a77fd6efdfeb4c7' }]);
+  }
   for (const r of m.rows.filter((x) => x.id === 9 || x.id === 10)) {
     const b = PRE_R7.rows.find((x) => x.id === r.id);
     // Row 9 already named verifiers in the pre-R7 fixture, row 10 gains them (31 Dec); blocker moves to knownGap on both.
@@ -222,6 +242,7 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
     assert.deepEqual(r.threshold, b.threshold);
     assert.deepEqual(r.excludedFields ?? null, b.excludedFields ?? null);
   }
-  const { rows: _a, c15Prerequisites: _c, ...restNow } = m; const { rows: _b, ...restPre } = PRE_R7;
+  const { rows: _a, c15Prerequisites: _c, candidate: _cand, ...restNow } = m; const { rows: _b, candidate: _candPre, ...restPre } = PRE_R7;
   assert.deepEqual(restNow, restPre);
+  if (!registered) assert.deepEqual(m.candidate, PRE_R7.candidate);
 });

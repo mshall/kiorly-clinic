@@ -115,7 +115,8 @@ export function parseMetricLine(line) {
 function baseRecord(criterion, manifest, command, expected, measured) {
   const row = manifest.rows.find((r) => r.id === criterion);
   const shaSet = {};
-  row.applicableRepos.forEach((repo, i) => { shaSet[repo] = (i + 1).toString(16).padStart(40, '0'); });
+  // Q-1057: follow the manifest state: the fixed candidate SHAs once H0 registered the heads; synthetic values while null.
+  row.applicableRepos.forEach((repo, i) => { shaSet[repo] = manifest.candidate?.repos?.[repo]?.sha ?? (i + 1).toString(16).padStart(40, '0'); });
   return {
     criterion, kind: 'MEASURED', environment: 'TEST', command, expected, actual: expected, skipped: 0, measured, shaSet,
     executedAtUtc: EXECUTED_AT, validUntilUtc: VALID_UNTIL, mockOnly: false, runId: `q496-scratch-c${criterion}`, notes: NOTES,
