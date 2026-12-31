@@ -176,8 +176,15 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
     const allowed = r.id === 9 || r.id === 10 ? ['allowedEnvironments', 'blocker', 'knownGap', 'verifiers'] : [];
     for (const k of keys) assert.ok(['blocker', 'verifiers'].includes(k) || allowed.includes(k), `row ${r.id}: unexpected change to ${k}`);
     assert.deepEqual(r.evidence, b.evidence);
-    if (![2, 5, 12].includes(r.id) && keys.includes('blocker')) assert.equal(r.blocker, null);
-    if ([2, 5, 12].includes(r.id)) assert.equal(r.blocker, b.blocker);
+    if (r.id !== 2 && keys.includes('blocker')) assert.equal(r.blocker, null);
+    // Row 2 (N7, founder-only old-login retirement) keeps its blocker verbatim: a separate open ruling.
+    if (r.id === 2) assert.equal(r.blocker, b.blocker);
+    // Rows 5 and 12 (coordinator, 31 Dec): the blocker text already sits verbatim in knownGap, so only `blocker` moves to null; founderGate stays true.
+    if (r.id === 5 || r.id === 12) {
+      assert.equal(r.blocker, null);
+      assert.equal(r.knownGap, b.blocker);
+      assert.equal(r.founderGate, true);
+    }
   }
   // Row 13 (Q-830, R2 ruling): only the threshold text changes (PROPOSAL wording removed); checks and every other field stay.
   const r13 = m.rows.find((x) => x.id === 13);
@@ -199,8 +206,9 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
   const b4 = PRE_R7.rows.find((x) => x.id === 4);
   assert.deepEqual(Object.keys(r4).filter((k) => JSON.stringify(r4[k]) !== JSON.stringify(b4[k])).sort(), ['blocker', 'evidence', 'knownGap', 'verifiers']);
   assert.equal(r4.blocker, null);
-  assert.deepEqual(r4.verifiers, [{ agent: 'kimi', session: 'kimi-c4-verifier-20261230-38d8d88a7ceb' }]);
-  assert.ok(r4.knownGap.includes('heads frozen at H0') && r4.knownGap.includes('kimi is the C4 verifier of record'));
+  assert.deepEqual(r4.verifiers, [{ agent: 'claude-independent-reviewer', session: 'claude-independent-reviewer-ahc2-c04-20261231' }]);
+  assert.deepEqual(r4.verifierRequirement, { minVerifiers: 1, minForeignFamily: 1 }); // floor untouched
+  assert.ok(r4.knownGap.includes('heads frozen at H0') && r4.knownGap.includes('the C4 verifier of record is claude-independent-reviewer'));
   assert.ok(!r4.knownGap.includes('candidate heads not fixed'));
   assert.ok(r4.threshold && typeof r4.threshold === 'object' && !('reviewHead' in r4));
   assert.deepEqual(r4.evidence, [{ file: 'evidence/c4-non-owned-accounted-20261228.json', sha256: 'b723007a4c92b5650431ffeb59ff47f61da41ebf34b292d94a77fd6efdfeb4c7' }]);
