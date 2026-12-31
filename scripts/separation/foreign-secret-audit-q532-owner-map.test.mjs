@@ -151,7 +151,7 @@ describe('Q-532 shipped owner-map config per R1 to R7 (names only)', () => {
   test('R1/R2/R6/R7: per-service envFiles entries carry per-domain owner annotations and names-only template sources', () => {
     const cfg = loadConfig();
     const expected = {
-      '/opt/kx/env/platform.env': { root: 'marketplace', path: 'apps/api/env/kx-test.env.template' },
+      '/opt/kx/env/platform.env': { root: 'marketplace', path: 'apps/api/env/platform.env.template' },
       '/opt/kx/env/marketplace.env': { root: 'workspace', path: 'infra/tofu/deploy/env/marketplace.env.template' },
       '/opt/kx/env/provider.env': { root: 'workspace', path: 'infra/tofu/deploy/env/provider.env.template' },
     };
