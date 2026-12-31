@@ -68,6 +68,9 @@ export const N7_UNMET = 'N7_PREREQUISITE_UNMET';
 export const N7_REQUIRED_CHECKS = Object.freeze(['revocationExecuted', 'legacyRoleCannotAuthenticate', 'independentServicesOperational',
   'noUnauthorizedCrossDatabaseAccess', 'rollbackPrepared', 'runtimeEvidenceRecorded', 'dependenciesVerifiedBeforeRevocation']);
 export const N7_EVIDENCE_CLASS = 'TEST_RUNTIME_VERIFIED';
+// Pinned in code: N7 is bound to ALL four candidate repos (a manifest cannot narrow it) and keeps its full requirement text.
+export const N7_APPLICABLE_REPOS = Object.freeze(['backend-components', 'clinic', 'marketplace', 'provider-services']);
+export const N7_MIN_REQUIREMENTS = 7;
 const N7_ENTRY_KEYS = new Set(['id', 'title', 'decision', 'requirements', 'requiredChecks', 'requiredEvidenceKinds', 'allowedEnvironments',
   'requiredEvidenceClass', 'applicableRepos', 'evidence']);
 const HEX40 = /^[0-9a-f]{40}$/;
@@ -75,6 +78,7 @@ const HEX64 = /^[0-9a-f]{64}$/;
 
 export const sha256Hex = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
+const isSameSet = (a, b) => a.length === b.length && new Set(a).size === a.length && b.every((x) => a.includes(x));
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // Risk floors the manifest may not weaken (V22: risk 3 needs 2 independent verifiers with a different family,
@@ -166,12 +170,12 @@ export function validateC15Prerequisites(list, repos) {
   if (e.id !== N7_ID) errs.push(`c15Prerequisites entry id must be ${N7_ID}`);
   if (!isStr(e.title)) errs.push('c15Prerequisites.N7: title missing');
   if (!isStr(e.decision)) errs.push('c15Prerequisites.N7: decision missing');
-  if (!Array.isArray(e.requirements) || e.requirements.length === 0 || !e.requirements.every(isStr)) errs.push('c15Prerequisites.N7: requirements must be a non-empty string array');
+  if (!Array.isArray(e.requirements) || e.requirements.length < N7_MIN_REQUIREMENTS || !e.requirements.every(isStr)) errs.push(`c15Prerequisites.N7: requirements must be a string array of at least ${N7_MIN_REQUIREMENTS} entries (the decision text is not shortened)`);
   if (!Array.isArray(e.requiredChecks) || e.requiredChecks.length !== N7_REQUIRED_CHECKS.length || !N7_REQUIRED_CHECKS.every((c) => e.requiredChecks.includes(c))) errs.push(`c15Prerequisites.N7: requiredChecks must be exactly ${N7_REQUIRED_CHECKS.join(', ')}`);
   if (!Array.isArray(e.requiredEvidenceKinds) || e.requiredEvidenceKinds.length !== 1 || e.requiredEvidenceKinds[0] !== 'MEASURED') errs.push('c15Prerequisites.N7: requiredEvidenceKinds must be [MEASURED]');
   if (!Array.isArray(e.allowedEnvironments) || e.allowedEnvironments.length !== 1 || e.allowedEnvironments[0] !== 'TEST') errs.push('c15Prerequisites.N7: allowedEnvironments must be [TEST]');
   if (e.requiredEvidenceClass !== N7_EVIDENCE_CLASS) errs.push(`c15Prerequisites.N7: requiredEvidenceClass must be ${N7_EVIDENCE_CLASS}`);
-  if (!Array.isArray(e.applicableRepos) || e.applicableRepos.length === 0 || !e.applicableRepos.every(isStr)) errs.push('c15Prerequisites.N7: applicableRepos must be a non-empty string array');
+  if (/*mut:n7Repos:begin*/ !Array.isArray(e.applicableRepos) || !isSameSet(e.applicableRepos, N7_APPLICABLE_REPOS) /*mut:n7Repos:end*/) errs.push(`c15Prerequisites.N7: applicableRepos must be exactly ${N7_APPLICABLE_REPOS.join(', ')}`);
   else if (isObj(repos)) for (const r of e.applicableRepos) if (!(r in repos)) errs.push(`c15Prerequisites.N7: applicableRepos names unknown repo ${r}`);
   if (!Array.isArray(e.evidence) || e.evidence.length > 1) errs.push('c15Prerequisites.N7: evidence must be an array of at most one reference');
   else for (const r of e.evidence) {
@@ -375,7 +379,7 @@ export function evaluateN7Prerequisite(pr, ctx, c02) {
     if (/*mut:n7Checks:begin*/ !isObj(ev.checks) || ev.checks[c] !== true /*mut:n7Checks:end*/) bad('N7_CHECK_NOT_TRUE', `N7 check ${c} is not true`);
   }
   // heads
-  for (const repo of pr.applicableRepos) {
+  for (const repo of N7_APPLICABLE_REPOS) {
     const want = candidate.repos[repo]?.sha ?? null;
     const have = isObj(ev.shaSet) ? ev.shaSet[repo] : undefined;
     if (!want) bad('N7_CANDIDATE_HEAD_UNSET', `candidate head for ${repo} is not fixed`);
@@ -398,9 +402,9 @@ export function evaluateN7Prerequisite(pr, ctx, c02) {
   const c02Row = ctx.manifest.rows.find((r) => r.id === 2);
   const c02Agents = new Set([...c02Row.authors.map((a) => a.agent), c02Row.rowAuthor, ...c02Row.docEditors]);
   const c02Sessions = new Set(c02Row.authors.map((a) => a.session).filter(Boolean));
-  if (/*mut:n7Verifier:begin*/ vfam === null || !vfam.reviewerEligible || vf.agent === ex.agent || vf.session === ex.session || (efam !== null && efam.family === vfam.family) || c02Agents.has(vf.agent) || c02Sessions.has(vf.session) /*mut:n7Verifier:end*/) bad('N7_NO_INDEPENDENT_VERIFIER', 'N7 verifier must be reviewer-eligible, a different agent, session and family from the executor, and not an author of C02');
+  if (/*mut:n7Verifier:begin*/ vfam === null || !vfam.reviewerEligible || vf.agent === ex.agent || vf.session === ex.session || efam === null || efam.family === vfam.family || c02Agents.has(vf.agent) || c02Sessions.has(vf.session) /*mut:n7Verifier:end*/) bad('N7_NO_INDEPENDENT_VERIFIER', 'N7 verifier must be reviewer-eligible, a different agent, session and family from the executor, and not an author of C02');
   else {
-    for (const repo of pr.applicableRepos) {
+    for (const repo of N7_APPLICABLE_REPOS) {
       const rec = latestRecord(ctx.reviews, { id: N7_ID }, vf, repo);
       const want = candidate.repos[repo]?.sha ?? null;
       if (!rec) bad('N7_NO_REVIEW_RECORD', `no N7 review record of ${vf.agent} for ${repo}`);

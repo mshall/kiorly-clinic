@@ -1152,6 +1152,7 @@
       ],
       "requiredEvidenceClass": "TEST_RUNTIME_VERIFIED",
       "applicableRepos": [
+        "backend-components",
         "clinic",
         "marketplace",
         "provider-services"

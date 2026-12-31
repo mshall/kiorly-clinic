@@ -80,8 +80,7 @@ test('head mismatch: --expect-head drops records bound to another head', () => {
 test('end to end: producer output makes the verifier agree with the hand-built reviews; old head and wrong source stay red', () => {
   const c = buildPositive();
   const toFile = (r, i) => ({ file: `20261228T11${String(i % 60).padStart(2, '0')}Z-r${i}.md`, text: fm({ from: r['review-reviewer'], type: 'ANSWER', criterion: r.criterion, 'review-repo': r['review-repo'], 'review-verdict': r['review-verdict'], 'bound-head': r['review-head'], 'review-session': r['review-session'] }) });
-  // N7 (C15 prerequisite) review records are not mailbox criterion records: they pass through unchanged
-  const mk = (reviews) => [...buildRecords(reviews.filter((r) => r.criterion !== 'N7').map(toFile), { source: c.manifest.policy.trustedReviewSource }).records, ...reviews.filter((r) => r.criterion === 'N7')];
+  const mk = (reviews) => buildRecords(reviews.map(toFile), { source: c.manifest.policy.trustedReviewSource }).records; // N7 records go through the producer too
   const direct = verifier.evaluate(c.manifest, { now: c.now, reviews: c.reviews.map((r) => ({ ...r })), remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
   const viaProducer = verifier.evaluate(c.manifest, { now: c.now, reviews: mk(c.reviews), remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
   assert.deepEqual(viaProducer.rows.map((r) => [r.id, r.state]), direct.rows.map((r) => [r.id, r.state]));
@@ -90,7 +89,7 @@ test('end to end: producer output makes the verifier agree with the hand-built r
   const old = c.reviews.map((r) => (r.criterion === 4 ? { ...r, 'review-head': 'c'.repeat(40) } : r));
   const rOld = verifier.evaluate(c.manifest, { now: c.now, reviews: mk(old), remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
   assert.ok(rOld.rows.find((r) => r.id === 4).reasons.some((x) => x.code === 'OLD_REVIEW_HEAD'));
-  const bad = buildRecords(c.reviews.filter((r) => r.criterion !== 'N7').map(toFile), { source: 'local-dir' }).records;
+  const bad = buildRecords(c.reviews.map(toFile), { source: 'local-dir' }).records;
   const rBad = verifier.evaluate(c.manifest, { now: c.now, reviews: bad, remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
   assert.ok(rBad.rows.some((r) => r.reasons.some((x) => x.code === 'UNTRUSTED_REVIEW_SOURCE')));
 });
@@ -142,4 +141,37 @@ test('a pinned sha labelled by the default is UNTRUSTED to the verifier, --sourc
   const run1 = (source) => verifier.evaluate(c.manifest, { now: c.now, reviews: buildRecords(files, { source }).records, remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
   assert.ok(run1('a'.repeat(40)).rows.some((r) => r.reasons.some((x) => x.code === 'UNTRUSTED_REVIEW_SOURCE')));
   assert.ok(!run1('origin/main').rows.some((r) => r.reasons.some((x) => x.code === 'UNTRUSTED_REVIEW_SOURCE')));
+});
+
+// ---- SEP-N7-H0 Option 2: the N7 C15-prerequisite review travels mailbox file -> producer -> evaluator (nothing passed through)
+test('parseCriterion accepts N7 / n7 as the C15 prerequisite and nothing else of that shape', () => {
+  assert.deepEqual(['N7', 'n7', ' N7 '].map(parseCriterion), ['N7', 'N7', 'N7']);
+  for (const bad of ['N8', 'N 7', 'N07', 'NN7', 'N7x', 'C7N']) assert.equal(parseCriterion(bad), null, bad);
+  assert.equal(parseCriterion('C7'), 7);
+});
+const n7Files = (c, tweak = (o) => o) => c.reviews.filter((r) => r.criterion === 'N7').map((r, i) => ({ file: `20261228T11${String(i).padStart(2, '0')}Z-n7-${i}.md`, text: fm(tweak({ from: r['review-reviewer'], type: 'ANSWER', criterion: 'N7', 'review-repo': r['review-repo'], 'review-verdict': r['review-verdict'], 'bound-head': r['review-head'], 'review-session': r['review-session'] }, r)) }));
+const evalVia = (c, files) => {
+  const reviews = [...c.reviews.filter((r) => r.criterion !== 'N7'), ...buildRecords(files, { source: c.manifest.policy.trustedReviewSource }).records];
+  return verifier.evaluate(c.manifest, { now: c.now, reviews, remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
+};
+test('N7 end to end: mailbox files -> producer -> evaluator reaches ELIGIBLE; the N7 prerequisite is MET', () => {
+  const c = buildPositive();
+  const rep = evalVia(c, n7Files(c));
+  assert.equal(rep.c15Prerequisites[0].state, 'MET');
+  assert.equal(rep.verdict, 'ELIGIBLE_FOR_FOUNDER_SIGNATURE');
+});
+test('N7 end to end negatives: wrong head, missing reviewer, missing session, wrong label and untrusted source keep C15 blocked', () => {
+  const c = buildPositive();
+  const bad = (tweak) => evalVia(c, n7Files(c, tweak));
+  const wrongHead = bad((o) => ({ ...o, 'bound-head': 'c'.repeat(40) }));
+  assert.ok(wrongHead.c15Prerequisites[0].reasons.some((x) => x.code === 'N7_REVIEW_NOT_VALID'));
+  const noSession = bad((o) => { const { 'review-session': _s, ...rest } = o; return rest; });
+  assert.ok(noSession.c15Prerequisites[0].reasons.some((x) => x.code === 'N7_NO_REVIEW_RECORD'));
+  const noReviewer = bad((o) => { const { from: _f, ...rest } = o; return rest; });
+  assert.ok(noReviewer.c15Prerequisites[0].reasons.some((x) => x.code === 'N7_NO_REVIEW_RECORD'));
+  const wrongLabel = bad((o) => ({ ...o, criterion: 'N8' }));
+  assert.ok(wrongLabel.c15Prerequisites[0].reasons.some((x) => x.code === 'N7_NO_REVIEW_RECORD'));
+  const untrusted = verifier.evaluate(c.manifest, { now: c.now, reviews: [...c.reviews.filter((r) => r.criterion !== 'N7'), ...buildRecords(n7Files(c), { source: 'local-dir' }).records], remoteHeads: c.remoteHeads, readEvidence: (x) => c.files[x] ?? null, manifestSha256: 'f'.repeat(64) });
+  assert.ok(untrusted.c15Prerequisites[0].reasons.some((x) => x.code === 'N7_REVIEW_NOT_VALID'));
+  for (const r of [wrongHead, noSession, noReviewer, wrongLabel, untrusted]) assert.notEqual(r.verdict, 'ELIGIBLE_FOR_FOUNDER_SIGNATURE');
 });
