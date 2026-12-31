@@ -64,7 +64,7 @@ Clinic main moved 20+ docs commits in the last 6 hours (a new one while I wrote 
 | `kiorly-passport-queue-runner` | Possible (Passport PRs, other repos and Clinic) | Not named in D4. Recommend pausing |
 | `kiorly-separation-precheck-10min` | No (read-only detector, starts the runner) | It starts the paused runner; pause with it |
 | `kiorly-low-disk-guard` | No push (local cleanup only); note it would free disk, not write Clinic | No |
-| `kiorly-aesthetics-*` (4 jobs), `aesthetics-api-credential-expiry-check`, `usage-reset-reminder`, `w429-pr604-finish`, `w429-pr609-finish` | Aesthetics: private repo, no. `w429-*`: may touch Clinic PRs (not main pushes in H0 scope) | Not required |
+| `held-vertical-repo-*` (4 jobs), `held-vertical-repo-api-credential-expiry-check`, `usage-reset-reminder`, `w429-pr604-finish`, `w429-pr609-finish` | the held-vertical repo: private repo, no. `w429-*`: may touch Clinic PRs (not main pushes in H0 scope) | Not required |
 
 The plan (`H0_FREEZE_EXECUTION_PLAN_2026-12-31.md`) contains no pause list of its own; the only job list is D4 (queue refresh, idle guard, dup-watch, coordinator job). Three jobs above that can push are not in it.
 
