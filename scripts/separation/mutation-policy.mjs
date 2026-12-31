@@ -38,7 +38,7 @@
  *       refused (NOT_RUN); 4 another run owns a selected mutant or the key is claimed in the mailbox; 5 nothing selected
  *       (NOT_RUN — never a pass).
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { availableParallelism, freemem, hostname, homedir, loadavg } from 'node:os';
@@ -48,7 +48,7 @@ import { MUTANTS, TEST_FILES, selfCheck as harnessSelfCheck } from './ah-c2-q522
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, '..', '..');
-export const POLICY_TOOL = 'kiorly-mutation-policy/2';
+export const POLICY_TOOL = 'kiorly-mutation-policy/3';
 export const SUITE = 'q522';
 export const HARNESS_REL = 'scripts/separation/ah-c2-q522-mutation-check.mjs';
 export const SELF_FILES = Object.freeze(['scripts/separation/mutation-policy.mjs', 'scripts/separation/mutation-policy.test.mjs']);
@@ -57,7 +57,7 @@ export const LOAD_GATE_MAX = 40; // start only when the 1-minute load average is
 export const DISK_FLOOR_GIB = 150; // free disk floor on the repository volume (GiB)
 export const CLAIM_TTL_MS = 2 * 60 * 60 * 1000; // a claim older than 2 h is stale
 export const EXIT = Object.freeze({ OK: 0, FAIL: 1, USAGE: 2, RESOURCE: 3, CLAIMED: 4, NOT_RUN: 5 });
-const SCHEMA_KEY = 'kiorly.mutation-key/3';
+const SCHEMA_KEY = 'kiorly.mutation-key/4';
 const SCHEMA_RUN = 'kiorly.mutation-evidence/2';
 const VALID_STATUSES = new Set(['KILLED', 'SURVIVED', 'NOT_KILLED']);
 
@@ -162,13 +162,14 @@ export function computeKey(root, mutants = MUTANTS) {
 }
 
 export function parseArgs(argv) {
-  const out = { mode: 'changed', base: 'origin/main', shard: null, evidenceDir: null, out: null, json: false, list: false, selfCheck: false, help: false };
+  const out = { mode: 'changed', base: 'origin/main', shard: null, evidenceDir: null, out: null, json: false, list: false, selfCheck: false, help: false, requireFresh: false };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--changed') { out.mode = 'changed'; continue; }
     if (a === '--full') { out.mode = 'full'; continue; }
     if (a === '--json') { out.json = true; continue; }
     if (a === '--list') { out.list = true; continue; }
+    if (a === '--require-fresh') { out.requireFresh = true; continue; }
     if (a === '--self-check') { out.selfCheck = true; continue; }
     if (a === '--help' || a === '-h') { out.help = true; continue; }
     if (a === '--base' || a === '--shard' || a === '--evidence-dir' || a === '--out') {
@@ -192,7 +193,7 @@ export function parseArgs(argv) {
   return { ok: true, ...out };
 }
 
-const USAGE = 'usage: node scripts/separation/mutation-policy.mjs [--changed | --full] [--base <ref>] [--shard <i/n>] [--evidence-dir <dir>] [--out <file>] [--json] [--list] [--self-check] [--help]';
+const USAGE = 'usage: node scripts/separation/mutation-policy.mjs [--changed | --full] [--require-fresh] [--base <ref>] [--shard <i/n>] [--evidence-dir <dir>] [--out <file>] [--json] [--list] [--self-check] [--help]';
 
 function defaultEvidenceDir() { return join(homedir(), '.kiorly', 'mutation-evidence'); }
 function ensureDir(dir) { mkdirSync(dir, { recursive: true }); }
@@ -220,8 +221,11 @@ export function changedSuiteFiles(root, base) {
   const d = spawnSync('git', ['diff', '--name-only', mergeBase, '--', 'scripts/separation', '_docs/separation'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (d.status !== 0) throw new Error(`git diff --name-only failed: ${(d.stderr || '').trim()}`);
   const all = d.stdout.split('\n').map((s) => s.trim()).filter(Boolean);
-  const suite = all.filter((f) => !SELF_FILES.includes(f));
-  return { mergeBase, changedSuiteFiles: suite, selfChanged: all.filter((f) => SELF_FILES.includes(f)) };
+  const u = spawnSync('git', ['ls-files', '--others', '--exclude-standard', '--', 'scripts/separation', '_docs/separation'], { cwd: root, encoding: 'utf8' });
+  const untracked = u.status === 0 ? u.stdout.split('\n').map((s) => s.trim()).filter(Boolean) : [];
+  const merged = [...new Set([...all, ...untracked])];
+  const suite = merged.filter((f) => !SELF_FILES.includes(f));
+  return { mergeBase, changedSuiteFiles: suite, selfChanged: merged.filter((f) => SELF_FILES.includes(f)), untracked: untracked.filter((f) => !SELF_FILES.includes(f)) };
 }
 
 /**
@@ -285,6 +289,7 @@ function verdictsFromHarness(h, ids, runId, atUtc, mutants = MUTANTS) {
     if (baselineFailure) { Object.assign(verdicts, notRun(id, `baseline failed: ${baselineFailure}`).verdicts); continue; }
     if (!rec) { Object.assign(verdicts, notRun(id, 'mutant not present in harness output').verdicts); continue; }
     if (rec.error) { Object.assign(verdicts, notRun(id, `setup error: ${rec.error}`).verdicts); continue; }
+    if (typeof rec.status !== 'number' || !(Number(rec.tests) > 0) || typeof rec.failCount !== 'number') { Object.assign(verdicts, notRun(id, 'incomplete harness result (timeout/crash: status/tests/failCount missing)').verdicts); continue; }
     const testsFailed = rec.killed === true;
     const named = rec.expectedNamedTestFailed === true;
     const namedTests = Array.isArray(rec.namedTests) ? rec.namedTests : [];
@@ -294,6 +299,14 @@ function verdictsFromHarness(h, ids, runId, atUtc, mutants = MUTANTS) {
       id, requirement: rec.requirement, category: rec.category, status, killed: status === 'KILLED', testsFailed, expectedNamedTestFailed: named, ...base,
       namedTests, failedTests: (rec.failedTests ?? []).slice(0, 20), failCount: rec.failCount ?? null, passCount: rec.passCount ?? null, tests: rec.tests ?? null, wallMs: rec.wallMs ?? null,
     };
+  }
+  const ranIds = ids.filter((id) => VALID_STATUSES.has(verdicts[id]?.status));
+  const allKilled = ranIds.length === ids.length && ids.every((id) => verdicts[id].status === 'KILLED');
+  const anyFailed = ranIds.some((id) => verdicts[id].status !== 'KILLED');
+  if (!setupError && !baselineFailure) {
+    if (ranIds.length < ids.length) setupError = `harness result incomplete for: ${ids.filter((id) => !ranIds.includes(id)).join(',')}`;
+    else if (allKilled && (summary.ok !== true || h?.status !== 0)) setupError = `harness summary.ok/exit disagrees with all-killed rows (ok=${summary.ok}, exit=${h?.status})`;
+    else if (anyFailed && h?.status !== 1) setupError = `harness exit ${h?.status} disagrees with failed rows`;
   }
   return { verdicts, setupError, baselineFailure, baseline, integrity, harnessExit: h?.status ?? null };
 }
@@ -313,14 +326,23 @@ export function validateRunRecord(rec, key, mutants = MUTANTS) {
   if (!run.integrity || run.integrity.allScratchRestored !== true || run.integrity.rootFilesUnchanged !== true || run.integrity.manifestUnchangedInScratch !== true) return { valid: false, reason: 'integrity' };
   if (run.integrity.setupError != null || run.integrity.baselineFailure != null) return { valid: false, reason: 'integrity-error' };
   const m = rec.mutants;
-  if (!m || typeof m !== 'object') return { valid: false, reason: 'mutants' };
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return { valid: false, reason: 'mutants' };
+  const mKeys = Object.keys(m).sort(); const eKeys = [...run.executed].sort();
+  if (mKeys.length !== eKeys.length || mKeys.some((k, i) => k !== eKeys[i])) return { valid: false, reason: 'mutant-keys-not-executed' };
   for (const id of run.executed) {
     const v = m[id];
+    const mu = mutants.find((x) => x.id === id);
     if (!v || v.id !== id || !VALID_STATUSES.has(v.status) || v.runId !== rec.runId) return { valid: false, reason: `verdict:${id}` };
+    if (!mu || !(mu.requiredNamedTest instanceof RegExp)) return { valid: false, reason: `mutant-unknown:${id}` };
+    if (!(Number(v.tests) > 0) || typeof v.failCount !== 'number' || !Array.isArray(v.namedTests)) return { valid: false, reason: `shape:${id}` };
     if (v.status === 'KILLED') {
-      if (v.killed !== true || v.expectedNamedTestFailed !== true || !Array.isArray(v.namedTests) || v.namedTests.length === 0 || !(Number(v.failCount) > 0)) return { valid: false, reason: `named-test:${id}` };
+      if (v.killed !== true || v.expectedNamedTestFailed !== true || !(Number(v.failCount) > 0)) return { valid: false, reason: `named-test:${id}` };
+      if (!v.namedTests.some((t) => typeof t === 'string' && mu.requiredNamedTest.test(t))) return { valid: false, reason: `required-named-test:${id}` };
     } else if (v.killed !== false) return { valid: false, reason: `killed-flag:${id}` };
   }
+  const allKilled = run.executed.every((id) => m[id].status === 'KILLED');
+  if (allKilled && (run.harnessExit !== 0 || run.integrity.harnessOk !== true)) return { valid: false, reason: 'harness-exit-all-killed' };
+  if (!allKilled && run.harnessExit !== 1) return { valid: false, reason: 'harness-exit-failed-rows' };
   return { valid: true };
 }
 
@@ -348,7 +370,8 @@ export function loadEvidence(evidenceDir, key, mutants = MUTANTS) {
     validRuns.push({ file: name, rec });
   }
   const byMutant = new Map();
-  for (const { rec } of validRuns) for (const [id, verdict] of Object.entries(rec.mutants)) {
+  for (const { rec } of validRuns) for (const id of rec.run.executed) {
+    const verdict = rec.mutants[id];
     if (!byMutant.has(id)) byMutant.set(id, []);
     byMutant.get(id).push(verdict);
   }
@@ -362,20 +385,40 @@ export function loadEvidence(evidenceDir, key, mutants = MUTANTS) {
   return { validRuns, invalidRuns, verdicts, conflicts, executedCoverage };
 }
 
-/** Atomic per-mutant claim (wx). A stale or corrupt claim is moved aside via atomic rename and retried. */
-function acquireOneClaim(claimPath, claim, nowMs, host) {
-  for (let attempt = 0; attempt < 10; attempt += 1) {
+const SLEEP_SAB = new Int32Array(new SharedArrayBuffer(4));
+const sleepMs = (ms) => { try { Atomics.wait(SLEEP_SAB, 0, 0, ms); } catch { /* best effort */ } };
+/** Short per-mutant critical section (atomic mkdir lock; stale after 10 s) so takeover/read/create cannot race. */
+export function withClaimLock(claimPath, fn, waitMs = 2000) {
+  const lockDir = `${claimPath}.lock`;
+  const deadline = Date.now() + waitMs;
+  let held = false;
+  while (Date.now() < deadline) {
+    try { mkdirSync(lockDir); held = true; break; }
+    catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      try { if (Date.now() - statSync(lockDir).mtimeMs > 10000) { rmSync(lockDir, { recursive: true, force: true }); continue; } } catch { /* lock vanished; retry */ }
+      sleepMs(20);
+    }
+  }
+  if (!held) return { locked: false };
+  try { return { locked: true, value: fn() }; } finally { try { rmSync(lockDir, { recursive: true, force: true }); } catch { /* best effort */ } }
+}
+/** Atomic per-mutant claim (wx) under the lock: an active claim blocks, a stale/corrupt claim is removed and replaced. */
+export function acquireOneClaim(claimPath, claim, nowMs, host, waitMs = 2000) {
+  const r = withClaimLock(claimPath, () => {
     try { writeFileSync(claimPath, JSON.stringify(claim, null, 2) + '\n', { flag: 'wx' }); return { ok: true }; }
     catch (e) {
       if (e.code !== 'EEXIST') throw e;
       const existing = readClaim(claimPath);
       if (existing && claimIsActive(existing, nowMs, host)) return { ok: false, active: true, claim: existing };
-      const stale = `${claimPath}.stale-${randomBytes(3).toString('hex')}`;
-      try { renameSync(claimPath, stale); try { rmSync(stale, { force: true }); } catch { /* best effort */ } } catch { /* another taker moved it; retry */ }
+      let target = `${claimPath}.stale-${randomBytes(3).toString('hex')}`;
+      try { renameSync(claimPath, target); rmSync(target, { force: true }); } catch { target = null; }
+      try { writeFileSync(claimPath, JSON.stringify(claim, null, 2) + '\n', { flag: 'wx' }); return { ok: true }; }
+      catch (e2) { if (e2.code === 'EEXIST') { const cur = readClaim(claimPath); return { ok: false, active: true, claim: cur || { runId: 'unknown', note: 'claim race' } }; } throw e2; }
     }
-  }
-  const existing = readClaim(claimPath);
-  return { ok: false, active: true, claim: existing || { runId: 'unknown', note: 'claim race not resolved' } };
+  }, waitMs);
+  if (!r.locked) { const cur = readClaim(claimPath); return { ok: false, active: true, claim: cur || { runId: 'unknown', note: 'claim lock busy' } }; }
+  return r.value;
 }
 function acquireClaims(evidenceDir, key, ids, claim, nowMs, host) {
   const acquired = [];
@@ -398,6 +441,7 @@ export function runPolicy(opts, deps = {}) {
   const runIdFn = deps.runId ?? (() => `q938-${now().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${randomBytes(3).toString('hex')}`);
   const rid = runIdFn();
   const allSorted = sortIds(mutants.map((m) => m.id), mutants);
+  const requireFresh = opts.requireFresh === true;
   const mode = opts.mode === 'full' ? 'full' : 'changed';
   const base = opts.base ?? 'origin/main';
   const evidenceDir = resolve(opts.evidenceDir ?? defaultEvidenceDir());
@@ -456,6 +500,7 @@ export function runPolicy(opts, deps = {}) {
       } catch (e) { setupError = e.message; } finally {
         releaseClaims(evidenceDir, key, acq.acquired, rid);
       }
+      if (setupError || baselineFailure) newVerdicts = {};
     }
   }
   // 4) assemble honest per-mutant statuses for the whole catalogue
@@ -487,7 +532,8 @@ export function runPolicy(opts, deps = {}) {
   for (const id of executedIds) priorCov.add(id);
   const coverageComplete = allSorted.every((id) => priorCov.has(id));
   const fullScope = selected.length === mutants.length;
-  const fullSuiteGateSatisfied = fullScope && killedIds.length === mutants.length && coverageComplete && !setupError && !baselineFailure && survivedIds.length === 0;
+  const freshExecution = executedIds.length === mutants.length;
+  const fullSuiteGateSatisfied = fullScope && killedIds.length === mutants.length && coverageComplete && !setupError && !baselineFailure && survivedIds.length === 0 && (!requireFresh || freshExecution);
   const blocked = outcome === 'IN_FLIGHT' || outcome === 'CLAIMED_IN_MAILBOX';
   if (blocked) { /* keep */ }
   else if (selected.length === 0) { outcome = 'NOT_RUN'; exitCode = EXIT.NOT_RUN; }
@@ -495,6 +541,8 @@ export function runPolicy(opts, deps = {}) {
   else if (exitCode === EXIT.RESOURCE) outcome = 'NOT_RUN';
   else if (baselineFailure || survivedIds.length > 0 || notRunIds.some((id) => selectedSet.has(id))) { outcome = 'FAILED'; exitCode = EXIT.FAIL; }
   else { outcome = 'KILLED_ALL'; exitCode = EXIT.OK; }
+  // --full must not exit 0 unless the full-suite gate is actually satisfied (e.g. --require-fresh with reused-only evidence).
+  if (mode === 'full' && selected.length === mutants.length && !blocked && !setupError && exitCode === EXIT.OK && !fullSuiteGateSatisfied) { outcome = 'FAILED'; exitCode = EXIT.FAIL; }
   const report = {
     tool: POLICY_TOOL, suite: SUITE, generatedAtUtc: nowIso(now()), runId: rid, key,
     policySection: 'GLOBAL_AGENT_OPERATING_POLICY.md section 17',
@@ -509,7 +557,7 @@ export function runPolicy(opts, deps = {}) {
     mutants: rows,
     summary: {
       outcome, requested: selected.length, executed: executedIds.length, reused: reused.length, killed: killedIds.length, survived: survivedIds, notRun: notRunIds,
-      fullScope, partialScope: !fullScope, fullSuiteGateSatisfied, thresholdsUnchanged: true,
+      fullScope, partialScope: !fullScope, fullSuiteGateSatisfied, thresholdsUnchanged: true, requireFresh, freshExecution,
       scope: { mode, base, shard, selected, executed: executedIds, reused, notRun: notRunIds, reason: scope.scopeReason },
       setupError, baselineFailure,
     },

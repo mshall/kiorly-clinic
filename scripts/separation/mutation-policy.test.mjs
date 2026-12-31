@@ -1,17 +1,18 @@
 /**
- * Q-938 unit tests for the section-17 mutation policy runner (`mutation-policy.mjs`), rev 2. FIXTURE_TESTED: offline,
+ * Q-938 unit tests for the section-17 mutation policy runner (`mutation-policy.mjs`), rev 3. FIXTURE_TESTED: offline,
  * fake harness (no real mutation run here; the real-suite measurements are in the Q-938 evidence note), temp evidence
  * dirs, no writes to the checkout, no network, no database.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MUTANTS, TEST_FILES } from './ah-c2-q522-mutation-check.mjs';
 import {
-  ROOT, EXIT, POLICY_TOOL, THRESHOLD, canonicalJson, claimIsActive, computeKey, computeMutantSpans, loadEvidence,
-  measureResources, mutantFile, parseArgs, partitionIds, runPolicy, scopeFor, sortIds, validateRunRecord,
+  ROOT, EXIT, POLICY_TOOL, THRESHOLD, acquireOneClaim, canonicalJson, changedSuiteFiles, claimIsActive, computeKey, computeMutantSpans, loadEvidence,
+  measureResources, mutantFile, parseArgs, partitionIds, runPolicy, scopeFor, sortIds, validateRunRecord, withClaimLock,
 } from './mutation-policy.mjs';
 
 const FIXED_NOW = new Date('2026-12-31T08:10:00.000Z');
@@ -19,6 +20,15 @@ const OK_RESOURCES = { load1: 1.5, freeGiB: 220, memFreeGiB: 12, ncpu: 8, gate: 
 const ALL = sortIds(MUTANTS.map((m) => m.id));
 const mkTmp = (prefix = 'q938-policy-') => mkdtempSync(join(tmpdir(), prefix));
 const close = (d) => rmSync(d, { recursive: true, force: true });
+/** A string that the mutant's real requiredNamedTest regex accepts (so fake evidence passes the same validation as real evidence). */
+function requiredName(id) {
+  const m = MUTANTS.find((x) => x.id === id);
+  for (const alt of String(m.requiredNamedTest.source).split('|')) {
+    const lit = alt.replace(/\\(.)/g, '$1');
+    if (m.requiredNamedTest.test(lit)) return lit;
+  }
+  return 'x';
+}
 
 function fakeHarness(opts = {}) {
   const calls = [];
@@ -31,11 +41,13 @@ function fakeHarness(opts = {}) {
     const setupError = opts.setupError ?? null;
     const summary = { ok: opts.ok ?? true, allScratchRestored: opts.allScratchRestored ?? true, rootFilesUnchanged: opts.rootFilesUnchanged ?? true, manifestUnchangedInScratch: opts.manifestUnchangedInScratch ?? true };
     const mutants = baselineFailure || setupError ? [] : ids.map((id) => {
+      if (opts.incompleteId === id) return { id, killed: false, expectedNamedTestFailed: false, namedTests: [], failedTests: [], failCount: 0, passCount: null, tests: null, status: null, wallMs: 10 };
       const killed = opts.killed ? opts.killed(id) : true;
       const named = opts.named ? opts.named(id) : killed;
-      return { id, killed, expectedNamedTestFailed: named, namedTests: named ? [`required-${id}`] : [], failedTests: killed ? [`required-${id}`] : [], failCount: killed ? 1 : 0, passCount: 293, tests: 293, wallMs: 10 };
+      return { id, killed, expectedNamedTestFailed: named, namedTests: named ? [requiredName(id)] : [], failedTests: killed ? [requiredName(id)] : [], failCount: killed ? 1 : 0, passCount: 293, tests: 293, status: 0, wallMs: 10 };
     });
-    return { status: opts.status ?? (baselineFailure ? 1 : 0), wallMs: 100, evidence: { mutants, baseline, setupError, baselineFailure, summary } };
+    const anyNotKilled = mutants.some((m) => !(m.killed === true && m.expectedNamedTestFailed === true && m.namedTests.length > 0));
+    return { status: opts.status ?? (baselineFailure ? 1 : anyNotKilled ? 1 : 0), wallMs: 100, evidence: { mutants, baseline, setupError, baselineFailure, summary } };
   };
   return { fn, calls };
 }
@@ -50,8 +62,9 @@ const CHANGED_VERIFY = changedReturn([VERIFY]);
 
 // ---------------------------------------------------------------- pure helpers
 test('parseArgs: defaults and valid forms; bad shards/values/unknown flags refused', () => {
-  assert.deepEqual(parseArgs([]), { ok: true, mode: 'changed', base: 'origin/main', shard: null, evidenceDir: null, out: null, json: false, list: false, selfCheck: false, help: false });
-  assert.deepEqual(parseArgs(['--full', '--base', 'HEAD~2', '--shard', '2/3', '--json', '--list', '--evidence-dir', '/tmp/e', '--out', '/tmp/o.json']), { ok: true, mode: 'full', base: 'HEAD~2', shard: { index: 1, count: 3 }, evidenceDir: '/tmp/e', out: '/tmp/o.json', json: true, list: true, selfCheck: false, help: false });
+  assert.deepEqual(parseArgs([]), { ok: true, mode: 'changed', base: 'origin/main', shard: null, evidenceDir: null, out: null, json: false, list: false, selfCheck: false, help: false, requireFresh: false });
+  assert.deepEqual(parseArgs(['--full', '--base', 'HEAD~2', '--shard', '2/3', '--json', '--list', '--evidence-dir', '/tmp/e', '--out', '/tmp/o.json']), { ok: true, mode: 'full', base: 'HEAD~2', shard: { index: 1, count: 3 }, evidenceDir: '/tmp/e', out: '/tmp/o.json', json: true, list: true, selfCheck: false, help: false, requireFresh: false });
+  assert.equal(parseArgs(['--full', '--require-fresh']).requireFresh, true);
   for (const bad of [['--shard', '0/2'], ['--shard', '3/2'], ['--shard', '1'], ['--shard', 'a/b'], ['--base'], ['--base', '--json'], ['--evidence-dir'], ['--unknown'], ['x']]) {
     const p = parseArgs(bad);
     assert.equal(p.ok, false, JSON.stringify(bad));
@@ -64,7 +77,7 @@ test('canonicalJson order-independent; computeKey v3 covers mutated files, tests
   assert.notEqual(canonicalJson({ a: 1 }), canonicalJson({ a: 2 }));
   const a = computeKey(ROOT); const b = computeKey(ROOT);
   assert.match(a.key, /^[0-9a-f]{64}$/); assert.equal(a.key, b.key);
-  assert.equal(a.payload.schema, 'kiorly.mutation-key/3');
+  assert.equal(a.payload.schema, 'kiorly.mutation-key/4');
   assert.equal(a.payload.mutatedFiles.length, 4); assert.equal(a.payload.testFiles.length, 10);
   assert.ok(a.payload.suiteTrees.scriptsSeparation.files >= 200, 'scripts/separation tree hashed');
   assert.ok(a.payload.suiteTrees.docsSeparation.files >= 300, '_docs/separation tree hashed');
@@ -72,6 +85,7 @@ test('canonicalJson order-independent; computeKey v3 covers mutated files, tests
   assert.match(a.payload.suiteTrees.docsSeparation.sha256, /^[0-9a-f]{64}$/);
   assert.equal(a.payload.tool.policy, POLICY_TOOL); assert.match(a.payload.tool.policySha256, /^[0-9a-f]{64}$/);
   assert.equal(a.payload.tool.harness.tool, 'ah-c2-q522-mutation-check/1');
+  assert.equal(a.payload.tool.policy, 'kiorly-mutation-policy/3');
   assert.equal(a.payload.configuration.threshold, THRESHOLD); assert.equal(a.payload.configuration.requiredMutants.length, 6);
   assert.equal(a.payload.runtime.platform, process.platform); assert.equal(a.payload.runtime.arch, process.arch); assert.equal(a.payload.runtime.node, process.version);
   const oldNodeOptions = process.env.NODE_OPTIONS;
@@ -234,7 +248,7 @@ test('forged or minimal evidence is rejected: no full gate, no reuse, mutants ex
     assert.equal(fake.calls.length, 1, 'forged evidence must not be reused');
     assert.equal(r.summary.executed, 14); assert.equal(r.summary.reused, 0); assert.equal(r.summary.killed, 14);
     assert.equal(r.evidence.keyMatchFound, false); assert.equal(r.evidence.invalidRuns.length, 1);
-    assert.match(r.evidence.invalidRuns[0].reason, /named-test|verdict|run-id|integrity/);
+    assert.match(r.evidence.invalidRuns[0].reason, /shape|named-test|verdict|run-id|integrity|mutant-keys|harness-exit/);
     assert.equal(r.evidence.validRuns.length, 1, 'only the fresh run is valid');
     assert.equal(r.summary.fullSuiteGateSatisfied, true, 'gate comes from this real run, not the forged file');
   } finally { close(evidenceDir); }
@@ -246,6 +260,8 @@ test('harness integrity signals, exit status and baseline are enforced: no KILLE
     { label: 'root files changed', fake: fakeHarness({ rootFilesUnchanged: false }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE },
     { label: 'manifest changed', fake: fakeHarness({ manifestUnchangedInScratch: false }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE },
     { label: 'bad exit status', fake: fakeHarness({ status: 2 }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE },
+    { label: 'summary.ok false with all-killed rows (exit 0)', fake: fakeHarness({ ok: false }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE },
+    { label: 'exit 1 with all-killed rows', fake: fakeHarness({ status: 1 }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE },
     { label: 'baseline failure flag', fake: fakeHarness({ baselineFailure: 'baseline red' }), outcome: 'FAILED', exit: EXIT.FAIL },
     { label: 'baseline object not green', fake: fakeHarness({ baseline: { status: 0, tests: 293, pass: 290, fail: 3 } }), outcome: 'FAILED', exit: EXIT.FAIL },
   ];
@@ -268,6 +284,7 @@ test('survivor and unexpected kill never count as killed/passed; baseline/setup 
     { label: 'survivor', fake: fakeHarness({ killed: () => false }), outcome: 'FAILED', exit: EXIT.FAIL, status: 'SURVIVED' },
     { label: 'unexpected kill without required named-test failure', fake: fakeHarness({ killed: () => true, named: () => false }), outcome: 'FAILED', exit: EXIT.FAIL, status: 'NOT_KILLED' },
     { label: 'no harness JSON (setup)', fake: fakeHarness({ noJson: true }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE, status: 'NOT_RUN' },
+    { label: 'incomplete per-mutant result (timeout/crash shape) is NOT_RUN, not SURVIVED', fake: fakeHarness({ incompleteId: 'M02' }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE, status: 'NOT_RUN' },
   ];
   for (const sc of cases) {
     const evidenceDir = mkTmp();
@@ -369,4 +386,147 @@ test('evidence under a different key is ignored; missing evidence dir is fine', 
     const r2 = runPolicy(optsFor(join(evidenceDir, 'does-not-exist')), baseDeps({ runHarness: fake.fn, changedSuiteFiles: changedReturn([]) }));
     assert.equal(r2.exitCode, EXIT.NOT_RUN);
   } finally { close(evidenceDir); }
+});
+
+// ---------------------------------------------------------------- rev 3 fixes: keys-vs-executed (H), required named test (M1), require-fresh
+const FULL_SELECTED = [...ALL];
+function fullHeader(key, runId, overrides = {}) {
+  return {
+    schema: 'kiorly.mutation-evidence/2', key, runId,
+    run: {
+      runId, mode: 'full', selected: FULL_SELECTED, executed: FULL_SELECTED,
+      baseline: { tests: 293, pass: 293, fail: 0 }, harnessExit: 0,
+      integrity: { allScratchRestored: true, rootFilesUnchanged: true, manifestUnchangedInScratch: true, harnessOk: true, setupError: null, baselineFailure: null },
+      ...(overrides.run ?? {}),
+    },
+    mutants: overrides.mutants ?? forgedKilled(runId, (id) => [requiredName(id)]),
+  };
+}
+function forgedKilled(runId, namedFor) {
+  return Object.fromEntries(ALL.map((id) => {
+    const named = namedFor(id);
+    return [id, { id, status: 'KILLED', killed: true, expectedNamedTestFailed: true, namedTests: named, failedTests: named, failCount: 1, tests: 293, runId }];
+  }));
+}
+
+test('a record whose mutant keys are not the executed ids is rejected; a forged all-killed record never grants the gate (H)', () => {
+  const key = computeKey(ROOT).key;
+  // valid header, nothing executed, but every mutant entry present: rejected on keys-vs-executed
+  const header = fullHeader(key, 'forged-h-run', { run: { selected: [], executed: [] } });
+  const v = validateRunRecord(header, key);
+  assert.equal(v.valid, false); assert.equal(v.reason, 'mutant-keys-not-executed');
+  // extra mutant key outside executed: rejected too
+  const extra = fullHeader(key, 'forged-extra-run');
+  extra.mutants.M99 = { ...extra.mutants.M01, id: 'M99' };
+  assert.equal(validateRunRecord(extra, key).reason, 'mutant-keys-not-executed');
+
+  // changed mode must ignore the forged record: the four verify-scope mutants execute, no reuse, no full gate
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
+  try {
+    writeFileSync(join(evidenceDir, `${key}.run-forged-h-run.json`), JSON.stringify(header));
+    const r1 = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedSuiteFiles: CHANGED_VERIFY }));
+    assert.equal(fake.calls.length, 1); assert.equal(r1.summary.executed, 4); assert.equal(r1.summary.reused, 0);
+    assert.equal(r1.summary.killed, 4); assert.equal(r1.summary.fullSuiteGateSatisfied, false, 'changed scope never grants the full gate');
+    const r2 = runPolicy(optsFor(evidenceDir, { mode: 'full' }), baseDeps({ runHarness: fake.fn }));
+    assert.equal(fake.calls.length, 2); assert.equal(r2.summary.executed, 10, 'only the fresh execution covers the rest');
+    assert.equal(r2.summary.fullSuiteGateSatisfied, true, 'gate comes from real runs, not the forged file');
+  } finally { close(evidenceDir); }
+
+  // full mode on a clean evidence dir: forged record ignored, all 14 execute, exit 0 only because they really ran
+  const evidenceDir2 = mkTmp(); const fake2 = fakeHarness();
+  try {
+    writeFileSync(join(evidenceDir2, `${key}.run-forged-h-run.json`), JSON.stringify(header));
+    const r = runPolicy(optsFor(evidenceDir2, { mode: 'full' }), baseDeps({ runHarness: fake2.fn }));
+    assert.equal(fake2.calls.length, 1); assert.equal(r.summary.executed, 14); assert.equal(r.summary.reused, 0);
+    assert.equal(r.summary.killed, 14); assert.equal(r.exitCode, EXIT.OK);
+    assert.equal(r.evidence.invalidRuns.length, 1); assert.match(r.evidence.invalidRuns[0].reason, /mutant-keys-not-executed/);
+  } finally { close(evidenceDir2); }
+});
+
+test('a complete-shaped record that fails a mutant\'s required named-test check is rejected and never reused (M1)', () => {
+  const key = computeKey(ROOT).key;
+  const bad = fullHeader(key, 'forged-m1-run', { mutants: forgedKilled('forged-m1-run', () => ['x']) });
+  const v = validateRunRecord(bad, key);
+  assert.equal(v.valid, false); assert.match(v.reason, /^required-named-test:/);
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
+  try {
+    writeFileSync(join(evidenceDir, `${key}.run-forged-m1-run.json`), JSON.stringify(bad));
+    const r = runPolicy(optsFor(evidenceDir, { mode: 'full' }), baseDeps({ runHarness: fake.fn }));
+    assert.equal(fake.calls.length, 1, 'a hand-written record with non-matching named tests must not be reused');
+    assert.equal(r.summary.executed, 14); assert.equal(r.summary.reused, 0);
+    assert.equal(r.summary.fullSuiteGateSatisfied, true, 'the real run satisfies the gate');
+  } finally { close(evidenceDir); }
+});
+
+test('--require-fresh: full mode over cached evidence executes 0, cannot satisfy the release gate, FAILED exit 1', () => {
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
+  const deps = baseDeps({ runHarness: fake.fn });
+  try {
+    const first = runPolicy(optsFor(evidenceDir, { mode: 'full' }), deps);
+    assert.equal(first.summary.executed, 14); assert.equal(first.summary.fullSuiteGateSatisfied, true);
+    assert.equal(first.summary.freshExecution, true); assert.equal(first.exitCode, EXIT.OK);
+    const fresh = runPolicy(optsFor(evidenceDir, { mode: 'full', requireFresh: true }), deps);
+    assert.equal(fake.calls.length, 1, 'require-fresh does not re-run cached evidence; it refuses to count it');
+    assert.equal(fresh.summary.executed, 0); assert.equal(fresh.summary.reused, 14);
+    assert.equal(fresh.summary.requireFresh, true); assert.equal(fresh.summary.freshExecution, false);
+    assert.equal(fresh.summary.fullSuiteGateSatisfied, false);
+    assert.equal(fresh.summary.outcome, 'FAILED'); assert.equal(fresh.exitCode, EXIT.FAIL);
+    // the cached evidence remains usable for a non-fresh run
+    const again = runPolicy(optsFor(evidenceDir, { mode: 'full' }), deps);
+    assert.equal(again.summary.fullSuiteGateSatisfied, true); assert.equal(again.exitCode, EXIT.OK);
+  } finally { close(evidenceDir); }
+});
+
+// ---------------------------------------------------------------- rev 3 fixes: untracked scope (L2), atomic claim lock (L3)
+test('changed scope includes untracked new suite files and selfChanged excludes them (L2)', () => {
+  const tmp = mkTmp('q938-git-');
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd: tmp, encoding: 'utf8' });
+    git('init', '-q'); git('config', 'user.email', 'test@kiorly.local'); git('config', 'user.name', 'test');
+    mkdirSync(join(tmp, 'scripts', 'separation'), { recursive: true }); mkdirSync(join(tmp, '_docs', 'separation'), { recursive: true });
+    writeFileSync(join(tmp, 'scripts', 'separation', 'base.mjs'), 'export const x = 1;\n');
+    writeFileSync(join(tmp, '_docs', 'separation', 'base.json'), '{}\n');
+    git('add', '-A'); git('commit', '-q', '-m', 'base');
+    writeFileSync(join(tmp, 'scripts', 'separation', 'new-helper.mjs'), 'export const y = 2;\n');
+    writeFileSync(join(tmp, '_docs', 'separation', 'new.json'), '{}\n');
+    writeFileSync(join(tmp, 'scripts', 'separation', 'mutation-policy.mjs'), 'export const z = 3;\n');
+    writeFileSync(join(tmp, 'scripts', 'separation', 'mutation-policy.test.mjs'), 'export const w = 4;\n');
+    const c = changedSuiteFiles(tmp, 'HEAD');
+    assert.ok(c.changedSuiteFiles.includes('scripts/separation/new-helper.mjs'), 'new untracked helper is in suite scope');
+    assert.ok(c.changedSuiteFiles.includes('_docs/separation/new.json'), 'new untracked fixture is in suite scope');
+    assert.ok(!c.changedSuiteFiles.includes('scripts/separation/mutation-policy.mjs'), 'policy tool stays out of suite scope');
+    assert.deepEqual(c.selfChanged, ['scripts/separation/mutation-policy.mjs', 'scripts/separation/mutation-policy.test.mjs']);
+    assert.deepEqual(c.untracked, ['_docs/separation/new.json', 'scripts/separation/new-helper.mjs']);
+    assert.match(c.mergeBase, /^[0-9a-f]{40}$/);
+  } finally { close(tmp); }
+});
+
+test('claim takeover is serialized by an atomic lock directory; a fresh claim is never moved by a second taker (L3)', () => {
+  const tmp = mkTmp('q938-claim-');
+  const claimPath = join(tmp, 'key.claim.M01.json');
+  const claim = { runId: 'run-lock-1', pid: process.pid, host: hostname(), startedAtMs: FIXED_NOW.getTime() };
+  try {
+    const r1 = acquireOneClaim(claimPath, claim, FIXED_NOW.getTime(), hostname());
+    assert.equal(r1.ok, true); assert.equal(existsSync(claimPath), true);
+    assert.equal(existsSync(`${claimPath}.lock`), false, 'lock released after taking the claim');
+    const r2 = acquireOneClaim(claimPath, { ...claim, runId: 'run-lock-2' }, FIXED_NOW.getTime(), hostname());
+    assert.equal(r2.ok, false); assert.equal(r2.active, true);
+    assert.equal(JSON.parse(readFileSync(claimPath, 'utf8')).runId, 'run-lock-1', 'fresh claim untouched by the second taker');
+    // a lock directory held by someone else makes a taker wait, then report busy — it does not take over
+    rmSync(claimPath, { force: true });
+    mkdirSync(`${claimPath}.lock`);
+    const r3 = acquireOneClaim(claimPath, { ...claim, runId: 'run-lock-3' }, FIXED_NOW.getTime(), hostname(), 80);
+    assert.equal(r3.ok, false); assert.equal(r3.active, true);
+    assert.equal(existsSync(claimPath), false, 'no claim written while the lock is held');
+    assert.equal(existsSync(`${claimPath}.lock`), true, 'a held (non-stale) lock is not removed by the waiter');
+    // a stale lock (older than the 10 s guard) is reclaimed after the wait
+    const old = new Date(Date.now() - 30000);
+    utimesSync(`${claimPath}.lock`, old, old);
+    const r4 = acquireOneClaim(claimPath, { ...claim, runId: 'run-lock-4' }, FIXED_NOW.getTime(), hostname(), 500);
+    assert.equal(r4.ok, true); assert.equal(JSON.parse(readFileSync(claimPath, 'utf8')).runId, 'run-lock-4');
+    assert.equal(existsSync(`${claimPath}.lock`), false, 'lock released after takeover');
+    const v = withClaimLock(claimPath, () => 42);
+    assert.deepEqual(v, { locked: true, value: 42 });
+    assert.equal(existsSync(`${claimPath}.lock`), false, 'withClaimLock releases its lock');
+  } finally { close(tmp); }
 });
