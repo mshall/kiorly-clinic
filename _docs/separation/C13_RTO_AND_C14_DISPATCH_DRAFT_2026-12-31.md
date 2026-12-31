@@ -110,7 +110,7 @@ What the coordinator decides: accept 300 s or give another number (a different n
 | 2 | Q-476 merged (R1 point 8) and `ip-exposure` green at the candidate (R4 precondition) | per queue, not re-read here (UNVERIFIED) |
 | 3 | R4 ANNOUNCE with window id, four `S0` shas, 45 min target, 90 min cap | not sent |
 | 4 | Four control runs, each red at `S0`, job `c14-negative-control` failed, plus the positive control recorded (R5 condition 5) | no dispatch run exists |
-| 5 | `--collect` within the 60 GET budget: `required_checks_failing` 0, `undeclared_exclusions` 0, `new_direct_code_pushes` 0 (after-the-fact records for the PR 733 and W599 pushes counted under `acceptedDirectPushes`), `negative_controls_not_red` 0 | never run live |
+| 5 | `--collect` with `--git-dirs`, `--require-local` and `--max-requests` (runbook line 172; the original 60 GET budget is superseded): `required_checks_failing` 0, `undeclared_exclusions` 0, `new_direct_code_pushes` 0 (after-the-fact records for the PR 733 and W599 pushes counted under `acceptedDirectPushes`), `negative_controls_not_red` 0 | never run live |
 | 6 | Evidence record `evidence/c14-<stamp>.json` registered; reviewed at its exact head; two verifier records, one foreign family; dispatch author is not a verifier | none |
 | 7 | All of it inside 72 h of `collectedAtUtc`; heads unchanged after the sweep | n/a |
 
