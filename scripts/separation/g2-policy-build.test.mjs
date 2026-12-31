@@ -13,14 +13,14 @@ const stackDir = join(here, '..', '..', 'infra', 'tofu', 'live', 'staging', 'fra
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const stmt = (p, sid) => p.Statement.find((s) => s.Sid === sid);
 
-test('the 33 names equal the plan checker targets resolved through the stack .tf files', () => {
+test('the 36 names equal the plan checker targets resolved through the stack .tf files', () => {
   const byAddr = {};
   for (const f of readdirSync(stackDir).filter((x) => x.endsWith('.tf'))) {
     const t = readFileSync(join(stackDir, f), 'utf8');
     for (const m of t.matchAll(/resource "aws_ssm_document" "([a-z0-9_]+)" \{\s*\n\s*name\s*=\s*"([^"]+)"/g)) byAddr[m[1]] = m[2];
   }
   const names = printTargets().map((l) => l.replace('-target=aws_ssm_document.', '')).map((a) => byAddr[a]);
-  assert.equal(names.length, 33);
+  assert.equal(names.length, 36);
   assert.ok(names.every(Boolean), 'every target resolves to a document name');
   assert.deepEqual([...DOC_NAMES].sort(), [...names].sort());
   assert.ok(!DOC_NAMES.includes('kiorly-test-db-split-append-host-list') && !DOC_NAMES.includes('kiorly-test-db-split-create-db'));
@@ -70,15 +70,15 @@ test('offline probe (PR 1044 model) meets every section 5a expectation, positive
   assert.ok(expectations.some((e) => e.expect === 'allow') && expectations.some((e) => e.expect === 'deny'));
 });
 
-test('probe total is pinned: 73 expectations (22 allow, 51 deny), so a dropped or silently skipped probe fails (review 277 G2)', () => {
+test('probe total is pinned: 76 expectations (22 allow, 54 deny), so a dropped or silently skipped probe fails (review 277 G2)', () => {
   const { policies, expectations } = probeInputs();
-  assert.equal(expectations.length, 73);
-  assert.equal(expectations.filter((x) => x.expect === 'allow').length, 22); assert.equal(expectations.filter((x) => x.expect === 'deny').length, 51);
-  assert.equal(new Set(expectations.map((x) => x.id)).size, 73, 'ids are unique');
+  assert.equal(expectations.length, 76);
+  assert.equal(expectations.filter((x) => x.expect === 'allow').length, 22); assert.equal(expectations.filter((x) => x.expect === 'deny').length, 54);
+  assert.equal(new Set(expectations.map((x) => x.id)).size, 76, 'ids are unique');
   assert.equal(expectations.filter((x) => /^neg-delete-doc-/.test(x.id)).length, DOC_NAMES.length, 'one DeleteDocument deny per planned document');
-  assert.equal(DOC_NAMES.length, 33);
+  assert.equal(DOC_NAMES.length, 36);
   assert.ok(expectations.some((x) => x.expect === 'deny' && /rolecheck-x/.test(x.id)), 'the sibling name probe is present');
-  assert.equal(runProbe(policies, expectations).results.length, 73);
+  assert.equal(runProbe(policies, expectations).results.length, 76);
 });
 test('probe model sees the lock-delete trap: a Deny of s3:DeleteObject on * would flip the lock expectation', () => {
   const { policies, expectations } = probeInputs();
@@ -190,9 +190,9 @@ test('fail closed on non-JSON, duplicate keys, __proto__, trailing junk and empt
   }
   assert.notEqual(dupStmt, good); assert.notEqual(dupCond, good); assert.notEqual(dupTop, good);
 });
-test('the 33 documents are derived from the plan checker sets (imported, not copied)', () => {
-  assert.equal(EXPECTED_ADD.length + EXPECTED_CHANGE.length, 33);
-  assert.equal(DOC_NAMES.length, 33);
+test('the 36 documents are derived from the plan checker sets (imported, not copied)', () => {
+  assert.equal(EXPECTED_ADD.length + EXPECTED_CHANGE.length, 36);
+  assert.equal(DOC_NAMES.length, 36);
   assert.deepEqual([...DOC_NAMES].sort(), [...EXPECTED_ADD, ...EXPECTED_CHANGE].map((n) => `kiorly-test-${n.replaceAll('_', '-')}`).sort());
 });
 test('the platform rolecheck document is in the policy exactly once, as exact write and read ARNs, never widened by a wildcard or a sibling', () => {
