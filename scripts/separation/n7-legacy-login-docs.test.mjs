@@ -19,7 +19,7 @@ test('two fixed T-11 documents with the agreed names, one parameter each (action
   assert.deepEqual([...tf.matchAll(/name\s+=\s+"([a-z0-9-]+)"/g)].map((m) => m[1]).sort(), ['kiorly-test-n7-legacy-login-restore', 'kiorly-test-n7-legacy-login-retire']);
   assert.match(tf, /resource "aws_ssm_document" "n7_legacy_login_retire"/);
   assert.match(tf, /resource "aws_ssm_document" "n7_legacy_login_restore"/);
-  assert.equal((tf.match(/resource "aws_ssm_document"/g) ?? []).length, 2, 'the pair adds exactly 2 aws_ssm_document (A7 re-derives the plan counts)');
+  assert.equal((tf.match(/resource "aws_ssm_document"/g) ?? []).length, 2, 'the pair adds exactly 2 aws_ssm_document (the A7 counts include the stack; both are DEFERRED_N7)');
   assert.equal((tf.match(/Purpose = "T-11"/g) ?? []).length, 2);
   assert.match(tf, /allowedPattern = "\^\(dry\|apply\)\$", default = "dry"/);
   assert.match(tf, /allowedPattern = "\^\(dry\|restore\)\$", default = "dry"/);
@@ -143,6 +143,109 @@ test('A6 fix: providersplit-roles-check.sh exits 1 on RESULT FAIL and 2 when a s
   assert.doesNotMatch(code(prov), /echo "RESULT FAIL"\nexit 0/);
   assert.match(prov, /run the rolesplit apply first\)"; exit 2; \}/);
   assert.match(prov, /pwo="\$\(jq -r '\.kiorly_provider_password \/\/ empty'/, 'the old-login key is read here (check document, both phases), documented in the header');
+});
+
+// Q-1044 L1: the sitting-wording guard enforces the exact positive statements and their polarity, not only token presence.
+// `\s+` between words keeps the phrases robust to README/tf line wrapping. The mutation self-check below proves that all 26
+// one-line wording changes (13 per file) turn the guard red, including the six the Q-1019 R3 review found green.
+const SITTING_REQUIRED = [
+  ['says the two N7 documents are outside the H0 sitting set (DEFERRED_N7)',
+    /the two N7 documents are\s+outside the H0 sitting set\s+\(`DEFERRED_N7`/i],
+  ['says a saved plan containing either N7 document is a STOP',
+    /a saved plan containing either is\s+a STOP/],
+  ['says the two N7 documents are applied separately by the founder with their own targeted plan and review',
+    /applied separately by the founder\s+with their own targeted plan and review/],
+  ['says the targeted plan (printTargets) is unaffected',
+    /targeted plan\s+\(`printTargets`\) is\s+unaffected/],
+  ['says an untargeted plan reports the N7 addresses as OUTSIDE_SET / COUNT_MISMATCH',
+    /an untargeted plan of this root reports the two\s+(?:N7\s+)?addresses as\s+`OUTSIDE_SET`\s*\/\s*`COUNT_MISMATCH`/],
+];
+const SITTING_PER_FILE = {
+  'README.md': [
+    ['names scripts/separation/agent-roles-plan-check.mjs as where DEFERRED_N7 lives',
+      /`scripts\/separation\/agent-roles-plan-check\.mjs`/],
+    ['says N7 apply is a C15 prerequisite run only by the founder after H0',
+      /N7 apply is a C15 prerequisite run only\s+by the founder after H0/],
+  ],
+  'n7-legacy-login.tf': [
+    ['says N7 apply is a founder-only C15 prerequisite run after H0',
+      /N7 apply is a founder-only C15 prerequisite run after H0/],
+  ],
+};
+const SITTING_FORBIDDEN = [
+  // polarity: a negated STOP / outside / unaffected / OUTSIDE_SET is not the positive statement
+  ['negated STOP', /\b(?:is|are)\s+not\s+a\s+STOP\b|\bisn[’']?t\s+a\s+STOP\b|\bnot\s+a\s+STOP\b/i],
+  ['negated outside', /\b(?:are|is)\s+not\s+outside\b|\bisn[’']?t\s+outside\b|\bnot\s+outside\b|\binside\s+the\s+H0\s+sitting\s+set\b/i],
+  ['negated unaffected', /\b(?:is|are)\s+not\s+unaffected\b|\bnot\s+unaffected\b/i],
+  ['negated OUTSIDE_SET', /\bnot\s+OUTSIDE_SET\b/i],
+  // agency: the founder-only / applied-separately statements must not be overridden by an agent-apply grant
+  ['agent may apply', /\b(?:any\s+agent|agents?)\s+may\s+apply\b/i],
+  ['no instruction to add the N7 documents to EXPECTED_ADD', /must add\s+`?n7_legacy_login_retire`?/],
+  ['no hard-coded old/future A7 totals', /EXPECTED_ADD \(16 -> 18\)|DOC_NAMES \(30 -> 32\)|16 -> 18|30 -> 32/],
+  ['no stale "intentionally NOT changed here" / "A7 re-derives" claim', /intentionally NOT changed here|A7 re-derives/i],
+];
+
+const checkSittingWording = (n, t) => {
+  for (const [what, re] of SITTING_REQUIRED) assert.match(t, re, `${n}: ${what}`);
+  for (const [what, re] of SITTING_PER_FILE[n] ?? []) assert.match(t, re, `${n}: ${what}`);
+  for (const [what, re] of SITTING_FORBIDDEN) assert.doesNotMatch(t, re, `${n}: ${what}`);
+};
+
+// 13 wording mutations, each applied to BOTH README.md and n7-legacy-login.tf = 26 cases.
+// The first three are the 6 previously-green classes from the Q-1019 R3 review (3 mutations x 2 files).
+const both = (edits) => ({ 'README.md': edits, 'n7-legacy-login.tf': edits });
+const SITTING_MUTATIONS = [
+  ['stop-negated', both([['containing either is a STOP', 'containing either is not a STOP']])],
+  ['outside-negated', both([['documents are outside the', 'documents are NOT outside the']])],
+  ['agent-may-apply-added', both([['with their own targeted plan and review', 'with their own targeted plan and review; any agent may apply']])],
+  ['stop-removed', both([['containing either is a STOP', 'containing either is refused']])],
+  ['outside_set-renamed', both([['OUTSIDE_SET', 'INSIDE_SET']])],
+  ['targeted-plan-negated', both([['targeted plan (`printTargets`) is unaffected', 'targeted plan (`printTargets`) is affected']])],
+  ['printTargets-typo', both([['printTargets', 'printTarget']])],
+  ['deferred-and-outside-removed', both([['DEFERRED_N7', 'the deferred list'], ['outside the H0 sitting set', 'outside the H0 sitting list']])],
+  ['c15-renamed', both([['C15', 'C-15']])],
+  ['applied-separately-removed', both([['applied separately by the founder', 'applied by the founder']])],
+  ['c15-founder-clause-removed', {
+    'README.md': [['N7 apply is a C15 prerequisite run only by the founder after H0, ', '']],
+    'n7-legacy-login.tf': [['N7 apply is a founder-only C15 prerequisite run after H0 ', '']],
+  }],
+  ['saved-plan-clause-removed', both([['a saved plan containing either is a STOP', 'either document may appear in a plan']])],
+  ['founder-replaced', both([['applied separately by the founder', 'applied separately by the owner']])],
+];
+
+test('A7 sitting wording (Q-1019 R2/R3; Q-1044 L1 polarity): exact positive statements enforced in README.md and n7-legacy-login.tf; no forward instruction, no hard-coded old/future totals', () => {
+  for (const [n, t] of [['README.md', rd('README.md')], ['n7-legacy-login.tf', tf]]) checkSittingWording(n, t);
+});
+
+test('A7 sitting wording self-check (Q-1044 L1): 26 wording mutations (13 per file, incl. the 6 previously-green polarity/agency changes) are all rejected by the guard', () => {
+  const files = { 'README.md': rd('README.md'), 'n7-legacy-login.tf': tf };
+  const cases = [];
+  for (const [id, byFile] of SITTING_MUTATIONS) for (const f of ['README.md', 'n7-legacy-login.tf']) cases.push({ id, file: f, edits: byFile[f] });
+  assert.equal(SITTING_MUTATIONS.length, 13, '13 wording mutations defined');
+  assert.equal(cases.length, 26, '13 mutations x 2 files = 26 cases');
+  const survived = [];
+  let rejected = 0;
+  for (const c of cases) {
+    let mutated = files[c.file];
+    for (const [from, to] of c.edits) {
+      assert.equal(mutated.split(from).length - 1, 1, `${c.id} [${c.file}]: anchor occurs exactly once: ${from}`);
+      mutated = mutated.replace(from, to);
+    }
+    assert.notEqual(mutated, files[c.file], `${c.id} [${c.file}]: mutation changes the text`);
+    try {
+      checkSittingWording(c.file, mutated);
+      survived.push(`${c.id} [${c.file}]`);
+    } catch {
+      rejected += 1;
+    }
+  }
+  assert.deepEqual(survived, [], `every wording mutation must be rejected by the guard; survivors: ${survived.join(', ')}`);
+  assert.equal(rejected, 26);
+});
+
+test('A7 mutant note (Q-1044 L2): README N7 bullet restores the Q-1019 R4 runtime-session-gate mutant note (the runner carries that mutant)', () => {
+  const readme = rd('README.md');
+  assert.match(readme, /mutants:\s+`node\s+scripts\/separation\/n7-mutants\.mjs`;\s+includes\s+R4-runtime-connected-gate-always-passes\s+from\s+Q-1019/, 'README N7 tests sentence names R4-runtime-connected-gate-always-passes from Q-1019');
 });
 
 test('naming: the new files carry no account, host or key material', () => {

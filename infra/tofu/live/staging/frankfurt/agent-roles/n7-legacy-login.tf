@@ -5,8 +5,8 @@
 # Fixed role list, no free-form role name anywhere; never DROP; never a password change (a rotation makes SCRAM fail with 28P01 before NOLOGIN is observable). The SQL travels inside each document and its sha256 must equal the CONSTANTS below,
 # which are literal on purpose (the B2 pin pattern: editing a SQL file without re-pinning here is a visible review diff and a red test; the document itself refuses, exit 6, when the hash differs).
 # Nothing is applied by merging this file. `tofu apply`, the T-11 document-name policy (`kiorly-test-n7-*` is a NEW prefix that the private role policy may not yet cover: founder-gated, not in this repository) and the
-# N7 revocation itself are founder SSO window actions. The verifier is the standalone host script n7-verify.sh (read only, not an SSM document: adding a third document would change the A7 plan counts).
-# A7 plan-count note: this file adds 2 `aws_ssm_document` (retire, restore); the constants in agent-roles-plan-check.mjs are intentionally NOT changed here (A7 re-derives).
+# N7 revocation itself are founder SSO window actions. The verifier is the standalone host script n7-verify.sh (read only, not an SSM document: it would be a third create on top of the two this file adds).
+# A7 plan-count note: this file adds 2 `aws_ssm_document` (retire, restore) to this root. The A7 constants in agent-roles-plan-check.mjs already reflect the current stack: the two N7 documents are outside the H0 sitting set (`DEFERRED_N7`; a saved plan containing either is a STOP), N7 apply is a founder-only C15 prerequisite run after H0 (applied separately by the founder with their own targeted plan and review), an untargeted plan of this root reports the two addresses as `OUTSIDE_SET` / `COUNT_MISMATCH`, and the targeted plan (`printTargets`) is unaffected.
 
 locals {
   n7_retire_sql_sha    = "37e8e326c2300024b1787aca70205f2b0e6e2fc854468590e672a884b97ff49b"

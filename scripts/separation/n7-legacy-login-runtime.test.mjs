@@ -179,6 +179,30 @@ test('L1: a pooled service whose connections come and go is seen in at least one
   assert.match(never.out, /gate service_runtime_connected_kiorly_marketplace: FAIL \(seen_in_samples=0\/2/);
 });
 
+// L1 (Q-1019, independent PR 1116 review): every independent service session gate, not only kiorly_provider_jobs above, must refuse the
+// retirement (exit 4, nothing changed). One test per gate: the runtime session of all three pairs and the platform jobs session (the only
+// jobs consumer since PR 1119 H1: provider and marketplace jobs rows are `not required`). The runtime tests are what kill the surviving mutant
+// R4-runtime-connected-gate-always-passes (n7-mutants.mjs): the static name guard still passes when the gate always answers 1.
+for (const [role, db, kind] of [
+  ['kiorly_platform_runtime', 'platform', 'runtime'],
+  ['kiorly_provider_runtime', 'kiorly_provider', 'runtime'],
+  ['kiorly_marketplace_runtime', 'kiorly_marketplace', 'runtime'],
+  ['kiorly_platform_jobs', 'platform', 'jobs'],
+]) {
+  test(`refused (exit 4, nothing changed) when the ${kind} session of ${db} is missing (gate service_${kind}_connected_${db})`, opts, async () => {
+    await services(); await sleep(1200);
+    pg.su(`select pg_terminate_backend(pid) from pg_stat_activity where usename='${role}'`);
+    await sleep(500);
+    const r = run('retire', 'apply');
+    assert.equal(r.status, 4, r.out);
+    assert.match(r.out, new RegExp(`gate service_${kind}_connected_${db}: FAIL`));
+    assert.match(r.out, /plan_blocked=yes failed_gates=1/);
+    assert.equal(roleState(pg), BRIDGE);
+    const d = run('retire', 'dry');
+    assert.equal(d.status, 4, 'a dry run reports the same block');
+  });
+}
+
 test('refused (exit 4) when a legacy session is in flight or a legacy connection is recent', opts, async () => {
   await services(); await legacySession('platform', 'platform', { sleepSecs: 30 }); await sleep(1500);
   let r = run('retire', 'apply', NOWIN);
