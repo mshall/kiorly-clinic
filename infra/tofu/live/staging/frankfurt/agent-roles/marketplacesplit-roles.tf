@@ -56,7 +56,7 @@ resource "aws_ssm_document" "marketplace_split_rolecheck" {
     schemaVersion = "2.2"
     description   = "AH-C2 Phase B B1 TEST: catalog assertions and negative tests as the real Marketplace database roles (every statement rolled back). Names, SQLSTATE codes and counts only."
     parameters = {
-      view = { type = "String", description = "catalog | negative | all", allowedPattern = "^(catalog|negative|all)$", default = "all" }
+      view  = { type = "String", description = "catalog | negative | all", allowedPattern = "^(catalog|negative|all)$", default = "all" }
       phase = { type = "String", description = "bridge (before the N7 retirement of the old login, default) | retired (after it: the old login must NOT authenticate)", allowedPattern = "^(bridge|retired)$", default = "bridge" }
     }
     mainSteps = [{

@@ -52,7 +52,7 @@ resource "aws_ssm_document" "provider_split_rolecheck" {
     schemaVersion = "2.2"
     description   = "W553 TEST: catalog assertions and negative tests as the real Provider database roles (every statement rolled back). Names, SQLSTATE codes and counts only."
     parameters = {
-      view = { type = "String", description = "catalog | negative | all", allowedPattern = "^(catalog|negative|all)$", default = "all" }
+      view  = { type = "String", description = "catalog | negative | all", allowedPattern = "^(catalog|negative|all)$", default = "all" }
       phase = { type = "String", description = "bridge (before the N7 retirement of the old login, default) | retired (after it: the old login must NOT authenticate)", allowedPattern = "^(bridge|retired)$", default = "bridge" }
     }
     mainSteps = [{
