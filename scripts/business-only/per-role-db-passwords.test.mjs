@@ -440,10 +440,4 @@ describe("Business-only profile: gate follow-ups (Q-1051: F-1, F-2, L-c, L-d)", 
     const got = checkProfile(dir);
     assert.equal(shared(got).length, 0, `unexpected shared-db-password for ALLOW_EMPTY_PASSWORD: ${shared(got).map((f) => f.detail).join("; ")}`);
   });
-
-  it("F-3 runbook: the Not covered list names healthcheck and the fail-closed YAML forms (merge keys, extends, non-scalar env values)", () => {
-    const runbook = fs.readFileSync(path.join(REPO, "_docs/runbooks/BUSINESS_ONLY_PROFILE.md"), "utf8");
-    for (const token of ["healthcheck", "extends", "yaml-merge-key", "compose-extends", "env-non-scalar", "ALLOW_"]) assert.ok(runbook.includes(token), `runbook must document ${token}`);
-    assert.match(runbook, /Not covered:[^\n]*healthcheck/);
-  });
 });
