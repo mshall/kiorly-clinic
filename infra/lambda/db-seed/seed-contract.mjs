@@ -331,7 +331,8 @@ export function parseDirectSiteSynthResult(stdout) {
 
 const SAFE_TOKEN = /^[A-Za-z0-9._-]{1,80}$/;
 const ISSUED_KEY = /^ic_[A-Za-z0-9_-]{4,100}$/;
-const ISSUED_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// Clinic/User/AppointmentType ids are Prisma `@default(cuid())` (cuid v1: "c" + 24 lowercase base36); a UUID is also accepted. Nothing else (Q-815 B3).
+export const ISSUED_ID = /^(?:c[a-z0-9]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 const ISSUED_ID_FIELDS = Object.freeze(["clinicIdA", "clinicIdB", "clinicIdC", "clinicianId", "typeId"]);
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const count = (v) => (Number.isInteger(v) && v >= 0 ? v : undefined);
@@ -347,7 +348,7 @@ export function sanitizeDirectSiteSynthResult(raw) {
   if (raw.action === "issue" && out.ok) {
     // response projection of `issue` only (never logged): the client key and the synthetic ids the runner needs for its probe. Any other shape fails closed.
     const i = isPlainObject(raw.issued) ? raw.issued : null;
-    const good = i && ISSUED_KEY.test(String(i.clientKey)) && ISSUED_ID_FIELDS.every((f) => ISSUED_UUID.test(String(i[f])));
+    const good = i && ISSUED_KEY.test(String(i.clientKey)) && ISSUED_ID_FIELDS.every((f) => typeof i[f] === "string" && ISSUED_ID.test(i[f]));
     if (!good) return { action: "issue", ok: false, code: "ISSUED_MALFORMED" };
     out.issued = { clientKey: i.clientKey, ...Object.fromEntries(ISSUED_ID_FIELDS.map((f) => [f, i[f]])) };
   }

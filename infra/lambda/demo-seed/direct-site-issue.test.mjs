@@ -242,6 +242,29 @@ describe("G5 J2' issue: output projections and logging", () => {
     }
     assert.equal(contract.sanitizeDirectSiteSynthResult({ action: "issue", ok: false, code: "FIXTURE_A_ABSENT" }).code, "FIXTURE_A_ABSENT");
   });
+  it("Q-815 B3: the ids Prisma really issues (cuid, 25 chars) and UUIDs are accepted; nothing broader; failures echo no input", () => {
+    const CUIDS = ["cm0abcdefghij0123456789xyz".slice(0, 25), "ckjw3e8q40000z2k9yq1f7n2a", "c000000000000000000000000"];
+    for (const id of CUIDS) assert.match(id, /^c[a-z0-9]{24}$/, "fixture is cuid-shaped");
+    const ok = contract.sanitizeDirectSiteSynthResult({ action: "issue", ok: true, issued: { clientKey: KEY, clinicIdA: CUIDS[0], clinicIdB: CUIDS[1], clinicIdC: CUIDS[2], clinicianId: CUIDS[0], typeId: CUIDS[1] } });
+    assert.equal(ok.ok, true);
+    assert.equal(ok.issued.clinicIdA, CUIDS[0]);
+    const mixed = contract.sanitizeDirectSiteSynthResult({ action: "issue", ok: true, issued: { clientKey: KEY, ...IDS, clinicIdA: CUIDS[0] } });
+    assert.equal(mixed.ok, true);
+    const BAD = [
+      "", " ", "c", CUIDS[0].slice(1), `${CUIDS[0]}x`, `${CUIDS[0]}\n`, `\n${CUIDS[0]}`, CUIDS[0].toUpperCase(), `x${CUIDS[0].slice(1)}`,
+      "cm0abcdefghij0123456789xy-", "cm0abcdefghij0123456789xy/", "../etc/passwd", "clinic-a1", "1 OR 1=1", "'; DROP TABLE \"Clinic\";--", "c' OR '1'='1xxxxxxxxxxxxxx",
+      "cm0abcdefghij0123456789xyz?x=1", "cm0abcdefghij012345678%2f", "ABCDEF00-0000-4000-8000-000000000001", `${UUID(1)}\n`, "00000000-0000-4000-8000-00000000000g", 12345, null, {}, ["cm0abcdefghij0123456789xy"],
+    ];
+    for (const bad of BAD) {
+      for (const f of ["clinicIdA", "clinicIdB", "clinicIdC", "clinicianId", "typeId"]) {
+        const out = contract.sanitizeDirectSiteSynthResult({ action: "issue", ok: true, issued: { clientKey: KEY, ...IDS, [f]: bad } });
+        assert.equal(out.ok, false, `${f}=${JSON.stringify(bad)}`);
+        assert.equal(out.code, "ISSUED_MALFORMED");
+        assert.deepEqual(Object.keys(out).sort(), ["action", "code", "ok"], "no issued ids and no echoed input");
+        if (typeof bad === "string" && bad.length > 3) assert.ok(!JSON.stringify(out).includes(bad.trim()));
+      }
+    }
+  });
   it("T14 the hash, the client key, the ids and the db password appear in NO stdout or stderr line of the handler, also when the child prints them and when it fails", async () => {
     for (const exit of [0, 1]) {
       const r = rig(ENV, { exit });
