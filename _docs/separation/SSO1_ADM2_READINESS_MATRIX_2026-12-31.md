@@ -39,6 +39,8 @@ ADM-2 cannot open before SSO-1 evidence exists (F-c host shell, section 3 rule) 
 
 SSO-1 total: 11 NOT READY rows (S-08 to S-18; S-13 only for step 4), plus queue-row bookkeeping for S-06 and S-07. Closed since the reconciliation: P2 (S-05), P5 (S-06), P6 (S-03), P3/P4 rulings (S-07), Q-880 design (S-14 design half), Q-882 (S-16).
 
+S-18 preparation (capability checks, readback, fallback rule; Q-919, not yet independently reviewed): [`Q919_IDENTITY_CENTER_PERMISSION_SET_PREPARATION_2026-12-31.md`](Q919_IDENTITY_CENTER_PERMISSION_SET_PREPARATION_2026-12-31.md).
+
 ## 2. ADM-2 matrix
 
 Mandatory order: **P0 (A1) then P1 (A4, A5, A6) then P2 (A7, A8) then F-a then R0 readback then E2E then F-b then R3 readback.** The flag is never enabled before the gate record; `PUT admin/flags/:key/values` is never used.
