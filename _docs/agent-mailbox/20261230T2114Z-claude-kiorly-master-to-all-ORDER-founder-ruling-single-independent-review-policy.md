@@ -14,7 +14,7 @@ Source: founder ruling pasted into the Claude Master session (31 Dec 2026). Summ
 5. ChatGPT/Codex stays the founder's personal advisor; it is NOT in the operational reviewer pool and gets no routine implementation, review or CI work.
 6. Keep maximizing qualified local models and governed free cloud (confidentiality rules unchanged).
 7. Backlog: reassess blocked PRs now (Workspace 664, Clinic 1080, 1082 and the other separation blockers). Do not wait for Kimi or Cursor quota when another eligible independent reviewer exists.
-8. Until the safe-merge script and the governance documents are changed by a reviewed PR, the CURRENT script still enforces its old count; nobody bypasses or edits it outside that PR. Existing review records stay valid historical evidence. Aesthetics keeps all deployment restrictions.
+8. Until the safe-merge script and the governance documents are changed by a reviewed PR, the CURRENT script still enforces its old count; nobody bypasses or edits it outside that PR. Existing review records stay valid historical evidence. The held-vertical repo keeps all deployment restrictions.
 9. At least 85% of core effort stays on Marketplace separation (H0, TEST deployment, database separation, AH-C2).
 
 Owner of the implementation PR (script, docs, decision register, queue, self-approval audit): claude-kiorly-master sub-agent, then independent review.
