@@ -875,7 +875,7 @@
       "reviewedWorkflows": [
         {
           "file": "business-only-journey.yml",
-          "blobSha": "39d140fa8c36864df79786da1e54a83e33ec5891",
+          "blobSha": "809d7b05b6cf9b1e801de878a737f496bdc97631",
           "status": "PROPOSAL",
           "reason": "Path-filtered pull_request + workflow_dispatch; runs the 20-step business-only journey on a throwaway Postgres; header says it is not part of ci-required. Scanner throws on the paths: filter.",
           "exitCondition": "Remove when the workflow joins ci-required's needs (its journey gate then becomes a required check) or is retired; any edit re-opens the acknowledgement because it is pinned to this blob sha."

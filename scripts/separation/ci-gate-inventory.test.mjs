@@ -534,7 +534,7 @@ test('F1: the test file builds runbook paths at runtime so the docs-only ratchet
 // the draft updates these pins, a silent edit of the draft does not pass.
 const PINNED_REVIEWED = {
   clinic: {
-    'business-only-journey.yml': '39d140fa8c36864df79786da1e54a83e33ec5891',
+    'business-only-journey.yml': '809d7b05b6cf9b1e801de878a737f496bdc97631',
     'business-only-s04-review.yml': 'dac35dfee023a6269be4396dc0cf11b143674954',
     'infra-plan.yml': '2af137ebd6825bf44b9b91c5cdfe75c65434faff',
     'launch-gates.yml': '527878f8bfd5ce4b42c1669702780fada44ad0d3',
