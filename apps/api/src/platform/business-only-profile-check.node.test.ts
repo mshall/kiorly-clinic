@@ -45,6 +45,38 @@ describe("Business-only profile: static no-Marketplace check", () => {
     assert.ok(!ids.some((i) => /marketplace|platform-api|platform-jobs/.test(i)));
   });
 
+  it("the compose gives the postgres superuser and each app role a distinct password variable (C2 F1/F2)", () => {
+    const text = fs.readFileSync(path.join(REPO, "infra/business-only/docker-compose.business-only.yml"), "utf8");
+    const vars = (re: RegExp) => [...text.matchAll(re)].map((m) => m[1]);
+    const superuser = vars(/POSTGRES_PASSWORD:\s*\$\{([A-Za-z_][A-Za-z0-9_]*):\?/g);
+    const clinic = vars(/clinic_app:\$\{([A-Za-z_][A-Za-z0-9_]*):\?/g);
+    const provider = vars(/provider_app:\$\{([A-Za-z_][A-Za-z0-9_]*):\?/g);
+    assert.equal(superuser.length, 1, "one superuser password variable");
+    assert.equal(clinic.length, 1, "one clinic_app password variable");
+    assert.equal(provider.length, 1, "one provider_app password variable");
+    assert.equal(new Set([superuser[0], clinic[0], provider[0]]).size, 3, "three roles, three distinct password variables");
+    assert.equal(text.split("${" + superuser[0]).length - 1, 1, "the superuser variable is used only for POSTGRES_PASSWORD");
+  });
+
+  it("the env example sets no Postgres password and documents all three as shell or git-ignored .env inputs", () => {
+    const text = fs.readFileSync(path.join(REPO, "infra/business-only/env.business-only.example"), "utf8");
+    const env = Object.fromEntries(
+      text.split("\n")
+        .map((l) => l.trim()).filter((l) => l && !l.startsWith("#"))
+        .map((l) => { const i = l.indexOf("="); return [l.slice(0, i), l.slice(i + 1)] as [string, string]; }),
+    );
+    assert.equal(Object.keys(env).filter((k) => /PASSWORD|PASSWD/i.test(k)).length, 0, "no password entry belongs in the Clinic API env file");
+    for (const name of ["BUSINESS_PG_PASSWORD", "CLINIC_APP_PG_PASSWORD", "PROVIDER_APP_PG_PASSWORD"]) assert.ok(new RegExp(`\\b${name}\\b`).test(text), `${name} is documented in comments`);
+    assert.match(text, /shell/i);
+    assert.match(text, /\.env\b/i);
+  });
+
+  it("L2: a PGPASSWORD on the postgres service using the superuser variable is not superuser/app sharing", async () => {
+    const { checkProfile } = await load();
+    const got = rules(checkProfile(tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD}\n") : t))));
+    assert.equal(got.has("shared-db-password"), false, [...got].join(","));
+  });
+
   it("NEGATIVE FIXTURE: the committed leak fixture fails with every expected rule", async () => {
     const { checkProfile } = await load();
     const dir = path.join(REPO, "scripts/business-only/fixtures/negative/marketplace-leak");
@@ -69,6 +101,10 @@ describe("Business-only profile: static no-Marketplace check", () => {
     ["profile-env-missing", "the profile switch removed from the env file", (rel, t) => (rel.endsWith(".example") ? t.replace("KIORLY_DEPLOYMENT_PROFILE=business-only", "") : t)],
     ["service-not-in-profile", "an extra service not in the profile", (rel, t) => (rel.endsWith(".yml") ? t.replace("  edge:\n", "  extra:\n    profiles: [business-only]\n    image: x/y:1\n  edge:\n") : t)],
     ["minimum-service-missing", "a required service removed from the profile", (rel, t) => (rel.endsWith("profile.json") ? t.replace('"id": "provider-sites"', '"id": "provider-sitez"') : t)],
+    ["shared-db-password", "the superuser password reused in the clinic API connection string", (rel, t) => (rel.endsWith(".yml") ? t.replace("${CLINIC_APP_PG_PASSWORD:?set-a-private-password}", "${BUSINESS_PG_PASSWORD:?set-a-private-password}") : t)],
+    ["shared-db-password", "one password variable shared by both app roles", (rel, t) => (rel.endsWith(".yml") ? t.replace("${PROVIDER_APP_PG_PASSWORD:?set-a-private-password}", "${CLINIC_APP_PG_PASSWORD:?set-a-private-password}") : t)],
+    ["shared-db-password", "the unbraced $VAR superuser password in the clinic API connection string", (rel, t) => (rel.endsWith(".yml") ? t.replace("${CLINIC_APP_PG_PASSWORD:?set-a-private-password}", "$BUSINESS_PG_PASSWORD") : t)],
+    ["shared-db-password", "a nested default falling back to the superuser password", (rel, t) => (rel.endsWith(".yml") ? t.replace("${CLINIC_APP_PG_PASSWORD:?set-a-private-password}", "${CLINIC_APP_PG_PASSWORD:-${BUSINESS_PG_PASSWORD}}") : t)],
   ];
   for (const [rule, what, mut] of cases) {
     it(`NEGATIVE: ${what} fails with ${rule}`, async () => {

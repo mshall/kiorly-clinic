@@ -1,0 +1,237 @@
+// AH-C2 C2 plan F1/F2 (coordinator QUEUE 20261231T1453Z item 2): one Postgres password per role in the business-only profile.
+// Pure static checks: names only, no network, no Docker, no real value read or written.
+//   node --test scripts/business-only/per-role-db-passwords.test.mjs
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { describe, it } from "node:test";
+import { checkProfile, REPO_ROOT } from "./profile-check.mjs";
+import { loadConfig } from "../separation/foreign-secret-audit.mjs";
+
+const require = createRequire(import.meta.url);
+const yaml = require("js-yaml");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = REPO_ROOT;
+const COMPOSE = "infra/business-only/docker-compose.business-only.yml";
+const ENV_EXAMPLE = "infra/business-only/env.business-only.example";
+const FIXTURE_SHARED = path.join(HERE, "fixtures/negative/shared-db-password");
+const FILES = [COMPOSE, ENV_EXAMPLE, "infra/business-only/profile.json", "infra/config/kx-test.business-only.json", "apps/api/package.json"];
+const DB_URL_PASSWORD = /postgres(?:ql)?:\/\/([^:@/\s]+):(\$\{[^}]*\}|[^@\s]+)@/i;
+const VAR_EXPR = /^\$\{([A-Za-z_][A-Za-z0-9_]*)/;
+const REQUIRED_VAR = /^\$\{[A-Za-z_][A-Za-z0-9_]*:\?/;
+const PASSWORD_VAR_KEY = /PASSWORD|PASSWD/i;
+
+/** Name references only: never returns values. */
+function varRefs(value) {
+  const out = new Set();
+  for (const m of String(value ?? "").matchAll(/\$\{([A-Za-z_][A-Za-z0-9_]*)[^}]*\}|\$([A-Za-z_][A-Za-z0-9_]*)/g)) out.add(m[1] ?? m[2]);
+  return [...out];
+}
+
+function composeAssignments() {
+  const doc = yaml.load(fs.readFileSync(path.join(REPO, COMPOSE), "utf8"));
+  const out = { superuser: [], roles: [] };
+  for (const [service, def] of Object.entries(doc.services ?? {})) {
+    const env = Array.isArray(def.environment) ? Object.fromEntries(def.environment.map((e) => String(e).split(/=(.*)/s).slice(0, 2))) : (def.environment ?? {});
+    for (const [k, raw] of Object.entries(env)) {
+      const v = String(raw ?? "");
+      if (/^POSTGRES(?:QL)?_PASSWORD$/.test(k)) for (const name of varRefs(v)) out.superuser.push({ service, key: k, name, expr: v });
+      const m = DB_URL_PASSWORD.exec(v);
+      if (m) {
+        const vm = VAR_EXPR.exec(m[2]);
+        out.roles.push({ service, key: k, role: m[1], expr: m[2], name: vm ? vm[1] : null });
+      }
+    }
+  }
+  return out;
+}
+
+function envExampleKeys() {
+  const out = {};
+  for (const line of fs.readFileSync(path.join(REPO, ENV_EXAMPLE), "utf8").split("\n")) {
+    const t = line.trim();
+    if (!t || t.startsWith("#")) continue;
+    const i = t.indexOf("=");
+    if (i > 0) out[t.slice(0, i)] = t.slice(i + 1);
+  }
+  return out;
+}
+
+function tree(mutate) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bo-per-role-"));
+  for (const rel of FILES) {
+    const p = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, mutate(rel, fs.readFileSync(path.join(REPO, rel), "utf8")));
+  }
+  return dir;
+}
+
+/** Two minimal compose files under one profile: the superuser is in file A, the app role is in file B. */
+function twoComposeTree() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bo-per-role-two-"));
+  for (const rel of FILES) {
+    const p = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, fs.readFileSync(path.join(REPO, rel), "utf8"));
+  }
+  const profilePath = path.join(dir, "infra/business-only/profile.json");
+  const prof = JSON.parse(fs.readFileSync(profilePath, "utf8"));
+  const a = "infra/business-only/compose-a.yml";
+  const b = "infra/business-only/compose-b.yml";
+  prof.scan.composeFiles = [a, b];
+  fs.writeFileSync(profilePath, JSON.stringify(prof, null, 2));
+  const composeA = `services:\n  postgres:\n    image: postgres:18-alpine\n    environment:\n      POSTGRES_PASSWORD: \${BUSINESS_PG_PASSWORD:?set a private password}\n  clinic-api:\n    image: x/clinic-api:1\n  clinic-web:\n    image: x/clinic-web:1\n  passport:\n    image: x/passport:1\n  identity:\n    image: x/identity:1\n  provider-services:\n    image: x/provider-services:1\n  provider-sites:\n    image: x/provider-sites:1\n  edge:\n    image: x/edge:1\n`;
+  const composeB = `services:\n  postgres:\n    image: postgres:18-alpine\n  clinic-api:\n    image: x/clinic-api:1\n    environment:\n      DATABASE_URL: postgresql://clinic_app:\${BUSINESS_PG_PASSWORD:?set-a-private-password}@postgres:5432/kiorly_clinic\n  clinic-web:\n    image: x/clinic-web:1\n  passport:\n    image: x/passport:1\n  identity:\n    image: x/identity:1\n  provider-services:\n    image: x/provider-services:1\n  provider-sites:\n    image: x/provider-sites:1\n  edge:\n    image: x/edge:1\n`;
+  fs.writeFileSync(path.join(dir, a), composeA);
+  fs.writeFileSync(path.join(dir, b), composeB);
+  return dir;
+}
+
+const rules = (findings) => new Set(findings.map((f) => f.rule));
+
+describe("Business-only profile: one Postgres password per role (C2 F1/F2)", () => {
+  it("the compose uses a superuser variable only for POSTGRES_PASSWORD and a distinct required variable for each app-role DATABASE_URL", () => {
+    const { superuser, roles } = composeAssignments();
+    assert.equal(superuser.length, 1, "one postgres superuser password variable");
+    assert.equal(superuser[0].service, "postgres");
+    assert.equal(superuser[0].key, "POSTGRES_PASSWORD");
+    assert.match(superuser[0].expr, REQUIRED_VAR, "POSTGRES_PASSWORD keeps the required-value syntax");
+    const byRole = Object.fromEntries(roles.map((r) => [r.role, r]));
+    assert.ok(byRole.clinic_app, "clinic_app DATABASE_URL is declared");
+    assert.ok(byRole.provider_app, "provider_app DATABASE_URL is declared");
+    assert.equal(byRole.clinic_app.service, "clinic-api");
+    assert.equal(byRole.provider_app.service, "provider-services");
+    for (const r of roles) {
+      assert.ok(r.name, `${r.role} password must be a variable reference, not a literal`);
+      assert.match(r.expr, REQUIRED_VAR, `${r.role} password keeps required-value syntax`);
+    }
+    const superVar = superuser[0].name;
+    const clinicVar = byRole.clinic_app.name;
+    const providerVar = byRole.provider_app.name;
+    assert.notEqual(clinicVar, superVar, "clinic_app must not reuse the superuser password variable");
+    assert.notEqual(providerVar, superVar, "provider_app must not reuse the superuser password variable");
+    assert.notEqual(clinicVar, providerVar, "the two app roles must not share one password variable");
+    assert.equal(new Set([superVar, clinicVar, providerVar]).size, 3, "three roles, three password variables");
+  });
+
+  it("no role's password variable appears outside its own role's entry in the compose", () => {
+    const text = fs.readFileSync(path.join(REPO, COMPOSE), "utf8");
+    const { superuser, roles } = composeAssignments();
+    for (const name of [superuser[0].name, ...roles.map((r) => r.name)]) {
+      assert.equal(text.split("${" + name).length - 1, 1, `${name} is referenced exactly once`);
+    }
+    assert.ok(!roles.some((r) => r.name === superuser[0].name), "no app-role URL references the superuser password variable");
+  });
+
+  it("env.business-only.example sets no Postgres password; all three variables are documented as shell or git-ignored .env inputs", () => {
+    const text = fs.readFileSync(path.join(REPO, ENV_EXAMPLE), "utf8");
+    const env = envExampleKeys();
+    assert.equal(Object.keys(env).filter((k) => PASSWORD_VAR_KEY.test(k)).length, 0, "no Postgres password entry belongs in the Clinic API env file");
+    for (const name of ["BUSINESS_PG_PASSWORD", "CLINIC_APP_PG_PASSWORD", "PROVIDER_APP_PG_PASSWORD"]) {
+      assert.ok(new RegExp(`\\b${name}\\b`).test(text), `${name} is documented in the example comments`);
+    }
+    assert.match(text, /shell/i, "the note names the invoking shell as the source");
+    assert.match(text, /\.env\b/i, "the note names a git-ignored .env as the source");
+  });
+
+  it("profile-check accepts the real per-role compose and env example", () => {
+    assert.deepEqual(checkProfile(REPO), []);
+  });
+
+  it("NEGATIVE FIXTURE: profile-check refuses one shared password across the superuser and the app roles", () => {
+    const expect = JSON.parse(fs.readFileSync(path.join(FIXTURE_SHARED, "expect.json"), "utf8"));
+    const findings = checkProfile(FIXTURE_SHARED);
+    const got = rules(findings);
+    for (const r of expect.rules) assert.ok(got.has(r), `fixture must trigger ${r}; got ${[...got].join(",") || "nothing"}`);
+    const shared = findings.filter((f) => f.rule === "shared-db-password");
+    assert.ok(shared.some((f) => /BUSINESS_PG_PASSWORD/.test(f.detail)), "finding names the shared variable");
+    // Names only: no finding may echo a connection URL or a password value.
+    for (const f of findings) assert.ok(!/postgres(?:ql)?:\/\/[^:\s]+:[^@\s]+@/.test(f.detail), "no credential value in a finding");
+  });
+
+  it("NEGATIVE: reusing the superuser password variable in one app-role URL is refused", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("${CLINIC_APP_PG_PASSWORD:?set-a-private-password}", "${BUSINESS_PG_PASSWORD:?set-a-private-password}") : t));
+    const got = checkProfile(dir);
+    assert.ok([...rules(got)].includes("shared-db-password"), `expected shared-db-password; got ${[...rules(got)].join(",") || "nothing"}`);
+    assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)));
+  });
+
+  it("NEGATIVE: one password variable shared by both app roles is refused even when the superuser variable is separate", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("${PROVIDER_APP_PG_PASSWORD:?set-a-private-password}", "${CLINIC_APP_PG_PASSWORD:?set-a-private-password}") : t));
+    const got = checkProfile(dir);
+    assert.ok([...rules(got)].includes("shared-db-password"), `expected shared-db-password; got ${[...rules(got)].join(",") || "nothing"}`);
+    assert.ok(got.some((f) => f.rule === "shared-db-password" && /CLINIC_APP_PG_PASSWORD/.test(f.detail)));
+  });
+
+  it("NEGATIVE: one literal password reused by both app roles is refused without echoing the value", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace(/\$\{(?:CLINIC|PROVIDER)_APP_PG_PASSWORD:\?[^}]*\}/g, "shared-literal-value") : t));
+    const got = checkProfile(dir);
+    assert.ok([...rules(got)].includes("shared-db-password"), `expected shared-db-password; got ${[...rules(got)].join(",") || "nothing"}`);
+    for (const f of got) assert.ok(!/shared-literal-value/.test(f.detail), "literal password value must never be echoed");
+  });
+
+  it("NEGATIVE (M1): the unbraced $VAR spelling of the superuser password in an app URL is refused", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("${CLINIC_APP_PG_PASSWORD:?set-a-private-password}", "$BUSINESS_PG_PASSWORD") : t));
+    const got = checkProfile(dir);
+    assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)), `expected shared-db-password for $BUSINESS_PG_PASSWORD; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("NEGATIVE (M1): a nested default falling back to the superuser password is refused", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("${CLINIC_APP_PG_PASSWORD:?set-a-private-password}", "${CLINIC_APP_PG_PASSWORD:-${BUSINESS_PG_PASSWORD}}") : t));
+    const got = checkProfile(dir);
+    assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)), `expected shared-db-password for the nested default; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("NEGATIVE (M1): a nested default with an unbraced inner superuser variable is refused", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("${CLINIC_APP_PG_PASSWORD:?set-a-private-password}", "${CLINIC_APP_PG_PASSWORD:-$BUSINESS_PG_PASSWORD}") : t));
+    const got = checkProfile(dir);
+    assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)), `expected shared-db-password for the unbraced nested default; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("L2: a PGPASSWORD on the postgres service using the superuser variable is not reported as superuser/app sharing", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD}\n") : t));
+    const got = checkProfile(dir);
+    assert.equal([...rules(got)].includes("shared-db-password"), false, `unexpected shared-db-password: ${got.filter((f) => f.rule === "shared-db-password").map((f) => f.detail).join("; ")}`);
+  });
+
+  it("L1: another *PASSWORD key on an app service reusing the superuser variable is refused", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      DB_PASSWORD: ${BUSINESS_PG_PASSWORD}\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)), `expected shared-db-password for DB_PASSWORD; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("L1: a literal PGPASSWORD repeated across the superuser and an app service is refused without echoing the value", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: shared-literal-value\n")
+        .replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      PGPASSWORD: shared-literal-value\n")
+      : t));
+    const got = checkProfile(dir);
+    assert.ok([...rules(got)].includes("shared-db-password"), `expected shared-db-password for the literal PGPASSWORD; got ${[...rules(got)].join(",") || "nothing"}`);
+    for (const f of got) assert.ok(!/shared-literal-value/.test(f.detail), "literal password value must never be echoed");
+  });
+
+  it("L1: a password as a URL query parameter reusing the superuser variable is refused", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("postgresql://clinic_app:${CLINIC_APP_PG_PASSWORD:?set-a-private-password}@postgres:5432/kiorly_clinic", "postgresql://clinic_app@postgres:5432/kiorly_clinic?password=${BUSINESS_PG_PASSWORD:?set-a-private-password}") : t));
+    const got = checkProfile(dir);
+    assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)), `expected shared-db-password for the query-parameter password; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("L1: a password variable reused across two compose files is refused", () => {
+    const got = checkProfile(twoComposeTree());
+    assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)), `expected shared-db-password across files; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("audit owner map: the new app-role password variables are owned by their own service, the superuser stays infra, and none is allowlisted as shared", () => {
+    const cfg = loadConfig();
+    assert.equal(cfg.secretOwners.BUSINESS_PG_PASSWORD, "infra");
+    assert.equal(cfg.secretOwners.CLINIC_APP_PG_PASSWORD, "clinic");
+    assert.equal(cfg.secretOwners.PROVIDER_APP_PG_PASSWORD, "provider");
+    for (const name of ["BUSINESS_PG_PASSWORD", "CLINIC_APP_PG_PASSWORD", "PROVIDER_APP_PG_PASSWORD"]) {
+      assert.equal(cfg.sharedSecrets.some((s) => s.name === name), false, `${name} must not be a shared-allowlisted secret`);
+    }
+  });
+});
