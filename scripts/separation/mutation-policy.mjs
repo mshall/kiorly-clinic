@@ -6,28 +6,37 @@
  * or the `ci-required` semantics. LOCAL tool over synthetic fixtures only: no network, no database, no AWS.
  *
  * Section 17, point by point:
- *  1. Changed code first  — default mode selects only the mutants whose edit-target lines intersect the lines a diff
- *     added/removed in the mutated files (`git diff -U0 <merge-base(base, HEAD)> -- <mutated files>`). `--full` is the
- *     full 14-mutant suite for the scheduled / release path. A diff that touches no mutant target runs nothing.
- *  2. Reuse valid prior evidence — the key is a sha256 over the tree hash of the mutated files and the test files, the
- *     policy + harness tool versions, the mutant catalogue/configuration and the unchanged threshold. Evidence found
- *     under the same key is reused per mutant and the reused run id is recorded (`reusedFromRunId`).
- *  3. No duplicate runs across agents — one claim file per key (`<key>.claim.json`, atomic `wx`) plus a mailbox/claim-row
- *     grep; a second run with the same key refuses to start (exit 4) and reads the evidence instead when present.
+ *  1. Changed code first — default `--changed` mode looks at the diff (merge-base(base, HEAD) -> working tree) of the
+ *     suite input tree. If the diff touches a test file, a helper module, the harness or a fixture/doc the tests read
+ *     (the suite oracle), all 14 mutants are selected; if it touches only mutated source files, every mutant targeting a
+ *     changed file is selected (file-level, never a subset of a changed file); if it touches none, nothing runs and the
+ *     result is NOT_RUN (exit 5, never a pass). `--full` is the full 14-mutant scope for scheduled/release.
+ *  2. Reuse valid prior evidence — the key (`kiorly.mutation-key/3`) is a sha256 over the tree hash of the mutated files +
+ *     the 10 test files, the whole suite input tree (every file under scripts/separation and _docs/separation except this
+ *     tool's own two files, which are hashed into the tool version), the policy + harness tool version + sha256, runtime
+ *     platform/arch/Node/NODE_OPTIONS, the mutant catalogue/configuration and the unchanged threshold. Per-run evidence
+ *     files are validated (run id, baseline green, required named-test failure, integrity flags); a minimal/forged
+ *     evidence entry is ignored and the mutants run. Reuse records `reusedFromRunId`.
+ *  3. No duplicate runs across agents — per-mutant atomic claim files (`<key>.claim.<mutant-id>.json`, `wx`; corrupt and
+ *     stale claims are taken over via atomic rename) plus a `git grep` of `_docs/agent-mailbox` and `_docs/LLM_HANDOFF.md`
+ *     for the key. Identical/overlapping runs are refused (exit 4); disjoint shards can run in parallel and merge.
  *  4. Deterministic partitions — `--shard i/n` on the stable order (sorted target file path, then mutant id); evidence is
- *     per mutant under the same key, so a second shard merges into the same evidence file without losing results.
+ *     per run / per mutant under the same key, so shards merge without losing results.
  *  5. Resource-aware scheduling — start only when 1-minute load < 40 and free disk on the repository volume >= 150 GiB
- *     (measured, recorded); the harness runs its mutants sequentially and removes its scratch copy. Refusal is NOT_RUN.
+ *     (measured and recorded); refusal is NOT_RUN (exit 3), no claim, no run. The harness runs sequentially and removes
+ *     its scratch copy; suite inputs are re-hashed after the run, so a mid-run edit invalidates the run (no evidence).
  *  6. Thresholds preserved — no threshold, required-check or ci-required change. `fullSuiteGateSatisfied` is true only
- *     for the full 14-mutant scope with all 14 killed by their required named test.
- *  7. Honest reporting — every mutant not executed is `NOT_RUN` with a reason, never passed/killed; a partial run states
- *     its scope in `summary.scope` and cannot satisfy the full-suite gate.
+ *     when the full 14-mutant scope is covered by validated runs with every mutant killed by its required named test.
+ *  7. Honest reporting — every mutant not executed is `NOT_RUN` with a reason, never passed/killed; harness ok/restoration
+ *     /root-unchanged flags, exit status and baseline are checked; a partial run states its scope and cannot satisfy the
+ *     full-suite gate.
  *
  * Usage: node scripts/separation/mutation-policy.mjs [--changed | --full] [--base <ref>] [--shard <i/n>]
  *          [--evidence-dir <dir>] [--out <file>] [--json] [--list] [--self-check] [--help]
- * Exit: 0 all selected mutants killed by their required named test (or none selected: NOT_RUN), 1 baseline failure /
- *       surviving mutant / unexpected kill / restoration mismatch, 2 usage or setup error, 3 resource gate refused
- *       (NOT_RUN), 4 another run owns the same key (in-flight claim or mailbox/claim-row mention, no local evidence).
+ * Exit: 0 all selected mutants killed by their required named test; 1 baseline failure / surviving mutant / unexpected
+ *       kill / harness integrity failure; 2 usage or setup error (incl. suite inputs changed mid-run); 3 resource gate
+ *       refused (NOT_RUN); 4 another run owns a selected mutant or the key is claimed in the mailbox; 5 nothing selected
+ *       (NOT_RUN — never a pass).
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
@@ -39,19 +48,22 @@ import { MUTANTS, TEST_FILES, selfCheck as harnessSelfCheck } from './ah-c2-q522
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, '..', '..');
-export const POLICY_TOOL = 'kiorly-mutation-policy/1';
+export const POLICY_TOOL = 'kiorly-mutation-policy/2';
 export const SUITE = 'q522';
 export const HARNESS_REL = 'scripts/separation/ah-c2-q522-mutation-check.mjs';
+export const SELF_FILES = Object.freeze(['scripts/separation/mutation-policy.mjs', 'scripts/separation/mutation-policy.test.mjs']);
 export const THRESHOLD = 'all-selected-mutants-killed-by-required-named-test (Q-522 summary.ok semantics; unchanged)';
 export const LOAD_GATE_MAX = 40; // start only when the 1-minute load average is below 40
 export const DISK_FLOOR_GIB = 150; // free disk floor on the repository volume (GiB)
 export const CLAIM_TTL_MS = 2 * 60 * 60 * 1000; // a claim older than 2 h is stale
-export const EXIT = Object.freeze({ OK: 0, FAIL: 1, USAGE: 2, RESOURCE: 3, CLAIMED: 4 });
-const SCHEMA_KEY = 'kiorly.mutation-key/2';
-const SCHEMA_EVIDENCE = 'kiorly.mutation-evidence/1';
+export const EXIT = Object.freeze({ OK: 0, FAIL: 1, USAGE: 2, RESOURCE: 3, CLAIMED: 4, NOT_RUN: 5 });
+const SCHEMA_KEY = 'kiorly.mutation-key/3';
+const SCHEMA_RUN = 'kiorly.mutation-evidence/2';
+const VALID_STATUSES = new Set(['KILLED', 'SURVIVED', 'NOT_KILLED']);
 
 const sha256Hex = (v) => createHash('sha256').update(v).digest('hex');
 const nowIso = (d) => new Date(d).toISOString();
+const BS = String.fromCharCode(92);
 /** Stable JSON (object keys sorted recursively) so the key does not depend on insertion order. */
 export function canonicalJson(value) {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
@@ -95,60 +107,19 @@ export function computeMutantSpans(root, mutants = MUTANTS) {
   return spans;
 }
 
-/** Pure diff-scoped selection: mutants whose target line spans intersect a changed line in the same file. */
-export function diffSelection(mutants, spans, changedByFile) {
-  return mutants.filter((m) => (spans.get(m.id) ?? []).some((s) => {
-    const lines = changedByFile.get(s.file);
-    if (!lines) return false;
-    for (const l of lines) if (l >= s.start && l <= s.end) return true;
-    return false;
-  })).map((m) => m.id);
-}
-
-/** Changed new-side line numbers per file from git (merge-base(base, HEAD) -> working tree, uncommitted included). */
-export function gitChangedLines(root, base, files) {
-  const mb = spawnSync('git', ['merge-base', base, 'HEAD'], { cwd: root, encoding: 'utf8' });
-  if (mb.status !== 0) throw new Error(`git merge-base ${base} HEAD failed: ${(mb.stderr || '').trim()}`);
-  const mergeBase = mb.stdout.trim();
-  const changedByFile = new Map();
-  for (const f of files) {
-    const d = spawnSync('git', ['diff', '-U0', mergeBase, '--', f], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    if (d.status !== 0) throw new Error(`git diff failed for ${f}: ${(d.stderr || '').trim()}`);
-    const lines = new Set();
-    for (const mm of d.stdout.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
-      const start = Number(mm[1]); const n = mm[2] === undefined ? 1 : Number(mm[2]);
-      if (n === 0) { lines.add(start); if (start > 1) lines.add(start - 1); } else for (let i = 0; i < n; i += 1) lines.add(start + i);
-    }
-    changedByFile.set(f, lines);
-  }
-  return { mergeBase, changedByFile };
-}
-
-/** Resource snapshot and gate: 1-minute load < 40 and free disk >= 150 GiB on the repository volume. */
-export function measureResources(root) {
-  const ncpu = availableParallelism();
-  const load1 = loadavg()[0];
-  let freeGiB = 0;
-  try {
-    const st = statfsSync(root);
-    freeGiB = (Number(st.bavail) * Number(st.bsize)) / 1024 ** 3;
-  } catch { freeGiB = 0; }
-  const memFreeGiB = freemem() / 1024 ** 3;
-  const reasons = [];
-  if (!(load1 < LOAD_GATE_MAX)) reasons.push(`load1 ${load1.toFixed(2)} >= ${LOAD_GATE_MAX}`);
-  if (!(freeGiB >= DISK_FLOOR_GIB)) reasons.push(`free disk ${freeGiB.toFixed(2)} GiB < ${DISK_FLOOR_GIB} GiB`);
-  return { load1, freeGiB, memFreeGiB, ncpu, gate: { ok: reasons.length === 0, reasons } };
-}
-
-/** Sorted regular files under a directory with their sha256 and a digest of the sorted list (symlinks/scratch excluded). */
-export function treeDigest(root, relDir) {
+/** Sorted regular files under a directory with their sha256 and a digest of the sorted list. */
+export function treeDigest(root, relDir, exclude = []) {
+  const excl = new Set(exclude);
   const files = [];
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
       if (entry.name === 'node_modules' || entry.name === '.git') continue;
       const p = join(dir, entry.name);
       if (entry.isDirectory()) walk(p);
-      else if (entry.isFile()) files.push({ file: p.slice(root.length + 1).split(String.fromCharCode(92)).join('/'), sha256: sha256File(p) });
+      else if (entry.isFile()) {
+        const rel = p.slice(root.length + 1).split(BS).join('/');
+        if (!excl.has(rel)) files.push({ file: rel, sha256: sha256File(p) });
+      }
     }
   };
   if (existsSync(join(root, relDir))) walk(join(root, relDir));
@@ -157,11 +128,8 @@ export function treeDigest(root, relDir) {
 }
 
 /**
- * The key (section 17 point 2): sha256 over the tree hash of the mutated files and the test files, the whole suite
- * input tree (every file under scripts/separation and _docs/separation, because the tests import helper modules and
- * read manifest/fixture/markdown inputs from there), the policy + harness tool versions, the mutant catalogue /
- * configuration and the unchanged threshold. Over-invalidating (a helper, fixture or test-doc change makes a new key)
- * is intentional: evidence is only reused when what it proved is exactly the same.
+ * The key (section 17 point 2). Over-invalidating (any helper, fixture, test doc, harness, policy tool, runtime change
+ * makes a new key) is intentional: evidence is reused only when what it proved is exactly the same.
  */
 export function computeKey(root, mutants = MUTANTS) {
   const harnessPath = join(root, HARNESS_REL);
@@ -169,11 +137,19 @@ export function computeKey(root, mutants = MUTANTS) {
   const toolMatch = /const TOOL = '([^']+)'/.exec(harnessSrc);
   const mutatedFiles = [...new Set(mutants.flatMap((m) => m.edits.map((e) => e.file)))].sort().map((file) => ({ file, sha256: sha256File(join(root, file)) }));
   const testFiles = [...TEST_FILES].sort().map((file) => ({ file, sha256: sha256File(join(root, file)) }));
-  const suiteTrees = { scriptsSeparation: treeDigest(root, 'scripts/separation'), docsSeparation: treeDigest(root, '_docs/separation') };
+  const suiteTrees = {
+    scriptsSeparation: treeDigest(root, 'scripts/separation', SELF_FILES),
+    docsSeparation: treeDigest(root, '_docs/separation', []),
+  };
+  const tool = {
+    policy: POLICY_TOOL,
+    policySha256: sha256File(join(root, SELF_FILES[0])),
+    policyTestSha256: existsSync(join(root, SELF_FILES[1])) ? sha256File(join(root, SELF_FILES[1])) : null,
+    harness: { tool: toolMatch ? toolMatch[1] : null, sha256: sha256Hex(harnessSrc) },
+  };
+  const runtime = { node: process.version, platform: process.platform, arch: process.arch, nodeOptions: process.env.NODE_OPTIONS ?? null };
   const configuration = {
     suite: SUITE,
-    policyTool: POLICY_TOOL,
-    harness: { tool: toolMatch ? toolMatch[1] : null, sha256: sha256Hex(harnessSrc) },
     mutantCatalog: mutants.map((m) => ({
       id: m.id, requirement: m.requirement, category: m.category,
       edits: m.edits.map((e) => ({ file: e.file, findSha256: sha256Hex(e.find), replaceSha256: sha256Hex(e.replace) })),
@@ -181,8 +157,8 @@ export function computeKey(root, mutants = MUTANTS) {
     requiredMutants: mutants.filter((m) => m.requirement.startsWith('required')).map((m) => m.id),
     threshold: THRESHOLD,
   };
-  const payload = { schema: SCHEMA_KEY, node: process.version, mutatedFiles, testFiles, suiteTrees, configuration, threshold: THRESHOLD };
-  return { key: sha256Hex(canonicalJson(payload)), payload, harnessTool: configuration.harness.tool, harnessSha256: configuration.harness.sha256 };
+  const payload = { schema: SCHEMA_KEY, runtime, tool, mutatedFiles, testFiles, suiteTrees, configuration, threshold: THRESHOLD };
+  return { key: sha256Hex(canonicalJson(payload)), payload, harnessTool: tool.harness.tool, harnessSha256: tool.harness.sha256 };
 }
 
 export function parseArgs(argv) {
@@ -220,20 +196,9 @@ const USAGE = 'usage: node scripts/separation/mutation-policy.mjs [--changed | -
 
 function defaultEvidenceDir() { return join(homedir(), '.kiorly', 'mutation-evidence'); }
 function ensureDir(dir) { mkdirSync(dir, { recursive: true }); }
-function readEvidence(path, key) {
-  try {
-    if (!existsSync(path)) return null;
-    const ev = JSON.parse(readFileSync(path, 'utf8'));
-    if (!ev || ev.schema !== SCHEMA_EVIDENCE || ev.key !== key || typeof ev.mutants !== 'object') return null;
-    return ev;
-  } catch { return null; }
-}
-function writeEvidenceAtomic(path, ev) {
-  const tmp = `${path}.tmp-${process.pid}-${randomBytes(3).toString('hex')}`;
-  writeFileSync(tmp, JSON.stringify(ev, null, 2) + '\n');
-  renameSync(tmp, path);
-}
-function readClaim(path) { try { return JSON.parse(readFileSync(path, 'utf8')); } catch { return null; } }
+function readJsonFile(p) { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } }
+function writeAtomic(path, text) { const tmp = `${path}.tmp-${process.pid}-${randomBytes(3).toString('hex')}`; writeFileSync(tmp, text); renameSync(tmp, path); }
+function readClaim(path) { return readJsonFile(path); }
 export function claimIsActive(claim, nowMs, host = hostname()) {
   if (!claim || claim.host !== host || typeof claim.pid !== 'number') return false;
   if (!(nowMs - Number(claim.startedAtMs) < CLAIM_TTL_MS)) return false;
@@ -247,6 +212,34 @@ export function findMailboxClaim(root, key) {
   return r.stdout.split('\n').map((s) => s.trim()).filter(Boolean);
 }
 
+/** Changed suite input files (scripts/separation + _docs/separation, excluding this tool's own files). */
+export function changedSuiteFiles(root, base) {
+  const mb = spawnSync('git', ['merge-base', base, 'HEAD'], { cwd: root, encoding: 'utf8' });
+  if (mb.status !== 0) throw new Error(`git merge-base ${base} HEAD failed: ${(mb.stderr || '').trim()}`);
+  const mergeBase = mb.stdout.trim();
+  const d = spawnSync('git', ['diff', '--name-only', mergeBase, '--', 'scripts/separation', '_docs/separation'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (d.status !== 0) throw new Error(`git diff --name-only failed: ${(d.stderr || '').trim()}`);
+  const all = d.stdout.split('\n').map((s) => s.trim()).filter(Boolean);
+  const suite = all.filter((f) => !SELF_FILES.includes(f));
+  return { mergeBase, changedSuiteFiles: suite, selfChanged: all.filter((f) => SELF_FILES.includes(f)) };
+}
+
+/**
+ * File-level changed-code scope: a test/helper/fixture/harness edit (the suite oracle) selects all 14; a change to a
+ * mutated source file selects every mutant targeting that file; no suite change selects nothing (NOT_RUN).
+ */
+export function scopeFor(mutants, changedFiles, mode) {
+  const all = sortIds(mutants.map((m) => m.id), mutants);
+  if (mode === 'full') return { selected: all, scopeReason: 'full' };
+  const mutatedFiles = new Set(mutants.flatMap((m) => m.edits.map((e) => e.file)));
+  const changedMutated = changedFiles.filter((f) => mutatedFiles.has(f));
+  const changedOther = changedFiles.filter((f) => !mutatedFiles.has(f));
+  if (changedFiles.length === 0) return { selected: [], scopeReason: 'no-suite-input-changed' };
+  if (changedOther.length > 0) return { selected: all, scopeReason: 'oracle-or-suite-input-changed' };
+  const selected = all.filter((id) => { const m = mutants.find((x) => x.id === id); return m.edits.some((e) => changedMutated.includes(e.file)); });
+  return { selected: sortIds(selected, mutants), scopeReason: 'changed-mutated-files' };
+}
+
 /** Run the real Q-522 harness on the selected ids (only `--only`, `--json`; logs go to stderr). */
 export function runQ522Harness(root, ids) {
   const started = Date.now();
@@ -257,170 +250,267 @@ export function runQ522Harness(root, ids) {
   return { status: r.status, signal: r.signal, wallMs, stdout: r.stdout, stderr: r.stderr, evidence };
 }
 
-/** Map the harness output for the requested ids to verdicts; unexecuted/errored = NOT_RUN (never killed/passed). */
+/** Map the harness output for the requested ids to validated verdicts; any integrity failure = NOT_RUN, never KILLED. */
 function verdictsFromHarness(h, ids, runId, atUtc, mutants = MUTANTS) {
   const byId = new Map(mutants.map((m) => [m.id, m]));
-  const verdicts = {};
   const ev = h?.evidence;
+  const base = { runId, executedAtUtc: atUtc };
+  const notRun = (id, reason) => ({ verdicts: { [id]: { id, requirement: byId.get(id)?.requirement, category: byId.get(id)?.category, status: 'NOT_RUN', killed: false, expectedNamedTestFailed: false, reason, ...base } } });
   if (!ev || !Array.isArray(ev.mutants)) {
-    for (const id of ids) verdicts[id] = { id, requirement: byId.get(id)?.requirement, category: byId.get(id)?.category, status: 'NOT_RUN', killed: false, expectedNamedTestFailed: false, reason: `harness produced no JSON (exit ${h?.status})`, runId, executedAtUtc: atUtc };
-    return { verdicts, setupError: `harness produced no JSON (exit ${h?.status})`, baselineFailure: null, baseline: null };
+    const verdicts = {}; for (const id of ids) Object.assign(verdicts, notRun(id, `harness produced no JSON (exit ${h?.status})`).verdicts);
+    return { verdicts, setupError: 'harness produced no JSON / invalid output', baselineFailure: null, baseline: null, integrity: null, harnessExit: h?.status ?? null };
   }
-  const setupError = ev.setupError ?? null;
-  const baselineFailure = ev.baselineFailure ?? null;
+  const summary = ev.summary ?? {};
+  const baseline = ev.baseline ?? null;
+  const integrity = {
+    allScratchRestored: summary.allScratchRestored === true,
+    rootFilesUnchanged: summary.rootFilesUnchanged === true,
+    manifestUnchangedInScratch: summary.manifestUnchangedInScratch === true,
+    harnessOk: summary.ok === true,
+    setupError: ev.setupError ?? null,
+    baselineFailure: ev.baselineFailure ?? null,
+    harnessExit: h?.status ?? null,
+  };
+  let setupError = ev.setupError ?? null;
+  let baselineFailure = ev.baselineFailure ?? null;
+  if (!setupError && h?.status !== 0 && h?.status !== 1) setupError = `harness exit status ${h?.status}`;
+  if (!setupError && !integrity.allScratchRestored) setupError = 'harness integrity: scratch files were not restored byte-identically';
+  if (!setupError && !integrity.rootFilesUnchanged) setupError = 'harness integrity: repository files changed during the run';
+  if (!setupError && !integrity.manifestUnchangedInScratch) setupError = 'harness integrity: manifest changed in the scratch copy';
+  if (!setupError && (!baseline || !(Number(baseline.tests) > 0) || baseline.pass !== baseline.tests || baseline.fail !== 0)) baselineFailure = baselineFailure ?? 'baseline is not green or missing';
+  const verdicts = {};
   for (const id of ids) {
     const rec = (ev.mutants ?? []).find((r) => r.id === id);
-    if (!rec) { verdicts[id] = { id, requirement: byId.get(id)?.requirement, category: byId.get(id)?.category, status: 'NOT_RUN', killed: false, expectedNamedTestFailed: false, reason: setupError ? `setup error: ${setupError}` : baselineFailure ? `baseline failed: ${baselineFailure}` : 'mutant not present in harness output', runId, executedAtUtc: atUtc }; continue; }
-    if (rec.error) { verdicts[id] = { id, requirement: rec.requirement, category: rec.category, status: 'NOT_RUN', killed: false, expectedNamedTestFailed: false, reason: `setup error: ${rec.error}`, runId, executedAtUtc: atUtc }; continue; }
-    const killed = rec.killed === true;
+    if (setupError) { Object.assign(verdicts, notRun(id, `setup error: ${setupError}`).verdicts); continue; }
+    if (baselineFailure) { Object.assign(verdicts, notRun(id, `baseline failed: ${baselineFailure}`).verdicts); continue; }
+    if (!rec) { Object.assign(verdicts, notRun(id, 'mutant not present in harness output').verdicts); continue; }
+    if (rec.error) { Object.assign(verdicts, notRun(id, `setup error: ${rec.error}`).verdicts); continue; }
+    const testsFailed = rec.killed === true;
     const named = rec.expectedNamedTestFailed === true;
-    const status = killed && named ? 'KILLED' : killed ? 'NOT_KILLED' : 'SURVIVED';
+    const namedTests = Array.isArray(rec.namedTests) ? rec.namedTests : [];
+    const status = testsFailed && named && namedTests.length > 0 && Number(rec.failCount) > 0 ? 'KILLED' : testsFailed && !(named && namedTests.length > 0) ? 'NOT_KILLED' : 'SURVIVED';
+    if (status === 'KILLED' && !(Number(rec.failCount) > 0)) { Object.assign(verdicts, notRun(id, 'inconsistent harness verdict (killed without failing tests)').verdicts); continue; }
     verdicts[id] = {
-      id, requirement: rec.requirement, category: rec.category, status, killed: status === 'KILLED', testsFailed: killed, expectedNamedTestFailed: named, runId, executedAtUtc: atUtc,
-      namedTests: rec.namedTests ?? [], failedTests: (rec.failedTests ?? []).slice(0, 20), failCount: rec.failCount ?? null, passCount: rec.passCount ?? null, tests: rec.tests ?? null, wallMs: rec.wallMs ?? null, scratchRestoredByteIdentical: rec.scratchRestoredByteIdentical ?? null,
+      id, requirement: rec.requirement, category: rec.category, status, killed: status === 'KILLED', testsFailed, expectedNamedTestFailed: named, ...base,
+      namedTests, failedTests: (rec.failedTests ?? []).slice(0, 20), failCount: rec.failCount ?? null, passCount: rec.passCount ?? null, tests: rec.tests ?? null, wallMs: rec.wallMs ?? null,
     };
   }
-  return { verdicts, setupError, baselineFailure, baseline: ev.baseline ?? null };
+  return { verdicts, setupError, baselineFailure, baseline, integrity, harnessExit: h?.status ?? null };
 }
 
-/** Core policy runner. `deps` exists for tests (fake harness, injected resources, temp evidence dir). */
+/** Validate one stored run-evidence file; a forged/minimal entry is rejected (never reused). */
+export function validateRunRecord(rec, key, mutants = MUTANTS) {
+  const known = new Set(mutants.map((m) => m.id));
+  if (!rec || rec.schema !== SCHEMA_RUN) return { valid: false, reason: 'schema' };
+  if (rec.key !== key) return { valid: false, reason: 'key' };
+  const run = rec.run;
+  if (!run || typeof run !== 'object' || typeof run.runId !== 'string' || run.runId !== rec.runId || run.runId.length < 8) return { valid: false, reason: 'run-id' };
+  if (!Array.isArray(run.selected) || !Array.isArray(run.executed)) return { valid: false, reason: 'scope' };
+  if (run.selected.some((id) => !known.has(id)) || run.executed.some((id) => !run.selected.includes(id))) return { valid: false, reason: 'scope-ids' };
+  const b = run.baseline;
+  if (!b || !(Number(b.tests) > 0) || b.pass !== b.tests || b.fail !== 0) return { valid: false, reason: 'baseline' };
+  if (![0, 1].includes(run.harnessExit)) return { valid: false, reason: 'harness-exit' };
+  if (!run.integrity || run.integrity.allScratchRestored !== true || run.integrity.rootFilesUnchanged !== true || run.integrity.manifestUnchangedInScratch !== true) return { valid: false, reason: 'integrity' };
+  if (run.integrity.setupError != null || run.integrity.baselineFailure != null) return { valid: false, reason: 'integrity-error' };
+  const m = rec.mutants;
+  if (!m || typeof m !== 'object') return { valid: false, reason: 'mutants' };
+  for (const id of run.executed) {
+    const v = m[id];
+    if (!v || v.id !== id || !VALID_STATUSES.has(v.status) || v.runId !== rec.runId) return { valid: false, reason: `verdict:${id}` };
+    if (v.status === 'KILLED') {
+      if (v.killed !== true || v.expectedNamedTestFailed !== true || !Array.isArray(v.namedTests) || v.namedTests.length === 0 || !(Number(v.failCount) > 0)) return { valid: false, reason: `named-test:${id}` };
+    } else if (v.killed !== false) return { valid: false, reason: `killed-flag:${id}` };
+  }
+  return { valid: true };
+}
+
+export function measureResources(root) {
+  const ncpu = availableParallelism();
+  const load1 = loadavg()[0];
+  let freeGiB = 0;
+  try { const st = statfsSync(root); freeGiB = (Number(st.bavail) * Number(st.bsize)) / 1024 ** 3; } catch { freeGiB = 0; }
+  const memFreeGiB = freemem() / 1024 ** 3;
+  const reasons = [];
+  if (!(load1 < LOAD_GATE_MAX)) reasons.push(`load1 ${load1.toFixed(2)} >= ${LOAD_GATE_MAX}`);
+  if (!(freeGiB >= DISK_FLOOR_GIB)) reasons.push(`free disk ${freeGiB.toFixed(2)} GiB < ${DISK_FLOOR_GIB} GiB`);
+  return { load1, freeGiB, memFreeGiB, ncpu, gate: { ok: reasons.length === 0, reasons } };
+}
+
+/** Load + validate all run-evidence files for a key; returns valid runs and merged per-mutant verdicts. */
+export function loadEvidence(evidenceDir, key, mutants = MUTANTS) {
+  const validRuns = []; const invalidRuns = [];
+  let names = [];
+  try { names = readdirSync(evidenceDir).filter((n) => n.startsWith(`${key}.run-`) && n.endsWith('.json')).sort(); } catch { names = []; }
+  for (const name of names) {
+    const rec = readJsonFile(join(evidenceDir, name));
+    const v = validateRunRecord(rec, key, mutants);
+    if (!v.valid) { invalidRuns.push({ file: name, reason: v.reason }); continue; }
+    validRuns.push({ file: name, rec });
+  }
+  const byMutant = new Map();
+  for (const { rec } of validRuns) for (const [id, verdict] of Object.entries(rec.mutants)) {
+    if (!byMutant.has(id)) byMutant.set(id, []);
+    byMutant.get(id).push(verdict);
+  }
+  const verdicts = {}; const conflicts = [];
+  for (const [id, list] of byMutant) {
+    const statuses = new Set(list.map((v) => v.status));
+    if (statuses.size === 1) verdicts[id] = list[list.length - 1];
+    else conflicts.push(id);
+  }
+  const executedCoverage = [...new Set(validRuns.flatMap(({ rec }) => rec.run.executed))].sort();
+  return { validRuns, invalidRuns, verdicts, conflicts, executedCoverage };
+}
+
+/** Atomic per-mutant claim (wx). A stale or corrupt claim is moved aside via atomic rename and retried. */
+function acquireOneClaim(claimPath, claim, nowMs, host) {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try { writeFileSync(claimPath, JSON.stringify(claim, null, 2) + '\n', { flag: 'wx' }); return { ok: true }; }
+    catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      const existing = readClaim(claimPath);
+      if (existing && claimIsActive(existing, nowMs, host)) return { ok: false, active: true, claim: existing };
+      const stale = `${claimPath}.stale-${randomBytes(3).toString('hex')}`;
+      try { renameSync(claimPath, stale); try { rmSync(stale, { force: true }); } catch { /* best effort */ } } catch { /* another taker moved it; retry */ }
+    }
+  }
+  const existing = readClaim(claimPath);
+  return { ok: false, active: true, claim: existing || { runId: 'unknown', note: 'claim race not resolved' } };
+}
+function acquireClaims(evidenceDir, key, ids, claim, nowMs, host) {
+  const acquired = [];
+  for (const id of ids) {
+    const r = acquireOneClaim(join(evidenceDir, `${key}.claim.${id}.json`), claim, nowMs, host);
+    if (!r.ok) { for (const a of acquired) { const p = join(evidenceDir, `${key}.claim.${a}.json`); const c = readClaim(p); if (c && c.runId === claim.runId) rmSync(p, { force: true }); } return { ok: false, claim: r.claim, heldBy: id }; }
+    acquired.push(id);
+  }
+  return { ok: true, acquired };
+}
+function releaseClaims(evidenceDir, key, ids, runId) {
+  for (const id of ids) { const p = join(evidenceDir, `${key}.claim.${id}.json`); const c = readClaim(p); if (c && c.runId === runId) { try { rmSync(p, { force: true }); } catch { /* best effort */ } } }
+}
+
+/** Core policy runner. `deps` exists for tests (fake harness, injected resources, temp evidence dir, copied root). */
 export function runPolicy(opts, deps = {}) {
   const root = deps.root ?? ROOT;
   const mutants = deps.mutants ?? MUTANTS;
   const now = deps.now ?? (() => new Date());
-  const runId = deps.runId ?? (() => `q938-${now().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${randomBytes(3).toString('hex')}`);
-  const rid = runId();
+  const runIdFn = deps.runId ?? (() => `q938-${now().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${randomBytes(3).toString('hex')}`);
+  const rid = runIdFn();
   const allSorted = sortIds(mutants.map((m) => m.id), mutants);
   const mode = opts.mode === 'full' ? 'full' : 'changed';
   const base = opts.base ?? 'origin/main';
   const evidenceDir = resolve(opts.evidenceDir ?? defaultEvidenceDir());
-  let spans; let keyInfo;
-  try {
-    spans = computeMutantSpans(root, mutants);
-    keyInfo = computeKey(root, mutants);
-  } catch (e) {
+  let keyInfo;
+  try { keyInfo = computeKey(root, mutants); } catch (e) {
     return { tool: POLICY_TOOL, suite: SUITE, generatedAtUtc: nowIso(now()), runId: rid, mode, base, exitCode: EXIT.USAGE, setupError: e.message, summary: { outcome: 'SETUP_ERROR', fullSuiteGateSatisfied: false, thresholdsUnchanged: true, scope: { selected: [], executed: [], reused: [], notRun: allSorted } }, mutants: allSorted.map((id) => ({ id, status: 'NOT_RUN', reason: `setup error: ${e.message}` })) };
   }
   const key = keyInfo.key;
-  const evidencePath = join(evidenceDir, `${key}.json`);
-  // 1) changed-code-first selection (or the full scheduled/release scope), then optional deterministic shard
-  let selected; let changed = null; let diffError = null;
-  if (mode === 'full') selected = allSorted;
+  let changed = null; let scope; let changedError = null;
+  if (mode === 'full') scope = scopeFor(mutants, [], 'full');
   else {
-    try {
-      const mutatedFiles = [...new Set(mutants.flatMap((m) => m.edits.map((e) => e.file)))].sort();
-      const g = deps.changedByFile ? deps.changedByFile(root, base, mutatedFiles) : gitChangedLines(root, base, mutatedFiles);
-      changed = { mergeBase: g.mergeBase ?? null, files: Object.fromEntries([...g.changedByFile].map(([f, s]) => [f, [...s].sort((a, b) => a - b)])) };
-      selected = sortIds(diffSelection(mutants, spans, g.changedByFile), mutants);
-    } catch (e) { diffError = e.message; selected = []; }
+    try { changed = deps.changedSuiteFiles ? deps.changedSuiteFiles(root, base) : changedSuiteFiles(root, base); scope = scopeFor(mutants, changed.changedSuiteFiles, 'changed'); } catch (e) { changedError = e.message; scope = { selected: [], scopeReason: 'diff-error' }; }
   }
-  if (diffError) return { tool: POLICY_TOOL, suite: SUITE, generatedAtUtc: nowIso(now()), runId: rid, key, mode, base, exitCode: EXIT.USAGE, setupError: diffError, summary: { outcome: 'SETUP_ERROR', fullSuiteGateSatisfied: false, thresholdsUnchanged: true, scope: { selected: [], executed: [], reused: [], notRun: allSorted } }, mutants: allSorted.map((id) => ({ id, status: 'NOT_RUN', reason: `setup error: ${diffError}` })) };
+  if (changedError) return { tool: POLICY_TOOL, suite: SUITE, generatedAtUtc: nowIso(now()), runId: rid, key, mode, base, exitCode: EXIT.USAGE, setupError: changedError, summary: { outcome: 'SETUP_ERROR', fullSuiteGateSatisfied: false, thresholdsUnchanged: true, scope: { selected: [], executed: [], reused: [], notRun: allSorted } }, mutants: allSorted.map((id) => ({ id, status: 'NOT_RUN', reason: `setup error: ${changedError}` })) };
+  let selected = scope.selected;
   const shard = opts.shard ?? null;
   if (shard) selected = partitionIds(selected, shard.index, shard.count);
   const selectedSet = new Set(selected);
-  // 2) prior evidence under the exact key (per mutant reuse; record the run id)
-  const prior = deps.evidence ? deps.evidence : readEvidence(evidencePath, key);
-  const priorMutants = prior?.mutants ?? {};
-  const reused = selected.filter((id) => priorMutants[id] && ['KILLED', 'SURVIVED', 'NOT_KILLED'].includes(priorMutants[id].status));
+  // 2) validated prior evidence under the exact key
+  const ev = deps.evidence ? deps.evidence : loadEvidence(evidenceDir, key, mutants);
+  const priorVerdicts = ev.verdicts ?? {};
+  const reused = selected.filter((id) => priorVerdicts[id] && VALID_STATUSES.has(priorVerdicts[id].status));
   const toExecute = selected.filter((id) => !reused.includes(id));
-  // 3) resource gate (section 17 point 5) before any run/claim
+  // 3) resources (measured always; gate only matters when something must run)
   const resources = deps.resources ? deps.resources(root) : measureResources(root);
-  let claim = null; let mailboxMatches = [];
-  let outcome = 'NOT_RUN'; let harnessRun = null; let newVerdicts = {}; let setupError = null; let baselineFailure = null; let baseline = null;
-  let exitCode = EXIT.OK;
-  if (selected.length === 0) {
-    outcome = 'NOT_RUN';
-  } else if (toExecute.length > 0 && !resources.gate.ok) {
-    outcome = 'NOT_RUN';
-    exitCode = EXIT.RESOURCE;
-  } else if (toExecute.length > 0 && !(deps.skipMailboxCheck ?? false) && (mailboxMatches = deps.findMailboxClaim ? deps.findMailboxClaim(root, key) : findMailboxClaim(root, key)).length > 0) {
-    outcome = 'CLAIMED_IN_MAILBOX';
-    exitCode = EXIT.CLAIMED;
-  } else {
-    if (toExecute.length > 0) {
-      ensureDir(evidenceDir);
-      const claimPath = join(evidenceDir, `${key}.claim.json`);
-      const existing = readClaim(claimPath);
-      if (existing && claimIsActive(existing, now().getTime(), deps.host ?? hostname())) {
-        outcome = 'IN_FLIGHT';
-        exitCode = EXIT.CLAIMED;
-        claim = existing;
-      } else {
-        if (existing) rmSync(claimPath, { force: true }); // stale claim: take over
-        claim = { runId: rid, pid: process.pid, host: hostname(), startedAtMs: now().getTime(), startedAtUtc: nowIso(now()), scope: toExecute };
-        writeFileSync(claimPath, JSON.stringify(claim, null, 2) + '\n', { flag: 'wx' });
-        try {
-          const atUtc = nowIso(now());
-          const raw = deps.runHarness ? deps.runHarness({ root, ids: toExecute, key }) : runQ522Harness(root, toExecute);
-          harnessRun = { status: raw.status ?? null, wallMs: raw.wallMs ?? null };
-          const mapped = verdictsFromHarness(raw, toExecute, claim.runId, atUtc);
-          newVerdicts = mapped.verdicts; setupError = mapped.setupError; baselineFailure = mapped.baselineFailure; baseline = mapped.baseline;
-          const all = { ...priorMutants, ...newVerdicts };
-          const ev = {
-            schema: SCHEMA_EVIDENCE, key, suite: SUITE, tool: POLICY_TOOL, harness: { tool: keyInfo.harnessTool, sha256: keyInfo.harnessSha256 },
-            createdAtUtc: prior?.createdAtUtc ?? atUtc, updatedAtUtc: atUtc, threshold: THRESHOLD,
-            mutants: all,
-            runs: [...(prior?.runs ?? []), { runId: claim.runId, mode, base, mergeBase: changed?.mergeBase ?? null, shard, executed: toExecute, reused, startedAtUtc: atUtc, finishedAtUtc: nowIso(now()), wallMs: harnessRun.wallMs, harnessExit: harnessRun.status, baseline }],
+  let outcome = 'NOT_RUN'; let exitCode = EXIT.OK; let newVerdicts = {}; let setupError = null; let baselineFailure = null; let baseline = null; let integrity = null; let harnessRun = null; let claimHolder = null; let mailboxMatches = []; let runWallMs = null; let wroteRun = false;
+  if (selected.length === 0) { outcome = 'NOT_RUN'; exitCode = EXIT.NOT_RUN; }
+  else if (toExecute.length > 0 && !resources.gate.ok) { outcome = 'NOT_RUN'; exitCode = EXIT.RESOURCE; }
+  else if (toExecute.length > 0 && !(deps.skipMailboxCheck ?? false) && (mailboxMatches = deps.findMailboxClaim ? deps.findMailboxClaim(root, key) : findMailboxClaim(root, key)).length > 0) { outcome = 'CLAIMED_IN_MAILBOX'; exitCode = EXIT.CLAIMED; }
+  else if (toExecute.length > 0) {
+    ensureDir(evidenceDir);
+    const claim = { runId: rid, pid: process.pid, host: hostname(), startedAtMs: now().getTime(), startedAtUtc: nowIso(now()), scope: toExecute };
+    const acq = acquireClaims(evidenceDir, key, toExecute, claim, claim.startedAtMs, claim.host);
+    if (!acq.ok) { claimHolder = { ...acq.claim, heldBy: acq.heldBy }; outcome = 'IN_FLIGHT'; exitCode = EXIT.CLAIMED; }
+    else {
+      const started = Date.now();
+      try {
+        const atUtc = nowIso(now());
+        const raw = deps.runHarness ? deps.runHarness({ root, ids: toExecute, key }) : runQ522Harness(root, toExecute);
+        runWallMs = raw.wallMs ?? (Date.now() - started);
+        harnessRun = { status: raw.status ?? null, wallMs: runWallMs };
+        const mapped = verdictsFromHarness(raw, toExecute, rid, atUtc, mutants);
+        newVerdicts = mapped.verdicts; setupError = mapped.setupError; baselineFailure = mapped.baselineFailure; baseline = mapped.baseline; integrity = mapped.integrity;
+        // 5) suite inputs must be identical after the run (mid-run edit = no evidence)
+        let keyAfter = null;
+        try { keyAfter = computeKey(root, mutants).key; } catch (e) { setupError = setupError ?? `post-run key failed: ${e.message}`; }
+        if (!setupError && keyAfter !== key) { setupError = 'suite inputs changed during the run (key mismatch): evidence discarded'; newVerdicts = {}; }
+        if (!setupError && !baselineFailure) {
+          const runRec = {
+            schema: SCHEMA_RUN, key, suite: SUITE, tool: POLICY_TOOL, harness: { tool: keyInfo.harnessTool, sha256: keyInfo.harnessSha256 }, runId: rid, createdAtUtc: atUtc, finishedAtUtc: nowIso(now()),
+            run: { runId: rid, mode, base, mergeBase: changed?.mergeBase ?? null, scopeReason: scope.scopeReason, shard, selected, executed: toExecute, reused, baseline, harnessExit: raw.status ?? null, wallMs: runWallMs, integrity },
+            mutants: newVerdicts,
           };
-          writeEvidenceAtomic(evidencePath, ev);
-        } catch (e) {
-          setupError = e.message;
-        } finally {
-          try { const c = readClaim(join(evidenceDir, `${key}.claim.json`)); if (c && c.runId === claim?.runId) rmSync(join(evidenceDir, `${key}.claim.json`), { force: true }); } catch { /* best effort */ }
+          writeAtomic(join(evidenceDir, `${key}.run-${rid}.json`), JSON.stringify(runRec, null, 2) + '\n'); wroteRun = true;
         }
+      } catch (e) { setupError = e.message; } finally {
+        releaseClaims(evidenceDir, key, acq.acquired, rid);
       }
     }
   }
   // 4) assemble honest per-mutant statuses for the whole catalogue
-  const allVerdicts = { ...priorMutants, ...newVerdicts };
   const reasonFor = (id) => {
-    if (!selectedSet.has(id)) return mode === 'changed' ? 'outside-changed-code-scope' : shard ? 'outside-shard' : 'not-selected';
+    if (!selectedSet.has(id)) return mode === 'full' && shard ? 'outside-shard' : mode === 'full' ? 'not-selected' : 'outside-changed-scope';
     if (outcome === 'NOT_RUN' && toExecute.length > 0) return `resource gate: ${resources.gate.reasons.join('; ')}`;
     if (outcome === 'CLAIMED_IN_MAILBOX') return `claimed in mailbox: ${mailboxMatches.join(', ')}`;
-    if (outcome === 'IN_FLIGHT') return 'in flight (claim held by another run)';
+    if (outcome === 'IN_FLIGHT') return `in flight (claim held by ${claimHolder?.runId ?? 'another run'} for ${claimHolder?.heldBy ?? '?'})`;
     if (setupError) return `setup error: ${setupError}`;
     if (baselineFailure) return `baseline failed: ${baselineFailure}`;
     return 'not executed';
   };
   const rows = allSorted.map((id) => {
     const m = mutants.find((x) => x.id === id);
-    if (selectedSet.has(id) && allVerdicts[id] && !newVerdicts[id]) {
-      const v = allVerdicts[id];
-      return { id, requirement: m.requirement, category: m.category, targetFiles: [...new Set(m.edits.map((e) => e.file))], status: v.status, killed: v.status === 'KILLED', expectedNamedTestFailed: v.status === 'KILLED', reusedFromRunId: v.runId ?? prior?.runs?.at(-1)?.runId ?? null, ...(v.namedTests ? { namedTests: v.namedTests } : {}) };
+    const baseRow = { id, requirement: m.requirement, category: m.category, targetFiles: [...new Set(m.edits.map((e) => e.file))] };
+    if (selectedSet.has(id) && newVerdicts[id] && VALID_STATUSES.has(newVerdicts[id].status)) return { ...baseRow, ...newVerdicts[id], reusedFromRunId: null };
+    if (selectedSet.has(id) && priorVerdicts[id] && VALID_STATUSES.has(priorVerdicts[id].status)) {
+      const v = priorVerdicts[id];
+      return { ...baseRow, id, requirement: m.requirement, category: m.category, targetFiles: baseRow.targetFiles, ...v, reusedFromRunId: v.runId ?? null };
     }
-    if (selectedSet.has(id) && newVerdicts[id]) {
-      const v = newVerdicts[id];
-      return { id, requirement: m.requirement, category: m.category, targetFiles: [...new Set(m.edits.map((e) => e.file))], ...v, reusedFromRunId: null };
-    }
-    return { id, requirement: m.requirement, category: m.category, targetFiles: [...new Set(m.edits.map((e) => e.file))], status: 'NOT_RUN', killed: false, expectedNamedTestFailed: false, reason: reasonFor(id) };
+    return { ...baseRow, status: 'NOT_RUN', killed: false, expectedNamedTestFailed: false, reason: reasonFor(id) };
   });
   const killedIds = rows.filter((r) => r.status === 'KILLED').map((r) => r.id);
   const survivedIds = rows.filter((r) => r.status === 'SURVIVED' || r.status === 'NOT_KILLED').map((r) => r.id);
   const notRunIds = rows.filter((r) => r.status === 'NOT_RUN').map((r) => r.id);
-  const executedIds = Object.keys(newVerdicts);
+  const executedIds = Object.keys(newVerdicts).filter((id) => VALID_STATUSES.has(newVerdicts[id].status));
+  // coverage for the full gate: validated runs that executed all 14 mutants (this run + prior valid runs)
+  const priorCov = new Set(ev.executedCoverage ?? []);
+  for (const id of executedIds) priorCov.add(id);
+  const coverageComplete = allSorted.every((id) => priorCov.has(id));
   const fullScope = selected.length === mutants.length;
-  const fullSuiteGateSatisfied = fullScope && killedIds.length === mutants.length && !setupError && !baselineFailure;
-  // Outcome derivation: blocked states keep their label; otherwise derive from the assembled per-mutant statuses.
-  if (outcome === 'IN_FLIGHT' || outcome === 'CLAIMED_IN_MAILBOX') {
-    // keep
-  } else if (selected.length === 0) outcome = 'NOT_RUN';
-  else if (exitCode === EXIT.RESOURCE) outcome = 'NOT_RUN';
+  const fullSuiteGateSatisfied = fullScope && killedIds.length === mutants.length && coverageComplete && !setupError && !baselineFailure && survivedIds.length === 0;
+  const blocked = outcome === 'IN_FLIGHT' || outcome === 'CLAIMED_IN_MAILBOX';
+  if (blocked) { /* keep */ }
+  else if (selected.length === 0) { outcome = 'NOT_RUN'; exitCode = EXIT.NOT_RUN; }
   else if (setupError) { outcome = 'SETUP_ERROR'; exitCode = EXIT.USAGE; }
-  else if (baselineFailure || survivedIds.length > 0 || notRunIds.some((id) => selectedSet.has(id))) outcome = 'FAILED';
-  else outcome = 'KILLED_ALL';
-  if (exitCode === EXIT.OK) exitCode = outcome === 'KILLED_ALL' || outcome === 'NOT_RUN' ? EXIT.OK : EXIT.FAIL;
+  else if (exitCode === EXIT.RESOURCE) outcome = 'NOT_RUN';
+  else if (baselineFailure || survivedIds.length > 0 || notRunIds.some((id) => selectedSet.has(id))) { outcome = 'FAILED'; exitCode = EXIT.FAIL; }
+  else { outcome = 'KILLED_ALL'; exitCode = EXIT.OK; }
   const report = {
     tool: POLICY_TOOL, suite: SUITE, generatedAtUtc: nowIso(now()), runId: rid, key,
     policySection: 'GLOBAL_AGENT_OPERATING_POLICY.md section 17',
-    mode, base, changed, shard,
+    mode, base, changed, scopeReason: scope.scopeReason, shard,
     resources,
-    harness: { rel: HARNESS_REL, tool: keyInfo.harnessTool, sha256: keyInfo.harnessSha256, run: harnessRun, baseline },
-    evidence: { dir: evidenceDir, path: evidencePath, keyMatchFound: !!prior, reused: reused.length > 0, reusedMutants: reused, reusedRunIds: [...new Set(reused.map((id) => priorMutants[id]?.runId).filter(Boolean))], mailboxMatches },
+    harness: { rel: HARNESS_REL, tool: keyInfo.harnessTool, sha256: keyInfo.harnessSha256, run: harnessRun, baseline, integrity },
+    evidence: {
+      dir: evidenceDir, keyMatchFound: (ev.validRuns ?? []).length > 0, validRuns: [...(ev.validRuns ?? []).map(({ rec }) => rec.runId), ...(wroteRun ? [rid] : [])], invalidRuns: ev.invalidRuns ?? [],
+      reused: reused.length > 0, reusedMutants: reused, reusedRunIds: [...new Set(reused.map((id) => priorVerdicts[id]?.runId).filter(Boolean))],
+      conflicts: ev.conflicts ?? [], executedCoverage: [...priorCov].sort(), mailboxMatches,
+    },
     mutants: rows,
     summary: {
       outcome, requested: selected.length, executed: executedIds.length, reused: reused.length, killed: killedIds.length, survived: survivedIds, notRun: notRunIds,
       fullScope, partialScope: !fullScope, fullSuiteGateSatisfied, thresholdsUnchanged: true,
-      scope: { mode, base, shard, selected, executed: executedIds, reused, notRun: notRunIds },
+      scope: { mode, base, shard, selected, executed: executedIds, reused, notRun: notRunIds, reason: scope.scopeReason },
       setupError, baselineFailure,
     },
     exitCode,
@@ -444,22 +534,13 @@ export function main(argv = process.argv.slice(2)) {
   }
   if (parsed.list) {
     const root = ROOT;
-    const keyInfo = computeKey(root);
-    const spans = computeMutantSpans(root);
-    const allSorted = sortIds(MUTANTS.map((m) => m.id));
-    let selected; let changed = null;
-    if (parsed.mode === 'full') selected = allSorted;
-    else {
-      const mutatedFiles = [...new Set(MUTANTS.flatMap((m) => m.edits.map((e) => e.file)))].sort();
-      const g = gitChangedLines(root, parsed.base, mutatedFiles);
-      changed = { mergeBase: g.mergeBase, files: Object.fromEntries([...g.changedByFile].map(([f, s]) => [f, [...s].sort((a, b) => a - b)])) };
-      selected = sortIds(diffSelection(MUTANTS, spans, g.changedByFile));
-    }
-    const listShard = parsed.shard ? partitionIds(selected, parsed.shard.index, parsed.shard.count) : selected;
-    const payload = { tool: POLICY_TOOL, mode: parsed.mode, base: parsed.base, key: keyInfo.key, changed, mutantOrder: allSorted, selected, shard: parsed.shard, willRun: listShard, targetSpans: Object.fromEntries([...spans].map(([id, arr]) => [id, arr])), resources: measureResources(root) };
+    let keyInfo; let changed; let scope;
+    try { keyInfo = computeKey(root); changed = parsed.mode === 'full' ? { mergeBase: null, changedSuiteFiles: [] } : changedSuiteFiles(root, parsed.base); scope = scopeFor(MUTANTS, changed.changedSuiteFiles, parsed.mode); } catch (e) { console.error(`list failed: ${e.message}`); return EXIT.USAGE; }
+    const listShard = parsed.shard ? partitionIds(scope.selected, parsed.shard.index, parsed.shard.count) : scope.selected;
+    const payload = { tool: POLICY_TOOL, mode: parsed.mode, base: parsed.base, key: keyInfo.key, changed, scopeReason: scope.scopeReason, selected: scope.selected, shard: parsed.shard, willRun: listShard, resources: measureResources(root) };
     if (parsed.out && !writeOut(parsed.out, payload)) return EXIT.USAGE;
     if (parsed.json) process.stdout.write(JSON.stringify(payload, null, 2) + '\n');
-    else console.log(`${POLICY_TOOL}: mode=${parsed.mode} base=${parsed.base} key=${keyInfo.key.slice(0, 12)}… selected=${listShard.join(',') || 'none'} (of ${allSorted.length})`);
+    else console.log(`${POLICY_TOOL}: mode=${parsed.mode} base=${parsed.base} key=${keyInfo.key.slice(0, 12)}… selected=${listShard.join(',') || 'none'} (${scope.scopeReason})`);
     return EXIT.OK;
   }
   const report = runPolicy(parsed);

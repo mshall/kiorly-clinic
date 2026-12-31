@@ -1,55 +1,54 @@
 /**
- * Q-938 unit tests for the section-17 mutation policy runner (`mutation-policy.mjs`). FIXTURE_TESTED: offline, synthetic
- * mutants + a FAKE harness (no real mutation run in this file; the real-suite before/after run is recorded in the Q-938
- * evidence note), temp evidence dirs only, no writes to the checkout, no network, no database.
+ * Q-938 unit tests for the section-17 mutation policy runner (`mutation-policy.mjs`), rev 2. FIXTURE_TESTED: offline,
+ * fake harness (no real mutation run here; the real-suite measurements are in the Q-938 evidence note), temp evidence
+ * dirs, no writes to the checkout, no network, no database.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MUTANTS, TEST_FILES } from './ah-c2-q522-mutation-check.mjs';
 import {
-  ROOT, EXIT, POLICY_TOOL, THRESHOLD, canonicalJson, claimIsActive, computeKey, computeMutantSpans, diffSelection,
-  measureResources, parseArgs, partitionIds, runPolicy, sha256File, sortIds,
+  ROOT, EXIT, POLICY_TOOL, THRESHOLD, canonicalJson, claimIsActive, computeKey, computeMutantSpans, loadEvidence,
+  measureResources, mutantFile, parseArgs, partitionIds, runPolicy, scopeFor, sortIds, validateRunRecord,
 } from './mutation-policy.mjs';
 
-const FIXED_NOW = new Date('2026-12-31T07:40:00.000Z');
+const FIXED_NOW = new Date('2026-12-31T08:10:00.000Z');
 const OK_RESOURCES = { load1: 1.5, freeGiB: 220, memFreeGiB: 12, ncpu: 8, gate: { ok: true, reasons: [] } };
+const ALL = sortIds(MUTANTS.map((m) => m.id));
 const mkTmp = (prefix = 'q938-policy-') => mkdtempSync(join(tmpdir(), prefix));
+const close = (d) => rmSync(d, { recursive: true, force: true });
 
 function fakeHarness(opts = {}) {
   const calls = [];
   const fn = ({ root, ids }) => {
     calls.push([...ids]);
-    if (opts.noJson) return { status: 2, wallMs: 5, stdout: '', stderr: 'setup', evidence: null };
+    if (opts.noJson) return { status: opts.status ?? 2, wallMs: 5, stdout: '', stderr: 'setup', evidence: null };
+    if (opts.mutate) opts.mutate(root);
+    const baseline = opts.baseline ?? { status: 0, tests: 293, pass: 293, fail: 0, wallMs: 1000 };
     const baselineFailure = opts.baselineFailure ?? null;
     const setupError = opts.setupError ?? null;
-    const mutants = baselineFailure ? [] : ids.map((id) => {
+    const summary = { ok: opts.ok ?? true, allScratchRestored: opts.allScratchRestored ?? true, rootFilesUnchanged: opts.rootFilesUnchanged ?? true, manifestUnchangedInScratch: opts.manifestUnchangedInScratch ?? true };
+    const mutants = baselineFailure || setupError ? [] : ids.map((id) => {
       const killed = opts.killed ? opts.killed(id) : true;
       const named = opts.named ? opts.named(id) : killed;
-      return { id, killed, expectedNamedTestFailed: named, namedTests: named ? [`named-${id}`] : [], failedTests: killed ? [`named-${id}`] : [], failCount: killed ? 1 : 0, passCount: 293, tests: 293, wallMs: 10 };
+      return { id, killed, expectedNamedTestFailed: named, namedTests: named ? [`required-${id}`] : [], failedTests: killed ? [`required-${id}`] : [], failCount: killed ? 1 : 0, passCount: 293, tests: 293, wallMs: 10 };
     });
-    return { status: baselineFailure ? 1 : 0, wallMs: 100, evidence: { mutants, baseline: { tests: 293, pass: 293, fail: baselineFailure ? 2 : 0 }, setupError, baselineFailure } };
+    return { status: opts.status ?? (baselineFailure ? 1 : 0), wallMs: 100, evidence: { mutants, baseline, setupError, baselineFailure, summary } };
   };
   return { fn, calls };
 }
-
+function changedReturn(files) { return () => ({ mergeBase: 'test-merge-base', changedSuiteFiles: files, selfChanged: [] }); }
 function baseDeps(overrides = {}) {
   let n = 0;
-  return {
-    root: ROOT, resources: () => OK_RESOURCES, findMailboxClaim: () => [], skipMailboxCheck: true,
-    now: () => FIXED_NOW, runId: () => `test-run-${++n}`, ...overrides,
-  };
+  return { root: ROOT, resources: () => OK_RESOURCES, findMailboxClaim: () => [], skipMailboxCheck: true, now: () => FIXED_NOW, runId: () => `test-run-${++n}`, ...overrides };
 }
-const spanOf = (spans, id) => spans.get(id)[0];
-function changedOver(spans, ids) {
-  const map = new Map(MUTANTS.flatMap((m) => m.edits.map((e) => [e.file, new Set()])));
-  for (const id of ids) for (const s of spans.get(id)) map.get(s.file).add(s.start);
-  return { mergeBase: 'test-merge-base', changedByFile: map };
-}
-const optsFor = (evidenceDir, extra = {}) => ({ mode: 'changed', base: 'origin/main', evidenceDir, ...extra });
+const optsFor = (evidenceDir, extra = {}) => ({ mode: 'free' in extra ? extra.mode : 'changed', base: 'origin/main', evidenceDir, ...extra });
+const VERIFY = 'scripts/separation/ah-c2-verify.mjs';
+const CHANGED_VERIFY = changedReturn([VERIFY]);
 
+// ---------------------------------------------------------------- pure helpers
 test('parseArgs: defaults and valid forms; bad shards/values/unknown flags refused', () => {
   assert.deepEqual(parseArgs([]), { ok: true, mode: 'changed', base: 'origin/main', shard: null, evidenceDir: null, out: null, json: false, list: false, selfCheck: false, help: false });
   assert.deepEqual(parseArgs(['--full', '--base', 'HEAD~2', '--shard', '2/3', '--json', '--list', '--evidence-dir', '/tmp/e', '--out', '/tmp/o.json']), { ok: true, mode: 'full', base: 'HEAD~2', shard: { index: 1, count: 3 }, evidenceDir: '/tmp/e', out: '/tmp/o.json', json: true, list: true, selfCheck: false, help: false });
@@ -60,32 +59,37 @@ test('parseArgs: defaults and valid forms; bad shards/values/unknown flags refus
   }
 });
 
-test('canonicalJson is order-independent; computeKey is a 64-hex sha256 over mutated files + tests + tool + config + threshold', () => {
+test('canonicalJson order-independent; computeKey v3 covers mutated files, tests, whole suite input tree, tool and runtime (platform/arch/Node/NODE_OPTIONS)', () => {
   assert.equal(canonicalJson({ b: 1, a: { d: 2, c: 3 } }), canonicalJson({ a: { c: 3, d: 2 }, b: 1 }));
   assert.notEqual(canonicalJson({ a: 1 }), canonicalJson({ a: 2 }));
   const a = computeKey(ROOT); const b = computeKey(ROOT);
   assert.match(a.key, /^[0-9a-f]{64}$/); assert.equal(a.key, b.key);
+  assert.equal(a.payload.schema, 'kiorly.mutation-key/3');
   assert.equal(a.payload.mutatedFiles.length, 4); assert.equal(a.payload.testFiles.length, 10);
-  assert.equal(a.payload.schema, 'kiorly.mutation-key/2');
-  assert.ok(a.payload.suiteTrees.scriptsSeparation.files >= 200, 'whole scripts/separation tree hashed');
-  assert.ok(a.payload.suiteTrees.docsSeparation.files >= 300, 'whole _docs/separation fixture/input tree hashed');
+  assert.ok(a.payload.suiteTrees.scriptsSeparation.files >= 200, 'scripts/separation tree hashed');
+  assert.ok(a.payload.suiteTrees.docsSeparation.files >= 300, '_docs/separation tree hashed');
   assert.match(a.payload.suiteTrees.scriptsSeparation.sha256, /^[0-9a-f]{64}$/);
   assert.match(a.payload.suiteTrees.docsSeparation.sha256, /^[0-9a-f]{64}$/);
-  assert.equal(a.payload.configuration.suite, 'q522'); assert.equal(a.payload.configuration.policyTool, POLICY_TOOL);
-  assert.equal(a.payload.threshold, THRESHOLD); assert.equal(a.payload.configuration.requiredMutants.length, 6);
-  assert.equal(a.payload.configuration.harness.tool, 'ah-c2-q522-mutation-check/1');
+  assert.equal(a.payload.tool.policy, POLICY_TOOL); assert.match(a.payload.tool.policySha256, /^[0-9a-f]{64}$/);
+  assert.equal(a.payload.tool.harness.tool, 'ah-c2-q522-mutation-check/1');
+  assert.equal(a.payload.configuration.threshold, THRESHOLD); assert.equal(a.payload.configuration.requiredMutants.length, 6);
+  assert.equal(a.payload.runtime.platform, process.platform); assert.equal(a.payload.runtime.arch, process.arch); assert.equal(a.payload.runtime.node, process.version);
+  const oldNodeOptions = process.env.NODE_OPTIONS;
+  try {
+    delete process.env.NODE_OPTIONS; const k1 = computeKey(ROOT).key;
+    process.env.NODE_OPTIONS = '--max-old-space-size=4096'; const k2 = computeKey(ROOT).key;
+    assert.notEqual(k1, k2, 'NODE_OPTIONS must be part of the key');
+  } finally { if (oldNodeOptions === undefined) delete process.env.NODE_OPTIONS; else process.env.NODE_OPTIONS = oldNodeOptions; }
 });
 
-test('key changes when a mutated file, a test file, the harness, a helper module or a suite fixture changes (exact-match reuse requires all to match)', () => {
+test('key changes and restores for harness, mutated file, test file, helper module and suite fixture', () => {
   const tmp = mkTmp('q938-key-');
   try {
     const baseKey = computeKey(ROOT).key;
-    // copy the whole suite input tree (scripts/separation + _docs/separation) so helper imports and fixtures are present
-    for (const dir of ['scripts', '_docs']) mkdirSync(join(tmp, dir), { recursive: true });
+    mkdirSync(join(tmp, 'scripts'), { recursive: true }); mkdirSync(join(tmp, '_docs'), { recursive: true });
     cpSync(join(ROOT, 'scripts', 'separation'), join(tmp, 'scripts', 'separation'), { recursive: true });
     cpSync(join(ROOT, '_docs', 'separation'), join(tmp, '_docs', 'separation'), { recursive: true });
     assert.equal(computeKey(tmp).key, baseKey, 'identical copies must have the same key');
-    const harness = 'scripts/separation/ah-c2-q522-mutation-check.mjs';
     const bounce = (relFile, label) => {
       const original = readFileSync(join(tmp, relFile));
       writeFileSync(join(tmp, relFile), Buffer.concat([original, Buffer.from('\n// changed')]));
@@ -93,37 +97,21 @@ test('key changes when a mutated file, a test file, the harness, a helper module
       writeFileSync(join(tmp, relFile), original);
       assert.equal(computeKey(tmp).key, baseKey, `${label} restore must restore the key`);
     };
-    bounce(harness, 'harness');
+    bounce('scripts/separation/ah-c2-q522-mutation-check.mjs', 'harness');
     bounce(MUTANTS[0].edits[0].file, 'mutated-file');
     bounce(TEST_FILES[0], 'test-file');
     bounce('scripts/separation/ah-c2-evidence-class.mjs', 'helper module');
     bounce('_docs/separation/ah-c2-manifest.json', 'suite fixture');
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
-  }
+    bounce('scripts/separation/mutation-policy.mjs', 'policy tool');
+  } finally { close(tmp); }
 });
 
-test('computeMutantSpans: all 15 edit targets found exactly once in the current tree', () => {
+test('computeMutantSpans: all 15 edit targets found exactly once; stable sorted order and deterministic partitions', () => {
   const spans = computeMutantSpans(ROOT);
-  assert.equal(spans.size, 14);
-  assert.equal([...spans.values()].reduce((n, a) => n + a.length, 0), 15);
-  assert.deepEqual(spanOf(spans, 'M02'), { file: 'scripts/separation/ah-c2-verify.mjs', start: 23, end: 23 });
-  for (const [id, arr] of spans) for (const s of arr) assert.ok(s.start >= 1 && s.end >= s.start, `${id} span ${JSON.stringify(s)}`);
-});
-
-test('diffSelection: only mutants whose target lines intersect changed lines are selected', () => {
-  const spans = computeMutantSpans(ROOT);
-  const { changedByFile } = changedOver(spans, ['M02']);
-  assert.deepEqual(diffSelection(MUTANTS, spans, changedByFile), ['M02']);
-  assert.deepEqual(diffSelection(MUTANTS, spans, changedOver(spans, ['M05']).changedByFile), ['M05']);
-  assert.deepEqual(diffSelection(MUTANTS, spans, new Map([['scripts/separation/ah-c2-verify.mjs', new Set([1, 2, 9999])]])), []);
-});
-
-test('stable order and deterministic partitions: sorted by target file then mutant id; shards disjoint and reproducible', () => {
+  assert.equal(spans.size, 14); assert.equal([...spans.values()].reduce((n, a) => n + a.length, 0), 15);
+  assert.deepEqual(spans.get('M02')[0], { file: VERIFY, start: 23, end: 23 });
   const ordered = sortIds(MUTANTS.map((m) => m.id));
-  assert.equal(ordered.length, 14);
-  assert.equal(ordered[0], 'M06'); // closure-run.mjs sorts before registration-chain/reviews/verify
-  assert.deepEqual(sortIds([...ordered].reverse()), ordered);
+  assert.equal(ordered[0], 'M06'); assert.deepEqual(sortIds([...ordered].reverse()), ordered);
   const files = ordered.map((id) => MUTANTS.find((m) => m.id === id).edits[0].file);
   assert.deepEqual(files, [...files].sort());
   for (const n of [2, 3, 4]) {
@@ -135,168 +123,250 @@ test('stable order and deterministic partitions: sorted by target file then muta
   }
 });
 
-test('changed-code scope executes only selected mutants; unexecuted mutants are NOT_RUN and a partial run cannot satisfy the full-suite gate', () => {
-  const evidenceDir = mkTmp(); const spans = computeMutantSpans(ROOT);
-  const fake = fakeHarness();
-  const deps = baseDeps({ runHarness: fake.fn, changedByFile: () => changedOver(spans, ['M02']) });
-  try {
-    const r = runPolicy(optsFor(evidenceDir), deps);
-    assert.equal(r.exitCode, EXIT.OK);
-    assert.deepEqual(fake.calls, [['M02']]);
-    assert.equal(r.summary.outcome, 'KILLED_ALL');
-    assert.equal(r.summary.killed, 1); assert.equal(r.summary.requested, 1); assert.equal(r.summary.executed, 1);
-    assert.equal(r.summary.fullScope, false); assert.equal(r.summary.partialScope, true); assert.equal(r.summary.fullSuiteGateSatisfied, false);
-    assert.equal(r.summary.thresholdsUnchanged, true);
-    const notRun = r.mutants.filter((m) => m.status === 'NOT_RUN');
-    assert.equal(notRun.length, 13);
-    assert.ok(notRun.every((m) => m.killed === false));
-    const m02 = r.mutants.find((m) => m.id === 'M02');
-    assert.equal(m02.status, 'KILLED'); assert.equal(m02.killed, true);
-    assert.deepEqual(r.summary.scope.selected, ['M02']);
-    assert.deepEqual(r.summary.scope.notRun.length, 13);
-    const ev = JSON.parse(readFileSync(join(evidenceDir, `${r.key}.json`), 'utf8'));
-    assert.equal(ev.key, r.key); assert.deepEqual(Object.keys(ev.mutants), ['M02']);
-  } finally { rmSync(evidenceDir, { recursive: true, force: true }); }
+test('scopeFor: file-level changed-code scope — mutated file → its mutants; test/helper/fixture change → all; none → none', () => {
+  assert.deepEqual(scopeFor(MUTANTS, [], 'full'), { selected: ALL, scopeReason: 'full' });
+  assert.deepEqual(scopeFor(MUTANTS, [], 'changed'), { selected: [], scopeReason: 'no-suite-input-changed' });
+  assert.deepEqual(scopeFor(MUTANTS, [VERIFY], 'changed'), { selected: ['M01', 'M02', 'M04', 'M09'], scopeReason: 'changed-mutated-files' });
+  assert.deepEqual(scopeFor(MUTANTS, ['scripts/separation/ah-c2-registration-chain.mjs'], 'changed'), { selected: ['M03', 'M05', 'M07', 'M08', 'M12'], scopeReason: 'changed-mutated-files' });
+  assert.deepEqual(scopeFor(MUTANTS, ['scripts/separation/ah-c2-closure-run.mjs'], 'changed'), { selected: ['M06', 'M10', 'M11', 'M05'], scopeReason: 'changed-mutated-files' });
+  assert.deepEqual(scopeFor(MUTANTS, [TEST_FILES[0]], 'changed'), { selected: ALL, scopeReason: 'oracle-or-suite-input-changed' });
+  assert.deepEqual(scopeFor(MUTANTS, ['scripts/separation/ah-c2-evidence-class.mjs'], 'changed'), { selected: ALL, scopeReason: 'oracle-or-suite-input-changed' });
+  assert.deepEqual(scopeFor(MUTANTS, ['_docs/separation/ah-c2-manifest.json'], 'changed'), { selected: ALL, scopeReason: 'oracle-or-suite-input-changed' });
 });
 
-test('reuse: a second run with the same key executes nothing and records the reused run id; a full run reuses prior verdicts and only runs the rest', () => {
-  const evidenceDir = mkTmp(); const spans = computeMutantSpans(ROOT);
-  const fake = fakeHarness();
-  const deps = baseDeps({ runHarness: fake.fn, changedByFile: () => changedOver(spans, ['M02']) });
+// ---------------------------------------------------------------- changed-code scope + honest reporting
+test('changed scope runs only the changed file\'s mutants (4 of 14); unexecuted are NOT_RUN; partial run cannot satisfy the full gate', () => {
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
+  try {
+    const r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedSuiteFiles: CHANGED_VERIFY }));
+    assert.equal(r.exitCode, EXIT.OK); assert.deepEqual(fake.calls, [['M01', 'M02', 'M04', 'M09']]);
+    assert.equal(r.summary.outcome, 'KILLED_ALL'); assert.equal(r.summary.requested, 4); assert.equal(r.summary.executed, 4); assert.equal(r.summary.killed, 4);
+    assert.equal(r.scopeReason, 'changed-mutated-files'); assert.equal(r.summary.fullScope, false); assert.equal(r.summary.partialScope, true); assert.equal(r.summary.fullSuiteGateSatisfied, false);
+    assert.equal(r.summary.notRun.length, 10);
+    assert.ok(r.mutants.filter((m) => m.status === 'NOT_RUN').every((m) => m.reason === 'outside-changed-scope' && m.killed === false));
+    const files = readdirSync(evidenceDir).filter((n) => n.endsWith('.json'));
+    assert.equal(files.length, 1); assert.match(files[0], /^[0-9a-f]{64}\.run-test-run-1\.json$/);
+    const rec = JSON.parse(readFileSync(join(evidenceDir, files[0]), 'utf8'));
+    assert.equal(rec.schema, 'kiorly.mutation-evidence/2'); assert.deepEqual(rec.run.executed, ['M01', 'M02', 'M04', 'M09']);
+    assert.equal(validateRunRecord(rec, r.key).valid, true);
+    assert.ok(!existsSync(join(evidenceDir, `${r.key}.json`)), 'no legacy aggregate evidence written');
+  } finally { close(evidenceDir); }
+});
+
+test('a test-file change selects all 14 (the suite oracle changed) and can satisfy the full gate only with all 14 killed', () => {
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
+  try {
+    const r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedSuiteFiles: changedReturn([TEST_FILES[0]]) }));
+    assert.equal(r.exitCode, EXIT.OK); assert.equal(fake.calls[0].length, 14); assert.equal(r.summary.requested, 14);
+    assert.equal(r.scopeReason, 'oracle-or-suite-input-changed'); assert.equal(r.summary.fullScope, true);
+    assert.equal(r.summary.killed, 14); assert.equal(r.summary.fullSuiteGateSatisfied, true);
+  } finally { close(evidenceDir); }
+});
+
+test('a diff that touches no suite input selects nothing: NOT_RUN, exit 5 (never a pass), nothing executed', () => {
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
+  try {
+    const r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedSuiteFiles: changedReturn([]) }));
+    assert.equal(r.exitCode, EXIT.NOT_RUN); assert.equal(r.summary.outcome, 'NOT_RUN'); assert.equal(fake.calls.length, 0);
+    assert.equal(r.summary.fullSuiteGateSatisfied, false); assert.equal(r.summary.executed, 0);
+    assert.equal(r.mutants.filter((m) => m.status === 'NOT_RUN').length, 14);
+  } finally { close(evidenceDir); }
+});
+
+// ---------------------------------------------------------------- reuse + shards
+test('reuse: same key reuses per mutant and records the run id; full runs only execute the missing mutants; a validated full coverage unlocks the gate', () => {
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
+  const deps = baseDeps({ runHarness: fake.fn, changedSuiteFiles: CHANGED_VERIFY });
   try {
     const first = runPolicy(optsFor(evidenceDir), deps);
-    assert.equal(fake.calls.length, 1);
+    assert.equal(fake.calls.length, 1); assert.equal(first.summary.executed, 4);
     const second = runPolicy(optsFor(evidenceDir), deps);
-    assert.equal(fake.calls.length, 1, 'second run must not execute a mutant');
-    assert.equal(second.summary.executed, 0); assert.equal(second.summary.reused, 1); assert.equal(second.summary.killed, 1);
+    assert.equal(fake.calls.length, 1, 'second run must execute nothing');
+    assert.equal(second.summary.executed, 0); assert.equal(second.summary.reused, 4); assert.equal(second.summary.killed, 4);
     assert.equal(second.mutants.find((m) => m.id === 'M02').reusedFromRunId, first.runId);
     assert.deepEqual(second.evidence.reusedRunIds, [first.runId]);
-    assert.deepEqual(second.summary.scope.executed, []);
-    // full scope: all 14 selected, M02 reused, the other 13 executed and killed -> full-suite gate now satisfied
     const full1 = runPolicy(optsFor(evidenceDir, { mode: 'full' }), deps);
-    assert.equal(full1.summary.requested, 14); assert.equal(full1.summary.reused, 1); assert.equal(full1.summary.executed, 13);
-    assert.equal(fake.calls.length, 2); assert.equal(fake.calls[1].length, 13); assert.ok(!fake.calls[1].includes('M02'));
-    assert.equal(full1.summary.killed, 14); assert.equal(full1.summary.fullScope, true); assert.equal(full1.summary.fullSuiteGateSatisfied, true);
-    assert.equal(full1.exitCode, EXIT.OK);
+    assert.equal(full1.summary.requested, 14); assert.equal(full1.summary.reused, 4); assert.equal(full1.summary.executed, 10);
+    assert.equal(fake.calls.length, 2); assert.equal(fake.calls[1].length, 10);
+    assert.equal(full1.summary.killed, 14); assert.equal(full1.summary.fullSuiteGateSatisfied, true); assert.equal(full1.exitCode, EXIT.OK);
+    assert.deepEqual(full1.evidence.executedCoverage, [...ALL].sort());
     const full2 = runPolicy(optsFor(evidenceDir, { mode: 'full' }), deps);
-    assert.equal(fake.calls.length, 2, 'full re-run must reuse all 14 and execute nothing');
+    assert.equal(fake.calls.length, 2, 'full re-run must reuse all 14');
     assert.equal(full2.summary.reused, 14); assert.equal(full2.summary.executed, 0); assert.equal(full2.summary.fullSuiteGateSatisfied, true);
-    assert.equal(full2.evidence.reusedRunIds.length, 2); // the M02 shard run and the 13-mutant run
-  } finally { rmSync(evidenceDir, { recursive: true, force: true }); }
+    assert.equal(full2.evidence.reusedRunIds.length, 2);
+  } finally { close(evidenceDir); }
 });
 
-test('deterministic shards merge into one evidence file under the same key; a full shard set then satisfies the full-suite gate', () => {
-  const evidenceDir = mkTmp();
-  const fake = fakeHarness();
+test('deterministic shards run disjoint mutants under the same key and merge; full coverage then unlocks the full gate', () => {
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
   const deps = baseDeps({ runHarness: fake.fn });
   try {
     const s1 = runPolicy(optsFor(evidenceDir, { mode: 'full', shard: { index: 0, count: 2 } }), deps);
-    assert.equal(s1.summary.requested, 7); assert.equal(s1.summary.fullSuiteGateSatisfied, false);
     const s2 = runPolicy(optsFor(evidenceDir, { mode: 'full', shard: { index: 1, count: 2 } }), deps);
-    assert.equal(s2.summary.requested, 7);
-    assert.deepEqual([...s1.summary.scope.selected, ...s2.summary.scope.selected].sort(), sortIds(MUTANTS.map((m) => m.id)).sort());
-    assert.equal(s1.key, s2.key);
-    assert.equal(s1.summary.killed, 7); assert.equal(s2.summary.killed, 7);
-    const ev = JSON.parse(readFileSync(join(evidenceDir, `${s1.key}.json`), 'utf8'));
-    assert.equal(Object.keys(ev.mutants).length, 14);
+    assert.equal(s1.summary.requested, 7); assert.equal(s2.summary.requested, 7);
+    assert.equal(s1.key, s2.key); assert.equal(s1.summary.killed, 7); assert.equal(s2.summary.killed, 7);
+    assert.equal(s1.summary.fullSuiteGateSatisfied, false); assert.equal(s2.summary.fullSuiteGateSatisfied, false);
+    assert.deepEqual([...s1.summary.scope.selected, ...s2.summary.scope.selected].sort(), [...ALL].sort());
+    assert.equal(fake.calls.length, 2);
+    const ev = loadEvidence(evidenceDir, s1.key);
+    assert.equal(ev.validRuns.length, 2); assert.equal(ev.executedCoverage.length, 14); assert.deepEqual(ev.executedCoverage, [...ALL].sort());
     const full = runPolicy(optsFor(evidenceDir, { mode: 'full' }), deps);
-    assert.equal(full.summary.executed, 0); assert.equal(full.summary.reused, 14); assert.equal(full.summary.fullSuiteGateSatisfied, true);
-  } finally { rmSync(evidenceDir, { recursive: true, force: true }); }
+    assert.equal(full.summary.executed, 0); assert.equal(full.summary.reused, 14);
+    assert.equal(full.summary.fullSuiteGateSatisfied, true); assert.equal(fake.calls.length, 2);
+  } finally { close(evidenceDir); }
 });
 
-test('survivor, unexpected kill, baseline failure and setup error never count as killed/passed', () => {
-  const spans = computeMutantSpans(ROOT);
-  const changedByFile = () => changedOver(spans, ['M02']);
-  const scenarios = [
-    { label: 'survivor', fake: fakeHarness({ killed: () => false }), outcome: 'FAILED', exit: EXIT.FAIL, status: 'SURVIVED' },
-    { label: 'unexpected kill without the required named-test failure', fake: fakeHarness({ killed: () => true, named: () => false }), outcome: 'FAILED', exit: EXIT.FAIL, status: 'NOT_KILLED' },
-    { label: 'baseline failure', fake: fakeHarness({ baselineFailure: 'baseline is not green' }), outcome: 'FAILED', exit: EXIT.FAIL, status: 'NOT_RUN' },
-    { label: 'no harness JSON (setup)', fake: fakeHarness({ noJson: true }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE, status: 'NOT_RUN' },
+// ---------------------------------------------------------------- forged/invalid evidence (H2), integrity (H3)
+test('forged or minimal evidence is rejected: no full gate, no reuse, mutants execute; legacy aggregate file is ignored', () => {
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
+  try {
+    const key = computeKey(ROOT).key;
+    const forgedMutants = Object.fromEntries(ALL.map((id) => [id, { id, status: 'KILLED', killed: true, runId: 'forged-run-1' }]));
+    // minimal old-style aggregate file
+    writeFileSync(join(evidenceDir, `${key}.json`), JSON.stringify({ schema: 'kiorly.mutation-evidence/1', key, mutants: forgedMutants, runs: [] }));
+    // forged per-run file without baseline/integrity/named-test fields
+    writeFileSync(join(evidenceDir, `${key}.run-forged-run-1.json`), JSON.stringify({
+      schema: 'kiorly.mutation-evidence/2', key, runId: 'forged-run-1',
+      run: { runId: 'forged-run-1', mode: 'full', selected: ALL, executed: ALL, baseline: { tests: 1, pass: 1, fail: 0 }, harnessExit: 0, integrity: { allScratchRestored: true, rootFilesUnchanged: true, manifestUnchangedInScratch: true, setupError: null, baselineFailure: null } },
+      mutants: forgedMutants,
+    }));
+    const r = runPolicy(optsFor(evidenceDir, { mode: 'full' }), baseDeps({ runHarness: fake.fn }));
+    assert.equal(fake.calls.length, 1, 'forged evidence must not be reused');
+    assert.equal(r.summary.executed, 14); assert.equal(r.summary.reused, 0); assert.equal(r.summary.killed, 14);
+    assert.equal(r.evidence.keyMatchFound, false); assert.equal(r.evidence.invalidRuns.length, 1);
+    assert.match(r.evidence.invalidRuns[0].reason, /named-test|verdict|run-id|integrity/);
+    assert.equal(r.evidence.validRuns.length, 1, 'only the fresh run is valid');
+    assert.equal(r.summary.fullSuiteGateSatisfied, true, 'gate comes from this real run, not the forged file');
+  } finally { close(evidenceDir); }
+});
+
+test('harness integrity signals, exit status and baseline are enforced: no KILLED when scratch/root/manifest flags fail, baseline is red, or exit is 2', () => {
+  const cases = [
+    { label: 'scratch not restored', fake: fakeHarness({ allScratchRestored: false }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE },
+    { label: 'root files changed', fake: fakeHarness({ rootFilesUnchanged: false }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE },
+    { label: 'manifest changed', fake: fakeHarness({ manifestUnchangedInScratch: false }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE },
+    { label: 'bad exit status', fake: fakeHarness({ status: 2 }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE },
+    { label: 'baseline failure flag', fake: fakeHarness({ baselineFailure: 'baseline red' }), outcome: 'FAILED', exit: EXIT.FAIL },
+    { label: 'baseline object not green', fake: fakeHarness({ baseline: { status: 0, tests: 293, pass: 290, fail: 3 } }), outcome: 'FAILED', exit: EXIT.FAIL },
   ];
-  for (const sc of scenarios) {
+  for (const sc of cases) {
     const evidenceDir = mkTmp();
     try {
-      const r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: sc.fake.fn, changedByFile }));
+      const r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: sc.fake.fn, changedSuiteFiles: CHANGED_VERIFY }));
       assert.equal(r.summary.outcome, sc.outcome, sc.label);
       assert.equal(r.exitCode, sc.exit, sc.label);
       assert.equal(r.summary.killed, 0, sc.label);
       assert.equal(r.summary.fullSuiteGateSatisfied, false, sc.label);
-      const m02 = r.mutants.find((m) => m.id === 'M02');
-      assert.equal(m02.status, sc.status, sc.label);
-      assert.equal(m02.killed, false, sc.label);
-    } finally { rmSync(evidenceDir, { recursive: true, force: true }); }
+      assert.ok(r.mutants.filter((m) => ['M01', 'M02', 'M04', 'M09'].includes(m.id)).every((m) => m.status === 'NOT_RUN' && m.killed === false), sc.label);
+      assert.equal(readdirSync(evidenceDir).filter((n) => n.includes('.run-')).length, 0, `${sc.label}: no evidence stored`);
+    } finally { close(evidenceDir); }
   }
 });
 
-test('resource gate: below the load or disk gate nothing runs, every selected mutant is NOT_RUN, exit 3', () => {
-  const spans = computeMutantSpans(ROOT);
+test('survivor and unexpected kill never count as killed/passed; baseline/setup never count as killed', () => {
+  const cases = [
+    { label: 'survivor', fake: fakeHarness({ killed: () => false }), outcome: 'FAILED', exit: EXIT.FAIL, status: 'SURVIVED' },
+    { label: 'unexpected kill without required named-test failure', fake: fakeHarness({ killed: () => true, named: () => false }), outcome: 'FAILED', exit: EXIT.FAIL, status: 'NOT_KILLED' },
+    { label: 'no harness JSON (setup)', fake: fakeHarness({ noJson: true }), outcome: 'SETUP_ERROR', exit: EXIT.USAGE, status: 'NOT_RUN' },
+  ];
+  for (const sc of cases) {
+    const evidenceDir = mkTmp();
+    try {
+      const r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: sc.fake.fn, changedSuiteFiles: CHANGED_VERIFY }));
+      assert.equal(r.summary.outcome, sc.outcome, sc.label); assert.equal(r.exitCode, sc.exit, sc.label);
+      assert.equal(r.summary.killed, 0, sc.label); assert.equal(r.summary.fullSuiteGateSatisfied, false, sc.label);
+      const m = r.mutants.find((x) => x.id === 'M02');
+      assert.equal(m.status, sc.status, sc.label); assert.equal(m.killed, false, sc.label);
+    } finally { close(evidenceDir); }
+  }
+});
+
+// ---------------------------------------------------------------- resource gate, claims (M4/M7), mailbox, mid-run edit (M5)
+test('resource gate: below load or disk floor nothing runs, selected mutants are NOT_RUN, exit 3, no claim/evidence', () => {
   for (const res of [
     { ...OK_RESOURCES, load1: 40, gate: { ok: false, reasons: ['load1 40.00 >= 40'] } },
     { ...OK_RESOURCES, freeGiB: 149.9, gate: { ok: false, reasons: ['free disk 149.90 GiB < 150 GiB'] } },
   ]) {
     const evidenceDir = mkTmp(); const fake = fakeHarness();
     try {
-      const r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedByFile: () => changedOver(spans, ['M02']), resources: () => res }));
+      const r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedSuiteFiles: CHANGED_VERIFY, resources: () => res }));
       assert.equal(r.exitCode, EXIT.RESOURCE); assert.equal(fake.calls.length, 0);
       assert.equal(r.summary.outcome, 'NOT_RUN'); assert.equal(r.summary.killed, 0);
-      assert.equal(r.mutants.find((m) => m.id === 'M02').status, 'NOT_RUN');
       assert.match(r.mutants.find((m) => m.id === 'M02').reason, /resource gate/);
-    } finally { rmSync(evidenceDir, { recursive: true, force: true }); }
+      assert.equal(readdirSync(evidenceDir).filter((n) => n.endsWith('.json')).length, 0);
+    } finally { close(evidenceDir); }
   }
   const real = measureResources(ROOT);
-  assert.equal(typeof real.load1, 'number'); assert.ok(real.load1 >= 0);
-  assert.equal(typeof real.freeGiB, 'number'); assert.ok(real.freeGiB > 0);
-  assert.equal(typeof real.gate.ok, 'boolean');
+  assert.equal(typeof real.load1, 'number'); assert.ok(real.load1 >= 0); assert.equal(typeof real.freeGiB, 'number'); assert.ok(real.freeGiB > 0);
 });
 
-test('one run per key: an active claim, a stale claim and a mailbox/claim-row mention are handled without a duplicate run', () => {
-  const evidenceDir = mkTmp(); const spans = computeMutantSpans(ROOT);
-  const key = computeKey(ROOT).key;
-  const nowMs = FIXED_NOW.getTime();
-  const claimPath = join(evidenceDir, `${key}.claim.json`);
+test('one run per mutant: active claim blocks overlapping runs (and releases partial claims), disjoint claims do not block; corrupt and stale claims are taken over', () => {
+  const evidenceDir = mkTmp(); const key = computeKey(ROOT).key; const nowMs = FIXED_NOW.getTime();
+  const claimPath = (id) => join(evidenceDir, `${key}.claim.${id}.json`);
   try {
-    // active claim by a live pid on this host -> IN_FLIGHT, no run, claim kept
-    writeFileSync(claimPath, JSON.stringify({ runId: 'other-run', pid: process.pid, host: hostname(), startedAtMs: nowMs - 1000 }));
+    // active claim on M02 blocks a verify-scope run; previously acquired M01 claim must be released
+    writeFileSync(claimPath('M02'), JSON.stringify({ runId: 'other-run', pid: process.pid, host: hostname(), startedAtMs: nowMs - 1000 }));
     let fake = fakeHarness();
-    let r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedByFile: () => changedOver(spans, ['M02']) }));
+    let r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedSuiteFiles: CHANGED_VERIFY }));
     assert.equal(r.exitCode, EXIT.CLAIMED); assert.equal(r.summary.outcome, 'IN_FLIGHT'); assert.equal(fake.calls.length, 0);
-    assert.equal(r.mutants.find((m) => m.id === 'M02').status, 'NOT_RUN');
-    assert.equal(claimIsActive(JSON.parse(readFileSync(claimPath, 'utf8')), nowMs + 1000), true);
-    assert.equal(claimIsActive(JSON.parse(readFileSync(claimPath, 'utf8')), nowMs + 3 * 60 * 60 * 1000), false, 'stale after 2 h');
-    // stale claim (3 h old) -> taken over, run proceeds, own claim removed afterwards
-    writeFileSync(claimPath, JSON.stringify({ runId: 'old-run', pid: process.pid, host: hostname(), startedAtMs: nowMs - 3 * 60 * 60 * 1000 }));
+    assert.equal(existsSync(claimPath('M01')), false, 'partial M01 claim released');
+    assert.equal(existsSync(claimPath('M02')), true, 'other run claim untouched');
+    assert.equal(claimIsActive(JSON.parse(readFileSync(claimPath('M02'), 'utf8')), nowMs + 1000), true);
+    assert.equal(claimIsActive(JSON.parse(readFileSync(claimPath('M02'), 'utf8')), nowMs + 3 * 60 * 60 * 1000), false, 'stale after 2 h');
+    // disjoint claim (M03, outside the verify scope) does not block; remove the M02 claim first
+    rmSync(claimPath('M02'), { force: true });
+    writeFileSync(claimPath('M03'), JSON.stringify({ runId: 'other-run-3', pid: process.pid, host: hostname(), startedAtMs: nowMs - 1000 }));
     fake = fakeHarness();
-    r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedByFile: () => changedOver(spans, ['M02']) }));
+    r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedSuiteFiles: CHANGED_VERIFY }));
+    assert.equal(r.exitCode, EXIT.OK, 'disjoint shard/claim must not block parallel shards'); assert.equal(fake.calls.length, 1);
+    assert.equal(existsSync(claimPath('M03')), true, 'M03 claim kept');
+    rmSync(claimPath('M03'), { force: true }); for (const n of readdirSync(evidenceDir)) rmSync(join(evidenceDir, n), { force: true });
+    // corrupt claim is taken over
+    writeFileSync(claimPath('M02'), '{not json');
+    fake = fakeHarness();
+    r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedSuiteFiles: CHANGED_VERIFY }));
+    assert.equal(r.exitCode, EXIT.OK); assert.equal(fake.calls.length, 1); assert.equal(existsSync(claimPath('M02')), false, 'own claim removed after run');
+    for (const n of readdirSync(evidenceDir)) rmSync(join(evidenceDir, n), { force: true });
+    // stale claim (3 h old, same pid/host) is taken over
+    writeFileSync(claimPath('M02'), JSON.stringify({ runId: 'old-run', pid: process.pid, host: hostname(), startedAtMs: nowMs - 3 * 60 * 60 * 1000 }));
+    fake = fakeHarness();
+    r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedSuiteFiles: CHANGED_VERIFY }));
     assert.equal(r.exitCode, EXIT.OK); assert.equal(fake.calls.length, 1);
-    rmSync(claimPath, { force: true });
-    rmSync(join(evidenceDir, `${key}.json`), { force: true });
-    // mailbox mention of the same key with no local evidence -> claimed elsewhere, no run
-    fake = fakeHarness();
-    r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedByFile: () => changedOver(spans, ['M02']), skipMailboxCheck: false, findMailboxClaim: () => ['_docs/agent-mailbox/example.md'] }));
+  } finally { close(evidenceDir); }
+});
+
+test('mailbox mention of the same key refuses a duplicate run when there is no local evidence for the selected scope', () => {
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
+  try {
+    const r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedSuiteFiles: CHANGED_VERIFY, skipMailboxCheck: false, findMailboxClaim: () => ['_docs/agent-mailbox/example.md'] }));
     assert.equal(r.exitCode, EXIT.CLAIMED); assert.equal(r.summary.outcome, 'CLAIMED_IN_MAILBOX'); assert.equal(fake.calls.length, 0);
     assert.deepEqual(r.evidence.mailboxMatches, ['_docs/agent-mailbox/example.md']);
-  } finally { rmSync(evidenceDir, { recursive: true, force: true }); }
+  } finally { close(evidenceDir); }
 });
 
-test('evidence under a different key is ignored (exact-match only)', () => {
-  const evidenceDir = mkTmp(); const spans = computeMutantSpans(ROOT);
+test('suite inputs edited mid-run invalidate the run: no evidence stored, no KILLED, exit 2', () => {
+  const tmp = mkTmp('q938-midrun-'); const evidenceDir = mkTmp();
   try {
-    writeFileSync(join(evidenceDir, 'stale-key.json'), JSON.stringify({ schema: 'kiorly.mutation-evidence/1', key: 'f'.repeat(64), mutants: { M02: { id: 'M02', status: 'KILLED', runId: 'x' } }, runs: [] }));
-    const fake = fakeHarness();
-    const r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedByFile: () => changedOver(spans, ['M02']) }));
-    assert.equal(fake.calls.length, 1); assert.equal(r.summary.executed, 1); assert.equal(r.summary.reused, 0);
+    mkdirSync(join(tmp, 'scripts'), { recursive: true }); mkdirSync(join(tmp, '_docs'), { recursive: true });
+    cpSync(join(ROOT, 'scripts', 'separation'), join(tmp, 'scripts', 'separation'), { recursive: true });
+    cpSync(join(ROOT, '_docs', 'separation'), join(tmp, '_docs', 'separation'), { recursive: true });
+    const fake = fakeHarness({ mutate: (root) => { const p = join(root, '_docs', 'separation', 'ah-c2-manifest.json'); writeFileSync(p, readFileSync(p, 'utf8') + '\n'); } });
+    const r = runPolicy(optsFor(evidenceDir), baseDeps({ root: tmp, runHarness: fake.fn, changedSuiteFiles: CHANGED_VERIFY }));
+    assert.equal(r.exitCode, EXIT.USAGE); assert.equal(r.summary.outcome, 'SETUP_ERROR');
+    assert.match(r.summary.setupError, /changed during the run/);
+    assert.equal(r.summary.killed, 0); assert.equal(r.summary.fullSuiteGateSatisfied, false);
+    assert.equal(readdirSync(evidenceDir).filter((n) => n.includes('.run-')).length, 0, 'no evidence written for a mid-run changed tree');
+  } finally { close(tmp); close(evidenceDir); }
+});
+
+test('evidence under a different key is ignored; missing evidence dir is fine', () => {
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
+  try {
+    writeFileSync(join(evidenceDir, 'f'.repeat(64) + '.run-x.json'), JSON.stringify({ schema: 'kiorly.mutation-evidence/2', key: 'f'.repeat(64), runId: 'x12345678', run: {}, mutants: {} }));
+    const r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedSuiteFiles: CHANGED_VERIFY }));
+    assert.equal(fake.calls.length, 1); assert.equal(r.summary.executed, 4); assert.equal(r.summary.reused, 0);
     assert.equal(r.evidence.keyMatchFound, false);
-  } finally { rmSync(evidenceDir, { recursive: true, force: true }); }
-});
-
-test('a changed-code diff that touches no mutant target runs nothing, reports NOT_RUN with the scope and exits 0', () => {
-  const evidenceDir = mkTmp();
-  const fake = fakeHarness();
-  try {
-    const r = runPolicy(optsFor(evidenceDir), baseDeps({ runHarness: fake.fn, changedByFile: () => ({ mergeBase: 'x', changedByFile: new Map() }) }));
-    assert.equal(r.exitCode, EXIT.OK); assert.equal(r.summary.outcome, 'NOT_RUN'); assert.equal(fake.calls.length, 0);
-    assert.equal(r.summary.fullSuiteGateSatisfied, false);
-    assert.equal(r.mutants.filter((m) => m.status === 'NOT_RUN').length, 14);
-    assert.ok(r.mutants.every((m) => m.reason === 'outside-changed-code-scope'));
-  } finally { rmSync(evidenceDir, { recursive: true, force: true }); }
+    const r2 = runPolicy(optsFor(join(evidenceDir, 'does-not-exist')), baseDeps({ runHarness: fake.fn, changedSuiteFiles: changedReturn([]) }));
+    assert.equal(r2.exitCode, EXIT.NOT_RUN);
+  } finally { close(evidenceDir); }
 });
