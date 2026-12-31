@@ -448,3 +448,60 @@ Nothing to workflows.
 2. Fix the shadow dispatch 403.
 3. Cut concurrent jobs per marketplace run (benchmark 8 two-service shards against 10): possibly 3 to 8 min.
 4. Rebalance two-service shards by duration: about 1 to 2 min.
+
+## 2026-12-31T00:30Z - daily review 9 - Phase A (formal), Phase C recorder collecting
+
+No mailbox line starting `SEPARATION VERIFIED on TEST |` was found, so the formal phase stays A. No workflow changed by this review. MEASURED with gh unless marked ESTIMATE. `[creative-tools]` not applicable: no UI/UX or design work. Disk free 169 GiB.
+
+### CI wall minutes, primary workflow (success + failure; main = push up to 20, PR up to 10; before = review 8)
+| Repo | main P50 | main P95 | PR P50 | PR P95 | runner min P50 main / PR | new main/PR | fail main/PR |
+|---|---|---|---|---|---|---|---|
+| marketplace | 16.3 > 15.5 | 48.5 > 31.5 | 14.0 > 11.5 | 14.7 > 33.0 | 132.5 / 112.4 | 17/10 | 1/0 |
+| provider-services | 15.2 > 13.1 | 24.8 > 22.7 | 10.4 > 11.0 | 17.2 > 13.6 | 30.6 / 31.5 | 3/7 | 1/3 |
+| clinic (CI test) | no push runs | n/a | 9.4 > 9.8 | 10.0 > 11.7 | n/a / 40.3 | 0/10 | n/a/0 |
+| account | 12.0 > 11.4 | 27.3 > 27.0 | 10.6 > 10.3 | 13.6 > 13.9 | 14.8 / 14.9 | 0/0 | 1/1 |
+| pharmacy | 13.2 > 13.0 | 20.5 > 20.0 | 11.1 > 11.0 | 17.3 > 17.6 | 16.0 / 16.8 | 1/2 | 2/1 |
+| lab | 13.8 > 13.6 | 29.6 > 29.4 | 12.1 > 12.1 | 17.3 > 19.0 | 19.5 / 19.2 | 0/0 | 0/0 |
+| radiology | 10.4 > 10.2 | 20.4 > 19.9 | 11.4 > 11.3 | 13.0 > 13.1 | 6.9 / 7.8 | 0/0 | 0/1 |
+| dental | 9.5 > 9.5 | 23.1 > 23.1 | 9.2 > 9.2 | 11.5 > 12.3 | 6.0 / 5.5 | 0/0 | 0/0 |
+| workspace (architecture) | 2.2 > 1.7 | 5.0 > 3.8 | 1.6 > 1.8 | 1.7 > 2.1 | 2.0 / 2.1 | 16/10 | 0/0 |
+| backend-components | 6.0 > 6.6 | 10.2 > 10.0 | 5.6 > 6.7 | 9.3 > 10.7 | 10.8 / 10.4 | 17/10 | 0/0 |
+| ui-components | 7.5 > 7.4 | 18.7 > 17.6 | 5.3 > 4.7 | 8.7 > 10.0 | 2.1 / 2.1 | 0/0 | 1/0 |
+
+- Changes are observed, not attributed: no speed change to a workflow was identified. Percentiles are nearest-rank, so P95 of 10 PR runs is the maximum, and small differences from review 8 can be method noise. Where "new" is 0 the window did not move.
+- Marketplace PR P95 33.0 min comes from runs created around 13:44Z to 14:07Z on 30 Dec (15 to 32 min). In run 52766422478 (32 min) single jobs waited 4 to 7 min for a runner and the two-service shards could not be created before +20 min. INFERRED: the account 20-job cap under concurrent runs (R1). Runs from 17:52Z on took 6 to 13 min.
+- Against 7 days earlier (review 2): marketplace main P50 25.6 > 15.5, PR P50 23.9 > 11.5; provider main 30.2 > 13.1, PR 18.4 > 11.0; clinic PR 12.2 > 9.8. Against review 1 (23 Dec): marketplace main 36.1, PR 19.4; provider 20.1, 18.0; clinic PR 21.8. Against pre-separation: marketplace about 45 min, clinic about 25 min.
+- Target "normal PR P95 <= 8 min" NOT met (not segmented by risk): marketplace 33.0, provider 13.6, clinic 11.7, backend-components 10.7.
+- PR created-to-merged minutes since review 8, P50 / P95 (n), includes review waiting: marketplace 107 / 2754 (18), clinic 59 / 536 (72), backend-components 122 / 515 (17), workspace 156 / 2775 (16), provider 30 / 209 (3).
+- Open PRs: clinic 7, backend-components 4, marketplace 2; no repo at the 10 PR rule.
+
+### Two-service watch (marketplace)
+- Ran on 20 of 20 main and 7 of 10 PR sample runs (the 3 without shards were not checked against their selection records). Shard max P50 / P95: main 6.3 / 6.7 (was 6.0 / 6.6), PR 6.5 / 7.2 (was 6.4 / 6.7). Imbalance P50 main 2.9, PR 3.3 (was 2.5 / 2.8).
+- Job queue P50 / P95: main 0.3 / 7.9 min, PR 0.3 / 8.4 min (was 0.4 / 8.5 and 0.1 / 3.4); 41 jobs per main run.
+- Prepare and aggregate step times were not re-measured.
+
+### Failures since review 8
+- Marketplace main 52660769878 (30 Dec 02:11Z): api-integration shard 4, one test (GRW-P4-D accrual, only a COMPLETED booking earns). Single occurrence in 20 main runs; flaky or real is UNVERIFIED.
+- Provider main 52775790691 and PR 52741020584: `tree-gate`, `run-provider-migrate-on-host.test.mjs`, "own database present" env file order. A real test failure; the next main run (52803616696) passed.
+
+### Phase C (stats.mjs from marketplace main 8a4287bb, ledger from phase-c-ledger)
+5.72 of 7 days; 154 PRs recorded, 95 narrowed, 78 of 30 compared (6 shadow, 72 main reused), 14 waiting; class minimums met; missed 0 confirmed, 5 open candidates; false-positive selections 2; accuracy 0.936 (was 0.929); not ready.
+- Day 7 is 2027-01-01T07:17Z. The 5 open candidates have no triage verdict and alone block "zero unexplained misses".
+- Shadow dispatch: 8 `shadow_dispatch_failed` events after review 8's time, no new shadow comparison (total 6, 709 runner-min). Owner: recorder owner.
+- PR run mean 84.0 runner-min (different population from main runs; no saving claimed).
+
+### Item 12
+- Full-suite execution: two-service 20/20 main, 7/10 PR sample runs. Legitimately skipped: 95 of 154 recorded PRs narrowed something.
+- Missed regressions: 0 confirmed. Contract failures: none seen (no consumer contract suite). Real integration failures seen: 1 possible (marketplace shard 4, UNVERIFIED).
+- Reruns in sample: marketplace PR 1, clinic PR 1, provider main 1, account main 1.
+- Not measured: cache hit rate, provider preparation, dependency install, Prisma, DB init, provider restarts, jest time per suite, artifact handling, agent waiting and blocked time. R2 to R6 not re-checked.
+- Collector: 17 rows added for 31 Dec, dashboard updated, no error seen.
+
+### Applied this run
+Nothing to workflows.
+
+### Remaining improvements (ESTIMATE)
+1. Triage the 5 Phase C candidates (`stats.mjs triage`) before day 7.
+2. Fix the shadow dispatch 403.
+3. Cut concurrent jobs per marketplace run (benchmark 8 two-service shards against 10): possibly 3 to 8 min, more when several PRs run together.
+4. Rebalance two-service shards by duration: about 1 to 3 min.
