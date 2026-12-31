@@ -14,10 +14,11 @@ export const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 export const code = (x) => x.split('\n').filter((l) => !/^\s*(#|--)/.test(l)).join('\n');
 
 export const LEGACY = ['platform', 'kiorly_provider', 'kiorly_marketplace'];
+// jobsConsumer: true ONLY where a service connects as the jobs role today (platform-jobs). platform-provider and platform-marketplace run their jobs inside the process on the ONE runtime DATABASE_URL (open point O-J2).
 export const SERVICES = [
-  { db: 'platform', legacy: 'platform', mig: 'kiorly_platform_migrator', run: 'kiorly_platform_runtime', job: 'kiorly_platform_jobs' },
-  { db: 'kiorly_provider', legacy: 'kiorly_provider', mig: 'kiorly_provider_migrator', run: 'kiorly_provider_runtime', job: 'kiorly_provider_jobs' },
-  { db: 'kiorly_marketplace', legacy: 'kiorly_marketplace', mig: 'kiorly_marketplace_migrator', run: 'kiorly_marketplace_runtime', job: 'kiorly_marketplace_jobs' },
+  { db: 'platform', legacy: 'platform', mig: 'kiorly_platform_migrator', run: 'kiorly_platform_runtime', job: 'kiorly_platform_jobs', jobsConsumer: true },
+  { db: 'kiorly_provider', legacy: 'kiorly_provider', mig: 'kiorly_provider_migrator', run: 'kiorly_provider_runtime', job: 'kiorly_provider_jobs', jobsConsumer: false },
+  { db: 'kiorly_marketplace', legacy: 'kiorly_marketplace', mig: 'kiorly_marketplace_migrator', run: 'kiorly_marketplace_runtime', job: 'kiorly_marketplace_jobs', jobsConsumer: false },
 ];
 export const INDEPENDENT = SERVICES.flatMap((s) => [s.mig, s.run, s.job]);
 export const pwOf = (role) => `synthetic-${role}-secret`;
@@ -110,9 +111,11 @@ export const secretFingerprint = (pg) => pg.su(`select string_agg(rolname||':'||
 export const sessionCount = (pg, role) => Number(pg.su(`select count(*) from pg_stat_activity where usename='${role}'`));
 
 // a held client session (stdin kept open); resolves once the first statement answered
-export function openSession(pg, role, db, { sleepSecs = 0 } = {}) {
+// appName: a service session carries its own application_name; a session opened by hand with psql keeps the default 'psql' (the gates ignore those)
+export const SERVICE_APP = 'n7-sim-service';
+export function openSession(pg, role, db, { sleepSecs = 0, appName = null } = {}) {
   return new Promise((resolve, reject) => {
-    const c = spawn('docker', ['exec', '-i', '-e', `PGPASSWORD=${pwOf(role)}`, pg.name, 'psql', '-h', pg.ip, '-U', role, '-d', db, '-X', '-q', '-t', '-A'], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const c = spawn('docker', ['exec', '-i', '-e', `PGPASSWORD=${pwOf(role)}`, ...(appName ? ['-e', `PGAPPNAME=${appName}`] : []), pg.name, 'psql', '-h', pg.ip, '-U', role, '-d', db, '-X', '-q', '-t', '-A'], { stdio: ['pipe', 'pipe', 'pipe'] });
     let out = ''; let err = '';
     const t = setTimeout(() => reject(new Error(`session ${role} did not open: ${err.slice(0, 200)}`)), 20000);
     c.stdout.on('data', (d) => { out += d; if (out.includes('1')) { clearTimeout(t); resolve({ close() { try { c.stdin.end(); } catch { /* already closed */ } } }); } });
@@ -122,11 +125,21 @@ export function openSession(pg, role, db, { sleepSecs = 0 } = {}) {
     if (sleepSecs) c.stdin.write(`select pg_sleep(${sleepSecs});\n`);
   });
 }
-// the normal service state: one runtime and one jobs session per database
+// a session as a service process would hold it (not a psql session)
+export const openService = (pg, role, db, o = {}) => openSession(pg, role, db, { ...o, appName: SERVICE_APP });
+// the normal service state TODAY: one runtime session per database, and a jobs session only where a jobs consumer exists (platform-jobs). Nothing connects as kiorly_provider_jobs or kiorly_marketplace_jobs.
 export async function openServices(pg) {
   const all = [];
-  for (const s of SERVICES) { all.push(await openSession(pg, s.run, s.db)); all.push(await openSession(pg, s.job, s.db)); }
+  for (const s of SERVICES) { all.push(await openService(pg, s.run, s.db)); if (s.jobsConsumer) all.push(await openService(pg, s.job, s.db)); }
   return all;
+}
+// a throwaway container that holds a database URL or PGUSER in its environment (label n7test=<tag>, nothing is ever connected); returns { name, stop }
+export function startEnvContainer(tag, env) {
+  const name = `n7env-${randomBytes(4).toString('hex')}`;
+  const args = ['run', '-d', '--rm', '--name', name, '--label', `n7test=${tag}`, ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]), '--entrypoint', 'sleep', 'postgres:16', '600'];
+  const r = spawnSync('docker', args, { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`env container start failed: ${r.stderr.slice(0, 200)}`);
+  return { name, stop() { spawnSync('docker', ['rm', '-f', name], { encoding: 'utf8' }); } };
 }
 
 let shims;
@@ -140,6 +153,8 @@ function shimDir() {
   return shims;
 }
 
+// defaults for the tests: a 2-sample window one second apart, 2 verifier samples, and a container filter that matches no container (the developer machine runs other containers); a test that needs containers overrides KX_N7_CTR_FILTER
+const TEST_ENV = { KX_N7_WINDOW_SAMPLES: '2', KX_N7_WINDOW_SECS: '1', KX_N7_VERIFY_SAMPLES: '2', KX_N7_VERIFY_SECS: '1', KX_N7_CTR_FILTER: 'label=n7test=none' };
 export function makeHost(pg, bagOverride = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'n7-host-'));
   mkdirSync(join(dir, 'run'));
@@ -147,16 +162,25 @@ export function makeHost(pg, bagOverride = {}) {
   for (const k of Object.keys(bag)) if (bag[k] === null) delete bag[k];
   writeFileSync(join(dir, 'bag.json'), JSON.stringify(bag));
   writeFileSync(join(dir, 'kx-lib.sh'), `KX_ENV="\${N7_TEST_ENV:-test}"\nKX_DB_MODE=host\nkx_secret_get() { cat "${join(dir, 'bag.json')}"; }\n`);
+  const envOf = (extraEnv) => ({ PATH: `${shimDir()}:${process.env.PATH}`, HOME: process.env.HOME, KX_LIB: join(dir, 'kx-lib.sh'), KX_PG_CONTAINER: pg.name, KX_PG_HOST: pg.ip, KX_LOCK: join(dir, 'lock'), KX_RUN: join(dir, 'run'), KX_N7_RECENT_SECS: '1', ...TEST_ENV, ...extraEnv });
   return {
     dir,
     run(scriptText, extraEnv = {}, args = []) {
       const f = join(dir, `s-${randomBytes(3).toString('hex')}.sh`);
       writeFileSync(f, scriptText); chmodSync(f, 0o700);
-      const r = spawnSync('bash', [f, ...args], {
-        encoding: 'utf8', timeout: 180000,
-        env: { PATH: `${shimDir()}:${process.env.PATH}`, HOME: process.env.HOME, KX_LIB: join(dir, 'kx-lib.sh'), KX_PG_CONTAINER: pg.name, KX_PG_HOST: pg.ip, KX_LOCK: join(dir, 'lock'), KX_RUN: join(dir, 'run'), KX_N7_RECENT_SECS: '1', ...extraEnv },
-      });
+      const r = spawnSync('bash', [f, ...args], { encoding: 'utf8', timeout: 180000, env: envOf(extraEnv) });
       return { status: r.status, out: `${r.stdout}${r.stderr}` };
+    },
+    // the same run, asynchronous: the test can open or close sessions while the script samples
+    runAsync(scriptText, extraEnv = {}, args = []) {
+      const f = join(dir, `s-${randomBytes(3).toString('hex')}.sh`);
+      writeFileSync(f, scriptText); chmodSync(f, 0o700);
+      return new Promise((resolve) => {
+        const c = spawn('bash', [f, ...args], { env: envOf(extraEnv) });
+        let out = '';
+        c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; });
+        c.on('close', (status) => resolve({ status, out }));
+      });
     },
   };
 }

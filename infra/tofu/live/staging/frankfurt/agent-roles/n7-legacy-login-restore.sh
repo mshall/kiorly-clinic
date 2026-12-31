@@ -15,7 +15,7 @@ __N7_RESTORE__
 [ "$(sha256sum "$S/restore.sql" | cut -d' ' -f1)" = "@@RESTORE_SHA@@" ] || { echo "refused: restore sql hash differs from the pinned constant"; exit 6; }
 echo "sql_hashes=match"
 echo "action=$A"
-common_gates
+restore_gates
 before="$(role_state)"
 echo "legacy_state_before=$before"
 if [ "$FAILS" != 0 ]; then echo "plan_blocked=yes failed_gates=$FAILS (nothing was changed)"; exit 4; fi

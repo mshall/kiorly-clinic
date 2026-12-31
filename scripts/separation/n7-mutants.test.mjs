@@ -10,10 +10,9 @@ import { MUTANTS, classifyRed, killVerdict } from './n7-mutants.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-test('eight named mutants, unique ids, each anchor occurs exactly once and the mutated text differs', () => {
-  assert.equal(MUTANTS.length, 8);
-  assert.equal(new Set(MUTANTS.map((m) => m.id)).size, 8);
-  for (const m of MUTANTS) {
+test('nineteen named mutants, unique ids, each anchor occurs exactly once and the mutated text differs', () => {
+  assert.equal(MUTANTS.length, 19);
+  assert.equal(new Set(MUTANTS.map((m) => m.id)).size, 19);  for (const m of MUTANTS) {
     const before = readFileSync(join(ROOT, m.file), 'utf8');
     const after = m.apply(before);
     assert.notEqual(after, before, m.id);
@@ -37,4 +36,9 @@ test('L1 control/named-test guard: a file-level red is not a kill, a named faili
   assert.equal(killVerdict({ status: 1, stdout: '' }).killed, false, 'a non-zero exit with no parseable failing test name is not a kill');
   assert.equal(killVerdict({ status: null, stdout: named }).killed, false, 'a timeout (null status) is not a kill');
   assert.equal(classifyRed('✔ fine (1ms)\n').red.length, 0);
+});
+
+test('A11: one named mutant per review fix is present', () => {
+  const ids = MUTANTS.map((m) => m.id).join(' ');
+  for (const k of ['requires-provider-jobs-session', 'container-gate-removed', 'zero-window-gate-removed', 'verifier-container-check', 'provider-remove-env-no-nologin-guard', 'marketplace-remove-env-no-nologin-guard', 'restore-gated-on-independent', 'verifier-header-removed', 'hand-opened-session-counts', 'seen-in-every-sample', 'verifier-requires-provider-jobs']) assert.ok(ids.includes(k), k);
 });
