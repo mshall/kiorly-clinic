@@ -53,16 +53,34 @@ export function dbNamesIn(key, value) {
 function varRefsIn(value) {
   const out = new Set();
   const s = String(value ?? "");
-  for (let i = 0; i < s.length; i++) {
-    if (s[i] !== "$") continue;
-    if (s[i + 1] === "$") { i++; continue; }
-    let j = i + 1;
-    if (s[j] === "{") j++;
-    const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(s.slice(j));
-    if (!m) continue;
-    out.add(m[0]);
-    i = j + m[0].length - 1;
-  }
+  // Q-1051 L-d: `${VAR:?message}` is a literal error message, not interpolation; only the variable name is a reference.
+  // Defaults/alternatives (`:-`, `:+`) stay interpolated, nested defaults included.
+  const scan = (str) => {
+    for (let i = 0; i < str.length; i++) {
+      if (str[i] !== "$") continue;
+      if (str[i + 1] === "$") { i++; continue; }
+      if (str[i + 1] === "{") {
+        let depth = 1, j = i + 2;
+        for (; j < str.length; j++) {
+          if (str[j] === "$" && str[j + 1] === "{") { depth++; j++; continue; }
+          if (str[j] === "}") { depth--; if (depth === 0) break; }
+        }
+        if (j >= str.length) break;
+        const inner = str.slice(i + 2, j);
+        const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(inner);
+        if (m) {
+          out.add(m[0]);
+          const rest = inner.slice(m[0].length);
+          if (!rest.startsWith(":?")) scan(rest);
+        }
+        i = j;
+        continue;
+      }
+      const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(str.slice(i + 1));
+      if (m) { out.add(m[0]); i += m[0].length; }
+    }
+  };
+  scan(s);
   return [...out];
 }
 
@@ -170,7 +188,7 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
   const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
   const exists = (rel) => fs.existsSync(path.join(root, rel));
 
-  // AH-C2 C2 F1/F2: one Postgres password per role. Track every password use in the compose files and refuse a variable (or literal)
+  // AH-C2 C2 F1/F2 + Q-1051: one Postgres password per role. Track every password use in the compose files and refuse a variable (or literal)
   // shared by the postgres superuser and an app role, or across app roles/services/files. Scans compose `environment` only.
   // Covered: POSTGRES(QL)_PASSWORD; user:password@ URLs with ${VAR:?...}, unbraced $VAR and nested defaults; URL query passwords
   // (password/pgpassword/pass); PGPASSWORD and other *PASSWORD/*PASSWD keys (on the postgres service they are superuser-side, so a
@@ -178,37 +196,84 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
   // Not covered (documented in _docs/runbooks/BUSINESS_ONLY_PROFILE.md): literals inside default values (${VAR:-literal}), env files,
   // command/entrypoint arguments, and non-compose delivery (host env rendering / secret store). Names only; no password value is printed.
   const PASSWORD_KEY = /(?:^|_)(?:PG)?PASS(?:WORD|WD)$/i;
+  // Q-1051 L-d: `ALLOW_EMPTY_PASSWORD`-style flags are booleans, not passwords; a boolean-like literal is never a password value.
+  const PASSWORD_FLAG_KEY = /(?:^|_)ALLOW_[A-Z0-9_]*PASS(?:WORD|WD)$/i;
+  const FLAG_VALUE = /^(?:true|false|yes|no|on|off|1|0|enabled|disabled)$/i;
   const passwordUses = new Map(); // variable -> { variable, uses }
   const literalUses = new Map(); // sha256(expr) -> { uses }
+  const composePassEnv = []; // every compose service environment, for the multi-pass password scan below
+  const sameUse = (a, b) => a.file === b.file && a.service === b.service && a.key === b.key && (a.variable ?? "") === (b.variable ?? "") && a.kind === b.kind && (a.role ?? "") === (b.role ?? "");
   const recordPassword = (use) => {
     if (use.variable) {
       if (!passwordUses.has(use.variable)) passwordUses.set(use.variable, { variable: use.variable, uses: [] });
-      passwordUses.get(use.variable).uses.push(use);
+      const g = passwordUses.get(use.variable);
+      if (!g.uses.some((u) => sameUse(u, use))) g.uses.push(use);
     } else if (use.expr) {
       const key = createHash("sha256").update(use.expr).digest("hex");
       if (!literalUses.has(key)) literalUses.set(key, { uses: [] });
-      literalUses.get(key).uses.push(use);
+      const g = literalUses.get(key);
+      if (!g.uses.some((u) => sameUse(u, use))) g.uses.push(use);
     }
   };
   const describePasswordUse = (u, withFile) => `${withFile ? `${u.file}: ` : ""}${u.service}.${u.key}${u.role ? ` (${u.role})` : ""}`;
   const notePasswordValue = (file, service, key, value, base) => {
     const refs = varRefsIn(value);
     if (refs.length) for (const variable of refs) recordPassword({ file, service, key, ...base, variable, expr: value });
-    else if (value.trim()) recordPassword({ file, service, key, ...base, variable: null, expr: value.trim() });
+    else if (value.trim() && !FLAG_VALUE.test(value.trim())) recordPassword({ file, service, key, ...base, variable: null, expr: value.trim() });
   };
-  const noteComposePasswords = (file, service, envObj, isPostgres) => {
-    for (const [key, raw] of Object.entries(envObj)) {
-      const value = String(raw ?? "");
-      const { uses: urlParts, urlLike } = dbPasswordUses(value);
-      for (const u of urlParts) notePasswordValue(file, service, key, u.expr, { kind: "app-role", role: u.role });
-      if (urlLike) {
-        // Fail closed: a password-named variable inside a database URL that no parsed password position accounts for cannot be attributed to a role.
-        const placed = new Set(urlParts.flatMap((u) => varRefsIn(u.expr)));
-        for (const variable of varRefsIn(value)) if (PASSWORD_NAME.test(variable) && !placed.has(variable)) add("db-password-unparsed", file, `${service}.${key}: ${variable} appears in a database URL where its role cannot be determined`);
+  // Q-1051 (reviewer 314 on PR 1122): the compose password scan runs in passes over every compose environment:
+  // 1) URL password positions (app roles) and fail-closed unparsed password variables.
+  // 2) PASSWORD_KEY uses: superuser on the postgres service or on POSTGRES(QL)_PASSWORD; app-side elsewhere. ALLOW_*_PASSWORD flags and
+  //    boolean-like literal values are not passwords (L-d); a postgres service that receives a known app-role variable for role provisioning
+  //    is not superuser/app sharing (L-c). `${VAR:?message}` text is not interpolated (varRefsIn; L-d).
+  // 3) F-2: any reference to the variable (or literal) used for POSTGRES(QL)_PASSWORD outside the postgres service is refused, whatever the
+  //    key name or URL scheme (for example DB_PASS, DB_SECRET, DB_PASSWORD_FILE, redis://:${B}@).
+  const scanComposePasswords = (entries) => {
+    const roleVars = new Set();
+    const supVars = new Set();
+    const supLiteralHashes = new Set();
+    const pending = [];
+    for (const { rel, name, envObj, isPostgres } of entries) {
+      for (const [key, raw] of Object.entries(envObj)) {
+        const value = String(raw ?? "");
+        const { uses: urlParts, urlLike } = dbPasswordUses(value);
+        for (const u of urlParts) {
+          notePasswordValue(rel, name, key, u.expr, { kind: "app-role", role: u.role });
+          for (const variable of varRefsIn(u.expr)) roleVars.add(variable);
+        }
+        if (urlLike) {
+          // Fail closed: a password-named variable inside a database URL that no parsed password position accounts for cannot be attributed to a role.
+          const placed = new Set(urlParts.flatMap((u) => varRefsIn(u.expr)));
+          for (const variable of varRefsIn(value)) if (PASSWORD_NAME.test(variable) && !placed.has(variable)) add("db-password-unparsed", rel, `${name}.${key}: ${variable} appears in a database URL where its role cannot be determined`);
+        }
+        if (/^POSTGRES(?:QL)?_PASSWORD$/.test(key)) {
+          const refs = varRefsIn(value);
+          for (const variable of refs) supVars.add(variable);
+          if (!refs.length && value.trim() && !FLAG_VALUE.test(value.trim())) supLiteralHashes.add(createHash("sha256").update(value.trim()).digest("hex"));
+        }
+        if (PASSWORD_KEY.test(key) && !PASSWORD_FLAG_KEY.test(key)) pending.push({ rel, name, key, value, isPostgres, urlParts });
       }
-      if (PASSWORD_KEY.test(key) && !urlParts.length) {
-        const kind = /^POSTGRES(?:QL)?_PASSWORD$/.test(key) || isPostgres ? "superuser" : "app-side";
-        notePasswordValue(file, service, key, value, { kind, role: null });
+    }
+    for (const { rel, name, key, value, isPostgres, urlParts } of pending) {
+      if (urlParts.length) continue;
+      if (/^POSTGRES(?:QL)?_PASSWORD$/.test(key)) { notePasswordValue(rel, name, key, value, { kind: "superuser", role: null }); continue; }
+      const refs = varRefsIn(value);
+      if (isPostgres) {
+        // L-c: a postgres service receives an app-role variable to provision that role (for example an init script). A use whose variables are
+        // all known app-role variables is role provisioning, not superuser/app sharing; the POSTGRES_PASSWORD slot above is never exempt.
+        if (refs.length && refs.every((v) => roleVars.has(v))) continue;
+        notePasswordValue(rel, name, key, value, { kind: "superuser", role: null });
+      } else {
+        notePasswordValue(rel, name, key, value, { kind: "app-side", role: null });
+      }
+    }
+    for (const { rel, name, envObj, isPostgres } of entries) {
+      if (isPostgres) continue;
+      for (const [key, raw] of Object.entries(envObj)) {
+        const value = String(raw ?? "");
+        const refs = varRefsIn(value);
+        for (const variable of refs) if (supVars.has(variable)) recordPassword({ file: rel, service: name, key, kind: "app-side", role: null, variable, expr: value });
+        if (!refs.length && value.trim() && supLiteralHashes.has(createHash("sha256").update(value.trim()).digest("hex"))) recordPassword({ file: rel, service: name, key, kind: "app-side", role: null, variable: null, expr: value.trim() });
       }
     }
   };
@@ -296,10 +361,22 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
   for (const rel of profile.scan.composeFiles ?? []) {
     if (!exists(rel)) { add("scan-file-missing", rel, "compose file not found"); continue; }
     const doc = loadYaml(read(rel));
+    // Q-1051 F-1: a YAML merge key (`<<`) hides the merged environment from the gate; js-yaml keeps it as a literal `<<` key while Compose
+    // merges it. Fail closed on any `<<` key and on `extends` (the gate does not resolve an inherited service definition).
+    const mergePaths = [];
+    const findMergeKeys = (node, trail) => {
+      if (node == null || typeof node !== "object") return;
+      if (Array.isArray(node)) { node.forEach((x, i) => findMergeKeys(x, `${trail}[${i}]`)); return; }
+      if (Object.prototype.hasOwnProperty.call(node, "<<")) mergePaths.push(trail || "(root)");
+      for (const [k, v] of Object.entries(node)) findMergeKeys(v, trail ? `${trail}.${k}` : k);
+    };
+    findMergeKeys(doc, "");
+    for (const p of mergePaths) add("yaml-merge-key", rel, `${p}: YAML merge key (<<) hides values from the gate; write the keys explicitly`);
     const svcs = doc.services ?? {};
     for (const [name, def] of Object.entries(svcs)) {
       if (idSet.has(name.toLowerCase())) add("marketplace-service-id", rel, name);
       if (!ids.has(name)) add("service-not-in-profile", rel, name);
+      if (Object.prototype.hasOwnProperty.call(def, "extends")) add("compose-extends", rel, `${name}: service extends another definition; the gate does not resolve extends`);
       const image = String(def.image ?? "");
       if (image) {
         const repoName = image.replace(/:[^/]*$/, "").replace(/\$\{[^}]*\}\//, "");
@@ -313,8 +390,9 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
       const nets = def.networks && !Array.isArray(def.networks) ? Object.values(def.networks) : [];
       for (const n of nets) for (const a of n?.aliases ?? []) if (idSet.has(String(a).toLowerCase()) || hostRx.some((r) => r.test(a))) add("marketplace-alias", rel, `${name}: ${a}`);
       const envObj = Array.isArray(def.environment) ? Object.fromEntries(def.environment.map((e) => String(e).split(/=(.*)/s).slice(0, 2))) : (def.environment ?? {});
+      for (const [k, v] of Object.entries(envObj)) if (v !== null && typeof v === "object") add("env-non-scalar", rel, `${name}.${k}: environment value is not a scalar; the gate cannot read it`);
       const isPostgres = /^postgres(?:ql)?$/i.test(name) || /postgres(?:ql)?(:|@|$)/i.test(String(def.image ?? ""));
-      noteComposePasswords(rel, name, envObj, isPostgres);
+      composePassEnv.push({ rel, name, envObj, isPostgres });
       for (const [k, v] of Object.entries(envObj)) { checkKey(rel, k); checkValue(rel, `${name}.${k}`, v ?? ""); }
       for (const k of ["extra_hosts", "command", "entrypoint"]) if (def[k] != null) walkStrings(def[k], (kk, v) => v != null && checkValue(rel, `${name}.${k}`, v));
       if (def.container_name && idSet.has(String(def.container_name).toLowerCase())) add("marketplace-service-id", rel, `${name}: container_name`);
@@ -325,6 +403,7 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
     }
     if (doc.networks) for (const [n, nd] of Object.entries(doc.networks)) if (nd && nd.internal !== true) add("network-not-internal", rel, n);
   }
+  scanComposePasswords(composePassEnv);
   emitPasswordFindings();
 
   // 4. deploy manifests (infra/config/*.json: env + secrets)
