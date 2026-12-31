@@ -180,6 +180,7 @@ test('D4 nonsense names are refused and change nothing', T, () => {
   assert.equal(A.val('postgres', "select count(*) from pg_database where datname='platform'"), '1');
 });
 
+// the reverse document restores ownership to the `old` it is given (D5: platform; D6: kiorly_platform), never to a fixed name
 test('D5 reverse with the real login: ownership, schema, database and default privileges go back to platform; the bridge ends; LOGIN removed from the new roles; nothing dropped', T, () => {
   const r = A.doc(REVERSE);
   assert.equal(r.status, 0, r.stderr);

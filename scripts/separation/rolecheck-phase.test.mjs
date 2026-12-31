@@ -127,3 +127,22 @@ test('the phase never touches the other rows: bridge and retired differ only by 
 test('no placeholder, comment or message other than the single PH assignment mentions the phase template (code view)', () => {
   for (const d of Object.values(DOCS)) assert.equal((code(rd(d.sh)).match(/\{\{phase\}\}/g) ?? []).length, 1);
 });
+
+// M4 (reviewer 298): a retired deny row must pass on EXACTLY 28000. A refused connection or a docker error is `other:*` and must be a finding, never a pass.
+const CONN_ERRORS = {
+  'connection refused': 'psql: error: connection to server at "postgres" (172.18.0.2), port 5432 failed: Connection refused',
+  'docker error': 'Error response from daemon: container stub is not running',
+};
+const RETIRED_ROWS = { provider: ['o01', 'o02', 'o03'], marketplace: ['o04'], platform: ['o04'] };
+for (const [k, ids] of Object.entries(RETIRED_ROWS)) {
+  for (const [label, msg] of Object.entries(CONN_ERRORS)) {
+    test(`${k} retired: ${label} on the old-login probe is a finding (FAIL got=other:), RESULT FAIL, not a pass`, () => {
+      const r = harness(DOCS[k], 'retired', { login: msg });
+      for (const id of ids) assert.match(row(r.out, new RegExp(`^${id} `))[0], /expect=28000 FAIL\(got=other:/, `${id}: ${r.out}`);
+      assert.match(r.out, /RESULT FAIL/);
+      assert.doesNotMatch(r.out, /RESULT PASS/);
+      // platform and marketplace exit 1 on findings; the provider document has always exited 0 and prints RESULT FAIL (unchanged, pre-existing contract)
+      if (k !== 'provider') assert.equal(r.status, 1, r.out);
+    });
+  }
+}
