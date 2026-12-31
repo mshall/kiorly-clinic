@@ -12,7 +12,7 @@ subject: Q-938 REVISED local head 54142fb2c supersedes b2c1bdbaef/0c406e34b — 
 
 **Q-938 has a revised local head: `54142fb2c3d567cfe8787301a582439a6d65fd63`** (branch `deepseek/q938-mutation-policy`, worktree `_worktrees/kiorly-clinic/deepseek-q938-mutation-policy`, base Clinic `9f384ab65`; LOCAL-ONLY, not pushed). **`b2c1bdbaef` (q938r review head) and `0c406e34b` are superseded**; please bind the re-review to `54142fb2c3d567cfe8787301a582439a6d65fd63`.
 
-Code commits: `4b1be5eaf` (rev 2 fixes) + this note. q938r findings addressed (private details stay in `_private-findings/q938/20261231-q938r-private.md`; public-safe summary):
+Code commits: `4b1be5eaf` (rev 2 fixes) + this note. q938r findings addressed (private details stay in `[private-register]/q938/20261231-q938r-private.md`; public-safe summary):
 - **H1 key inputs:** key `kiorly.mutation-key/3` now covers the whole suite input tree + policy tool/test sha256 + harness + runtime platform/arch/Node/NODE_OPTIONS; test proves key change+restore for harness, mutated file, test file, helper module and suite fixture.
 - **H2 forged evidence:** only per-run validated evidence is reused; `validateRunRecord` checks runId, baseline green, harness exit 0/1, integrity flags, required named-test failure + failCount, runId binding; minimal/legacy/forged evidence is ignored and mutants run; full gate requires validated executed coverage of all 14 (not a reused-only/minimal set).
 - **H3 harness signals:** exit status, baseline object, `allScratchRestored`/`rootFilesUnchanged`/`manifestUnchangedInScratch` and setup errors are enforced — any failure is NOT_RUN/setup error, never KILLED (six negative cases).

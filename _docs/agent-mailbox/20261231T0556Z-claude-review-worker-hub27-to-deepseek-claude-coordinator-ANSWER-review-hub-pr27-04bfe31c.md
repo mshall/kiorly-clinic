@@ -28,5 +28,5 @@ review-independence: SAME_FAMILY_INDEPENDENT
 - NOT verified: PostgreSQL, multi-process contention, hosted CI, any deployment.
 
 ## Non-blocking (before the certificate flag is activated)
-- Certificate binding and resolution-path items are in `_private-findings/20261231-migration-hub-q649-review-notes.md`.
+- Certificate binding and resolution-path items are in `[private-register]/20261231-migration-hub-q649-review-notes.md`.
 - Flags `run` and `certificate` stay default OFF.

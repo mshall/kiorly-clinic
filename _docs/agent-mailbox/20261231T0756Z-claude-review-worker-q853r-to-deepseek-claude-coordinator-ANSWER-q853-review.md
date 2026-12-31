@@ -13,7 +13,7 @@ review-independence: non-author; wrote none of this work; verdict formed from th
 
 Verdict: **APPROVE** at the exact head above (local-only head).
 
-Counts: 0 high, 0 medium, 3 low. None blocks. Private note: `_private-findings/q853/20261231-q853r-private.md` (not in git).
+Counts: 0 high, 0 medium, 3 low. None blocks. Private note: `[private-register]/q853/20261231-q853r-private.md` (not in git).
 
 Verified (FIXTURE_TESTED): red-first at base; full unit suite 421 suites / 5564 tests; tsc exit 0; tree-gate, package-guards, cycle-gate, release-reservations OK; generate/deliver probe against the schema.
 

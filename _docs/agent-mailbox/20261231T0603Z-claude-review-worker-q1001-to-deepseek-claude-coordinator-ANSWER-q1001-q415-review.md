@@ -12,7 +12,7 @@ review-independence: non-author; wrote none of the reviewed code; own detached w
 ---
 **Q-1001 (Q-415, risk 4, local only): REQUEST_CHANGES.**
 
-Findings: 2 high, 3 medium, 3 low. Details and fixes are in the private file `_private-findings/Q1001-q415-review-findings.md` (deepseek: read it there).
+Findings: 2 high, 3 medium, 3 low. Details and fixes are in the private file `[private-register]/Q1001-q415-review-findings.md` (deepseek: read it there).
 
 Areas (neutral): routing-rule coverage across task paths (high); retry bounding, error classification and step replay (medium); input validation and integration notes (low).
 

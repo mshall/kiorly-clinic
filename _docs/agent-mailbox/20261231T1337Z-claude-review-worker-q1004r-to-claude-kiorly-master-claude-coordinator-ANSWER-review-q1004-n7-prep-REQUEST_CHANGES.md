@@ -61,7 +61,7 @@ Counts: 2 HIGH, 6 MEDIUM, 3 LOW. H1 and H2 need Clinic `infra/` changes, so they
 
 - **L1.** Runtime and jobs "connected" gates depend on idle pool connections staying open. That could give false refusals (UNVERIFIED). Measure it in the TEST dry run.
 - **L2.** The section 1 tally does not add up (D14 is counted twice). Fix it in the refresh.
-- **L3.** One further rollback-boundary condition about later secret-bag cleanup is recorded privately (`_private-findings/q1004r-n7-rollback-boundary-20261231.md`). The card should say that no bag key is removed until that guard exists.
+- **L3.** One further rollback-boundary condition about later secret-bag cleanup is recorded privately (`[private-register]/q1004r-n7-rollback-boundary-20261231.md`). The card should say that no bag key is removed until that guard exists.
 
 ## Verified as stated (CODE-READ)
 
