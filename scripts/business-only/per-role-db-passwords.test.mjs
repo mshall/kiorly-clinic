@@ -370,6 +370,20 @@ describe("Business-only profile: surviving-mutant gaps (A15)", () => {
     assert.equal(shared(byName).length, 0, `unexpected: ${shared(byName).map((f) => f.detail).join("; ")}`);
   });
 
+  it("M5 image half of isPostgres is pinned (reviewer-322 L1): a postgres-image service renamed db with an extra *_PASSWORD on an app-role variable is classified superuser-side", () => {
+    // Under R3 the exemption is by name, so the renamed db is refused either way; only the wording distinguishes whether the image half of isPostgres
+    // still classifies the renamed postgres-image service as superuser-side. Without the image half the same finding says "shared across app roles/services".
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace(/^  postgres:\n((?:    profiles:.*\n)?)    image: postgres:18-alpine/m, "  db:\n$1    image: postgres:18-alpine")
+        .replaceAll("postgres: { condition: service_healthy }", "db: { condition: service_healthy }")
+        .replace("      POSTGRES_PASSWORD: \${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: \${BUSINESS_PG_PASSWORD:?set a private password}\n      SIDE_PASSWORD: \${CLINIC_APP_PG_PASSWORD}\n")
+      : t));
+    const got = shared(checkProfile(dir));
+    const detail = got.map((f) => f.detail).join("; ");
+    assert.match(detail, /CLINIC_APP_PG_PASSWORD is used for the postgres superuser and an app role/, `the renamed db service must be classified superuser-side by its image: ${detail}`);
+    assert.match(detail, /db\.SIDE_PASSWORD/, `the db.SIDE_PASSWORD use must be named: ${detail}`);
+  });
+
   it("M5 the carve-out is only for the postgres service: the same PGPASSWORD on an app service is still refused", () => {
     const got = checkProfile(tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD}\n") : t)));
     assert.ok(shared(got).some((f) => /BUSINESS_PG_PASSWORD/.test(f.detail)));
