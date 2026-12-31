@@ -197,7 +197,7 @@ test('A7 content proof: recorded head hashes equal the working tree (a document 
 });
 const repoRoot = join(D, '..', '..');
 const gitHas = (rev) => { try { execFileSync('git', ['-C', repoRoot, 'cat-file', '-e', `${rev}^{commit}`], { stdio: 'ignore' }); return true; } catch { return false; } };
-test('A7 F4 reproducible: the BASELINE column recomputed from git (git show <baseline>:<path>, external files at the baseline too) equals the committed fixture', { skip: !gitHas(FIX.baselineRev) && 'baseline commit not in this (shallow) checkout; CI fetches full history' }, () => {
+test('A7 F4 reproducible: the BASELINE column recomputed from git (git show <baseline>:<path>, external files at the baseline too) equals the committed fixture', { skip: !gitHas(FIX.baselineRev) && 'SKIPPED: baseline commit not present (shallow checkout). Runs locally only; the CI checkout is shallow, so CI skips it (confirmed in the static job log).' }, () => {
   const base = hashDocs(gitFs(repoRoot, FIX.baselineRev));
   for (const n of Object.keys(FIX.documents)) assert.equal(base[n] ?? null, FIX.documents[n].baseline, `${n}: baseline column drifted; regenerate with agent-roles-doc-hash.mjs --baseline ${FIX.baselineRev}`);
 });
@@ -237,4 +237,31 @@ test('A7 content proof mutant: a mis-listed unchanged document or a flipped hash
 test('A7 an empty plan fails, also with --loose-counts', () => {
   for (const o of [{}, { looseCounts: true }]) { const r = run([], o); assert.equal(r.verdict, 'STOP'); assert.ok(codes(r).includes('EMPTY_PLAN')); }
   assert.equal(run([rc('db_split_read', ['no-op'])], { looseCounts: true }).verdict, 'STOP');
+});
+
+test('A7 round 3: case-variant plan addresses and types are refused (no case folding)', () => {
+  const variants = [['aws_ssm_document.PLATFORM_SPLIT_MIGRATE', 'aws_ssm_document'], ['aws_ssm_document.Platform_Split_Migrate', 'aws_ssm_document'], ['AWS_SSM_DOCUMENT.platform_split_migrate', 'AWS_SSM_DOCUMENT']];
+  for (const [address, type] of variants) {
+    const ch = good().filter((c) => c.address !== 'aws_ssm_document.platform_split_migrate'); ch.push({ address, type, change: { actions: ['create'], before: {}, after: {} } });
+    const r = run(ch); assert.equal(r.verdict, 'STOP', address); assert.ok(codes(r).includes('OUTSIDE_SET'), address); assert.ok(r.missing.includes('aws_ssm_document.platform_split_migrate'), address);
+  }
+});
+test('A7 round 3: the hash tool fails (never hashes as MISSING) when a referenced file is unreadable', () => {
+  const real = workingTreeFs(stackDir);
+  const f = '../../../../../../scripts/separation/p5-ivg-driver.mjs';
+  assert.throws(() => hashDocs({ list: real.list, read: (n) => (n === f ? null : real.read(n)) }), /unreadable file referenced by document provider_split_p5/);
+  const local = 'providersplit-roles-check.sh';
+  assert.ok(real.read(local), 'sanity: a stack-local file exists');
+  assert.throws(() => hashDocs({ list: real.list, read: (n) => (n === local ? null : real.read(n)) }), /unreadable file referenced by document/);
+});
+test('A7 round 3: G2 procedure section 1 table lists exactly the 36 checker targets, once each', () => {
+  const doc = readFileSync(join(D, '..', '..', '_docs', 'separation', 'G2_OPTION_B_PERMISSION_SET_PROCEDURE_2026-12-31.md'), 'utf8');
+  const sec = doc.slice(doc.indexOf('| Group | Names (full document name) |'), doc.indexOf('Tightening versus card G-2'));
+  const listed = [];
+  for (const row of sec.split('\n').filter((l) => /^\| \d+ (new|changed)/.test(l))) {
+    const [, , cell] = row.split('|').map((x) => x.trim()); const toks = [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    const prefix = toks.find((t) => t.endsWith('-')); if (prefix) for (const t of toks) { if (t !== prefix) listed.push(prefix + t); } else listed.push(...toks);
+  }
+  const want = [...EXPECTED_ADD, ...EXPECTED_CHANGE].map((n) => `kiorly-test-${n.replace(/_/g, '-')}`).sort();
+  assert.deepEqual(listed.sort(), want); assert.equal(want.length, 36);
 });

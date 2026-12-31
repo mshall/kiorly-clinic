@@ -63,7 +63,7 @@ Checker: `node scripts/separation/provider-edge-plan-check.mjs --plan-json <plan
 | # | Evidence | Compare | STOP / incident |
 |---|---|---|---|
 | C1 | Agent-roles second plan | `No changes` | any diff: BLOCKER mailbox, do not re-apply |
-| C2 | Sorted list of the 19 created document names | equals procedure section 1 (13 marketplace-split, 3 platform-split) | any other name |
+| C2 | Sorted list of the 19 created document names | equals procedure section 1 (13 marketplace-split, 6 platform-split) | any other name |
 | C3 | Revocation (procedure section 6) | assignment removed, permission set deleted, local profile and temp dir removed, post-revocation `get-caller-identity` fails | any item missing |
 | C4 | CloudTrail event NAMES (if available) | only S3, KMS, SSM actions | any IAM event or `DeleteDocument`: incident |
 | C5 | N1 to N10 post-apply negatives (procedure 5c) | `kiorly-test-tofu-apply` still denied on state object and `kms:GenerateDataKey` | widened: incident |

@@ -22,7 +22,7 @@ Revision history:
 | Offline authorization probe `scripts/separation/agent-roles-authz-probe.mjs` (+ fixtures, test) | PR 1044 MERGED 2026-12-30T11:33:26Z, merge commit `0aeb9873ea9878786ba60d5b2b8a61db8ba2e2a9` | MERGED on `origin/main` | Section 5 uses it from `origin/main`. It is a model of exported policies, not proof of live behaviour |
 | G-2 policy builder and linter `scripts/separation/g2-policy-build.mjs` (+ test) | PR 1065 MERGED 2026-12-30T15:34:04Z, merge commit `7b49e25aab635a2795ffae456a68e71313524113` | MERGED on `origin/main` (builder imports 36 names from the merged checker) | Generates the canonical 11-statement placeholder policy (36 document ARNs), lints it (`--check`), runs its built-in 68-item probe (`--probe`). Never hand-assemble the policy from the table |
 
-Independent reviews of those tools remain separate conditions as recorded elsewhere; merging a tool does not by itself prove IAM behaviour. MEASURED offline, refreshed after Clinic PR 1099 (the rev 5 values were 29 lines, add=15, `ca8feec5…c47b`, 63/63) on a head that includes #1041 and PR 1099: `--print-targets` = **36 lines**, `add=19 change=17`, builder `policy-sha256=94cf17fdbec1646e84f9027115bd8f2da3d3fcb5f03d79ca43b508f8c7419aa2` (11 statements, compact `JSON.stringify` length 7122 chars), `--probe` = `probe expectations 76/76 met`, exit 0. PR #1041 merged on 2026-12-30T16:57:34Z (merge commit `5ca1feb5b97332da77d29826355cfe4fcc714809`) — the 36-name checker is on `origin/main` now.
+Independent reviews of those tools remain separate conditions as recorded elsewhere; merging a tool does not by itself prove IAM behaviour. MEASURED offline, refreshed after Clinic PR 1099 (the rev 5 values were 29 lines, add=15, `ca8feec5…c47b`, 63/63) on a head that includes #1041 and PR 1099: `--print-targets` = **36 lines**, `add=19 change=17`, builder `policy-sha256=94cf17fdbec1646e84f9027115bd8f2da3d3fcb5f03d79ca43b508f8c7419aa2` (11 statements, compact `JSON.stringify` length 8130 chars), `--probe` = `probe expectations 76/76 met`, exit 0. PR #1041 merged on 2026-12-30T16:57:34Z (merge commit `5ca1feb5b97332da77d29826355cfe4fcc714809`) — the 36-name checker is on `origin/main` now.
 
 ## 1. What the one sitting needs (derived from code)
 
@@ -32,12 +32,12 @@ The **36 document names** (each proven by a `resource "aws_ssm_document"` block 
 
 | Group | Names (full document name) |
 |---|---|
-| 13 new, `marketplace-split` | `kiorly-test-marketplace-split-` + `b1-rollback`, `rolesplit`, `rolecheck`, `b2-install`, `b2-copy`, `b2-verify`, `b4-verify`, `switch-snapshot`, `switch-freeze`, `switch-write-env`, `switch-remove-env`, `switch-verify`, `restore-drill` |
-| 2 new, `platform-split` | `kiorly-test-platform-split-migrate`, `kiorly-test-platform-split-rolesplit` |
-| 13 changed, `provider-split` | `kiorly-test-provider-split-` + `rolesplit`, `rolecheck`, `parity`, `restart`, `logs-outbox`, `p5`, `mpenv`, `p5a`, `switch-preflight`, `switch-freeze`, `switch-write-env`, `switch-remove-env`, `switch-verify` |
+| 13 new, `marketplace-split` | `kiorly-test-marketplace-split-` + `b1-rollback`, `b2-copy`, `b2-install`, `b2-verify`, `b4-verify`, `restore-drill`, `rolecheck`, `rolesplit`, `switch-freeze`, `switch-remove-env`, `switch-snapshot`, `switch-verify`, `switch-write-env` |
+| 6 new, `platform-split` | `kiorly-test-platform-split-` + `migrate`, `rolecheck`, `rolesplit`, `switch-remove-env`, `switch-verify`, `switch-write-env` |
+| 16 changed, `provider-split` | `kiorly-test-provider-split-` + `delta`, `logs-outbox`, `mpenv`, `p5`, `p5a`, `parity`, `replay`, `restart`, `rolecheck`, `rolesplit`, `run`, `switch-freeze`, `switch-preflight`, `switch-remove-env`, `switch-verify`, `switch-write-env` |
 | 1 changed, `db-split` | `kiorly-test-db-split-read` |
 
-Tightening versus card G-2: the card used the wildcard `kiorly-test-*-split-*`, which also matches `kiorly-test-db-split-append-host-list` and `kiorly-test-db-split-create-db` (both in the stack, both NOT in the plan). This procedure allows the 36 names explicitly, so the IAM ceiling equals the checker's allowlist and cannot touch those two (or the other 20 stack documents). Wildcard form is NOT used.
+Tightening versus card G-2: the card used the wildcard `kiorly-test-*-split-*`, which also matches `kiorly-test-db-split-append-host-list` and `kiorly-test-db-split-create-db` (both in the stack, both NOT in the plan). This procedure allows the 36 names explicitly, so the IAM ceiling equals the checker's allowlist and cannot touch those two (or the other 20 stack documents outside the 36: the stack has 58, of which 36 are in the plan, 2 are the named append-host-list and create-db, and 20 more are the 2 deferred N7 documents plus 18 unchanged ones). Wildcard form is NOT used.
 
 ## 2. Action and resource boundaries (the inline policy content)
 

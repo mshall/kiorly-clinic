@@ -70,7 +70,7 @@ export function hashDocs(fs) {
       for (const m of t.matchAll(/\$\{path\.module\}\/([A-Za-z0-9_.\/-]+)/g)) fileSet.add(m[1]);
     }
     // Paths may climb out of the stack directory (../../scripts/...); the fs adapter resolves them against the stack dir (git adapter: at the same revision).
-    for (const f of [...fileSet].sort()) { const b = fs.read(f); parts.push(`FILE ${f} ${b ? sha(b) : 'MISSING'}`); }
+    for (const f of [...fileSet].sort()) { const b = fs.read(f); if (!b) throw new Error(`unreadable file referenced by document ${name}: ${f}`); parts.push(`FILE ${f} ${sha(b)}`); }
     out[name] = sha(parts.join('\n--\n'));
   }
   return out;

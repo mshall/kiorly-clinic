@@ -55,7 +55,7 @@ The founder, through their own SSO administration, in their own session. Agents 
 **B, as a time-boxed set assigned only for the sitting (mechanism B2 if the profile can assume a role with a session policy, else B1), accepting A with G-3 to G-7 only if the founder prefers fewer moving parts.** Reasons: (1) the founder already ruled "narrowly scoped"; B is the only option IAM enforces; (2) the action list is short and derived from code, and the saved plan is a ceiling the checker already enforces, so the extra risk of a missing action is small and recoverable; (3) it costs minutes once and removes the largest remaining exposure of the sitting (a broad privileged session next to agent-prepared commands); (4) B leaves no standing change and keeps the option to prove it with items 1 to 5. Present B as the default; present A as the explicit fallback the founder may choose.
 
 ### بيعطّل (what it blocks)
-Pending, G-2 only: the CP-23 step 3 sitting, Q-732 option C apply, Q-436 live proof (`j09` 42501), Q-597 re-read of `PayWebhookInbox`, B1 window opening (CP-03 GRANT) for the 16 new documents. Independent work (Q-788 text, Q-790 reviewer, checker merge) continues. The decision itself is cheap to take; the permission set is created only at the sitting.
+Pending, G-2 only: the CP-23 step 3 sitting, Q-732 option C apply, Q-436 live proof (`j09` 42501), Q-597 re-read of `PayWebhookInbox`, B1 window opening (CP-03 GRANT) for the 19 new documents. Independent work (Q-788 text, Q-790 reviewer, checker merge) continues. The decision itself is cheap to take; the permission set is created only at the sitting.
 
 ## Copy block (tab separated, for chat clients without widgets)
 ```
