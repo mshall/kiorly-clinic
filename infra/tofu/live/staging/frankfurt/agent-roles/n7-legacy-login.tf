@@ -6,7 +6,7 @@
 # which are literal on purpose (the B2 pin pattern: editing a SQL file without re-pinning here is a visible review diff and a red test; the document itself refuses, exit 6, when the hash differs).
 # Nothing is applied by merging this file. `tofu apply`, the T-11 document-name policy (`kiorly-test-n7-*` is a NEW prefix that the private role policy may not yet cover: founder-gated, not in this repository) and the
 # N7 revocation itself are founder SSO window actions. The verifier is the standalone host script n7-verify.sh (read only, not an SSM document: it would be a third create on top of the two this file adds).
-# A7 plan-count note: this file adds 2 `aws_ssm_document` (retire, restore) to this root, so an untargeted plan of the root reports the two new addresses as OUTSIDE_SET plus COUNT_MISMATCH (STOP) until A7 re-derives EXPECTED_ADD (16 -> 18), the derived DOC_NAMES (30 -> 32), the pinned plan-check/G2 tests and any recorded policy sha256; the targeted plan is unaffected. The constants in agent-roles-plan-check.mjs are intentionally NOT changed here (A7 re-derives).
+# A7 plan-count note: this file adds 2 `aws_ssm_document` (retire, restore) to this root. The two N7 documents are deliberately outside the sitting set and `printTargets`: they are applied separately by the founder after H0 (C15) with their own targeted plan and review. The constants in agent-roles-plan-check.mjs are intentionally NOT changed here and do not list them; an untargeted plan of the root therefore reports the two new addresses as OUTSIDE_SET plus COUNT_MISMATCH (STOP), while the targeted plan is unaffected.
 
 locals {
   n7_retire_sql_sha    = "37e8e326c2300024b1787aca70205f2b0e6e2fc854468590e672a884b97ff49b"

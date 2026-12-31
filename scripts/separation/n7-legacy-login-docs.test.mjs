@@ -145,6 +145,19 @@ test('A6 fix: providersplit-roles-check.sh exits 1 on RESULT FAIL and 2 when a s
   assert.match(prov, /pwo="\$\(jq -r '\.kiorly_provider_password \/\/ empty'/, 'the old-login key is read here (check document, both phases), documented in the header');
 });
 
+test('A7 sitting wording (Q-1019 R2): the two N7 documents are deliberately outside the sitting set and printTargets; no forward instruction to add them to EXPECTED_ADD and no hard-coded future totals', () => {
+  const readme = rd('README.md');
+  for (const [n, t] of [['README.md', readme], ['n7-legacy-login.tf', tf]]) {
+    assert.match(t, /deliberately outside the sitting set/, `${n}: states the two N7 documents are deliberately outside the sitting set`);
+    assert.match(t, /printTargets/, `${n}: names printTargets as unaffected`);
+    assert.doesNotMatch(t, /must add\s+`?n7_legacy_login_retire`?/, `${n}: no instruction to add the N7 documents to EXPECTED_ADD`);
+    assert.doesNotMatch(t, /EXPECTED_ADD \(16 -> 18\)|DOC_NAMES \(30 -> 32\)|16 -> 18|30 -> 32/, `${n}: no hard-coded future A7 totals`);
+    assert.doesNotMatch(t, /DEFERRED_N7/, `${n}: PR 1117 naming is not cited before PR 1117 is merged`);
+  }
+  assert.match(readme, /applied separately by the founder/, 'README: the two N7 documents are applied separately by the founder with their own targeted plan');
+  assert.match(tf, /intentionally NOT changed here/, 'tf: the plan-check constants are intentionally not changed here');
+});
+
 test('naming: the new files carry no account, host or key material', () => {
   for (const [n, t] of Object.entries(ALL)) {
     assert.doesNotMatch(t, /AKIA[0-9A-Z]{12}|\b\d{12}\b|-----BEGIN|arn:aws/, n);
