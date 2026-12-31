@@ -58,7 +58,7 @@ function run(script, { params = {}, placeholders = {}, docker = 'exit 0', state 
   put('df', 'printf "Filesystem 1024-blocks Used Available Capacity Mounted\\n/dev/stub 99999999 1 99999998 1%% /\\n"');
   put('docker', `args="$*"\necho "$args" >> "${root}/docker.log"\n${docker}`);
   writeFileSync(join(root, 'kxlib.sh'), `KX_ENV=test; KX_DB_MODE=host; KX_REGISTRY_URL=registry.invalid
-kx_secret_get() { case "$1" in postgres) printf '%s' '{"kiorly_provider_runtime_password":"x","kiorly_provider_migrator_password":"y","platform_password":"z"}';; *) printf '%s' '{"KIORLY_FLAGS_SECRET":"s","KIORLY_FLAGS_PRODUCT_KEY":"k"}';; esac; }
+kx_secret_get() { case "$1" in postgres) printf '%s' '{"kiorly_provider_runtime_password":"x","kiorly_provider_migrator_password":"y","kiorly_platform_runtime_password":"z","kiorly_platform_migrator_password":"m"}';; *) printf '%s' '{"KIORLY_FLAGS_SECRET":"s","KIORLY_FLAGS_PRODUCT_KEY":"k"}';; esac; }
 kx_registry_login() { :; }
 `);
   writeFileSync(join(root, 'platform.env'), `SEPARATION_PORT_SECRET=${'p'.repeat(40)}\n`);
@@ -160,12 +160,20 @@ esac
 exit 0`;
 test('parity: routes PASS and a p5 refusal after the work dir was made (embedded hash differs, exit 6) leave no run dir or temp file', () => {
   assert.match(rd('providersplit-ops.tf'), new RegExp(`ops_routes_sha\\s+=\\s+"${sha(routes)}"`), 'the stub renders the reviewed route checker');
-  const ok = run('providersplit-ops-parity.sh', { params: { tag: 'abcdef12-provider-migrate', part: 'routes' }, placeholders: parityPh('0'.repeat(64)), docker: parityDocker });
+  const ok = run('providersplit-ops-parity.sh', { params: { tag: 'abcdef12-provider-migrate', part: 'routes', identity: 'independent' }, placeholders: parityPh('0'.repeat(64)), docker: parityDocker });
   assert.equal(ok.status, 0, ok.out); assert.match(ok.out, /^parity=PASS$/m);
   clean(ok, 'routes');
-  const bad = run('providersplit-ops-parity.sh', { params: { tag: 'abcdef12-provider-migrate', part: 'p5' }, placeholders: parityPh('0'.repeat(64)), docker: parityDocker });
+  const bad = run('providersplit-ops-parity.sh', { params: { tag: 'abcdef12-provider-migrate', part: 'p5', identity: 'independent' }, placeholders: parityPh('0'.repeat(64)), docker: parityDocker });
   assert.equal(bad.status, 6, bad.out); assert.match(bad.out, /script_hashes=match/); assert.match(bad.out, /refused: embedded file hash differs/);
   clean(bad, 'p5 refusal');
+});
+
+test('parity: the retired old login names and unknown identities are refused (exit 2) before any docker call; the bag holds no old-login key', () => {
+  for (const identity of ['legacy', 'platform', 'kiorly_platform', 'kiorly_provider', '']) {
+    const r = run('providersplit-ops-parity.sh', { params: { tag: 'abcdef12-provider-migrate', part: 'all', identity }, placeholders: parityPh('0'.repeat(64)), docker: parityDocker });
+    assert.equal(r.status, 2, `${identity}: ${r.out}`); assert.match(r.out, /refused: identity must be independent or independent-owner/); assert.equal(r.log, '', `${identity}: no docker call`);
+    clean(r, `identity ${identity}`);
+  }
 });
 
 test('p5-run: a refused preflight (Provider not running, exit 3) leaves no run dir or temp file', () => {

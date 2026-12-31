@@ -44,7 +44,8 @@ resource "aws_ssm_document" "provider_split_switch_preflight" {
     schemaVersion = "2.2"
     description   = "W554 TEST (read only): every precondition of the Provider switch window as one PASS/FAIL table (host, disk, credentials, role matrix, dry final delta, flag snapshot, Pay owner port with its eight operations)."
     parameters = {
-      tag = { type = "String", description = "image tag <8 hex>-provider-migrate in the TEST platform repository (the dry delta runs from it)", allowedPattern = "^[0-9a-f]{8}-provider-migrate$" }
+      tag      = { type = "String", description = "image tag <8 hex>-provider-migrate in the TEST platform repository (the dry delta runs from it)", allowedPattern = "^[0-9a-f]{8}-provider-migrate$" }
+      identity = { type = "String", description = "independent (default) | independent-owner: the independent logins the embedded dry delta connects as (the old logins platform and kiorly_provider are refused)", allowedPattern = "^(independent|independent-owner)$", default = "independent" }
     }
     mainSteps = [{
       action = "aws:runShellScript"
