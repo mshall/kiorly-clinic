@@ -225,6 +225,55 @@ describe("Business-only profile: one Postgres password per role (C2 F1/F2)", () 
     assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)), `expected shared-db-password across files; got ${[...rules(got)].join(",") || "nothing"}`);
   });
 
+  // A14 review follow-up: L-a (URL not parsed when wrapped, driver/jdbc scheme, variable scheme, key=value DSN) and L-b (first "?" inside ${VAR:?msg}).
+  const CLINIC_URL = "postgresql://clinic_app:${CLINIC_APP_PG_PASSWORD:?set-a-private-password}@postgres:5432/kiorly_clinic";
+  const swapClinicUrl = (replacement) => tree((rel, t) => (rel.endsWith(".yml") ? t.replace(CLINIC_URL, () => replacement) : t));
+  const refusesSuperuserReuse = (replacement, label) => {
+    const got = checkProfile(swapClinicUrl(replacement));
+    assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)), `${label}: expected shared-db-password; got ${[...rules(got)].join(",") || "nothing"}`);
+    for (const f of got) assert.ok(!/postgres(?:ql)?:\/\/[^:\s]+:[^@\s]+@/.test(f.detail), "no credential value in a finding");
+  };
+
+  it("NEGATIVE (L-a): the superuser variable inside an outer :- default wrapping the URL is refused", () => {
+    refusesSuperuserReuse("${CLINIC_DATABASE_URL:-postgresql://clinic_app:${BUSINESS_PG_PASSWORD}@postgres:5432/kiorly_clinic}", "outer :- default");
+  });
+  it("NEGATIVE (L-a): the superuser variable inside an outer :+ alternative wrapping the URL is refused", () => {
+    refusesSuperuserReuse("${CLINIC_DATABASE_URL:+postgresql://clinic_app:${BUSINESS_PG_PASSWORD}@postgres:5432/kiorly_clinic}", "outer :+ alternative");
+  });
+  it("NEGATIVE (L-a): a +driver scheme (postgresql+asyncpg://) with the superuser variable is refused", () => {
+    refusesSuperuserReuse("postgresql+asyncpg://clinic_app:${BUSINESS_PG_PASSWORD}@postgres:5432/kiorly_clinic", "+driver scheme");
+  });
+  it("NEGATIVE (L-a): a jdbc:postgresql:// scheme with the superuser variable is refused", () => {
+    refusesSuperuserReuse("jdbc:postgresql://clinic_app:${BUSINESS_PG_PASSWORD}@postgres:5432/kiorly_clinic", "jdbc scheme");
+  });
+  it("NEGATIVE (L-a): a scheme taken from a variable with the superuser variable is refused", () => {
+    refusesSuperuserReuse("${CLINIC_DB_SCHEME}://clinic_app:${BUSINESS_PG_PASSWORD}@postgres:5432/kiorly_clinic", "variable scheme");
+  });
+  it("NEGATIVE (L-a): a key=value DSN carrying the superuser variable as password is refused", () => {
+    refusesSuperuserReuse("host=postgres port=5432 dbname=kiorly_clinic user=clinic_app password=${BUSINESS_PG_PASSWORD}", "key=value DSN");
+  });
+  it("NEGATIVE (L-a): a quoted key=value DSN password is refused", () => {
+    refusesSuperuserReuse("host=postgres user=clinic_app password='${BUSINESS_PG_PASSWORD}' dbname=kiorly_clinic", "quoted DSN");
+  });
+  it("NEGATIVE (L-b): a ?password= query parameter after a ${VAR:?message} in the userinfo is not hidden by that first question mark", () => {
+    refusesSuperuserReuse("postgresql://clinic_app:${CLINIC_APP_PG_PASSWORD:?set-a-private-password}@postgres:5432/kiorly_clinic?password=${BUSINESS_PG_PASSWORD}", "query after userinfo ?");
+  });
+  it("NEGATIVE (fail closed): a database URL whose password variable cannot be parsed is reported, not passed", () => {
+    const got = checkProfile(swapClinicUrl("postgresql://${CLINIC_DB_USER_PASSWORD}@postgres:5432/kiorly_clinic"));
+    assert.ok(got.some((f) => f.rule === "db-password-unparsed" && /CLINIC_DB_USER_PASSWORD/.test(f.detail)), `expected db-password-unparsed; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+  it("POSITIVE: wrapped/driver/DSN forms with their own per-role variable stay accepted", () => {
+    for (const url of [
+      "${CLINIC_DATABASE_URL:-postgresql://clinic_app:${CLINIC_APP_PG_PASSWORD}@postgres:5432/kiorly_clinic}",
+      "postgresql+asyncpg://clinic_app:${CLINIC_APP_PG_PASSWORD:?set-a-private-password}@postgres:5432/kiorly_clinic",
+      "host=postgres user=clinic_app password=${CLINIC_APP_PG_PASSWORD:?set-a-private-password} dbname=kiorly_clinic",
+      "postgresql://clinic_app:${CLINIC_APP_PG_PASSWORD:?set-a-private-password}@postgres:5432/kiorly_clinic?sslmode=disable",
+    ]) {
+      const got = checkProfile(swapClinicUrl(url));
+      assert.equal(got.some((f) => f.rule === "shared-db-password" || f.rule === "db-password-unparsed"), false, `unexpected finding for ${url.slice(0, 40)}: ${got.map((f) => f.rule).join(",")}`);
+    }
+  });
+
   it("audit owner map: the new app-role password variables are owned by their own service, the superuser stays infra, and none is allowlisted as shared", () => {
     const cfg = loadConfig();
     assert.equal(cfg.secretOwners.BUSINESS_PG_PASSWORD, "infra");

@@ -66,44 +66,92 @@ function varRefsIn(value) {
   return [...out];
 }
 
-/** Role and password expression of a Postgres-style URL in `user:password@host` form. Braces may nest and hold spaces. */
-function dbUrlPassword(value) {
-  const s = String(value ?? "").trim();
-  const scheme = /^postgres(?:ql)?:\/\//i.exec(s);
-  if (!scheme) return null;
-  const rest = s.slice(scheme[0].length);
+const PASSWORD_NAME = /PASS(?:WORD|WD)|(?:^|_)PW(?:$|_)/i;
+const QUERY_PASSWORD_KEY = /^(?:password|pgpassword|passwd|pass|pwd)$/i;
+
+/** Index of the first `:` at interpolation depth 0, or -1. */
+function topLevelColon(s) {
   let depth = 0;
-  let at = -1;
-  for (let i = 0; i < rest.length; i++) {
-    const c = rest[i];
-    if (c === "$" && rest[i + 1] === "{") { depth++; i++; continue; }
-    if (c === "}" && depth > 0) { depth--; continue; }
-    if (depth === 0 && (c === "/" || c === "?" || c === "#")) return null;
-    if (c === "@" && depth === 0) { at = i; break; }
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "$" && s[i + 1] === "{") { depth++; i++; continue; }
+    if (s[i] === "}" && depth > 0) { depth--; continue; }
+    if (s[i] === ":" && depth === 0) return i;
   }
-  if (at < 0) return null;
-  const userinfo = rest.slice(0, at);
-  const colon = userinfo.indexOf(":");
-  if (colon < 1) return null;
-  const role = userinfo.slice(0, colon);
-  const expr = userinfo.slice(colon + 1);
-  if (!role || !expr) return null;
-  return { role, expr };
+  return -1;
 }
 
-/** Role and password expression of a Postgres-style URL that carries the password in a query parameter (password/pgpassword/pass). */
-function dbUrlQueryPassword(value) {
-  const s = String(value ?? "").trim();
-  const scheme = /^postgres(?:ql)?:\/\//i.exec(s);
-  if (!scheme) return null;
-  const q = s.indexOf("?");
-  if (q < 0) return null;
-  const m = /(?:^|&)(?:password|pgpassword|pass)=([^&#]*)/i.exec(s.slice(q + 1));
-  if (!m || !m[1]) return null;
-  const authority = s.slice(scheme[0].length, q).split("/")[0];
-  const at = authority.lastIndexOf("@");
-  const userinfo = at >= 0 ? authority.slice(0, at) : "";
-  return { role: userinfo ? userinfo.split(":")[0] : null, expr: m[1] };
+/** Split on `sep` at interpolation depth 0 (a `${...:?msg}` or `${...:-a&b}` never splits). */
+function splitTopLevel(s, sep) {
+  const out = [];
+  let depth = 0, from = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "$" && s[i + 1] === "{") { depth++; i++; continue; }
+    if (s[i] === "}" && depth > 0) { depth--; continue; }
+    if (s[i] === sep && depth === 0) { out.push(s.slice(from, i)); from = i + 1; }
+  }
+  out.push(s.slice(from));
+  return out;
+}
+
+/**
+ * Every password expression carried by a database connection value (AH-C2 F1/F2, fail closed). Finds each `://` anywhere in the value, so a
+ * URL wrapped in an outer `${X:-...}` / `${X:+...}` default, a `postgresql+driver://` or `jdbc:postgresql://` scheme and a scheme taken from
+ * a variable are all parsed. Scanning is interpolation-depth aware: a `?` or `:` inside `${VAR:?message}` never ends the userinfo or starts the
+ * query. Also reads key=value DSNs (`password=...`). `urlLike` reports that a database-looking URL was seen, so the caller can refuse a
+ * password variable it could not place. Names only; the returned expressions are hashed or reduced to variable names by the caller.
+ */
+export function dbPasswordUses(value) {
+  const s = String(value ?? "");
+  const uses = [];
+  let urlLike = false;
+  for (const m of s.matchAll(/:\/\//g)) {
+    let j = m.index;
+    while (j > 0 && /[A-Za-z0-9+.\-_:${}]/.test(s[j - 1])) j--;
+    const scheme = s.slice(j, m.index);
+    if (!/postgres/i.test(scheme) && !scheme.includes("$")) continue;
+    urlLike = true;
+    const rest = s.slice(m.index + 3);
+    let depth = 0, at = -1, authEnd = -1, q = -1, end = rest.length;
+    for (let i = 0; i < rest.length; i++) {
+      const c = rest[i];
+      if (c === "$" && rest[i + 1] === "{") { depth++; i++; continue; }
+      if (c === "}") { if (depth > 0) { depth--; continue; } end = i; break; }
+      if (depth !== 0) continue;
+      if (c === "#") { end = i; break; }
+      if ((c === "/" || c === "?") && authEnd < 0) authEnd = i;
+      if (c === "?" && q < 0) q = i;
+      if (c === "@" && authEnd < 0 && at < 0) at = i;
+    }
+    let role = null;
+    if (at >= 0) {
+      const userinfo = rest.slice(0, at);
+      const colon = topLevelColon(userinfo);
+      role = (colon >= 0 ? userinfo.slice(0, colon) : userinfo) || null;
+      if (colon >= 1 && userinfo.slice(colon + 1)) uses.push({ role, expr: userinfo.slice(colon + 1) });
+    }
+    if (q >= 0) {
+      for (const param of splitTopLevel(rest.slice(q + 1, end), "&")) {
+        const eq = param.indexOf("=");
+        if (eq > 0 && QUERY_PASSWORD_KEY.test(param.slice(0, eq)) && param.slice(eq + 1)) uses.push({ role, expr: param.slice(eq + 1) });
+      }
+    }
+  }
+  for (const m of s.matchAll(/(?:^|[\s;])(?:password|pgpassword|passwd|pwd)\s*=\s*/gi)) {
+    const rest = s.slice(m.index + m[0].length);
+    const quote = /^['"]/.test(rest) ? rest[0] : "";
+    const body = quote ? rest.slice(1) : rest;
+    let depth = 0, end = body.length;
+    for (let i = 0; i < body.length; i++) {
+      const c = body[i];
+      if (c === "$" && body[i + 1] === "{") { depth++; i++; continue; }
+      if (c === "}") { if (depth > 0) { depth--; continue; } end = i; break; }
+      if (depth === 0 && (quote ? c === quote : /[\s;]/.test(c))) { end = i; break; }
+    }
+    const expr = body.slice(0, end);
+    const user = /(?:^|[\s;])user(?:name)?\s*=\s*['"]?([^\s;'"]+)/i.exec(s);
+    if (expr) uses.push({ role: user ? user[1] : null, expr });
+  }
+  return { uses, urlLike };
 }
 
 function walkStrings(node, visit, pathKey = "") {
@@ -151,8 +199,13 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
   const noteComposePasswords = (file, service, envObj, isPostgres) => {
     for (const [key, raw] of Object.entries(envObj)) {
       const value = String(raw ?? "");
-      const urlParts = [dbUrlPassword(value), dbUrlQueryPassword(value)].filter(Boolean);
+      const { uses: urlParts, urlLike } = dbPasswordUses(value);
       for (const u of urlParts) notePasswordValue(file, service, key, u.expr, { kind: "app-role", role: u.role });
+      if (urlLike) {
+        // Fail closed: a password-named variable inside a database URL that no parsed password position accounts for cannot be attributed to a role.
+        const placed = new Set(urlParts.flatMap((u) => varRefsIn(u.expr)));
+        for (const variable of varRefsIn(value)) if (PASSWORD_NAME.test(variable) && !placed.has(variable)) add("db-password-unparsed", file, `${service}.${key}: ${variable} appears in a database URL where its role cannot be determined`);
+      }
       if (PASSWORD_KEY.test(key) && !urlParts.length) {
         const kind = /^POSTGRES(?:QL)?_PASSWORD$/.test(key) || isPostgres ? "superuser" : "app-side";
         notePasswordValue(file, service, key, value, { kind, role: null });
