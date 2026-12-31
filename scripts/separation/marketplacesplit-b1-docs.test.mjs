@@ -131,7 +131,7 @@ for (const [action, ok] of [['apply', 'applied=yes'], ['reverse', 'reversed=yes'
 
 test('rolecheck: failed assertions exit non-zero', () => {
   const bag = JSON.stringify({ kiorly_marketplace_migrator_password: 'a', kiorly_marketplace_runtime_password: 'b', kiorly_marketplace_jobs_password: 'c' });
-  const r = harness('marketplacesplit-roles-check.sh', { view: 'all' }, { render: (t) => t, bag, dockerBody: 'case "$*" in *" -c "*) case "$*" in *"count(*) from pg_database where datname"*) echo 1;; *) echo "mismatch";; esac;; *) cat >/dev/null; echo "ERROR: 42501" >&2; exit 3;; esac' });
+  const r = harness('marketplacesplit-roles-check.sh', { view: 'all', phase: 'bridge' }, { render: (t) => t, bag, dockerBody: 'case "$*" in *" -c "*) case "$*" in *"count(*) from pg_database where datname"*) echo 1;; *) echo "mismatch";; esac;; *) cat >/dev/null; echo "ERROR: 42501" >&2; exit 3;; esac' });
   assert.match(r.out, /RESULT FAIL/);
   assert.equal(r.status, 1, r.out);
 });

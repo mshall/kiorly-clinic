@@ -11,6 +11,9 @@ C="${KX_PG_CONTAINER:-kx-test-postgres-1}"
 # kernel database name (O-1): `platform`; the old name stays accepted, anything else is refused (never interpolated unchecked)
 DB="${KX_PLATFORM_DB:-platform}"
 case "$DB" in platform|kiorly_platform) ;; *) echo "refused: database name not in the allowlist"; exit 2;; esac
+# old LOGIN role (A2): the real host login is `platform`; `kiorly_platform` is still accepted; anything else is refused before any docker call. The SQL itself also refuses a role that does not exist.
+OLD="${KX_PLATFORM_OLD_LOGIN:-platform}"
+case "$OLD" in platform|kiorly_platform) ;; *) echo "refused: old login name not in the allowlist"; exit 2;; esac
 S="$(mktemp -d "${KX_RUN:-/run}/kx-ahc2b1.XXXXXX")"; chmod 700 "$S"; trap 'rm -rf "$S"' EXIT
 # the SQL travels inside this document; its sha256 must equal the constants recorded at review time (computed from the repository files when the document is planned)
 cat > "$S/apply.sql" <<'__AHC2B1_APPLY__'
@@ -29,7 +32,7 @@ echo "kiorly_platform_catalog_before=$(P "$DB" "select md5(string_agg(table_name
 gen() { openssl rand -base64 36 | tr -dc 'A-Za-z0-9' | head -c 40; }
 run_sql() { # file, mode(commit|rollback), then psql -v args
   f="$1"; m="$2"; shift 2
-  { echo "BEGIN;"; cat "$f"; if [ "$m" = commit ]; then echo "COMMIT;"; else echo "ROLLBACK;"; fi; } | docker exec -i "$C" psql -U postgres -d "$DB" -X -q -A -t -F '|' -v ON_ERROR_STOP=1 -v kdb="$DB" "$@" 2>&1 | sed -E 's/[0-9]{12}/<A>/g'
+  { echo "BEGIN;"; cat "$f"; if [ "$m" = commit ]; then echo "COMMIT;"; else echo "ROLLBACK;"; fi; } | docker exec -i "$C" psql -U postgres -d "$DB" -X -q -A -t -F '|' -v ON_ERROR_STOP=1 -v kdb="$DB" -v old="$OLD" "$@" 2>&1 | sed -E 's/[0-9]{12}/<A>/g'
 }
 case "$A" in
   dry)
@@ -53,7 +56,7 @@ case "$A" in
     ;;
   reverse)
     run_sql "$S/reverse.sql" commit
-    echo "reversed=yes (roles kept, LOGIN removed, ownership back to the old login)"
+    echo "reversed=yes (roles kept, LOGIN removed, ownership back to the old login $OLD)"
     ;;
 esac
 echo "kiorly_platform_catalog_after=$(P "$DB" "select md5(string_agg(table_name||'.'||column_name||'.'||data_type, ',' order by table_name, ordinal_position)), count(distinct table_name) from information_schema.columns where table_schema='public'")"

@@ -27,6 +27,7 @@ test('one fixed T-11 rolecheck document, view allowlist, same shape as the Provi
   assert.equal((tf.match(/Purpose = "T-11"/g) ?? []).length, 2);
   assert.match(tf, /file\("\$\{path\.module\}\/platformsplit-roles-check\.sh"\)/);
   assert.match(tf, /allowedPattern = "\^\(catalog\|negative\|all\)\$", default = "all"/);
+  assert.match(tf, /phase = \{ type = "String", .* allowedPattern = "\^\(bridge\|retired\)\$", default = "bridge" \}/);
   assert.match(tf, /runCommand = split\("\\n", trimspace\(local\.platform_roles_check_script\)\)/);
   assert.doesNotMatch(tf, /aws_iam_|aws_ssm_(parameter|association)|aws_ssm_document_permission/);
   assert.doesNotMatch(tf, /No rolecheck document for the platform yet/);
@@ -38,7 +39,10 @@ test('script: view allowlist, TEST host only, database allowlist, four roles of 
   assert.match(check, /\[ "\$KX_ENV" = "test" \] \|\| \{ echo "refused: not the TEST host"; exit 2; \}/);
   assert.match(check, /DB="\$\{KX_PLATFORM_DB:-platform\}"/);
   assert.match(check, /case "\$DB" in platform\|kiorly_platform\) ;; \*\) echo "refused: database name not in the allowlist"; exit 2;; esac/);
-  for (const [k, v] of Object.entries({ R_OWN: roles.owner, R_MIG: roles.migrator, R_RUN: roles.runtime, R_JOB: roles.jobs, R_OLD: cfg.prefix })) assert.match(check, new RegExp(`${k}=${v}\\b`));
+  for (const [k, v] of Object.entries({ R_OWN: roles.owner, R_MIG: roles.migrator, R_RUN: roles.runtime, R_JOB: roles.jobs })) assert.match(check, new RegExp(`${k}=${v}\\b`));
+  assert.match(check, /R_OLD="\$OLD"/);
+  assert.match(check, /^OLD="\$\{KX_PLATFORM_OLD_LOGIN:-platform\}"$/m);
+  assert.equal(cfg.oldLogin, 'platform');
   assert.equal(cfg.db, 'platform');
   for (const r of ['migrator', 'runtime', 'jobs']) assert.match(check, new RegExp(`\\.kiorly_platform_${r}_password`));
   assert.match(apply, /kiorly_platform_owner/);
@@ -97,7 +101,7 @@ function harness(params, { dockerBody = 'exit 0', bag = '{}', env = 'test', extr
   const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
   put('docker', `echo "$@" >> "${root}/docker.log"\n${dockerBody}`);
   writeFileSync(join(root, 'kxlib.sh'), `KX_ENV=${env}\nkx_secret_get() { printf '%s' '${bag}'; }\n`);
-  let t = check; for (const [k, v] of Object.entries(params)) t = t.replaceAll(`{{${k}}}`, v);
+  let t = check; for (const [k, v] of Object.entries({ phase: 'bridge', ...params })) t = t.replaceAll(`{{${k}}}`, v);
   writeFileSync(join(root, 'run.sh'), t);
   const r = spawnSync('bash', [join(root, 'run.sh')], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, KX_LIB: join(root, 'kxlib.sh'), KX_PG_CONTAINER: 'stub', ...extraEnv } });
   const log = existsSync(join(root, 'docker.log')) ? readFileSync(join(root, 'docker.log'), 'utf8') : '';
@@ -204,7 +208,7 @@ function scratchRun({ mutateSql = '', adminSql = '' } = {}) {
     assert.equal(sh(['exec', '-u', 'root', name, 'sh', '-c', `echo "${ip} postgres" >> /etc/hosts`]).status, 0);
     su('postgres', 'create database platform; revoke all on database platform from public;');
     for (const c of CONFIGS.filter((x) => x.key !== 'platform')) su('postgres', `create database ${c.db}; revoke all on database ${c.db} from public;`);
-    su('postgres', 'create role kiorly_platform login nosuperuser;');
+    su('postgres', 'create role platform login nosuperuser;');
     for (const role of foreignLoginRoles(cfg)) su('postgres', `create role ${role} login nosuperuser;`);
     const baseline = spawnSync('bash', ['-c', `cat "${process.env.PLATFORM_BASELINE_DIR}"/*/migration.sql 2>/dev/null || cat "${process.env.PLATFORM_BASELINE_DIR}"/*.sql`], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout;
     su('platform', baseline);
@@ -215,7 +219,7 @@ function scratchRun({ mutateSql = '', adminSql = '' } = {}) {
     if (adminSql) su('postgres', adminSql);
     root = mkdtempSync(join(tmpdir(), 'pfrc-scratch-'));
     writeFileSync(join(root, 'kxlib.sh'), `KX_ENV=test\nkx_secret_get() { printf '%s' '${JSON.stringify({ kiorly_platform_migrator_password: pw.migrator, kiorly_platform_runtime_password: pw.runtime, kiorly_platform_jobs_password: pw.jobs })}'; }\n`);
-    writeFileSync(join(root, 'run.sh'), check.replaceAll('{{view}}', 'all'));
+    writeFileSync(join(root, 'run.sh'), check.replaceAll('{{view}}', 'all').replaceAll('{{phase}}', 'bridge'));
     const r = spawnSync('bash', [join(root, 'run.sh')], { encoding: 'utf8', maxBuffer: 1 << 28, env: { PATH: process.env.PATH, KX_LIB: join(root, 'kxlib.sh'), KX_PG_CONTAINER: name } });
     return { status: r.status, out: r.stdout + r.stderr };
   } finally { sh(['rm', '-fv', name]); if (root) rmSync(root, { recursive: true, force: true }); }
@@ -243,7 +247,7 @@ const mutants = {
   'jobs TRUNCATE on InboxEvent (M9)': { mutateSql: 'grant truncate on public."InboxEvent" to kiorly_platform_jobs;', row: /^c25 cat d expect=\[0\] FAIL/m },
   'jobs TRIGGER on a table (M10)': { mutateSql: 'grant trigger on public."FlagValue" to kiorly_platform_jobs;', row: /^c25 cat d expect=\[0\] FAIL/m },
   'a foreign login granted CONNECT on the platform database, no table privilege (M11)': { adminSql: 'grant connect on database platform to kiorly_marketplace_runtime;', row: /^c26 cat d expect=\[0\] FAIL/m },
-  'the old login granted CONNECT on another database (M15)': { adminSql: 'grant connect on database kiorly_provider to kiorly_platform;', row: /^c15 cat d expect=\[0\] FAIL/m },
+  'the old login granted CONNECT on another database (M15)': { adminSql: 'grant connect on database kiorly_provider to platform;', row: /^c15 cat d expect=\[0\] FAIL/m },
 };
 for (const [name, m] of Object.entries(mutants)) {
   test(`scratch mutant killed: ${name}`, { skip: !scratchOn }, () => {

@@ -34,10 +34,13 @@ export const CONFIGS = [
   // Marketplace is a NEW database (no old login role, no bridge membership); `sample` are two tables of the real split baseline that carry an `id` column (Q-148: `Order`/`Listing` do not exist there).
   { key: 'marketplace', db: 'kiorly_marketplace', prefix: 'kiorly_marketplace', sample: ['ActivationRedemption', 'LabPatientMerge'], newDatabase: true,
     jobs: ['OutboxEvent', 'InboxEvent'], money: [] },
-  { key: 'platform', db: 'platform', prefix: 'kiorly_platform', // O-1: the kernel DATABASE is `platform`; `kiorly_platform` is only the role prefix (and today's login role)
+  { key: 'platform', db: 'platform', prefix: 'kiorly_platform', oldLogin: 'platform', // A2: the real host login is `platform` (cfg.oldLogin; other databases: the prefix is the login); O-1: the kernel DATABASE is `platform`; `kiorly_platform` is only the role prefix (and today's login role)
     sample: ['PatientProfile', 'FlagValue'],
     jobs: ['OutboxEvent', 'InboxEvent'], jobsReadDenied: ['PayWebhookInbox'], money: [] },
 ];
+
+/** The old LOGIN role of a database (bridge target): cfg.oldLogin when set (platform), else the prefix (provider). */
+export const oldLoginOf = (cfg) => cfg.oldLogin ?? cfg.prefix;
 
 export const rolesOf = (cfg) => ({
   owner: `${cfg.prefix}_owner`, migrator: `${cfg.prefix}_migrator`,
@@ -335,14 +338,14 @@ export function expectedEntries(cfg) {
   e(`REVOKE|${db}|PUBLIC`, 'ALL'); for (const x of [r.migrator, r.runtime, r.jobs]) { e(`REVOKE|${db}|${x}`, 'ALL'); e(`GRANT|${db}|${x}`, 'CONNECT'); }
   e('REVOKE|schema:public|PUBLIC', 'ALL'); e(`GRANT|schema:public|${r.migrator}`, 'CREATE,USAGE'); e(`GRANT|schema:public|${r.runtime}`, 'USAGE'); e(`GRANT|schema:public|${r.jobs}`, 'USAGE');
   e(`OWNER|database|${r.owner}`, 'OWNER'); e(`OWNER|schema|${r.owner}`, 'OWNER'); for (const k of ['table', 'sequence', 'type', 'function']) e(`OWNER|${k}|${r.migrator}`, 'OWNER');
-  if (!cfg.newDatabase) e(`MEMBER|${r.migrator}|${cfg.prefix}`, 'MEMBER');
+  if (!cfg.newDatabase) e(`MEMBER|${r.migrator}|${oldLoginOf(cfg)}`, 'MEMBER');
   e(`GRANT|tables:*@public|${r.runtime}`, DML); e(`GRANT|sequences:*@public|${r.runtime}`, 'SELECT,USAGE'); e(`REVOKE|table:_prisma_migrations|${r.runtime}`, 'ALL');
   for (const t of cfg.jobs) e(`GRANT|table:${t}|${r.jobs}`, DML);
   // new database: jobs gets only the sequences its two tables own (granted per sequence in a loop), not every sequence
   if (cfg.newDatabase) e('GRANT|sequence:%s|' + r.jobs, 'SELECT,USAGE'); else e(`GRANT|sequences:*@public|${r.jobs}`, 'SELECT,USAGE');
   e('REVOKE|functions:*@public|PUBLIC', 'EXECUTE'); for (const x of [r.runtime, r.jobs, r.migrator]) e(`GRANT|function:each|${x}`, 'EXECUTE');
   // new database: only the migrator creates objects, so default privileges are written for it alone and the document sets no default function privileges (recorded in NEW_DATABASE_DEVIATIONS)
-  for (const f of (cfg.newDatabase ? [r.migrator] : [r.migrator, cfg.prefix])) {
+  for (const f of (cfg.newDatabase ? [r.migrator] : [r.migrator, oldLoginOf(cfg)])) {
     e(`DEFGRANT|for=${f}|schema=public|tables|${r.runtime}`, DML); e(`DEFGRANT|for=${f}|schema=public|sequences|${r.runtime}`, 'SELECT,USAGE');
     if (cfg.newDatabase) continue;
     e(`DEFREVOKE|for=${f}|schema=*|functions|PUBLIC`, 'EXECUTE'); for (const x of [r.runtime, r.jobs]) e(`DEFGRANT|for=${f}|schema=public|functions|${x}`, 'EXECUTE');
@@ -369,7 +372,9 @@ export function diffEntries(actual, expected) {
 export function parseGrantDoc(sql) {
   // the platform documents take the database name as a psql variable (`:"kdb"`, default set by `\set kdb <name>`); resolve it to the default so the checks below see the real name
   const kdbDefault = /^\\set\s+kdb\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/m.exec(String(sql))?.[1];
-  const t = stripSqlComments(sql).replace(/:"kdb"/g, kdbDefault ?? ':"kdb"');
+  // the same for the old LOGIN role (`:"old"`, default set by `\set old <name>`, A2)
+  const oldDefault = /^\\set\s+old\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/m.exec(String(sql))?.[1];
+  const t = stripSqlComments(sql).replace(/:"kdb"/g, kdbDefault ?? ':"kdb"').replace(/:"old"/g, oldDefault ?? ':"old"');
   const roleNames = [...new Set([...t.matchAll(/\bkiorly_[a-z0-9_]+\b/g)].map((m) => m[0]))].sort();
   const dbNames = [...new Set([...t.matchAll(/(?:ALTER\s+DATABASE|ON\s+DATABASE)\s+([A-Za-z_][A-Za-z0-9_]*)/gi)].map((m) => m[1]))].sort();
   const jobsTables = [...t.matchAll(/FOREACH\s+\w+\s+IN\s+ARRAY\s+ARRAY\[([^\]]*)\]/gi)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1])).sort();
@@ -390,7 +395,7 @@ export function grantDryRun(cfg, baselineSqlTexts, grantDocSql) {
   const f = [];
   const need = (cond, id, msg) => { if (!cond) f.push({ id, msg }); };
   const own = new Set(Object.values(r));
-  const foreignRoles = doc.roleNames.filter((n) => n !== cfg.prefix && !own.has(n));
+  const foreignRoles = doc.roleNames.filter((n) => n !== cfg.prefix && n !== oldLoginOf(cfg) && !own.has(n));
   need(foreignRoles.length === 0, 'g01', `role or database name outside the ${cfg.prefix} prefix: ${foreignRoles.join(',')}`);
   need(doc.dbNames.length > 0 && doc.dbNames.every((d) => d === cfg.db), 'g02', `database names in the document: ${doc.dbNames.join(',') || 'none'} (expected only ${cfg.db})`);
   need(doc.publicGrants === 0, 'g03', `${doc.publicGrants} GRANT ... TO PUBLIC statement(s)`);
@@ -565,7 +570,7 @@ export function scratchDoc({ key, baselineDir, grantDoc, others, minDenials, mut
     const version = su('postgres', 'show server_version');
     for (const c of CONFIGS) su('postgres', `create database ${c.db}; revoke all on database ${c.db} from public;`);
     for (let i = 0; i < Math.max(0, others - (CONFIGS.length - 1)); i++) su('postgres', `create database scratch_other_${i}; revoke all on database scratch_other_${i} from public;`);
-    if (!cfg.newDatabase) su('postgres', `create role ${cfg.prefix} login nosuperuser;`); // today's login of an existing database (bridge target of the document)
+    if (!cfg.newDatabase) su('postgres', `create role ${oldLoginOf(cfg)} login nosuperuser;`); // today's login of an existing database (bridge target of the document)
     if (sweep) for (const role of foreignLoginRoles(cfg)) su('postgres', `create role ${role} login nosuperuser;`); // the other services' logins exist cluster-wide on TEST; here they hold no grant
     for (const t of texts) su(cfg.db, t);
     su(cfg.db, 'create table if not exists public._prisma_migrations (id text);'); // Prisma creates the ledger; the baselines do not

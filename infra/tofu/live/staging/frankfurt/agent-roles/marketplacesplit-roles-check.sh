@@ -1,7 +1,10 @@
 #!/bin/bash
 set -eu
+# Phase (A3): `bridge` (default, pre-switch) is unchanged. `retired` (after the founder-authorized N7 NOLOGIN) adds c32 (the old login `kiorly_marketplace` cannot log in: rolcanlogin = f) and, when the bag holds its password, the probe o04 (SQLSTATE 28000 not permitted to log in). The old Marketplace login is not a bridge member, so no existing row changes meaning.
 V="{{view}}"
 case "$V" in catalog|negative|all) ;; *) echo "refused: unknown view"; exit 2;; esac
+PH="{{phase}}"
+case "$PH" in bridge|retired) ;; *) echo "refused: unknown phase"; exit 2;; esac
 . "${KX_LIB:-/usr/local/lib/kx/kx-lib.sh}"
 [ "$KX_ENV" = "test" ] || { echo "refused: not the TEST host"; exit 2; }
 C="${KX_PG_CONTAINER:-kx-test-postgres-1}"; DB=kiorly_marketplace
@@ -29,7 +32,8 @@ CA() { local id="$1" kind="$2" exp="$3" got; got="$(P "${5:-$DB}" "$4" 2>&1 | he
 # T id kind(allow|deny) role password db expected(sqlstate|any|ok|CONNECT_DENIED) sql : one real login over the network, statement inside a rolled-back transaction
 T() { local id="$1" kind="$2" role="$3" pw="$4" db="$5" exp="$6" sql="$7" out code
   out="$(printf 'BEGIN;\n%s;\nROLLBACK;\n' "$sql" | docker exec -i -e PGPASSWORD="$pw" -e PGCONNECT_TIMEOUT=8 "$C" psql -h postgres -U "$role" -d "$db" -X -q -t -A -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate 2>&1 >/dev/null | head -3 | tr '\n' ' ')" || true
-  if printf '%s' "$out" | grep -q 'does not have CONNECT privilege\|permission denied for database'; then code=CONNECT_DENIED
+  if printf '%s' "$out" | grep -q 'is not permitted to log in'; then code=28000
+  elif printf '%s' "$out" | grep -q 'does not have CONNECT privilege\|permission denied for database'; then code=CONNECT_DENIED
   elif printf '%s' "$out" | grep -qE 'password authentication failed|28P01'; then code=28P01
   elif printf '%s' "$out" | grep -qE 'ERROR: +[0-9A-Z]{5}'; then code="$(printf '%s' "$out" | grep -oE 'ERROR: +[0-9A-Z]{5}' | head -1 | grep -oE '[0-9A-Z]{5}$')"
   elif [ -z "$out" ]; then code=ok; else code="other:$(printf '%s' "$out" | cut -c1-60)"; fi
@@ -64,6 +68,7 @@ if [ "$V" = catalog ] || [ "$V" = all ]; then
   CA c17 d 0 "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and not exists (select 1 from pg_depend d where d.classid='pg_proc'::regclass and d.objid=p.oid and d.deptype='e') and (p.proacl is null or exists (select 1 from aclexplode(p.proacl) a where a.grantee=0))"
   CA c18 d f "select has_database_privilege('$R_OLD', '$DB', 'CONNECT')" postgres
   CA c19 d f "select rolsuper from pg_roles where rolname='$R_OLD'" postgres
+  if [ "$PH" = retired ]; then CA c32 d f "select rolcanlogin from pg_roles where rolname='$R_OLD'" postgres; fi
   CA c20 d 0 "select count(*) from pg_roles r where r.rolname in ('$R_RUN','$R_JOB','$R_MIG') and (pg_has_role(r.oid, (select oid from pg_roles where rolname='platform'), 'member') or pg_has_role(r.oid, (select oid from pg_roles where rolname='kiorly_provider'), 'member'))" postgres
   # c30 (criterion 5 guard): none of the 19 PLATFORM-owned Pay ledger tables may exist in this database
   CA c30 d 0 "select count(*) from pg_tables where schemaname='public' and tablename in ('LedgerEntry','LedgerTx','Payout','PaymentIntent','PaymentAttempt','PaymentDispute','PaymentMethodToken','Refund','PayLink','PayLinkIssue','PayRoutingDecision','PayWebhookInbox','PspSettlementFile','PspSettlementLine','PspSetting','PayKillSwitch','PayMatchSignal','PayOrgProviderPref','PayFraudAssessment')"
@@ -112,6 +117,10 @@ if [ "$V" = negative ] || [ "$V" = all ]; then
   T g05 deny $R_MIG "$pwm" $DB 42501 "alter database $DB owner to $R_MIG"
   T g06 deny $R_MIG "$pwm" $DB 42501 'set role postgres'
   TT _prisma_migrations g01 allow $R_MIG "$pwm" $DB ok 'select count(*) from public._prisma_migrations'
+fi
+if [ "$PH" = retired ] && { [ "$V" = negative ] || [ "$V" = all ]; }; then
+  pwo="$(jq -r '.kiorly_marketplace_password // empty' <<<"$pg")"
+  if [ -n "$pwo" ]; then T o04 deny $R_OLD "$pwo" $DB 28000 'select 1'; else note "o04 SKIP_NO_BAG_PASSWORD old login probe not run (c32 rolcanlogin carries the evidence)"; fi
 fi
 echo "SUMMARY view=$V grants_checked=$GR denials_checked=$DN failures=$FAIL catalog_checks=$CAT skipped_table_absent=$SKIP"
 # a failed assertion must fail the SSM document (non-zero), not only print RESULT FAIL

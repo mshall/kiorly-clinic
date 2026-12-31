@@ -5,19 +5,25 @@
 #   * jobs holds DML on OutboxEvent and InboxEvent only; PayWebhookInbox and InboundEventInbox are explicit denials (Q-436, F1);
 #   * R1 per-table sweep (coordinator ruling A7 item 4): every real (role, table, privilege) triple a role document forbids is one denial cell read from the catalog of the database, never from a fixed list.
 # Prints names, SQLSTATE codes and counts only. Every behavioural statement runs inside BEGIN ... ROLLBACK as the real role over a scram login.
+# Phase (A3): `bridge` (default, the pre-switch state) asserts the old login is a bridge member of the migrator (c22); `retired` (after the founder-authorized N7 NOLOGIN) prints c22 as information only (membership is not revoked by N7), adds c27 (old login rolcanlogin = f) and, when the bag holds the old login password, the probe o04 (SQLSTATE 28000 not permitted to log in). c28 (the old login exists) runs in both phases. Every other row is identical in both phases.
 # Exit-code contract: 0 = clean (RESULT PASS), 1 = findings (RESULT FAIL, a failed assertion), 2 = could not check (refused input, missing bag key, docker or database unreachable, fewer than the 6 foreign logins present, any unexpected error). Never 0 without RESULT PASS.
 # Evidence wording: denials_checked is the sum of per-table catalog sweep cells (coordinator ruling A7 item 4, threshold 123 unchanged) and refused statements. The 123 threshold is met by the per-table catalog sweep, NEVER by refused statements alone (the breakdown line prints both counts); the C3 record must say "per-table catalog sweep", not "negative tests".
 set -eu
 trap 'echo "could not check: unexpected error (line $LINENO)"; exit 2' ERR
 V="{{view}}"
 case "$V" in catalog|negative|all) ;; *) echo "refused: unknown view"; exit 2;; esac
+PH="{{phase}}"
+case "$PH" in bridge|retired) ;; *) echo "refused: unknown phase"; exit 2;; esac
 . "${KX_LIB:-/usr/local/lib/kx/kx-lib.sh}"
 [ "$KX_ENV" = "test" ] || { echo "refused: not the TEST host"; exit 2; }
 C="${KX_PG_CONTAINER:-kx-test-postgres-1}"
 # kernel database name (O-1): `platform`; the old name stays accepted, anything else is refused (never interpolated unchecked)
 DB="${KX_PLATFORM_DB:-platform}"
 case "$DB" in platform|kiorly_platform) ;; *) echo "refused: database name not in the allowlist"; exit 2;; esac
-R_OWN=kiorly_platform_owner; R_MIG=kiorly_platform_migrator; R_RUN=kiorly_platform_runtime; R_JOB=kiorly_platform_jobs; R_OLD=kiorly_platform
+# old LOGIN role (A2): the real host login is `platform`; `kiorly_platform` still accepted; anything else refused before any docker call
+OLD="${KX_PLATFORM_OLD_LOGIN:-platform}"
+case "$OLD" in platform|kiorly_platform) ;; *) echo "refused: old login name not in the allowlist"; exit 2;; esac
+R_OWN=kiorly_platform_owner; R_MIG=kiorly_platform_migrator; R_RUN=kiorly_platform_runtime; R_JOB=kiorly_platform_jobs; R_OLD="$OLD"
 # login roles of the other two databases (a foreign service would hold these): the sweep denies each of them every platform table
 FOREIGN="kiorly_marketplace_jobs kiorly_marketplace_migrator kiorly_marketplace_runtime kiorly_provider_jobs kiorly_provider_migrator kiorly_provider_runtime"
 export PGOPTIONS='-c default_transaction_read_only=on -c statement_timeout=20000'
@@ -44,7 +50,8 @@ SW() { local id="$1" got cells viol; got="$(P "$DB" "$2" 2>&1 | head -1)"; cells
 # T id kind(allow|deny) role password db expected(sqlstate|any|ok|connect) sql : one real login, statement inside a rolled-back transaction
 T() { local id="$1" kind="$2" role="$3" pw="$4" db="$5" exp="$6" sql="$7" out code
   out="$(printf 'BEGIN;\n%s;\nROLLBACK;\n' "$sql" | docker exec -i -e PGPASSWORD="$pw" -e PGCONNECT_TIMEOUT=8 "$C" psql -h postgres -U "$role" -d "$db" -X -q -t -A -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate 2>&1 >/dev/null | head -3 | tr '\n' ' ')" || true
-  if printf '%s' "$out" | grep -q 'does not have CONNECT privilege\|permission denied for database'; then code=CONNECT_DENIED
+  if printf '%s' "$out" | grep -q 'is not permitted to log in'; then code=28000
+  elif printf '%s' "$out" | grep -q 'does not have CONNECT privilege\|permission denied for database'; then code=CONNECT_DENIED
   elif printf '%s' "$out" | grep -qE 'password authentication failed|28P01'; then code=28P01
   elif printf '%s' "$out" | grep -qE 'ERROR: +[0-9A-Z]{5}'; then code="$(printf '%s' "$out" | grep -oE 'ERROR: +[0-9A-Z]{5}' | head -1 | grep -oE '[0-9A-Z]{5}$')"
   elif [ -z "$out" ]; then code=ok; else code="other:$(printf '%s' "$out" | cut -c1-60)"; fi
@@ -81,7 +88,9 @@ if [ "$V" = catalog ] || [ "$V" = all ]; then
   CA c16 d 0 "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')" postgres
   CA c17 d 0 "select count(*) from pg_auth_members m join pg_roles r on r.oid=m.member where r.rolname in ('$R_RUN','$R_JOB')" postgres
   CA c18 d 0 "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and not exists (select 1 from pg_depend d where d.classid='pg_proc'::regclass and d.objid=p.oid and d.deptype='e') and (p.proacl is null or exists (select 1 from aclexplode(p.proacl) a where a.grantee=0))"
-  CA c22 g t "select pg_has_role('$R_OLD', '$R_MIG', 'member')" postgres
+  CA c28 g t "select count(*) = 1 from pg_roles where rolname='$R_OLD'" postgres
+  if [ "$PH" = bridge ]; then CA c22 g t "select pg_has_role('$R_OLD', '$R_MIG', 'member')" postgres
+  else note "c22 info phase=retired membership=$(P postgres "select pg_has_role('$R_OLD', '$R_MIG', 'member')") (not asserted: N7 does not revoke membership)"; CA c27 d f "select rolcanlogin from pg_roles where rolname='$R_OLD'" postgres; fi
   CA c23 d f "select rolsuper from pg_roles where rolname='$R_OLD'" postgres
   CA c24 d 0 "select count(*) from pg_roles r where r.rolname in ('$R_RUN','$R_JOB','$R_MIG') and pg_has_role(r.oid, (select oid from pg_roles where rolname='$R_OLD'), 'member')" postgres
   # R1 per-table sweep, one denial cell per real (role, table, privilege) triple, tables read from the catalog
@@ -143,6 +152,10 @@ if [ "$V" = negative ] || [ "$V" = all ]; then
   T g05 deny $R_MIG "$pwm" $DB 42501 "alter database $DB owner to $R_MIG"
   T g06 deny $R_MIG "$pwm" $DB 42501 'set role postgres'
   for d in $OTHERS; do T "x-mig-$d" deny $R_MIG "$pwm" "$d" CONNECT_DENIED 'select 1'; done
+fi
+if [ "$PH" = retired ] && { [ "$V" = negative ] || [ "$V" = all ]; }; then
+  pwo="$(jq -r '.platform_password // .kiorly_platform_password // empty' <<<"$pg")"
+  if [ -n "$pwo" ]; then T o04 deny $R_OLD "$pwo" $DB 28000 'select 1'; else note "o04 SKIP_NO_BAG_PASSWORD old login probe not run (c27 rolcanlogin carries the evidence)"; fi
 fi
 note "denials_breakdown per_table_catalog_sweep_cells=$SWC catalog_absence_checks=$CD refused_statements=$BD (the 123 threshold is met by the per-table catalog sweep, never by refused statements)"
 echo "SUMMARY view=$V grants_checked=$GR denials_checked=$DN failures=$FAIL catalog_checks=$CAT"

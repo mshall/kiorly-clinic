@@ -1,7 +1,7 @@
 -- AH-C2 B1 (class A, risk 1): role split of the platform's own (kernel) database, named `platform` per O-1 (parameter kdb, default platform). Derived from providersplit-roles-apply.sql (W553 N6) and the C3-F1 decision note (_docs/separation/AH_C2_C3_F1_JOBS_GRANT_DECISION_NOTE_2026-12-28.md).
 -- Differences from the Provider document: section 6 grants jobs DML on OutboxEvent and InboxEvent only (no InboundEventInbox, no PayWebhookInbox); the Provider section 6b money-table revoke is NOT copied (the platform is the Pay owner; its money-table write rule is a separate Phase B decision). Not applied to any real database by this file's commit.
 -- Run as the host superuser connected to the kernel database (`platform`), inside one transaction (the wrapper adds BEGIN and COMMIT, or ROLLBACK for the dry run). Idempotent. No DROP of anything.
--- Variables (never printed): pw_mig, pw_run, pw_jobs. Old login role: kiorly_platform (stays the database login of today's tooling; it becomes a MEMBER of the migrator so every W547/W549 document keeps working).
+-- Variables (never printed): pw_mig, pw_run, pw_jobs. Old login role: parameter old, default platform (stays the database login of today's tooling; it becomes a MEMBER of the migrator so every W547/W549 document keeps working).
 \set ON_ERROR_STOP on
 -- Database name (O-1, ruling of 28 Dec 2026): the kernel database stays `platform`. Parameter kdb (psql variable, -v kdb=...), default `platform`; `kiorly_platform` is still accepted so an old invocation keeps working; any other name is refused, and so is a name that differs from the connected database.
 \if :{?kdb}
@@ -14,6 +14,19 @@ SELECT (:'kdb' IN ('platform', 'kiorly_platform') AND current_database() = :'kdb
 \echo refused: kdb must be platform or kiorly_platform and equal the connected database
 SELECT 1/0 AS refused_database_name;
 \endif
+-- Old login role (A2, F3 of the 31 Dec 2026 critical-path map): the LOGIN that today's tooling and the platform services really use. Parameter old (psql variable, -v old=...), default `platform` (the real host login, ruling A7); `kiorly_platform` is still accepted so an old invocation keeps working; any other name is refused, and so is a role that does not exist (fails closed before any change; the name is the only thing printed).
+\if :{?old}
+\else
+\set old platform
+\endif
+SELECT (:'old' IN ('platform', 'kiorly_platform') AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'old')) AS old_ok \gset
+\if :old_ok
+\else
+\echo refused: old must be platform or kiorly_platform and that role must exist
+SELECT 1/0 AS refused_old_login;
+\endif
+SELECT set_config('kiorly.old_login', :'old', false) AS old_login_set \gset
+\echo old_login=:old
 \echo before_owner_counts
 SELECT 'before' AS phase, c.relkind::text AS kind, pg_get_userbyid(c.relowner) AS owner, count(*) AS n
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','S','p') GROUP BY 2, 3 ORDER BY 2, 3;
@@ -24,8 +37,8 @@ SELECT format('CREATE ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLIC
 ALTER ROLE kiorly_platform_migrator LOGIN PASSWORD :'pw_mig';
 ALTER ROLE kiorly_platform_runtime LOGIN PASSWORD :'pw_run';
 ALTER ROLE kiorly_platform_jobs LOGIN PASSWORD :'pw_jobs';
--- the old login keeps working through the migrator (retire it with ALTER ROLE kiorly_platform NOLOGIN only after rollback acceptance, template step 9)
-GRANT kiorly_platform_migrator TO kiorly_platform;
+-- the old login keeps working through the migrator (retire it with ALTER ROLE <old login> NOLOGIN only after rollback acceptance, template step 9)
+GRANT kiorly_platform_migrator TO :"old";
 
 -- 2. database privileges: no PUBLIC; only the three login identities (the old login through the migrator)
 ALTER DATABASE :"kdb" OWNER TO kiorly_platform_owner;
@@ -93,13 +106,13 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO kiorly_platform_jobs;
 -- 7. default privileges for future objects, created by the migrator or by the old login (the old login may still run migrations until it is retired)
 ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_platform_migrator IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO kiorly_platform_runtime;
 ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_platform_migrator IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO kiorly_platform_runtime;
-ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_platform IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO kiorly_platform_runtime;
-ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_platform IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO kiorly_platform_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE :"old" IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO kiorly_platform_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE :"old" IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO kiorly_platform_runtime;
 -- Functions (D1, review of PR 810): the former schema-level `ALTER DEFAULT PRIVILEGES ... IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC` was a NO-OP (it cannot remove the built-in global PUBLIC execute default). Effective form: the GLOBAL revoke (no IN SCHEMA) for each role that creates functions, plus a schema-level re-grant to the three own logins so later functions (also extension functions created by the migrator) stay usable by them exactly as today. Idempotent; reverse in the matching reverse file.
 ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_platform_migrator REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
-ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_platform REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE :"old" REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_platform_migrator IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO kiorly_platform_runtime, kiorly_platform_jobs;
-ALTER DEFAULT PRIVILEGES FOR ROLE kiorly_platform IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO kiorly_platform_runtime, kiorly_platform_jobs;
+ALTER DEFAULT PRIVILEGES FOR ROLE :"old" IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO kiorly_platform_runtime, kiorly_platform_jobs;
 
 -- 8. functions: no PUBLIC execute on existing ones; extension-owned and SECURITY DEFINER functions are re-granted to runtime and jobs (C3)
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
