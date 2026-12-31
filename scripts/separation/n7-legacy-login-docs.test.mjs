@@ -19,7 +19,7 @@ test('two fixed T-11 documents with the agreed names, one parameter each (action
   assert.deepEqual([...tf.matchAll(/name\s+=\s+"([a-z0-9-]+)"/g)].map((m) => m[1]).sort(), ['kiorly-test-n7-legacy-login-restore', 'kiorly-test-n7-legacy-login-retire']);
   assert.match(tf, /resource "aws_ssm_document" "n7_legacy_login_retire"/);
   assert.match(tf, /resource "aws_ssm_document" "n7_legacy_login_restore"/);
-  assert.equal((tf.match(/resource "aws_ssm_document"/g) ?? []).length, 2, 'the pair adds exactly 2 aws_ssm_document (A7 re-derives the plan counts)');
+  assert.equal((tf.match(/resource "aws_ssm_document"/g) ?? []).length, 2, 'the pair adds exactly 2 aws_ssm_document (the A7 counts include the stack; both are DEFERRED_N7)');
   assert.equal((tf.match(/Purpose = "T-11"/g) ?? []).length, 2);
   assert.match(tf, /allowedPattern = "\^\(dry\|apply\)\$", default = "dry"/);
   assert.match(tf, /allowedPattern = "\^\(dry\|restore\)\$", default = "dry"/);
@@ -145,17 +145,22 @@ test('A6 fix: providersplit-roles-check.sh exits 1 on RESULT FAIL and 2 when a s
   assert.match(prov, /pwo="\$\(jq -r '\.kiorly_provider_password \/\/ empty'/, 'the old-login key is read here (check document, both phases), documented in the header');
 });
 
-test('A7 sitting wording (Q-1019 R2): the two N7 documents are deliberately outside the sitting set and printTargets; no forward instruction to add them to EXPECTED_ADD and no hard-coded future totals', () => {
+test('A7 sitting wording (Q-1019 R2/R3): the two N7 documents are outside the H0 sitting set (DEFERRED_N7) and printTargets; founder-only C15 step; no forward instruction to add them to EXPECTED_ADD and no hard-coded old/future totals', () => {
   const readme = rd('README.md');
   for (const [n, t] of [['README.md', readme], ['n7-legacy-login.tf', tf]]) {
-    assert.match(t, /deliberately outside the sitting set/, `${n}: states the two N7 documents are deliberately outside the sitting set`);
+    assert.match(t, /DEFERRED_N7|outside the (?:H0 )?sitting set/, `${n}: states the two N7 documents are outside the sitting set (DEFERRED_N7)`);
     assert.match(t, /printTargets/, `${n}: names printTargets as unaffected`);
+    assert.match(t, /targeted plan[^.\n]*unaffected/i, `${n}: states the targeted plan is unaffected`);
+    assert.match(t, /C15/, `${n}: names the C15 founder window`);
+    assert.match(t, /founder/i, `${n}: says the founder runs the N7 apply`);
+    assert.match(t, /STOP/, `${n}: says a saved plan containing either N7 document is a STOP`);
+    assert.match(t, /OUTSIDE_SET/, `${n}: says an untargeted plan reports the N7 addresses as OUTSIDE_SET`);
     assert.doesNotMatch(t, /must add\s+`?n7_legacy_login_retire`?/, `${n}: no instruction to add the N7 documents to EXPECTED_ADD`);
-    assert.doesNotMatch(t, /EXPECTED_ADD \(16 -> 18\)|DOC_NAMES \(30 -> 32\)|16 -> 18|30 -> 32/, `${n}: no hard-coded future A7 totals`);
-    assert.doesNotMatch(t, /DEFERRED_N7/, `${n}: PR 1117 naming is not cited before PR 1117 is merged`);
+    assert.doesNotMatch(t, /EXPECTED_ADD \(16 -> 18\)|DOC_NAMES \(30 -> 32\)|16 -> 18|30 -> 32/, `${n}: no hard-coded old/future A7 totals`);
+    assert.doesNotMatch(t, /intentionally NOT changed here|A7 re-derives/i, `${n}: no stale "constants intentionally NOT changed here" / "A7 re-derives" claim`);
   }
-  assert.match(readme, /applied separately by the founder/, 'README: the two N7 documents are applied separately by the founder with their own targeted plan');
-  assert.match(tf, /intentionally NOT changed here/, 'tf: the plan-check constants are intentionally not changed here');
+  assert.match(readme, /applied separately by the founder/, 'README: the two N7 documents are applied separately by the founder with their own targeted plan and review');
+  assert.match(tf, /applied separately by the founder/, 'tf: the two N7 documents are applied separately by the founder with their own targeted plan and review');
 });
 
 test('naming: the new files carry no account, host or key material', () => {
