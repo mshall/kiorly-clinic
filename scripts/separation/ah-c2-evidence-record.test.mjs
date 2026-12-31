@@ -12,7 +12,15 @@ import { evaluate, sha256Hex } from './ah-c2-verify.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, 'ah-c2-evidence-record.mjs');
 const NOW = new Date('2026-12-28T12:00:00Z');
-const manifest = () => JSON.parse(readFileSync(join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
+// The tests describe the PRE-registration manifest shape (candidate shas unset, no evidence refs). The real manifest is read for its rows
+// and thresholds, then normalised to that shape, so the tests do not change meaning when H0 sets candidate.repos.*.sha or registers evidence.
+const normalisePreH0 = (m) => {
+  const c = structuredClone(m);
+  for (const r of Object.values(c.candidate?.repos ?? {})) r.sha = null;
+  for (const row of c.rows) row.evidence = [];
+  return c;
+};
+const manifest = () => normalisePreH0(JSON.parse(readFileSync(join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8')));
 const sha = (n) => String(n).repeat(40).slice(0, 40);
 
 function good(m, id = 1) {

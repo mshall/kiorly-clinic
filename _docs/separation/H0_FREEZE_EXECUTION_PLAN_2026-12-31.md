@@ -1,6 +1,6 @@
 # H0 freeze execution plan: dry run, preconditions, founder-only scan, ready-to-run script (30 Dec 2026, read 18:50Z to 18:58Z)
 
-> C4 VERIFIER NOTE (31 Dec 2026): C4 verifier of record: see manifest row 4. Mentions of kimi as the C4 verifier below describe row 4 as merged by Clinic PR 1035; Clinic PR 1105 proposes `claude-independent-reviewer` instead (proposed in PR 1105, ruling pending; no approval exists). The session ids and front-matter values quoted below are literals of the PR 1035 state and change only if the ruling lands.
+> C4 VERIFIER NOTE (31 Dec 2026, corrected before H0): C4 verifier of record: manifest row 4 on `main` (Clinic PR 1105 landed as `00771a26e`; row 4 names `claude-independent-reviewer`, session `claude-independent-reviewer-ahc2-c04-20261231`). Older mentions of kimi as the C4 verifier below are history of the PR 1035 state; the `commit` phase and the F6 front matter now read the verifier from the manifest, never a literal.
 
 Author: `claude-kiorly-master` (docs only). Founder directive of 31 Dec, section 8 (queue Q-883, Q-887): complete the bounded H0 set, then execute H0 and register the four candidate SHAs at once.
 
@@ -16,10 +16,10 @@ Labels: MEASURED = live `gh` or script run on Clinic `origin/main` `b0671af8` at
 |---|---|
 | Is 1062 the only thing left? | **No.** `h0-m-blocking.mjs --register` prints `M_blocking count: 10` (MEASURED, 18:56Z). Beyond 1062 there are three new Clinic PRs (1072, 1073, 1074), Marketplace 753 and 754, and four open PRs whose written deferral is **not yet in the register** (Marketplace 748, 581; backend-components 177, 141). All need a coordinator merge-or-defer ruling. Details in section 2 and section 3. |
 | Does anything else need to land first? | **Yes, one thing that is not a PR yet**: the pre-H0 manifest edit for the four open AH-C2 definitions (C07 threshold restated, `blocker` text of rows 7, 11, 13). It is not registered, no PR exists, and the chain refuses threshold and `blocker` edits after H0 (section 5). |
-| Proposed candidate SHAs | Clinic H0 = `origin/main` at F1 (reading `b0671af8`; code state `b649a49a`), Marketplace `531602fa`, provider-services `fb755cb0`, backend-components `4b58270a`. |
+| Proposed candidate SHAs | Clinic H0 = `origin/main` at F1 (reading `b0671af8`; code state `b649a49a`), Marketplace `8a4287bb` (31 Dec rehearsal reading; earlier `531602fa`; the `heads` phase takes the live head at F1), provider-services `fb755cb0`, backend-components `4b58270a`. |
 | CI at those SHAs | Marketplace `ci-required` success (`release / release` failure is the known TEST host deploy, not a required check); provider-services `ci-required` success (the red tree-gate is fixed by PS 205); backend-components `ci-required` success. Clinic code state `ip-exposure-gate` failure only (advisory per the brief). |
 | Founder-only inside the freeze | **None.** The freeze record, the manifest registration, the four definitions and the Q-381 read-window grant are coordinator class A or C. SSO-1, C07 widening or drop, C14 dispatch, P5b, MFA flags and C15 stay founder-only and none is needed to freeze. Two contradictions found (section 7). |
-| Time to execute once preconditions hold | five phases of `h0-exec.sh` (section 8), about 15 minutes of agent time plus one kimi review hop at F6. |
+| Time to execute once preconditions hold | five phases of `h0-exec.sh` (section 8), about 15 minutes of agent time plus one independent-verifier review hop at F6 (the row 4 verifier in the manifest). |
 
 ## 1. Live state (MEASURED 18:50Z to 18:58Z)
 
@@ -35,7 +35,7 @@ Clinic PRs that were must-land and are now MERGED (MEASURED): 981 `aa8424e1`, 10
 
 Environment (MEASURED 18:52Z): disk `173 GiB` free (floor 120 for H0, project floor 150: **173 passes both**); load average 1 min `127`, 5 min `174`, 15 min `140` (machine is heavily loaded; every H0 step is a `gh` read or a small `node` script, so the load gate for heavy runs does not apply, but the executor should expect slow `gh` calls).
 
-Baselines REHEARSED at `b0671af8` (scratch, nothing registered): `ah-c2-verify.mjs --self-test` `1 of 1 positive green, 8 of 8 negative red, 11 extra`; C4 at the three current inputs: `nonOwned 152, unmapped 0`, diff `152/0/0`, digest `fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a`, input sha256 equal to the 28 Dec pins (schema `9941ec24...`, owners `5679e34e...`, claim table `8504b459...`). The script phase `c4` produced an evidence envelope that `ah-c2-evidence-record.mjs check` accepts (rc 0), and a local registration commit (four SHAs plus `rows[4].evidence`) that `ah-c2-registration-chain.mjs` accepted (`OK: registration-only descendant`, rc 0 and rc 0); the verifier then printed `C04 BLOCKED NO_REVIEW_RECORD`, correct until kimi's F6 record exists. All of it was discarded (`git reset --hard`).
+Baselines REHEARSED at `b0671af8` (scratch, nothing registered): `ah-c2-verify.mjs --self-test` `1 of 1 positive green, 8 of 8 negative red, 14 extra` (rehearsed 31 Dec at `fefff9b5`); C4 at the three current inputs: `nonOwned 152, unmapped 0`, diff `152/0/0`, digest `fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a`, input sha256 equal to the 28 Dec pins (schema `9941ec24...`, owners `5679e34e...`, claim table `8504b459...`). The script phase `c4` produced an evidence envelope that `ah-c2-evidence-record.mjs check` accepts (rc 0), and a local registration commit (four SHAs plus `rows[4].evidence`) that `ah-c2-registration-chain.mjs` accepted (`OK: registration-only descendant`, rc 0 and rc 0); the verifier then printed `C04 BLOCKED NO_REVIEW_RECORD`, correct until the row 4 verifier's F6 record exists. All of it was discarded (`git reset --hard`).
 
 ## 2. H0 dry run per repo
 
@@ -89,7 +89,7 @@ Plus one more entry if 753 is deferred instead of merged (`marketplace` 753, `dd
 
 ## 4. Exact manifest and freeze-record content (the H0 registration)
 
-Only these fields change in the registration commit (Q-428 design, chain R1; CODE-READ `ah-c2-registration-chain.mjs`): `candidate.repos.<key>.sha` x4 and `rows[id=4].evidence`, plus one new file under `_docs/separation/evidence/`, plus mailbox files. `ah-c2-manifest.json` is currently (CODE-READ) `candidate.repos.*.sha = null` x4, `rows[4].evidence = [{file: "evidence/c4-non-owned-accounted-20261228.json", sha256: "b723007a...efb4c7"}]`, `rows[4].verifiers = [{agent: kimi, session: kimi-c4-verifier-20261230-38d8d88a7ceb}]`, `rows[4].blocker = null`; the file is `JSON.stringify(m, null, 2)` plus a trailing newline (REHEARSED round trip is byte identical).
+Only these fields change in the registration commit (Q-428 design, chain R1; CODE-READ `ah-c2-registration-chain.mjs`): `candidate.repos.<key>.sha` x4 and `rows[id=4].evidence`, plus one new file under `_docs/separation/evidence/`, plus mailbox files. `ah-c2-manifest.json` is currently (CODE-READ) `candidate.repos.*.sha = null` x4, `rows[4].evidence = [{file: "evidence/c4-non-owned-accounted-20261228.json", sha256: "b723007a...efb4c7"}]`, `rows[4].verifiers = [{agent: claude-independent-reviewer, session: claude-independent-reviewer-ahc2-c04-20261231}]` (as merged by PR 1105), `rows[4].blocker = null`; the file is `JSON.stringify(m, null, 2)` plus a trailing newline (REHEARSED round trip is byte identical).
 
 Target values (placeholders only where a value exists only at F1):
 
@@ -135,8 +135,8 @@ Consequence (ANALYSIS, CODE-READ `ah-c2-verify.mjs:153`): a row with evidence an
 | 6 | Marketplace and BC heads CI | same | `ci-required` success | both success; MP `release / release` failure is Q-885, not required |
 | 7 | Manifest pre-H0 state: row 4 verifier set and `blocker null` (landed, PR 1035), and the **four-definitions manifest PR landed** (row 7 threshold restated; rows 7, 11, 13 `blocker` rewritten) | `gate` phase node check | all true | row 4 true; **definitions PR: not landed, not opened** |
 | 8 | Manifest blocker text cleared for the rows the coordinator wants evidenceable | as 7 | cleared | rows 1 to 3, 5, 6, 8 to 10, 12, 14, 15 still carry open-gap text; that text is accurate (those criteria are open) and is not an H0 blocker; only 7, 11, 13 are definition-driven |
-| 9 | Two non-author reviewers named for the manifest PR and for the registration ANSWER | coordinator names them in the F2 ANSWER | `kimi` (C4 verifier of record: see manifest row 4 (kimi per PR 1035; claude-independent-reviewer proposed in PR 1105, ruling pending); session `kimi-c4-verifier-20261230-38d8d88a7ceb`, foreign family) and `deepseek` (non-author of this file and of the manifest PR); fallback `claude-independent-reviewer-200` to `-209` (the 210/211 pair is on 1062). `claude-kiorly-master` and `claude-coordinator` count as authors | not yet named |
-| 10 | Disk >= 120 GiB (project floor 150) | `df -g /` | >= 120 | 173 GiB |
+| 9 | Two non-author reviewers named for the manifest PR and for the registration ANSWER | coordinator names them in the F2 ANSWER | the row 4 verifier of the manifest (`claude-independent-reviewer`, session `claude-independent-reviewer-ahc2-c04-20261231`; PR 1105 landed as `00771a26e`) and `deepseek` (non-author of this file and of the manifest PR); fallback `claude-independent-reviewer-200` to `-209` (the 210/211 pair is on 1062). `claude-kiorly-master` and `claude-coordinator` count as authors | not yet named |
+| 10 | Disk >= 120 GiB (H0-only script floor; the project floor is 150: below 150 the executor tells the coordinator before starting) | `df -g /` | >= 120, report if < 150 | 173 GiB (31 Dec rehearsal: 149 to 150) |
 | 11 | Load | `sysctl -n vm.loadavg` | no gate for `gh`/small `node` work; report it | 127 / 174 / 140 (very high) |
 | 12 | Freeze quiet window: no merge in marketplace, provider-services, backend-components between F1 and the last line of phase `verify` | last step of `verify` | all three equal MP, PS, BC | n/a |
 | 13 | `ip-exposure` waiver for P9 recorded | coordinator ANSWER | recorded (see section 7, contradiction 1) | not recorded |
@@ -161,14 +161,14 @@ Contradictions and gaps found:
 
 ## 8. Ready-to-run sequence (NOT RUN by this author)
 
-Extract: `awk '/^```bash h0-exec/{f=1;next}/^```/{f=0}f' _docs/separation/H0_FREEZE_EXECUTION_PLAN_2026-12-31.md > "$S/h0-exec.sh"` (use a scratch directory `S` outside every repo). Run from a fresh absolute worktree `REPO_DIR` under `/Users/shall/Documents/Peraonal/Work/_worktrees/kiorly-clinic/<agent>-h0-exec` created with `git worktree add --detach <path> origin/main`. REHEARSED: phase `c4` end to end on the live inputs, and the F7 manifest edit plus chain acceptance (section 1); phases `gate`, `heads`, `commit` and `verify` were syntax-checked (`bash -n`) and read through, not executed (they need 1062 merged, the F6 record and a push).
+Extract: `awk '/^```bash h0-exec/{f=1;next}/^```/{f=0}f' _docs/separation/H0_FREEZE_EXECUTION_PLAN_2026-12-31.md > "$S/h0-exec.sh"` (use a scratch directory `S` outside every repo). Run from a fresh absolute worktree `REPO_DIR` under `/Users/shall/Documents/Peraonal/Work/_worktrees/kiorly-clinic/<agent>-h0-exec` created with `git worktree add --detach <path> origin/main`. REHEARSED: phase `c4` end to end on the live inputs, and the F7 manifest edit plus chain acceptance (section 1); phases `gate`, `heads`, `c4` and `commit` were rehearsed on 31 Dec at `fefff9b5` (answer file `20261231T2100Z-...-h0-dress-rehearsal-results.md`: scratch, nothing pushed); `verify` was rehearsed in pieces (chain and reviews pass; closure needs a real push and the F6 record).
 
 | Step | Command | Gate |
 |---|---|---|
 | 0 | `REPO_DIR=<wt> S=<scratch> bash h0-exec.sh gate` | prints `GATE PASSED`; 1062 merged, `M_blocking` 0, definitions PR landed, CI states, disk |
 | 1 (F1, F2) | `... bash h0-exec.sh heads`, then the coordinator writes the F2 mailbox ANSWER (decision doc 2.2 record) and runs `scripts/mailbox-notify.sh <file>` after the file is on `origin/main` | four SHAs read in one loop; from here no Clinic code merge and no non-Clinic merge |
 | 2 (F3 to F5) | `... bash h0-exec.sh c4` (optional `SFX=<yyyymmdd>h0`) | C4 152/0/0 else STOP; `check` rc 0; dry run register |
-| 3 (F6) | kimi independent recompute and the mailbox ANSWER (front matter: `type: ANSWER`, `criterion: 4`, `review-repo: clinic`, `review-reviewer: kimi`, `review-session: kimi-c4-verifier-20261230-38d8d88a7ceb`, `review-verdict: APPROVE`, `bound-head: <H0>`, `review-head: <H0>`) pushed to `origin/main` | file on `origin/main` before step 4 |
+| 3 (F6) | independent recompute by the row 4 verifier and the mailbox ANSWER (front matter: `type: ANSWER`, `criterion: 4`, `review-repo: clinic`, `review-reviewer: claude-independent-reviewer`, `review-session: claude-independent-reviewer-ahc2-c04-20261231` (= row 4 `verifiers[0].session` in the manifest; if the manifest changes, the manifest wins), `review-verdict: APPROVE`, `bound-head: <H0>`, `review-head: <H0>`) pushed to `origin/main` | file on `origin/main` before step 4 |
 | 4 (F7) | `PUSH=1 ... bash h0-exec.sh commit` (without `PUSH=1` it commits locally only) | staged set is exactly manifest M plus evidence A; row 4 evidence length 1; one docs-only commit with `[skip ci]` and the trailer |
 | 5 (F8 to F11) | `... bash h0-exec.sh verify` | chain rc 0 and `OK: registration-only descendant`; closure `valid: true`; verifier line printed as is (`NO_GO` rc 1 is expected while `metOf14 < 14`); the three non-Clinic heads unmoved |
 | 6 (F12) | coordinator posts the ANSWER with the outputs and `scripts/mailbox-notify.sh <file>`; updates Q-383, Q-887 and the criteria ledger from the outputs only | MET only if the verifier says MET |
@@ -195,14 +195,14 @@ gate) # F0 / G1: every precondition, read-only
   git fetch -q origin; git checkout -q --detach origin/main
   [ -z "$(git status --short)" ] || stop "worktree not clean"
   date -u +%FT%TZ
-  AV=$(df -g / | awk 'NR==2{print $4}'); echo "disk avail GiB: $AV"; [ "$AV" -ge 120 ] || stop "disk below 120 GiB"
+  AV=$(df -g / | awk 'NR==2{print $4}'); echo "disk avail GiB: $AV"; [ "$AV" -ge 120 ] || stop "disk below 120 GiB (H0-only floor)"; [ "$AV" -ge 150 ] || echo "WARN: below the 150 GiB project floor; tell the coordinator (H0-only floor 120 applies)"
   echo "load: $(sysctl -n vm.loadavg)  (node scripts only; report, do not block unless the coordinator set a gate)"
   ST=$(gh pr view 1062 -R $GH_C --json state,mergeCommit --jq '.state+" "+(.mergeCommit.oid // "")'); echo "1062: $ST"
   case "$ST" in "MERGED "*) ;; *) stop "Clinic 1062 not merged";; esac
   git merge-base --is-ancestor "${ST#MERGED }" origin/main || stop "1062 merge commit not an ancestor of origin/main"
   node scripts/separation/ah-c2-verify.mjs --self-test | tail -1
   OUT=$(node scripts/separation/h0-m-blocking.mjs --register _docs/separation/C04_DEFERRAL_REGISTER.json) && RC=0 || RC=$?
-  echo "$OUT" | tail -12; [ "$RC" = 0 ] && echo "$OUT" | tail -1 | grep -q '^M_blocking count: 0 ' || stop "M_blocking not empty (rc=$RC)"
+  echo "$OUT" | grep -E '^(BLOCKING|NOTE|DEFERRED totals|M_blocking count)'; [ "$RC" = 0 ] && echo "$OUT" | tail -1 | grep -q '^M_blocking count: 0 ' || stop "M_blocking not empty (rc=$RC)"
   # four definitions must be encoded in the manifest BEFORE H0 (threshold/blocker edits are refused after H0)
   node -e "
     const m=require('./_docs/separation/ah-c2-manifest.json'); const r=i=>m.rows.find(x=>x.id===i);
@@ -211,11 +211,13 @@ gate) # F0 / G1: every precondition, read-only
     if(!has(r(7),'documented_exception_statements')) bad.push('row7 threshold not restated (D-a)');
     for(const i of [7,11,13]) if(typeof r(i).blocker==='string' && /not current main|finding 2 \(15-table drift\) open|first uploaded kiorly_provider dump not restored/.test(r(i).blocker)) bad.push('row'+i+' blocker text not rewritten');
     if(r(4).blocker!==null||!(r(4).verifiers||[]).length) bad.push('row4 pre-H0 edit missing');
+    for(const x of m.rows) if(typeof x.blocker==='string') bad.push('row'+x.id+' blocker '+x.blocker.slice(0,40)+' (cannot change after H0, chain R1)');
     const c=m.candidate.repos; if(Object.values(c).some(x=>x.sha!==null)) bad.push('candidate already set');
     if(bad.length){console.log('STOP:',bad.join('; '));process.exit(1)} console.log('manifest pre-H0 state OK')"
   # CI state of the four heads (docs commits carry no CI: use the last non-_docs Clinic commit)
   CC=$(git log -1 --format=%H origin/main -- . ':(exclude)_docs'); echo "clinic code state ${CC:0:8} non-success checks: $(ci_state kiorly-clinic "$CC" | tr '\n' ' ')"
   [ -z "$(ci_state kiorly-clinic "$CC" | grep -v '^ip-exposure-gate=')" ] || stop "Clinic code state has a failing check other than the advisory ip-exposure-gate"
+  # a failing non-required job (provider-services `migrate`, seen 31 Dec) is only printed on the 'other non-success' line below; it does not stop the gate
   for r in kiorly-marketplace kiorly-provider-services kiorly-backend-components; do
     h=$(head_of $r); echo "$r ${h:0:8} ci-required: $(gh api repos/$ORG/$r/commits/$h/check-runs --paginate --jq '.check_runs[]|select(.name=="ci-required")|.conclusion' | tr '\n' ' ')"
     gh api repos/$ORG/$r/commits/$h/check-runs --paginate --jq '.check_runs[]|select(.name=="ci-required")|.conclusion' | grep -q '^success$' || stop "$r head ci-required not success"
@@ -229,7 +231,7 @@ heads) # F1 / F2: read all four heads in one loop; write $S/freeze.env; print th
   MP=$(head_of kiorly-marketplace); PS=$(head_of kiorly-provider-services); BC=$(head_of kiorly-backend-components); WS=$(head_of kiorly-workspace)
   printf 'FROZEN_AT=%s\nH0=%s\nMP=%s\nPS=%s\nBC=%s\nWS=%s\n' "$FROZEN_AT" "$H0" "$MP" "$PS" "$BC" "$WS" > "$S/freeze.env"; cat "$S/freeze.env"
   gh api -H "Accept: application/vnd.github.raw" "repos/$ORG/kiorly-backend-components/contents/package.json?ref=$BC" | grep -m1 '"version"'
-  for r in marketplace:$MP provider-services:$PS; do gh api -H "Accept: application/vnd.github.raw" "repos/$ORG/kiorly-${r%%:*}/contents/libs.lock.json?ref=${r##*:}" | grep -A3 '"platform"' | head -4; done
+  for r in marketplace:$MP provider-services:$PS; do gh api -H "Accept: application/vnd.github.raw" "repos/$ORG/kiorly-${r%%:*}/contents/libs.lock.json?ref=${r##*:}" | grep -A3 '"platform"' | sed "s|^|libs.lock ${r%%:*}: |" | head -4; done
   echo "NEXT: write the F2 mailbox ANSWER (Q383 decision doc 2.2 record; mergedPrs, deferredInWriting from the register), push, scripts/mailbox-notify.sh <file>. From now no Clinic code merges, no non-Clinic merge." ;;
 c4) # F3 / F4 / F4b / F5: inputs, recompute, evidence envelope (untracked file in REPO_DIR), check, dry-run register
   . "$S/freeze.env"; SFX="${SFX:-$(date -u +%Y%m%d)h0}"; [ "$SFX" != 20261228 ] || stop "suffix must be new"
@@ -252,19 +254,20 @@ c4) # F3 / F4 / F4b / F5: inputs, recompute, evidence envelope (untracked file i
       expected:sum,actual:sum,
       measured:{unowned_models:0,transitional_without_expiry:0,transitional_count:149,contract_count:3,non_owned_total:152,schema_models:c.schemaModels,owned_models:c.owned},
       shaSet:{clinic:e.H0},executedAtUtc:e.EXEC_AT,validUntilUtc:until,
-      notes:`Evidence for criterion 4 only, at the H0 frozen heads. MEASURED re-run of a FIXTURE_TESTED tool on pinned frozen-head inputs (provider-services ${e.PS}, backend-components ${e.BC}, clinic ${e.H0}); LOCAL scratch files only, no network write, AWS, database or fixture mutation. No MET claim: MET is only the verifier output. Evidence supplier deepseek or the executing agent; verifier of record kimi.`};
+      notes:`Evidence for criterion 4 only, at the H0 frozen heads. MEASURED re-run of a FIXTURE_TESTED tool on pinned frozen-head inputs (provider-services ${e.PS}, backend-components ${e.BC}, clinic ${e.H0}); LOCAL scratch files only, no network write, AWS, database or fixture mutation. No MET claim: MET is only the verifier output. Verifier of record: manifest row 4.`};
     fs.writeFileSync(e.EV,JSON.stringify(rec,null,2)+"\n");console.log("wrote",e.EV)'
   node scripts/separation/ah-c2-evidence-record.mjs check "$EV"
   node scripts/separation/ah-c2-evidence-record.mjs register "$EV" | tee "$S/register-dryrun.txt"
   echo "$EV" > "$S/evidence.path"
-  echo "NEXT (F6, not this script): kimi independent recompute + mailbox ANSWER bound to H0 on origin/main (front matter in Q383 decision doc F6), then phase commit." ;;
+  echo "NEXT (F6, not this script): row 4 verifier independent recompute + mailbox ANSWER bound to H0 on origin/main (front matter in Q383 decision doc F6), then phase commit." ;;
 commit) # F7: ONE registration commit; push only with PUSH=1
   . "$S/freeze.env"; EV=$(cat "$S/evidence.path"); [ -f "$EV" ] || stop "evidence file missing"
   git fetch -q origin; git merge-base --is-ancestor "$H0" origin/main || stop "H0 not an ancestor of origin/main"
   # F6 ANSWER must already be on origin/main and parsed by the producer
   git checkout -q --detach origin/main
   node scripts/separation/ah-c2-reviews-from-mailbox.mjs --ref origin/main --source origin/main > "$S/reviews-pre.json"
-  grep -q 'kimi-c4-verifier-20261230-38d8d88a7ceb' "$S/reviews-pre.json" && grep -q "$H0" "$S/reviews-pre.json" || stop "F6 kimi ANSWER bound to H0 not found on origin/main"
+  V=$(node -p "require('./_docs/separation/ah-c2-manifest.json').rows.find(r=>r.id===4).verifiers[0].session"); [ -n "$V" ] || stop "row 4 has no verifier session in the manifest"
+  grep -q "$V" "$S/reviews-pre.json" && grep -q "$H0" "$S/reviews-pre.json" || stop "F6 row-4 verifier ANSWER ($V) bound to H0 not found on origin/main"
   # structural check of everything since H0 (before our commit)
   git diff --name-status --no-renames "$H0"..origin/main | awk '{print $1" "$2}' > "$S/pre-f7.txt"
   awk '$2 !~ /^_docs\// {bad=1} $1 !~ /^A$/ && !($1=="M" && $2=="_docs/separation/ah-c2-manifest.json") {bad=1} END{exit bad}' "$S/pre-f7.txt" && true || { cat "$S/pre-f7.txt"; stop "paths changed since H0 outside the allowed set"; }
@@ -303,4 +306,4 @@ esac
 
 ## 9. Not claimed
 
-No freeze, registration, SHA choice, review record, merge, deploy or AWS call. Every SHA above is a reading that moves; the coordinator re-reads at F1. The proposed deferral entries are proposals: a register PR with two non-author reviews makes them real. `gate` hard-codes the row 7, 11 and 13 `blocker` fragments quoted from the manifest at `b0671af8`; if the manifest PR rewrites them differently the check passes only when those fragments are gone, which is the intended meaning. Not verified: whether the C07 collector for the new metric names exists; whether 1073 feeds C12; the real step count to merge 1062; the F6 front-matter parser against kimi's final file (the shape is copied from the decision doc and the reviews-from-mailbox script was not run against a real record); the push path on `main` for the registration commit (script pushes with fetch, rebase and a normal push; if branch protection requires a PR, open it docs-only and merge with `scripts/ci/safe-merge.sh`).
+No freeze, registration, SHA choice, review record, merge, deploy or AWS call. Every SHA above is a reading that moves; the coordinator re-reads at F1. The proposed deferral entries are proposals: a register PR with two non-author reviews makes them real. `gate` hard-codes the row 7, 11 and 13 `blocker` fragments quoted from the manifest at `b0671af8`; if the manifest PR rewrites them differently the check passes only when those fragments are gone, which is the intended meaning. Not verified: whether the C07 collector for the new metric names exists; whether 1073 feeds C12; the real step count to merge 1062; the F6 front-matter parser against the verifier's final file (the shape is copied from the decision doc and the reviews-from-mailbox script was not run against a real record); the push path on `main` for the registration commit (script pushes with fetch, rebase and a normal push; if branch protection requires a PR, open it docs-only and merge with `scripts/ci/safe-merge.sh`).

@@ -75,7 +75,7 @@
 // descendant. Check runs and workflows are still read at the CANDIDATE sha. The output records candidateSha, observedHead and
 // descendantPaths (observed.repos.clinic.descendant, evidence inputs.acceptedDescendants, stderr). Without the flag the head must equal the candidate.
 // Usage: node ci-gate-inventory.mjs --collect --declared declared.json --heads heads.json --starts starts.json
-//             [--git-dirs map.json [--require-local]] [--allow-docs-only-descendant] [--max-requests N] [--controls controls.json] [--now ISO] [--out evidence.json]
+//             [--git-dirs map.json [--require-local]] [--allow-docs-only-descendant] [--max-requests N] [--controls controls.json] [--now ISO] [--out evidence.json] [--registrable-out record.json]
 //        node ci-gate-inventory.mjs --input observed.json --declared declared.json [--now ISO] [--out evidence.json]   (FIXTURE)
 //        node ci-gate-inventory.mjs --merged-prs --heads heads.json --starts starts.json [--repo clinic] [--declared declared.json]
 // Exit: 0 all four metrics 0, 1 measured but nonzero (evidence still written), 2 bad input or could not check (request budget exhausted anywhere, including the negative-control reader; --require-local fallback; collect flags with --input), 3 incomplete data (no evidence).
@@ -411,6 +411,15 @@ export function measure({ declared, observed, now = new Date(), environment = 'F
   return { evidence, ok: Object.values(measured).every((v) => v === 0) };
 }
 
+/** The evidence record schema (ah-c2-evidence-record.mjs) refuses the collector-only keys `inputs` and `findings`. This returns the
+ * same evidence without exactly those two keys; every other field is kept byte-for-byte, nothing is added or loosened. A record whose
+ * metrics are not all zero stays refused by `check` ("actual differs from expected"): that is the real result, not a format defect. */
+export const REGISTRABLE_DROP = ['inputs', 'findings'];
+export function toRegistrableRecord(evidence) {
+  if (!isObj(evidence)) throw new IncompleteData(['evidence must be an object']);
+  return Object.fromEntries(Object.entries(evidence).filter(([k]) => !REGISTRABLE_DROP.includes(k)));
+}
+
 // ---------------------------------------------------------------- G8: ci-required per merged PR (informational, not a metric)
 export const MERGED_PR_CHECK = 'ci-required';
 
@@ -612,7 +621,7 @@ export function collectRepo(spec, run) {
     // E1 (opt-in, `--allow-docs-only-descendant`, Clinic only): a head that is a registration-only descendant of the candidate is
     // accepted when the SAME rule the registration chain uses (ah-c2-registration-chain.mjs chainOk) says so. Default: exact head.
     const why = `${spec.repo}: candidate head ${spec.sha.slice(0, 8)} is not the current main head ${main.slice(0, 8)}`;
-    if (typeof spec.acceptDescendant !== 'function' || spec.repo !== 'clinic') throw new IncompleteData([why]);
+    if (typeof spec.acceptDescendant !== 'function' || spec.repo !== 'clinic') throw new IncompleteData([spec.repo === 'clinic' ? `${why}; if it is a docs-only descendant of the candidate, re-run with --allow-docs-only-descendant and --git-dirs with a clinic entry` : why]);
     let r; try { r = spec.acceptDescendant(spec.sha, main); } catch (e) { throw new IncompleteData([`${why}; descendant check could not run (${String(e.message).split('\n')[0]})`]); }
     if (!r || r.ok !== true || !Number.isInteger(r.descendantPaths)) throw new IncompleteData([`${why}; not an accepted docs-only descendant (${r?.message ?? 'refused'})`]);
     descendant = { candidateSha: spec.sha, observedHead: main, descendantPaths: r.descendantPaths };
@@ -737,7 +746,8 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
     const declaredPath = arg('--declared', argv);
     if (!declaredPath) { console.error('--declared is required'); return 2; }
     const declared = readJson(declaredPath);
-    const now = new Date(arg('--now', argv) ?? Date.now());
+    const nowGiven = argv.includes('--now');
+    let now = new Date(arg('--now', argv) ?? Date.now());
     let observed; let environment; let listing = null;
     if (argv.includes('--collect')) {
       const heads = readJson(arg('--heads', argv)); const starts = readJson(arg('--starts', argv));
@@ -769,6 +779,9 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
         if (e instanceof RequestBudgetExceeded) { console.error(`${e.message}; no evidence emitted`); return 2; }
         console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3;
       }
+      // The collection can take many minutes. Without an explicit --now the freshness bound is read AFTER the collection, so a
+      // finished collection is never discarded as "in the future"; an explicit --now stays exactly as given (the rule is not weakened).
+      if (!nowGiven) now = new Date();
       // which source answered the no-PR commits, per repo; a mapped repo that fell back to REST is a wrong or stale --git-dirs entry
       const mapped = REPO_KEYS.filter((k) => gitDirs[k] !== undefined);
       err(REPO_KEYS.map((k) => `paths ${k}: local git ${stats[k].local}, REST fallback ${stats[k].rest}${gitDirs[k] !== undefined ? ' (mapped)' : ' (no --git-dirs entry)'}\n`).join(''));
@@ -791,7 +804,13 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
     const { evidence, ok } = measure({ declared, observed, now, environment, command: `node scripts/separation/ci-gate-inventory.mjs ${argv.includes('--collect') ? '--collect ' : ''}--declared ${declaredPath}` });
     const text = `${JSON.stringify(evidence, null, 2)}\n`;
     const out = arg('--out', argv);
-    if (out) writeFileSync(out, text); else io.out(text);
+    // Registrable copy: the record schema refuses `inputs` and `findings`; this is the same evidence without them (code, not a hand edit)
+    const regOut = argv.includes('--registrable-out') ? arg('--registrable-out', argv) : undefined;
+    if (argv.includes('--registrable-out') && !isStr(regOut)) { console.error('--registrable-out needs a path'); return 2; }
+    const files = [];
+    if (out) files.push([out, text]); else io.out(text);
+    if (regOut) files.push([regOut, `${JSON.stringify(toRegistrableRecord(evidence), null, 2)}\n`]);
+    for (const [f, t] of files) writeFileSync(f, t);
     // what the reader saw per declared control (the evidence and exit code are already decided by measure())
     if (argv.includes('--collect') && Array.isArray(observed.negativeControlReads)) {
       err(observed.negativeControlReads.map((r) => `negative control ${r.id} at ${r.sha.slice(0, 9)}: ${r.red ? 'red' : 'NOT RED'} (${r.why})\n`).join(''));
