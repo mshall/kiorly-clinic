@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // SEP-N7-H0 (A6): mutation check of the N7 retire/restore tests. Copies the needed files to a temp tree, applies ONE mutation, runs the N7 test files and requires a non-zero exit (the mutant is KILLED).
 // A mutant that survives means a guard is not really tested. Never touches the working tree. No AWS, no secrets; needs Docker + postgres:16 locally for the runtime tests (without it those are skipped and the run says so).
-// Usage: node scripts/separation/n7-mutants.mjs [--list] [--only <id>] [--static-only]      Exit 0 every mutant killed, 1 a mutant survived, 2 usage / anchor error.
+// Usage: node scripts/separation/n7-mutants.mjs [--list] [--only <id|short-prefix>] [--static-only]      Exit 0 every mutant killed, 1 a mutant survived, 2 usage / anchor error.
+// --only accepts the full id or its short prefix (e.g. `--only R4` selects R4-runtime-connected-gate-always-passes).
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
@@ -47,6 +48,10 @@ export const MUTANTS = [
     apply: (t) => once(t, "if (executed > now.getTime()) bad('N7_FUTURE_TIMESTAMP', 'N7 record timestamp is in the future');", '') },
   { id: 'M7-provider-check-exits-0-on-fail', file: `${ROLES}/providersplit-roles-check.sh`, why: 'the Provider check prints RESULT FAIL and exits 0 again',
     apply: (t) => once(t, 'else echo "RESULT FAIL"; exit 1; fi', 'else echo "RESULT FAIL"; exit 0; fi') },
+  // R4 (Q-1019, the surviving mutant of the independent PR 1116 review): the runtime-session gate is made always-pass while its name
+  // stays in the lib, so the static docs guard still passes and only a runtime test that removes a runtime session can kill it.
+  { id: 'R4-runtime-connected-gate-always-passes', file: `${ROLES}/n7-legacy-login-lib.sh`, why: 'the retire gate service_runtime_connected_$db always reports connected (the static name check still passes; only a runtime test that removes a runtime session can catch it)',
+    apply: (t) => once(t, `want "service_runtime_connected_$db" "$(num postgres "select (count(*) > 0)::int from pg_stat_activity where usename='$run' and datname='$db'")" 1 connected`, 'want "service_runtime_connected_$db" "1" 1 connected') },
 ];
 
 const TEST_FILES = ['n7-legacy-login-docs.test.mjs', 'n7-legacy-login-runtime.test.mjs', 'n7-bypass-negatives.test.mjs', 'rolecheck-phase.test.mjs'];
@@ -84,7 +89,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (a.includes('--list')) { for (const m of MUTANTS) console.log(`${m.id}: ${m.why}`); process.exit(0); }
   const oi = a.indexOf('--only');
   const only = oi >= 0 ? a[oi + 1] : null;
-  const list = only ? MUTANTS.filter((m) => m.id === only) : MUTANTS;
+  const list = only ? MUTANTS.filter((m) => m.id === only || m.id.startsWith(`${only}-`)) : MUTANTS;
   if (list.length === 0) { console.error('unknown mutant'); process.exit(2); }
   let survived = 0;
   for (const m of list) {
