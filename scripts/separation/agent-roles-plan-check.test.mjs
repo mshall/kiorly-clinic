@@ -97,6 +97,14 @@ test('--loose-counts relaxes only the count, never destroy or policy', () => {
   assert.equal(run([...good(), rc('db_split_read', ['delete'])], { looseCounts: true }).verdict, 'STOP');
   assert.equal(run([...good(), rc('r', ['update'], 'aws_iam_role')], { looseCounts: true }).verdict, 'STOP');
 });
+test('--loose-counts never widens the exact names: sibling, prefix and suffix names of known documents stay OUTSIDE_SET and hard (review 277 G1)', () => {
+  for (const name of ['platform_split_rolecheck_x', 'platform_split_rolecheck2', 'platform_split_rolechec', 'xplatform_split_rolecheck', 'platform_split_rolesplit_x', 'marketplace_split_b4_verify_x']) {
+    const r = run([...good(), rc(name, ['create'])], { looseCounts: true }); assert.equal(r.verdict, 'STOP', name); assert.ok(codes(r).includes('OUTSIDE_SET'), `${name}: ${codes(r)}`);
+    const u = run([...good(), rc(name, ['update'])], { looseCounts: true }); assert.equal(u.verdict, 'STOP', `update ${name}`); assert.ok(codes(u).includes('OUTSIDE_SET'), `update ${name}: ${codes(u)}`);
+  }
+  assert.equal(run([...good().filter((x) => x.address !== 'aws_ssm_document.platform_split_rolecheck'), rc('platform_split_rolecheck_x', ['create'])], { looseCounts: true }).verdict, 'STOP', 'a sibling cannot stand in for the missing document');
+  assert.equal(run(good(), { looseCounts: true }).verdict, 'PASS');
+});
 test('report never prints values; invalid input rejected', () => {
   const r = run([...good(), { address: 'aws_iam_role.r', type: 'aws_iam_role', change: { actions: ['update'], before: { secret: 'S3CRET' }, after: { secret: 'T0P' } } }]);
   assert.ok(!formatReport(r).includes('S3CRET') && !formatReport(r).includes('T0P'));

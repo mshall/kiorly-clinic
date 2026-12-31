@@ -70,6 +70,16 @@ test('offline probe (PR 1044 model) meets every section 5a expectation, positive
   assert.ok(expectations.some((e) => e.expect === 'allow') && expectations.some((e) => e.expect === 'deny'));
 });
 
+test('probe total is pinned: 68 expectations (22 allow, 46 deny), so a dropped or silently skipped probe fails (review 277 G2)', () => {
+  const { policies, expectations } = probeInputs();
+  assert.equal(expectations.length, 68);
+  assert.equal(expectations.filter((x) => x.expect === 'allow').length, 22); assert.equal(expectations.filter((x) => x.expect === 'deny').length, 46);
+  assert.equal(new Set(expectations.map((x) => x.id)).size, 68, 'ids are unique');
+  assert.equal(expectations.filter((x) => /^neg-delete-doc-/.test(x.id)).length, DOC_NAMES.length, 'one DeleteDocument deny per planned document');
+  assert.equal(DOC_NAMES.length, 30);
+  assert.ok(expectations.some((x) => x.expect === 'deny' && /rolecheck-x/.test(x.id)), 'the sibling name probe is present');
+  assert.equal(runProbe(policies, expectations).results.length, 68);
+});
 test('probe model sees the lock-delete trap: a Deny of s3:DeleteObject on * would flip the lock expectation', () => {
   const { policies, expectations } = probeInputs();
   const p = clone(policies);
