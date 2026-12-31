@@ -115,6 +115,21 @@ export function parseEnvNames(text, filePath = '') {
   return out;
 }
 
+/**
+ * Bare-name list of a per-domain template (one NAME per line, no `=`): returns { names, bad } where `bad` holds the 1-based line numbers of
+ * non-comment, non-blank lines that are not a bare identifier (a line with `=` or a value is bad: fail closed, the text is never echoed).
+ */
+export function parseBareNames(text) {
+  const names = []; const bad = [];
+  text.replace(/\r\n?/g, '\n').split('\n').forEach((line, i) => {
+    const t = line.replace(/\s+#.*$/, '').trim();
+    if (t === '' || t.startsWith('#')) return;
+    if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(t)) names.push(t); else bad.push(i + 1);
+  });
+  return { names, bad };
+}
+const hasContentLines = (text) => text.replace(/\r\n?/g, '\n').split('\n').some((l) => { const t = l.trim(); return t !== '' && !t.startsWith('#'); });
+
 // ---------------------------------------------------------------------------------------------------------------------------------
 // YAML subset reader for compose files (block maps and lists, flow maps and lists, quoted and plain scalars, anchors, aliases, `<<`).
 // Anything else (block scalars `|` `>`, tabs, multi-document, tags) throws Unsupported and the source becomes UNKNOWN. All scalars are strings.
@@ -336,6 +351,13 @@ export function validateConfig(cfg) {
   for (const t of cfg.templates) {
     need(isObj(t) && NAME_RE.test(t.id), 'each template needs an id'); rootOk(t.root, `template ${t.id}`); own(t.owner, `template ${t.id}`);
     const p = safeRel(t.path, `template ${t.id}`); need(isTemplateName(p), `template ${t.id}: ${p} is not a template, env files with values are refused`);
+    if (t.bareNames !== undefined) {
+      need(isObj(t.bareNames) && Object.keys(t.bareNames).length > 0, `template ${t.id}.bareNames must be a non-empty object (name -> owning domain)`);
+      for (const [n, o] of Object.entries(t.bareNames)) {
+        need(/^[A-Za-z_][A-Za-z0-9_]*$/.test(n), `template ${t.id}.bareNames key ${n}`); own(o, `template ${t.id}.bareNames.${n}`);
+        need(!cfg.sharedSecrets.some((x) => x.name === n || (Array.isArray(x.aliases) && x.aliases.includes(n))), `template ${t.id}.bareNames.${n} is a shared-group secret and may not be listed`);
+      }
+    }
   }
   need(Array.isArray(cfg.ignore), 'ignore must be a list');
   for (const g of cfg.ignore) { rootOk(g.root, 'ignore'); safeRel(g.prefix, 'ignore'); need(typeof g.reason === 'string' && g.reason.length > 0, 'ignore needs a reason'); }
@@ -439,7 +461,15 @@ function buildComposeSet(set, reader) {
 function buildTemplate(t, reader) {
   const r = reader.read(t.root, t.path);
   if (r.error) return { set: t.id, id: t.id, owner: t.owner, status: 'UNKNOWN', reasons: [r.error] };
-  return { set: t.id, id: t.id, owner: t.owner, status: 'PARSED', reasons: [], template: parseEnvNames(r.text, t.path), env: {}, envFiles: [], secrets: [], profiles: [] };
+  if (t.bareNames) {
+    const { names, bad } = parseBareNames(r.text);
+    if (bad.length) return { set: t.id, id: t.id, owner: t.owner, status: 'UNKNOWN', reasons: [`UNPARSABLE_LINE:${t.root}:${t.path}:${bad.slice(0, 5).join(',')}`] };
+    if (names.length === 0) return { set: t.id, id: t.id, owner: t.owner, status: 'UNKNOWN', reasons: [`NO_NAMES_PARSED:${t.root}:${t.path}`] };
+    return { set: t.id, id: t.id, owner: t.owner, status: 'PARSED', reasons: [], bareList: [...new Set(names)].sort(), bareOwners: t.bareNames, env: {}, envFiles: [], secrets: [], profiles: [] };
+  }
+  const tpl = parseEnvNames(r.text, t.path);
+  if (tpl.size === 0 && hasContentLines(r.text)) return { set: t.id, id: t.id, owner: t.owner, status: 'UNKNOWN', reasons: [`NO_NAMES_PARSED:${t.root}:${t.path}`] };
+  return { set: t.id, id: t.id, owner: t.owner, status: 'PARSED', reasons: [], template: tpl, env: {}, envFiles: [], secrets: [], profiles: [] };
 }
 
 function ownerOfDb(cfg, db) { return cfg.databases[db] ?? null; }
@@ -493,6 +523,13 @@ function judgeService(cfg, svc, namesCache) {
     const names = namesCache.get(nk);
     if (!names || names.error) { unknown.push({ name: f.path, how: 'env_file', detail: names ? names.error : 'NAMES_NOT_LOADED' }); continue; }
     for (const [n, c] of names.map) if (secretLike(n) || c.kind === 'secretref' || c.kind === 'dburl') add(n, (e.perDomainOwners && e.perDomainOwners[n]) || e.owner, 'env_file', f.path);
+  }
+  if (svc.bareList) {
+    for (const n of svc.bareList) {
+      const o = Object.prototype.hasOwnProperty.call(svc.bareOwners, n) ? svc.bareOwners[n] : undefined;
+      if (o !== undefined) add(n, o, 'template_name', null);
+      else { refs++; findings.push({ kind: 'foreign_secret', name: n, how: 'template_name_not_allowed', detail: null, serviceOwner: svc.owner, refOwner: cfg.secretOwners[n] ?? 'unlisted' }); }
+    }
   }
   if (svc.template) for (const [k, c] of svc.template) judgeValue(k, c.kind === 'secretref' ? `secretref:/${c.product}/x/x` : c.kind === 'dburl' ? `postgresql://${c.user ? `${c.user}@` : ''}h/${c.db}` : c.kind === 'literal' ? 'literal' : '', true);
   return { refs, findings, unknown, literal };
