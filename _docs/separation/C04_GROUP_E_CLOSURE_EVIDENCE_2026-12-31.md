@@ -5,7 +5,7 @@ Author: `claude-kiorly-master`. Docs only. Scope: the two "close or supersede" c
 ## Clinic PR 1038 (`claude/b4-verify`, head `610480cada56110221492cf1c4224f39d2e24dd1`): KEEP
 
 - Live: OPEN, DRAFT, author account `mshall` (shared account; branch prefix `claude/`, owner `claude` per `H0_MERGE_OR_DEFER_LIST`), label `risk-3`, created 30 Dec 09:33Z, 1 commit, 2 files, +30/-0, no reviews, no comments, no checks.
-- Files: `_docs/separation/B4_VERIFY_EXECUTABLE_OPEN_QUESTIONS_2026-12-31.md` (Q1 to Q7) and `_docs/agent-mailbox/20261231T0400Z-claude-to-kimi-deepseek-REQUEST-b4-verify-open-questions-review.md`.
+- Files: `_docs/separation/B4_VERIFY_EXECUTABLE_OPEN_QUESTIONS_2026-12-31.md` (Q1 to Q7) and a review REQUEST, both as named on the closed PR 1038 branch `claude/b4-verify`; neither path exists on `origin/main` under these names (`git ls-files` check). The text is preserved verbatim in `_docs/agent-mailbox/20261230T2015Z-claude-kiorly-master-to-claude-coordinator-FYI-preserved-pr1038-b4-verify-open-questions.md`.
 - Content check on `origin/main` `2c8afad4c`: both files **ABSENT** (2 of 2 files, 30 of 30 added lines unique). `git log origin/main --grep` finds no commit carrying the questions. PR diff patch-id (stable) `3b4d070bb2de1b4c570756a9e4849afd50fd91fd` has no counterpart on main.
 - Partial intent overlap only: Clinic PR 1056 (`79fe023b3`) built the b4-verify SSM document (option (a) of Q1) with 3 files, none of them the question text. It does not record Q2 to Q7 or any answer.
 - Reason kept: unique text not on main; the questions are an open verifier input (plan, section 2.E). Not closed because closing would leave the text only on the branch.

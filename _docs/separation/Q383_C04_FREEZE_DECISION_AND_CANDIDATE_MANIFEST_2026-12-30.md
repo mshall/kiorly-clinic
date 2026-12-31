@@ -1,5 +1,7 @@
 # Q-383 / C04: freeze decision (H0 vs H1), candidate manifest, change control, executor commands (30 Dec 2026, 13:05Z read)
 
+> C4 VERIFIER NOTE (31 Dec 2026): C4 verifier of record: see manifest row 4. Mentions of kimi as the C4 verifier below describe row 4 as merged by Clinic PR 1035; Clinic PR 1105 proposes `claude-independent-reviewer` instead (proposed in PR 1105, ruling pending; no approval exists). The session ids and front-matter values quoted below are literals of the PR 1035 state and change only if the ruling lands.
+
 Author: `claude` (docs only). **No freeze executed, no SHA registered, no manifest or evidence write, no review record, no merge, no deploy, no AWS call, no secret.** C04 stays `BLOCKED CANDIDATE_HEAD_UNSET`; no criterion is MET (MET is only the output of `node scripts/separation/ah-c2-verify.mjs`). Freezing is the coordinator's act (F2/F7 of `Q383_REFREEZE_RUNBOOK_2026-12-31.md`) and only after the independent review of this file.
 
 Labels: LIVE-READ = `gh api` / `gh pr list` at 2026-12-30T13:04Z for sections 2 to 4 and at 15:30Z for 1.3, 2.2 and 5 (moves with every merge; re-read at F0/F1); CODE-READ = file at Clinic `origin/main` `7a476e505`; ANALYSIS = reasoning; UNVERIFIED = not checked. Builds on `Q383_C04_CANDIDATE_HEAD_TABLE_AND_FREEZE_RECOMMENDATION_2026-12-30.md` (table of heads), `Q383_REFREEZE_RUNBOOK_2026-12-31.md` (F0 to F12), `Q383_H0_REFREEZE_RUNBOOK_2026-12-31.md`, `H0_MERGE_OR_DEFER_LIST_2026-12-31.md`, `AH_C9_C10_CANDIDATE_HEAD_SET_2026-12-28.md` section 6. It does not repeat them.

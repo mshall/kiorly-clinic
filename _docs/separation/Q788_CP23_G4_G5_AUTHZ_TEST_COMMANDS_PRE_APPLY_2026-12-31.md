@@ -1,5 +1,5 @@
 # Q-788: CP-23 step 3 gates G-4 and G-5, authorization test commands (pre-apply half) (31 Dec 2026)
-
+> NAMING NOTE (31 Dec 2026): 'Q-732 option C' in this file is the Q-732 BLOCKER letter for the founder-authenticated apply, not an Identity Center letter (there Option B = narrow set, preferred; Option A = fallback, earlier 'Option C').
 Docs only. Nothing here was executed against AWS by the author. Placeholders in `<...>`; no secrets, no account id, no instance id, no policy text. Evidence labels: CODE-READ (Clinic `origin/main`), MEASURED-LOCAL (offline probe run on fixtures, no AWS), UNVERIFIED (needs AWS).
 Scope: Q-732 option C (founder-run apply of the saved agent-roles plan). This file is the PRE-APPLY half only. The POST-APPLY half (the same negatives re-run after the apply, with exit codes recorded) waits for the founder run and stays on Q-788 as open.
 Sources: `Q732_OPTION_C_PROCEDURE_AND_CP23_DEPENDENCY_2026-12-31.md` (sections 1d and 3, negatives N1 to N10), `CP23_Q019_SSO_SITTING_PREP_2026-12-31.md`, `scripts/separation/agent-roles-authz-probe.mjs` (+ `.fixtures.mjs`, merged by PR 1044), `scripts/separation/agent-roles-plan-check.mjs` (PR 1037).

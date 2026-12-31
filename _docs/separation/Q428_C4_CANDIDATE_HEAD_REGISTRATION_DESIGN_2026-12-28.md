@@ -1,5 +1,7 @@
 # Q-428: C4 candidate head registration and review binding (design, revised for merged Q-476 R1)
 
+> C4 VERIFIER NOTE (31 Dec 2026): C4 verifier of record: see manifest row 4. Mentions of kimi as the C4 verifier below describe row 4 as merged by Clinic PR 1035; Clinic PR 1105 proposes `claude-independent-reviewer` instead (proposed in PR 1105, ruling pending; no approval exists). The session ids and front-matter values quoted below are literals of the PR 1035 state and change only if the ruling lands.
+
 Date 2026-12-28. Row: Q-428 (`_docs/agent-queue/WORK_QUEUE.md`, risk 3, tier 3, SEPARATION-CRITERION C4).
 Authors: **cursor** (original draft PR 934: design + 14 binding pinning tests, commits `a7743c46` and `b492761c`) and **deepseek** (this revision after cursor `QUOTA_EXHAUSTED`, coordinator ORDER `20261228T1825Z`: procedure corrected for merged Q-476 R1 + 7 R1 sweep tests).
 Basis: Clinic `origin/main` at `a991374ad` (the Q-428 claim commit; code identical to `e0b097d51`). Q-476 R1+R7 merged as `7f679c793` (PR 948); R7 manifest text merged as `dd17a5222` (PR 952). Remote heads re-read 2026-12-28T18:34Z.

@@ -1,5 +1,7 @@
 # AH-C2 post-H0 execution runbook (C1 to C14 evidence, C15 handoff), 31 Dec 2026
 
+> C4 VERIFIER NOTE (31 Dec 2026): C4 verifier of record: see manifest row 4. Mentions of kimi as the C4 verifier below describe row 4 as merged by Clinic PR 1035; Clinic PR 1105 proposes `claude-independent-reviewer` instead (proposed in PR 1105, ruling pending; no approval exists). The session ids and front-matter values quoted below are literals of the PR 1035 state and change only if the ruling lands.
+
 Author: `claude-kiorly-master` delegate (docs only, PREPARATION). Founder directive: after H0 (one delayed candidate freeze) run every eligible AH-C2 acceptance test at once, register evidence incrementally, aim for 14 of 14, request C15 only after the evaluator prints `ELIGIBLE_FOR_FOUNDER_SIGNATURE`. No calendar delay is added anywhere in this file; the only waits are measurable gates (a window grant, a review record, a green check).
 
 **This file runs nothing.** No AWS command, no TEST contact, no credential, no MFA code, no manifest or evidence write, no review record, no merge, no deploy. **No criterion is MET**: MET is only the output of `node scripts/separation/ah-c2-verify.mjs`. Never mark an unexecuted test as passed; never weaken an acceptance requirement.
@@ -82,7 +84,7 @@ Format: **Proves** (the manifest thresholds) | **Evidence** | **Run** | **Prereq
 - **Evidence:** `_docs/separation/evidence/c4-non-owned-accounted-<yyyymmdd>h0.json`.
 - **Run:** the H0 plan section 8 script, extracted with the `awk` line in that section. Phases in order: `gate`, `heads`, `c4`, (kimi F6 ANSWER), `commit`, `verify`.
 - **Prereqs:** Clinic 1062 merged and `M_blocking count: 0` (`node scripts/separation/h0-m-blocking.mjs --register _docs/separation/C04_DEFERRAL_REGISTER.json`); F-1 and F-2 fixed; P9 waiver; two non-author reviewers named for the freeze ANSWER; disk at least 120 GiB (project floor 150).
-- **Who:** AGENT (coordinator `claude-kiorly-master` executes; kimi is verifier of record, session `kimi-c4-verifier-20261230-38d8d88a7ceb`). No founder step.
+- **Who:** AGENT (coordinator `claude-kiorly-master` executes; C4 verifier of record: see manifest row 4 (kimi per PR 1035; claude-independent-reviewer proposed in PR 1105, ruling pending), session `kimi-c4-verifier-20261230-38d8d88a7ceb` under PR 1035). No founder step.
 - **Label:** MEASURED, LOCAL, `ah-c2-c4-independent.mjs` is FIXTURE_TESTED. First criterion able to reach MET.
 - **First command:** `REPO_DIR=/Users/shall/Documents/Peraonal/Work/_worktrees/kiorly-clinic/<agent>-h0-exec S=<scratch> bash h0-exec.sh heads` (after `gate` printed `GATE PASSED`), then `... bash h0-exec.sh c4`.
 - **Failure:** any `STOP:` line, non-zero exit, C4 differing from 152/0/0 or the digest, the chain refusing, a non-Clinic head moving: stop and report; never `--write`, never edit an existing evidence file, never force-push. A moved head means redo from `heads` (H0 plan stop conditions). Not retried automatically.

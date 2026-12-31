@@ -1,5 +1,7 @@
 # C4 pre-H0 manifest and regenerate command set (prep, 31 Dec 2026)
 
+> C4 VERIFIER NOTE (31 Dec 2026): C4 verifier of record: see manifest row 4. Mentions of kimi as the C4 verifier below describe row 4 as merged by Clinic PR 1035; Clinic PR 1105 proposes `claude-independent-reviewer` instead (proposed in PR 1105, ruling pending; no approval exists). The session ids and front-matter values quoted below are literals of the PR 1035 state and change only if the ruling lands.
+
 Author: `claude` (docs only). AH-C2 matrix item 6. Nothing here is executed, registered or claimed. **No candidate SHA is chosen or invented**: `candidate.repos.*.sha` stay `null` until the coordinator freezes `H0` (Q-383 runbook F1/F2). C4 stays **NOT MET**; MET is only the output of `node scripts/separation/ah-c2-verify.mjs`. No AWS, no evidence-register write, no manifest edit in this PR.
 
 Labels: CODE-READ (`git show origin/main:`), MEASURED (read-only `git ls-remote`, `gh pr view`, local read of the manifest), UNVERIFIED (everything else). Sources: `AH_C2_MATRIX_2026-12-31.md`, `Q383_REFREEZE_RUNBOOK_2026-12-31.md` (F0 to F12), `LANDING_ORDER_2026-12-31.md`, `Q428_C4_CANDIDATE_HEAD_REGISTRATION_DESIGN_2026-12-28.md`, mailbox `20261230T0838Z` and `20261230T0843Z`, code of `scripts/separation/ah-c2-{verify,registration-chain,closure-run,evidence-record,reviews-from-mailbox,c4-independent}.mjs`.
