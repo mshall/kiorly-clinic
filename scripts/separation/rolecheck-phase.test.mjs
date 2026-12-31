@@ -141,8 +141,8 @@ for (const [k, ids] of Object.entries(RETIRED_ROWS)) {
       for (const id of ids) assert.match(row(r.out, new RegExp(`^${id} `))[0], /expect=28000 FAIL\(got=other:/, `${id}: ${r.out}`);
       assert.match(r.out, /RESULT FAIL/);
       assert.doesNotMatch(r.out, /RESULT PASS/);
-      // platform and marketplace exit 1 on findings; the provider document has always exited 0 and prints RESULT FAIL (unchanged, pre-existing contract)
-      if (k !== 'provider') assert.equal(r.status, 1, r.out);
+      // all three documents exit 1 on findings (A6: the provider document used to print RESULT FAIL and exit 0, which let a failed SSM document look successful)
+      assert.equal(r.status, 1, r.out);
     });
   }
 }

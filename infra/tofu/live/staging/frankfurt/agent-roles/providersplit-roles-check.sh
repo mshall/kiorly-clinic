@@ -1,5 +1,6 @@
 #!/bin/bash
 set -eu
+# Exit-code contract (A6, same as the platform and marketplace documents): 0 = RESULT PASS, 1 = RESULT FAIL (a failed assertion), 2 = could not check (refused input, a role secret missing from the bag). Note: `pwo` reads the OLD login key kiorly_provider_password, which the document needs in BOTH phases for the o01-o03 and x-old probes; it is a check-document read, not a switch-preflight path (providersplit-switch2-preflight.sh only reads the runtime and migrator keys).
 # Phase (A3): `bridge` (default, pre-switch) asserts the old login works (o01 to o03, x-old rows) and is a bridge member (c22); `retired` (after the founder-authorized N7 NOLOGIN) expects the old login NOT to authenticate (o01 to o03 and x-old rows deny with SQLSTATE 28000), adds c27 (rolcanlogin = f) and prints c22 as information only (membership is not revoked by N7).
 V="{{view}}"
 case "$V" in catalog|negative|all) ;; *) echo "refused: unknown view"; exit 2;; esac
@@ -15,7 +16,7 @@ P() { docker exec -i -e PGOPTIONS "$C" psql -U postgres -d "$1" -X -A -t -F '|' 
 pg="$(kx_secret_get postgres)"
 pwm="$(jq -r '.kiorly_provider_migrator_password // empty' <<<"$pg")"; pwr="$(jq -r '.kiorly_provider_runtime_password // empty' <<<"$pg")"
 pwj="$(jq -r '.kiorly_provider_jobs_password // empty' <<<"$pg")"; pwo="$(jq -r '.kiorly_provider_password // empty' <<<"$pg")"
-[ -n "$pwm" ] && [ -n "$pwr" ] && [ -n "$pwj" ] && [ -n "$pwo" ] || { echo "refused: role passwords are not in the bag (run the rolesplit apply first)"; exit 5; }
+[ -n "$pwm" ] && [ -n "$pwr" ] && [ -n "$pwj" ] && [ -n "$pwo" ] || { echo "refused: role passwords are not in the bag (run the rolesplit apply first)"; exit 2; }
 GR=0; DN=0; FAIL=0; CAT=0
 note() { printf '%s\n' "$*"; }
 # C id expected query : catalog assertion (counts as a grant check when the expectation is a presence, as a denial check when it is an absence); kind = g|d
@@ -139,5 +140,5 @@ if [ "$V" = negative ] || [ "$V" = all ]; then
   fi
 fi
 echo "SUMMARY view=$V grants_checked=$GR denials_checked=$DN failures=$FAIL catalog_checks=$CAT"
-[ "$FAIL" = 0 ] && echo "RESULT PASS" || echo "RESULT FAIL"
-exit 0
+# a failed assertion must fail the SSM document (non-zero), not only print RESULT FAIL (A6 fix: this document used to print RESULT FAIL and still exit 0)
+if [ "$FAIL" = 0 ]; then echo "RESULT PASS"; exit 0; else echo "RESULT FAIL"; exit 1; fi

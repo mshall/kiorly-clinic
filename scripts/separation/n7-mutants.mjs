@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+// SEP-N7-H0 (A6): mutation check of the N7 retire/restore tests. Copies the needed files to a temp tree, applies ONE mutation, runs the N7 test files and requires a non-zero exit (the mutant is KILLED).
+// A mutant that survives means a guard is not really tested. Never touches the working tree. No AWS, no secrets; needs Docker + postgres:16 locally for the runtime tests (without it those are skipped and the run says so).
+// Usage: node scripts/separation/n7-mutants.mjs [--list] [--only <id>] [--static-only]      Exit 0 every mutant killed, 1 a mutant survived, 2 usage / anchor error.
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '..', '..');
+const ROLES = 'infra/tofu/live/staging/frankfurt/agent-roles';
+const sha = (s) => createHash('sha256').update(s).digest('hex');
+
+// replace exactly one occurrence, or throw (an anchor that moved is an error, not a silent no-op)
+export const once = (text, find, repl) => {
+  const i = text.indexOf(find);
+  if (i < 0 || text.indexOf(find, i + 1) >= 0) throw new Error(`anchor must occur exactly once: ${find.slice(0, 60)}`);
+  return text.slice(0, i) + repl + text.slice(i + find.length);
+};
+const dropLine = (text, startsWith) => {
+  const lines = text.split('\n'); const idx = lines.map((l, i) => (l.startsWith(startsWith) ? i : -1)).filter((i) => i >= 0);
+  if (idx.length !== 1) throw new Error(`line anchor must occur exactly once: ${startsWith.slice(0, 60)}`);
+  lines.splice(idx[0], 1); return lines.join('\n');
+};
+const repin = (tree, key, sqlFile) => {
+  const tf = join(tree, ROLES, 'n7-legacy-login.tf');
+  const h = sha(readFileSync(join(tree, ROLES, sqlFile), 'utf8'));
+  writeFileSync(tf, readFileSync(tf, 'utf8').replace(new RegExp(`(${key}\\s*=\\s*")[0-9a-f]{64}`), `$1${h}`));
+};
+
+export const MUTANTS = [
+  { id: 'M1-remove-pinned-hash-check', file: `${ROLES}/n7-legacy-login-retire.sh`, why: 'the retire document no longer refuses a SQL whose hash differs from the pinned constant',
+    apply: (t) => dropLine(t, '[ "$(sha256sum "$S/retire.sql"') },
+  { id: 'M2-nologin-replaced-by-drop', file: `${ROLES}/n7-legacy-login-retire.sql`, why: 'the retire SQL drops the legacy role instead of NOLOGIN (re-pinned, so only the content assertions can catch it)',
+    apply: (t) => once(t, 'ALTER ROLE platform NOLOGIN;', 'DROP ROLE platform;'), after: (tree) => repin(tree, 'n7_retire_sql_sha', 'n7-legacy-login-retire.sql') },
+  { id: 'M3-drop-terminate-step', file: `${ROLES}/n7-legacy-login-retire.sh`, why: 'apply no longer ends the legacy sessions after NOLOGIN',
+    apply: (t) => dropLine(t, '    "$DK" exec -i "$C" psql -U postgres -d postgres -X -q -A -t -F \'|\' -v ON_ERROR_STOP=1 < "$S/terminate.sql" 2>&1') },
+  { id: 'M4-dry-run-commits', file: `${ROLES}/n7-legacy-login-retire.sh`, why: 'the dry run commits instead of rolling back',
+    apply: (t) => once(t, '    run_txn "$S/retire.sql" rollback', '    run_txn "$S/retire.sql" commit') },
+  { id: 'M5-invert-verifier-negative-login', file: `${ROLES}/n7-verify.sh`, why: 'the verifier treats a successful legacy login as the pass and the refusal as the failure',
+    apply: (t) => once(once(t, '        28000) ok "legacy_$leg negative_login" "(SQLSTATE 28000 not permitted to log in)";;', '        28000) bad "legacy_$leg negative_login" "(SQLSTATE 28000 not permitted to log in)";;'),
+      '        ok) bad "legacy_$leg negative_login" "(the legacy login AUTHENTICATED)";;', '        ok) ok "legacy_$leg negative_login" "(the legacy login AUTHENTICATED)";;') },
+  { id: 'M6-evaluator-accepts-future-dated-record', file: 'scripts/separation/ah-c2-verify.mjs', why: 'the N7 evaluator no longer refuses a future-dated record',
+    apply: (t) => once(t, "if (executed > now.getTime()) bad('N7_FUTURE_TIMESTAMP', 'N7 record timestamp is in the future');", '') },
+  { id: 'M7-provider-check-exits-0-on-fail', file: `${ROLES}/providersplit-roles-check.sh`, why: 'the Provider check prints RESULT FAIL and exits 0 again',
+    apply: (t) => once(t, 'else echo "RESULT FAIL"; exit 1; fi', 'else echo "RESULT FAIL"; exit 0; fi') },
+];
+
+const TEST_FILES = ['n7-legacy-login-docs.test.mjs', 'n7-legacy-login-runtime.test.mjs', 'n7-bypass-negatives.test.mjs', 'rolecheck-phase.test.mjs'];
+
+function stage() {
+  const tree = mkdtempSync(join(tmpdir(), 'n7-mutant-'));
+  mkdirSync(join(tree, 'scripts'), { recursive: true });
+  cpSync(join(ROOT, 'scripts/separation'), join(tree, 'scripts/separation'), { recursive: true });
+  mkdirSync(join(tree, '_docs/separation'), { recursive: true });
+  cpSync(join(ROOT, '_docs/separation/ah-c2-manifest.json'), join(tree, '_docs/separation/ah-c2-manifest.json'));
+  mkdirSync(join(tree, ROLES), { recursive: true });
+  cpSync(join(ROOT, ROLES), join(tree, ROLES), { recursive: true });
+  return tree;
+}
+
+export function runMutant(m, { staticOnly = false } = {}) {
+  const tree = stage();
+  try {
+    const f = join(tree, m.file);
+    const before = readFileSync(f, 'utf8');
+    const after = m.apply(before);
+    if (after === before) throw new Error('mutation changed nothing');
+    writeFileSync(f, after);
+    if (m.after) m.after(tree);
+    const files = TEST_FILES.filter((t) => !(staticOnly && t.includes('runtime'))).map((t) => join('scripts/separation', t));
+    const r = spawnSync(process.execPath, ['--test', ...files], { cwd: tree, encoding: 'utf8', timeout: 900000, env: { ...process.env, N7_ROLES_DIR: '' } });
+    const red = [...(r.stdout ?? '').matchAll(/^✖ (.+?) \(\d/gm)].map((x) => x[1]);
+    const unique = [...new Set(red)];
+    return { killed: r.status !== 0, status: r.status, red: unique };
+  } finally { rmSync(tree, { recursive: true, force: true }); }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const a = process.argv.slice(2);
+  if (a.includes('--list')) { for (const m of MUTANTS) console.log(`${m.id}: ${m.why}`); process.exit(0); }
+  const oi = a.indexOf('--only');
+  const only = oi >= 0 ? a[oi + 1] : null;
+  const list = only ? MUTANTS.filter((m) => m.id === only) : MUTANTS;
+  if (list.length === 0) { console.error('unknown mutant'); process.exit(2); }
+  let survived = 0;
+  for (const m of list) {
+    const r = runMutant(m, { staticOnly: a.includes('--static-only') });
+    console.log(`${r.killed ? 'KILLED  ' : 'SURVIVED'} ${m.id}  exit=${r.status}  red_tests=${r.red.length}`);
+    for (const t of r.red.slice(0, 6)) console.log(`           red: ${t.slice(0, 150)}`);
+    if (!r.killed) survived += 1;
+  }
+  console.log(survived === 0 ? `RESULT ALL_KILLED (${list.length})` : `RESULT SURVIVED ${survived} of ${list.length}`);
+  process.exit(survived === 0 ? 0 : 1);
+}
