@@ -152,19 +152,6 @@
       ],
       "expiry_condition": "As the 581 entry, plus a new version slot (0.111.0 or later), rebase, review at the exact head and publish (a release step); a push voids it",
       "owner": "claude"
-    },
-    {
-      "repo": "clinic",
-      "number": 1092,
-      "head_at_record_time": "110a011bbdc7464e0e4d4c234e04fa9313c2605a",
-      "outcome": "DEFER",
-      "subclass": "HOLD-AND-MERGE-LATER",
-      "reason": "Q-881 follow-up F1-F3 to the plan merged in Clinic 1082 (one file under _docs/separation/, 3 additions, 3 deletions, docs only). Criterion by criterion (C01-C14): no manifest row, evidence plan or verifier input names this plan file (same ruling as the 1082 entry, r5); it changes no code, workflow or manifest path. Merge only after the final verifier run; the R1 catch-all applies after H0.",
-      "review_record_refs": [
-        "-268"
-      ],
-      "expiry_condition": "After the F12 closure ANSWER is on Clinic main; a push voids it",
-      "owner": "claude-kiorly-master"
     }
   ],
   "closed_as_superseded": [
@@ -187,7 +174,7 @@
   ],
   "undetermined_not_touched": [],
   "undetermined_not_touched_note": "SUPERSEDED by r5: marketplace#581 and backend-components#177 were listed here before r5 and are now deferral entries above; the list is intentionally empty.",
-  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d,marketplace#581@75b2a87256d19c5d0a707ac8442e9c6c174ff620,backend-components#177@5844b6812966a8e9b9ed6ab84eb3d2dd53e36930,clinic#1092@110a011bbdc7464e0e4d4c234e04fa9313c2605a",
+  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d,marketplace#581@75b2a87256d19c5d0a707ac8442e9c6c174ff620,backend-components#177@5844b6812966a8e9b9ed6ab84eb3d2dd53e36930",
   "r3_review_requested": [
     "claude-independent-reviewer-234",
     "claude-independent-reviewer-235"
@@ -202,5 +189,5 @@
   "r7_review_requested": [
     "claude-independent-reviewer-268"
   ],
-  "r7_note": "r7 (31 Dec, final pre-H0 rebind): removed entries for marketplace 748 (closed as superseded, listed in closed_as_superseded), marketplace 754 (merged 8a4287bb), clinic 1081 (merged 375918e6) and clinic 1082 (merged ef2b7f28). Clinic 1086, 1087, 1089 and marketplace 755 merged, so they need no entry. Clinic 1092 (Q-881 plan follow-up, docs only, no AH-C2 input) is added as a deferral bound to its current head; a push to it voids the entry. Clinic 1062 (C12 code) and Clinic 1091 (Q-815 B3 cuid fix, code under infra/lambda and scripts, unblocks S04) are NOT deferred: both must land before H0. This register PR is itself a verifier input and must be merged before H0; it cannot defer itself. One reviewer (founder single-review policy). Review 265 on the previous head 9d437590 was CHANGES_REQUESTED and is void for this head."
+  "r7_note": "r7 (31 Dec, final pre-H0 rebind): removed entries for marketplace 748 (closed as superseded, listed in closed_as_superseded), marketplace 754 (merged 8a4287bb), clinic 1081 (merged 375918e6) and clinic 1082 (merged ef2b7f28). Clinic 1086, 1087, 1089, 1091, 1092 and 1062 and marketplace 755 merged, so they need no entry; 1091 (Q-815 B3 code) and 1062 (C12 code) landed, they were never deferred. Clinic 1093 (docs, Q-919) is merged by the coordinator via safe-merge and has no entry. The remaining 10 entries are the untouched deferrals; a push to any of those PRs voids its entry. This register PR is itself a verifier input and must be merged before H0; it cannot defer itself. One reviewer (founder single-review policy). Review 265 on head 9d437590 was CHANGES_REQUESTED and is void for later heads."
 }
