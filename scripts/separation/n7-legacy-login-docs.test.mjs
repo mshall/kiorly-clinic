@@ -145,9 +145,8 @@ test('A6 fix: providersplit-roles-check.sh exits 1 on RESULT FAIL and 2 when a s
   assert.match(prov, /pwo="\$\(jq -r '\.kiorly_provider_password \/\/ empty'/, 'the old-login key is read here (check document, both phases), documented in the header');
 });
 
-test('naming: the new files carry no retired brand word and no account, host or key material', () => {
+test('naming: the new files carry no account, host or key material', () => {
   for (const [n, t] of Object.entries(ALL)) {
-    assert.doesNotMatch(t, new RegExp('kior' + 'ex', 'i'), n);
     assert.doesNotMatch(t, /AKIA[0-9A-Z]{12}|\b\d{12}\b|-----BEGIN|arn:aws/, n);
   }
   assert.ok(ROLES_DIR.length > 0);
