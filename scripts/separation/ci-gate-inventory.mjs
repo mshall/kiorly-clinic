@@ -60,25 +60,34 @@
 // commits with no merged-PR attribution (mailbox and direct pushes), which is thousands on the real Clinic window and does not
 // fit the 5000/hour core limit. GraphQL cannot list a commit's files, so `--git-dirs map.json` ({repoKey: path of a full local
 // clone}) answers those paths from the clone (`git diff-tree`, first parent, renames split into old and new path; a shallow clone
-// is refused, as is a clone with info/grafts or refs/replace/*, or whose `origin` url is not the repo; git runs with replace refs
+// is refused, as is a clone with info/grafts or refs/replace/*, or whose `origin` is not exactly ONE url (`--get-all`) of the repo, or with any
+// url.<base>.insteadOf/pushInsteadOf rule; git runs with a scrubbed environment (PATH, HOME, GIT_NO_REPLACE_OBJECTS only), replace refs
 // off and a 120 s timeout; a sha the clone lacks falls back to REST). Same classification either way. stderr lists per repo how many
-// commits local git answered vs REST (a mapped repo with REST fallbacks is warned about; `--require-local` makes that exit 2). `--max-requests N` refuses to start when
-// `gh api rate_limit` shows fewer than N core calls left (exit 2) and stops with exit 2, no evidence, the moment call N+1 would
+// commits local git answered vs REST (also in the evidence, inputs.pathSources; a mapped repo with REST fallbacks is warned about; `--require-local` makes that exit 2). `--max-requests N` first spends ONE gh call (counted in the budget)
+// on `gh api rate_limit` and refuses to start when it shows fewer than N core calls left (exit 2: the operator threshold is N, e.g. 600) and stops with exit 2, no evidence, the moment call N+1 would
 // be needed; a secondary rate limit is retried up to 3 attempts honouring Retry-After (capped). Without these flags nothing changes.
+// E3 (empty merge): a commit with no merged-PR attribution, 2+ parents and an EMPTY diff against its first parent (local git: rev-list
+// parents; REST: `parents` length with zero files) is recorded `{paths: [], emptyMerge: true}` and counted (stderr `empty merge commits`,
+// evidence inputs.emptyMergeCommits). Any other commit with no PR and no paths still exits 3; the REST 300-file guard is unchanged.
+// E1 (opt-in `--allow-docs-only-descendant`, needs a clinic `--git-dirs` clone; Clinic only): when `main` is not the candidate sha, the head
+// is accepted only if the registration chain rule (ah-c2-registration-chain.mjs buildChain + chainOk: ancestor, every changed path under
+// _docs/, none a verifier input such as _docs/separation/*, mailbox additions only, manifest skeleton equal) says it is a registration-only
+// descendant. Check runs and workflows are still read at the CANDIDATE sha. The output records candidateSha, observedHead and
+// descendantPaths (observed.repos.clinic.descendant, evidence inputs.acceptedDescendants, stderr). Without the flag the head must equal the candidate.
 // Usage: node ci-gate-inventory.mjs --collect --declared declared.json --heads heads.json --starts starts.json
-//             [--git-dirs map.json [--require-local]] [--max-requests N] [--controls controls.json] [--now ISO] [--out evidence.json]
+//             [--git-dirs map.json [--require-local]] [--allow-docs-only-descendant] [--max-requests N] [--controls controls.json] [--now ISO] [--out evidence.json]
 //        node ci-gate-inventory.mjs --input observed.json --declared declared.json [--now ISO] [--out evidence.json]   (FIXTURE)
 //        node ci-gate-inventory.mjs --merged-prs --heads heads.json --starts starts.json [--repo clinic] [--declared declared.json]
 // Exit: 0 all four metrics 0, 1 measured but nonzero (evidence still written), 2 bad input or could not check (request budget exhausted anywhere, including the negative-control reader; --require-local fallback; collect flags with --input), 3 incomplete data (no evidence).
 // --merged-prs exit: 0 every merged PR has a PR-head success, 1 some do not, 2 bad input, 3 incomplete data.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { classify as classifyDocs } from '../ci/docs-only/allowlist.mjs';
 import { readNegativeControl } from './ci-negative-control-reader.mjs';
+import { buildChain, chainOk, scrubbedGitEnv } from './ah-c2-registration-chain.mjs';
 
 export const TOOL_VERSION = 'ci-gate-inventory/0.2.0';
 export const REPO_KEYS = ['clinic', 'marketplace', 'provider-services', 'backend-components'];
@@ -306,8 +315,12 @@ export function validateInput(declared, observed) {
     if (!Array.isArray(o.commits)) p.push(`${k}: observed.commits missing`);
     else for (const c of o.commits) {
       if (!isObj(c) || !HEX40.test(c.sha ?? '') || !Array.isArray(c.prNumbers) || !Array.isArray(c.paths)) { p.push(`${k}: observed.commits entry malformed`); break; }
-      if (c.prNumbers.length === 0 && c.paths.length === 0) { p.push(`${k}: commit ${c.sha.slice(0, 8)} has no PR and no listed paths (unknown, not docs-only)`); break; }
+      // E3: `emptyMerge: true` is the collector's attestation of a merge commit (2+ parents) whose diff against its first parent is
+      // empty (a merge that changes no path). It is valid ONLY with no PR and no paths; any other shape of the flag is malformed.
+      if (c.emptyMerge !== undefined && !(c.emptyMerge === true && c.prNumbers.length === 0 && c.paths.length === 0)) { p.push(`${k}: commit ${c.sha.slice(0, 8)} emptyMerge must be true and only with no PR and no paths`); break; }
+      if (c.prNumbers.length === 0 && c.paths.length === 0 && c.emptyMerge !== true) { p.push(`${k}: commit ${c.sha.slice(0, 8)} has no PR and no listed paths (unknown, not docs-only)`); break; }
     }
+    if (o.descendant !== undefined && !(isObj(o.descendant) && HEX40.test(o.descendant.candidateSha ?? '') && HEX40.test(o.descendant.observedHead ?? '') && o.descendant.candidateSha === o.sha && o.descendant.observedHead !== o.descendant.candidateSha && Number.isInteger(o.descendant.descendantPaths) && o.descendant.descendantPaths >= 0)) p.push(`${k}: observed.descendant malformed (needs candidateSha equal to observed.sha, a different observedHead, an integer descendantPaths)`);
     if (o.complete !== true) p.push(`${k}: collector did not mark the data complete`);
   }
   const nc = declared?.negativeControls;
@@ -388,6 +401,9 @@ export function measure({ declared, observed, now = new Date(), environment = 'F
       requiredChecks: Object.fromEntries(REPO_KEYS.map((k) => [k, declared.repos[k].requiredChecks])),
       declaredExclusionIds: Object.fromEntries(REPO_KEYS.map((k) => [k, (declared.repos[k].exclusions ?? []).map((e) => e.id)])),
       acceptedDirectPushes: Object.fromEntries(REPO_KEYS.map((k) => [k, (declared.repos[k].acceptedDirectPushes ?? []).map((e) => e.sha)])),
+      pathSources: Object.fromEntries(REPO_KEYS.filter((k) => observed.repos[k].pathSources !== undefined).map((k) => [k, observed.repos[k].pathSources])),
+      acceptedDescendants: Object.fromEntries(REPO_KEYS.filter((k) => observed.repos[k].descendant !== undefined).map((k) => [k, observed.repos[k].descendant])),
+      emptyMergeCommits: Object.fromEntries(REPO_KEYS.map((k) => [k, observed.repos[k].commits.filter((c) => c.emptyMerge === true).map((c) => c.sha)])),
       negativeControlRuns: observed.negativeControlRuns.map((r) => ({ id: r.id, repo: r.repo, runId: r.runId, headSha: r.headSha, conclusion: r.conclusion, workflow: r.workflow, event: r.event, failedJobs: r.failedJobs })),
     },
     findings: details,
@@ -472,11 +488,21 @@ export function collectCommits(spec, run) {
     if (local !== null && local !== undefined) {
       if (!Array.isArray(local)) throw new IncompleteData([`${spec.repo}: local path source returned a non-list for ${sha.slice(0, 8)}`]);
       if (spec.counters) spec.counters.local++;
+      // E3: an empty first-parent diff of a MERGE (2+ parents, from the clone's own rev-list) is a merge that changes no path
+      if (local.length === 0 && typeof spec.gitPaths.parentCount === 'function' && spec.gitPaths.parentCount(sha) >= 2) {
+        if (spec.counters) spec.counters.emptyMerge = (spec.counters.emptyMerge ?? 0) + 1;
+        return { sha, prNumbers: [], paths: [], emptyMerge: true };
+      }
       return { sha, prNumbers: [], paths: local };
     }
     if (spec.counters) spec.counters.rest++;
-    const c = JSON.parse(run('gh', ['api', `repos/${slug}/commits/${sha}`, '--jq', '{files: [.files[] | {f: .filename, p: .previous_filename}]}']));
+    const c = JSON.parse(run('gh', ['api', `repos/${slug}/commits/${sha}`, '--jq', '{files: [.files[] | {f: .filename, p: .previous_filename}], parents: (.parents | length)}']));
     if (c.files.length >= FILE_CAP) throw new IncompleteData([`${spec.repo}: commit ${sha.slice(0, 8)} file list may be truncated`]);
+    // E3 (REST): same rule. Only a reply that positively states 2+ parents and no files; a missing `parents` field changes nothing.
+    if (c.files.length === 0 && Number.isInteger(c.parents) && c.parents >= 2) {
+      if (spec.counters) spec.counters.emptyMerge = (spec.counters.emptyMerge ?? 0) + 1;
+      return { sha, prNumbers: [], paths: [], emptyMerge: true };
+    }
     return { sha, prNumbers: [], paths: c.files.flatMap((x) => [x.f, x.p].filter(Boolean)) };
   });
 }
@@ -491,7 +517,7 @@ export function githubSlugOf(url) {
  * output is raw bytes (the caller decodes), and a hung git is killed after `timeoutMs` (the timeout throws, so it is never data). */
 export function defaultGit(gitDir, { bin = 'git', timeoutMs = 120_000 } = {}) {
   return (args) => execFileSync(bin, ['-c', 'core.useReplaceRefs=false', '-C', gitDir, ...args], {
-    encoding: 'buffer', maxBuffer: 256 * 1024 * 1024, timeout: timeoutMs, killSignal: 'SIGKILL', env: { ...process.env, GIT_NO_REPLACE_OBJECTS: '1' },
+    encoding: 'buffer', maxBuffer: 256 * 1024 * 1024, timeout: timeoutMs, killSignal: 'SIGKILL', env: scrubbedGitEnv(),
   });
 }
 
@@ -518,12 +544,20 @@ export function localGitPaths(gitDir, git = defaultGit(gitDir), { expectedSlug =
     if (txt(git(['for-each-ref', '--count=1', '--format=%(refname)', 'refs/replace/'])).trim() !== '') fail('refs/replace/* present, refused (it rewrites objects)');
   } catch (e) { if (e instanceof IncompleteData) throw e; fail(`could not check for grafts or replace refs (${String(e.message).split('\n')[0]})`); }
   if (expectedSlug !== null) {
-    let url; try { url = txt(git(['config', '--get', 'remote.origin.url'])).trim(); } catch (e) { return fail('no origin remote url; the clone cannot be tied to its repository'); }
+    let urls; try { urls = txt(git(['config', '--get-all', 'remote.origin.url'])).split('\n').map((x) => x.trim()).filter(Boolean); } catch (e) { return fail('no origin remote url; the clone cannot be tied to its repository'); }
+    if (urls.length === 0) fail('no origin remote url; the clone cannot be tied to its repository');
+    if (urls.length > 1) fail(`origin has ${urls.length} urls (remote.origin.url is set more than once); the clone cannot be tied to one repository`);
+    const url = urls[0];
+    // a rewrite rule (`url.<base>.insteadOf` / `pushInsteadOf`, from any config level) changes where `origin` really points: refused
+    let rewrites = '';
+    try { rewrites = txt(git(['config', '--get-regexp', '^url\\..*\\.(insteadof|pushinsteadof)$'])).trim(); } catch (e) { if (e?.status !== 1) fail(`could not check for url rewrite rules (${String(e.message).split('\n')[0]})`); }
+    if (rewrites !== '') fail('a url.<base>.insteadOf or pushInsteadOf rewrite rule is configured, so the origin url is not what git uses; refused');
     const got = githubSlugOf(url);
     if (got === null || got !== String(expectedSlug).toLowerCase()) fail(`origin is ${got === null ? 'not a github.com url' : got}, expected ${expectedSlug} (clone mapped to the wrong repo key?)`);
   }
   const has = (oid) => { try { git(['cat-file', '-e', `${oid}^{commit}`]); return true; } catch (e) { if (timedOut(e)) throw e; return false; } };
-  return (sha) => {
+  const parentCounts = new Map(); // sha -> number of parents, filled by the answer below (E3: lets the caller tell a merge from an empty commit)
+  const f = (sha) => {
     if (!HEX40.test(sha)) return null;
     try { if (!has(sha)) return null; } catch { return fail(`git timed out for ${sha.slice(0, 8)}`); }
     let parents;
@@ -531,6 +565,7 @@ export function localGitPaths(gitDir, git = defaultGit(gitDir), { expectedSlug =
       const toks = txt(git(['rev-list', '--parents', '-n', '1', sha])).trim().split(/\s+/);
       if (toks[0] !== sha) throw new Error('rev-list did not return the commit');
       parents = toks.slice(1);
+      parentCounts.set(sha, parents.length);
     } catch (e) { return fail(`rev-list failed for ${sha.slice(0, 8)}`); }
     let out;
     try {
@@ -539,6 +574,8 @@ export function localGitPaths(gitDir, git = defaultGit(gitDir), { expectedSlug =
     } catch (e) { return fail(`diff-tree failed for ${sha.slice(0, 8)}`); }
     return [...new Set(txt(out).split('\0').filter(Boolean))];
   };
+  f.parentCount = (sha) => parentCounts.get(sha) ?? null;
+  return f;
 }
 
 export class RequestBudgetExceeded extends Error {
@@ -570,7 +607,16 @@ export function budgetedRun(run, { max = null, tries = 3, sleep = (ms) => Atomic
 export function collectRepo(spec, run) {
   const slug = GITHUB_REPOS[spec.repo]; const [owner, name] = slug.split('/');
   const main = run('gh', ['api', `repos/${slug}/commits/main`, '--jq', '.sha']).trim();
-  if (main !== spec.sha) throw new IncompleteData([`${spec.repo}: candidate head ${spec.sha.slice(0, 8)} is not the current main head ${main.slice(0, 8)}`]);
+  let descendant;
+  if (main !== spec.sha) {
+    // E1 (opt-in, `--allow-docs-only-descendant`, Clinic only): a head that is a registration-only descendant of the candidate is
+    // accepted when the SAME rule the registration chain uses (ah-c2-registration-chain.mjs chainOk) says so. Default: exact head.
+    const why = `${spec.repo}: candidate head ${spec.sha.slice(0, 8)} is not the current main head ${main.slice(0, 8)}`;
+    if (typeof spec.acceptDescendant !== 'function' || spec.repo !== 'clinic') throw new IncompleteData([why]);
+    let r; try { r = spec.acceptDescendant(spec.sha, main); } catch (e) { throw new IncompleteData([`${why}; descendant check could not run (${String(e.message).split('\n')[0]})`]); }
+    if (!r || r.ok !== true || !Number.isInteger(r.descendantPaths)) throw new IncompleteData([`${why}; not an accepted docs-only descendant (${r?.message ?? 'refused'})`]);
+    descendant = { candidateSha: spec.sha, observedHead: main, descendantPaths: r.descendantPaths };
+  }
   const checkRuns = jsonLines(run('gh', ['api', `repos/${slug}/commits/${spec.sha}/check-runs?per_page=100`, '--paginate',
     '--jq', '.check_runs[] | {name, conclusion, headSha: .head_sha, appId: .app.id}']));
   const wfNames = run('gh', ['api', `repos/${slug}/contents/.github/workflows?ref=${spec.sha}`, '--jq', '.[].name']).split('\n').map((s) => s.trim()).filter(Boolean);
@@ -588,7 +634,18 @@ export function collectRepo(spec, run) {
     }
   }
   const commits = collectCommits(spec, run);
-  return { sha: spec.sha, startCommit: spec.startCommit, checkRuns, exclusions, commits, complete: true };
+  return { sha: spec.sha, startCommit: spec.startCommit, checkRuns, exclusions, commits, complete: true, ...(descendant ? { descendant } : {}), ...(spec.counters ? { pathSources: { ...spec.counters } } : {}) };
+}
+
+/** E1: the descendant acceptor for one clone, built on the registration chain (no second definition of "docs-only descendant").
+ * Returns (candidateSha, head) => { ok, message, descendantPaths }. Needs the candidate and the head in the clone. */
+export function descendantAcceptor(repoDir) {
+  return (candidateSha, head) => {
+    if (!HEX40.test(candidateSha) || !HEX40.test(head)) return { ok: false, message: 'candidate and head must be 40 hex' };
+    const chain = buildChain({ repoDir, h0: candidateSha, head });
+    const r = chainOk(chain);
+    return { ok: r.ok, message: r.message, descendantPaths: chain.changedPaths.length };
+  };
 }
 
 /** Collect the negative-control runs named in `controls` = [{id, repo, runId}]. The declared file says which workflow,
@@ -648,11 +705,11 @@ export function collectDeclaredControlRuns(declared, heads, run) {
   return { runs, reads };
 }
 
-export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false, gitPaths = {}, stats = null }, run) {
+export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false, gitPaths = {}, stats = null, acceptDescendant = {} }, run) {
   const repos = {};
   for (const k of REPO_KEYS) {
     const counters = { local: 0, rest: 0 }; if (stats) stats[k] = counters;
-    repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], reviewed: declared?.repos?.[k]?.reviewedWorkflows ?? [], gitPaths: gitPaths[k], counters }, run);
+    repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], reviewed: declared?.repos?.[k]?.reviewedWorkflows ?? [], gitPaths: gitPaths[k], counters, acceptDescendant: acceptDescendant[k] }, run);
   }
   // only an ABSENT --controls selects the reader; a present one is the explicit source whatever it parses to (null included)
   if (controls !== undefined && !Array.isArray(controls)) throw new IncompleteData(['--controls must be a JSON array of {id, repo, runId}']);
@@ -672,7 +729,11 @@ const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 export async function main(argv = process.argv.slice(2), io = { run: (c, a) => execFileSync(c, a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }), out: (s) => process.stdout.write(s) }) {
   const err = io.err ?? ((s) => process.stderr.write(s));
   try {
-    if (argv.includes('--merged-prs')) return mergedPrsMain(argv, io);
+    if (argv.includes('--merged-prs')) {
+      const notHere = ['--git-dirs', '--max-requests', '--require-local', '--allow-docs-only-descendant', '--controls'].filter((f) => argv.includes(f));
+      if (notHere.length) { console.error(`${notHere.join(', ')} do not apply to --merged-prs (they would be silently ignored)`); return 2; }
+      return mergedPrsMain(argv, io);
+    }
     const declaredPath = arg('--declared', argv);
     if (!declaredPath) { console.error('--declared is required'); return 2; }
     const declared = readJson(declaredPath);
@@ -692,6 +753,8 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
       if (!isObj(gitDirs) || Object.entries(gitDirs).some(([k, v]) => !REPO_KEYS.includes(k) || !isStr(v))) { console.error(`--git-dirs must map repo keys (${REPO_KEYS.join(', ')}) to paths`); return 2; }
       const requireLocal = argv.includes('--require-local');
       if (requireLocal && Object.keys(gitDirs).length === 0) { console.error('--require-local needs --git-dirs with at least one entry'); return 2; }
+      const allowDesc = argv.includes('--allow-docs-only-descendant');
+      if (allowDesc && gitDirs.clinic === undefined) { console.error('--allow-docs-only-descendant needs --git-dirs with a clinic entry (the rule reads the clone; the other repos stay strict)'); return 2; }
       const budget = maxArg === undefined ? null : Number(maxArg);
       const brun = budgetedRun(io.run, { max: budget, ...(io.budgetOpts ?? {}) });
       if (budget !== null) { // refuse up front when the hourly core allowance cannot cover the declared budget
@@ -701,7 +764,7 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
       const stats = {};
       try {
         const gitPaths = Object.fromEntries(Object.entries(gitDirs).map(([k, d]) => [k, localGitPaths(d, io.git ? (a) => io.git(d, a) : defaultGit(d, io.gitOpts ?? {}), { expectedSlug: GITHUB_REPOS[k] })]));
-        observed = collect({ heads, starts, controls, declared, now: new Date(), gitPaths, stats }, brun);
+        observed = collect({ heads, starts, controls, declared, now: new Date(), gitPaths, stats, acceptDescendant: allowDesc ? { clinic: descendantAcceptor(gitDirs.clinic) } : {} }, brun);
       } catch (e) {
         if (e instanceof RequestBudgetExceeded) { console.error(`${e.message}; no evidence emitted`); return 2; }
         console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3;
@@ -709,6 +772,8 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
       // which source answered the no-PR commits, per repo; a mapped repo that fell back to REST is a wrong or stale --git-dirs entry
       const mapped = REPO_KEYS.filter((k) => gitDirs[k] !== undefined);
       err(REPO_KEYS.map((k) => `paths ${k}: local git ${stats[k].local}, REST fallback ${stats[k].rest}${gitDirs[k] !== undefined ? ' (mapped)' : ' (no --git-dirs entry)'}\n`).join(''));
+      err(REPO_KEYS.map((k) => `empty merge commits ${k}: ${stats[k].emptyMerge ?? 0}\n`).join(''));
+      for (const k of REPO_KEYS) if (observed.repos[k].descendant) { const d = observed.repos[k].descendant; err(`ACCEPTED DOCS-ONLY DESCENDANT ${k}: candidateSha ${d.candidateSha}, observedHead ${d.observedHead}, descendantPaths ${d.descendantPaths}\n`); }
       const fellBack = mapped.filter((k) => stats[k].rest > 0);
       for (const k of fellBack) err(`warning: --git-dirs entry for ${k} answered ${stats[k].local} commit(s) locally but ${stats[k].rest} fell back to REST (wrong or stale clone?)\n`);
       if (requireLocal && fellBack.length) { console.error(`--require-local: REST fallback used for ${fellBack.join(', ')}; no evidence emitted`); return 2; }
@@ -716,7 +781,7 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
       environment = 'LOCAL';
       listing = () => collectMergedPrSection(heads, starts, brun);
     } else {
-      const collectOnly = ['--git-dirs', '--max-requests', '--require-local', '--heads', '--starts', '--controls'].filter((f) => argv.includes(f));
+      const collectOnly = ['--git-dirs', '--max-requests', '--require-local', '--allow-docs-only-descendant', '--heads', '--starts', '--controls'].filter((f) => argv.includes(f));
       if (collectOnly.length) { console.error(`${collectOnly.join(', ')} only apply with --collect (they would be silently ignored with --input)`); return 2; }
       const inp = arg('--input', argv);
       if (!inp) { console.error('--input or --collect is required'); return 2; }

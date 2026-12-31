@@ -33,4 +33,4 @@ Honest expectation after all four exist and merge: still NOT MET until a red run
 
 ## Later steps, unchanged from the readiness doc
 
-C14-5 coordinator rules `requiredChecks` and each exclusion; C14-6 rate limit at least 500, re-read four `main` SHAs into `heads.json`, derive `starts.json`; C14-7 tests then `--collect`; C14-8 `check`, dry-run `register`, `--write` in a reviewed PR inside 72 h; C14-9 two verifier records, then `ah-c2-verify.mjs`. These need the guards file confirmed (C14-2) and the coordinator's rulings first.
+C14-5 coordinator rules `requiredChecks` and each exclusion; C14-6 rate limit at least 600, re-read four `main` SHAs into `heads.json`, derive `starts.json`; C14-7 tests then `--collect`; C14-8 `check`, dry-run `register`, `--write` in a reviewed PR inside 72 h; C14-9 two verifier records, then `ah-c2-verify.mjs`. These need the guards file confirmed (C14-2) and the coordinator's rulings first.

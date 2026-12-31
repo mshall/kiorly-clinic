@@ -55,7 +55,7 @@ gh run watch <RUN_ID> --repo mshall/<repo> --exit-status      # expected exit no
 # 3. re-check the head after the run (abort if moved)
 git ls-remote git@github.com:mshall/<repo>.git refs/heads/main
 # 4. collect (read; reads the control from the exact sha, no run id by hand)
-gh api rate_limit --jq .resources.core.remaining                 # at least 500
+gh api rate_limit --jq .resources.core.remaining                 # at least 600
 node scripts/separation/ci-gate-inventory.mjs --collect --declared _docs/separation/ah-c2-c14-declared.json --heads heads.json --starts starts.json --out c14-evidence.json
 ```
 
@@ -84,7 +84,7 @@ Go/no-go checklist (all must be yes, otherwise NO-GO and nothing is dispatched):
 2. Coordinator holds the four mains: no merge or docs push to any of the four mains from the first `ls-remote` until collect finishes. Clinic main moves with every agent docs push, so a push hold on Clinic `main` for the sweep is required (this is the main freshness hazard, UNVERIFIED how the hold is announced).
 3. `ls-remote` of the four mains equals `heads.json`; manifest `candidate.repos.*.sha` equal them.
 4. `ci-required` is `success` at each head by app 15368 (a head that is only a skip-token docs commit may carry no `ci-required` check run: if so `required_checks_failing` cannot be measured at that sha; the coordinator picks as the candidate the latest head that has one, UNVERIFIED how the collector treats an absent run).
-5. `gh api rate_limit` remaining at least 500; `starts.json` derived.
+5. `gh api rate_limit` remaining at least 600; `starts.json` derived.
 6. Tests green first: `node --test scripts/separation/ci-gate-inventory.test.mjs scripts/separation/ah-c2-evidence-record.test.mjs`.
 7. Reviewers named for the evidence PR (section 7), so registration lands inside the 72 h window.
 8. Coordinator authority for the dispatch is the founder decision D8 (queue row Q-439 header); cite it in the run note.
