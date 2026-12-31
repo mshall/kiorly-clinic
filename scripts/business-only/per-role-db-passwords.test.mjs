@@ -8,7 +8,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
-import { checkProfile, REPO_ROOT } from "./profile-check.mjs";
+import { checkProfile, dbPasswordUses, REPO_ROOT } from "./profile-check.mjs";
 import { loadConfig } from "../separation/foreign-secret-audit.mjs";
 
 const require = createRequire(import.meta.url);
@@ -285,5 +285,89 @@ describe("Business-only profile: one Postgres password per role (C2 F1/F2)", () 
     for (const name of ["BUSINESS_PG_PASSWORD", "CLINIC_APP_PG_PASSWORD", "PROVIDER_APP_PG_PASSWORD"]) {
       assert.equal(cfg.sharedSecrets.some((s) => s.name === name), false, `${name} must not be a shared-allowlisted secret`);
     }
+  });
+});
+
+// A15 (test-only): closes six surviving-mutant gaps reported by independent reviewer 314 for PR 1122. Synthetic names and literals only.
+describe("Business-only profile: surviving-mutant gaps (A15)", () => {
+  const CLINIC_PW = "${CLINIC_APP_PG_PASSWORD:?set-a-private-password}";
+  const PROVIDER_PW = "${PROVIDER_APP_PG_PASSWORD:?set-a-private-password}";
+  const swapPasswords = (clinic, provider) => tree((rel, t) => (rel.endsWith(".yml") ? t.replace(CLINIC_PW, () => clinic).replace(PROVIDER_PW, () => provider) : t));
+  const shared = (got) => got.filter((f) => f.rule === "shared-db-password");
+
+  it("M1 `$$` is Compose's escaped dollar: two different literals that both contain `$$ZZ` are not a shared variable ZZ", () => {
+    const got = checkProfile(swapPasswords("lit-a$$ZZ", "lit-b$$ZZ"));
+    assert.equal(shared(got).length, 0, `unexpected: ${shared(got).map((f) => f.detail).join("; ")}`);
+    assert.equal(got.some((f) => f.rule === "db-password-unparsed"), false);
+  });
+
+  it("M1 the same literal with `$$` in both roles is reported as one shared literal, never as a variable named after the escaped text", () => {
+    const got = checkProfile(swapPasswords("same$$ZZ", "same$$ZZ"));
+    assert.equal(shared(got).length, 1);
+    assert.match(shared(got)[0].detail, /^one literal password is shared across password roles:/);
+    assert.ok(!/ZZ/.test(shared(got)[0].detail), "the escaped text is not a variable name");
+  });
+
+  it("M1 a `$$` before a real reference does not hide it (`$$` then `${VAR}` is a literal dollar followed by a variable)", () => {
+    const got = checkProfile(swapPasswords("$$${BUSINESS_PG_PASSWORD}", PROVIDER_PW));
+    assert.ok(shared(got).some((f) => /BUSINESS_PG_PASSWORD/.test(f.detail)), `expected shared-db-password; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("M2 topLevelColon is interpolation-depth aware: a `:-` default in the user position does not split the user from the password", () => {
+    const { uses } = dbPasswordUses("postgresql://${APP_USER:-clinic_app}:${CLINIC_APP_PG_PASSWORD:?set-a-private-password}@postgres:5432/kiorly_clinic");
+    assert.deepEqual(uses, [{ role: "${APP_USER:-clinic_app}", expr: "${CLINIC_APP_PG_PASSWORD:?set-a-private-password}" }]);
+  });
+
+  it("M2 a user-position default with a `:` plus the superuser variable as password is refused and the finding names the whole user expression", () => {
+    const got = checkProfile(tree((rel, t) => (rel.endsWith(".yml") ? t.replace("postgresql://clinic_app:" + CLINIC_PW, () => "postgresql://${APP_USER:-clinic_app}:${BUSINESS_PG_PASSWORD}") : t)));
+    const f = shared(got).find((x) => /BUSINESS_PG_PASSWORD/.test(x.detail));
+    assert.ok(f, `expected shared-db-password; got ${[...rules(got)].join(",") || "nothing"}`);
+    assert.ok(f.detail.includes("clinic-api.DATABASE_URL (${APP_USER:-clinic_app})"), f.detail);
+  });
+
+  it("M3 every query password key is read (password, pgpassword, passwd, pass, pwd), case-insensitively", () => {
+    for (const key of ["password", "pgpassword", "passwd", "pass", "pwd", "PgPassword"]) {
+      const { uses } = dbPasswordUses(`postgresql://clinic_app@postgres:5432/kiorly_clinic?sslmode=disable&${key}=\${BUSINESS_PG_PASSWORD}`);
+      assert.deepEqual(uses, [{ role: "clinic_app", expr: "${BUSINESS_PG_PASSWORD}" }], key);
+    }
+    assert.deepEqual(dbPasswordUses("postgresql://clinic_app@postgres:5432/kiorly_clinic?sslmode=${BUSINESS_PG_PASSWORD}").uses, []);
+  });
+
+  it("M3 a ?pgpassword= query reusing the superuser variable is a shared password, not merely an unparsed one", () => {
+    const got = checkProfile(tree((rel, t) => (rel.endsWith(".yml") ? t.replace("postgresql://clinic_app:" + CLINIC_PW + "@postgres:5432/kiorly_clinic", () => "postgresql://clinic_app@postgres:5432/kiorly_clinic?pgpassword=${BUSINESS_PG_PASSWORD}") : t)));
+    assert.ok(shared(got).some((f) => /BUSINESS_PG_PASSWORD/.test(f.detail)), `expected shared-db-password; got ${[...rules(got)].join(",") || "nothing"}`);
+    assert.equal(got.some((f) => f.rule === "db-password-unparsed"), false);
+  });
+
+  it("M4 query parameters split on `&` at interpolation depth 0 only: an `&` inside a ${...} default is not a separator", () => {
+    assert.deepEqual(dbPasswordUses("postgresql://u@h:5432/d?sslmode=${MODE:-a&password=zzz}").uses, []);
+    assert.deepEqual(dbPasswordUses("postgresql://u@h:5432/d?password=${P:-a&b}").uses, [{ role: "u", expr: "${P:-a&b}" }]);
+    assert.deepEqual(dbPasswordUses("postgresql://u@h:5432/d?sslmode=x&password=${P}").uses, [{ role: "u", expr: "${P}" }]);
+  });
+
+  it("M5 a PGPASSWORD on the postgres service is superuser-side, whether the service is found by name or by image", () => {
+    const withPg = (rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD}\n") : t);
+    assert.deepEqual(shared(checkProfile(tree(withPg))), []);
+    // found by image when the service name is not `postgres`
+    const byImage = checkProfile(tree((rel, t) => (rel.endsWith(".yml") ? withPg(rel, t.replace(/^  postgres:\n    image: postgres:18-alpine/m, "  db:\n    image: postgres:18-alpine")).replace("postgres: { condition: service_healthy }", "db: { condition: service_healthy }") : t)));
+    assert.equal(shared(byImage).length, 0, `unexpected: ${shared(byImage).map((f) => f.detail).join("; ")}`);
+  });
+
+  it("M5 the carve-out is only for the postgres service: the same PGPASSWORD on an app service is still refused", () => {
+    const got = checkProfile(tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD}\n") : t)));
+    assert.ok(shared(got).some((f) => /BUSINESS_PG_PASSWORD/.test(f.detail)));
+  });
+
+  it("M6 nested and adjacent references are all found (the scan resumes right after each name)", () => {
+    const refs = (expr) => dbPasswordUses(`postgresql://u:${expr}@h/d`).uses.map((u) => u.expr);
+    assert.deepEqual(refs("$A$B"), ["$A$B"]);
+    const got = checkProfile(swapPasswords("$CLINIC_APP_PG_PASSWORD$BUSINESS_PG_PASSWORD", PROVIDER_PW));
+    assert.ok(shared(got).some((f) => /BUSINESS_PG_PASSWORD/.test(f.detail)), "adjacent unbraced second reference");
+    const braced = checkProfile(swapPasswords("${CLINIC_APP_PG_PASSWORD}${BUSINESS_PG_PASSWORD}", PROVIDER_PW));
+    assert.ok(shared(braced).some((f) => /BUSINESS_PG_PASSWORD/.test(f.detail)), "adjacent braced second reference");
+    const deep = checkProfile(swapPasswords("${CLINIC_APP_PG_PASSWORD:-${X:-$BUSINESS_PG_PASSWORD}}", PROVIDER_PW));
+    assert.ok(shared(deep).some((f) => /BUSINESS_PG_PASSWORD/.test(f.detail)), "doubly nested reference");
+    const after = checkProfile(swapPasswords("${CLINIC_APP_PG_PASSWORD:-${X}}$BUSINESS_PG_PASSWORD", PROVIDER_PW));
+    assert.ok(shared(after).some((f) => /BUSINESS_PG_PASSWORD/.test(f.detail)), "reference after a nested default");
   });
 });
