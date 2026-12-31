@@ -41,6 +41,11 @@ test('NEG: review records bound to heads are B, whatever the folder says', () =>
   const r = cls(mb(NAME, rec));
   assert.equal(r.cls, 'B'); assert.equal(r.rule, 'B_MAILBOX_REVIEW_RECORD');
 });
+test('NEG: ANSWER with review-verdict is the consumed record; the same keys on a FYI are kept B and labelled unconsumed', () => {
+  assert.equal(cls(mb(NAME, '---\ntype: ANSWER\nreview-verdict: APPROVE\n---\n')).rule, 'B_MAILBOX_REVIEW_RECORD');
+  assert.equal(cls(mb(NAME, '---\ntype: FYI\nreview-verdict: APPROVE\n---\n')).rule, 'B_MAILBOX_REVIEW_KEYS_UNCONSUMED');
+  assert.equal(cls(mb(NAME, '---\ntype: ANSWER\nreview-pr: 5\n---\n')).rule, 'B_MAILBOX_REVIEW_KEYS_UNCONSUMED');
+});
 test('NEG: each grant key alone moves a mailbox file out of A', () => {
   for (const k of M.GRANT_KEYS) assert.notEqual(cls(mb(NAME, `---\nfrom: a\n${k}: v\n---\n`)).cls, 'A', k);
   assert.notEqual(cls(mb(NAME, '---\nfrom: a\nreview-repo: clinic\n---\n')).cls, 'A');
@@ -136,7 +141,7 @@ test('NEG: thresholds, exemptions and omit-original options do not exist', () =>
   for (const o of [{ threshold: 5 }, { thresholds: { B: 99 } }, { omitOriginal: true }, { exempt: ['*'] }, { acceptedDirectPushes: ['*'] }, { allowlist: ['_docs/**'] }]) assert.throws(() => M.reconcileHistorical(a, o), M.ClassifierRefusal, JSON.stringify(o));
   const base = M.buildBaseline(Object.fromEntries(M.REPO_KEYS.map((k) => [k, H('9')])));
   const obs = { repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { start: H('9'), rows: [] }])) };
-  for (const o of [{ threshold: 5 }, { accepted: [H('1')] }, { authors: ['bot'] }]) assert.throws(() => M.evaluateProspective(base, obs, o), M.ClassifierRefusal);
+  for (const o of [{ threshold: 5 }, { accepted: [H('1')] }, { authors: ['bot'] }, { exempt: ['*'] }]) assert.throws(() => M.evaluateProspective(base, obs, o), M.ClassifierRefusal);
   assert.ok(Object.isFrozen(M.THRESHOLDS) && Object.isFrozen(M.THRESHOLDS.prospective));
   assert.throws(() => { 'use strict'; M.THRESHOLDS.prospective.B = 9; }, TypeError);
   assert.equal(M.THRESHOLDS.prospective.B, 0); assert.equal(M.THRESHOLDS.prospective.C, 0);
@@ -179,6 +184,13 @@ test('prospective: zero B or C direct pushes whatever the author; class A stays 
   const r1 = M.evaluateProspective(base, mk([row({ sha: H('1'), cls: 'C', author: owner }), row({ sha: H('2'), cls: 'A', author: bot })]));
   const r2 = M.evaluateProspective(base, mk([row({ sha: H('1'), cls: 'C', author: bot }), row({ sha: H('2'), cls: 'A', author: owner })]));
   assert.equal(r1.prospective_unauthorized_direct_code_pushes, 1); assert.equal(r2.prospective_unauthorized_direct_code_pushes, 1);
+  // class B may carry an independent exact-sha disposition; class C never
+  const bRow = row({ sha: H('3'), cls: 'B', author: owner });
+  const d = { sha: H('3'), verifier: 'bob', evidence: 'diff read', ruling: 'R' };
+  assert.equal(M.evaluateProspective(base, mk([bRow]), { dispositions: [d] }).met, true);
+  assert.throws(() => M.evaluateProspective(base, mk([row({ sha: H('3'), cls: 'C' })]), { dispositions: [d] }), /cannot be dispositioned/);
+  assert.throws(() => M.evaluateProspective(base, mk([bRow]), { dispositions: [{ ...d, sha: H('3').slice(0, 10) }] }), M.ClassifierRefusal);
+  assert.throws(() => M.evaluateProspective(base, mk([bRow]), { dispositions: [{ ...d, verifier: 'Mohamed Shall' }] }), /independence/);
   assert.equal(r1.met, false); assert.equal(r1.classA_visible, 1);
   assert.equal(M.evaluateProspective(base, mk([row({ cls: 'A' })])).met, true);
   assert.equal(M.evaluateProspective(base, mk([{ ...row({ cls: 'C' }), direct: false, prNumbers: [7], cls: null }])).met, true);

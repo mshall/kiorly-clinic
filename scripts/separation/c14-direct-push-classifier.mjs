@@ -69,6 +69,7 @@ export const MAILBOX_NAME = /^\d{8}T\d{4}Z\d?-[A-Za-z0-9._-]+\.md$/;
 export const QUEUE_RE = /^_docs\/agent-queue\/(?:[^/]+\/)*[^/]+\.md$/;
 export const PROGRESS_RE = /^_docs\/(?:[^/]+\/)*PROGRESS[A-Za-z0-9_.-]*\.md$/;
 export const MAX_RECORD_BYTES = 262144;
+export const MAX_QUEUE_BYTES = 33554432; // WORK_QUEUE.md is a large living table; the 256 KiB mailbox cap would misflag it
 export const CODE_EXT_IN_DOCS = /\.(?:mjs|cjs|js|jsx|ts|tsx|sh|bash|zsh|py|rb|sql|prisma|ya?ml|toml|ini|env|tf|tfvars|gradle|swift|kt|java|go|rs|html?|css|plist|lock)$/i;
 export const ALWAYS_CODE_RE = /^(?:\.github\/|scripts\/ci\/|\.husky\/|\.claude\/|CODEOWNERS$|\.github\/CODEOWNERS$)/;
 /** Informational labels only (a doc that is not class A is class B whether or not it matches). */
@@ -80,7 +81,7 @@ export const THRESHOLDS = Object.freeze({ prospective: Object.freeze({ B: 0, C: 
 export const RULES_DESCRIPTOR = Object.freeze({
   version: CLASSIFIER_VERSION,
   grantKeys: GRANT_KEYS, machineKeys: MACHINE_KEYS, routingKeys: ROUTING_KEYS,
-  mailboxName: MAILBOX_NAME.source, queue: QUEUE_RE.source, progress: PROGRESS_RE.source, maxRecordBytes: MAX_RECORD_BYTES,
+  mailboxName: MAILBOX_NAME.source, queue: QUEUE_RE.source, progress: PROGRESS_RE.source, maxRecordBytes: MAX_RECORD_BYTES, maxQueueBytes: MAX_QUEUE_BYTES,
   codeExtInDocs: CODE_EXT_IN_DOCS.source, alwaysCode: ALWAYS_CODE_RE.source,
   verifierInputPrefixes: INPUT_PREFIXES, verifierInputExact: INPUT_EXACT,
   precedence: 'C > B > A; A is a narrow allowlist, docs default to B, non-docs default to C, root *.md is B',
@@ -136,11 +137,11 @@ export function frontMatter(text) {
 }
 const PR_REF = /\b(?:PR|MP|BC|pull)\s*#?\d+\b|#\d+\b/i;
 
-function textOf(content) {
+function textOf(content, max = MAX_RECORD_BYTES) {
   if (content === null || content === undefined) return { ok: false, why: 'content unavailable' };
   const buf = Buffer.isBuffer(content) ? content : Buffer.from(String(content), 'utf8');
   if (buf.includes(0)) return { ok: false, binary: true, why: 'NUL byte (binary)' };
-  if (buf.length > MAX_RECORD_BYTES) return { ok: false, why: `larger than ${MAX_RECORD_BYTES} bytes` };
+  if (buf.length > max) return { ok: false, why: `larger than ${max} bytes` };
   const text = buf.toString('utf8');
   if (text.includes('\uFFFD')) return { ok: false, why: 'not valid UTF-8' };
   return { ok: true, text };
@@ -156,11 +157,11 @@ function classifyMailboxAdd(path, content) {
   const fm = frontMatter(t.text);
   const type = (fm.values.type ?? '').toUpperCase();
   const grant = [...fm.keys].filter((k) => GRANT_KEYS.includes(k));
-  if (grant.length) return hit('B', 'B_MAILBOX_REVIEW_RECORD', `carries consumed grant field(s) ${grant.join(',')}: a review/approval/evidence record read by the verifier or the merge gate`);
-  const other = [...fm.keys].filter((k) => MACHINE_KEYS.includes(k));
-  if (other.includes('review-repo')) return hit('B', 'B_MAILBOX_MACHINE_FIELD', 'review-repo is a consumed field (verifier and merge gate)');
-  if (other.includes('command')) return hit('B', 'B_MAILBOX_MACHINE_FIELD', 'command is consumed by scripts/kimi-mailbox/lib.mjs as an agent steering command');
+  // CONSUMED as a record: ah-c2-reviews-from-mailbox.buildRecords and safe-merge-lib.parseVerdictRecords both need type ANSWER AND review-verdict.
+  if (type === 'ANSWER' && fm.keys.has('review-verdict')) return hit('B', 'B_MAILBOX_REVIEW_RECORD', 'ANSWER with review-verdict: a review/approval/evidence record read by the verifier and the merge gate');
   if (type === 'REQUEST' && fm.values.from && (fm.keys.has('review-pr') || PR_REF.test(fm.values.subject ?? ''))) return hit('B', 'B_MAILBOX_AUTHOR_UNION', 'REQUEST naming a PR feeds safe-merge authorIdsFromMailbox (tightens independence only; a ruling could treat it as A, this module does not)');
+  if (fm.keys.has('command')) return hit('B', 'B_MAILBOX_MACHINE_FIELD', 'command is consumed by scripts/kimi-mailbox/lib.mjs as an agent steering command');
+  if (grant.length || fm.keys.has('review-repo')) return hit('B', 'B_MAILBOX_REVIEW_KEYS_UNCONSUMED', `carries review-record key(s) ${[...grant, ...(fm.keys.has('review-repo') ? ['review-repo'] : [])].join(',')} but is not a consumed record today (not ANSWER with review-verdict); kept B so a consumer change cannot turn it into a grant unnoticed`);
   const sec = findInContent(path, t.text);
   if (sec.length) return hit('B', 'B_MAILBOX_SECRET_LIKE', `secret-like content (${sec.map((h) => h.rule).join(',')}); security-sensitive until reviewed`);
   return hit('A', 'A_MAILBOX_ROUTING_ONLY', 'new mailbox record, no consumed grant or machine field');
@@ -208,7 +209,7 @@ export function classifyChange(ch, ctx = {}) {
         if (status === 'A') hits.push(classifyMailboxAdd(path, ch.content));
         else hits.push(hit('B', 'B_MAILBOX_MUTATION', `mailbox record ${status === 'D' ? 'deleted' : 'modified'} after creation (evidence integrity; additions only)`));
       } else if ((QUEUE_RE.test(path) || PROGRESS_RE.test(path)) && (status === 'A' || status === 'M')) {
-        const t = textOf(ch.content);
+        const t = textOf(ch.content, MAX_QUEUE_BYTES);
         const wired = ctx.docRefs?.workflowConsumed?.(path) ?? false;
         if (!t.ok) hits.push(t.binary ? hit('C', 'C_BINARY', t.why) : hit('B', 'B_QUEUE_NONCONFORMING', t.why));
         else if (wired) hits.push(hit('B', 'B_WIRED_INTO_WORKFLOW', 'a workflow references this record'));
@@ -363,7 +364,7 @@ export function reconcileHistorical(analysis, opts = {}) {
   for (const k of Object.keys(opts)) if (!ALLOWED_RECONCILE_OPTS.has(k)) throw new ClassifierRefusal(`option ${k} refused (thresholds, exemptions, omit-original and similar overrides do not exist)`);
   const original = { rule: ORIGINAL_RULE, count: 0, byRepo: {}, shas: {} };
   const classes = { total: { A: 0, B: 0, C: 0, NONE: 0 }, byRepo: {} };
-  const crossing = { originalCountedNowA: 0, originalNotCountedNowBC: 0 };
+  const crossing = { originalCountedNowA: 0, originalCountedNowB: 0, originalCountedNowC: 0, originalNotCountedNowB: 0, originalNotCountedNowC: 0, originalNotCountedNowBC: 0, escalatedByRule: {} };
   const verify = [];
   const allRows = []; const everyDirect = [];
   for (const k of REPO_KEYS) {
@@ -376,7 +377,8 @@ export function reconcileHistorical(analysis, opts = {}) {
     for (const r of direct) {
       everyDirect.push(r); bucket[r.cls] += 1; classes.total[r.cls] += 1;
       if (r.originalCounted && r.cls === 'A') crossing.originalCountedNowA += 1;
-      if (!r.originalCounted && (r.cls === 'B' || r.cls === 'C')) crossing.originalNotCountedNowBC += 1;
+      if (r.originalCounted && (r.cls === 'B' || r.cls === 'C')) crossing[`originalCountedNow${r.cls}`] += 1;
+      if (!r.originalCounted && (r.cls === 'B' || r.cls === 'C')) { crossing.originalNotCountedNowBC += 1; crossing[`originalNotCountedNow${r.cls}`] += 1; crossing.escalatedByRule[r.topRule] = (crossing.escalatedByRule[r.topRule] ?? 0) + 1; }
       if (r.cls === 'B' || r.cls === 'C') allRows.push({ repo: k, ...r });
     }
     classes.byRepo[k] = bucket;
@@ -393,6 +395,8 @@ export function reconcileHistorical(analysis, opts = {}) {
     classes, crossing,
     reconciled: {
       note: 'class A is excluded from the direct-CODE-push count only by the explicit A rules (RULES_DESCRIPTOR); class B and C stay counted until each has an independent disposition',
+      originalCountedNowClass: { A: crossing.originalCountedNowA, B: crossing.originalCountedNowB, C: crossing.originalCountedNowC },
+      escalatedFromOriginalExcluded: { B: crossing.originalNotCountedNowB, C: crossing.originalNotCountedNowC, byRule: crossing.escalatedByRule, note: 'direct pushes the original path-only rule did NOT count (docs-only allowlist) that content shows to be B or C; they widen the scope relative to the original metric and are reported separately' },
       direct_push_B_plus_C: reconciledBC, class_A_excluded: classes.total.A, B_or_C_unverified: unverified,
       thresholds: THRESHOLDS.historical, met: unverified === 0,
     },
@@ -415,9 +419,12 @@ export function verifyBaseline(b) {
 /** observed = { repos: { <key>: { rows } } } = analyzeRange of (candidate head .. current). Authors are never read: whatever the author, class B or C
  * without a merged PR is a violation. There is no accepted list and no threshold option. */
 export function evaluateProspective(baseline, observed, opts = {}) {
-  if (Object.keys(opts).length) throw new ClassifierRefusal(`prospective evaluation takes no options (${Object.keys(opts).join(',')}): thresholds are fixed at zero, there are no exemptions`);
+  for (const k of Object.keys(opts)) if (k !== 'dispositions') throw new ClassifierRefusal(`prospective evaluation takes no option ${k}: thresholds are fixed at zero, there are no exemptions, no author list`);
   if (!verifyBaseline(baseline)) throw new ClassifierRefusal('baseline does not verify (edited or built by another rule set)');
-  const per = {}; const violations = []; const classA = [];
+  const per = {}; const violations = []; const classA = []; const dispositioned = [];
+  const everyRow = REPO_KEYS.flatMap((k) => (observed.repos[k]?.rows ?? []).filter((r) => r.direct));
+  const disp = validateDispositions(opts.dispositions, everyRow);
+  for (const [sha] of disp) if (everyRow.find((r) => r.sha === sha).cls === 'C') throw new ClassifierRefusal(`prospective class C direct push ${sha} cannot be dispositioned: zero, no exemption`);
   for (const k of REPO_KEYS) {
     const o = observed.repos[k]; if (!o) throw new ClassifierRefusal(`observed missing ${k}`);
     if (o.start !== baseline.heads[k]) throw new ClassifierRefusal(`${k}: window does not start at the baseline head ${baseline.heads[k].slice(0, 12)}`);
@@ -425,12 +432,13 @@ export function evaluateProspective(baseline, observed, opts = {}) {
     per[k] = { commits: o.rows.length, direct: direct.length, A: 0, B: 0, C: 0, NONE: 0 };
     for (const r of direct) {
       per[k][r.cls] += 1;
-      if (r.cls === 'B' || r.cls === 'C') violations.push({ repo: k, sha: r.sha, cls: r.cls, topRule: r.topRule, topPath: r.topPath, subject: r.subject });
+      if (disp.has(r.sha)) dispositioned.push({ repo: k, sha: r.sha, cls: r.cls, ...disp.get(r.sha) });
+      else if (r.cls === 'B' || r.cls === 'C') violations.push({ repo: k, sha: r.sha, cls: r.cls, topRule: r.topRule, topPath: r.topPath, subject: r.subject });
       else if (r.cls === 'A') classA.push({ repo: k, sha: r.sha, topRule: r.topRule });
     }
   }
   const count = violations.length;
-  return { baselineId: baseline.baselineId, heads: baseline.heads, per, prospective_unauthorized_direct_code_pushes: count, threshold: 0, met: count === 0, violations, classA_visible: classA.length, classA };
+  return { baselineId: baseline.baselineId, heads: baseline.heads, per, prospective_unauthorized_direct_code_pushes: count, definition: 'class C direct pushes (never exemptable) plus class B direct pushes without an independent exact-sha disposition; class A reported separately; author never read', threshold: 0, met: count === 0, violations, dispositionedB: dispositioned, classA_visible: classA.length, classA };
 }
 
 // ---------------------------------------------------------------- CLI
