@@ -16,12 +16,10 @@ test('candidate SHA state follows the manifest (null before H0, fixed 40-hex hea
     if (registered) assert.match(String(v.sha), /^[0-9a-f]{40}$/, `${k} sha is a fixed 40-hex head after H0`);
     else assert.equal(v.sha, null, `${k} sha stays null until H0`);
   }
-  // Negative case preserved: a pre-H0 copy (heads nulled) never has a candidate head, and the definition rows still carry no evidence in it.
-  const pre = structuredClone(manifest); for (const v of Object.values(pre.candidate.repos)) v.sha = null;
-  for (const v of Object.values(pre.candidate.repos)) assert.equal(v.sha, null);
+  // Q-1058 L1: no self-fulfilling "pre-H0 copy" here (the genuine pre-H0 negative case runs the verifier on a nulled-heads manifest copy in
+  // ah-c2-verify.test.mjs). Rows 7, 11 and 13 carry no evidence in EITHER state (before and after the H0 registration) and name two verifiers.
   for (const id of [7, 11, 13]) {
     assert.deepEqual(row(id).evidence, [], `row ${id} evidence`);
-    assert.deepEqual(pre.rows.find((r) => r.id === id).evidence, [], `row ${id} pre-H0 evidence`);
     // Pre-H0 manifest PR (31 Dec): verifiers are named (who will verify), never records; two distinct non-author agents per row.
     assert.equal(new Set(row(id).verifiers.map((v) => v.agent)).size, 2, `row ${id} names two distinct verifiers`);
   }
