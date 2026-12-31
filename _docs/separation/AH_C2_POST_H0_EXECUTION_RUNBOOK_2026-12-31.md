@@ -62,7 +62,7 @@ Format: **Proves** (the manifest thresholds) | **Evidence** | **Run** | **Prereq
 
 - **Proves:** `roles_total == 12`, `foreign_secrets == 0`.
 - **Evidence:** hand-assembled record from (a) role-check outputs, (b) the audit report.
-- **Run:** (a) SSM `kiorly-test-provider-split-rolecheck` and `kiorly-test-marketplace-split-rolecheck` `view=catalog` (`view=all` for C3); a platform rolecheck document does not exist (finding F-NOCHK, `C2_WINDOW_RUNBOOK_2026-12-28.md`; UNKNOWN who owns it). (b) `node scripts/separation/foreign-secret-audit.mjs --root clinic=<dir> --root marketplace=<dir> --root provider=<dir> --root workspace=<dir> --root backend=<dir> --out report.json` and the same with `--negative-control` (must exit 1). The audit is offline and is the only C2 step an agent can run at once; which workspace SHA it reads is UNKNOWN (the H0 freeze record carries workspace as informational only).
+- **Run:** (a) SSM `kiorly-test-provider-split-rolecheck` and `kiorly-test-marketplace-split-rolecheck` `view=catalog` (`view=all` for C3); a platform rolecheck document does not exist (finding F-NOCHK, `C2_WINDOW_RUNBOOK_2026-12-28.md`; UNKNOWN who owns it). (b) `node scripts/separation/foreign-secret-audit.mjs --root clinic=<dir> --root marketplace=<dir> --root provider=<dir> --root workspace=<dir> --root backend=<dir> --out report.json` and the same with `--negative-control` (must exit 1). The audit is offline and is the only C2 step an agent can run at once. The `workspace` root is `mshall/kiorly-workspace` (public, not a candidate repo, no manifest key): check it out at `WS` from `$S/freeze.env` (read by `h0-exec.sh heads`), record that sha in the evidence record `notes`; it is recorded, not frozen. The other four roots are `clinic`, `marketplace`, `provider`, `backend` at the manifest candidate shas.
 - **Prereqs:** H0; for (a) B1 plus the platform role apply (CP-23 step 3, founder) and T-11 prefix check (CP-23 step 2, founder); env rendering merged for a meaningful (b).
 - **Who:** (b) agent; (a) coordinator in a window.
 - **Label:** `TEST_VERIFIED`. NOT_RUN. Founder tail N7 (old login retirement) is outside the metric.
@@ -216,7 +216,7 @@ Agent time shown in minutes of work, not waits. Anything that waits on a person 
 | 0:00 | A | Read the four heads in one loop, write `freeze.env` | coordinator | `bash h0-exec.sh heads` | four SHAs |
 | 0:02 | A | F2 ANSWER (record of the H0 plan section 4), push, notify; announce no code merge | coordinator | `scripts/mailbox-notify.sh <file>` | hold in force |
 | 0:03 | A | C4 recompute and evidence file, `check`, dry-run register | coordinator | `bash h0-exec.sh c4` | `c4-...h0.json` (about 5 min ESTIMATE) |
-| 0:03 | B | Create three scratch worktrees at MP, PS, H0; disk and load check | agent (C7 owner) | `git worktree add --detach` under `_worktrees/` | checkouts |
+| 0:03 | B | Create scratch worktrees at MP, PS, H0 (plus BC and WS for C2(b)); disk and load check | agent (C7 owner) | `git worktree add --detach` under `_worktrees/` | checkouts |
 | 0:03 | C | Offline gates: C9, C10, C13 test sets, `ah-c2-verify.mjs --self-test` | agent (kimi) | commands in sections C9, C10, C13 | green or STOP |
 | 0:05 | A | Ask kimi for F6 (C4 independent recompute, ANSWER bound to H0) | coordinator | mailbox | wait on kimi |
 | 0:05 | B | C7 legs: Clinic, Provider, Marketplace, kernel, 3 runs each, fresh scratch each | agent | section C7 | measurements (duration UNKNOWN) |
@@ -261,7 +261,7 @@ Coordinator-only, not founder: H0 registration and freeze record, window GRANTs,
 | U4 | C7: commands for the Marketplace and kernel legs, boot method for `services_booted`, which upgrade path counts without a restored dump, duration | `C7_INSTALL_UPGRADE_DRIFT_PLAN_2026-12-28.md`, `AHC2_OPEN_DEFINITIONS_PROPOSAL_2026-12-31.md` D-b |
 | U5 | C11 release and probe commands, emitter | `C11_INDEPENDENT_DEPLOY_PLAN_2026-12-28.md` |
 | U6 | C12 journey-JSON to `ah-c2-evidence-record/1` mapping | `C12_DEMO_14_TO_20_RUN_SHEET_Q427_2026-12-28.md`, Q-799 mailbox |
-| U7 | Workspace SHA used by the C2 audit; workspace 650 state | `LANDING_ORDER_2026-12-31.md` |
+| U7 | RESOLVED: C2 audit workspace root = `mshall/kiorly-workspace` at `WS` from `freeze.env` (recorded, not frozen). Workspace 650 state still moves | `LANDING_ORDER_2026-12-31.md` |
 | U8 | Whether a 28 Dec snapshot may be the BEFORE input for the H0 candidate | `AH_C9_C10_CANDIDATE_HEAD_SET_2026-12-28.md` section 6 |
 | U9 | Whether R3 declared file is "merged" in the R4 sense (it carries PROPOSAL text) and whether "last before C15" binds | `COORDINATOR_RULINGS_BATCH_2026-12-28.md` R3, R4, R5 |
 | U10 | Whether `register --write` is the intended path for post-H0 records | `ah-c2-evidence-record.mjs` header, `C1_WINDOW_RUNBOOK` section 1 |
