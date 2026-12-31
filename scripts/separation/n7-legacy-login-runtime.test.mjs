@@ -34,7 +34,7 @@ test('dry run: all gates pass, plan printed, nothing changes, no session is ende
   assert.doesNotMatch(r.out, /synthetic-/, 'no secret value is printed');
 });
 
-test('apply: NOLOGIN committed, every legacy session ended, secrets and independent sessions untouched, idempotent second run', async () => {
+test('apply: NOLOGIN committed, every legacy session ended, secrets and independent sessions untouched, idempotent second run', opts, async () => {
   await services(); await legacySession(); await legacySession('kiorly_provider', 'kiorly_provider'); await sleep(1500);
   const fp = secretFingerprint(pg);
   const r = run('retire', 'apply');
@@ -50,7 +50,7 @@ test('apply: NOLOGIN committed, every legacy session ended, secrets and independ
   assert.doesNotMatch(r.out + again.out, /synthetic-/);
 });
 
-test('refused (exit 4, nothing changed) when a service is not connected through its independent role', async () => {
+test('refused (exit 4, nothing changed) when a service is not connected through its independent role', opts, async () => {
   await services(); await sleep(1200);
   pg.su(`select pg_terminate_backend(pid) from pg_stat_activity where usename='kiorly_provider_jobs'`);
   await sleep(500);
@@ -63,7 +63,7 @@ test('refused (exit 4, nothing changed) when a service is not connected through 
   assert.equal(d.status, 4, 'a dry run reports the same block');
 });
 
-test('refused (exit 4) when a legacy session is in flight or a legacy connection is recent', async () => {
+test('refused (exit 4) when a legacy session is in flight or a legacy connection is recent', opts, async () => {
   await services(); await legacySession('platform', 'platform', { sleepSecs: 30 }); await sleep(1500);
   let r = run('retire', 'apply');
   assert.equal(r.status, 4, r.out);
@@ -78,7 +78,7 @@ test('refused (exit 4) when a legacy session is in flight or a legacy connection
   assert.equal(sessionCount(pg, 'kiorly_marketplace'), 1, 'nothing was ended on a refusal');
 });
 
-test('refused (exit 4) when a legacy login still owns a table', async () => {
+test('refused (exit 4) when a legacy login still owns a table', opts, async () => {
   await services();
   pg.su('CREATE TABLE public.n7_legacy_owned (id int); ALTER TABLE public.n7_legacy_owned OWNER TO kiorly_provider;', 'kiorly_provider');
   const r = run('retire', 'apply');
@@ -87,7 +87,7 @@ test('refused (exit 4) when a legacy login still owns a table', async () => {
   assert.equal(roleState(pg), BRIDGE);
 });
 
-test('pinned hash (kills "remove the pinned hash check"): a wrong constant or a tampered SQL runs nothing (exit 6)', async () => {
+test('pinned hash (kills "remove the pinned hash check"): a wrong constant or a tampered SQL runs nothing (exit 6)', opts, async () => {
   await services(); await sleep(1200);
   const wrong = pins(); wrong.retire = '0'.repeat(63) + '1';
   let r = host.run(render('retire', { action: 'apply', pin: wrong }));
@@ -108,7 +108,7 @@ test('pinned hash (kills "remove the pinned hash check"): a wrong constant or a 
   assert.equal(r.status, 6, r.out);
 });
 
-test('refusals before any change: unknown action, not the TEST host, deploy lock held', async () => {
+test('refusals before any change: unknown action, not the TEST host, deploy lock held', opts, async () => {
   await services(); await sleep(1200);
   let r = host.run(render('retire', { action: 'apply; id' }));
   assert.equal(r.status, 2, r.out);
@@ -123,7 +123,7 @@ test('refusals before any change: unknown action, not the TEST host, deploy lock
   assert.equal(roleState(pg), BRIDGE);
 });
 
-test('restore: dry changes nothing, restore gives LOGIN back with the same secrets, idempotent; a missing secret refuses', async () => {
+test('restore: dry changes nothing, restore gives LOGIN back with the same secrets, idempotent; a missing secret refuses', opts, async () => {
   await services(); await legacySession(); await sleep(1500);
   assert.equal(run('retire', 'apply').status, 0);
   const fp = secretFingerprint(pg);
@@ -149,7 +149,7 @@ test('restore: dry changes nothing, restore gives LOGIN back with the same secre
 
 const verifier = (expect, env = {}, bag) => { const h = bag ? makeHost(pg, bag) : host; return h.run(rd('n7-verify.sh'), env, ['--expect', expect]); };
 
-test('verifier: PASS after the retirement (negative login 28000, services connected, no cross-database access) and PASS after the restore', async () => {
+test('verifier: PASS after the retirement (negative login 28000, services connected, no cross-database access) and PASS after the restore', opts, async () => {
   await services(); await sleep(1500);
   assert.equal(run('retire', 'apply').status, 0);
   let r = verifier('retired');
@@ -164,7 +164,7 @@ test('verifier: PASS after the retirement (negative login 28000, services connec
   assert.match(r.out, /RESULT PASS/);
 });
 
-test('verifier negative login (kills "invert the negative login test"): while the legacy login still works --expect retired is RESULT FAIL, exit 1', async () => {
+test('verifier negative login (kills "invert the negative login test"): while the legacy login still works --expect retired is RESULT FAIL, exit 1', opts, async () => {
   await services(); await sleep(1500);
   const r = verifier('retired');
   assert.equal(r.status, 1, r.out);
@@ -174,7 +174,7 @@ test('verifier negative login (kills "invert the negative login test"): while th
   assert.equal(verifier('restored').status, 0, 'and --expect restored passes in that same state');
 });
 
-test('verifier: exit 2 (could not check) for usage, a rotated legacy secret (28P01), a missing legacy or independent secret; never RESULT PASS', async () => {
+test('verifier: exit 2 (could not check) for usage, a rotated legacy secret (28P01), a missing legacy or independent secret; never RESULT PASS', opts, async () => {
   await services(); await sleep(1500);
   assert.equal(run('retire', 'apply').status, 0);
   let r = host.run(rd('n7-verify.sh'), {}, []);
@@ -194,7 +194,7 @@ test('verifier: exit 2 (could not check) for usage, a rotated legacy secret (28P
   assert.equal(r.status, 2, r.out);
 });
 
-test('verifier findings: a cross-database grant, an independent role that cannot authenticate, a service with no session, a surviving legacy session are each RESULT FAIL', async () => {
+test('verifier findings: a cross-database grant, an independent role that cannot authenticate, a service with no session, a surviving legacy session are each RESULT FAIL', opts, async () => {
   await services(); await sleep(1500);
   assert.equal(run('retire', 'apply').status, 0);
   pg.su('GRANT CONNECT ON DATABASE kiorly_provider TO kiorly_platform_runtime');
