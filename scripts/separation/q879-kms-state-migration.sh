@@ -1,0 +1,285 @@
+#!/usr/bin/env bash
+# Q-879 / Q-616 Option A: gated migration of the provider-sites OpenTofu state to KMS client-side encryption.
+#
+#   bash scripts/separation/q879-kms-state-migration.sh [--dry-run] [--step STEP]            (default; NEVER touches AWS)
+#   Q879_APPROVED_WINDOW_ID=<window> bash ... --apply --step STEP [--restore-version ID]     (AWS; founder shell, approved window)
+#   STEP = preflight (default) | backup | migrate | verify | rollback
+#
+# Founder or coordinator-approved window only. Agents never pass --apply.
+# Nothing is done against AWS unless --apply AND Q879_APPROVED_WINDOW_ID are both present. Dry-run runs only local checks
+# (git tree, env shape, versions.tf shape, `tofu init -backend=false` + `tofu validate` in a scratch copy) and prints the commands it would run.
+#
+# Required environment (all modes unless noted; nothing is defaulted that identifies an account, a key or a bucket):
+#   TF_VAR_state_kms_key_id   key alias, key id, or key ARN used by the encryption block (must be non-empty)
+#   --apply only: Q879_APPROVED_WINDOW_ID, STATE_BUCKET, EXPECTED_ACCOUNT_ID, PRIVATE_DIR (absolute, mode 700, outside the repo),
+#                 TF_VAR_origin_domain, TF_VAR_wildcard_zone_id
+#   optional: STATE_KEY (default staging/frankfurt/provider-sites/terraform.tfstate), AWS_REGION (default eu-central-1),
+#             EXPECTED_ADD (if set, the plan must show exactly that many adds; Q-736 expects 11)
+#
+# Steps (each is a stop point; later steps refuse without the earlier marker in PRIVATE_DIR):
+#   preflight  read-only AWS: account id, bucket versioning, state object + version id, no lock, state is plaintext v4,
+#              key usable (enabled, customer-managed, symmetric, rotation on), tofu validate, plan -refresh=false with a placeholder
+#              secret (counts only; 0 change / 0 destroy). Writes q879-preflight.txt.
+#   backup     copies the exact preflight state version to backups/provider-sites/pre-kms-<stamp>/ (S3 write, new key only).
+#   migrate    `tofu apply -refresh-only` (the ONLY state write; creates nothing) then proves the head object is an encrypted envelope.
+#   verify     head object encrypted, plan -refresh=false counts equal the preflight counts, no unintended change.
+#   rollback   copies the pre-migration VERSION back as the current object (S3 versioning keeps every version; nothing is deleted).
+#
+# Stop conditions (exit immediately): dirty git tree; empty/malformed key variable; --apply without a window id; wrong account;
+#   versioning not Enabled; lock object present; state version changed since preflight; state already encrypted; key unsuitable;
+#   plan with change/destroy or unexpected add count; migrate without preflight+backup markers or without the migration-shaped versions.tf;
+#   any AWS error (exit 2, never read as "absent"); migrate result that is not an encrypted envelope (exit 1 with rollback pointers).
+#
+# Rollback path: S3 versioning keeps the plaintext version recorded in q879-preflight.txt; `--apply --step rollback` restores that version
+#   as the current object, then re-checks the sha256. Afterwards revert versions.tf (git revert) or the next write re-encrypts.
+#   Manual equivalent: aws s3api copy-object --bucket $STATE_BUCKET --key $STATE_KEY --copy-source "$STATE_BUCKET/$STATE_KEY?versionId=<id>"
+#
+# Exit codes: 0 clean | 1 findings (a check ran and found a problem) | 2 could not check (tool, AWS or parse error) | 3 precondition mismatch.
+# No secret is read, printed or put on argv: every tofu plan/apply uses a fixed placeholder for origin_edge_secret; TF_ENCRYPTION is unset.
+# Raw tool output goes to files under PRIVATE_DIR; only booleans, counts, version ids and marker lines are printed.
+set -uo pipefail
+umask 077
+
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(git -C "$SELF_DIR" rev-parse --show-toplevel 2>/dev/null)" || { echo "PRECONDITION: not inside a git work tree" >&2; exit 3; }
+STACK_REL="infra/tofu/live/staging/frankfurt/provider-sites"
+STACK="$ROOT/$STACK_REL"
+STATE_KEY="${STATE_KEY:-staging/frankfurt/provider-sites/terraform.tfstate}"
+AWS_REGION="${AWS_REGION:-eu-central-1}"; export AWS_REGION
+PLACEHOLDER="PLACEHOLDER-NOT-A-REAL-SIGNING-KEY-Q879"
+unset TF_ENCRYPTION TF_VAR_origin_edge_secret
+
+APPLY=0; STEP="preflight"; RESTORE_VERSION=""; FINDINGS=0
+die() { local rc="$1"; shift; echo "$*" >&2; exit "$rc"; }
+pre() { die 3 "PRECONDITION: $*"; }
+cant() { die 2 "COULD_NOT_CHECK: $*"; }
+finding() { echo "FINDING: $*" >&2; FINDINGS=$((FINDINGS + 1)); }
+stop_on_findings() { [ "$FINDINGS" -eq 0 ] || die 1 "STOP: $FINDINGS finding(s); nothing further was run"; }
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run) APPLY=0 ;;
+    --apply) APPLY=1 ;;
+    --step) shift; STEP="${1:-}" ;;
+    --restore-version) shift; RESTORE_VERSION="${1:-}" ;;
+    -h|--help) sed -n '2,45p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    *) pre "unknown argument: $1" ;;
+  esac
+  shift
+done
+case "$STEP" in preflight|backup|migrate|verify|rollback) ;; *) pre "unknown step: $STEP" ;; esac
+
+# ---- gates common to every mode (no AWS, no tofu) ----
+[ -z "$(git -C "$ROOT" status --porcelain 2>/dev/null)" ] || pre "git working tree is not clean; commit or stash first (the script refuses to run on a dirty tree)"
+KEY="${TF_VAR_state_kms_key_id:-}"
+[ -n "$KEY" ] || pre "TF_VAR_state_kms_key_id is empty; set it to the approved key alias, key id or key ARN"
+printf '%s' "$KEY" | grep -Eq '^(alias/[A-Za-z0-9/_-]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mrk-[0-9a-f]{32}|arn:aws:kms:[a-z0-9-]+:[0-9]{12}:(key|alias)/[A-Za-z0-9/_:-]+)$' \
+  || pre "TF_VAR_state_kms_key_id is not an alias, key id or key ARN"
+if [ "$APPLY" = 1 ]; then
+  WINDOW="${Q879_APPROVED_WINDOW_ID:-}"
+  [ -n "$WINDOW" ] || pre "--apply requires Q879_APPROVED_WINDOW_ID (the approved window id); nothing was done"
+  printf '%s' "$WINDOW" | grep -Eq '^[A-Za-z0-9._-]{3,64}$' || pre "Q879_APPROVED_WINDOW_ID has an invalid shape"
+  for v in STATE_BUCKET EXPECTED_ACCOUNT_ID PRIVATE_DIR TF_VAR_origin_domain TF_VAR_wildcard_zone_id; do
+    [ -n "${!v:-}" ] || pre "$v is not set (required with --apply; never guessed)"
+  done
+  printf '%s' "$EXPECTED_ACCOUNT_ID" | grep -Eq '^[0-9]{12}$' || pre "EXPECTED_ACCOUNT_ID must be 12 digits"
+  case "$PRIVATE_DIR" in /*) ;; *) pre "PRIVATE_DIR must be an absolute path" ;; esac
+  [ -d "$PRIVATE_DIR" ] || pre "PRIVATE_DIR does not exist (create it with mktemp -d under \$HOME)"
+  P="${PRIVATE_DIR%/}"
+  MODE="$(stat -f '%Lp' "$P" 2>/dev/null || stat -c '%a' "$P" 2>/dev/null || true)"
+  [ "$MODE" = "700" ] || pre "PRIVATE_DIR must be mode 700 (got ${MODE:-unknown})"
+  P_REAL="$(cd "$P" && pwd -P)"; ROOT_REAL="$(cd "$ROOT" && pwd -P)"
+  case "$P_REAL" in "$ROOT_REAL"|"$ROOT_REAL"/*) pre "PRIVATE_DIR must be outside the repo" ;; esac
+  for t in aws tofu node; do command -v "$t" >/dev/null 2>&1 || cant "$t is not on PATH"; done
+  : >> "$P/aws.err" 2>/dev/null || true
+fi
+
+# ---- helpers ----
+aws_run() { # the only place AWS is called; unreachable unless --apply
+  [ "$APPLY" = 1 ] || die 3 "internal error: AWS call attempted in dry-run"
+  aws "$@" 2>>"$P/aws.err"
+}
+tofu_run() {
+  ( cd "$STACK" && env -u TF_ENCRYPTION TF_VAR_origin_edge_secret="$PLACEHOLDER" tofu "$@" )
+}
+audit() { [ "$APPLY" = 1 ] && printf '%s window=%s step=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$WINDOW" "$STEP" "$*" >> "$P/q879-audit.log"; return 0; }
+sha256() { node -e 'const c=require("crypto"),f=require("fs");process.stdout.write(c.createHash("sha256").update(f.readFileSync(process.argv[1])).digest("hex"))' "$1"; }
+mark_get() { sed -n "s/^$2=//p" "$1" | head -1; }
+plan_counts() { sed -n 's/^Plan: \([0-9]*\) to add, \([0-9]*\) to change, \([0-9]*\) to destroy\..*/\1 \2 \3/p' "$1" | head -1; }
+strip_hcl() { sed 's/#.*$//' "$STACK/versions.tf"; }
+config_shape() { # prints: migration | final | invalid:<reason>
+  local t; t="$(strip_hcl)"
+  printf '%s' "$t" | grep -Eq 'encryption[[:space:]]*\{' || { echo "invalid:no encryption block"; return; }
+  printf '%s' "$t" | grep -q 'key_provider "aws_kms"' || { echo "invalid:no aws_kms key provider"; return; }
+  printf '%s' "$t" | grep -q 'method "aes_gcm"' || { echo "invalid:no aes_gcm method"; return; }
+  printf '%s' "$t" | grep -q 'var.state_kms_key_id' || { echo "invalid:key id is not taken from var.state_kms_key_id"; return; }
+  printf '%s' "$t" | grep -Eq 'arn:aws:kms|[^0-9][0-9]{12}[^0-9]' && { echo "invalid:literal ARN or account id in versions.tf"; return; }
+  node -e '
+const t=require("fs").readFileSync(0,"utf8");
+const blk=(n)=>{const m=new RegExp("(^|\\n)\\s*"+n+"\\s*\\{").exec(t);if(!m)return null;let i=t.indexOf("{",m.index),d=0,s=i;for(;i<t.length;i++){if(t[i]==="{")d++;else if(t[i]==="}"){d--;if(!d)break}}return t.slice(s,i+1)};
+const st=blk("state"),pl=blk("plan");
+if(!st||!pl){console.log("invalid:state or plan block missing");process.exit(0)}
+if(!/enforced\s*=\s*true/.test(pl)){console.log("invalid:plan encryption is not enforced");process.exit(0)}
+const fb=/fallback\s*\{/.test(st), un=/method\s+"unencrypted"/.test(t), enf=/enforced\s*=\s*true/.test(st);
+if(fb&&un&&!enf)console.log("migration");else if(!fb&&!un&&enf)console.log("final");else console.log("invalid:state block is neither the migration nor the final shape");
+' <<<"$t"
+}
+validate_stack() { # local only: scratch copy, init without backend, validate
+  local tmp rc=0; tmp="$(mktemp -d "${TMPDIR:-/tmp}/q879-validate.XXXXXX")" || cant "cannot create scratch dir"
+  mkdir -p "$tmp/$STACK_REL" && cp "$STACK"/*.tf "$tmp/$STACK_REL/" && [ ! -f "$STACK/.terraform.lock.hcl" ] || cp "$STACK/.terraform.lock.hcl" "$tmp/$STACK_REL/"
+  ln -s "$ROOT/infra/tofu/modules" "$tmp/infra/tofu/modules" 2>/dev/null || true
+  ( cd "$tmp/$STACK_REL" && tofu init -backend=false -input=false -no-color >"$tmp/init.log" 2>&1 && tofu validate -no-color >"$tmp/validate.log" 2>&1 ) || rc=$?
+  if [ "$rc" -ne 0 ]; then tail -n 20 "$tmp/init.log" "$tmp/validate.log" 2>/dev/null | sed 's/^/  | /' >&2; rm -rf "$tmp"; return 1; fi
+  rm -rf "$tmp"; return 0
+}
+inspect_state() { # $1 file -> "encrypted" | "plain <managed instances>" | "invalid"
+  node -e '
+const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));
+if("encrypted_data" in d){console.log("encrypted");process.exit(0)}
+if(d.version!==4){console.log("invalid");process.exit(0)}
+let n=0;for(const r of (d.resources||[])){if((r.mode||"managed")!=="data")n+=(r.instances||[]).length}
+console.log("plain "+n)' "$1" 2>/dev/null || echo invalid
+}
+lock_absent() { # exit 2 on any answer other than a clear 404
+  local err; if err="$(aws "$@" 2>&1 >/dev/null)"; then return 1; fi
+  case "$err" in *404*|*NoSuchKey*|*"Not Found"*) return 0 ;; *) return 2 ;; esac
+}
+require_lock_absent() {
+  local r=0; lock_absent s3api head-object --bucket "$STATE_BUCKET" --key "$STATE_KEY.tflock" || r=$?
+  [ "$r" -ne 1 ] || { finding "state lock object present: another run is active"; return; }
+  [ "$r" -eq 0 ] || cant "cannot tell whether a state lock exists (needs s3:ListBucket so a missing key answers 404)"
+}
+require_marker() { [ -f "$P/$1" ] || pre "$1 missing in PRIVATE_DIR: run the earlier step first"; [ "$(mark_get "$P/$1" window)" = "$WINDOW" ] || pre "$1 was written for another window id"; }
+head_attr() { aws_run s3api head-object --bucket "$STATE_BUCKET" --key "$STATE_KEY" --query "$1" --output text; }
+fetch_version() { # $1 version id (or empty = head) $2 outfile -> prints version id
+  if [ -n "$1" ]; then aws_run s3api get-object --bucket "$STATE_BUCKET" --key "$STATE_KEY" --version-id "$1" "$2" --query VersionId --output text
+  else aws_run s3api get-object --bucket "$STATE_BUCKET" --key "$STATE_KEY" "$2" --query VersionId --output text; fi
+}
+
+# ---- local checks (always) ----
+SHAPE="$(config_shape)"
+case "$SHAPE" in invalid:*) finding "versions.tf encryption config: ${SHAPE#invalid:}" ;; esac
+validate_stack || finding "tofu init -backend=false / validate failed for the stack (no AWS call was made)"
+
+if [ "$APPLY" = 0 ]; then
+  echo "DRY-RUN (no AWS call, no state read): step=$STEP config_shape=$SHAPE key_variable=set tree=clean"
+  cat <<PLAN
+Would run with --apply and Q879_APPROVED_WINDOW_ID set:
+  preflight: sts get-caller-identity; s3api get-bucket-versioning; head-object (state, .tflock); get-object (exact version -> PRIVATE_DIR);
+             kms describe-key / get-key-rotation-status; tofu validate; tofu plan -refresh=false -lock=false -out (placeholder secret)
+  backup:    s3api copy-object (exact version -> backups/provider-sites/pre-kms-<stamp>/terraform.tfstate)
+  migrate:   tofu apply -refresh-only -auto-approve -input=false   (requires migration-shaped versions.tf)
+  verify:    get-object (head) must be an encrypted envelope; tofu plan -refresh=false counts equal the preflight counts
+  rollback:  s3api copy-object (pre-migration version -> current object); sha256 re-check
+PLAN
+  stop_on_findings
+  exit 0
+fi
+
+stop_on_findings
+audit "start shape=$SHAPE"
+
+case "$STEP" in
+preflight)
+  A="$(aws_run sts get-caller-identity --query Account --output text)" || cant "sts get-caller-identity failed"
+  [ "$A" = "$EXPECTED_ACCOUNT_ID" ] || pre "caller identity is not EXPECTED_ACCOUNT_ID (wrong profile or account)"
+  VS="$(aws_run s3api get-bucket-versioning --bucket "$STATE_BUCKET" --query Status --output text)" || cant "cannot read bucket versioning"
+  [ "$VS" = "Enabled" ] || finding "state bucket versioning is not Enabled (rollback would not exist)"
+  stop_on_findings
+  require_lock_absent; stop_on_findings
+  V="$(head_attr VersionId)" || cant "state object head-object failed (missing object or no s3:ListBucket)"
+  [ -n "$V" ] && [ "$V" != "None" ] || { finding "state object has no VersionId"; stop_on_findings; }
+  fetch_version "$V" "$P/pre-kms.tfstate" >/dev/null || cant "cannot download the state version"
+  SH="$(sha256 "$P/pre-kms.tfstate")"; LEN="$(wc -c < "$P/pre-kms.tfstate" | tr -d ' ')"
+  IS="$(inspect_state "$P/pre-kms.tfstate")"
+  case "$IS" in
+    encrypted) finding "state is already an encrypted envelope; nothing to migrate" ;;
+    invalid) finding "state is not plaintext JSON version 4" ;;
+  esac
+  stop_on_findings
+  KM="$(aws_run kms describe-key --key-id "$KEY" --region "$AWS_REGION" --query 'KeyMetadata.[Enabled,KeyState,KeyManager,KeySpec,KeyUsage]' --output text)" || cant "kms describe-key failed (AccessDenied is not evidence the key is missing)"
+  KM="$(printf '%s' "$KM" | tr '\t' ' ' | tr -s ' ')"
+  [ "$KM" = "True Enabled CUSTOMER SYMMETRIC_DEFAULT ENCRYPT_DECRYPT" ] || finding "key is not an enabled customer-managed symmetric ENCRYPT_DECRYPT key"
+  KID="$(aws_run kms describe-key --key-id "$KEY" --region "$AWS_REGION" --query KeyMetadata.KeyId --output text)" || cant "cannot resolve key id"
+  ROT="$(aws_run kms get-key-rotation-status --key-id "$KID" --region "$AWS_REGION" --query KeyRotationEnabled --output text)" || cant "cannot read key rotation status"
+  [ "$ROT" = "True" ] || finding "key rotation is not enabled"
+  unset KID
+  stop_on_findings
+  [ "$SHAPE" = "migration" ] || finding "preflight expects the migration-shaped versions.tf (found: $SHAPE); a final-shaped config cannot read plaintext state"
+  stop_on_findings
+  tofu_run plan -refresh=false -lock=false -input=false -no-color -out="$P/preflight.plan" > "$P/preflight-plan.txt" 2>"$P/preflight-plan.err" || cant "tofu plan failed (details in PRIVATE_DIR/preflight-plan.err; KMS AccessDenied lands here)"
+  C="$(plan_counts "$P/preflight-plan.txt")"; [ -n "$C" ] || { grep -q 'No changes' "$P/preflight-plan.txt" && C="0 0 0"; }
+  [ -n "$C" ] || cant "cannot parse the plan summary"
+  set -- $C; ADD="$1"; CHG="$2"; DST="$3"
+  [ "$CHG" = 0 ] && [ "$DST" = 0 ] || finding "plan shows $CHG change / $DST destroy; expected 0/0"
+  [ -z "${EXPECTED_ADD:-}" ] || [ "$ADD" = "$EXPECTED_ADD" ] || finding "plan shows $ADD add; EXPECTED_ADD=$EXPECTED_ADD"
+  stop_on_findings
+  printf 'window=%s\nversion_id=%s\nsha256=%s\nlength=%s\nmanaged_instances=%s\nplan_add=%s\nplan_change=%s\nplan_destroy=%s\nok=true\n' "$WINDOW" "$V" "$SH" "$LEN" "${IS#plain }" "$ADD" "$CHG" "$DST" > "$P/q879-preflight.txt"
+  audit "preflight ok version=$V"
+  echo "PREFLIGHT_OK version_id=$V sha256=$SH managed_instances=${IS#plain } plan=$ADD/$CHG/$DST config=$SHAPE"
+  ;;
+backup)
+  require_marker q879-preflight.txt
+  V="$(mark_get "$P/q879-preflight.txt" version_id)"; LEN="$(mark_get "$P/q879-preflight.txt" length)"
+  CUR="$(head_attr VersionId)" || cant "head-object failed"
+  [ "$CUR" = "$V" ] || pre "state version changed since preflight (current differs); re-run preflight"
+  require_lock_absent; stop_on_findings
+  STAMP="$(date -u +%Y%m%dT%H%M%SZ)"; BK="backups/provider-sites/pre-kms-$STAMP/terraform.tfstate"
+  aws_run s3api copy-object --bucket "$STATE_BUCKET" --key "$BK" --copy-source "$STATE_BUCKET/$STATE_KEY?versionId=$V" >/dev/null || cant "copy-object (backup) failed"
+  BL="$(aws_run s3api head-object --bucket "$STATE_BUCKET" --key "$BK" --query ContentLength --output text)" || cant "cannot verify backup"
+  [ "$BL" = "$LEN" ] || finding "backup length $BL differs from preflight length $LEN"
+  stop_on_findings
+  printf 'window=%s\nbackup_key=%s\nlength=%s\nok=true\n' "$WINDOW" "$BK" "$BL" > "$P/q879-backup.txt"
+  audit "backup ok key=$BK"
+  echo "BACKUP_OK backup_key=$BK length=$BL"
+  ;;
+migrate)
+  require_marker q879-preflight.txt; require_marker q879-backup.txt
+  [ ! -f "$P/q879-migrate.txt" ] || pre "q879-migrate.txt exists: migration already attempted; use verify or rollback"
+  [ "$SHAPE" = "migration" ] || pre "versions.tf is not migration-shaped (found: $SHAPE)"
+  V="$(mark_get "$P/q879-preflight.txt" version_id)"
+  CUR="$(head_attr VersionId)" || cant "head-object failed"
+  [ "$CUR" = "$V" ] || pre "state version changed since preflight; re-run preflight and backup"
+  require_lock_absent; stop_on_findings
+  printf 'window=%s\nstarted=true\nok=false\n' "$WINDOW" > "$P/q879-migrate.txt"
+  audit "migrate start"
+  tofu_run apply -refresh-only -auto-approve -input=false -no-color > "$P/migrate-apply.txt" 2>"$P/migrate-apply.err"; RC=$?
+  grep -q 'Apply complete! Resources: 0 added, 0 changed, 0 destroyed\.' "$P/migrate-apply.txt" || RC=1
+  if [ "$RC" -ne 0 ]; then die 1 "MIGRATE_FAILED: apply did not report 0/0/0 (see PRIVATE_DIR/migrate-apply.*). Rollback: --apply --step rollback restores version $V"; fi
+  fetch_version "" "$P/post-kms.tfstate" >/dev/null || die 1 "MIGRATE_FAILED: cannot read the head object. Rollback: --apply --step rollback restores version $V"
+  [ "$(inspect_state "$P/post-kms.tfstate")" = "encrypted" ] || die 1 "MIGRATE_FAILED: head object is not an encrypted envelope. Rollback: --apply --step rollback restores version $V"
+  NV="$(head_attr VersionId)" || NV="unknown"
+  printf 'window=%s\nstarted=true\nnew_version_id=%s\nok=true\n' "$WINDOW" "$NV" > "$P/q879-migrate.txt"
+  audit "migrate ok new_version=$NV"
+  echo "MIGRATE_OK new_version_id=$NV apply=0/0/0 head=encrypted; next: --apply --step verify"
+  ;;
+verify)
+  require_marker q879-preflight.txt; require_marker q879-migrate.txt
+  [ "$(mark_get "$P/q879-migrate.txt" ok)" = "true" ] || pre "migration did not complete; use rollback"
+  fetch_version "" "$P/verify-head.tfstate" >/dev/null || cant "cannot read the head object"
+  [ "$(inspect_state "$P/verify-head.tfstate")" = "encrypted" ] || finding "head object is not an encrypted envelope"
+  stop_on_findings
+  tofu_run plan -refresh=false -lock=false -input=false -no-color -out="$P/verify.plan" > "$P/verify-plan.txt" 2>"$P/verify-plan.err" || cant "tofu plan failed after migration (key access?)"
+  if [ "$SHAPE" = "final" ] && grep -q 'Unencrypted method configured' "$P/verify-plan.txt" "$P/verify-plan.err"; then finding "unencrypted-method warning present under the final config"; fi
+  C="$(plan_counts "$P/verify-plan.txt")"; [ -n "$C" ] || { grep -q 'No changes' "$P/verify-plan.txt" && C="0 0 0"; }
+  [ -n "$C" ] || cant "cannot parse the plan summary"
+  EXP="$(mark_get "$P/q879-preflight.txt" plan_add) $(mark_get "$P/q879-preflight.txt" plan_change) $(mark_get "$P/q879-preflight.txt" plan_destroy)"
+  [ "$C" = "$EXP" ] || finding "plan counts '$C' differ from preflight '$EXP'"
+  stop_on_findings
+  audit "verify ok"
+  echo "VERIFY_OK head=encrypted plan=$C (equals preflight) config=$SHAPE"
+  ;;
+rollback)
+  require_marker q879-preflight.txt
+  V="${RESTORE_VERSION:-$(mark_get "$P/q879-preflight.txt" version_id)}"
+  [ -n "$V" ] || pre "no version id to restore"
+  [ "$V" = "$(mark_get "$P/q879-preflight.txt" version_id)" ] || pre "--restore-version must equal the pre-migration version recorded in q879-preflight.txt"
+  require_lock_absent; stop_on_findings
+  aws_run s3api copy-object --bucket "$STATE_BUCKET" --key "$STATE_KEY" --copy-source "$STATE_BUCKET/$STATE_KEY?versionId=$V" >/dev/null || cant "copy-object (restore) failed"
+  fetch_version "" "$P/rollback-head.tfstate" >/dev/null || cant "cannot read the restored head"
+  [ "$(sha256 "$P/rollback-head.tfstate")" = "$(mark_get "$P/q879-preflight.txt" sha256)" ] || die 1 "ROLLBACK_MISMATCH: restored object differs from the preflight sha256; stop and escalate (all versions are still in S3)"
+  audit "rollback ok restored=$V"
+  echo "ROLLBACK_OK restored_version=$V sha256 matches preflight. Revert versions.tf (git revert) or the next state write re-encrypts."
+  ;;
+esac
+exit 0
