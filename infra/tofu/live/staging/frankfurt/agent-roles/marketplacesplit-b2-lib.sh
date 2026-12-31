@@ -27,7 +27,7 @@ trap cleanup EXIT
 mkt() { local f; f="$(mktemp "$WORK/f.XXXXXX")"; chmod 600 "$f"; printf '%s' "$f"; }
 mkd() { local f; f="$(mktemp -d "$WORK/d.XXXXXX")"; chmod 700 "$f"; printf '%s' "$f"; }
 
-# The 308 tables the ownership manifest assigns to MARKETPLACE (table-database-map.json at Marketplace main b755cff6, db MARKETPLACE), sorted, one per line.
+# The 309 tables the ownership manifest assigns to MARKETPLACE (table-database-map.json at Marketplace main 8a4287bb, db MARKETPLACE; 308 at b755cff6, GrowthTouchQuarantine added by Marketplace #707), sorted, one per line.
 # The list is NOT trusted by itself: its sha256 and count must equal the constants computed from the repository file when the document is planned (exit 6), every name must match ^[A-Za-z0-9_]+$,
 # and at run time the installed catalog of the target must equal this list plus the six replicated kernel tables below, exactly (a drifted manifest or a drifted A3 pair refuses, exit 7).
 LIST="$(mkt)"
@@ -43,6 +43,14 @@ REPL="$(mkt)"; printf '%s\n' InboxEvent KvState OutboxEvent OwnerAccessIntent Re
 # the 19 PLATFORM-owned Pay ledger tables: none may be in the copy list and none may exist in the target (criterion 5 guard, same list as the B1 rolecheck c30)
 PAY="$(mkt)"; printf '%s\n' LedgerEntry LedgerTx Payout PaymentIntent PaymentAttempt PaymentDispute PaymentMethodToken Refund PayLink PayLinkIssue PayRoutingDecision PayWebhookInbox PspSettlementFile PspSettlementLine PspSetting PayKillSwitch PayMatchSignal PayOrgProviderPref PayFraudAssessment | sort > "$PAY"
 EXPECT="$(mkt)"; sort -u "$LIST" "$REPL" > "$EXPECT"
+# DECLARED EXCEPTION SET (Marketplace #707): the ONLY table that may be absent in the shared SOURCE database. The baseline installs it in the target anyway (the installed catalog is compared to the FULL list, 309 + 6 = 315); the copy skips it
+# and records `absent_in_source`; any other listed table missing in the source, and any extra or missing table in the target, still refuses. The set is pinned by hash (a widened or edited set refuses, exit 6) and must be a subset of the list.
+ABSENT_OK="$(mkt)"; printf '%s\n' GrowthTouchQuarantine > "$ABSENT_OK"
+[ "$(sha256sum "$ABSENT_OK" | cut -d' ' -f1)" = "53f3903645f1106463dbe341dc527d82b5346ad9040670c657ed49da1894bbb1" ] || { echo "refused: the absent-in-source exception set differs from the reviewed constant"; exit 6; }
+[ "$(comm -23 "$ABSENT_OK" "$LIST" | wc -l | tr -d ' ')" = 0 ] || { echo "refused: the absent-in-source exception set is not a subset of the table list"; exit 6; }
+# split_by_source <sorted source table list>: COPYL = listed tables that exist in the source (what is dumped and counted), MISSING = listed tables absent in the source; COPYN = |COPYL|
+split_by_source() { COPYL="$(mkt)"; MISSING="$(mkt)"; comm -12 "$LIST" "$1" > "$COPYL"; comm -23 "$LIST" "$1" > "$MISSING"; COPYN="$(wc -l < "$COPYL" | tr -d ' ')"; }
+absent_note() { if [ -s "$MISSING" ]; then paste -sd, "$MISSING"; else echo none; fi; }
 
 # ---- helpers ----
 pgq() { "$DK" exec -i "$PGC" psql -U postgres -d "$1" -X -A -t -v ON_ERROR_STOP=1 -c "$2"; }

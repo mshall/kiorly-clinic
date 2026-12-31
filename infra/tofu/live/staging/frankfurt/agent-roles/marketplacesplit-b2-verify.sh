@@ -2,7 +2,7 @@ V="{{view}}"
 case "$V" in catalog|counts|fk|roles|restore|all) ;; *) echo "refused: unknown view"; exit 2;; esac
 # B2 step `verify`: READ-ONLY proof of the copy (views catalog, counts, fk, roles; `all` runs these four) and the RESTORE VERIFY (view restore, separate because it needs disk and time). DRAFT, INERT, TEST only.
 # catalog  the A3 ledger (two committed entries, finished), installed table set = list + replicated six exactly, no Pay ledger table, no disabled or invalid objects (triggers, indexes), every listed table owned by the migrator.
-# counts   per listed table: exact rows in the shared source and in the target. Classes: equal, source_ahead (the shared copy gained rows after the copy: a replay or a re-copy under the freeze is needed before the switch), target_ahead (FAIL: the target holds
+# counts   per listed table that exists in the source (the declared absent-in-source set, GrowthTouchQuarantine only, must have 0 target rows; any other missing table refuses): exact rows in the shared source and in the target. Classes: equal, source_ahead (the shared copy gained rows after the copy: a replay or a re-copy under the freeze is needed before the switch), target_ahead (FAIL: the target holds
 #          rows the source lacks). Also whether the target still equals the counts recorded at copy time (copy.state). Exit 20 when only source_ahead remains (DRIFT, informational for a live source, blocking for the switch), 1 on any FAIL.
 # fk       foreign-key orphans in the target (a loaded table set with triggers disabled is not checked by the database): every FK of the public schema, rows whose non-null referencing columns have no parent. Expected 0.
 # roles    catalog grants after the rolesplit rerun: runtime DML on every table and no TRUNCATE, TRIGGER or REFERENCES; jobs DML on OutboxEvent and InboxEvent only; runtime and jobs without access to the ledger; owner of every table is the migrator.
@@ -33,10 +33,17 @@ v_catalog() {
   fin catalog
 }
 v_counts() {
-  srcc="$(mkt)"; tgtc="$(mkt)"
-  { pgq_ro "$SRC" "$(counts_sql "$LIST")" | sort > "$srcc"; } || { echo "refused: the source counts cannot be read"; exit 8; }
-  { pgq_ro "$DB" "$(counts_sql "$LIST")" | sort > "$tgtc"; } || { echo "refused: the target counts cannot be read"; exit 8; }
-  [ "$(wc -l < "$srcc" | tr -d ' ')" = "$LISTED" ] && [ "$(wc -l < "$tgtc" | tr -d ' ')" = "$LISTED" ] || { echo "refused: a count query returned a wrong number of tables"; exit 8; }
+  srcc="$(mkt)"; tgtc="$(mkt)"; local srct; srct="$(mkt)"
+  user_tables "$SRC" > "$srct" || { echo "refused: the source table list cannot be read"; exit 8; }
+  split_by_source "$srct"
+  gv listed_tables_missing_in_source_undeclared "$(comm -23 "$MISSING" "$ABSENT_OK" | wc -l | tr -d ' ')" 0
+  echo "absent_in_source=$(absent_note) compared_tables=$COPYN"
+  if [ -s "$MISSING" ]; then g declared_absent_tables_with_target_rows "$(nonempty_sql "$MISSING")" 0; fi
+  local recabs; recabs="$(st_get copy.state absent_in_source)"
+  if [ -n "$recabs" ]; then gv absent_in_source_equals_copy_state "$(absent_note)" "$recabs"; fi
+  { pgq_ro "$SRC" "$(counts_sql "$COPYL")" | sort > "$srcc"; } || { echo "refused: the source counts cannot be read"; exit 8; }
+  { pgq_ro "$DB" "$(counts_sql "$COPYL")" | sort > "$tgtc"; } || { echo "refused: the target counts cannot be read"; exit 8; }
+  [ "$(wc -l < "$srcc" | tr -d ' ')" = "$COPYN" ] && [ "$(wc -l < "$tgtc" | tr -d ' ')" = "$COPYN" ] || { echo "refused: a count query returned a wrong number of tables"; exit 8; }
   local eq src_ahead tgt_ahead
   eq="$(join -t'|' "$srcc" "$tgtc" | awk -F'|' '$2==$3{n++} END{print n+0}')"
   src_ahead="$(join -t'|' "$srcc" "$tgtc" | awk -F'|' '$2>$3{n++} END{print n+0}')"
@@ -48,7 +55,7 @@ v_counts() {
   elif [ "$(sha256sum "$tgtc" | cut -d' ' -f1)" = "$rec" ]; then echo "target_unchanged_since_copy=yes"
   else echo "target_unchanged_since_copy=no (the target changed after the copy: the Marketplace container must not have written here before the switch)"; BAD=1; fi
   gv target_ahead_tables "$tgt_ahead" 0
-  gv tables_compared "$((eq + src_ahead + tgt_ahead))" "$LISTED"
+  gv tables_compared "$((eq + src_ahead + tgt_ahead))" "$COPYN"
   if [ "$src_ahead" != 0 ]; then DRIFT=1; fi
   fin counts
 }

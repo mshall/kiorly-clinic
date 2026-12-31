@@ -24,8 +24,11 @@ const all = [tf, lib, ...Object.values(S)].join('\n');
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 const REPL = ['InboxEvent', 'KvState', 'OutboxEvent', 'OwnerAccessIntent', 'RefundDestinationChoice', 'ReplicaRecord'];
 const PAY = ['LedgerEntry', 'LedgerTx', 'Payout', 'PaymentIntent', 'PaymentAttempt', 'PaymentDispute', 'PaymentMethodToken', 'Refund', 'PayLink', 'PayLinkIssue', 'PayRoutingDecision', 'PayWebhookInbox', 'PspSettlementFile', 'PspSettlementLine', 'PspSetting', 'PayKillSwitch', 'PayMatchSignal', 'PayOrgProviderPref', 'PayFraudAssessment'];
-// the ownership manifest (table-database-map.json at Marketplace main b755cff6) assigns 308 tables to MARKETPLACE, 6 are replicated kernel tables, the committed baseline creates 314 tables
-const MANIFEST_MARKETPLACE = 308;
+// the ownership manifest (table-database-map.json at Marketplace main 8a4287bb; 308 at b755cff6) assigns 309 tables to MARKETPLACE, 6 are replicated kernel tables, the committed baseline creates 315 tables
+const MANIFEST_MARKETPLACE = 309;
+// option Z (A8z): the image tag is the 40 hex github sha of the Marketplace release image; the ONLY table allowed to be absent in the shared source database
+const TAG = 'abcdef1234567890abcdef1234567890abcdef12';
+const ABSENT_OK = ['GrowthTouchQuarantine'];
 
 const render = (script, { listSha, listCount } = {}) => {
   const l = lib.replace('@@TABLES@@', () => tablesRaw.replace(/\n$/, '')).replace('@@TABLES_SHA@@', listSha ?? sha(tablesRaw)).replace('@@TABLES_COUNT@@', String(listCount ?? tables.length));
@@ -42,7 +45,7 @@ test('three fixed T-11 documents under the marketplace-split prefix, no IAM or p
 
 test('parameters are allow-listed, no parameter selects a database, table or command', () => {
   assert.match(tf, /allowedPattern = "\^\(status\|dry\|apply\|cleanup\)\$"/);
-  assert.match(tf, /allowedPattern = "\^\(\[0-9a-f\]\{8\}-marketplace-migrate\)\?\$"/);
+  assert.match(tf, /allowedPattern = "\^\(\[0-9a-f\]\{40\}\)\?\$"/);
   assert.match(tf, /allowedPattern = "\^\(dry\|apply\|outbox-types\)\$"/);
   assert.match(tf, /allowedPattern = "\^\(catalog\|counts\|fk\|roles\|restore\|all\)\$"/);
   for (const [k, s] of Object.entries(S)) {
@@ -123,8 +126,12 @@ test('the empty-database guards of install cover relations, types, routines, ext
   assert.ok(c.indexOf('exit 7') < c.indexOf('kx_secret_get'), 'guards run before the secret is read');
 });
 
-test('install pin is fail closed (all-zero hash, exit 6) and the result is proved from the catalog', () => {
-  assert.match(tf, /mp_b2_install_sha = "0{64}"/);
+test('install pin is fail closed (hash of the manifest in the existing release image, exit 6) and the result is proved from the catalog', () => {
+  assert.match(tf, /mp_b2_install_sha = "c8d4805695bf5a8863e810069e17ca000b466f9a1f30b814cc6a2bed49c7eeec"/);
+  assert.match(S.install, /--entrypoint prisma/);
+  assert.match(S.install, /migrate deploy --config \/tmp\/mp-baseline\.config\.mjs/);
+  assert.match(S.install, /migrations: \{ path: '\/repo\/apps\/api\/prisma\/split\/baseline\/marketplace\/migrations' \}/);
+  assert.doesNotMatch(code(S.install), /marketplace-baseline-install|-marketplace-migrate/);
   assert.match(S.install, /@@INSTALL_SHA@@/);
   assert.match(S.install, /exit 6/);
   assert.match(S.install, /comm -3 "\$have" "\$EXPECT"/);
@@ -305,6 +312,95 @@ test('copy outbox-types: read only; a failing read refuses', () => {
   assert.doesNotMatch(bad.out, /b2_copy_outbox_types=LISTED/);
 });
 
+// ---------------- A8z: the declared absent-in-source exception set (GrowthTouchQuarantine only) ----------------
+const SRC_LIST = 'platform -X -A -t -v ON_ERROR_STOP=1 -c select c.relname from pg_class c';
+const TGT_LIST = 'kiorly_marketplace -X -A -t -v ON_ERROR_STOP=1 -c select c.relname from pg_class c';
+const without = (names) => expectTables.split('\n').filter((t) => !names.includes(t)).join('\n');
+const srcWithout = (names) => ({ m: SRC_LIST, out: without(names) });
+const renderLib = (tr) => (script) => { const l = tr(lib).replace('@@TABLES@@', () => tablesRaw.replace(/\n$/, '')).replace('@@TABLES_SHA@@', sha(tablesRaw)).replace('@@TABLES_COUNT@@', String(tables.length)); return `${l}\n${script.replace('@@INSTALL_SHA@@', '0'.repeat(64))}`; };
+test('A8z list and exception set: the list holds GrowthTouchQuarantine (309), the exception set is exactly that one name, pinned by hash and a subset of the list', () => {
+  assert.ok(tables.includes('GrowthTouchQuarantine'));
+  assert.deepEqual(ABSENT_OK.filter((t) => !tables.includes(t)), []);
+  assert.match(lib, /printf '%s\\n' GrowthTouchQuarantine > "\$ABSENT_OK"/);
+  assert.match(lib, new RegExp(`= "${sha(`${ABSENT_OK.join('\n')}\n`)}" \\]`));
+  assert.match(lib, /comm -23 "\$ABSENT_OK" "\$LIST"/);
+  assert.equal([...lib.matchAll(/ABSENT_OK="\$\(mkt\)"; printf/g)].length, 1);
+});
+test('A8z copy dry: a source without GrowthTouchQuarantine is accepted, skipped and named (absent_in_source), 308 tables copied', () => {
+  const r = harness(S.copy, { action: 'dry' }, { rules: base([srcWithout(ABSENT_OK)]) });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /absent_in_source=GrowthTouchQuarantine copy_tables=308/);
+  assert.match(r.out, /guard listed_tables_missing_in_source_undeclared value=0 expected=0/);
+  assert.match(r.out, /would_dump_tables=308/);
+  assert.match(r.out, /b2_copy=DRY_READY/);
+});
+test('A8z copy dry: a source holding the table copies all 309 and records absent_in_source=none', () => {
+  const r = harness(S.copy, { action: 'dry' }, { rules: base() });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /absent_in_source=none copy_tables=309/);
+});
+test('A8z copy apply: the absent table is not dumped, the target is still the full 315 set, state records absent_in_source and 308 tables', () => {
+  const r = harness(S.copy, { action: 'apply' }, { rules: base([srcWithout(ABSENT_OK)]) });
+  assert.equal(r.status, 0, r.out);
+  const dumpLine = r.log.split('\n').find((l) => l.includes('pg_dump'));
+  const ts = [...dumpLine.matchAll(/-t public\.\"([A-Za-z0-9_]+)\"/g)].map((m) => m[1]);
+  assert.deepEqual(ts, tables.filter((t) => !ABSENT_OK.includes(t)));
+  assert.match(r.state['copy.state'], /^absent_in_source=GrowthTouchQuarantine$/m);
+  assert.match(r.state['copy.state'], /^tables=308$/m);
+  assert.ok(!r.log.split('\n').some((l) => /-d platform/.test(l) && /GrowthTouchQuarantine/.test(l)), 'the shared database is never asked about the absent table');
+});
+test('A8z negative: ANY other table absent in the source refuses (exit 7), alone or together with the declared one; nothing dumped', () => {
+  for (const names of [[tables[5]], [tables[5], 'GrowthTouchQuarantine'], ['Account'].filter((t) => tables.includes(t)).concat(tables[100])]) {
+    const r = harness(S.copy, { action: 'apply' }, { rules: base([srcWithout(names)]) });
+    assert.equal(r.status, 7, `${names}: ${r.out}`);
+    assert.match(r.out, /guard listed_tables_missing_in_source_undeclared value=(1|2) expected=0/);
+    assert.doesNotMatch(r.log, /pg_dump|pg_restore/);
+  }
+});
+test('A8z negative: an EXTRA table in the target, or the declared table missing in the target, refuses (exit 7)', () => {
+  const extra = harness(S.copy, { action: 'apply' }, { rules: base([{ m: TGT_LIST, out: `${expectTables}\nZzExtraTable` }]) });
+  assert.equal(extra.status, 7, extra.out);
+  assert.match(extra.out, /guard target_table_set_differences value=1 expected=0/);
+  assert.doesNotMatch(extra.log, /pg_dump/);
+  const miss = harness(S.copy, { action: 'apply' }, { rules: base([srcWithout(ABSENT_OK), { m: TGT_LIST, out: without(ABSENT_OK) }]) });
+  assert.equal(miss.status, 7, miss.out);
+  assert.match(miss.out, /guard target_table_set_differences value=1 expected=0/);
+  assert.doesNotMatch(miss.log, /pg_dump/);
+});
+test('A8z negative: a widened, edited or non-listed exception set refuses with exit 6 before any database call (copy and verify)', () => {
+  const widened = (l) => l.replace("printf '%s\\n' GrowthTouchQuarantine >", "printf '%s\\n' GrowthTouchQuarantine GrowthEvent >");
+  const swapped = (l) => l.replace("printf '%s\\n' GrowthTouchQuarantine >", "printf '%s\\n' GrowthEvent >");
+  const notListed = (l) => l.replace("printf '%s\\n' GrowthTouchQuarantine >", "printf '%s\\n' NotATable >").replace(sha(`${ABSENT_OK[0]}\n`), sha('NotATable\n'));
+  for (const [name, tr] of [['widened', widened], ['swapped', swapped], ['not listed (hash updated too)', notListed]]) {
+    for (const [sc, p] of [[S.copy, { action: 'apply' }], [S.verify, { view: 'counts' }]]) {
+      const r = harness(sc, p, { rules: base(), render: renderLib(tr) });
+      assert.equal(r.status, 6, `${name}: ${r.out}`);
+      assert.match(r.out, /exception set/);
+      assert.equal(r.log, '', `${name}: no database call`);
+    }
+  }
+  // sanity: the transforms really changed the library
+  for (const tr of [widened, swapped, notListed]) assert.notEqual(tr(lib), lib);
+});
+const stateSha308 = sha(`${tables.filter((t) => !ABSENT_OK.includes(t)).map((t) => `${t}|${t === tables[0] ? 3 : 1}`).sort().join('\n')}\n`);
+test('A8z verify counts: with the table absent in the source the 308 others are compared, the absent one must have 0 target rows, any other missing table fails', () => {
+  const vc = (extra, st = { 'copy.state': `target_counts_sha256=${stateSha308}\nabsent_in_source=GrowthTouchQuarantine\n` }) => harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcWithout(ABSENT_OK), ...extra, { m: '-d platform', out: countsOut().split('\n').filter((l) => !l.startsWith('GrowthTouchQuarantine|')).join('\n') }, { m: '-d kiorly_marketplace', out: countsOut().split('\n').filter((l) => !l.startsWith('GrowthTouchQuarantine|')).join('\n') }]), state: st });
+  const ok = vc([{ m: 'from public."GrowthTouchQuarantine"', out: '0' }]);
+  assert.equal(ok.status, 0, ok.out);
+  assert.match(ok.out, /absent_in_source=GrowthTouchQuarantine compared_tables=308/);
+  assert.match(ok.out, /tables_equal=308 source_ahead=0 target_ahead=0/);
+  assert.match(ok.out, /guard absent_in_source_equals_copy_state value=GrowthTouchQuarantine expected=GrowthTouchQuarantine/);
+  const rows = vc([{ m: 'from public."GrowthTouchQuarantine"', out: '1' }]);
+  assert.equal(rows.status, 1, rows.out);
+  assert.match(rows.out, /guard declared_absent_tables_with_target_rows value=1 expected=0/);
+  const other = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcWithout([tables[5]]), { m: 'from (select 1 from public.', out: '0' }, { m: '-d platform', out: countsOut().split('\n').filter((l) => !l.startsWith(`${tables[5]}|`)).join('\n') }, { m: '-d kiorly_marketplace', out: countsOut().split('\n').filter((l) => !l.startsWith(`${tables[5]}|`)).join('\n') }]) });
+  assert.equal(other.status, 1, other.out);
+  assert.match(other.out, /guard listed_tables_missing_in_source_undeclared value=1 expected=0/);
+  const drift = vc([{ m: 'from public."GrowthTouchQuarantine"', out: '0' }], { 'copy.state': `target_counts_sha256=${stateSha308}\nabsent_in_source=none\n` });
+  assert.equal(drift.status, 1, drift.out);
+  assert.match(drift.out, /guard absent_in_source_equals_copy_state value=GrowthTouchQuarantine expected=none/);
+});
+
 // install
 const instBase = (extra = []) => [
   ...extra,
@@ -316,24 +412,24 @@ const instBase = (extra = []) => [
 ];
 test('install: apply refuses a database holding any non-relation object (enum, function, extension) or a view, nothing pulled', () => {
   for (const [name, marker, guard, val] of [['materialized view', 'pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind', 'user_relations', '1'], ['enum', 'from pg_type t', 'user_types', '1'], ['function', 'from pg_proc p', 'user_routines', '1'], ['extension', 'from pg_extension', 'user_extensions', '1'], ['large object', 'pg_largeobject_metadata', 'large_objects', '2'], ['other session', 'pg_stat_activity', 'other_sessions', '1']]) {
-    const r = harness(S.install, { action: 'apply', tag: 'abcdef12-marketplace-migrate' }, { rules: instBase([{ m: marker, out: val }]) });
+    const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: instBase([{ m: marker, out: val }]) });
     assert.equal(r.status, 7, `${name}: ${r.out}`);
     assert.match(r.out, new RegExp(`guard ${guard} value=${val} expected=0`));
     assert.doesNotMatch(r.log, / pull | run /, name);
   }
 });
 test('install: a failing guard probe refuses (exit 8), a present ledger refuses (exit 7)', () => {
-  const p = harness(S.install, { action: 'apply', tag: 'abcdef12-marketplace-migrate' }, { rules: instBase([{ m: 'from pg_proc p', err: 'ERROR: boom', rc: 1 }]) });
+  const p = harness(S.install, { action: 'apply', tag: TAG }, { rules: instBase([{ m: 'from pg_proc p', err: 'ERROR: boom', rc: 1 }]) });
   assert.equal(p.status, 8, p.out);
   assert.match(p.out, /guard user_routines value=PROBE_FAILED/);
-  const l = harness(S.install, { action: 'apply', tag: 'abcdef12-marketplace-migrate' }, { rules: instBase([{ m: 'to_regclass', out: 't' }]) });
+  const l = harness(S.install, { action: 'apply', tag: TAG }, { rules: instBase([{ m: 'to_regclass', out: 't' }]) });
   assert.equal(l.status, 7, l.out);
   assert.doesNotMatch(l.log, / pull | run /);
 });
 test('install: an empty database with the unreviewed (all-zero) pin refuses with exit 6 and never runs the tool', () => {
-  const r = harness(S.install, { action: 'apply', tag: 'abcdef12-marketplace-migrate' }, { rules: [...instBase(), { m: 'sha256sum scripts/marketplace-baseline-install.mjs', out: 'a'.repeat(64) + '  scripts/marketplace-baseline-install.mjs' }] });
+  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: [...instBase(), { m: '--entrypoint sha256sum', out: 'a'.repeat(64) + '  prisma/split/baseline/marketplace.manifest.json' }] });
   assert.equal(r.status, 6, r.out);
-  assert.doesNotMatch(r.log, /node scripts\/marketplace-baseline-install/);
+  assert.doesNotMatch(r.log, /migrate deploy/);
   assert.deepEqual(r.runLeft, [], 'the env file holding the migrator password is removed on a refusal too');
 });
 test('install: a bad image tag refuses; status is read only', () => {
@@ -344,9 +440,9 @@ test('install: a bad image tag refuses; status is read only', () => {
   assert.doesNotMatch(s.log, / pull | run |pg_dump/);
 });
 test('install: the container-up and unreadable states refuse', () => {
-  const up = harness(S.install, { action: 'dry', tag: 'abcdef12-marketplace-migrate' }, { rules: instBase([{ m: 'inspect -f', out: 'running' }]) });
+  const up = harness(S.install, { action: 'dry', tag: TAG }, { rules: instBase([{ m: 'inspect -f', out: 'running' }]) });
   assert.equal(up.status, 7, up.out);
-  const un = harness(S.install, { action: 'dry', tag: 'abcdef12-marketplace-migrate' }, { rules: instBase([{ m: 'inspect -f', err: 'Cannot connect to the Docker daemon', rc: 1 }]) });
+  const un = harness(S.install, { action: 'dry', tag: TAG }, { rules: instBase([{ m: 'inspect -f', err: 'Cannot connect to the Docker daemon', rc: 1 }]) });
   assert.equal(un.status, 8, un.out);
 });
 
@@ -361,23 +457,24 @@ const verBase = (extra = []) => [
 const dbExists = { m: "where datname='kiorly_marketplace'", out: '1' };
 test('verify counts: equal passes, source ahead is DRIFT (exit 20), target ahead fails (exit 1), a failing count query is exit 8', () => {
   const srcRows = (n) => ({ m: '-d platform', out: countsOut(n) });
+  const srcList = { m: 'platform -X -A -t -v ON_ERROR_STOP=1 -c select c.relname from pg_class c', out: expectTables };
   const tgtRows = (n) => ({ m: '-d kiorly_marketplace', out: countsOut(n) });
   const stateSha = sha(`${countsOut(0).split('\n').sort().join('\n')}\n`);
   const st = { 'copy.state': `target_counts_sha256=${stateSha}\n` };
-  const eq = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcRows(0), tgtRows(0)]), state: st });
+  const eq = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcList, srcRows(0), tgtRows(0)]), state: st });
   assert.equal(eq.status, 0, eq.out);
-  assert.match(eq.out, /tables_equal=308 source_ahead=0 target_ahead=0/);
+  assert.match(eq.out, /tables_equal=309 source_ahead=0 target_ahead=0/);
   assert.match(eq.out, /target_unchanged_since_copy=yes/);
-  const drift = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcRows(2), tgtRows(0)]), state: st });
+  const drift = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcList, srcRows(2), tgtRows(0)]), state: st });
   assert.equal(drift.status, 20, drift.out);
   assert.match(drift.out, /b2_verify=DRIFT/);
-  const ahead = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcRows(0), tgtRows(2)]), state: st });
+  const ahead = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcList, srcRows(0), tgtRows(2)]), state: st });
   assert.equal(ahead.status, 1, ahead.out);
   assert.match(ahead.out, /guard target_ahead_tables value=1 expected=0/);
-  const bad = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, { m: '-d kiorly_marketplace', err: 'ERROR: boom', rc: 1 }, srcRows(0)]), state: st });
+  const bad = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcList, { m: '-d kiorly_marketplace', err: 'ERROR: boom', rc: 1 }, srcRows(0)]), state: st });
   assert.equal(bad.status, 8, bad.out);
   assert.doesNotMatch(bad.out, /b2_verify=PASS/);
-  const nostate = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcRows(0), tgtRows(0)]) });
+  const nostate = harness(S.verify, { view: 'counts' }, { rules: verBase([dbExists, srcList, srcRows(0), tgtRows(0)]) });
   assert.equal(nostate.status, 1, nostate.out);
   assert.match(nostate.out, /copy_state=absent/);
 });
@@ -443,9 +540,9 @@ test('verify restore (F2): a failed scratch DROP is a nonzero exit with no PASS 
 test('F4/F5: a failing database probe is exit 8, a docker failure on image cleanup is exit 8, not a pass', () => {
   const p = harness(S.verify, { view: 'counts' }, { rules: verBase([{ m: 'count(*) from pg_database where datname', err: 'psql: boom', rc: 2 }]) });
   assert.equal(p.status, 8, p.out);
-  const c = harness(S.install, { action: 'cleanup', tag: 'abcdef12-marketplace-migrate' }, { rules: [{ m: 'count(*) from pg_database where datname', out: '1' }, { m: 'image inspect', err: 'Cannot connect to the Docker daemon', rc: 1 }] });
+  const c = harness(S.install, { action: 'cleanup', tag: TAG }, { rules: [{ m: 'count(*) from pg_database where datname', out: '1' }, { m: 'image inspect', err: 'Cannot connect to the Docker daemon', rc: 1 }] });
   assert.equal(c.status, 8, c.out);
-  const a = harness(S.install, { action: 'cleanup', tag: 'abcdef12-marketplace-migrate' }, { rules: [{ m: 'count(*) from pg_database where datname', out: '1' }, { m: 'image inspect', err: 'Error: No such image: x', rc: 1 }] });
+  const a = harness(S.install, { action: 'cleanup', tag: TAG }, { rules: [{ m: 'count(*) from pg_database where datname', out: '1' }, { m: 'image inspect', err: 'Error: No such image: x', rc: 1 }] });
   assert.equal(a.status, 0, a.out);
   assert.match(a.out, /image not present/);
 });
@@ -474,7 +571,7 @@ test('F1: the run directory is empty after copy apply, verify restore, install a
 
   // install apply with a render whose pin matches, so the env file holding the migrator password is really written
   const pinned = (script) => render(script).replace(`0`.repeat(64), 'a'.repeat(64));
-  const inst = harness(S.install, { action: 'apply', tag: 'abcdef12-marketplace-migrate' }, { render: pinned, rules: [...instBase(), { m: 'sha256sum scripts/marketplace-baseline-install.mjs', out: 'a'.repeat(64) + '  x' }, { m: 'network ls', out: 'kx-test_default' }, { m: 'inspect -f', out: '', err: 'Error: No such object: kx-test-platform-marketplace-1', rc: 1 }] });
+  const inst = harness(S.install, { action: 'apply', tag: TAG }, { render: pinned, rules: [...instBase(), { m: '--entrypoint node', out: 'manifest_files_match' }, { m: '--entrypoint sha256sum', out: 'a'.repeat(64) + '  x' }, { m: 'network ls', out: 'kx-test_default' }, { m: 'inspect -f', out: '', err: 'Error: No such object: kx-test-platform-marketplace-1', rc: 1 }] });
   assert.match(inst.log, /--env-file/, `env file was never created: ${inst.out}`);
   assert.deepEqual(inst.runLeft, [], 'install left the env file (migrator password) in the run dir');
 });
@@ -510,9 +607,9 @@ test('N2: a deploy-lock probe that cannot run is exit 8; a held lock is exit 75 
 });
 
 // ---- Q-228: defects found by the Q-147 scratch dry-run (G1 list, G2 migrator CREATE, G3 status, G4 outbox-types) ----
-test('G1 table list: the seven Assistant tables of the Marketplace manifest are listed and the committed baseline count is 308 plus the six replicated', () => {
+test('G1 table list: the seven Assistant tables of the Marketplace manifest are listed and the committed baseline count is 309 plus the six replicated', () => {
   for (const t of ['AssistantConfirmation', 'AssistantCostDimDaily', 'AssistantEscalation', 'AssistantLink', 'AssistantSession', 'AssistantToolCall', 'AssistantTurn']) assert.ok(tables.includes(t), t);
-  assert.equal(tables.length + REPL.length, 314);
+  assert.equal(tables.length + REPL.length, 315);
 });
 
 const installRules = (extra = []) => [
@@ -526,13 +623,13 @@ const installRules = (extra = []) => [
   { m: 'from pg_extension', out: '0' },
   { m: 'pg_largeobject_metadata', out: '0' },
   { m: 'count(*) from pg_stat_activity', out: '0' },
-  { m: 'sha256sum scripts/marketplace-baseline-install.mjs', out: `${'0'.repeat(64)}  scripts/marketplace-baseline-install.mjs` },
+  { m: '--entrypoint node', out: 'manifest_files_match' },
+  { m: '--entrypoint sha256sum', out: `${'0'.repeat(64)}  scripts/marketplace-baseline-install.mjs` },
   { m: 'network ls', out: 'kx-test_default' },
   { m: 'finished_at is not null', out: '2' },
   { m: 'count(*) from public._prisma_migrations', out: '2' },
   { m: 'c.relname from pg_class c join pg_namespace n', out: expectTables },
 ];
-const TAG = 'a1b2c3d4-marketplace-migrate';
 
 test('G3 install status: the empty B1 database prints ledger_rows=absent (the ledger table is probed first, never counted in the same query)', () => {
   const r = harness(S.install, { action: 'status', tag: '' }, { rules: installRules() });
@@ -569,29 +666,29 @@ test('G4 copy outbox-types: groups by the column (an aggregate cannot be a GROUP
 });
 
 test('G2 install apply: CREATE on the one database is granted to the migrator only for the install and revoked right after the tool exits, before the catalog proof', () => {
-  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'marketplace-baseline-install.mjs --apply', out: 'applied' }]) });
+  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'migrate deploy', out: 'applied' }]) });
   assert.equal(r.status, 0, r.out);
   assert.match(r.out, /migrator_database_create=granted_for_install/);
   assert.match(r.out, /migrator_database_create=revoked/);
   assert.match(r.out, /b2_install=APPLIED/);
   const lines = r.log.split('\n');
   const at = (re) => lines.findIndex((l) => re.test(l));
-  const g = at(/grant create on database "kiorly_marketplace" to kiorly_marketplace_migrator/), run = at(/marketplace-baseline-install\.mjs --apply/), rv = at(/revoke create on database "kiorly_marketplace" from kiorly_marketplace_migrator/);
+  const g = at(/grant create on database "kiorly_marketplace" to kiorly_marketplace_migrator/), run = at(/migrate deploy/), rv = at(/revoke create on database "kiorly_marketplace" from kiorly_marketplace_migrator/);
   assert.ok(g > 0 && run > g && rv > run, `grant ${g} < run ${run} < revoke ${rv}`);
   assert.equal(lines.filter((l) => /grant create|revoke create/.test(l)).length, 2);
 });
 test('G2 install apply: a failing install tool still revokes the grant (exit 4)', () => {
-  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'marketplace-baseline-install.mjs --apply', out: 'boom', rc: 1 }]) });
+  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'migrate deploy', out: 'boom', rc: 1 }]) });
   assert.equal(r.status, 4, r.out);
   assert.match(r.out, /migrator_database_create=revoked/);
   assert.match(r.out, /b2_install=FAILED/);
   assert.match(r.log, /revoke create on database "kiorly_marketplace" from kiorly_marketplace_migrator/);
 });
 test('G2 install dry and every refusal before the tool never grant anything', () => {
-  const dry = harness(S.install, { action: 'dry', tag: TAG }, { rules: installRules([{ m: 'node scripts/marketplace-baseline-install.mjs', out: 'dry ok' }]) });
+  const dry = harness(S.install, { action: 'dry', tag: TAG }, { rules: installRules([{ m: 'migrate deploy', out: 'must not run' }]) });
   assert.equal(dry.status, 0, dry.out);
   assert.doesNotMatch(dry.log, /grant create|revoke create/);
-  const refused = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'sha256sum scripts/marketplace-baseline-install.mjs', out: `${'1'.repeat(64)}  x` }]) });
+  const refused = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: '--entrypoint sha256sum', out: `${'1'.repeat(64)}  x` }]) });
   assert.equal(refused.status, 6, refused.out);
   assert.doesNotMatch(refused.log, /grant create|revoke create/);
 });
@@ -605,7 +702,7 @@ test('G2 the grant is scoped: one fixed database, one fixed role, no PUBLIC, no 
 // ---- Q-228 round 2: interrupt safety of the temporary grant, and the behaviour executed on a real PostgreSQL ----
 test('G2 install apply: a TERM or INT between the grant and the explicit revoke still revokes (EXIT trap on_exit), exit 143 or 130, nothing left over', () => {
   for (const [sig, code_] of [['TERM', 143], ['INT', 130]]) {
-    const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'marketplace-baseline-install.mjs --apply', sh: `kill -${sig} $PPID`, out: '' }]) });
+    const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'migrate deploy', sh: `kill -${sig} $PPID`, out: '' }]) });
     assert.equal(r.status, code_, `${sig}: ${r.out}`);
     assert.match(r.out, /migrator_database_create=revoked_on_exit/);
     assert.equal(r.log.split('\n').filter((l) => /revoke create/.test(l)).length, 1, `${sig}: one revoke`);
@@ -614,7 +711,7 @@ test('G2 install apply: a TERM or INT between the grant and the explicit revoke 
   }
 });
 test('G2 install apply: a failing revoke on exit is reported (cleanup_failed, never a silent success)', () => {
-  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'revoke create', out: '', err: 'psql: error', rc: 1 }, { m: 'marketplace-baseline-install.mjs --apply', sh: 'kill -TERM $PPID', out: '' }]) });
+  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'revoke create', out: '', err: 'psql: error', rc: 1 }, { m: 'migrate deploy', sh: 'kill -TERM $PPID', out: '' }]) });
   assert.notEqual(r.status, 0, r.out);
   assert.match(r.out, /could not be revoked/);
   assert.match(r.out, /cleanup_failed=yes/);
@@ -622,7 +719,7 @@ test('G2 install apply: a failing revoke on exit is reported (cleanup_failed, ne
 test('G2 on_exit does nothing for status, dry or a refusal before the grant', () => {
   assert.match(S.install, /^on_exit\(\)/m);
   for (const a of ['status', 'dry']) {
-    const r = harness(S.install, { action: a, tag: a === 'dry' ? TAG : '' }, { rules: installRules([{ m: 'node scripts/marketplace-baseline-install.mjs', out: 'ok' }]) });
+    const r = harness(S.install, { action: a, tag: a === 'dry' ? TAG : '' }, { rules: installRules([{ m: 'migrate deploy', out: 'must not run' }]) });
     assert.equal(r.status, 0, r.out);
     assert.doesNotMatch(r.log, /revoke create/);
   }
@@ -663,7 +760,7 @@ test('G2 on a real PostgreSQL: after an interrupt in the middle of apply the mig
   const has = () => psqlR('postgres', `select has_database_privilege('kiorly_marketplace_migrator','kiorly_marketplace','CREATE')`);
   assert.equal(has(), 'f');
   const probe = `echo "during_run_create=$(docker exec -i ${pgC} psql -U postgres -d postgres -X -A -t -c "select has_database_privilege('kiorly_marketplace_migrator','kiorly_marketplace','CREATE')")" >> "$(dirname "$0")/../docker.log"; kill -TERM $PPID`;
-  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'marketplace-baseline-install.mjs --apply', sh: probe, out: '' }, { m: 'c.relname from pg_class c join pg_namespace n', out: '' }]), realExec: dockerPath(), kx: { KX_PG_CONTAINER: pgC } });
+  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'migrate deploy', sh: probe, out: '' }, { m: 'c.relname from pg_class c join pg_namespace n', out: '' }]), realExec: dockerPath(), kx: { KX_PG_CONTAINER: pgC } });
   assert.equal(r.status, 143, r.out);
   assert.match(r.log, /during_run_create=t/, 'the grant really existed while the tool ran');
   assert.match(r.out, /migrator_database_create=revoked_on_exit/);

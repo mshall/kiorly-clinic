@@ -73,6 +73,7 @@ GrowthRevenueFact
 GrowthSlug
 GrowthSlugHistory
 GrowthSpendEntry
+GrowthTouchQuarantine
 GrowthTouchpoint
 GrowthVisitorConsent
 HandoffEventLog
