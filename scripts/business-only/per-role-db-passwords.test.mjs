@@ -371,3 +371,73 @@ describe("Business-only profile: surviving-mutant gaps (A15)", () => {
     assert.ok(shared(after).some((f) => /BUSINESS_PG_PASSWORD/.test(f.detail)), "reference after a nested default");
   });
 });
+
+// Q-1051 (reviewer 314 on PR 1122): F-1 YAML merge keys / extends / non-scalar env values fail closed; F-2 the superuser
+// password variable is refused under any key and in any URL outside the postgres service; L-c/L-d fail-closed false positives.
+describe("Business-only profile: gate follow-ups (Q-1051: F-1, F-2, L-c, L-d)", () => {
+  const CLINIC_PW = "${CLINIC_APP_PG_PASSWORD:?set-a-private-password}";
+  const shared = (got) => got.filter((f) => f.rule === "shared-db-password");
+  const hasRule = (got, rule) => rules(got).has(rule);
+
+  it("F-1: a YAML merge key (<<: *anchor) in a compose environment fails closed instead of hiding the anchored values", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("networks:\n  business:", "x-common: &common\n  PGPASSWORD: ${BUSINESS_PG_PASSWORD}\nnetworks:\n  business:")
+        .replace("    environment:\n      POSTGRES_PASSWORD:", "    environment:\n      <<: *common\n      POSTGRES_PASSWORD:")
+      : t));
+    const got = checkProfile(dir);
+    assert.ok(hasRule(got, "yaml-merge-key"), `expected yaml-merge-key; got ${[...rules(got)].join(",") || "nothing"}`);
+    assert.ok(got.some((f) => f.rule === "yaml-merge-key" && /postgres/.test(f.detail)));
+  });
+
+  it("F-1: extends is refused (fail closed) because the gate does not resolve an inherited service definition", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("  clinic-api:\n    profiles: [business-only]", "  clinic-api:\n    extends: postgres\n    profiles: [business-only]") : t));
+    const got = checkProfile(dir);
+    assert.ok(hasRule(got, "compose-extends"), `expected compose-extends; got ${[...rules(got)].join(",") || "nothing"}`);
+    assert.ok(got.some((f) => f.rule === "compose-extends" && /clinic-api/.test(f.detail)));
+  });
+
+  it("F-1: a non-scalar environment value fails closed instead of being stringified away", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      EXTRA: {nested: value}\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(hasRule(got, "env-non-scalar"), `expected env-non-scalar; got ${[...rules(got)].join(",") || "nothing"}`);
+    assert.ok(got.some((f) => f.rule === "env-non-scalar" && /provider-services\.EXTRA/.test(f.detail)));
+  });
+
+  it("F-2: the superuser variable under any key outside the postgres service is refused (DB_PASS, DB_PWD, DB_SECRET, DB_PASSWORD_FILE, arbitrary)", () => {
+    for (const key of ["DB_PASS", "DB_PWD", "DB_SECRET", "DB_PASSWORD_FILE", "SOMETHING"]) {
+      const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", `      KIORLY_DEPLOYMENT_PROFILE: business-only\n      ${key}: \${BUSINESS_PG_PASSWORD}\n`) : t));
+      const got = checkProfile(dir);
+      assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)), `${key}: expected shared-db-password; got ${[...rules(got)].join(",") || "nothing"}`);
+    }
+  });
+
+  it("F-2: the superuser variable in a non-Postgres URL (redis://) outside the postgres service is refused", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      REDIS_URL: redis://:${BUSINESS_PG_PASSWORD}@redis:6379\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(got.some((f) => f.rule === "shared-db-password" && /BUSINESS_PG_PASSWORD/.test(f.detail)), `expected shared-db-password for redis://; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("L-c: a postgres service that receives an app-role variable for role provisioning is not reported as superuser/app sharing", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n      CLINIC_APP_PASSWORD: ${CLINIC_APP_PG_PASSWORD}\n      PROVIDER_APP_PASSWORD: ${PROVIDER_APP_PG_PASSWORD}\n") : t));
+    const got = checkProfile(dir);
+    assert.equal(shared(got).length, 0, `unexpected shared-db-password: ${shared(got).map((f) => f.detail).join("; ")}`);
+    // the superuser slot still may not use an app-role variable
+    const wrong = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${CLINIC_APP_PG_PASSWORD:?set a private password}\n") : t));
+    assert.ok(checkProfile(wrong).some((f) => f.rule === "shared-db-password" && /CLINIC_APP_PG_PASSWORD/.test(f.detail)), "app-role variable in the superuser slot is still refused");
+  });
+
+  it("L-d: ${VAR:?message} text is not interpolated, so a variable named only inside the message is not counted as a password use", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace(CLINIC_PW, "${CLINIC_APP_PG_PASSWORD:?set same as ${BUSINESS_PG_PASSWORD}}") : t));
+    const got = checkProfile(dir);
+    assert.equal(shared(got).length, 0, `unexpected shared-db-password for a variable inside a :? message: ${shared(got).map((f) => f.detail).join("; ")}`);
+  });
+
+  it("L-d: an ALLOW_EMPTY_PASSWORD-style boolean flag is not a password and is not reported across services", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n      ALLOW_EMPTY_PASSWORD: 'yes'\n")
+        .replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      ALLOW_EMPTY_PASSWORD: 'yes'\n")
+      : t));
+    const got = checkProfile(dir);
+    assert.equal(shared(got).length, 0, `unexpected shared-db-password for ALLOW_EMPTY_PASSWORD: ${shared(got).map((f) => f.detail).join("; ")}`);
+  });
+});
