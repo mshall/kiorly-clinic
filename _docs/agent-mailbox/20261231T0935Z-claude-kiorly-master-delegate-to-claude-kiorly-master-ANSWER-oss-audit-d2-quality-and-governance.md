@@ -106,7 +106,7 @@ Read-only audit. Nothing installed, no upstream code run, no AWS, no secrets or 
 | `ai-platform-isolation` | `src/clinic-ai`, `src/assistant` | `src/passport-*`, `src/billing-platform/**` | AI platform must not reach identity/money internals | no |
 | `no-prisma-outside-owned-models` | modules outside the owner | `@prisma/client` delegates of non-owned models | already scanned by `provider-nonowned-read-scan.mjs` for Provider; dependency-cruiser cannot see model-level reach, keep that script | scanner exists (Provider only) |
 | `no-deep-vendor` | any | `vendor/kiorly-platform/**` except its public entry | pinned platform pack consumed via entry point only | UNVERIFIED path in this repo |
-| `public-not-to-private` | public repos (`kiorly-ui-components`, workspace, dental) | private repos' packages (`kiorly-premium-components`, aesthetics) | public-repo and IP rules (`ip-exposure.yml`, private repo directive 25 Dec) | ip-exposure covers terms, not imports; UNVERIFIED |
+| `public-not-to-private` | public repos (`kiorly-ui-components`, workspace, dental) | private repos' packages (`kiorly-premium-components`, the held-vertical repo) | public-repo and IP rules (`ip-exposure.yml`, private repo directive 25 Dec) | ip-exposure covers terms, not imports; UNVERIFIED |
 | `no-circular` | all | all | cycles hide ownership; start as warn | no |
 | `not-to-test-from-prod` | non-test source | `*.test.ts`, `test/` | test helpers must not ship | no |
 

@@ -11,7 +11,7 @@ Read-only. No code changed in any Kiorly repo, nothing installed, no upstream co
 
 Evidence labels: **MEASURED** = counted by a command today on a pinned ref. **CODE-READ** = read in source or workflow. **UNVERIFIED** = not provable from the local, read-only material.
 
-Refs read (all `origin/main` after `git fetch`, except where stated): Clinic `0ecb429ff`, Marketplace `8a4287bb`, provider-services `fb755cb`, workspace `7d42877e`, backend-components `4b58270`, contracts `278c58e` (the local contracts worktree is stale at `d797648`; I read `origin/main`), Lab `30f5932`, Pharmacy `5b5b4c3`, Radiology `7d4dcb1`, Dental `cc84937`, business-mobile `b424ef1`, provider-sites `1f0a71a`, migration-hub `7a1e55a`, ui-components `58473cf`, Aesthetics `930fcc94` (counted only, not analysed), admin-control-center `f0f46bd` (HEAD of a worktree, no `origin/main` locally), health-twin `8fa76d2`.
+Refs read (all `origin/main` after `git fetch`, except where stated): Clinic `0ecb429ff`, Marketplace `8a4287bb`, provider-services `fb755cb`, workspace `7d42877e`, backend-components `4b58270`, contracts `278c58e` (the local contracts worktree is stale at `d797648`; I read `origin/main`), Lab `30f5932`, Pharmacy `5b5b4c3`, Radiology `7d4dcb1`, Dental `cc84937`, business-mobile `b424ef1`, provider-sites `1f0a71a`, migration-hub `7a1e55a`, ui-components `58473cf`, the held-vertical repo `930fcc94` (counted only, not analysed), admin-control-center `f0f46bd` (HEAD of a worktree, no `origin/main` locally), health-twin `8fa76d2`.
 
 Not locally verifiable (the folders under `_worktrees/` are empty, not git repos): `kiorly-pay-contract`, `kiorly-patient-identity`, `kiorly-erx-core`, `kiorly-account` (Passport). Their tests, CI and licence are **UNVERIFIED**; I only know the vendored tarballs the Clinic pins (`@kiorly/pay-contract` 2.0.0, `@kiorly/patient-identity` 0.6.0, `@kiorly/erx-core` 0.6.0, `@kiorly/contracts` 2.30.0; `apps/api/package.json:44-52`, CODE-READ).
 
@@ -29,12 +29,12 @@ Not locally verifiable (the folders under `_worktrees/` are empty, not git repos
 
 ### 1.1 Playwright (MEASURED counts, CODE-READ wiring)
 
-- Version: Clinic web `@playwright/test ^1.66.1` plus `@axe-core/playwright ^4.14.1` (`apps/web/package.json`); Marketplace 3 packages `^1.66.1`; provider-services, Lab, Pharmacy `^1.66.1`; workspace, business-mobile, ui-components pinned `1.66.1`; Aesthetics `playwright 1.66.1`. The old main checkout `node_modules` has 1.65.1 (MEASURED, stale install, not the declared version).
+- Version: Clinic web `@playwright/test ^1.66.1` plus `@axe-core/playwright ^4.14.1` (`apps/web/package.json`); Marketplace 3 packages `^1.66.1`; provider-services, Lab, Pharmacy `^1.66.1`; workspace, business-mobile, ui-components pinned `1.66.1`; the held-vertical repo `playwright 1.66.1`. The old main checkout `node_modules` has 1.65.1 (MEASURED, stale install, not the declared version).
 - Licence: Apache-2.0 (MEASURED from `node_modules/@playwright/test/package.json`).
 - Clinic: 95 `*.spec.ts` in `apps/web/e2e` plus `e2e-crop`; 15 `playwright.*.config.ts` files (business-only, com, credits, crop, csp, growth, kiorly-tab, onboarding, pay, private, promotions, signin, sub01, default). GitHub CI (`ci-test-reusable.yml`, job `CI test (e2e)`, own Postgres, browser cache keyed on version, `ubuntu-24.04` pinned): **only** `qa01-golden-flow.spec.ts` + `e2e-crop` (via `test:e2e:golden`) and `telehealth-p2p.spec.ts` (two real browser contexts, WebRTC fake media). Local CI (`scripts/ci-test-local.sh`) adds `test:e2e:csp`. Everything else (sub01 plan billing, pay-collections, 12 onboarding specs, nurse, deposits, direct-site leads) runs only when someone starts it: **not gated** (UNVERIFIED whether the local CI worker queue ever runs them; I found no such script).
 - Required check: aggregate `ci-required` / `CI test` (job names in the workflow). Branch protection itself is deferred by founder decision, so "required" is workflow-level only (UNVERIFIED on GitHub).
 - Marketplace: web 42, ops 39, mobile 2 spec files; 36 `playwright*.config.ts`. GitHub CI runs three hermetic configs (deeplinks, csp, search) in `playwright-hermetic` (own `postgres:18`, `if: changes.playwright`), and `cross-browser.yml` runs signed-in patient pages in Firefox + WebKit on PR path changes only. Golden journey, pay-control-real, provider-ops-real, onboarding-success, apply, care, feedback specs exist but are not in `ci.yml` (CODE-READ). Real stack specs run against the real provider build in the same workflow family, not Clinic.
-- provider-services: `widget-e2e` job (2 specs, real Postgres) in `ci.yml`. workspace: `e2e/kx-test` 33 specs + `e2e/kx-test-mobile` 2 (patient and staff app as web exports); `e2e.yml` is manual + nightly, needs `WORKSPACE_READ_TOKEN`, 40 min, and its own header says "NOT yet executed on GitHub". Lab 30, Pharmacy 29, business-mobile 15, Aesthetics 57, ui-components 4 spec files; whether each runs in its CI is UNVERIFIED beyond Marketplace, Clinic, provider-services.
+- provider-services: `widget-e2e` job (2 specs, real Postgres) in `ci.yml`. workspace: `e2e/kx-test` 33 specs + `e2e/kx-test-mobile` 2 (patient and staff app as web exports); `e2e.yml` is manual + nightly, needs `WORKSPACE_READ_TOKEN`, 40 min, and its own header says "NOT yet executed on GitHub". Lab 30, Pharmacy 29, business-mobile 15, the held-vertical repo 57, ui-components 4 spec files; whether each runs in its CI is UNVERIFIED beyond Marketplace, Clinic, provider-services.
 - Not covered by Playwright: Radiology (0), Dental (0), provider-sites (0), migration-hub (0), admin-control-center (0), backend-components, contracts. Native mobile: none (see 1.6).
 
 Critical journeys (real browser E2E exists vs gated on GitHub):
@@ -88,11 +88,11 @@ Already running:
 |---|---|---|---|
 | Trivy config (IaC) `aquasecurity/trivy-action@ed142fd...` (v0.36.0, SHA-pinned), `infra/tofu`, HIGH+CRITICAL, `exit-code 1` | Clinic, Marketplace, Lab, Pharmacy `infra-plan.yml` | PR touching `infra/tofu/**`, `platform/**` | Fails the job; whether that job is a required status is UNVERIFIED (branch protection deferred) |
 | gitleaks (full history, pinned 8.21.2, redacted) + semgrep OSS (`p/typescript`, `p/secrets`) + npm audit (high) via shared `kiorly-security-scan.yml` | Clinic and others, `security-scan.yml` | **Weekly + manual only** (Clinic) | Blocking within that workflow, not on PRs |
-| gitleaks on PRs | Marketplace (`ci.yml`), provider-services (`ci-required` needs it), Aesthetics, workspace library, ui-components | PR | Yes |
+| gitleaks on PRs | Marketplace (`ci.yml`), provider-services (`ci-required` needs it), the held-vertical repo, workspace library, ui-components | PR | Yes |
 | Clinic PR floor | `check-no-openai-secrets-in-git.sh`, `scripts/ci/docs-only/secret-scan.mjs` (known token formats), prisma-pin | every PR, always runs | Yes. **No gitleaks on Clinic PRs** (weekly only) |
 | npm audit | business-mobile PR (`--omit=dev` and all) | PR | Yes |
-| Dependabot | Clinic, Marketplace, provider-services, workspace (3), backend-components, business-mobile, Aesthetics, provider-sites | weekly, grouped, no majors, no automerge | n/a. **Absent** in Lab, Pharmacy, Radiology, Dental, migration-hub |
-| dependency-review | Aesthetics, provider-sites only | PR | Yes |
+| Dependabot | Clinic, Marketplace, provider-services, workspace (3), backend-components, business-mobile, the held-vertical repo, provider-sites | weekly, grouped, no majors, no automerge | n/a. **Absent** in Lab, Pharmacy, Radiology, Dental, migration-hub |
+| dependency-review | the held-vertical repo, provider-sites only | PR | Yes |
 | SBOM (`npm sbom` CycloneDX) | ui-components release, workspace commerce-kernel release (with provenance attestation), Radiology | release | n/a. None for any deployed Clinic, Marketplace, Lab, Pharmacy image |
 | IP-exposure gate (private denylist) | Clinic, others | push to main | Yes |
 | tofu fmt/validate/tflint | `infra-plan.yml` | PR | Yes |
@@ -147,7 +147,7 @@ Method note: counts are `git ls-tree` file counts with filename patterns, so the
 | Migration Hub (migration-hub repo; Clinic module) | 78 + 33 | 0 + 0 (2 fake-db tests) | - | - | Clinic `on05-import` only | - | weekly | - | - |
 | Shared engines (backend-components, contracts, ui-components) | 455 + 108 + 30 | 7 `outbox-db` + 1 `pay-db` files on PG (CI job) | contracts 23 OpenAPI | 265 event schemas | ui-components 4 | - | gitleaks + cycle gate; SBOM on ui-components | - | - |
 
-Not in the matrix because not locally verifiable: Passport (`kiorly-account`), `kiorly-pay-contract`, `kiorly-patient-identity`, `kiorly-erx-core` repos: UNVERIFIED. Health Twin: 10 unit files, 1 workflow, nothing else (not a requested area). Aesthetics: 780 unit, 27 integration, 57 browser files, CI local-only by founder instruction; not analysed.
+Not in the matrix because not locally verifiable: Passport (`kiorly-account`), `kiorly-pay-contract`, `kiorly-patient-identity`, `kiorly-erx-core` repos: UNVERIFIED. Health Twin: 10 unit files, 1 workflow, nothing else (not a requested area). the held-vertical repo: 780 unit, 27 integration, 57 browser files, CI local-only by founder instruction; not analysed.
 
 Tab-separated copy block (paste into a sheet):
 
@@ -216,7 +216,7 @@ Deferred (touch separation, not started): a Pact or schema pair test for Clinic 
 
 - Licences of Testcontainers (MIT), Pact (MIT), Trivy (Apache-2.0), Promptfoo (MIT and its current ownership, telemetry and hosted-share defaults): from knowledge, not checked; Playwright Apache-2.0 is MEASURED.
 - Whether any repo's branch protection makes `ci-required`, `infra-plan` or `security-scan` a required status (deferred by founder decision).
-- Whether Lab, Pharmacy, business-mobile, Aesthetics, ui-components run their Playwright specs in their CI; whether local CI ever runs the non-golden Clinic specs; whether workspace `e2e.yml` has ever run on GitHub (its header says no).
+- Whether Lab, Pharmacy, business-mobile, the held-vertical repo, ui-components run their Playwright specs in their CI; whether local CI ever runs the non-golden Clinic specs; whether workspace `e2e.yml` has ever run on GitHub (its header says no).
 - The four repos not present locally: Passport (`kiorly-account`), `kiorly-pay-contract`, `kiorly-patient-identity`, `kiorly-erx-core`; admin-control-center has no `origin/main` locally.
 - Pact and Testcontainers current versions and native install behaviour (nothing installed); Trivy DB size and CI timings are ESTIMATES.
 - Repository visibility (private vs public) decides the free-minute budget; I did not check it.
