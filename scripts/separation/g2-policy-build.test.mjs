@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DOC_NAMES, buildPolicy, validatePolicy, lintPolicyText, policySha256, probeInputs } from './g2-policy-build.mjs';
+import { N7_DOC_NAMES, DOC_NAMES, buildPolicy, validatePolicy, lintPolicyText, policySha256, probeInputs } from './g2-policy-build.mjs';
 import { printTargets, EXPECTED_ADD, EXPECTED_CHANGE } from './agent-roles-plan-check.mjs';
 import { runProbe } from './agent-roles-authz-probe.mjs';
 
@@ -13,14 +13,14 @@ const stackDir = join(here, '..', '..', 'infra', 'tofu', 'live', 'staging', 'fra
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const stmt = (p, sid) => p.Statement.find((s) => s.Sid === sid);
 
-test('the 30 names equal the plan checker targets resolved through the stack .tf files', () => {
+test('the 36 names equal the plan checker targets resolved through the stack .tf files', () => {
   const byAddr = {};
   for (const f of readdirSync(stackDir).filter((x) => x.endsWith('.tf'))) {
     const t = readFileSync(join(stackDir, f), 'utf8');
     for (const m of t.matchAll(/resource "aws_ssm_document" "([a-z0-9_]+)" \{\s*\n\s*name\s*=\s*"([^"]+)"/g)) byAddr[m[1]] = m[2];
   }
   const names = printTargets().map((l) => l.replace('-target=aws_ssm_document.', '')).map((a) => byAddr[a]);
-  assert.equal(names.length, 30);
+  assert.equal(names.length, 36);
   assert.ok(names.every(Boolean), 'every target resolves to a document name');
   assert.deepEqual([...DOC_NAMES].sort(), [...names].sort());
   assert.ok(!DOC_NAMES.includes('kiorly-test-db-split-append-host-list') && !DOC_NAMES.includes('kiorly-test-db-split-create-db'));
@@ -70,15 +70,15 @@ test('offline probe (PR 1044 model) meets every section 5a expectation, positive
   assert.ok(expectations.some((e) => e.expect === 'allow') && expectations.some((e) => e.expect === 'deny'));
 });
 
-test('probe total is pinned: 68 expectations (22 allow, 46 deny), so a dropped or silently skipped probe fails (review 277 G2)', () => {
+test('probe total is pinned: 76 expectations (22 allow, 54 deny), so a dropped or silently skipped probe fails (review 277 G2)', () => {
   const { policies, expectations } = probeInputs();
-  assert.equal(expectations.length, 68);
-  assert.equal(expectations.filter((x) => x.expect === 'allow').length, 22); assert.equal(expectations.filter((x) => x.expect === 'deny').length, 46);
-  assert.equal(new Set(expectations.map((x) => x.id)).size, 68, 'ids are unique');
+  assert.equal(expectations.length, 76);
+  assert.equal(expectations.filter((x) => x.expect === 'allow').length, 22); assert.equal(expectations.filter((x) => x.expect === 'deny').length, 54);
+  assert.equal(new Set(expectations.map((x) => x.id)).size, 76, 'ids are unique');
   assert.equal(expectations.filter((x) => /^neg-delete-doc-/.test(x.id)).length, DOC_NAMES.length, 'one DeleteDocument deny per planned document');
-  assert.equal(DOC_NAMES.length, 30);
+  assert.equal(DOC_NAMES.length, 36);
   assert.ok(expectations.some((x) => x.expect === 'deny' && /rolecheck-x/.test(x.id)), 'the sibling name probe is present');
-  assert.equal(runProbe(policies, expectations).results.length, 68);
+  assert.equal(runProbe(policies, expectations).results.length, 76);
 });
 test('probe model sees the lock-delete trap: a Deny of s3:DeleteObject on * would flip the lock expectation', () => {
   const { policies, expectations } = probeInputs();
@@ -190,9 +190,9 @@ test('fail closed on non-JSON, duplicate keys, __proto__, trailing junk and empt
   }
   assert.notEqual(dupStmt, good); assert.notEqual(dupCond, good); assert.notEqual(dupTop, good);
 });
-test('the 30 documents are derived from the plan checker sets (imported, not copied)', () => {
-  assert.equal(EXPECTED_ADD.length + EXPECTED_CHANGE.length, 30);
-  assert.equal(DOC_NAMES.length, 30);
+test('the 36 documents are derived from the plan checker sets (imported, not copied)', () => {
+  assert.equal(EXPECTED_ADD.length + EXPECTED_CHANGE.length, 36);
+  assert.equal(DOC_NAMES.length, 36);
   assert.deepEqual([...DOC_NAMES].sort(), [...EXPECTED_ADD, ...EXPECTED_CHANGE].map((n) => `kiorly-test-${n.replaceAll('_', '-')}`).sort());
 });
 test('the platform rolecheck document is in the policy exactly once, as exact write and read ARNs, never widened by a wildcard or a sibling', () => {
@@ -206,4 +206,18 @@ test('the platform rolecheck document is in the policy exactly once, as exact wr
   const w = clone(p); stmt(w, 'DocumentWrite').Resource.push('arn:aws:ssm:eu-central-1:<ACCOUNT>:document/kiorly-test-platform-split-*'); assert.ok(validatePolicy(w).length > 0, 'a prefix wildcard is refused');
   assert.ok(stmt(p, 'DenyAccountActions').Action.includes('ssm:DeleteDocument') && stmt(p, 'DenyAccountActions').Action.includes('ssm:SendCommand'), 'delete and send stay denied');
   assert.ok(probeInputs().expectations.some((x) => x.id === 'neg-delete-doc-kiorly-test-platform-split-rolecheck' && x.expect === 'deny'));
+});
+test('A7: the 3 platform switch documents are in the policy once; the 2 N7 documents are not granted, only probed as not-in-plan', () => {
+  const p = buildPolicy(); const text = JSON.stringify(p);
+  for (const n of ['kiorly-test-platform-split-switch-write-env', 'kiorly-test-platform-split-switch-remove-env', 'kiorly-test-platform-split-switch-verify']) {
+    assert.equal(DOC_NAMES.filter((x) => x === n).length, 1, n);
+    for (const sid of ['DocumentWrite', 'DocumentRead']) assert.equal(stmt(p, sid).Resource.filter((r) => r.endsWith(`/${n}`)).length, 1, `${n} ${sid}`);
+  }
+  assert.deepEqual([...N7_DOC_NAMES], ['kiorly-test-n7-legacy-login-retire', 'kiorly-test-n7-legacy-login-restore']);
+  for (const n of N7_DOC_NAMES) {
+    assert.ok(!DOC_NAMES.includes(n) && !text.includes(`document/${n}`), `${n} is not granted`);
+    assert.ok(probeInputs().expectations.some((x) => x.id === `neg-update-${n}` && x.expect === 'deny'), `${n} probed as deny`);
+  }
+  assert.equal(text.includes('kiorly-test-n7-'), false, 'no N7 prefix or wildcard in the sitting policy');
+  assert.deepEqual(validatePolicy(p), []);
 });
