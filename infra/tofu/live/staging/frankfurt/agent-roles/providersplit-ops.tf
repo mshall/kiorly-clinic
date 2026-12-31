@@ -38,8 +38,9 @@ resource "aws_ssm_document" "provider_split_parity" {
     schemaVersion = "2.2"
     description   = "W559 TEST (read only): the P5 parity script (platform to kiorly_provider, both connections inside the host, read-only sessions) and the 92-route status parity, as counts and a PASS/FAIL table. No credential or value is printed."
     parameters = {
-      tag  = { type = "String", description = "image tag <8 hex>-provider-migrate in the TEST platform repository (the parity script runs from it, after its script hashes are checked)", allowedPattern = "^[0-9a-f]{8}-provider-migrate$" }
-      part = { type = "String", description = "all | p5 | routes", allowedPattern = "^(all|p5|routes)$", default = "all" }
+      tag      = { type = "String", description = "image tag <8 hex>-provider-migrate in the TEST platform repository (the parity script runs from it, after its script hashes are checked)", allowedPattern = "^[0-9a-f]{8}-provider-migrate$" }
+      part     = { type = "String", description = "all | p5 | routes", allowedPattern = "^(all|p5|routes)$", default = "all" }
+      identity = { type = "String", description = "independent (default: the kernel source is read as kiorly_platform_runtime) | independent-owner (kiorly_platform_migrator); the old login platform is refused", allowedPattern = "^(independent|independent-owner)$", default = "independent" }
     }
     mainSteps = [{
       action = "aws:runShellScript"

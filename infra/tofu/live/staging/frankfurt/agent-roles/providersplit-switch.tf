@@ -25,6 +25,7 @@ locals {
     set -eu
     T="{{tag}}"
     [[ "$T" =~ ^[0-9a-f]{8}-provider-migrate$ ]] || { echo "refused: tag form"; exit 2; }
+    ${local.ps_identity_snippet}
     . /usr/local/lib/kx/kx-lib.sh
     [ "$KX_ENV" = "test" ] || { echo "refused: not the TEST host"; exit 2; }
     [ "$KX_DB_MODE" = "host" ] || { echo "refused: not a host-mode database"; exit 2; }
@@ -47,10 +48,12 @@ locals {
     net="$(docker network ls | awk 'NR>1 && $2=="kx-test_default"{print $2}')"
     [ -n "$net" ] || { echo "refused: compose network not found"; exit 3; }
     pg="$(kx_secret_get postgres)"
-    pwp="$(jq -r '.kiorly_provider_password // empty' <<<"$pg")"; pwo="$(jq -r '.platform_password // empty' <<<"$pg")"
+    # A4: the independent logins chosen by `identity` (ps_identity_snippet in providersplit.tf), never the old logins platform and kiorly_provider
+    pwp="$(jq -r --arg k "$PR""_password" '.[$k] // empty' <<<"$pg")"; pwo="$(jq -r --arg k "$KR""_password" '.[$k] // empty' <<<"$pg")"
     [ -n "$pwp" ] && [ -n "$pwo" ] || { echo "refused: password keys missing"; exit 5; }
+    echo "identity=$I kernel_role=$KR provider_role=$PR"
     E="$(mktemp /run/kx-w549.XXXXXX)"; chmod 600 "$E"; trap 'rm -f "$E"' EXIT
-    UP="postgresql://kiorly_provider:$pwp@postgres:5432/kiorly_provider"; UO="postgresql://platform:$pwo@postgres:5432/platform"
+    UP="postgresql://$PR:$pwp@postgres:5432/kiorly_provider"; UO="postgresql://$KR:$pwo@postgres:5432/platform"
     D() { docker run --rm --network "$net" --env-file "$E" "$image" "$@"; }
     JQ='def clean: if type=="object" then with_entries(select(.value != 0 and .value != null and .value != [] and .value != false) | .value |= clean) elif type=="array" then map(clean) else . end; if type=="object" then with_entries(.value |= (if type=="array" then map(del(.rows) | clean) else . end)) else . end'
     F() { while IFS= read -r l; do case "$l" in "{"*) printf '%s\n' "$l" | jq -c "$JQ" 2>/dev/null || printf '%s\n' "$l";; *) printf '%s\n' "$l";; esac; done | sed -E 's/[0-9]{12}/<A>/g' | cut -c1-23000 | head -200; }
@@ -230,8 +233,9 @@ resource "aws_ssm_document" "provider_split_delta" {
     schemaVersion = "2.2"
     description   = "W549 TEST: final delta copy platform to kiorly_provider after the write freeze (provider-group-sync copy --as-of, then verify equal --as-of) from a hash-checked migrate image. Modes dry | rehearse | final. Fixed targets, no URL printed, measured seconds and counts."
     parameters = {
-      tag  = { type = "String", description = "image tag <8 hex>-provider-migrate in the TEST platform repository", allowedPattern = "^[0-9a-f]{8}-provider-migrate$" }
-      mode = { type = "String", description = "dry | rehearse | final", allowedPattern = "^(dry|rehearse|final)$", default = "dry" }
+      tag      = { type = "String", description = "image tag <8 hex>-provider-migrate in the TEST platform repository", allowedPattern = "^[0-9a-f]{8}-provider-migrate$" }
+      mode     = { type = "String", description = "dry | rehearse | final", allowedPattern = "^(dry|rehearse|final)$", default = "dry" }
+      identity = { type = "String", description = "independent (default: kiorly_platform_runtime and kiorly_provider_runtime) | independent-owner (the migrator logins); the old logins platform and kiorly_provider are refused", allowedPattern = "^(independent|independent-owner)$", default = "independent" }
     }
     mainSteps = [{
       action = "aws:runShellScript"
@@ -254,6 +258,7 @@ resource "aws_ssm_document" "provider_split_replay" {
       mode          = { type = "String", description = "dry | apply | verify", allowedPattern = "^(dry|apply|verify)$", default = "dry" }
       since         = { type = "String", description = "the cutover time, UTC, like 2026-12-26T09:00:00Z", allowedPattern = "^20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,6})?Z$" }
       confirmTarget = { type = "String", description = "must be platform (the only database this document writes)", allowedPattern = "^platform$" }
+      identity      = { type = "String", description = "independent (default: kiorly_platform_runtime reads and writes the rollback into platform, kiorly_provider_runtime reads the Provider) | independent-owner (the migrator logins); the old logins platform and kiorly_provider are refused", allowedPattern = "^(independent|independent-owner)$", default = "independent" }
     }
     mainSteps = [{
       action = "aws:runShellScript"

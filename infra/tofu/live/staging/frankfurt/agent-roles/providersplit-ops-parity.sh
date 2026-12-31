@@ -1,5 +1,11 @@
-T="{{tag}}"; PART="{{part}}"
+T="{{tag}}"; PART="{{part}}"; I="{{identity}}"
 [[ "$T" =~ ^[0-9a-f]{8}-provider-migrate$ ]] || { echo "refused: tag form"; exit 2; }
+# A4: the kernel source is read through an independent login, never the old login `platform` (it stops authenticating at N7). The target stays the Provider's own runtime login.
+case "$I" in
+  independent) KR=kiorly_platform_runtime;;
+  independent-owner) KR=kiorly_platform_migrator;;
+  *) echo "refused: identity must be independent or independent-owner (the old login platform is retired)"; exit 2;;
+esac
 case "$PART" in all|p5|routes) ;; *) echo "refused: unknown part"; exit 2;; esac
 # W559 `parity`: the P5 parity script and the 92-route status parity on the CURRENT topology, both read only, all connections held inside the host (no credential, URL or row value is printed).
 #   p5      scripts/separation/vertical-booking-p5-parity.mjs (embedded, sha256-checked) runs in the hash-checked migrate image, source = `platform` (login `platform`), target = `kiorly_provider` (the runtime role, which is also
@@ -33,11 +39,11 @@ if [ "$PART" = all ] || [ "$PART" = p5 ]; then
   echo "script_hashes=match"
   net="$(netname)"; [ -n "$net" ] || { echo "refused: compose network not found"; exit 3; }
   pgb="$(kx_secret_get postgres)"
-  pwo="$(jq -r '.platform_password // empty' <<<"$pgb")"; pwr="$(jq -r '.kiorly_provider_runtime_password // empty' <<<"$pgb")"
+  pwo="$(jq -r --arg k "$KR""_password" '.[$k] // empty' <<<"$pgb")"; pwr="$(jq -r '.kiorly_provider_runtime_password // empty' <<<"$pgb")"
   [ -n "$pwo" ] && [ -n "$pwr" ] || { echo "refused: password keys missing"; exit 5; }
   W="$(mkd)"; chmod 755 "$W"; mkdir "$W/bin"; chmod 755 "$W/bin"
   b64run "@@P5_B64@@" "@@P5_SHA@@" "$W/p5.mjs"; b64run "@@SHIM_B64@@" "@@SHIM_SHA@@" "$W/bin/psql"; chmod 755 "$W/p5.mjs" "$W/bin/psql"
-  SRC="postgresql://platform:$pwo@postgres:5432/platform"; TGT="postgresql://kiorly_provider_runtime:$pwr@postgres:5432/kiorly_provider"
+  SRC="postgresql://$KR:$pwo@postgres:5432/platform"; TGT="postgresql://kiorly_provider_runtime:$pwr@postgres:5432/kiorly_provider"
   run_p5() { # facts yes|no
     local E; E="$(mkt)"; EF="$(mkt)"
     if [ "$1" = yes ]; then printf 'P5_SOURCE_URL=%s\nP5_TARGET_URL=%s\nP5_FACTS_URL=%s\n' "$SRC" "$TGT" "$SRC" > "$E"; else printf 'P5_SOURCE_URL=%s\nP5_TARGET_URL=%s\n' "$SRC" "$TGT" > "$E"; fi

@@ -14,6 +14,19 @@ locals {
   ps_sync_sha    = "7f4d4b37db7b020821306088f11e6b98c5aeac6dade1dc6168cc204c6988291d"
   ps_migrate_sha = "27ab0d7d0cc2680c54ae93e31b4ce7536c1eeff9d4f09e2de9a0213bb72eced6"
 
+  # A4 (pre-N7): every database connection of the Provider cutover and rollback tooling uses an independent per-service login, never the old shared logins `platform` and `kiorly_provider` (they stop authenticating at N7).
+  #   independent        (default) kernel side `kiorly_platform_runtime` (DML only: reads for copy and verify, writes for the replay rollback), Provider side `kiorly_provider_runtime` (DML only)
+  #   independent-owner  the table-owner logins `kiorly_platform_migrator` and `kiorly_provider_migrator`, for a step whose tool proves it needs owner rights (explicit choice, never the default)
+  # Anything else, including the old login names, is refused before any lock, image pull or credential read (exit 2). Names only are printed, never a password.
+  ps_identity_snippet = <<-SH
+    I="{{identity}}"
+    case "$I" in
+      independent) KR=kiorly_platform_runtime; PR=kiorly_provider_runtime;;
+      independent-owner) KR=kiorly_platform_migrator; PR=kiorly_provider_migrator;;
+      *) echo "refused: identity must be independent or independent-owner (the old logins platform and kiorly_provider are retired)"; exit 2;;
+    esac
+  SH
+
   ps_snapshot_script = <<-SH
     #!/bin/bash
     set -eu
@@ -77,6 +90,7 @@ locals {
     #!/bin/bash
     set -eu
     A="{{action}}"; T="{{tag}}"
+    ${local.ps_identity_snippet}
     case "$A" in migrate-dry|migrate-apply|pay-guard-set|copy-dry|copy-apply|verify-equal|verify-covered|cleanup) ;; *) echo "refused: unknown action"; exit 2;; esac
     [[ "$T" =~ ^[0-9a-f]{8}-provider-migrate$ ]] || { echo "refused: tag form"; exit 2; }
     . /usr/local/lib/kx/kx-lib.sh
@@ -101,13 +115,19 @@ locals {
     net="$(docker network ls | awk 'NR>1 && $2=="kx-test_default"{print $2}')"
     [ -n "$net" ] || { echo "refused: compose network not found"; exit 3; }
     pg="$(kx_secret_get postgres)"
-    pwp="$(jq -r '.kiorly_provider_password // empty' <<<"$pg")"; pwo="$(jq -r '.platform_password // empty' <<<"$pg")"
-    [ -n "$pwp" ] && [ -n "$pwo" ] || { echo "refused: password keys missing"; exit 5; }
-    # W554: provider-migrate runs as the MIGRATOR role (owns the tables, DDL), never as the old login; the old login stays only for the copy and verify tooling and the documented rollback
-    pwm="$(jq -r '.kiorly_provider_migrator_password // empty' <<<"$pg")"
-    case "$A" in migrate-dry|migrate-apply) [ -n "$pwm" ] || { echo "refused: migrator password key missing (run the role split first)"; exit 5; };; esac
+    # W554: provider-migrate runs as the MIGRATOR role (owns the tables, DDL). A4: the copy and verify tooling and the documented rollback use the independent login chosen by `identity` (see ps_identity_snippet), never the old logins.
+    pwp=""; pwo=""; pwm=""
+    case "$A" in
+      migrate-dry|migrate-apply)
+        pwm="$(jq -r '.kiorly_provider_migrator_password // empty' <<<"$pg")"
+        [ -n "$pwm" ] || { echo "refused: migrator password key missing (run the role split first)"; exit 5; };;
+      *)
+        pwp="$(jq -r --arg k "$PR""_password" '.[$k] // empty' <<<"$pg")"; pwo="$(jq -r --arg k "$KR""_password" '.[$k] // empty' <<<"$pg")"
+        [ -n "$pwp" ] && [ -n "$pwo" ] || { echo "refused: password keys missing"; exit 5; };;
+    esac
+    echo "identity=$I kernel_role=$KR provider_role=$PR"
     E="$(mktemp /run/kx-w547.XXXXXX)"; chmod 600 "$E"; trap 'rm -f "$E"' EXIT
-    UP="postgresql://kiorly_provider:$pwp@postgres:5432/kiorly_provider"; UO="postgresql://platform:$pwo@postgres:5432/platform"; UM="postgresql://kiorly_provider_migrator:$pwm@postgres:5432/kiorly_provider"
+    UP="postgresql://$PR:$pwp@postgres:5432/kiorly_provider"; UO="postgresql://$KR:$pwo@postgres:5432/platform"; UM="postgresql://kiorly_provider_migrator:$pwm@postgres:5432/kiorly_provider"
     D() { docker run --rm --network "$net" --env-file "$E" "$image" "$@"; }
     # compact the tool's JSON lines: inside arrays, drop zero or empty members and the per-row id lists (top-level counts stay as printed); non-JSON lines pass through
     JQ='def clean: if type=="object" then with_entries(select(.value != 0 and .value != null and .value != [] and .value != false) | .value |= clean) elif type=="array" then map(clean) else . end; if type=="object" then with_entries(.value |= (if type=="array" then map(del(.rows) | clean) else . end)) else . end'
@@ -176,8 +196,9 @@ resource "aws_ssm_document" "provider_split_run" {
     schemaVersion = "2.2"
     description   = "W547 TEST: run provider-migrate against kiorly_provider only, or provider-group-sync (platform to kiorly_provider) from a hash-checked migrate image. Fixed targets, fixed confirm-target, no URL printed."
     parameters = {
-      action = { type = "String", description = "migrate-dry | migrate-apply | copy-dry | copy-apply | verify-equal | verify-covered | cleanup", allowedPattern = "^(migrate-dry|migrate-apply|pay-guard-set|copy-dry|copy-apply|verify-equal|verify-covered|cleanup)$", default = "migrate-dry" }
-      tag    = { type = "String", description = "image tag <8 hex>-provider-migrate in the TEST platform repository", allowedPattern = "^[0-9a-f]{8}-provider-migrate$" }
+      action   = { type = "String", description = "migrate-dry | migrate-apply | copy-dry | copy-apply | verify-equal | verify-covered | cleanup", allowedPattern = "^(migrate-dry|migrate-apply|pay-guard-set|copy-dry|copy-apply|verify-equal|verify-covered|cleanup)$", default = "migrate-dry" }
+      tag      = { type = "String", description = "image tag <8 hex>-provider-migrate in the TEST platform repository", allowedPattern = "^[0-9a-f]{8}-provider-migrate$" }
+      identity = { type = "String", description = "independent (default: the runtime logins kiorly_platform_runtime and kiorly_provider_runtime) | independent-owner (the migrator logins); the old logins platform and kiorly_provider are refused", allowedPattern = "^(independent|independent-owner)$", default = "independent" }
     }
     mainSteps = [{
       action = "aws:runShellScript"
