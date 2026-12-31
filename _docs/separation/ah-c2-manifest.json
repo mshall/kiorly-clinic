@@ -558,7 +558,12 @@
         "minForeignFamily": 1
       },
       "reducedIndependence": false,
-      "evidence": [],
+      "evidence": [
+        {
+          "file": "evidence/c7-fresh-install-upgrade-20261231h0.json",
+          "sha256": "8b4ed6047727acda0dc3859b3860ceaba0efc5becf939cdc1651017727d74e5f"
+        }
+      ],
       "verifiers": [
         {
           "agent": "deepseek",

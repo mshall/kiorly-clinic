@@ -25,7 +25,8 @@ const proposed = () => { const m = manifest(); for (const r of m.rows) if (r.id 
 const preRegistration = () => { const m = manifest(); for (const r of m.rows) if (r.id === 9 || r.id === 10) r.allowedEnvironments = r.allowedEnvironments.filter((e) => e !== 'TEST_SNAPSHOT'); return m; };
 const bytes = (o) => Buffer.from(JSON.stringify(o));
 
-const SHAS = { clinic: 'a'.repeat(40), marketplace: 'b'.repeat(40), 'provider-services': 'c'.repeat(40) };
+// Q-1057: follow the manifest state (fixed candidate SHAs after H0; synthetic letters while null).
+const SHAS = (() => { const c = manifest().candidate?.repos ?? {}; return { clinic: c.clinic?.sha ?? 'a'.repeat(40), marketplace: c.marketplace?.sha ?? 'b'.repeat(40), 'provider-services': c['provider-services']?.sha ?? 'c'.repeat(40) }; })();
 const WREF = '20261228T0945Z-claude-coordinator-to-kimi-deepseek-GRANT-test-window.md';
 const SPEC = {
   LOCAL_VERIFIED: { sourceEnvironment: 'SYNTHETIC', executionEnvironment: 'LOCAL_LOOPBACK' },

@@ -2,7 +2,7 @@
 // FIXTURE_TESTED only: synthetic fixtures, no network, no AWS, no database.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, cpSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -183,14 +183,37 @@ for (const [name, repl] of [...MUTANTS, ...SKIP_MUTANTS.map((n) => [n, ''])]) {
 
 // ---- real manifest: criterion 4 evidence row (truthful, never MET without a fixed head and a bound verifier)
 test('real manifest: criterion 4 attaches a hashed evidence file and is never MET while threshold, head and verifier are open', () => {
-  const res = spawnSync(process.execPath, [SRC, '--manifest', MANIFEST, '--now', '2026-12-27T16:00:00Z', '--json'], { encoding: 'utf8' });
-  assert.equal(res.status, 1, res.stderr);
-  const rep = JSON.parse(res.stdout);
-  const c4 = rowOf(rep, 4);
-  assert.notEqual(c4.state, 'MET');
-  const cs = codes(c4);
-  assert.ok(!cs.includes('NO_EVIDENCE') && !cs.includes('HASH_MISMATCH') && !cs.includes('EVIDENCE_FILE_MISSING'), cs.join(','));
-  assert.ok(cs.includes('CANDIDATE_HEAD_UNSET'));
-  assert.ok(cs.includes('NO_REVIEW_RECORD') && !cs.includes('NO_VERIFIER'), cs.join(','));
-  assert.equal(rep.summary.metOf14, 0);
+  // Q-1057: follow the manifest state. The pre-H0 negative case is kept on a copy of the real manifest with the candidate heads nulled (no
+  // fixed head -> CANDIDATE_HEAD_UNSET, never MET). After H0 registered the heads, the real manifest is checked too: the evidence is
+  // attached and hashed, and the CLI without verifier/remote-check inputs still refuses MET (REMOTE_HEAD_UNCHECKED, NO_REVIEW_RECORD).
+  const real = JSON.parse(readFileSync(MANIFEST, 'utf8'));
+  const registered = Object.values(real.candidate?.repos ?? {}).some((v) => v?.sha);
+  const pre = structuredClone(real); for (const v of Object.values(pre.candidate.repos)) v.sha = null;
+  const dir = mkdtempSync(join(tmpdir(), 'q1057-c4-'));
+  try {
+    // the evidence directory travels with the manifest copy (the verifier resolves evidence relative to the manifest's own directory)
+    cpSync(join(HERE, '..', '..', '_docs', 'separation', 'evidence'), join(dir, 'evidence'), { recursive: true });
+    const prePath = join(dir, 'pre.json'); writeFileSync(prePath, JSON.stringify(pre));
+    const res = spawnSync(process.execPath, [SRC, '--manifest', prePath, '--now', '2026-12-27T16:00:00Z', '--json'], { encoding: 'utf8' });
+    assert.equal(res.status, 1, res.stderr);
+    const rep = JSON.parse(res.stdout);
+    const c4 = rowOf(rep, 4);
+    assert.notEqual(c4.state, 'MET');
+    const cs = codes(c4);
+    assert.ok(!cs.includes('NO_EVIDENCE') && !cs.includes('HASH_MISMATCH') && !cs.includes('EVIDENCE_FILE_MISSING'), cs.join(','));
+    assert.ok(cs.includes('CANDIDATE_HEAD_UNSET'));
+    assert.ok(cs.includes('NO_REVIEW_RECORD') && !cs.includes('NO_VERIFIER'), cs.join(','));
+    assert.equal(rep.summary.metOf14, 0);
+    if (registered) {
+      const r1 = spawnSync(process.execPath, [SRC, '--manifest', MANIFEST, '--now', '2026-12-31T23:00:00Z', '--json'], { encoding: 'utf8' });
+      assert.equal(r1.status, 1, r1.stderr);
+      const rep1 = JSON.parse(r1.stdout); const c4r = rowOf(rep1, 4);
+      assert.notEqual(c4r.state, 'MET');
+      const csr = codes(c4r);
+      assert.ok(!csr.includes('NO_EVIDENCE') && !csr.includes('HASH_MISMATCH') && !csr.includes('EVIDENCE_FILE_MISSING'), csr.join(','));
+      assert.ok(csr.includes('REMOTE_HEAD_UNCHECKED'), csr.join(','));
+      assert.ok(csr.includes('NO_REVIEW_RECORD'), csr.join(','));
+      assert.equal(rep1.summary.metOf14, 0);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
