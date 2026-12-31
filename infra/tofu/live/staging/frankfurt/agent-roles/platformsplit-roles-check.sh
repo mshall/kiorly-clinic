@@ -4,8 +4,11 @@
 #   * no money-table block: the platform is the Pay owner and its grant document does not copy the Provider section 6b revoke, so runtime keeps DML on every table except the ledger (money: [] in the config);
 #   * jobs holds DML on OutboxEvent and InboxEvent only; PayWebhookInbox and InboundEventInbox are explicit denials (Q-436, F1);
 #   * R1 per-table sweep (coordinator ruling A7 item 4): every real (role, table, privilege) triple a role document forbids is one denial cell read from the catalog of the database, never from a fixed list.
-# Prints names, SQLSTATE codes and counts only. Every behavioural statement runs inside BEGIN ... ROLLBACK as the real role over a scram login. A failed assertion fails the document (exit 1).
+# Prints names, SQLSTATE codes and counts only. Every behavioural statement runs inside BEGIN ... ROLLBACK as the real role over a scram login.
+# Exit-code contract: 0 = clean (RESULT PASS), 1 = findings (RESULT FAIL, a failed assertion), 2 = could not check (refused input, missing bag key, docker or database unreachable, fewer than the 6 foreign logins present, any unexpected error). Never 0 without RESULT PASS.
+# Evidence wording: denials_checked is the sum of per-table catalog sweep cells (coordinator ruling A7 item 4, threshold 123 unchanged) and refused statements. The 123 threshold is met by the per-table catalog sweep, NEVER by refused statements alone (the breakdown line prints both counts); the C3 record must say "per-table catalog sweep", not "negative tests".
 set -eu
+trap 'echo "could not check: unexpected error (line $LINENO)"; exit 2' ERR
 V="{{view}}"
 case "$V" in catalog|negative|all) ;; *) echo "refused: unknown view"; exit 2;; esac
 . "${KX_LIB:-/usr/local/lib/kx/kx-lib.sh}"
@@ -23,17 +26,20 @@ P() { docker exec -i -e PGOPTIONS "$C" psql -U postgres -d "$1" -X -A -t -F '|' 
 pg="$(kx_secret_get postgres)"
 pwm="$(jq -r '.kiorly_platform_migrator_password // empty' <<<"$pg")"; pwr="$(jq -r '.kiorly_platform_runtime_password // empty' <<<"$pg")"
 pwj="$(jq -r '.kiorly_platform_jobs_password // empty' <<<"$pg")"
-[ -n "$pwm" ] && [ -n "$pwr" ] && [ -n "$pwj" ] || { echo "refused: role passwords are not in the bag (run the rolesplit apply first)"; exit 5; }
-GR=0; DN=0; FAIL=0; CAT=0
+[ -n "$pwm" ] && [ -n "$pwr" ] && [ -n "$pwj" ] || { echo "refused: role passwords are not in the bag (run the rolesplit apply first)"; exit 2; }
+command -v docker >/dev/null 2>&1 || { echo "could not check: docker is not available"; exit 2; }
+[ "$(P postgres 'select 1' 2>/dev/null | head -1)" = 1 ] || { echo "could not check: the database server is not reachable"; exit 2; }
+[ "$(P "$DB" 'select 1' 2>/dev/null | head -1)" = 1 ] || { echo "could not check: the database is not reachable"; exit 2; }
+GR=0; DN=0; FAIL=0; CAT=0; SWC=0; BD=0; CD=0
 note() { printf '%s\n' "$*"; }
 # CA id kind expected query [db] : catalog assertion (a grant check when the expectation is a presence, a denial check when it is an absence); kind = g|d
 CA() { local id="$1" kind="$2" exp="$3" got; got="$(P "${5:-$DB}" "$4" 2>&1 | head -3 | tr '\n' ' ' | sed -E 's/ +$//')"
   if [ "$got" = "$exp" ]; then r=PASS; else r="FAIL(got=$got)"; FAIL=$((FAIL+1)); fi
-  if [ "$kind" = g ]; then GR=$((GR+1)); else DN=$((DN+1)); fi; CAT=$((CAT+1)); note "$id cat $kind expect=[$exp] $r"; }
+  if [ "$kind" = g ]; then GR=$((GR+1)); else DN=$((DN+1)); CD=$((CD+1)); fi; CAT=$((CAT+1)); note "$id cat $kind expect=[$exp] $r"; }
 # SW id query : one query returning "cells|violations" (a violation is a privilege that a role document forbids and the catalog shows as held); every cell is one denial check
 SW() { local id="$1" got cells viol; got="$(P "$DB" "$2" 2>&1 | head -1)"; cells="${got%%|*}"; viol="${got##*|}"
   if ! [[ "$cells" =~ ^[0-9]+$ ]] || ! [[ "$viol" =~ ^[0-9]+$ ]] || [ "$cells" = 0 ]; then FAIL=$((FAIL+1)); CAT=$((CAT+1)); note "$id sweep FAIL(got=$got)"; return 0; fi
-  DN=$((DN+cells)); FAIL=$((FAIL+viol)); CAT=$((CAT+1))
+  DN=$((DN+cells)); SWC=$((SWC+cells)); FAIL=$((FAIL+viol)); CAT=$((CAT+1))
   if [ "$viol" = 0 ]; then r=PASS; else r="FAIL(violations=$viol)"; fi; note "$id sweep d cells=$cells violations=$viol $r"; }
 # T id kind(allow|deny) role password db expected(sqlstate|any|ok|connect) sql : one real login, statement inside a rolled-back transaction
 T() { local id="$1" kind="$2" role="$3" pw="$4" db="$5" exp="$6" sql="$7" out code
@@ -42,12 +48,14 @@ T() { local id="$1" kind="$2" role="$3" pw="$4" db="$5" exp="$6" sql="$7" out co
   elif printf '%s' "$out" | grep -qE 'password authentication failed|28P01'; then code=28P01
   elif printf '%s' "$out" | grep -qE 'ERROR: +[0-9A-Z]{5}'; then code="$(printf '%s' "$out" | grep -oE 'ERROR: +[0-9A-Z]{5}' | head -1 | grep -oE '[0-9A-Z]{5}$')"
   elif [ -z "$out" ]; then code=ok; else code="other:$(printf '%s' "$out" | cut -c1-60)"; fi
-  if [ "$kind" = allow ]; then ok=0; [ "$code" = ok ] && ok=1; GR=$((GR+1)); else ok=0; if [ "$exp" = any ]; then [ "$code" != ok ] && ! printf '%s' "$code" | grep -q '^other' && ok=1; else [ "$code" = "$exp" ] && ok=1; fi; DN=$((DN+1)); fi
+  if [ "$kind" = allow ]; then ok=0; [ "$code" = ok ] && ok=1; GR=$((GR+1)); else ok=0; if [ "$exp" = any ]; then [ "$code" != ok ] && ! printf '%s' "$code" | grep -q '^other' && ok=1; else [ "$code" = "$exp" ] && ok=1; fi; DN=$((DN+1)); BD=$((BD+1)); fi
   if [ "$ok" = 1 ]; then r=PASS; else r="FAIL(got=$code)"; FAIL=$((FAIL+1)); fi; note "$id $kind $role->$db expect=$exp $r"; }
 
 OTHERS="$(P postgres "select string_agg(datname, ' ' order by datname) from pg_database where not datistemplate and datname not in ('$DB','postgres')")"
 FQ="$(for f in $FOREIGN; do printf "'%s'," "$f"; done | sed 's/,$//')"
 FPRESENT="$(P postgres "select count(*) from pg_roles where rolname in ($FQ)")"
+# the sweep needs all 6 foreign logins; with fewer the count would shrink without a failure, so the check cannot be made (exit 2) before any catalog or behavioural row runs
+if [ "$V" = catalog ] || [ "$V" = all ]; then [ "$FPRESENT" = 6 ] || { echo "could not check: sweep_foreign_logins_present=$FPRESENT of 6 (apply the Provider and Marketplace role documents first)"; exit 2; }; fi
 note "server_version=$(P postgres 'show server_version' | cut -d' ' -f1) other_databases=$(wc -w <<<"$OTHERS") sweep_foreign_logins_present=$FPRESENT of 6"
 note "platform_catalog=$(P "$DB" "select md5(string_agg(table_name||'.'||column_name||'.'||data_type, ',' order by table_name, ordinal_position)), count(distinct table_name) from information_schema.columns where table_schema='public'")"
 
@@ -67,7 +75,9 @@ if [ "$V" = catalog ] || [ "$V" = all ]; then
   CA c12 d 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relname='_prisma_migrations' and (has_table_privilege('$R_RUN', c.oid, 'SELECT') or has_table_privilege('$R_RUN', c.oid, 'INSERT') or has_table_privilege('$R_RUN', c.oid, 'UPDATE') or has_table_privilege('$R_RUN', c.oid, 'DELETE'))"
   CA c13 d 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and c.relname not in ('OutboxEvent','InboxEvent') and (has_table_privilege('$R_JOB', c.oid, 'SELECT') or has_table_privilege('$R_JOB', c.oid, 'INSERT') or has_table_privilege('$R_JOB', c.oid, 'UPDATE') or has_table_privilege('$R_JOB', c.oid, 'DELETE'))"
   CA c14 g 0 "select count(*) filter (where not has_table_privilege('$R_JOB', c.oid, 'SELECT')) from pg_class c where c.relnamespace='public'::regnamespace and c.relname in ('OutboxEvent','InboxEvent')"
-  CA c15 d 0 "select count(*) from pg_database d, unnest(array['$R_MIG','$R_RUN','$R_JOB']) r where not d.datistemplate and d.datname not in ('$DB','postgres') and has_database_privilege(r, d.datname, 'CONNECT')" postgres
+  CA c15 d 0 "select count(*) from pg_database d, unnest(array['$R_MIG','$R_RUN','$R_JOB','$R_OLD']) r where not d.datistemplate and d.datname not in ('$DB','postgres') and has_database_privilege(r, d.datname, 'CONNECT')" postgres
+  CA c25 d 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relkind in ('r','p') and (has_table_privilege('$R_JOB', c.oid, 'TRUNCATE') or has_table_privilege('$R_JOB', c.oid, 'TRIGGER') or has_table_privilege('$R_JOB', c.oid, 'REFERENCES'))"
+  CA c26 d 0 "select count(*) from pg_roles r where r.rolname in ($FQ) and has_database_privilege(r.rolname, '$DB', 'CONNECT')" postgres
   CA c16 d 0 "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')" postgres
   CA c17 d 0 "select count(*) from pg_auth_members m join pg_roles r on r.oid=m.member where r.rolname in ('$R_RUN','$R_JOB')" postgres
   CA c18 d 0 "select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and not exists (select 1 from pg_depend d where d.classid='pg_proc'::regclass and d.objid=p.oid and d.deptype='e') and (p.proacl is null or exists (select 1 from aclexplode(p.proacl) a where a.grantee=0))"
@@ -134,6 +144,7 @@ if [ "$V" = negative ] || [ "$V" = all ]; then
   T g06 deny $R_MIG "$pwm" $DB 42501 'set role postgres'
   for d in $OTHERS; do T "x-mig-$d" deny $R_MIG "$pwm" "$d" CONNECT_DENIED 'select 1'; done
 fi
+note "denials_breakdown per_table_catalog_sweep_cells=$SWC catalog_absence_checks=$CD refused_statements=$BD (the 123 threshold is met by the per-table catalog sweep, never by refused statements)"
 echo "SUMMARY view=$V grants_checked=$GR denials_checked=$DN failures=$FAIL catalog_checks=$CAT"
 # a failed assertion must fail the SSM document (non-zero), not only print RESULT FAIL
 if [ "$FAIL" = 0 ]; then echo "RESULT PASS"; exit 0; else echo "RESULT FAIL"; exit 1; fi

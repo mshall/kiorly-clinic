@@ -13,14 +13,14 @@ const stackDir = join(here, '..', '..', 'infra', 'tofu', 'live', 'staging', 'fra
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const stmt = (p, sid) => p.Statement.find((s) => s.Sid === sid);
 
-test('the 29 names equal the plan checker targets resolved through the stack .tf files', () => {
+test('the 30 names equal the plan checker targets resolved through the stack .tf files', () => {
   const byAddr = {};
   for (const f of readdirSync(stackDir).filter((x) => x.endsWith('.tf'))) {
     const t = readFileSync(join(stackDir, f), 'utf8');
     for (const m of t.matchAll(/resource "aws_ssm_document" "([a-z0-9_]+)" \{\s*\n\s*name\s*=\s*"([^"]+)"/g)) byAddr[m[1]] = m[2];
   }
   const names = printTargets().map((l) => l.replace('-target=aws_ssm_document.', '')).map((a) => byAddr[a]);
-  assert.equal(names.length, 29);
+  assert.equal(names.length, 30);
   assert.ok(names.every(Boolean), 'every target resolves to a document name');
   assert.deepEqual([...DOC_NAMES].sort(), [...names].sort());
   assert.ok(!DOC_NAMES.includes('kiorly-test-db-split-append-host-list') && !DOC_NAMES.includes('kiorly-test-db-split-create-db'));
@@ -49,7 +49,7 @@ test('one table row = one statement, with the Condition only where the procedure
 test('validator rejects each unsafe mutation (mutation proof)', () => {
   const mut = (fn) => { const p = clone(buildPolicy()); fn(p); return validatePolicy(p); };
   assert.ok(mut((p) => { stmt(p, 'DenyAccountActions').Action.push('s3:DeleteObject'); }).some((e) => /lock/.test(e)), 'DeleteObject on * deny');
-  assert.ok(mut((p) => { stmt(p, 'DocumentWrite').Resource.push('arn:aws:ssm:eu-central-1:<ACCOUNT>:document/kiorly-test-db-split-create-db'); }).length > 0, '29th document');
+  assert.ok(mut((p) => { stmt(p, 'DocumentWrite').Resource.push('arn:aws:ssm:eu-central-1:<ACCOUNT>:document/kiorly-test-db-split-create-db'); }).length > 0, '31st document');
   assert.ok(mut((p) => { stmt(p, 'DocumentWrite').Resource = '*'; }).length > 0, 'ssm write on *');
   assert.ok(mut((p) => { stmt(p, 'DocumentWrite').Action.push('ssm:SendCommand'); }).length > 0, 'forbidden allow action');
   assert.ok(mut((p) => { stmt(p, 'BucketVersioning').Condition = { StringLike: { 's3:prefix': 'x/*' } }; }).length > 0, 'prefix cond on versioning');
@@ -112,8 +112,8 @@ const MUTATIONS = {
   'alter the BucketList Condition prefix': (p) => { stmt(p, 'BucketList').Condition.StringLike['s3:prefix'] = '*'; },
   'alter the Condition operator': (p) => { stmt(p, 'BucketList').Condition = { StringLike: {}, StringEquals: { 's3:prefix': 'staging/frankfurt/agent-roles/*' } }; },
   'add a Condition to an unconditioned statement': (p) => { stmt(p, 'BucketVersioning').Condition = { StringLike: { 's3:prefix': 'x/*' } }; },
-  'add the 29th document': (p) => { stmt(p, 'DocumentWrite').Resource.push('arn:aws:ssm:eu-central-1:<ACCOUNT>:document/kiorly-test-db-split-create-db'); },
-  'add the 29th document (read)': (p) => { stmt(p, 'DocumentRead').Resource.push('arn:aws:ssm:eu-central-1:<ACCOUNT>:document/kiorly-test-db-split-append-host-list'); },
+  'add the 31st document': (p) => { stmt(p, 'DocumentWrite').Resource.push('arn:aws:ssm:eu-central-1:<ACCOUNT>:document/kiorly-test-db-split-create-db'); },
+  'add the 31st document (read)': (p) => { stmt(p, 'DocumentRead').Resource.push('arn:aws:ssm:eu-central-1:<ACCOUNT>:document/kiorly-test-db-split-append-host-list'); },
   'drop a document': (p) => { stmt(p, 'DocumentWrite').Resource.pop(); },
   'add an action outside the set': (p) => { stmt(p, 'DocumentWrite').Action.push('ssm:SendCommand'); },
   'add an s3 action': (p) => { stmt(p, 'StateObject').Action.push('s3:DeleteObject'); },
@@ -180,8 +180,20 @@ test('fail closed on non-JSON, duplicate keys, __proto__, trailing junk and empt
   }
   assert.notEqual(dupStmt, good); assert.notEqual(dupCond, good); assert.notEqual(dupTop, good);
 });
-test('the 29 documents are derived from the plan checker sets (imported, not copied)', () => {
-  assert.equal(EXPECTED_ADD.length + EXPECTED_CHANGE.length, 29);
-  assert.equal(DOC_NAMES.length, 29);
+test('the 30 documents are derived from the plan checker sets (imported, not copied)', () => {
+  assert.equal(EXPECTED_ADD.length + EXPECTED_CHANGE.length, 30);
+  assert.equal(DOC_NAMES.length, 30);
   assert.deepEqual([...DOC_NAMES].sort(), [...EXPECTED_ADD, ...EXPECTED_CHANGE].map((n) => `kiorly-test-${n.replaceAll('_', '-')}`).sort());
+});
+test('the platform rolecheck document is in the policy exactly once, as exact write and read ARNs, never widened by a wildcard or a sibling', () => {
+  const arn = 'arn:aws:ssm:eu-central-1:<ACCOUNT>:document/kiorly-test-platform-split-rolecheck';
+  assert.equal(DOC_NAMES.filter((n) => n === 'kiorly-test-platform-split-rolecheck').length, 1);
+  const p = buildPolicy();
+  for (const sid of ['DocumentWrite', 'DocumentRead']) { assert.equal(stmt(p, sid).Resource.filter((r) => r === arn).length, 1, sid); assert.ok(stmt(p, sid).Resource.every((r) => !r.includes('*') && r.startsWith('arn:aws:ssm:eu-central-1:<ACCOUNT>:document/kiorly-test-')), sid); }
+  assert.equal(JSON.stringify(p).includes('platform-split-*'), false);
+  assert.deepEqual(validatePolicy(p), []);
+  const q = clone(p); stmt(q, 'DocumentWrite').Resource.push(`${arn}-x`); assert.ok(validatePolicy(q).length > 0, 'a sibling name is refused by the validator');
+  const w = clone(p); stmt(w, 'DocumentWrite').Resource.push('arn:aws:ssm:eu-central-1:<ACCOUNT>:document/kiorly-test-platform-split-*'); assert.ok(validatePolicy(w).length > 0, 'a prefix wildcard is refused');
+  assert.ok(stmt(p, 'DenyAccountActions').Action.includes('ssm:DeleteDocument') && stmt(p, 'DenyAccountActions').Action.includes('ssm:SendCommand'), 'delete and send stay denied');
+  assert.ok(probeInputs().expectations.some((x) => x.id === 'neg-delete-doc-kiorly-test-platform-split-rolecheck' && x.expect === 'deny'));
 });
