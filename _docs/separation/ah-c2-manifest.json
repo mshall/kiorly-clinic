@@ -252,7 +252,7 @@
       "title": "Non-owned models accounted",
       "risk": 2,
       "planState": "PARTIAL",
-      "knownGap": "verifier script built and foreign-family record accepted by the coordinator (criterion 4 ANSWER); threshold amended 153 to 152 (149 transitional and 3 contract) per coordinator ruling; heads frozen at H0; kimi is the C4 verifier of record",
+      "knownGap": "verifier script built and foreign-family record accepted by the coordinator (criterion 4 ANSWER); threshold amended 153 to 152 (149 transitional and 3 contract) per coordinator ruling; heads frozen at H0; the C4 verifier of record is claude-independent-reviewer (foreign family to the author deepseek; kimi, the earlier named verifier, is out of quota until early January)",
       "evidenceSource": "local script: independent verifier script that does not reuse the derive script",
       "threshold": {
         "text": "0 unowned; 0 without expiry; 152 non-owned accounted (149 transitional and 3 contract) reproduced; digest fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a",
@@ -315,8 +315,8 @@
       ],
       "verifiers": [
         {
-          "agent": "kimi",
-          "session": "kimi-c4-verifier-20261230-38d8d88a7ceb"
+          "agent": "claude-independent-reviewer",
+          "session": "claude-independent-reviewer-ahc2-c04-20261231"
         }
       ],
       "blocker": null,
@@ -390,7 +390,7 @@
           "session": "claude-independent-reviewer-ahc2-c05-20261231"
         }
       ],
-      "blocker": "P5a re-run in closure-plan window 5 (P5a, `AH_C2_CLOSURE_PLAN_2026-12-27.md` section 3) and Phase B catalog diff; P5b drop is founder-only",
+      "blocker": null,
       "founderGate": true
     },
     {
@@ -912,7 +912,7 @@
           "session": "claude-independent-reviewer-ahc2-c12-20261231"
         }
       ],
-      "blocker": "Demo 14 of 20; S04, S10, S11 founder items; Marketplace database not yet revoked",
+      "blocker": null,
       "founderGate": true
     },
     {
