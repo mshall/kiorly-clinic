@@ -350,7 +350,7 @@ describe("Business-only profile: surviving-mutant gaps (A15)", () => {
     const composeOf = (dir) => fs.readFileSync(path.join(dir, COMPOSE), "utf8");
     assert.deepEqual(shared(checkProfile(tree(withPg))), []);
     // found by image when the service name is not `postgres` (the fixture must really rename the service: a `profiles:` line sits between the name and the image)
-    const byImageDir = tree((rel, t) => (rel.endsWith(".yml") ? withPg(rel, t.replace(/^  postgres:\n    image: postgres:18-alpine/m, "  db:\n    image: postgres:18-alpine")).replace("postgres: { condition: service_healthy }", "db: { condition: service_healthy }") : t));
+    const byImageDir = tree((rel, t) => (rel.endsWith(".yml") ? withPg(rel, t.replace(/^  postgres:\n((?:    profiles:.*\n)?)    image: postgres:18-alpine/m, "  db:\n$1    image: postgres:18-alpine")).replaceAll("postgres: { condition: service_healthy }", "db: { condition: service_healthy }") : t));
     assert.doesNotMatch(composeOf(byImageDir), /^  postgres:$/m, "the by-image fixture must not keep a service named postgres (the rename regex has to match the real compose)");
     assert.match(composeOf(byImageDir), /^  db:$/m, "the postgres service is renamed db and found only by its image");
     assert.doesNotMatch(composeOf(byImageDir), /^      postgres: \{ condition: service_healthy \}$/m, "every depends_on entry follows the rename");
