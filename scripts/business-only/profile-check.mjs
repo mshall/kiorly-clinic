@@ -205,6 +205,8 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
   const FLAG_VALUE = /^(?:true|false|yes|no|on|off|1|0|enabled|disabled)$/i;
   // Q-1051 R2 (Q-1056 M1): the postgres role-provisioning exemption covers ONLY app-role provisioning keys; never POSTGRES*/PG* keys.
   const ROLE_PROVISIONING_KEY = /^(?:CLINIC_APP|PROVIDER_APP)_[A-Z0-9_]*PASS(?:WORD|WD)$/i;
+  // ALLOW_*_PASSWORD flags are not passwords (Q-1051 R2 L1); they are not superuser slots either.
+  const ALLOW_FLAG_KEY = /(?:^|_)ALLOW_[A-Z0-9_]*PASS(?:WORD|WD)$/i;
   const passwordUses = new Map(); // variable -> { variable, uses }
   const literalUses = new Map(); // sha256(expr) -> { uses }
   const composePassEnv = []; // every compose service environment, for the multi-pass password scan below
@@ -253,7 +255,10 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
           const placed = new Set(urlParts.flatMap((u) => varRefsIn(u.expr)));
           for (const variable of varRefsIn(value)) if (PASSWORD_NAME.test(variable) && !placed.has(variable)) add("db-password-unparsed", rel, `${name}.${key}: ${variable} appears in a database URL where its role cannot be determined`);
         }
-        if (/^POSTGRES(?:QL)?_PASSWORD$/.test(key)) {
+        // Q-1051 R3 (Q-1059 M1/L1): a superuser slot is POSTGRES(QL)_PASSWORD on any service, or any non-provisioning *PASSWORD key on
+        // the real database service (profile id `postgres`, e.g. POSTGRESQL_POSTGRES_PASSWORD). Its variables/literals are the superuser set.
+        const superSlot = /^POSTGRES(?:QL)?_PASSWORD$/.test(key) || (name === "postgres" && PASSWORD_KEY.test(key) && !ROLE_PROVISIONING_KEY.test(key) && !ALLOW_FLAG_KEY.test(key));
+        if (superSlot) {
           superuserServices.add(name);
           const refs = varRefsIn(value);
           for (const variable of refs) supVars.add(variable);
@@ -276,18 +281,20 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
       }
     }
     for (const { rel, name, envObj } of entries) {
-      // Q-1051 R2 (L4): only the superuser database service (the one with POSTGRES(QL)_PASSWORD) is exempt; a sidecar whose image looks
-      // like postgres is scanned like any other service.
-      if (superuserServices.has(name)) continue;
+      // Q-1051 R3 (Q-1059 M1): only the real database service (the profile id `postgres`) is exempt from this pass; every other service is
+      // scanned, even one that declares POSTGRES_PASSWORD or has a postgres-like image.
+      if (name === "postgres") continue;
       for (const [key, raw] of Object.entries(envObj)) {
         const value = String(raw ?? "");
         const refs = varRefsIn(value);
-        // passthrough by name (`VAR:` in a map or `- VAR` in a list): the host value is injected, so the name is the reference
-        if (!refs.length && value.trim() === "" && supVars.has(key)) refs.push(key);
-        for (const variable of refs) if (supVars.has(variable)) recordPassword({ file: rel, service: name, key, kind: "app-side", role: null, variable, expr: value });
-        // a literal superuser password, alone or as the password part of any URL (for example redis://:literal@host)
+        // passthrough by name (`VAR:` in a map or `- VAR` in a list): the host value is injected, so the name is the reference. Q-1051 R3
+        // (Q-1059 L3): an app-role variable passed through by name is tracked too (an app-side use; shared when another service uses it).
+        if (!refs.length && value.trim() === "" && (supVars.has(key) || roleVars.has(key))) refs.push(key);
+        for (const variable of refs) if (supVars.has(variable) || roleVars.has(variable)) recordPassword({ file: rel, service: name, key, kind: "app-side", role: null, variable, expr: value });
+        // a literal superuser password, alone or as the password part of any URL (userinfo including ':' or '/', or a ?password= query)
         const literals = [];
-        for (const m of value.matchAll(/[A-Za-z][A-Za-z0-9+.-]*:\/\/[^/@\s]*:([^@\s/]+)@/g)) literals.push(m[1]);
+        for (const m of value.matchAll(/[A-Za-z][A-Za-z0-9+.-]*:\/\/([^@\s]*)@/g)) { const cred = m[1]; if (cred.includes(":")) literals.push(cred.slice(cred.indexOf(":") + 1)); }
+        for (const m of value.matchAll(/[?&](?:password|passwd|pass|pgpassword|pwd)=([^&\s"'`]+)/gi)) literals.push(m[1]);
         if (!refs.length && value.trim()) literals.push(value.trim());
         for (const lit of literals) if (supLiteralHashes.has(createHash("sha256").update(lit).digest("hex"))) recordPassword({ file: rel, service: name, key, kind: "app-side", role: null, variable: null, expr: lit });
       }
