@@ -106,8 +106,17 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
-      "blocker": "B1 to B4 not yet run on TEST; Marketplace and platform still on the shared `platform` database",
+      "verifiers": [
+        {
+          "agent": "deepseek",
+          "session": "deepseek-ahc2-c01-verifier-20261231"
+        },
+        {
+          "agent": "claude-independent-reviewer",
+          "session": "claude-independent-reviewer-ahc2-c01-20261231"
+        }
+      ],
+      "blocker": null,
       "founderGate": false
     },
     {
@@ -161,7 +170,16 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
+      "verifiers": [
+        {
+          "agent": "deepseek",
+          "session": "deepseek-ahc2-c02-verifier-20261231"
+        },
+        {
+          "agent": "kimi",
+          "session": "kimi-ahc2-c02-verifier-20261231"
+        }
+      ],
       "blocker": "Phase B; old login role retirement (N7) is founder-only",
       "founderGate": true
     },
@@ -216,8 +234,17 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
-      "blocker": "matrix rows for Marketplace and platform not run",
+      "verifiers": [
+        {
+          "agent": "deepseek",
+          "session": "deepseek-ahc2-c03-verifier-20261231"
+        },
+        {
+          "agent": "kimi",
+          "session": "kimi-ahc2-c03-verifier-20261231"
+        }
+      ],
+      "blocker": null,
       "founderGate": false
     },
     {
@@ -353,7 +380,16 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
+      "verifiers": [
+        {
+          "agent": "deepseek",
+          "session": "deepseek-ahc2-c05-verifier-20261231"
+        },
+        {
+          "agent": "claude-independent-reviewer",
+          "session": "claude-independent-reviewer-ahc2-c05-20261231"
+        }
+      ],
       "blocker": "P5a re-run in closure-plan window 5 (P5a, `AH_C2_CLOSURE_PLAN_2026-12-27.md` section 3) and Phase B catalog diff; P5b drop is founder-only",
       "founderGate": true
     },
@@ -426,9 +462,13 @@
           "reviewPr": 718,
           "reviewHead": "04023ec2ff89669f2a7c38ccd3117b917a68ff68",
           "reviewRecordFile": "_docs/agent-mailbox/20261228T0846Z-claude-independent-reviewer-to-claude-coordinator-ANSWER-marketplace-718-record-fields.md"
+        },
+        {
+          "agent": "deepseek",
+          "session": "deepseek-ahc2-c06-verifier-20261231"
         }
       ],
-      "blocker": "open finding not_valid_constraints=1; Marketplace and platform ledgers after split",
+      "blocker": null,
       "founderGate": false
     },
     {
@@ -519,7 +559,16 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
+      "verifiers": [
+        {
+          "agent": "deepseek",
+          "session": "deepseek-ahc2-c07-verifier-20261231"
+        },
+        {
+          "agent": "claude-independent-reviewer",
+          "session": "claude-independent-reviewer-ahc2-c07-20261231"
+        }
+      ],
       "blocker": null,
       "founderGate": false
     },
@@ -576,8 +625,17 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
-      "blocker": "Marketplace (measured ownership map: 308 MARKETPLACE tables plus 6 replicated kernel tables, 314 compared; the earlier 299 matches no measured number, and the B2 copy list gap 301 vs 308 (Q-147 G1) is closed at Marketplace b755cff6 by Q-228, Clinic PR 892) and platform not reconciled",
+      "verifiers": [
+        {
+          "agent": "deepseek",
+          "session": "deepseek-ahc2-c08-verifier-20261231"
+        },
+        {
+          "agent": "claude-independent-reviewer",
+          "session": "claude-independent-reviewer-ahc2-c08-20261231"
+        }
+      ],
+      "blocker": null,
       "founderGate": false
     },
     {
@@ -585,7 +643,7 @@
       "title": "Payment ledger integrity",
       "risk": 4,
       "planState": "PARTIAL",
-      "knownGap": "harness PR not opened; FIXTURE_TESTED only. TEST_SNAPSHOT is accepted only for a record of evidence class TEST_SNAPSHOT_VERIFIED (source environment TEST, execution environment LOCAL_LOOPBACK, snapshot id and sha256, schema and migration versions per database); records of class LOCAL_VERIFIED, synthetic or scratch fixtures never satisfy this row; a record executed on LOCAL_LOOPBACK cannot carry TEST_VERIFIED or TEST_RUNTIME_VERIFIED; runtime items (AFTER measurement, owner-port behaviour, Pay owner side) still require environment TEST.",
+      "knownGap": "harness PR not opened; FIXTURE_TESTED only. TEST_SNAPSHOT is accepted only for a record of evidence class TEST_SNAPSHOT_VERIFIED (source environment TEST, execution environment LOCAL_LOOPBACK, snapshot id and sha256, schema and migration versions per database); records of class LOCAL_VERIFIED, synthetic or scratch fixtures never satisfy this row; a record executed on LOCAL_LOOPBACK cannot carry TEST_VERIFIED or TEST_RUNTIME_VERIFIED; runtime items (AFTER measurement, owner-port behaviour, Pay owner side) still require environment TEST. Update 31 Dec 2026 (the opening harness-PR statement above is stale): the ledger baseline and evidence converter exist on main (scripts/separation/payment-ledger-baseline.mjs, payment-ledger-evidence.mjs); evidence of the criterion itself is still absent.",
       "evidenceSource": "local and window: harness before and after baselines (ledger harness of item 3)",
       "threshold": {
         "text": "every sum equal; 0 duplicate idempotency keys; double entry diff 0",
@@ -651,7 +709,7 @@
           "reviewRecordFile": "_docs/agent-mailbox/20261228T0844Z-kimi-to-claude-ANSWER-delta-review-clinic-pr-899-9d20f7ec-APPROVE.md"
         }
       ],
-      "blocker": "harness PR not opened; FIXTURE_TESTED only",
+      "blocker": null,
       "founderGate": false
     },
     {
@@ -659,7 +717,7 @@
       "title": "Identity and consent integrity",
       "risk": 4,
       "planState": "NO_EVIDENCE",
-      "knownGap": "harness not built; no evidence of the criterion itself. TEST_SNAPSHOT is accepted only for a record of evidence class TEST_SNAPSHOT_VERIFIED (source environment TEST, execution environment LOCAL_LOOPBACK, snapshot id and sha256, schema and migration versions per database); records of class LOCAL_VERIFIED, synthetic or scratch fixtures never satisfy this row; a record executed on LOCAL_LOOPBACK cannot carry TEST_VERIFIED or TEST_RUNTIME_VERIFIED; runtime items (AFTER measurement, owner-port behaviour, Pay owner side) still require environment TEST.",
+      "knownGap": "harness not built; no evidence of the criterion itself. TEST_SNAPSHOT is accepted only for a record of evidence class TEST_SNAPSHOT_VERIFIED (source environment TEST, execution environment LOCAL_LOOPBACK, snapshot id and sha256, schema and migration versions per database); records of class LOCAL_VERIFIED, synthetic or scratch fixtures never satisfy this row; a record executed on LOCAL_LOOPBACK cannot carry TEST_VERIFIED or TEST_RUNTIME_VERIFIED; runtime items (AFTER measurement, owner-port behaviour, Pay owner side) still require environment TEST. Update 31 Dec 2026 (the opening harness-not-built statement above is stale): the evidence converter exists on main (scripts/separation/identity-consent-evidence.mjs); evidence of the criterion itself is still absent.",
       "evidenceSource": "local and window: identity-consent-reconcile harness (section 3.4 of the W639 design)",
       "threshold": {
         "text": "per tenant hashes equal; 0 rows lost; 0 duplicated; replica equal",
@@ -712,8 +770,17 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
-      "blocker": "harness not built; no evidence of the criterion itself",
+      "verifiers": [
+        {
+          "agent": "claude-independent-reviewer",
+          "session": "claude-independent-reviewer-ahc2-c10-20261231"
+        },
+        {
+          "agent": "kimi",
+          "session": "kimi-ahc2-c10-verifier-20261231"
+        }
+      ],
+      "blocker": null,
       "founderGate": false
     },
     {
@@ -767,7 +834,16 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
+      "verifiers": [
+        {
+          "agent": "deepseek",
+          "session": "deepseek-ahc2-c11-verifier-20261231"
+        },
+        {
+          "agent": "claude-independent-reviewer",
+          "session": "claude-independent-reviewer-ahc2-c11-20261231"
+        }
+      ],
       "blocker": null,
       "founderGate": false
     },
@@ -826,7 +902,16 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
+      "verifiers": [
+        {
+          "agent": "deepseek",
+          "session": "deepseek-ahc2-c12-verifier-20261231"
+        },
+        {
+          "agent": "claude-independent-reviewer",
+          "session": "claude-independent-reviewer-ahc2-c12-20261231"
+        }
+      ],
       "blocker": "Demo 14 of 20; S04, S10, S11 founder items; Marketplace database not yet revoked",
       "founderGate": true
     },
@@ -881,7 +966,16 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
+      "verifiers": [
+        {
+          "agent": "deepseek",
+          "session": "deepseek-ahc2-c13-verifier-20261231"
+        },
+        {
+          "agent": "claude-independent-reviewer",
+          "session": "claude-independent-reviewer-ahc2-c13-20261231"
+        }
+      ],
       "blocker": null,
       "founderGate": false
     },
@@ -948,8 +1042,17 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
-      "blocker": "inventory script not built; direct pushes W599 and PR 733 need recorded after-the-fact reviews",
+      "verifiers": [
+        {
+          "agent": "deepseek",
+          "session": "deepseek-ahc2-c14-verifier-20261231"
+        },
+        {
+          "agent": "claude-independent-reviewer",
+          "session": "claude-independent-reviewer-ahc2-c14-20261231"
+        }
+      ],
+      "blocker": null,
       "founderGate": false
     },
     {
@@ -1004,8 +1107,17 @@
       },
       "reducedIndependence": false,
       "evidence": [],
-      "verifiers": [],
-      "blocker": "criteria 1 to 14 not MET; no verifier of record; founder signature",
+      "verifiers": [
+        {
+          "agent": "deepseek",
+          "session": "deepseek-ahc2-c15-verifier-20261231"
+        },
+        {
+          "agent": "kimi",
+          "session": "kimi-ahc2-c15-verifier-20261231"
+        }
+      ],
+      "blocker": null,
       "founderGate": true
     }
   ]

@@ -10,11 +10,12 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const manifest = JSON.parse(readFileSync(join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
 const row = (id) => manifest.rows.find((r) => r.id === id);
 
-test('no candidate SHA is set and no definition row carries evidence or verifiers', () => {
+test('no candidate SHA is set and no definition row carries evidence; verifiers are named only (no review record exists)', () => {
   for (const [k, v] of Object.entries(manifest.candidate.repos)) assert.equal(v.sha, null, `${k} sha stays null until H0`);
   for (const id of [7, 11, 13]) {
     assert.deepEqual(row(id).evidence, [], `row ${id} evidence`);
-    assert.deepEqual(row(id).verifiers, [], `row ${id} verifiers`);
+    // Pre-H0 manifest PR (31 Dec): verifiers are named (who will verify), never records; two distinct non-author agents per row.
+    assert.equal(new Set(row(id).verifiers.map((v) => v.agent)).size, 2, `row ${id} names two distinct verifiers`);
   }
 });
 

@@ -87,7 +87,16 @@
     },
     "reducedIndependence": false,
     "evidence": [],
-    "verifiers": [],
+    "verifiers": [
+      {
+        "agent": "deepseek",
+        "session": "deepseek-ahc2-c07-verifier-20261231"
+      },
+      {
+        "agent": "claude-independent-reviewer",
+        "session": "claude-independent-reviewer-ahc2-c07-20261231"
+      }
+    ],
     "blocker": null,
     "founderGate": false
   },
@@ -142,7 +151,16 @@
     },
     "reducedIndependence": false,
     "evidence": [],
-    "verifiers": [],
+    "verifiers": [
+      {
+        "agent": "deepseek",
+        "session": "deepseek-ahc2-c11-verifier-20261231"
+      },
+      {
+        "agent": "claude-independent-reviewer",
+        "session": "claude-independent-reviewer-ahc2-c11-20261231"
+      }
+    ],
     "blocker": null,
     "founderGate": false
   },
@@ -197,7 +215,16 @@
     },
     "reducedIndependence": false,
     "evidence": [],
-    "verifiers": [],
+    "verifiers": [
+      {
+        "agent": "deepseek",
+        "session": "deepseek-ahc2-c13-verifier-20261231"
+      },
+      {
+        "agent": "claude-independent-reviewer",
+        "session": "claude-independent-reviewer-ahc2-c13-20261231"
+      }
+    ],
     "blocker": null,
     "founderGate": false
   }

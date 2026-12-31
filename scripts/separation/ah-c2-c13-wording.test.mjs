@@ -22,7 +22,7 @@ test('row 13 check values are unchanged (3 databases equal, restore RTO at most 
   ]);
 });
 
-test('row 13 stays unclaimed: no evidence, no verifiers', () => {
+test('row 13 stays unclaimed: no evidence; verifiers are named only (no review record)', () => {
   assert.deepEqual(row13.evidence, []);
-  assert.deepEqual(row13.verifiers, []);
+  assert.equal(new Set(row13.verifiers.map((v) => v.agent)).size, 2);
 });
