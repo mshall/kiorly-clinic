@@ -8,9 +8,11 @@ Status of the sitting: **NOT READY**. Docs only. No AWS call, no MFA, no apply, 
 
 Basis: the agent-roles state object was last written 26 Dec 2026 10:16Z (MEASURED-EARLIER by deepseek in Q-732). Every document file added, and every embedded script, SQL file or pinned library changed after that time, is pending. No `.tf` file other than documents was touched after it (`main.tf` unchanged, so no IAM role or policy change is expected).
 
-**Expected plan: 16 add, 14 change (in place), 0 destroy, 30 documents, all type `aws_ssm_document`.** Nothing else. (Re-derived at this head: PR 1056, merged 30 Dec 13:03Z, added the B4 verify document `marketplace_split_b4_verify` in `marketplacesplit-b4-verify.tf` after the earlier 14 / 14 / 28 derivation; the checker in that PR was updated to 15 / 14 / 29. Clinic PR 1099 then added `platform_split_rolecheck` in `platformsplit-roles.tf`, giving 16 / 14 / 30 at the current checker. Any 14 add / 28 document or 15 add / 29 document figure elsewhere is stale.)
+**Expected plan (A7 re-derivation, 31 Dec 2026, supersedes every earlier figure): 19 add, 14 change (in place), 0 destroy, 33 documents, all type `aws_ssm_document`.** Nothing else. (Re-derived at this head: PR 1056, merged 30 Dec 13:03Z, added the B4 verify document `marketplace_split_b4_verify` in `marketplacesplit-b4-verify.tf` after the earlier 14 / 14 / 28 derivation; the checker in that PR was updated to 15 / 14 / 29. Clinic PR 1099 then added `platform_split_rolecheck` in `platformsplit-roles.tf`, giving 16 / 14 / 30 at the current checker. Any 14 add / 28 document or 15 add / 29 document figure elsewhere is stale. A5 (Clinic PR 1115, merged `0dff6093a`) then added the 3 platform switch documents in `platformsplit-switch.tf`, giving 19 / 14 / 33; A6 (Clinic PR 1116, merged `0015370b2`) added 2 N7 documents that are deliberately NOT in the sitting, see 1e. The 16 / 14 / 30 figures here and in other docs under `_docs/separation/` (for example the Q-732 procedure and the consolidated checklist) are stale where they differ.)
 
-### 1a. Add (16), new files after the state write
+**How the counts were derived: STATICALLY, not from a plan output.** No plan was produced (no AWS call, no state read, no credential). Method: (1) counted every `resource "aws_ssm_document"` in `infra/tofu/live/staging/frankfurt/agent-roles/*.tf` at Clinic `origin/main` `a08f412f6`: 58 documents; (2) classified each exactly once: 19 add, 14 change, 2 deferred N7, 23 unchanged (already in state, content unchanged); the unit test `agent-roles-plan-check.test.mjs` fails if any document in the stack is unclassified or classified twice; (3) checked which embedded files changed in PRs 1115 and 1116: the 6 platform switch files only feed the 3 new platform switch documents, the N7 files only feed the 2 N7 documents, and the one existing-document change (`providersplit-roles-check.sh`, PR 1116) feeds `provider_split_rolecheck`, which is already in the 14. So change stays 14. **The checker contract is unchanged: exact match against the saved plan the founder sitting produces (19 / 14 / 0). If the real plan differs, it is a STOP and this table is re-derived, never overridden.**
+
+### 1a. Add (19), new files after the state write
 | Document name | Resource | File |
 |---|---|---|
 | `kiorly-test-marketplace-split-rolesplit` | `marketplace_split_rolesplit` | `marketplacesplit-roles.tf` |
@@ -29,8 +31,11 @@ Basis: the agent-roles state object was last written 26 Dec 2026 10:16Z (MEASURE
 | `kiorly-test-platform-split-rolesplit` | `platform_split_rolesplit` | `platformsplit-roles.tf` |
 | `kiorly-test-platform-split-rolecheck` | `platform_split_rolecheck` | `platformsplit-roles.tf` |
 | `kiorly-test-platform-split-migrate` | `platform_split_migrate` | `platformsplit-migrate.tf` |
+| `kiorly-test-platform-split-switch-write-env` | `platform_split_switch_write_env` | `platformsplit-switch.tf` (A5, PR 1115) |
+| `kiorly-test-platform-split-switch-remove-env` | `platform_split_switch_remove_env` | `platformsplit-switch.tf` (A5, PR 1115) |
+| `kiorly-test-platform-split-switch-verify` | `platform_split_switch_verify` | `platformsplit-switch.tf` (A5, PR 1115) |
 
-13 Marketplace plus 3 platform documents.
+13 Marketplace plus 6 platform documents.
 
 ### 1b. Change in place (14), embedded content changed after the state write
 | Resource | Why it changes |
@@ -45,27 +50,33 @@ Basis: the agent-roles state object was last written 26 Dec 2026 10:16Z (MEASURE
 The Q-732 "only 2 in-place updates" expectation is a subset of this list. The `ExpiresReview` default tag follows `TF_VAR_review_date`: a changed date alters tags on every managed resource, so an untargeted plan shows IAM changes. Use the targeted plan below and the checker; reuse the previous review date if the founder knows it.
 
 ### 1c. Stale expectations to retire
-- "1 add / 0 change / 0 destroy" (MFA readiness pack, checklist correction 5, `B1_B4_WINDOW_READINESS` section 5 row 3) covers only `platform_split_rolesplit`. Use 16 / 14 / 0 (30 documents). The 14 / 14 / 0 (28 documents) figures written before PR 1056 (13:03Z) omit `marketplace_split_b4_verify`.
+- "1 add / 0 change / 0 destroy" (MFA readiness pack, checklist correction 5, `B1_B4_WINDOW_READINESS` section 5 row 3) covers only `platform_split_rolesplit`. Use 19 / 14 / 0 (33 documents). The 14 / 14 / 0 (28 documents) figures written before PR 1056 (13:03Z) omit `marketplace_split_b4_verify`.
 - Two documents are fail-closed by zero pins (`mp_b2_install_sha`, `pk_migrate_sha`): they are created now, inert, and need a later in-place update after the real pins exist (B2 install image). Not part of this plan.
 
 UNVERIFIED: the split into add and change assumes the live state matches the 26 Dec state write. The plan is the only authority; any other count is a STOP and this table is re-derived, never overridden.
+### 1e. N7 legacy-login documents: NOT part of the H0 sitting (A6, Clinic PR 1116)
+- `kiorly-test-n7-legacy-login-retire` and `kiorly-test-n7-legacy-login-restore` (`n7-legacy-login.tf`, resources `n7_legacy_login_retire` and `n7_legacy_login_restore`) are **excluded** from the sitting set, from `--print-targets` and from the G-2 permission-set document list. The checker treats either one appearing in a saved plan as STOP (`OUTSIDE_SET`), even with `--loose-counts`. Had they been included the totals would be 21 / 14 / 35; they are not.
+- **N7 apply is a C15 prerequisite, executed only by the founder, after H0, and never as part of the H0 sitting.** It needs its own targeted plan, checker contract and review at that time; nothing in this document authorises it.
+- **IAM precondition (private, founder-gated; this repo does not hold or edit the policy JSON):** the `kiorly-test-n7-*` prefix is NOT covered by the existing T-11 / T-08 document prefixes (`db-split`, `host-triage`, `pay-owner-port`, `provider-split`) nor by the two sitting patterns (`marketplace-split-*`, `platform-split-*`) (reviewer 303 note on PR 1116). Before any N7 apply, a reviewed private-policy change must let a founder-controlled TEST role create and run the two N7 documents, founder-only.
+- **The N7 documents do not authenticate the caller.** Founder-only execution is enforced only by that policy: until it exists and is reviewed, no one may run them, and after it exists the grant must not be widened to any agent or CI role.
+
 ### 1d. Document-name prefixes (gap 2; CODE-READ at this head)
 
-Every `name` attribute of the 30 pending documents was read from the `.tf` files in `infra/tofu/live/staging/frankfurt/agent-roles/`:
+Every `name` attribute of the 33 pending documents was read from the `.tf` files in `infra/tofu/live/staging/frankfurt/agent-roles/`:
 
-- **16 new documents match the two T-11 patterns** checked in item 6: 13 `kiorly-test-marketplace-split-*` (`kiorly-test-marketplace-split-rolesplit`, `-rolecheck`, `-b1-rollback`, `-b2-install`, `-b2-copy`, `-b2-verify`, `-b4-verify`, `-switch-snapshot`, `-switch-freeze`, `-switch-write-env`, `-switch-remove-env`, `-switch-verify`, `-restore-drill`) and 3 `kiorly-test-platform-split-*` (`kiorly-test-platform-split-rolesplit`, `kiorly-test-platform-split-rolecheck`, `kiorly-test-platform-split-migrate`).
+- **19 new documents match the two T-11 patterns** checked in item 6: 13 `kiorly-test-marketplace-split-*` (`kiorly-test-marketplace-split-rolesplit`, `-rolecheck`, `-b1-rollback`, `-b2-install`, `-b2-copy`, `-b2-verify`, `-b4-verify`, `-switch-snapshot`, `-switch-freeze`, `-switch-write-env`, `-switch-remove-env`, `-switch-verify`, `-restore-drill`) and 6 `kiorly-test-platform-split-*` (`kiorly-test-platform-split-rolesplit`, `kiorly-test-platform-split-rolecheck`, `kiorly-test-platform-split-migrate`, `kiorly-test-platform-split-switch-write-env`, `-switch-remove-env`, `-switch-verify`).
 - **14 existing documents do NOT match those two patterns** (by design): 13 `kiorly-test-provider-split-*` (`-rolesplit`, `-rolecheck`, `-parity`, `-restart`, `-logs-outbox`, `-p5`, `-mpenv`, `-p5a`, `-switch-preflight`, `-switch-freeze`, `-switch-write-env`, `-switch-remove-env`, `-switch-verify`) and 1 `kiorly-test-db-split-read`.
 
-So the item-6 prefix answer only gates the 16 new documents: T-11 already runs the provider-split documents under its existing `kiorly-test-provider-split-*` prefix, and `kiorly-test-db-split-read` belongs to T-08 (`kiorly-test-db-split-*`). The "28 of 28 match one of the two prefixes" wording in ORDER `20261230T0940Z` is inaccurate: **16 of 30 match, 14 of 30 are outside the two patterns by design.** No code change is requested by this check.
+So the item-6 prefix answer only gates the 19 new documents: T-11 already runs the provider-split documents under its existing `kiorly-test-provider-split-*` prefix, and `kiorly-test-db-split-read` belongs to T-08 (`kiorly-test-db-split-*`). The "28 of 28 match one of the two prefixes" wording in ORDER `20261230T0940Z` is inaccurate: **19 of 33 match, 14 of 33 are outside the two patterns by design.** No code change is requested by this check.
 
 
 ## 2. Saved-plan checker (b)
 
-`scripts/separation/agent-roles-plan-check.mjs` plus test (**14 tests** pass offline), **merged as PR 1037 on 30 Dec 11:07:57Z** (independent non-Claude review; risk 3). It follows `provider-edge-plan-check.mjs` (Q-736). Reads only `tofu show -json` output and the plan file sha256; prints names, actions and key names, never values. **The checker expectation is 16 add / 14 change / 30 documents and `--print-targets` prints 30 flags (PR 1056 added `marketplace_split_b4_verify`, PR 1099 added `platform_split_rolecheck`); the sitting must use a checkout at or after both merges.**
+`scripts/separation/agent-roles-plan-check.mjs` plus test (**14 tests** pass offline), **merged as PR 1037 on 30 Dec 11:07:57Z** (independent non-Claude review; risk 3). It follows `provider-edge-plan-check.mjs` (Q-736). Reads only `tofu show -json` output and the plan file sha256; prints names, actions and key names, never values. **The checker expectation is 19 add / 14 change / 33 documents and `--print-targets` prints 33 flags (PR 1056 added `marketplace_split_b4_verify`, PR 1099 added `platform_split_rolecheck`, A7 added the 3 platform switch documents of PR 1115); the sitting must use a checkout at or after the A7 merge.**
 
-STOP (exit 1) on: any delete or replace; any create or update outside the 30 names; any non-document change (IAM, KMS, bucket policy, SNS, association: labelled `POLICY_CHANGE` or `OUTSIDE_SET`); import or moved state; errored, incomplete or deferred plan; add or change count not 16 / 14. PASS (exit 0) prints `16 add, 14 change (in place), 0 destroy, only aws_ssm_document`. `--loose-counts` relaxes only the count. `--print-targets` prints the 30 `-target=` flags.
+STOP (exit 1) on: any delete or replace; any create or update outside the 33 names (this includes the 2 N7 documents, which are never in the sitting); any non-document change (IAM, KMS, bucket policy, SNS, association: labelled `POLICY_CHANGE` or `OUTSIDE_SET`); import or moved state; errored, incomplete or deferred plan; add or change count not 19 / 14. PASS (exit 0) prints `19 add, 14 change (in place), 0 destroy, only aws_ssm_document`. `--loose-counts` relaxes only the count. `--print-targets` prints the 33 `-target=` flags.
 
-PR 1037 is merged; the 16 / 14 / 30 expectation is on main (PR 1099). The sitting must use a checkout at or after that merge: an older checker would refuse the 30-document plan with `COUNT_MISMATCH` (a STOP, not a pass), and a pre-1056 checker would have passed a 14 / 14 / 28 plan that never creates `b4-verify`.
+PR 1037 is merged; the 16 / 14 / 30 expectation reached main with PR 1099 and the 19 / 14 / 33 expectation lands with A7. The sitting must use a checkout at or after the A7 merge: an older checker would refuse the 33-document plan with `COUNT_MISMATCH` (a STOP, not a pass), and a pre-1056 checker would have passed a 14 / 14 / 28 plan that never creates `b4-verify`.
 
 ## 3. Q-019 host read request (c)
 
@@ -85,7 +96,7 @@ PR 1037 is merged; the 16 / 14 / 30 expectation is on main (PR 1099). The sittin
 All commands below are **founder-run, in the founder's own terminal. Nothing is run by an agent.** Never paste or screenshot credentials, codes, account ids or policy text into chat. Placeholders in angle brackets are filled from the private notes.
 
 **Before you sit (agents must show READY evidence for each, else do not start)**
-1. PR 1037 merged (checker, 30 Dec 11:07:57Z) **and this PR merged** (PR 1099 updates the checker to 16 add / 14 change / 30 documents). 2. Coordinator ruling: founder applies (Q-732 option C). 3. Window grant CP-03 recorded in the mailbox. 4. Host deploy lock free and at least 12 GiB free (checklist predicate). 5. A checkout of Clinic `origin/main` at the head SHA the coordinator names in the grant.
+1. PR 1037 merged (checker, 30 Dec 11:07:57Z) **and this PR merged** (A7 updates the checker to 19 add / 14 change / 33 documents). 2. Coordinator ruling: founder applies (Q-732 option C). 3. Window grant CP-03 recorded in the mailbox. 4. Host deploy lock free and at least 12 GiB free (checklist predicate). 5. A checkout of Clinic `origin/main` at the head SHA the coordinator names in the grant.
 
 **Step 0, start the session** (profile name from your SSO setup; region `eu-central-1`)
 ```
@@ -99,7 +110,7 @@ Expected: your SSO role ARN. Save: nothing. If the login asks for MFA, note that
 ```
 aws s3api head-object --bucket kiorex-tofu-state-staging-euc1 --key staging/frankfurt/agent-roles/terraform.tfstate --query '{ContentLength:ContentLength,LastModified:LastModified,VersionId:VersionId}' --output json
 ```
-Expected: the call succeeds and prints JSON with `ContentLength`, `LastModified` (and `VersionId` if the bucket is versioned); `head-object` does not print the text "HTTP 200". Also confirm no lock object exists (`Q732_OPTION_C_PROCEDURE_AND_CP23_DEPENDENCY_2026-12-31.md` section 1d step 1): `aws s3api head-object --bucket kiorex-tofu-state-staging-euc1 --key staging/frankfurt/agent-roles/terraform.tfstate.tflock` must fail with NotFound / 404 (a non-zero CLI exit); any other result is a STOP (a plan or apply is running, or a stale lock must be cleared by the coordinator first). The plan step below proves state read + KMS decrypt + plan-file encryption (`tofu init`; the saved plan is KMS-encrypted per `versions.tf` `plan { enforced }`, so `tofu plan` also exercises `kms:GenerateDataKey` — MEASURED-EARLIER: `tofu plan` was denied on `GenerateDataKey` in BLOCKER `20261230T0336Z`) and lock access; expected `init` exit 0 and `plan` exit 0 producing the saved plan, then the checker PASS 16 add / 14 change / 0 destroy. **Stop rule: any AccessDenied or other error before the plan completes = STOP, change nothing.** Never retry with the agent apply role (`kiorly-test-tofu-apply`) or the admin/default profile. Writing the state is proven only by the apply: if the apply is denied on write, stop and report — Terraform fails at the first refused call, and no partial write is claimed. Record: the `head-object` values, the lock-object result, `init` exit code, plan exit code and checker line.
+Expected: the call succeeds and prints JSON with `ContentLength`, `LastModified` (and `VersionId` if the bucket is versioned); `head-object` does not print the text "HTTP 200". Also confirm no lock object exists (`Q732_OPTION_C_PROCEDURE_AND_CP23_DEPENDENCY_2026-12-31.md` section 1d step 1): `aws s3api head-object --bucket kiorex-tofu-state-staging-euc1 --key staging/frankfurt/agent-roles/terraform.tfstate.tflock` must fail with NotFound / 404 (a non-zero CLI exit); any other result is a STOP (a plan or apply is running, or a stale lock must be cleared by the coordinator first). The plan step below proves state read + KMS decrypt + plan-file encryption (`tofu init`; the saved plan is KMS-encrypted per `versions.tf` `plan { enforced }`, so `tofu plan` also exercises `kms:GenerateDataKey` — MEASURED-EARLIER: `tofu plan` was denied on `GenerateDataKey` in BLOCKER `20261230T0336Z`) and lock access; expected `init` exit 0 and `plan` exit 0 producing the saved plan, then the checker PASS 19 add / 14 change / 0 destroy. **Stop rule: any AccessDenied or other error before the plan completes = STOP, change nothing.** Never retry with the agent apply role (`kiorly-test-tofu-apply`) or the admin/default profile. Writing the state is proven only by the apply: if the apply is denied on write, stop and report — Terraform fails at the first refused call, and no partial write is claimed. Record: the `head-object` values, the lock-object result, `init` exit code, plan exit code and checker line.
 
 **Step 2 (item 6), prefix check: read only.** Open the private T-11 policy files in `<private-policy-folder>` (the files for T-11 / W547; the same folder is exported as `TF_VAR_policy_dir` in step 3). Answer in chat one line: `prefix covers` or `prefix does not cover`, for BOTH `kiorly-test-platform-split-*` and `kiorly-test-marketplace-split-*`. (These two patterns cover the 16 new documents listed in section 1d; the other 14 pending documents are existing provider-split and db-split documents outside these patterns.) Evidence: that line, recorded by the coordinator. If "does not cover": stop here, nothing else runs, B1 stays closed.
 
@@ -163,7 +174,7 @@ cd <clinic-checkout>/infra/tofu/live/staging/frankfurt/agent-roles
 export TF_VAR_aws_account_id=<test-account-id> TF_VAR_principal_arn=<named-principal-arn> TF_VAR_policy_dir=<private-policy-folder> TF_VAR_review_date=<YYYY-MM-DD>
 tofu init -input=false -backend-config="bucket=kiorex-tofu-state-staging-euc1"
 # The stack directory is six levels below the repository root; the checker lives at <root>/scripts/separation/.
-# zsh (macOS default) does NOT word-split an unquoted scalar, so keep the flags in an array (30 entries):
+# zsh (macOS default) does NOT word-split an unquoted scalar, so keep the flags in an array (33 entries):
 TARGETS=("${(@f)$(node ../../../../../../scripts/separation/agent-roles-plan-check.mjs --print-targets)}")
 # bash alternative: mapfile -t TARGETS < <(node ../../../../../../scripts/separation/agent-roles-plan-check.mjs --print-targets)
 echo "targets=${#TARGETS}"    # must print 30; anything else is a STOP
@@ -172,14 +183,14 @@ shasum -a 256 agent-roles.tfplan
 tofu show -json agent-roles.tfplan > agent-roles.plan.json
 node ../../../../../../scripts/separation/agent-roles-plan-check.mjs --plan-json agent-roles.plan.json --plan-file agent-roles.tfplan
 ```
-Expected last line: `PASS agent-roles plan: 16 add, 14 change (in place), 0 destroy, only aws_ssm_document; plan-sha256=<64 hex>`. If it prints `STOP` or `INVALID`, or a PASS with any other count, do **not** apply: send the output (it holds names only) to the coordinator and re-derive.
+Expected last line: `PASS agent-roles plan: 19 add, 14 change (in place), 0 destroy, only aws_ssm_document; plan-sha256=<64 hex>`. If it prints `STOP` or `INVALID`, or a PASS with any other count, do **not** apply: send the output (it holds names only) to the coordinator and re-derive.
 
 **Review gate before apply (`Q732_OPTION_C_PROCEDURE_AND_CP23_DEPENDENCY_2026-12-31.md` section 1d step 4; mandatory; NEW).** With the checker PASS line and its `plan-sha256`, the founder sends the coordinator the names-only checker output, the plan sha256 and the `targets=${#TARGETS}` count (plus the sanitized plan JSON if the reviewer asks; see Option C section 5). An independent reviewer of the saved plan (non-author, non-Claude — kimi or cursor) records a mailbox ANSWER bound to `HEAD_SHA` and the exact `plan-sha256` with `review-verdict: APPROVE` and what was not checked (`Q732_OPTION_C_PROCEDURE_AND_CP23_DEPENDENCY_2026-12-31.md` section 5), and the coordinator posts the go. **Only on checker PASS plus a matching reviewer APPROVE for that exact plan-sha256 (and the coordinator's go in chat):**
 ```
 tofu apply -input=false agent-roles.tfplan
 echo "apply exit=$?"
 ```
-Expected: `apply exit=0`, `Apply complete! Resources: 16 added, 14 changed, 0 destroyed.`
+Expected: `apply exit=0`, `Apply complete! Resources: 19 added, 14 changed, 0 destroyed.`
 
 **Post-apply no-change plan (`Q732_OPTION_C_PROCEDURE_AND_CP23_DEPENDENCY_2026-12-31.md` section 1d step 6; mandatory; NEW).** In the same session run the same plan command with the same `TARGETS` and inputs (for example `-out=agent-roles-after.tfplan`); expected exit 0 and output ending `No changes.` Any change is a STOP: report the plan (names, actions, counts and plan sha256; not values) to the coordinator before anything else.
 
@@ -187,7 +198,7 @@ Then list the created documents:
 ```
 aws ssm list-documents --filters Key=Owner,Values=Self --query "DocumentIdentifiers[?starts_with(Name,'kiorly-test-marketplace-split-') || starts_with(Name,'kiorly-test-platform-split-')].Name" --output text | tr '\t' '\n' | sort
 ```
-Expected: the 16 add names of section 1a appear in the listing (the `provider-split` and `db-split` documents are not in this filter). Save and send: plan sha256, the PASS line, the reviewer APPROVE reference, the apply summary line, the `No changes.` line and the sorted name list. Do not paste plan or state content. The listing syntax is UNVERIFIED; if it errors, any read-only `aws ssm list-documents` giving the 15 names is acceptable.
+Expected: the 19 add names of section 1a appear in the listing (the `provider-split` and `db-split` documents are not in this filter). Save and send: plan sha256, the PASS line, the reviewer APPROVE reference, the apply summary line, the `No changes.` line and the sorted name list. Do not paste plan or state content. The listing syntax is UNVERIFIED; if it errors, any read-only `aws ssm list-documents` giving the 19 names is acceptable.
 
 **Step Q-019, host read** (same session)
 ```
@@ -200,7 +211,7 @@ Expected: `Success` and lines `root free_gib=...`, `load=...`, `mem_total_mb=...
 **Rollback**
 - Step 2 and Q-019 change nothing.
 - Step 3 before apply: delete `agent-roles.tfplan`; nothing changed.
-- After apply: the 16 new documents are inert until the coordinator invokes them (never run any with `action=apply` as a test); leaving them is the rollback. The 14 in-place updates create new document versions: to return, check out the previous Clinic commit and run the same flow (the checker will report the reverse counts and must be re-derived first). Any destroy of a document is a separate founder decision and the checker will refuse it.
+- After apply: the 19 new documents are inert until the coordinator invokes them (never run any with `action=apply` as a test); leaving them is the rollback. The 14 in-place updates create new document versions: to return, check out the previous Clinic commit and run the same flow (the checker will report the reverse counts and must be re-derived first). Any destroy of a document is a separate founder decision and the checker will refuse it.
 - Plan or apply denied, or the post-apply plan shows any change: stop and write the names-only output to the coordinator; change nothing else.
 - Stop on the first unexpected reading and write it to the coordinator.
 
@@ -210,7 +221,7 @@ Expected: `Success` and lines `root free_gib=...`, `load=...`, `mem_total_mb=...
 
 | # | Predicate | State today |
 |---|---|---|
-| 1 | Checker merged after independent review, at the 16 / 14 / 30 expectation | READY for PR 1037 (merged 30 Dec 11:07:57Z); the 16 / 14 / 30 update is on main with PR 1099 — the sitting needs a checkout at or after that merge |
+| 1 | Checker merged after independent review, at the 19 / 14 / 33 expectation | READY for PR 1037 (merged 30 Dec 11:07:57Z); the 19 / 14 / 33 update lands with A7 (the 16 / 14 / 30 one was PR 1099) — the sitting needs a checkout at or after the A7 merge |
 | 2 | Coordinator ruling: founder applies (Q-732 option C = the founder-authenticated apply) | NOT READY (REG-Q732-AGENT-ROLES-APPLY pending) |
 | 3 | Window grant CP-03 | NOT READY |
 | 4 | Host deploy lock free, at least 12 GiB free and no state lock object, measured the same day | NOT READY (UNVERIFIED) |
@@ -219,4 +230,4 @@ Expected: `Success` and lines `root free_gib=...`, `load=...`, `mem_total_mb=...
 | 7 | P2 logging read command written | WRITTEN (section 4, Step 2b + standalone "Second P2 read"; updated: `-d postgres` then `-d kiorly_marketplace` after create-db, names-only `pg_db_role_setting` audit with a cluster-wide fail-closed STOP, wait, extra settings); the read itself NOT RUN — UNVERIFIED, needs the sitting. Expected P2 outcome from the current compose command (`log_min_duration_statement=500`) is NOT MET → STOP for password-setting applies until the coordinator opens a change to `-1` |
 | 8 | Independent reviewer named for the saved plan and in-sitting APPROVE bound to the exact plan sha256 and HEAD_SHA, plus post-apply `No changes.` | WRITTEN (`Q732_OPTION_C_PROCEDURE_AND_CP23_DEPENDENCY_2026-12-31.md` section 5; reviewer non-author, non-Claude — kimi or cursor); NOT READY (not assigned yet) |
 
-Non-claims: nothing here is a MET claim; no plan, apply, window or reading has happened; the 16 / 14 / 30 counts are code-derived and unconfirmed by any plan.
+Non-claims: nothing here is a MET claim; no plan, apply, window or reading has happened; the 19 / 14 / 33 counts are statically derived from the `.tf` sources, not from a plan output, and unconfirmed by any plan.

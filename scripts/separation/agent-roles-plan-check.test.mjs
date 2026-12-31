@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { EXPECTED_ADD, EXPECTED_CHANGE, checkAgentRolesPlan, formatReport, printTargets } from './agent-roles-plan-check.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { EXPECTED_ADD, EXPECTED_CHANGE, EXPECTED_COUNTS, DEFERRED_N7, checkAgentRolesPlan, formatReport, printTargets } from './agent-roles-plan-check.mjs';
 
 const SHA = 'b'.repeat(64);
 const D = dirname(fileURLToPath(import.meta.url));
@@ -14,10 +15,10 @@ const good = () => [...EXPECTED_ADD.map((n) => rc(n, ['create'])), ...EXPECTED_C
 const run = (changes, o = {}, top = {}) => checkAgentRolesPlan(JSON.stringify({ resource_changes: changes, ...top }), { planSha256: SHA, ...o });
 const codes = (r) => r.violations.map((x) => x.code);
 
-test('expected set: 16 add + 14 change, unique, 30 targets (includes b4-verify from PR 1056 and the platform rolecheck from PR 1096)', () => {
-  assert.equal(EXPECTED_ADD.length, 16); assert.equal(EXPECTED_CHANGE.length, 14);
-  assert.equal(new Set([...EXPECTED_ADD, ...EXPECTED_CHANGE]).size, 30);
-  assert.equal(printTargets().length, 30);
+test('expected set: 19 add + 14 change, unique, 33 targets (includes b4-verify from PR 1056, the platform rolecheck from PR 1096 and the 3 platform switch documents from PR 1115)', () => {
+  assert.equal(EXPECTED_ADD.length, 19); assert.equal(EXPECTED_CHANGE.length, 14);
+  assert.equal(new Set([...EXPECTED_ADD, ...EXPECTED_CHANGE]).size, 33);
+  assert.equal(printTargets().length, 33);
   assert.ok(EXPECTED_ADD.includes('marketplace_split_b4_verify'), 'Q-835 b4-verify document must be in the add set');
   assert.ok(printTargets().includes('-target=aws_ssm_document.marketplace_split_b4_verify'));
 });
@@ -37,9 +38,9 @@ test('a plan that omits b4-verify (the stale 14 add / 28) stops on count and mis
   const r = run(stale); assert.equal(r.verdict, 'STOP'); assert.ok(codes(r).includes('COUNT_MISMATCH'));
   assert.deepEqual(r.missing, ['aws_ssm_document.marketplace_split_b4_verify']);
 });
-test('exact 16 add / 14 change / 0 destroy passes; no-op ignored', () => {
-  const r = run(good()); assert.equal(r.verdict, 'PASS'); assert.deepEqual(r.counts, { add: 16, change: 14, destroy: 0, noop: 1, other: 0 });
-  assert.match(formatReport(r), /^PASS agent-roles plan: 16 add, 14 change/);
+test('exact 19 add / 14 change / 0 destroy passes; no-op ignored', () => {
+  const r = run(good()); assert.equal(r.verdict, 'PASS'); assert.deepEqual(r.counts, { add: 19, change: 14, destroy: 0, noop: 1, other: 0 });
+  assert.match(formatReport(r), /^PASS agent-roles plan: 19 add, 14 change/);
 });
 test('the stale "1 add" plan stops on count', () => {
   const r = run([rc('platform_split_rolesplit', ['create'])]); assert.equal(r.verdict, 'STOP'); assert.ok(codes(r).includes('COUNT_MISMATCH'));
@@ -73,7 +74,7 @@ test('import, moved state, errored, incomplete, deferred stop', () => {
   assert.equal(run(good(), {}, { complete: false }).verdict, 'STOP');
   assert.equal(run(good(), {}, { deferred_changes: [{}] }).verdict, 'STOP');
 });
-test('a malformed entry beside 30 good ones stops, also with --loose-counts', () => {
+test('a malformed entry beside 33 good ones stops, also with --loose-counts', () => {
   const bad = [
     { address: 'aws_ssm_document.db_split_read', type: 'aws_ssm_document', change: { actions: [] } },
     { address: 'aws_ssm_document.db_split_read', type: 'aws_ssm_document', change: { actions: [1] } },
@@ -122,6 +123,63 @@ test('CLI: exit codes 0, 1, 2 and --print-targets', () => {
     assert.equal(spawnSync('node', [S, '--plan-json', bad, '--plan-sha256', SHA]).status, 1);
     assert.equal(spawnSync('node', [S, '--plan-json', ok]).status, 2);
     const t = spawnSync('node', [S, '--print-targets'], { encoding: 'utf8' });
-    assert.equal(t.status, 0); assert.equal(t.stdout.trim().split('\n').length, 30);
+    assert.equal(t.status, 0); assert.equal(t.stdout.trim().split('\n').length, 33);
   } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+// ---- A7: counts are exact and every stack document is classified exactly once ----
+const stackDir = join(D, '..', '..', 'infra', 'tofu', 'live', 'staging', 'frankfurt', 'agent-roles');
+const stackDocs = () => {
+  const out = [];
+  for (const f of readdirSync(stackDir).filter((x) => x.endsWith('.tf'))) for (const m of readFileSync(join(stackDir, f), 'utf8').matchAll(/^resource "aws_ssm_document" "([a-z0-9_]+)"/gm)) out.push(m[1]);
+  return out;
+};
+/** Documents in the stack that are neither created nor changed by the sitting (already in state, content unchanged). A new document must be classified in the checker or here. */
+const UNCHANGED = [
+  'analytics_smoke_read', 'analytics_smoke_write', 'db_split_append_host_list', 'db_split_create_db',
+  'host_triage_diskwatch', 'host_triage_safe_clean', 'host_triage_grow_root', 'host_triage_read', 'host_triage_patch_reconcile', 'host_triage_clean',
+  'pay_owner_port_e2e', 'provider_flags_read', 'provider_flags_register', 'provider_flags_verify',
+  'provider_split_restore_drill', 'provider_split_services_state', 'provider_split_delta', 'provider_split_replay', 'provider_split_rehearsal', 'provider_split_env',
+  'provider_split_snapshot', 'provider_split_run', 'provider_split_read',
+];
+test('A7 literal counts equal the list lengths (changing a list or a count alone fails)', () => {
+  assert.deepEqual({ ...EXPECTED_COUNTS }, { add: 19, change: 14, destroy: 0, documents: 33 });
+  assert.equal(EXPECTED_ADD.length, EXPECTED_COUNTS.add); assert.equal(EXPECTED_CHANGE.length, EXPECTED_COUNTS.change);
+  assert.equal(EXPECTED_ADD.length + EXPECTED_CHANGE.length, EXPECTED_COUNTS.documents);
+  assert.equal(new Set(EXPECTED_ADD).size, EXPECTED_ADD.length, 'no duplicate add name');
+  assert.equal(new Set([...EXPECTED_ADD, ...EXPECTED_CHANGE, ...DEFERRED_N7]).size, EXPECTED_ADD.length + EXPECTED_CHANGE.length + DEFERRED_N7.length, 'no name in two sets');
+});
+test('A7 every aws_ssm_document in the stack .tf files is classified exactly once (add, change, deferred N7 or unchanged); no unknown, no stale name', () => {
+  const docs = stackDocs();
+  assert.equal(new Set(docs).size, docs.length, 'no duplicate resource name in the stack');
+  const classified = [...EXPECTED_ADD, ...EXPECTED_CHANGE, ...DEFERRED_N7, ...UNCHANGED];
+  assert.equal(new Set(classified).size, classified.length, 'a name is classified once');
+  assert.deepEqual([...docs].sort(), [...classified].sort());
+  assert.equal(docs.length, 58);
+  assert.deepEqual(DEFERRED_N7, ['n7_legacy_login_retire', 'n7_legacy_login_restore']);
+});
+test('A7 the 3 platform switch documents (A5) are in the add set and targets; the 2 N7 documents (A6) are never targeted and stop a plan', () => {
+  for (const n of ['platform_split_switch_write_env', 'platform_split_switch_remove_env', 'platform_split_switch_verify']) {
+    assert.ok(EXPECTED_ADD.includes(n) && !EXPECTED_CHANGE.includes(n), n); assert.ok(printTargets().includes(`-target=aws_ssm_document.${n}`), n);
+    const r = run(good().filter((x) => x.address !== `aws_ssm_document.${n}`)); assert.equal(r.verdict, 'STOP', n); assert.deepEqual(r.missing, [`aws_ssm_document.${n}`]);
+  }
+  for (const n of DEFERRED_N7) {
+    assert.ok(!printTargets().some((t) => t.includes(n)), `${n} is never a sitting target`);
+    for (const a of ['create', 'update']) for (const o of [{}, { looseCounts: true }]) {
+      const r = run([...good(), rc(n, [a])], o); assert.equal(r.verdict, 'STOP', `${n} ${a}`); assert.ok(codes(r).includes('OUTSIDE_SET'), `${n} ${a}`);
+    }
+  }
+});
+test('A7 mutants: dropping a name, off-by-one counts and add/change swaps are all refused', () => {
+  const dropOne = good().filter((x) => x.address !== 'aws_ssm_document.platform_split_switch_verify');
+  assert.equal(run(dropOne).verdict, 'STOP'); assert.ok(codes(run(dropOne)).includes('COUNT_MISMATCH'));
+  assert.equal(run([...good(), rc('extra_doc', ['create'])]).verdict, 'STOP', 'one extra add');
+  assert.equal(run(good().filter((x) => x.address !== 'aws_ssm_document.db_split_read')).verdict, 'STOP', 'one change fewer');
+  const swapAdd = good().map((x) => (x.address.endsWith('.platform_split_switch_verify') ? rc('platform_split_switch_verify', ['update']) : x));
+  assert.ok(codes(run(swapAdd)).includes('CHANGE_EXPECTED_AS_CREATE'));
+  const swapChg = good().map((x) => (x.address.endsWith('.provider_split_p5') ? rc('provider_split_p5', ['create']) : x));
+  assert.ok(codes(run(swapChg)).includes('CREATE_EXPECTED_AS_CHANGE'));
+  assert.equal(run(good().map((x) => (x.address.endsWith('.platform_split_migrate') ? rc('platform_split_migrate', ['update']) : x))).verdict, 'STOP');
+  assert.equal(run(good().map((x) => (x.address.endsWith('.provider_split_p5') ? rc('provider_split_p5', ['update']) : x))).verdict, 'PASS');
+  assert.equal(run([...good(), rc('platform_split_switch_verify', ['delete'])]).verdict, 'STOP');
 });
