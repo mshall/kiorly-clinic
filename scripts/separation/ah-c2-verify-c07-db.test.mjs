@@ -234,11 +234,12 @@ test('exit code contract: one bad row 7 record turns the closure to NO_GO exit 1
   const rep = evaluateFixture(verifier, raw(buildPositive(), (e) => { delete e.provenance; return e; }));
   assert.equal(rep.verdict, 'NO_GO'); assert.equal(rep.exitCode, 1);
 });
-test('the real committed manifest still gives NO_GO exit 1, metOf14 0, BLOCKED 1, NOT_RUN 13', async () => {
+test('the real committed manifest still gives NO_GO exit 1, metOf14 0, BLOCKED 1, NOT_RUN 13 (pre-H0 head unset or registered, without review records/remote check)', async () => {
   const lines = [];
   const orig = console.log; console.log = (...a) => lines.push(a.join(' '));
   let code;
-  try { code = await verifier.main(['--json', '--now', '2026-12-31T00:00:00Z']); } finally { console.log = orig; }
+  // Q-1057: use a `--now` after the C04 evidence execution time. Pre-H0: C04 is BLOCKED (CANDIDATE_HEAD_UNSET); registered: C04 is BLOCKED (REMOTE_HEAD_UNCHECKED / NO_REVIEW_RECORD in this CLI without records). Both give the same NO_GO summary.
+  try { code = await verifier.main(['--json', '--now', '2026-12-31T23:00:00Z']); } finally { console.log = orig; }
   const rep = JSON.parse(lines.join('\n'));
   assert.equal(code, 1); assert.equal(rep.verdict, 'NO_GO');
   assert.deepEqual(rep.summary, { metOf14: 0, MET: 0, NOT_MET: 0, BLOCKED: 1, STALE: 0, NOT_RUN: 13, criteria: 15 });

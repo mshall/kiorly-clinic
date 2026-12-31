@@ -18,7 +18,8 @@ const SCRIPT = fileURLToPath(new URL('./identity-consent-evidence.mjs', import.m
 const CHECK = fileURLToPath(new URL('./ah-c2-evidence-record.mjs', import.meta.url));
 const MODELS = loadModels();
 const clone = (v) => JSON.parse(JSON.stringify(v));
-const SHAS = { clinic: 'a'.repeat(40), marketplace: 'b'.repeat(40), 'provider-services': 'c'.repeat(40) };
+// Q-1057: follow the manifest state (fixed candidate SHAs after H0; synthetic letters while null).
+const SHAS = (() => { const c = JSON.parse(readFileSync(fileURLToPath(new URL('../../_docs/separation/ah-c2-manifest.json', import.meta.url)), 'utf8')).candidate?.repos ?? {}; return { clinic: c.clinic?.sha ?? 'a'.repeat(40), marketplace: c.marketplace?.sha ?? 'b'.repeat(40), 'provider-services': c['provider-services']?.sha ?? 'c'.repeat(40) }; })();
 const WREF = '20261228T0945Z-claude-coordinator-to-kimi-deepseek-GRANT-test-window.md';
 const SNAP_ID = 'dumps/test/kiorly_platform/2026-12-28.sql.gz';
 const SNAP_SHA = 'd'.repeat(64);

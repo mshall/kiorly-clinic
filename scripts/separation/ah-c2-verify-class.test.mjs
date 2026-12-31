@@ -211,7 +211,15 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
   assert.ok(r4.knownGap.includes('heads frozen at H0') && r4.knownGap.includes('the C4 verifier of record is claude-independent-reviewer'));
   assert.ok(!r4.knownGap.includes('candidate heads not fixed'));
   assert.ok(r4.threshold && typeof r4.threshold === 'object' && !('reviewHead' in r4));
-  assert.deepEqual(r4.evidence, [{ file: 'evidence/c4-non-owned-accounted-20261228.json', sha256: 'b723007a4c92b5650431ffeb59ff47f61da41ebf34b292d94a77fd6efdfeb4c7' }]);
+  // Q-1057: the C4 evidence pointer follows the manifest state. Pre-H0: the 20261228 evidence file; after the H0 registration:
+  // the h0 evidence file whose sha256 the `ah-c2-evidence-record.mjs check` accepts. Any other pointer is still refused here.
+  const registered = Object.values(m.candidate?.repos ?? {}).some((v) => v?.sha);
+  if (registered) {
+    assert.deepEqual(r4.evidence, [{ file: 'evidence/c4-non-owned-accounted-20261231h0.json', sha256: 'ed65ee136c9a9b5d24909a605511253790d117a2bf3360d1bee5dbcb05b9ed2f' }]);
+    for (const [k, v] of Object.entries(m.candidate.repos)) assert.match(String(v.sha), /^[0-9a-f]{40}$/, `${k} candidate sha is fixed at H0`);
+  } else {
+    assert.deepEqual(r4.evidence, [{ file: 'evidence/c4-non-owned-accounted-20261228.json', sha256: 'b723007a4c92b5650431ffeb59ff47f61da41ebf34b292d94a77fd6efdfeb4c7' }]);
+  }
   for (const r of m.rows.filter((x) => x.id === 9 || x.id === 10)) {
     const b = PRE_R7.rows.find((x) => x.id === r.id);
     // Row 9 already named verifiers in the pre-R7 fixture, row 10 gains them (31 Dec); blocker moves to knownGap on both.
@@ -222,6 +230,7 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
     assert.deepEqual(r.threshold, b.threshold);
     assert.deepEqual(r.excludedFields ?? null, b.excludedFields ?? null);
   }
-  const { rows: _a, c15Prerequisites: _c, ...restNow } = m; const { rows: _b, ...restPre } = PRE_R7;
+  const { rows: _a, c15Prerequisites: _c, candidate: _cand, ...restNow } = m; const { rows: _b, candidate: _candPre, ...restPre } = PRE_R7;
   assert.deepEqual(restNow, restPre);
+  if (!registered) assert.deepEqual(m.candidate, PRE_R7.candidate);
 });

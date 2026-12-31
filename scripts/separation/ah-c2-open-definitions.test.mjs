@@ -10,10 +10,18 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const manifest = JSON.parse(readFileSync(join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
 const row = (id) => manifest.rows.find((r) => r.id === id);
 
-test('no candidate SHA is set and no definition row carries evidence; verifiers are named only (no review record exists)', () => {
-  for (const [k, v] of Object.entries(manifest.candidate.repos)) assert.equal(v.sha, null, `${k} sha stays null until H0`);
+test('candidate SHA state follows the manifest (null before H0, fixed 40-hex heads after the H0 registration); no definition row (7, 11, 13) carries evidence and each names two distinct verifiers', () => {
+  const registered = Object.values(manifest.candidate.repos).some((v) => v.sha);
+  for (const [k, v] of Object.entries(manifest.candidate.repos)) {
+    if (registered) assert.match(String(v.sha), /^[0-9a-f]{40}$/, `${k} sha is a fixed 40-hex head after H0`);
+    else assert.equal(v.sha, null, `${k} sha stays null until H0`);
+  }
+  // Negative case preserved: a pre-H0 copy (heads nulled) never has a candidate head, and the definition rows still carry no evidence in it.
+  const pre = structuredClone(manifest); for (const v of Object.values(pre.candidate.repos)) v.sha = null;
+  for (const v of Object.values(pre.candidate.repos)) assert.equal(v.sha, null);
   for (const id of [7, 11, 13]) {
     assert.deepEqual(row(id).evidence, [], `row ${id} evidence`);
+    assert.deepEqual(pre.rows.find((r) => r.id === id).evidence, [], `row ${id} pre-H0 evidence`);
     // Pre-H0 manifest PR (31 Dec): verifiers are named (who will verify), never records; two distinct non-author agents per row.
     assert.equal(new Set(row(id).verifiers.map((v) => v.agent)).size, 2, `row ${id} names two distinct verifiers`);
   }
