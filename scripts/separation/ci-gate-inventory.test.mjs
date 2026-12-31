@@ -534,8 +534,8 @@ test('F1: the test file builds runbook paths at runtime so the docs-only ratchet
 // the draft updates these pins, a silent edit of the draft does not pass.
 const PINNED_REVIEWED = {
   clinic: {
-    'business-only-journey.yml': '9bcb0dfef4dce396ccaa125099e9333709caa85c',
-    'business-only-s04-review.yml': '10c23d11e0feb1562cad291d7d7554a807e2e13d',
+    'business-only-journey.yml': '39d140fa8c36864df79786da1e54a83e33ec5891',
+    'business-only-s04-review.yml': 'dac35dfee023a6269be4396dc0cf11b143674954',
     'infra-plan.yml': '2af137ebd6825bf44b9b91c5cdfe75c65434faff',
     'launch-gates.yml': '527878f8bfd5ce4b42c1669702780fada44ad0d3',
     'pr-synth-build.yml': '97fc657a34f7c18af118cf7ecc08fe703655f86e',
@@ -559,7 +559,7 @@ const PINNED_DIRECT_PUSHES = [
   '30554d729b9758ca526c6218dbaacc3443b13357', // PR 733 rebased copy 2
   'a727fe2e95aebf0b1fa715401f715e57c0ad9c32', // PR 733 rebased copy 3
 ];
-const PINNED_EXCLUSION_COUNTS = { clinic: 72, marketplace: 119, 'provider-services': 43, 'backend-components': 17 };
+const PINNED_EXCLUSION_COUNTS = { clinic: 76, marketplace: 119, 'provider-services': 43, 'backend-components': 17 };
 // F1 (Cursor review 20261228T0430Z): the required check name and app id are pinned exactly, not only type-checked, so a
 // misspelled name or a wrong app id fails this test. The exclusion id list and the id -> exitCondition pairs are pinned
 // by sha256 so a typo in an id, a dropped/duplicated/renamed exclusion or a silent exitCondition edit is killed too.
@@ -570,21 +570,28 @@ const PINNED_REQUIRED = {
   'backend-components': { requiredChecks: ['ci-required'], checkAppId: 15368 },
 };
 const PINNED_SCANNED_REFS = {
-  clinic: '8e71892ce2b4042344d1d688f91f6c6205a36a33',
-  marketplace: '8d9debcecf658800532679e2c144e8432b404a7c',
-  'provider-services': 'd236340ccf88ecca2a50195aafc5b9cd0fadc1fa',
-  'backend-components': 'b6d4f83bc7c232d4e4e468873c7ff10b9d850771',
+  clinic: '107019e050fb9ee1ba1abaf65edfc08422363e67',
+  marketplace: '8a4287bbbbdc083f7ec167f7c89f94dcd5ddebba',
+  'provider-services': 'fb755cb0e7321405e927f93daee23a6a83de80dd',
+  'backend-components': '4b58270a8de55e981faf9d7601237df44b67dea9',
 };
 // F2: real scan time (mtime of the offline scan output), before the head commit; never a later placeholder.
-const PINNED_SCANNED_AT_UTC = '2026-12-30T11:51:41Z';
+const PINNED_SCANNED_AT_UTC = '2026-12-31T00:39:41Z';
 const PINNED_EXCLUSION_ID_SHA256 = {
-  clinic: 'f05e51c68c657af28008916c1e2bfa072501f58522b340806aba91cf01615233',
+  clinic: 'e9a692b446ef58a9bf57048fd834d518450ee304b91d7b722eb8dd554fcc4a9c',
   marketplace: 'ad3b803d41d74c82529c310175bfaea6fb86d01876a9b20e4f0369d050f24d8c',
   'provider-services': '776037ee4ac284ffacc3a21a09f271f953f954d7c2f0537ec80a0a90e125a0ca',
   'backend-components': '9e28350e16355b6a25e86f41ddb2308105f8b4105750e69e20b87bf4d6e5775e',
 };
+const PINNED_GROUP_VERDICT_SHA256 = {
+  clinic: '0930294447aecbffba9279297420994cf035bcd2b968f946e4da0e23627044c0',
+  marketplace: '981fbfd5ecd639461bed893846fe04b8f84bd37fc19c333bae5cb3b2a36960bd',
+  'provider-services': '0164a2db636a655927891fee8604d3fa98d647bbfd38d9f9599cb61ccb1cb13a',
+  'backend-components': '4bbd7e55082c8fd959128988334a2ad2616d1519d2856a508726cc755140ac47',
+};
+const PINNED_GROUP_COUNTS = {"clinic": {"G3": 11, "G4": 3, "G1": 62}, "marketplace": {"G4": 44, "G2m": 5, "G2": 4, "G3": 10, "G1": 56}, "provider-services": {"G4": 9, "G3": 12, "G1": 22}, "backend-components": {"G3": 9, "G1": 8}};
 const PINNED_EXIT_CONDITION_SHA256 = {
-  clinic: '11bd5b339a0f692656478f4fedb14750bc650ff305feb6cec5a79c2e56cfae5d',
+  clinic: '6eafea9e120e051118e9b7399dc525ea7504218f117e11c34d667da137c4f328',
   marketplace: 'f8a95b49120cf74af885103db5d0032c8f93bda3ae0a4c2e4988508040888398',
   'provider-services': '1be9e8ef9ab2e43339dac9569309bb8a74338ed5eddf7a062b09e5069816aeb2',
   'backend-components': 'b9443342b5f4c98711d8e404b41976380d18a2a229eb9912cd1e57df86e56247',
@@ -593,13 +600,17 @@ const PINNED_EXIT_CONDITION_SHA256 = {
 test('Q-092: declared.json draft validates against the tool schema and every exclusion has an exit condition', () => {
   const file = path.join(here, '..', '..', '_docs', 'separation', 'ah-c2-c14-declared.json');
   const d = JSON.parse(fs.readFileSync(file, 'utf8'));
-  // Proposal only, offline: nothing was run against a remote and no control was dispatched.
-  assert.match(d._meta.status, /^PROPOSAL/);
+  // Accepted per id under R3 items 1-3 (pre-H0, risk 3+, effective on merge after two independent reviews); reviewedWorkflows and
+  // acceptedDirectPushes stay PROPOSAL (R3 does not cover them). Nothing was run against a remote and no control was dispatched.
+  assert.match(d._meta.status, /^ACCEPTED per id under coordinator ruling R3/);
+  assert.match(d._meta.status, /C14 stays NOT MET/);
+  assert.ok(!/^PROPOSAL/.test(d._meta.status));
   assert.equal(d._meta.provenance.collectedFromRemote, true); // Q-831 refresh: read-only gh api GETs of workflow files at the four main heads
   assert.equal(d._meta.provenance.collectorRun, false);
-  assert.equal(d._meta.provenance.ghCalls, 63); // 4 heads + 4 workflow lists + 49 workflow files + 6 blobs; no collect, no write
+  assert.equal(d._meta.provenance.ghCalls, 63); // 4 heads read twice + 4 workflow lists + 51 workflow blobs; no collect, no write
   assert.equal(d._meta.provenance.workflowDispatchRuns, 0);
-  assert.match(d._meta.flags.requiredChecks, /PROPOSAL/);
+  assert.match(d._meta.flags.requiredChecks, /^ACCEPTED \(R3 item 1\)/);
+  assert.match(d._meta.flags.exclusions, /^ACCEPTED per id \(R3 item 3\)/);
   assert.deepEqual(d._meta.provenance.scannedRefs, PINNED_SCANNED_REFS);
   assert.equal(d._meta.provenance.scannedAtUtc, PINNED_SCANNED_AT_UTC);
   // The real tool validator accepts the declared half against a well-formed minimal observed half.
@@ -623,24 +634,41 @@ test('Q-092: declared.json draft validates against the tool schema and every exc
     assert.ok(Array.isArray(r.requiredChecks) && r.requiredChecks.length > 0, k);
     for (const n of r.requiredChecks) assert.ok(typeof n === 'string' && n.trim().length > 0, k);
     assert.deepEqual({ requiredChecks: r.requiredChecks, checkAppId: r.checkAppId }, PINNED_REQUIRED[k], `${k} requiredChecks/checkAppId`);
-    assert.equal(r.requiredChecksStatus, 'PROPOSAL', k);
-    assert.equal(r.requiredChecksProposal, true, k);
-    assert.match(r.requiredChecksNote, /PROPOSAL/, k);
+    assert.equal(r.requiredChecksStatus, 'ACCEPTED', k);
+    assert.equal(r.requiredChecksProposal, false, k);
+    assert.match(r.requiredChecksNote, /R3 item 1/, k);
     assert.ok(Number.isInteger(r.checkAppId) && r.checkAppId > 0, k);
-    assert.equal(r.checkAppIdStatus, 'PROPOSAL', k);
-    assert.match(r.checkAppIdNote, /PROPOSAL/, k);
+    assert.equal(r.checkAppIdStatus, 'ACCEPTED', k);
+    assert.match(r.checkAppIdNote, /R3 item 1/, k);
     // Every declared exclusion has an exit condition; ids are unique and job-scoped.
     assert.ok(Array.isArray(r.exclusions) && r.exclusions.length > 0, k);
     for (const e of r.exclusions) {
       assert.ok(typeof e.id === 'string' && /^[A-Za-z0-9_.-]+\.ya?ml#[A-Za-z0-9_-]+:[a-z_-]+(?:#\d+)?$/.test(e.id), `${k}: ${e.id}`);
       assert.equal(typeof e.exitCondition, 'string', `${k} ${e.id} exitCondition type`);
       assert.ok(e.exitCondition.trim().length > 20 && e.exitCondition.startsWith('Remove when '), `${k} ${e.id} exitCondition missing or weak`);
-      assert.equal(e.proposal, true, `${k} ${e.id} proposal flag`);
+      // Stricter than the old proposal flag: no proposal key survives, and every entry carries the ruling, a known group,
+      // a NOT_MASKING per-id verdict, a CODE-READ basis and an evidence text (a masking-capable kind needs a per-id reason).
+      assert.ok(!('proposal' in e), `${k} ${e.id}: proposal key must be gone`);
+      assert.equal(e.ruling, 'R3-3', `${k} ${e.id} ruling reference`);
+      assert.ok(['G1', 'G2', 'G2m', 'G3', 'G4'].includes(e.group), `${k} ${e.id} group`);
+      assert.equal(e.verdict, 'NOT_MASKING', `${k} ${e.id} verdict (a masking id would be class G and must not be accepted)`);
+      assert.equal(e.basis, 'CODE-READ', `${k} ${e.id} basis`);
+      assert.ok(typeof e.evidence === 'string' && e.evidence.trim().length >= 80, `${k} ${e.id} evidence`);
+      assert.ok(!/PROPOSAL/.test(JSON.stringify(e)), `${k} ${e.id} still labelled PROPOSAL`);
+      if (e.group === 'G4' || e.group === 'G2m') {
+        assert.match(e.evidence, /(ci(-test)?|gitleaks)\.yml/, `${k} ${e.id} per-id evidence cites the workflow file`);
+        assert.match(e.evidence, /(Cannot mask ci-required|Judgment call|never enters the aggregate|Reviewer note|Selection by design)/, `${k} ${e.id} per-id verdict statement`);
+        assert.ok(!/^ci(-test)?\.yml#on:/.test(e.id) || /on:/.test(e.evidence) || e.evidence.length >= 120, e.id);
+      }
       assert.ok(!/#unscannable-reviewed$/.test(e.id), `${k} ${e.id}: reviewedWorkflows come only through reviewedWorkflows`);
       assert.ok(!seen.has(e.id), `duplicate exclusion id ${e.id}`);
       seen.add(e.id);
     }
     assert.equal(sha256Hex(r.exclusions.map((e) => e.id).sort().join('\n')), PINNED_EXCLUSION_ID_SHA256[k], `${k} exclusion id digest`);
+    assert.equal(sha256Hex([...r.exclusions].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((e) => `${e.id}\t${e.group}\t${e.verdict}`).join('\n')), PINNED_GROUP_VERDICT_SHA256[k], `${k} id/group/verdict digest`);
+    const gc = {}; for (const e of r.exclusions) gc[e.group] = (gc[e.group] ?? 0) + 1;
+    assert.deepEqual(gc, PINNED_GROUP_COUNTS[k], `${k} group counts`);
+    assert.deepEqual(d._meta.countsByGroup[k], PINNED_GROUP_COUNTS[k], `${k} meta group counts`);
     const pairs = [...r.exclusions].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((e) => `${e.id}\t${e.exitCondition}`).join('\n');
     assert.equal(sha256Hex(pairs), PINNED_EXIT_CONDITION_SHA256[k], `${k} exclusion exitCondition digest`);
     // reviewedWorkflows: pinned by git blob sha of the exact content, each with a reason and an exit condition.
@@ -668,14 +696,17 @@ test('Q-092: declared.json draft validates against the tool schema and every exc
   assert.equal(d._meta.observedExclusionTotal, Object.values(PINNED_EXCLUSION_COUNTS).reduce((a, b) => a + b, 0));
   assert.deepEqual(d._meta.observedExclusionCounts, PINNED_EXCLUSION_COUNTS);
   assert.equal(d._meta.scannerThrowTotal, 10);
-  assert.equal(d._meta.observedExclusionTotal, 251);
+  assert.equal(d._meta.observedExclusionTotal, 255);
+  // Pre-H0 pre-flight delta: the four demo-direct-site.yml ids (workflow_dispatch-only probe, not in ci-required's closure) are declared.
+  for (const id of ['if-unreviewed', 'run-or-fallback', 'if-unreviewed#2', 'if-unreviewed#3']) assert.ok(d.repos.clinic.exclusions.some((e) => e.id === `demo-direct-site.yml#direct-site-probe:${id}` && e.group === 'G1'), id);
+  assert.equal(Object.values(PINNED_GROUP_COUNTS).flatMap((c) => Object.entries(c)).filter(([g]) => g === 'G4' || g === 'G2m').reduce((a, [, n]) => a + n, 0), 61); // masking-capable ids, each with a per-id CODE-READ verdict
   // Q-831: the delta against the 28 Dec scan is exactly the marketplace deploy-kx-test.yml gate job (Q-456); no id came from a c14-negative-control workflow.
   const mids = new Set(d.repos.marketplace.exclusions.map((e) => e.id));
   for (const id of ['deploy-kx-test.yml#gate:if-unreviewed', 'deploy-kx-test.yml#gate:if-unreviewed#2', 'deploy-kx-test.yml#gate:if-unreviewed#3', 'deploy-kx-test.yml#build-push:if-false']) assert.ok(mids.has(id), id);
   assert.ok(!mids.has('deploy-kx-test.yml#build-push:if-unreviewed'));
   for (const k of M.REPO_KEYS) assert.ok(!d.repos[k].exclusions.some((e) => e.id.startsWith('c14-negative-control.yml#')), k);
   // The merged control workflows exist in all four repos (Marketplace 725, provider-services 201, backend-components 254, Clinic); still NOT RUN.
-  for (const c of d.negativeControls) assert.match(c.status, /control workflow MERGED/);
+  for (const c of d.negativeControls) { assert.match(c.status, /control workflow MERGED/); assert.match(c.status, /R3 item 4/); assert.match(c.status, /R5 \/ V22\.5-D8/); assert.ok(!/PROPOSAL/.test(c.status), c.id); }
   // negativeControls: names only, one per repo, undispatched. They are the contract Q-093 must implement.
   const ncRepos = new Set();
   for (const c of d.negativeControls) {
