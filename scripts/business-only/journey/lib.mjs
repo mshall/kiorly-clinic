@@ -227,3 +227,17 @@ export function gate(results, required) {
   const missing = required.filter((id) => byId.get(id)?.status !== "PASS");
   return { ok: failed.length === 0 && missing.length === 0, failed, missing };
 }
+
+/**
+ * Q-889: the JOURNEY_PG_URL guard. Parses the URL instead of regexing the raw string: the old regex was bypassed by
+ * `postgresql://evil.invalid/x@localhost:5/p`, where `@localhost:` sits in the path and the real host is evil.invalid.
+ * Accepts only postgres/postgresql URLs whose parsed hostname is loopback or the CI compose service `postgres`.
+ */
+export function isLocalOrCiPgUrl(raw) {
+  if (typeof raw !== "string" || raw.trim() === "") return false;
+  let u;
+  try { u = new URL(raw); } catch { return false; }
+  if (u.protocol !== "postgres:" && u.protocol !== "postgresql:") return false;
+  const host = u.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  return host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "postgres";
+}

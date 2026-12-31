@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import net from "node:net";
 import { describe, it } from "node:test";
-import { PILOT_HOSTS, classifyBaseUrl, classifyComposedUrl, isTestBaseUrl, egressVerdict, forbiddenEnvKeys, gate, parseLsof, refuses, scrubbedEnv } from "./lib.mjs";
+import { PILOT_HOSTS, classifyBaseUrl, classifyComposedUrl, isLocalOrCiPgUrl, isTestBaseUrl, egressVerdict, forbiddenEnvKeys, gate, parseLsof, refuses, scrubbedEnv } from "./lib.mjs";
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
@@ -202,5 +202,34 @@ describe("classifyComposedUrl (Q-787 P2-1: composed URL, not only the base)", ()
     const ok = run(BASE, "/api/v1/x"); assert.equal(ok.status, 0); assert.equal(ok.stdout.trim(), "ok");
     const p = run(BASE, "@clinics.test.kiorly.com/x"); assert.equal(p.status, 3); assert.equal(p.stdout.trim(), "pilot");
     const none = spawnSync("node", [lib, "--classify-composed", BASE], { encoding: "utf8" }); assert.equal(none.status, 3); assert.notEqual(none.stdout.trim(), "ok");
+  });
+
+  it("Q-889 JOURNEY_PG_URL guard: parses the URL and accepts only loopback/CI Postgres; the @-in-path bypass is refused", () => {
+    for (const ok of [
+      "postgresql://postgres@127.0.0.1:5671/postgres",
+      "postgres://cms:cms@localhost:5432/cms",
+      "postgresql://u:p@postgres:5432/db",
+      "postgresql://u@[::1]:5432/db",
+    ]) assert.equal(isLocalOrCiPgUrl(ok), true, `expected accepted: ${ok}`);
+    for (const bad of [
+      "postgresql://evil.invalid/x@localhost:5/p",
+      "postgresql://localhost@evil.invalid:5432/db",
+      "postgresql://localhost.evil.test/db",
+      "postgresql://127.0.0.1.evil.test/db",
+      "http://localhost:5432/db",
+      "mysql://localhost/db",
+      "not a url",
+      "",
+      null,
+    ]) assert.equal(isLocalOrCiPgUrl(bad), false, `expected refused: ${String(bad)}`);
+  });
+
+  it("Q-889 s04-review refuses the bypass JOURNEY_PG_URL before building or touching a database", () => {
+    const r = spawnSync("node", [path.join(REPO, "scripts/business-only/journey/s04-review.mjs")], {
+      encoding: "utf8", timeout: 15000,
+      env: { ...process.env, JOURNEY_PG_URL: "postgresql://evil.invalid/x@localhost:5/p" },
+    });
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /refusing: JOURNEY_PG_URL is not a local or CI database/);
   });
 });
