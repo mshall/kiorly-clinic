@@ -65,7 +65,7 @@ Format: **Proves** (the manifest thresholds) | **Evidence** | **Run** | **Prereq
 - **Run:** (a) SSM `kiorly-test-provider-split-rolecheck` and `kiorly-test-marketplace-split-rolecheck` `view=catalog` (`view=all` for C3); a platform rolecheck document does not exist (finding F-NOCHK, `C2_WINDOW_RUNBOOK_2026-12-28.md`; UNKNOWN who owns it). (b) `node scripts/separation/foreign-secret-audit.mjs --root clinic=<dir> --root marketplace=<dir> --root provider=<dir> --root workspace=<dir> --root backend=<dir> --out report.json` and the same with `--negative-control` (must exit 1). The audit is offline and is the only C2 step an agent can run at once. The `workspace` root is `mshall/kiorly-workspace` (public, not a candidate repo, no manifest key): check it out at `WS` from `$S/freeze.env` (read by `h0-exec.sh heads`), record that sha in the evidence record `notes`; it is recorded, not frozen. The other four roots are `clinic`, `marketplace`, `provider`, `backend` at the manifest candidate shas.
 - **Prereqs:** H0; for (a) B1 plus the platform role apply (CP-23 step 3, founder) and T-11 prefix check (CP-23 step 2, founder); env rendering merged for a meaningful (b).
 - **Who:** (b) agent; (a) coordinator in a window.
-- **Label:** `TEST_VERIFIED`. NOT_RUN. Founder tail N7 (old login retirement) is outside the metric.
+- **Label:** `TEST_VERIFIED`. NOT_RUN. N7 (old login retirement) is outside the C02 metric but is a mandatory C15 prerequisite (see the C15 section); it no longer blocks H0 or C02.
 - **First command:** `node scripts/separation/foreign-secret-audit.mjs --root ...` at the frozen SHAs (scratch worktrees under `_worktrees/`, `nice`). Result before SSO-1 is a measurement of the offline half only and is not registrable alone.
 - **Failure:** `foreign_secrets > 0` exit 1: record, do not register; fix is a code PR in the owning repo and therefore a new freeze. Exit 3 unknown coverage: stop.
 
@@ -185,6 +185,9 @@ Format: **Proves** (the manifest thresholds) | **Evidence** | **Run** | **Prereq
 - **Who:** the runs are AGENT (two reviewers of two families, per F-2: `minForeignFamily 2`); the **signature is FOUNDER-ONLY (SIG-3), outside the tool**, requested only after the evaluator prints `ELIGIBLE_FOR_FOUNDER_SIGNATURE`. Do not request C15 earlier.
 - **Label:** FIXTURE_TESTED plus MEASURED. NOT_RUN. **First command:** the self-test above.
 - **Failure:** any of C1 to C14 not MET: `CRITERIA_1_14_NOT_ALL_MET`, no request to the founder.
+- **N7 prerequisite (mandatory line, SEP-N7-H0 Option 2):** N7 (old login role retirement) is a MANDATORY C15 final-closure prerequisite (founder decision SEP-N7-H0 Option 2, 31 Dec 2026: no longer an H0 or C02 blocker; not an exemption, waiver or optional follow-up). The evaluator enforces it (`c15Prerequisites` id `N7`): without a valid, head-bound, independently verified N7 record C15 prints `BLOCKED` with `N7_PREREQUISITE_UNMET` and the verdict is never `ELIGIBLE_FOR_FOUNDER_SIGNATURE`.
+  Before revoking the legacy role: verify remaining dependencies, prepare rollback, confirm each service works through its own independent credentials. Before the C15 signature is requested: (1) execute the authorized N7 revocation; (2) verify the legacy role can no longer authenticate; (3) verify independent services remain operational; (4) verify no unauthorized cross-database access remains; (5) record runtime evidence and independent verification (record kind `TEST_RUNTIME_VERIFIED`, fields `checks.*` all `true`, `executedBy` and a different-family `verifiedBy`, review record `N7` APPROVE at the candidate heads); C02 must itself be MET on its own credential-isolation evidence.
+  Failure: `N7_PREREQUISITE_UNMET`, no request to the founder; `SEPARATION_CLOSED` stays blocked.
 
 ## 3. Dependency graph (ANALYSIS from section 2)
 
@@ -246,7 +249,7 @@ Expected verifier state at T+2:00 if everything above holds: C4 and C7 MET, C14 
 | SSO-1 sitting: CP-23 step 2 prefix check, step 3 agent-roles apply (and Q-732 revoke), G-2 Option B permission set, Q-019 `view=host` host-role session, F-c host shell, Q-616 KMS state and plan encryption migration run, G5 Option Q principal creation | AWS SSO, privileged apply | C1, C2, C3, C5, C6, C8, C9 and C10 (AFTER), C11, C12, C13 |
 | ADM-2 sitting (control-plane super admin) | step-up MFA | C12 |
 | C9/C10 private 0600 tenant scope file (says only that it exists) | founder-owned input | C9, C10 |
-| C07 widening beyond 79 and 32, or any DROP TABLE; P5b drops (Marketplace 581, backend-components 177); N7 old-login retirement; MFA-gated or LAUNCH_LOCKED flags (backend-components 141); a larger TEST host (about USD 30 per month) | class G or D | C7, C5 tail, C2 tail, C11 |
+| C07 widening beyond 79 and 32, or any DROP TABLE; P5b drops (Marketplace 581, backend-components 177); N7 old-login retirement (a C15 prerequisite, not an H0 blocker); MFA-gated or LAUNCH_LOCKED flags (backend-components 141); a larger TEST host (about USD 30 per month) | class G or D | C7, C5 tail, C2 tail, C11 |
 | Any MFA or protected-setting step that appears during C14 (F3) | token owner | C14 |
 
 Coordinator-only, not founder: H0 registration and freeze record, window GRANTs, the Q-381 read grant, rulings (D-b, D-d, P9 waiver), merge or defer of open PRs, C14 dispatch under R5, naming reviewers and sessions. Reviewer records come from other agents, never the evidence author.

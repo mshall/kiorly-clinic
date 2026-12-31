@@ -9,7 +9,7 @@
 //
 // A file becomes a record only when ALL hold: type ANSWER; verdict exactly APPROVE or CHANGES_REQUESTED; head (`bound-head`, else
 // `review-head`) is 40 lowercase hex; reviewer (`review-reviewer`, else `from`) and `review-session` present; `criterion` present as `4`
-// or `C4` (case-insensitive, normalised to the integer 4 the verifier compares) and `review-repo` present. REQUIRED front matter
+// or `C4` (case-insensitive, normalised to the integer 4 the verifier compares), or `N7` (the C15 prerequisite review, kept as the string 'N7') and `review-repo` present. REQUIRED front matter
 // fields: type ANSWER, review-verdict, bound-head (or review-head), review-reviewer (or from), review-session, criterion,
 // review-repo (the verifier matches on criterion, repo, reviewer and session). `source` is the git ref when read from git; a --dir read carries the
 // given label (default `local-dir`), which the verifier rejects as UNTRUSTED_REVIEW_SOURCE unless it equals the trusted base.
@@ -34,8 +34,10 @@ export function parseFrontMatter(text) {
   return null; // unterminated front matter is not a record
 }
 
-/** `4`, `C4`, `c4` -> 4; anything else (empty, `C 4`, `C14x`, `C0`) -> null. Whole-string match, so C14 is 14, never 1. */
+/** `4`, `C4`, `c4` -> 4; `N7`/`n7` -> 'N7' (the C15 prerequisite, SEP-N7-H0 Option 2); anything else (empty, `C 4`, `C14x`, `C0`, `N8`) -> null.
+ *  Whole-string match, so C14 is 14, never 1. */
 export function parseCriterion(v) {
+  if (/^[Nn]7$/.test(String(v ?? '').trim())) return 'N7';
   const m = /^[Cc]?([1-9]\d{0,2})$/.exec(String(v ?? '').trim());
   return m ? Number(m[1]) : null;
 }

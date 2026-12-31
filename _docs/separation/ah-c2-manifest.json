@@ -124,7 +124,7 @@
       "title": "Credentials isolated",
       "risk": 4,
       "planState": "PARTIAL",
-      "knownGap": "Phase B roles not applied on TEST; foreign-secret audit not written. N7 (old login retirement) is a separate founder action tracked outside this row.",
+      "knownGap": "Phase B roles not applied on TEST; foreign-secret audit not written. Moved verbatim from the former blocker (SEP-N7-H0 Option 2, 31 Dec 2026): \"Phase B; old login role retirement (N7) is founder-only\". N7 is now a mandatory C15 final-closure prerequisite (c15Prerequisites, id N7), not a C02 blocker and not an H0 prerequisite; C02 still needs its own credential-isolation evidence.",
       "evidenceSource": "static audit over the service manifests (A2) plus the T-11 role catalog",
       "threshold": {
         "text": "4 roles per database (12 total); 0 foreign secrets",
@@ -180,7 +180,7 @@
           "session": "kimi-ahc2-c02-verifier-20261231"
         }
       ],
-      "blocker": "Phase B; old login role retirement (N7) is founder-only",
+      "blocker": null,
       "founderGate": true
     },
     {
@@ -1119,6 +1119,45 @@
       ],
       "blocker": null,
       "founderGate": true
+    }
+  ],
+  "c15Prerequisites": [
+    {
+      "id": "N7",
+      "title": "Old login role retirement (legacy role revoked, independent credentials proven)",
+      "decision": "SEP-N7-H0 Option 2, founder decision 31 Dec 2026: N7 moves from an H0 blocker to a mandatory C15 final-closure prerequisite; it is not an exemption, waiver or optional follow-up.",
+      "requirements": [
+        "Before revoking the legacy role: verify remaining dependencies, prepare rollback, and confirm each service works through its own independent credentials.",
+        "Before requesting the founder C15 signature: execute the authorized N7 revocation.",
+        "Verify the legacy role can no longer authenticate.",
+        "Verify independent services remain operational.",
+        "Verify no unauthorized cross-database access remains.",
+        "Record runtime evidence and independent verification; ensure C02 satisfies its actual credential-isolation requirements.",
+        "C15 and SEPARATION_CLOSED stay blocked until N7 is completed and verified."
+      ],
+      "requiredChecks": [
+        "revocationExecuted",
+        "legacyRoleCannotAuthenticate",
+        "independentServicesOperational",
+        "noUnauthorizedCrossDatabaseAccess",
+        "rollbackPrepared",
+        "runtimeEvidenceRecorded",
+        "dependenciesVerifiedBeforeRevocation"
+      ],
+      "requiredEvidenceKinds": [
+        "MEASURED"
+      ],
+      "allowedEnvironments": [
+        "TEST"
+      ],
+      "requiredEvidenceClass": "TEST_RUNTIME_VERIFIED",
+      "applicableRepos": [
+        "backend-components",
+        "clinic",
+        "marketplace",
+        "provider-services"
+      ],
+      "evidence": []
     }
   ]
 }

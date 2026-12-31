@@ -4,7 +4,7 @@
 //
 // Rule (Clinic only): a later Clinic head T counts as "the candidate has not moved" only if (a) the registered candidate H0 is
 // an ancestor of T, (b) every path in `git diff --name-only H0..T` is under `_docs/`, (c) the manifest at T and at H0, with
-// `candidate.repos.*.sha` and every `rows[*].evidence` removed, is canonical-JSON sha256 equal. The other repos stay strict.
+// `candidate.repos.*.sha` and every `rows[*].evidence` and `c15Prerequisites[*].evidence` removed, is canonical-JSON sha256 equal. The other repos stay strict.
 //
 // Two halves: this script (reads git, writes a chain JSON to stdout, a reviewer can re-run it with --verify) and the pure
 // functions below, which the OFFLINE verifier (`ah-c2-verify.mjs --registration-chain file`) uses without spawning anything.
@@ -37,6 +37,8 @@ export function manifestSkeleton(manifest) {
   const m = JSON.parse(JSON.stringify(manifest));
   if (isObj(m.candidate?.repos)) for (const r of Object.values(m.candidate.repos)) if (isObj(r)) delete r.sha;
   if (Array.isArray(m.rows)) for (const row of m.rows) if (isObj(row)) delete row.evidence;
+  // SEP-N7-H0 Option 2: the N7 C15-prerequisite evidence ref is registered after H0 like row evidence; its requirement text stays in the skeleton.
+  if (Array.isArray(m.c15Prerequisites)) for (const p of m.c15Prerequisites) if (isObj(p)) delete p.evidence;
   return m;
 }
 export const skeletonSha256 = (manifest) => createHash('sha256').update(canonicalJson(manifestSkeleton(manifest))).digest('hex');
@@ -159,7 +161,7 @@ export function buildChain({ repoDir, h0, head, manifestPath = DEFAULT_MANIFEST_
   for (let i = 0; i + 1 < ns.length; i += 2) changedEntries.push({ status: ns[i], path: ns[i + 1] });
   const m0 = manifestAt(repoDir, h0, manifestPath); const m1 = manifestAt(repoDir, head, manifestPath);
   const dir = evidenceDir(manifestPath);
-  const refsOf = (m) => (Array.isArray(m.rows) ? m.rows.flatMap((r) => (Array.isArray(r?.evidence) ? r.evidence : [])) : []).map((e) => e?.file).filter((f) => typeof f === 'string').map((f) => posix.normalize(`${dir}/${f}`));
+  const refsOf = (m) => [...(Array.isArray(m.rows) ? m.rows.flatMap((r) => (Array.isArray(r?.evidence) ? r.evidence : [])) : []), ...(Array.isArray(m.c15Prerequisites) ? m.c15Prerequisites.flatMap((r) => (Array.isArray(r?.evidence) ? r.evidence : [])) : [])].map((e) => e?.file).filter((f) => typeof f === 'string').map((f) => posix.normalize(`${dir}/${f}`));
   const evidenceFiles = [...new Set(refsOf(m0))].sort();
   const named = new Set();
   for (const [sha, files] of [[h0, evidenceFiles], [head, [...new Set(refsOf(m1))]]]) {
