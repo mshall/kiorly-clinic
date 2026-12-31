@@ -168,19 +168,29 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
   const diff = m.rows.map((r, i) => (JSON.stringify(r) !== JSON.stringify(PRE_R7.rows[i]) ? r.id : null)).filter((x) => x !== null);
   assert.equal(m.rows.length, PRE_R7.rows.length);
   // H0 pre-freeze definitions PR: rows 7, 11, 13 also differ (threshold/evidenceSource/knownGap/blocker text only; see ah-c2-open-definitions.test.mjs).
-  assert.deepEqual(diff, [4, 7, 9, 10, 11, 13]);
+  // Pre-H0 manifest PR (31 Dec): every row except 4 (already pinned below) now names verifiers; blocker text moved to knownGap on 1, 3, 6, 8, 9, 10, 14, 15.
+  assert.deepEqual(diff, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  for (const r of m.rows.filter((x) => x.id !== 4 && x.id !== 7 && x.id !== 11 && x.id !== 13)) {
+    const b = PRE_R7.rows.find((x) => x.id === r.id);
+    const keys = Object.keys(r).filter((k) => JSON.stringify(r[k]) !== JSON.stringify(b[k])).sort();
+    const allowed = r.id === 9 || r.id === 10 ? ['allowedEnvironments', 'blocker', 'knownGap', 'verifiers'] : [];
+    for (const k of keys) assert.ok(['blocker', 'verifiers'].includes(k) || allowed.includes(k), `row ${r.id}: unexpected change to ${k}`);
+    assert.deepEqual(r.evidence, b.evidence);
+    if (![2, 5, 12].includes(r.id) && keys.includes('blocker')) assert.equal(r.blocker, null);
+    if ([2, 5, 12].includes(r.id)) assert.equal(r.blocker, b.blocker);
+  }
   // Row 13 (Q-830, R2 ruling): only the threshold text changes (PROPOSAL wording removed); checks and every other field stay.
   const r13 = m.rows.find((x) => x.id === 13);
   const b13 = PRE_R7.rows.find((x) => x.id === 13);
-  assert.deepEqual(Object.keys(r13).filter((k) => JSON.stringify(r13[k]) !== JSON.stringify(b13[k])).sort(), ['blocker', 'knownGap', 'threshold']);
+  assert.deepEqual(Object.keys(r13).filter((k) => JSON.stringify(r13[k]) !== JSON.stringify(b13[k])).sort(), ['blocker', 'knownGap', 'threshold', 'verifiers']);
   assert.deepEqual(r13.threshold.checks, b13.threshold.checks);
   assert.ok(r13.threshold.text.startsWith('3 of 3 databases equal; RTO at most 300 s per TEST database'));
-  // Rows 7 and 11 (open definitions D-a, D-b, D-d): wording and the row-7 check set change; evidence and verifiers stay empty.
+  // Rows 7 and 11 (open definitions D-a, D-b, D-d): wording and the row-7 check set change; evidence stays empty; verifiers are named only.
   for (const id of [7, 11]) {
     const r = m.rows.find((x) => x.id === id);
     const b = PRE_R7.rows.find((x) => x.id === id);
     assert.deepEqual(r.evidence, b.evidence);
-    assert.deepEqual(r.verifiers, b.verifiers);
+    assert.equal(new Set(r.verifiers.map((v) => v.agent)).size, 2); // named only (31 Dec), no review record
     assert.equal(r.blocker, null);
   }
   // Row 4: evidence pointer moved to the C4 re-registration record; Q-428 design 3a pre-H0 edit also binds kimi verifier
@@ -196,7 +206,8 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
   assert.deepEqual(r4.evidence, [{ file: 'evidence/c4-non-owned-accounted-20261228.json', sha256: 'b723007a4c92b5650431ffeb59ff47f61da41ebf34b292d94a77fd6efdfeb4c7' }]);
   for (const r of m.rows.filter((x) => x.id === 9 || x.id === 10)) {
     const b = PRE_R7.rows.find((x) => x.id === r.id);
-    assert.deepEqual(Object.keys(r).filter((k) => JSON.stringify(r[k]) !== JSON.stringify(b[k])).sort(), ['allowedEnvironments', 'knownGap']);
+    // Row 9 already named verifiers in the pre-R7 fixture, row 10 gains them (31 Dec); blocker moves to knownGap on both.
+    assert.deepEqual(Object.keys(r).filter((k) => JSON.stringify(r[k]) !== JSON.stringify(b[k]) && k !== 'verifiers').sort(), ['allowedEnvironments', 'blocker', 'knownGap']);
     assert.deepEqual(r.allowedEnvironments, ['TEST', 'TEST_SNAPSHOT']);
     assert.ok(r.knownGap.startsWith(b.knownGap));
     assert.ok(!/\bMET\b/.test(r.knownGap.slice(b.knownGap.length)));
