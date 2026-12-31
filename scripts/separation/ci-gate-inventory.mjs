@@ -60,10 +60,11 @@
 // commits with no merged-PR attribution (mailbox and direct pushes), which is thousands on the real Clinic window and does not
 // fit the 5000/hour core limit. GraphQL cannot list a commit's files, so `--git-dirs map.json` ({repoKey: path of a full local
 // clone}) answers those paths from the clone (`git diff-tree`, first parent, renames split into old and new path; a shallow clone
-// is refused, as is a clone with info/grafts or refs/replace/*, or whose `origin` url is not the repo; git runs with replace refs
+// is refused, as is a clone with info/grafts or refs/replace/*, or whose `origin` is not exactly ONE url (`--get-all`) of the repo, or with any
+// url.<base>.insteadOf/pushInsteadOf rule; git runs with a scrubbed environment (PATH, HOME, GIT_NO_REPLACE_OBJECTS only), replace refs
 // off and a 120 s timeout; a sha the clone lacks falls back to REST). Same classification either way. stderr lists per repo how many
-// commits local git answered vs REST (a mapped repo with REST fallbacks is warned about; `--require-local` makes that exit 2). `--max-requests N` refuses to start when
-// `gh api rate_limit` shows fewer than N core calls left (exit 2) and stops with exit 2, no evidence, the moment call N+1 would
+// commits local git answered vs REST (also in the evidence, inputs.pathSources; a mapped repo with REST fallbacks is warned about; `--require-local` makes that exit 2). `--max-requests N` first spends ONE gh call (counted in the budget)
+// on `gh api rate_limit` and refuses to start when it shows fewer than N core calls left (exit 2: the operator threshold is N, e.g. 600) and stops with exit 2, no evidence, the moment call N+1 would
 // be needed; a secondary rate limit is retried up to 3 attempts honouring Retry-After (capped). Without these flags nothing changes.
 // E3 (empty merge): a commit with no merged-PR attribution, 2+ parents and an EMPTY diff against its first parent (local git: rev-list
 // parents; REST: `parents` length with zero files) is recorded `{paths: [], emptyMerge: true}` and counted (stderr `empty merge commits`,
@@ -86,7 +87,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { classify as classifyDocs } from '../ci/docs-only/allowlist.mjs';
 import { readNegativeControl } from './ci-negative-control-reader.mjs';
-import { buildChain, chainOk } from './ah-c2-registration-chain.mjs';
+import { buildChain, chainOk, scrubbedGitEnv } from './ah-c2-registration-chain.mjs';
 
 export const TOOL_VERSION = 'ci-gate-inventory/0.2.0';
 export const REPO_KEYS = ['clinic', 'marketplace', 'provider-services', 'backend-components'];
@@ -400,6 +401,7 @@ export function measure({ declared, observed, now = new Date(), environment = 'F
       requiredChecks: Object.fromEntries(REPO_KEYS.map((k) => [k, declared.repos[k].requiredChecks])),
       declaredExclusionIds: Object.fromEntries(REPO_KEYS.map((k) => [k, (declared.repos[k].exclusions ?? []).map((e) => e.id)])),
       acceptedDirectPushes: Object.fromEntries(REPO_KEYS.map((k) => [k, (declared.repos[k].acceptedDirectPushes ?? []).map((e) => e.sha)])),
+      pathSources: Object.fromEntries(REPO_KEYS.filter((k) => observed.repos[k].pathSources !== undefined).map((k) => [k, observed.repos[k].pathSources])),
       acceptedDescendants: Object.fromEntries(REPO_KEYS.filter((k) => observed.repos[k].descendant !== undefined).map((k) => [k, observed.repos[k].descendant])),
       emptyMergeCommits: Object.fromEntries(REPO_KEYS.map((k) => [k, observed.repos[k].commits.filter((c) => c.emptyMerge === true).map((c) => c.sha)])),
       negativeControlRuns: observed.negativeControlRuns.map((r) => ({ id: r.id, repo: r.repo, runId: r.runId, headSha: r.headSha, conclusion: r.conclusion, workflow: r.workflow, event: r.event, failedJobs: r.failedJobs })),
@@ -515,7 +517,7 @@ export function githubSlugOf(url) {
  * output is raw bytes (the caller decodes), and a hung git is killed after `timeoutMs` (the timeout throws, so it is never data). */
 export function defaultGit(gitDir, { bin = 'git', timeoutMs = 120_000 } = {}) {
   return (args) => execFileSync(bin, ['-c', 'core.useReplaceRefs=false', '-C', gitDir, ...args], {
-    encoding: 'buffer', maxBuffer: 256 * 1024 * 1024, timeout: timeoutMs, killSignal: 'SIGKILL', env: { ...process.env, GIT_NO_REPLACE_OBJECTS: '1' },
+    encoding: 'buffer', maxBuffer: 256 * 1024 * 1024, timeout: timeoutMs, killSignal: 'SIGKILL', env: scrubbedGitEnv(),
   });
 }
 
@@ -546,6 +548,10 @@ export function localGitPaths(gitDir, git = defaultGit(gitDir), { expectedSlug =
     if (urls.length === 0) fail('no origin remote url; the clone cannot be tied to its repository');
     if (urls.length > 1) fail(`origin has ${urls.length} urls (remote.origin.url is set more than once); the clone cannot be tied to one repository`);
     const url = urls[0];
+    // a rewrite rule (`url.<base>.insteadOf` / `pushInsteadOf`, from any config level) changes where `origin` really points: refused
+    let rewrites = '';
+    try { rewrites = txt(git(['config', '--get-regexp', '^url\\..*\\.(insteadof|pushinsteadof)$'])).trim(); } catch (e) { if (e?.status !== 1) fail(`could not check for url rewrite rules (${String(e.message).split('\n')[0]})`); }
+    if (rewrites !== '') fail('a url.<base>.insteadOf or pushInsteadOf rewrite rule is configured, so the origin url is not what git uses; refused');
     const got = githubSlugOf(url);
     if (got === null || got !== String(expectedSlug).toLowerCase()) fail(`origin is ${got === null ? 'not a github.com url' : got}, expected ${expectedSlug} (clone mapped to the wrong repo key?)`);
   }
@@ -628,7 +634,7 @@ export function collectRepo(spec, run) {
     }
   }
   const commits = collectCommits(spec, run);
-  return { sha: spec.sha, startCommit: spec.startCommit, checkRuns, exclusions, commits, complete: true, ...(descendant ? { descendant } : {}) };
+  return { sha: spec.sha, startCommit: spec.startCommit, checkRuns, exclusions, commits, complete: true, ...(descendant ? { descendant } : {}), ...(spec.counters ? { pathSources: { ...spec.counters } } : {}) };
 }
 
 /** E1: the descendant acceptor for one clone, built on the registration chain (no second definition of "docs-only descendant").

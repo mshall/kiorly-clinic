@@ -325,3 +325,46 @@ test('a clone with several origin urls is refused with a message that says so (n
 test('the module imports node:fs once', () => {
   assert.equal((fs.readFileSync(new URL('./ci-gate-inventory.mjs', import.meta.url), 'utf8').match(/from 'node:fs'/g) ?? []).length, 1);
 });
+
+// =================================================================================================== review 287 follow-ups
+import { scrubbedGitEnv } from './ah-c2-registration-chain.mjs';
+const withEnv = (vars, fn) => { const old = {}; for (const [k, v] of Object.entries(vars)) { old[k] = process.env[k]; process.env[k] = v; } try { return fn(); } finally { for (const [k, v] of Object.entries(old)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } } };
+test('scrubbed git env: only PATH, HOME and GIT_NO_REPLACE_OBJECTS, whatever the parent carries', () => {
+  const e = withEnv({ GIT_DIR: '/x', GIT_WORK_TREE: '/y', GIT_SHALLOW_FILE: '/z', GIT_CONFIG_GLOBAL: '/g', GIT_ALTERNATE_OBJECT_DIRECTORIES: '/a', GIT_OBJECT_DIRECTORY: '/o', GIT_GRAFT_FILE: '/f', GIT_REPLACE_REF_BASE: 'refs/r/' }, () => scrubbedGitEnv());
+  assert.deepEqual(Object.keys(e).sort(), ['GIT_NO_REPLACE_OBJECTS', 'HOME', 'PATH']); assert.equal(e.GIT_NO_REPLACE_OBJECTS, '1');
+});
+test('GIT_DIR in the parent env cannot make a shallow clone pass the shallow check (default git, scrubbed env)', () => {
+  const full = clinic(); const shallow = tmp('c14-shallow-'); dirs.push(shallow);
+  execFileSync('git', ['clone', '-q', '--depth', '1', `file://${full.dir}`, path.join(shallow, 'c')], { env: GENV });
+  const sdir = path.join(shallow, 'c'); git(sdir, 'remote', 'set-url', 'origin', `https://github.com/${SLUG}.git`);
+  withEnv({ GIT_DIR: path.join(full.dir, '.git') }, () => assert.throws(() => M.localGitPaths(sdir, undefined, { expectedSlug: SLUG }), /shallow/));
+  assert.throws(() => M.localGitPaths(sdir, undefined, { expectedSlug: SLUG }), /shallow/);
+});
+test('GIT_DIR and GIT_SHALLOW_FILE in the parent env do not change the answers for a good clone', () => {
+  const r = clinic(); const other = clinic();
+  withEnv({ GIT_DIR: path.join(other.dir, '.git'), GIT_SHALLOW_FILE: path.join(other.dir, 'nope') }, () => {
+    const f = M.localGitPaths(r.dir, undefined, { expectedSlug: SLUG }); assert.deepEqual(f(r.h0), ['src/b.ts']);
+  });
+});
+test('GIT_DIR in the parent env cannot redirect the registration chain used by --allow-docs-only-descendant', () => {
+  const r = clinic(); const head = r.commit({ '_docs/agent-mailbox/m1.md': 'x\n' }, 'docs'); const other = clinic();
+  withEnv({ GIT_DIR: path.join(other.dir, '.git') }, () => { const a = desc(r)(r.h0, head); assert.equal(a.ok, true); assert.equal(a.descendantPaths, 1); });
+});
+test('origin binding: a url.<base>.insteadOf or pushInsteadOf rule (repo level) refuses; a clean clone still passes', () => {
+  for (const key of ['insteadOf', 'pushInsteadOf']) {
+    const r = clinic(); git(r.dir, 'config', `url.https://evil.example/.${key}`, 'https://github.com/');
+    assert.throws(() => M.localGitPaths(r.dir, undefined, { expectedSlug: SLUG }), (e) => e instanceof M.IncompleteData && /insteadOf or pushInsteadOf/.test(e.message), key);
+  }
+  assert.equal(typeof M.localGitPaths(clinic().dir, undefined, { expectedSlug: SLUG }), 'function');
+});
+test('origin binding: an insteadOf probe that fails for another reason than "no match" refuses (never read as clean)', () => {
+  const r = clinic(); const pass = (a) => execFileSync('git', ['-C', r.dir, ...a], { encoding: 'utf8' });
+  const g = (a) => { if (a[0] === 'config' && a[1] === '--get-regexp') throw Object.assign(new Error('boom'), { status: 128 }); return pass(a); };
+  assert.throws(() => M.localGitPaths(r.dir, g, { expectedSlug: SLUG }), /could not check for url rewrite/);
+});
+test('evidence output carries the per-repo local/REST/emptyMerge counts (inputs.pathSources)', () => {
+  const r = clinic(); const out = M.collectRepo(specFor(r, r.h0, { counters: { local: 0, rest: 0 } }), stubRun({ main: r.h0, shas: [r.h0] }));
+  assert.deepEqual(out.pathSources, { local: 1, rest: 0 });
+  const [d, o] = okInput(); o.repos.clinic.pathSources = { local: 5, rest: 1, emptyMerge: 1 };
+  assert.deepEqual(M.measure({ declared: d, observed: o, now: new Date('2026-12-31T11:00:00Z'), environment: 'LOCAL' }).evidence.inputs.pathSources, { clinic: { local: 5, rest: 1, emptyMerge: 1 } });
+});
