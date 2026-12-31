@@ -12,6 +12,7 @@
 //   merge --repo R --pr N [--execute]    governed merge: gate + plan; dry run by default, real merge disabled by policy (no unattended mode)
 //   status                               queue, devices, worker heartbeat
 //   select --repo R --pr N               show the affected selection for a PR
+//   requeue --repo R --sha S             FAILED/ERROR jobs for that exact head back to QUEUED (attempts kept; evidence and gate untouched)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -104,6 +105,19 @@ async function main() {
     const res = verifyRaw(fs.readFileSync(v.file, 'utf8'), { registry: readRegistry(h), now: Date.now(), expect: { repo: v.repo, head: v.sha, ...(v.tree ? { tree: v.tree } : {}) }, requiredClasses: String(v.classes ?? '').split(',').filter(Boolean), maxAgeMs: Number(v['max-age-hours'] ?? 24) * 3600e3 });
     out({ decision: res.verdict, schema: SCHEMA_ID, problems: res.problems }); process.exit(res.allow ? 0 : 1);
   }
+  if (cmd === 'requeue') { // queue-only operator action: no device config, no evidence read/write, no gate call
+    const repo = String(v.repo ?? '').trim(); const sha = String(v.sha ?? '').trim().toLowerCase();
+    if (!repo || !sha) { console.error('requeue needs --repo R --sha S'); process.exit(2); }
+    if (!isSha(sha)) { console.error('requeue --sha must be a 40-hex commit sha'); process.exit(2); }
+    const q = queue();
+    try {
+      const res = q.requeue(repo, sha, Date.now());
+      const jobs = q.list().filter((j) => j.repo === repo && j.head_sha === sha).map((j) => ({ id: j.id, kind: j.kind, pr: j.pr, state: j.state, attempts: j.attempts }));
+      out({ repo, sha, ...res, ...(res.requeued === 0 ? { reason: 'NO_REQUEUEABLE_JOB' } : {}), jobs });
+      if (res.requeued === 0) process.exitCode = 1;
+    } finally { q.close(); }
+    return;
+  }
   const cfg = loadConfig(h);
   if (cmd === 'export') { const prof = profileFor(cfg, v.repo); const r = exportPublic({ repo: v.repo, head: v.sha, profileId: prof.profileId ?? v.repo.split('/')[1], h, ttlMs: v['ttl-hours'] ? Number(v['ttl-hours']) * 3600e3 : undefined }); return out({ exported: true, head: v.sha, result: r.doc.result, classes: r.doc.classes.map((c) => `${c.class}:${c.result}`), expiresAt: r.doc.expiresAt }); }
   if (cmd === 'discover') return out(await discover(cfg));
@@ -113,6 +127,6 @@ async function main() {
   if (cmd === 'merge') return mergeCmd(cfg);
   if (cmd === 'select') { const prof = profileFor(cfg, v.repo); const live = liveFor(v.repo, prof); git(prof.localClone, ['fetch', '--quiet', 'origin']); return out(select(changedFiles(prof.localClone, live.baseSha, live.head), prof)); }
   if (cmd === 'report') { const r = postStatus({ repo: v.repo, sha: v.sha, state: v.state, cls: v.class, dryRun: !v.post }); out(r); if (r.mode === 'BLOCKED') process.exitCode = 3; return; }
-  console.error('usage: kci <enroll|revoke|discover|work|gate|report|status|select> [options]  (see header of kci.mjs)'); process.exit(2);
+  console.error('usage: kci <enroll|revoke|discover|work|gate|report|requeue|status|select> [options]  (see header of kci.mjs)'); process.exit(2);
 }
 main().catch((e) => { console.error(`kci: ${e.message}`); process.exit(2); });

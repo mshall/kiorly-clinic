@@ -65,33 +65,29 @@ test('queue: an ERROR job at the 3-attempt limit is requeued with attempts kept 
 
 test('queue: requeue leaves PASSED, QUEUED, LEASED and CANCELLED jobs untouched', () => {
   const q = new Queue();
-  const passed = q.enqueue(job({ base: '1'.repeat(40) })); { const l = q.lease('w', 1000, 0); q.finish(l.id, 'w', 'PASSED'); }
+  // Fixed lease order: LEASED first, then PASSED, then FAILED; the plain QUEUED and CANCELLED jobs are enqueued last.
+  const leased = q.enqueue(job({ base: '3'.repeat(40) })); { const l = q.lease('w', 1000, 0); assert.equal(l.id, leased.id); }
+  const passed = q.enqueue(job({ base: '1'.repeat(40) })); { const l = q.lease('w', 1000, 0); assert.equal(l.id, passed.id); q.finish(l.id, 'w', 'PASSED'); }
+  const failed = q.enqueue(job({ base: '5'.repeat(40) })); { const l = q.lease('w', 1000, 0); assert.equal(l.id, failed.id); q.finish(l.id, 'w', 'FAILED'); }
   const queued = q.enqueue(job({ base: '2'.repeat(40) }));
-  const leased = q.enqueue(job({ base: '3'.repeat(40) })); q.lease('w', 1000, 0);
   const cancelled = q.enqueue(job({ base: '4'.repeat(40), pr: 9 })); q.cancelSuperseded(REPO, 9, OTHER, 0);
-  const failed = q.enqueue(job({ base: '5'.repeat(40) })); leaseFail(q);
+  const passedUpdated = q.get(passed.id).updated;
   const res = q.requeue(REPO, SHA, 999);
   assert.deepEqual(res, { requeued: 1, ids: [failed.id] });
   const state = Object.fromEntries(q.list().map((j) => [j.id, j.state]));
   assert.equal(state[passed.id], 'PASSED'); assert.equal(state[queued.id], 'QUEUED'); assert.equal(state[leased.id], 'LEASED'); assert.equal(state[cancelled.id], 'CANCELLED');
-  assert.equal(q.get(passed.id).updated !== 999, true);
+  assert.equal(q.get(passed.id).updated, passedUpdated, 'untouched rows keep their updated stamp');
 });
 
 test('queue: requeue matches only the exact repo and head (other repo, other head untouched)', () => {
   const q = new Queue();
-  const mine = q.enqueue(job({ base: '1'.repeat(40) }));
-  leaseFail(q);
-  // A second queue member on another repo and one on another head, both FAILED.
-  const q2 = new Queue();
-  q.enqueue(job({ repo: OTHER_REPO, base: '2'.repeat(40) }));
-  leaseFail(q, 'w'); // leases the oldest runnable (the OTHER_REPO job, since mine is FAILED now)
-  q.enqueue(job({ base: '3'.repeat(40), head: OTHER }));
-  leaseFail(q);
+  const mine = q.enqueue(job({ base: '1'.repeat(40) })); leaseFail(q);
+  const otherRepo = q.enqueue(job({ repo: OTHER_REPO, base: '2'.repeat(40) })); leaseFail(q);
+  const otherHead = q.enqueue(job({ base: '3'.repeat(40), head: OTHER })); leaseFail(q);
+  assert.equal(q.get(mine.id).state, 'FAILED'); assert.equal(q.get(otherRepo.id).state, 'FAILED'); assert.equal(q.get(otherHead.id).state, 'FAILED');
   const res = q.requeue(REPO, SHA, 77);
   assert.deepEqual(res, { requeued: 1, ids: [mine.id] });
-  const byBase = Object.fromEntries(q.list().map((j) => [j.base_sha[0], j]));
-  assert.equal(byBase['1'].state, 'QUEUED'); assert.equal(byBase['2'].state, 'FAILED'); assert.equal(byBase['3'].state, 'FAILED');
-  q2.close();
+  assert.equal(q.get(mine.id).state, 'QUEUED'); assert.equal(q.get(otherRepo.id).state, 'FAILED'); assert.equal(q.get(otherHead.id).state, 'FAILED');
 });
 
 test('queue: every FAILED/ERROR job of the head (different bases) is requeued and ids are reported in order', () => {
