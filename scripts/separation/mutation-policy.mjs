@@ -29,7 +29,7 @@
  *       surviving mutant / unexpected kill / restoration mismatch, 2 usage or setup error, 3 resource gate refused
  *       (NOT_RUN), 4 another run owns the same key (in-flight claim or mailbox/claim-row mention, no local evidence).
  */
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { availableParallelism, freemem, hostname, homedir, loadavg } from 'node:os';
@@ -47,7 +47,7 @@ export const LOAD_GATE_MAX = 40; // start only when the 1-minute load average is
 export const DISK_FLOOR_GIB = 150; // free disk floor on the repository volume (GiB)
 export const CLAIM_TTL_MS = 2 * 60 * 60 * 1000; // a claim older than 2 h is stale
 export const EXIT = Object.freeze({ OK: 0, FAIL: 1, USAGE: 2, RESOURCE: 3, CLAIMED: 4 });
-const SCHEMA_KEY = 'kiorly.mutation-key/1';
+const SCHEMA_KEY = 'kiorly.mutation-key/2';
 const SCHEMA_EVIDENCE = 'kiorly.mutation-evidence/1';
 
 const sha256Hex = (v) => createHash('sha256').update(v).digest('hex');
@@ -140,13 +140,36 @@ export function measureResources(root) {
   return { load1, freeGiB, memFreeGiB, ncpu, gate: { ok: reasons.length === 0, reasons } };
 }
 
-/** The key: tree hash of mutated files + tests, tool versions, configuration and threshold (section 17 point 2). */
+/** Sorted regular files under a directory with their sha256 and a digest of the sorted list (symlinks/scratch excluded). */
+export function treeDigest(root, relDir) {
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      const p = join(dir, entry.name);
+      if (entry.isDirectory()) walk(p);
+      else if (entry.isFile()) files.push({ file: p.slice(root.length + 1).split(String.fromCharCode(92)).join('/'), sha256: sha256File(p) });
+    }
+  };
+  if (existsSync(join(root, relDir))) walk(join(root, relDir));
+  files.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+  return { dir: relDir, files: files.length, sha256: sha256Hex(canonicalJson(files)) };
+}
+
+/**
+ * The key (section 17 point 2): sha256 over the tree hash of the mutated files and the test files, the whole suite
+ * input tree (every file under scripts/separation and _docs/separation, because the tests import helper modules and
+ * read manifest/fixture/markdown inputs from there), the policy + harness tool versions, the mutant catalogue /
+ * configuration and the unchanged threshold. Over-invalidating (a helper, fixture or test-doc change makes a new key)
+ * is intentional: evidence is only reused when what it proved is exactly the same.
+ */
 export function computeKey(root, mutants = MUTANTS) {
   const harnessPath = join(root, HARNESS_REL);
   const harnessSrc = readFileSync(harnessPath, 'utf8');
   const toolMatch = /const TOOL = '([^']+)'/.exec(harnessSrc);
   const mutatedFiles = [...new Set(mutants.flatMap((m) => m.edits.map((e) => e.file)))].sort().map((file) => ({ file, sha256: sha256File(join(root, file)) }));
   const testFiles = [...TEST_FILES].sort().map((file) => ({ file, sha256: sha256File(join(root, file)) }));
+  const suiteTrees = { scriptsSeparation: treeDigest(root, 'scripts/separation'), docsSeparation: treeDigest(root, '_docs/separation') };
   const configuration = {
     suite: SUITE,
     policyTool: POLICY_TOOL,
@@ -158,7 +181,7 @@ export function computeKey(root, mutants = MUTANTS) {
     requiredMutants: mutants.filter((m) => m.requirement.startsWith('required')).map((m) => m.id),
     threshold: THRESHOLD,
   };
-  const payload = { schema: SCHEMA_KEY, node: process.version, mutatedFiles, testFiles, configuration, threshold: THRESHOLD };
+  const payload = { schema: SCHEMA_KEY, node: process.version, mutatedFiles, testFiles, suiteTrees, configuration, threshold: THRESHOLD };
   return { key: sha256Hex(canonicalJson(payload)), payload, harnessTool: configuration.harness.tool, harnessSha256: configuration.harness.sha256 };
 }
 

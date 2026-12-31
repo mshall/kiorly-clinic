@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MUTANTS, TEST_FILES } from './ah-c2-q522-mutation-check.mjs';
@@ -66,43 +66,38 @@ test('canonicalJson is order-independent; computeKey is a 64-hex sha256 over mut
   const a = computeKey(ROOT); const b = computeKey(ROOT);
   assert.match(a.key, /^[0-9a-f]{64}$/); assert.equal(a.key, b.key);
   assert.equal(a.payload.mutatedFiles.length, 4); assert.equal(a.payload.testFiles.length, 10);
+  assert.equal(a.payload.schema, 'kiorly.mutation-key/2');
+  assert.ok(a.payload.suiteTrees.scriptsSeparation.files >= 200, 'whole scripts/separation tree hashed');
+  assert.ok(a.payload.suiteTrees.docsSeparation.files >= 300, 'whole _docs/separation fixture/input tree hashed');
+  assert.match(a.payload.suiteTrees.scriptsSeparation.sha256, /^[0-9a-f]{64}$/);
+  assert.match(a.payload.suiteTrees.docsSeparation.sha256, /^[0-9a-f]{64}$/);
   assert.equal(a.payload.configuration.suite, 'q522'); assert.equal(a.payload.configuration.policyTool, POLICY_TOOL);
   assert.equal(a.payload.threshold, THRESHOLD); assert.equal(a.payload.configuration.requiredMutants.length, 6);
   assert.equal(a.payload.configuration.harness.tool, 'ah-c2-q522-mutation-check/1');
 });
 
-test('key changes when a mutated file, a test file or the harness changes (exact-match reuse requires all to match)', () => {
+test('key changes when a mutated file, a test file, the harness, a helper module or a suite fixture changes (exact-match reuse requires all to match)', () => {
   const tmp = mkTmp('q938-key-');
   try {
-    const files = [...new Set([...MUTANTS.flatMap((m) => m.edits.map((e) => e.file)), ...TEST_FILES, 'scripts/separation/ah-c2-q522-mutation-check.mjs'])].sort();
-    for (const f of files) { const dest = join(tmp, f); cpSync(join(ROOT, f), dest, { recursive: true }); }
-    // copySync needs the parent dirs; on a fresh tmp the dirname may not exist — retry with mkdir
-  } catch {
-    // handled below in a second attempt
-  }
-  try {
     const baseKey = computeKey(ROOT).key;
-    // fresh temp copy with directories created
-    const tmp2 = mkTmp('q938-key2-');
+    // copy the whole suite input tree (scripts/separation + _docs/separation) so helper imports and fixtures are present
+    for (const dir of ['scripts', '_docs']) mkdirSync(join(tmp, dir), { recursive: true });
+    cpSync(join(ROOT, 'scripts', 'separation'), join(tmp, 'scripts', 'separation'), { recursive: true });
+    cpSync(join(ROOT, '_docs', 'separation'), join(tmp, '_docs', 'separation'), { recursive: true });
+    assert.equal(computeKey(tmp).key, baseKey, 'identical copies must have the same key');
     const harness = 'scripts/separation/ah-c2-q522-mutation-check.mjs';
-    const files = [...new Set([...MUTANTS.flatMap((m) => m.edits.map((e) => e.file)), ...TEST_FILES, harness])];
-    for (const f of files) { const dest = join(tmp2, f); cpSync(join(ROOT, f), dest, { recursive: true }); }
-    // cpSync creates missing parent directories in Node 22+; if not, the test fails with a clear error. Copy directory tree as a fallback.
-    const copyWithParents = (root) => { for (const f of files) { const dest = join(root, f); cpSync(join(ROOT, f), dest, { recursive: true }); } };
-    void copyWithParents;
-    assert.equal(computeKey(tmp2).key, baseKey, 'identical copies must have the same key');
-    writeFileSync(join(tmp2, harness), readFileSync(join(tmp2, harness), 'utf8') + '\n');
-    assert.notEqual(computeKey(tmp2).key, baseKey, 'harness change must change the key');
-    // restore harness, change one mutated file, then one test file
-    cpSync(join(ROOT, harness), join(tmp2, harness));
-    assert.equal(computeKey(tmp2).key, baseKey);
-    const mutatedFile = MUTANTS[0].edits[0].file;
-    writeFileSync(join(tmp2, mutatedFile), readFileSync(join(tmp2, mutatedFile), 'utf8') + '\n// changed');
-    assert.notEqual(computeKey(tmp2).key, baseKey, 'mutated-file change must change the key');
-    cpSync(join(ROOT, mutatedFile), join(tmp2, mutatedFile));
-    writeFileSync(join(tmp2, TEST_FILES[0]), readFileSync(join(tmp2, TEST_FILES[0]), 'utf8') + '\n// changed');
-    assert.notEqual(computeKey(tmp2).key, baseKey, 'test-file change must change the key');
-    rmSync(tmp2, { recursive: true, force: true });
+    const bounce = (relFile, label) => {
+      const original = readFileSync(join(tmp, relFile));
+      writeFileSync(join(tmp, relFile), Buffer.concat([original, Buffer.from('\n// changed')]));
+      assert.notEqual(computeKey(tmp).key, baseKey, `${label} change must change the key`);
+      writeFileSync(join(tmp, relFile), original);
+      assert.equal(computeKey(tmp).key, baseKey, `${label} restore must restore the key`);
+    };
+    bounce(harness, 'harness');
+    bounce(MUTANTS[0].edits[0].file, 'mutated-file');
+    bounce(TEST_FILES[0], 'test-file');
+    bounce('scripts/separation/ah-c2-evidence-class.mjs', 'helper module');
+    bounce('_docs/separation/ah-c2-manifest.json', 'suite fixture');
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
