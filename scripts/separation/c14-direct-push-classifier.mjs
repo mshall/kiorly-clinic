@@ -307,6 +307,21 @@ export function scanDocRefs(git, rev) {
   return { tokens: refs.tokens, consumed: refs.consumed, workflowConsumed: wfRefs.consumed, files: names.length };
 }
 
+
+/** Integration hook (proposal for ci-gate-inventory.mjs collectRepo): sets `directClass` ('A'|'B'|'C'|'NONE') on every collected commit that has no merged PR,
+ * from local git and the same rules. commits = [{ sha, prNumbers, paths }] as collectCommits returns them. Pure read; returns the same array. */
+export function attachDirectClasses(commits, git, docRefs) {
+  const direct = commits.filter((c) => c.prNumbers.length === 0);
+  const rows = direct.map((c) => {
+    const toks = git(['rev-list', '--parents', '-n', '1', c.sha]).toString().trim().split(/\s+/);
+    return { c, commit: { sha: c.sha, parents: toks.slice(1) } };
+  });
+  const changes = rows.map((r) => changesOf(git, r.commit));
+  const blobs = readBlobs(git, changes.flatMap((cs) => cs.filter((ch) => (ch.status === 'A' || ch.status === 'M') && (ch.path.startsWith(MAILBOX_DIR) || QUEUE_RE.test(ch.path) || PROGRESS_RE.test(ch.path))).map((ch) => ch.newBlob)));
+  rows.forEach((r, i) => { r.c.directClass = classifyCommit(changes[i].map((ch) => ({ ...ch, content: blobs.get(ch.newBlob) ?? null })), { docRefs }).cls; });
+  return commits;
+}
+
 /** Full per-repo analysis of the direct (no merged PR) commits of start..head. */
 export function analyzeRange({ repo, git, start, head, prAttribution, accepted = [], docRefs = null }) {
   const commits = listRange(git, start, head);
@@ -385,7 +400,7 @@ export function reconcileHistorical(analysis, opts = {}) {
   }
   const disp = validateDispositions(opts.dispositions, everyDirect);
   for (const r of allRows) {
-    verify.push({ repo: r.repo, sha: r.sha, cls: r.cls, author: `${r.author.name} <${r.author.email}>`, committer: r.committer.name, at: r.at, topRule: r.topRule, topPath: r.topPath, paths: r.pathCount, subject: r.subject, originalCounted: r.originalCounted, disposition: disp.has(r.sha) ? { status: 'DISPOSITIONED', ...disp.get(r.sha) } : { status: 'UNVERIFIED' } });
+    verify.push({ repo: r.repo, sha: r.sha, cls: r.cls, author: `${r.author.name} <${r.author.email}>`, committer: r.committer.name, at: r.at, topRule: r.topRule, topPath: r.topPath, paths: r.pathCount, subject: r.subject, originalCounted: r.originalCounted, acceptedByDeclared: r.acceptedByDeclared === true, disposition: disp.has(r.sha) ? { status: 'DISPOSITIONED', ...disp.get(r.sha) } : { status: 'UNVERIFIED' } });
   }
   const reconciledBC = verify.length;
   const unverified = verify.filter((v) => v.disposition.status === 'UNVERIFIED').length;
@@ -429,7 +444,7 @@ export function evaluateProspective(baseline, observed, opts = {}) {
     const o = observed.repos[k]; if (!o) throw new ClassifierRefusal(`observed missing ${k}`);
     if (o.start !== baseline.heads[k]) throw new ClassifierRefusal(`${k}: window does not start at the baseline head ${baseline.heads[k].slice(0, 12)}`);
     const direct = o.rows.filter((r) => r.direct);
-    per[k] = { commits: o.rows.length, direct: direct.length, A: 0, B: 0, C: 0, NONE: 0 };
+    per[k] = { commits: o.rows.length, direct: direct.length, A: 0, B: 0, C: 0, NONE: 0, originalRuleCount: direct.filter((r) => r.originalCounted).length };
     for (const r of direct) {
       per[k][r.cls] += 1;
       if (disp.has(r.sha)) dispositioned.push({ repo: k, sha: r.sha, cls: r.cls, ...disp.get(r.sha) });
@@ -471,6 +486,8 @@ export function main(argv) {
       (which === 'hist' ? hist : prosp).repos[k] = analyzeRange({ repo: k, git, start: s, head: h, prAttribution: attr, accepted: which === 'hist' ? accepted : [], docRefs });
     }
   }
+  const rowsOut = arg('--rows-out', argv);
+  if (rowsOut) writeFileSync(rowsOut, JSON.stringify(Object.fromEntries(REPO_KEYS.map((k) => [k, { historical: hist.repos[k].rows.map((r) => ({ sha: r.sha, at: r.at, direct: r.direct, oc: r.originalCounted, cls: r.cls, rule: r.topRule ?? null, pr: r.prNumbers })), prospective: prosp.repos[k].rows.map((r) => ({ sha: r.sha, at: r.at, direct: r.direct, cls: r.cls, rule: r.topRule ?? null })) }]))));
   const historical = reconcileHistorical(hist);
   const prospective = evaluateProspective(baseline, prosp);
   const report = { generatedBy: CLASSIFIER_VERSION, note: 'LOCAL read-only measurement, not C14 evidence, not an acceptance of any commit', baseline, meta, historical, prospective };

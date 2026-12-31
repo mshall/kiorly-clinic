@@ -262,6 +262,19 @@ test('pipeline on a real git history: original count, classes, review record, co
     assert.equal(r.g('status', '--porcelain'), '');
   } finally { fs.rmSync(r.d, { recursive: true, force: true }); }
 });
+test('attachDirectClasses sets directClass on no-PR commits only (integration hook)', () => {
+  const r = tmpRepo();
+  try {
+    r.put('a.txt', 'x'); const s0 = r.commit('s');
+    r.put(`_docs/agent-mailbox/${NAME}`, '---\nfrom: a\n---\n'); const m = r.commit('m');
+    r.put('apps/x.ts', 'y'); const pr = r.commit('pr');
+    r.put('.github/workflows/x.yml', 'on: push'); const w = r.commit('w');
+    const git = M.makeGit(path.join(r.d, '.git'));
+    const commits = [m, pr, w].map((sha) => ({ sha, prNumbers: sha === pr ? [3] : [], paths: [] }));
+    M.attachDirectClasses(commits, git, M.buildDocRefs([]));
+    assert.deepEqual(commits.map((c) => c.directClass), ['A', undefined, 'C']);
+  } finally { fs.rmSync(r.d, { recursive: true, force: true }); }
+});
 test('attribution gaps fail closed', () => {
   const r = tmpRepo();
   try {
