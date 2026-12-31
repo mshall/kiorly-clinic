@@ -14,7 +14,7 @@ const tf = readFileSync(join(dir, 'marketplacesplit-b2.tf'), 'utf8');
 const sh = readFileSync(join(dir, 'marketplacesplit-b2-install.sh'), 'utf8');
 const HEAD = 'b755cff6a1c2d3e4f5061728394a5b6c7d8e9f01';
 const GOOD = 'a'.repeat(63) + 'b';
-const rec = (o = {}) => ({ sourceRepo: 'kiorly-marketplace', sourceHead: HEAD, frozenHead: HEAD, imageTag: 'b755cff6-marketplace-migrate', toolPath: 'scripts/marketplace-baseline-install.mjs', sha256: GOOD, ...o });
+const rec = (o = {}) => ({ sourceRepo: 'kiorly-marketplace', sourceHead: HEAD, frozenHead: HEAD, imageTag: HEAD, toolPath: 'prisma/split/baseline/marketplace.manifest.json', sha256: GOOD, ...o });
 
 test('the all-zero constant is refused (code ZERO)', () => {
   const r = checkPinConstant('0'.repeat(64));
@@ -28,10 +28,12 @@ test('malformed constants are refused: short, long, uppercase, non-hex, empty, n
 test('a 64 lowercase hex non-zero constant is accepted', () => assert.deepEqual(checkPinConstant(GOOD), { ok: true }));
 test('readTfPin reads the committed constant from marketplacesplit-b2.tf', () => assert.match(readTfPin(tf), /^[0-9a-f]{64}$/));
 test('readTfPin returns null when the constant is absent', () => assert.equal(readTfPin('locals {}'), null));
-test('the committed tf and install script are consistent: pin still all zero (fail closed) and passes the structural check', () => {
+test('the committed tf and install script are consistent: the pin is the measured manifest hash (option Z) and passes the structural check', () => {
   const r = checkB2Pin({ tfText: tf, installSh: sh });
   assert.equal(r.structureOk, true, JSON.stringify(r));
-  assert.equal(r.pinned, false); assert.equal(r.pinCode, 'ZERO');
+  assert.equal(r.pinned, true, JSON.stringify(r));
+  assert.equal(readTfPin(tf), 'c8d4805695bf5a8863e810069e17ca000b466f9a1f30b814cc6a2bed49c7eeec');
+  assert.equal(checkB2Pin({ tfText: tf.replace(/mp_b2_install_sha = "[0-9a-f]{64}"/, `mp_b2_install_sha = "${'0'.repeat(64)}"`), installSh: sh }).pinCode, 'ZERO');
 });
 test('structure check fails when the install script no longer refuses a hash mismatch with exit 6', () => {
   const r = checkB2Pin({ tfText: tf, installSh: sh.replaceAll('exit 6', 'exit 0') });
@@ -45,12 +47,13 @@ test('a valid record is accepted', () => assert.deepEqual(checkInstallRecord(rec
 test('record: source repo must be kiorly-marketplace', () => assert.equal(checkInstallRecord(rec({ sourceRepo: 'kiorly-clinic' })).code, 'SOURCE_REPO'));
 test('record: image must be built from the frozen Marketplace head (sourceHead equals frozenHead)', () =>
   assert.equal(checkInstallRecord(rec({ sourceHead: 'c'.repeat(40) })).code, 'NOT_FROZEN_HEAD'));
-test('record: tag form and its 8 hex must equal the head prefix', () => {
-  assert.equal(checkInstallRecord(rec({ imageTag: 'deadbeef-marketplace-migrate' })).code, 'TAG_HEAD_MISMATCH');
+test('record: tag is the full 40 hex github sha and equals the head', () => {
+  assert.equal(checkInstallRecord(rec({ imageTag: 'd'.repeat(40) })).code, 'TAG_HEAD_MISMATCH');
   assert.equal(checkInstallRecord(rec({ imageTag: 'latest' })).code, 'TAG_FORM');
+  assert.equal(checkInstallRecord(rec({ imageTag: 'b755cff6-marketplace-migrate' })).code, 'TAG_FORM');
 });
 test('record: tool path is fixed and a zero sha256 is refused', () => {
-  assert.equal(checkInstallRecord(rec({ toolPath: 'scripts/other.mjs' })).code, 'TOOL_PATH');
+  assert.equal(checkInstallRecord(rec({ toolPath: 'scripts/marketplace-baseline-install.mjs' })).code, 'TOOL_PATH');
   assert.equal(checkInstallRecord(rec({ sha256: '0'.repeat(64) })).code, 'ZERO');
 });
 test('record: a non-40-hex head is refused', () => assert.equal(checkInstallRecord(rec({ sourceHead: 'abc', frozenHead: 'abc' })).code, 'HEAD_FORMAT'));

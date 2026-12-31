@@ -1,14 +1,17 @@
 A="{{action}}"; T="{{tag}}"
 case "$A" in status|dry|apply|cleanup) ;; *) echo "refused: unknown action"; exit 2;; esac
-if [ "$A" != "status" ]; then [[ "$T" =~ ^[0-9a-f]{8}-marketplace-migrate$ ]] || { echo "refused: tag form"; exit 2; }; fi
-# B2 step `install`: the A3 pair (committed generated baseline pair, then plain `migrate deploy`; DR-1) on the EMPTY database kiorly_marketplace, as the MIGRATOR role. DRAFT, INERT, TEST only.
-# status   read only: ledger rows, table count. dry  runs the same guards and the install tool in its own dry mode. apply  runs the install. cleanup  removes the pulled image.
+if [ "$A" != "status" ]; then [[ "$T" =~ ^[0-9a-f]{40}$ ]] || { echo "refused: tag form"; exit 2; }; fi
+# B2 step `install` (OPTION Z, A8z; changes DR-1 A3: no dedicated install image or wrapper script): the A3 pair (committed generated baseline pair, then plain `migrate deploy`) on the EMPTY database kiorly_marketplace, as the MIGRATOR role,
+# run with the Prisma CLI that the EXISTING Marketplace release image already carries (apps/api/Dockerfile, built by release.yml, tag <repo_url>:<full github.sha>). DRAFT, INERT, TEST only.
+# status   read only: ledger rows, table count. dry  runs the same guards, pulls the image, checks the pin and the baseline files, runs NO tool and writes nothing. apply  runs `prisma migrate deploy`. cleanup  removes the pulled image.
+# The image config points migrate at the 234-migration history, so the document passes a config of its own (written to the run directory, mounted read-only, no password in it, absolute paths, no import) whose migrations path is the baseline directory
+# prisma/split/baseline/marketplace/migrations; the image entrypoint (which would run its own migrate deploy) is bypassed with --entrypoint prisma.
 # Guards before dry and apply (any refusal exits non-zero, nothing is changed): database exists; the database is EMPTY (no user relation of any kind, no user type, no user routine, no extension other than plpgsql, no large object,
 # no ledger table, no other session, no Marketplace container up or unreadable); the migrator password key exists; 5 GiB free; the install tool inside the image has the reviewed sha256.
 # After apply the document PROVES the result from the catalog, not from the tool's output: the ledger holds exactly the two committed entries, both finished and none rolled back, and the user tables of the database equal the
-# 308 listed Marketplace-owned tables plus the six replicated kernel tables EXACTLY (DR-1 item 3: the gate reads the manifest-derived list, not a number). A mismatch exits 4.
-# FAIL-CLOSED PIN: the install tool path inside the image and its sha256 are UNVERIFIED (no Marketplace install image exists yet; the committed pair is applied by plain `prisma migrate deploy`, the in-image wrapper is a PROPOSAL).
-# Until a reviewer sets the constant to the reviewed sha256 it is the all-zero value, which no file can have, so dry and apply refuse with exit 6. Refusals: 2 bad word, 3 database or image prerequisite, 4 post-install proof failed,
+# 309 listed Marketplace-owned tables plus the six replicated kernel tables (315) EXACTLY (DR-1 item 3: the gate reads the manifest-derived list, not a number; GrowthTouchQuarantine is installed like every other table). A mismatch exits 4.
+# FAIL-CLOSED PIN: sha256 of prisma/split/baseline/marketplace.manifest.json inside the image (it pins both migration files by sha256; the document ALSO recomputes those two file hashes and the directory listing inside the image and refuses, exit 6, unless they equal the manifest).
+# The constant is the value measured on Marketplace main 8a4287bb; it must be re-derived if the Marketplace candidate head changes that file (the check at H0 compares it with the frozen Marketplace head). An all-zero or different value refuses, exit 6. Refusals: 2 bad word, 3 database or image prerequisite, 4 post-install proof failed,
 # 5 password key missing, 6 pin, 7 database not empty or in use, 8 a probe could not run, 75 a deploy holds the host lock.
 echo "mode=$A target_db=$DB"
 n="$(dbn "$DB")" || exit 8; [ "$n" = 1 ] || { echo "refused: database $DB does not exist"; exit 3; }
@@ -21,7 +24,7 @@ if [ "$A" = status ]; then
   echo "user_tables=$(wc -l < "$ut" | tr -d ' ')"
   exit 0
 fi
-image="${KX_REGISTRY_URL:-registry.invalid}/marketplace:$T"
+image="${KX_REGISTRY_URL:-registry.invalid}/marketplace:$T"   # <repo_url>:<full github.sha> of release.yml; the registry path is UNVERIFIED
 if [ "$A" = cleanup ]; then
   irc=0; iout="$("$DK" image inspect "$image" 2>&1)" || irc=$?
   if [ "$irc" = 0 ]; then "$DK" image rm "$image" >/dev/null; echo "image removed"
@@ -48,14 +51,27 @@ pg="$(kx_secret_get postgres)" || { echo "refused: postgres bag unreadable"; exi
 pwm="$(jq -er '.kiorly_marketplace_migrator_password // empty' <<<"$pg")" || { echo "refused: migrator password key missing (run the B1 rolesplit apply first)"; exit 5; }
 [ -n "$pwm" ] || { echo "refused: migrator password key missing"; exit 5; }
 "$DK" pull -q "$image" >/dev/null
-got="$("$DK" run --rm "$image" sha256sum scripts/marketplace-baseline-install.mjs | awk '{print $1}')"
+got="$("$DK" run --rm --entrypoint sha256sum "$image" prisma/split/baseline/marketplace.manifest.json | awk '{print $1}')"
 [ -n "$got" ] && [ "$got" = "@@INSTALL_SHA@@" ] || { echo "refused: install tool hash in the image differs from the reviewed constant"; exit 6; }
 echo "install_tool_hash=match"
+# the two migration files and the directory listing inside the image must equal what the (pinned) manifest says
+CHK='const c=require("crypto"),f=require("fs"),d="prisma/split/baseline/",m=JSON.parse(f.readFileSync(d+"marketplace.manifest.json","utf8")),k=Object.keys(m.entries).sort(),w=d+"marketplace/migrations/";let ok=k.join()==="00000000000000_baseline,00000000000001_baseline_supplement";for(const e of k){ok=ok&&c.createHash("sha256").update(f.readFileSync(w+e+"/migration.sql")).digest("hex")===m.entries[e].sha256}ok=ok&&JSON.stringify(f.readdirSync(w).sort())===JSON.stringify(k.concat(["migration_lock.toml"]).sort());console.log(ok?"manifest_files_match":"manifest_files_differ")'
+chk="$("$DK" run --rm --entrypoint node "$image" -e "$CHK")" || { echo "refused: the baseline files in the image could not be checked"; exit 8; }
+[ "$chk" = manifest_files_match ] || { echo "refused: the baseline files in the image differ from the manifest"; exit 6; }
+echo "baseline_files_match_manifest=yes"
+if [ "$A" = dry ]; then echo "action=dry tool_exit=not_run would_apply=00000000000000_baseline,00000000000001_baseline_supplement"; echo "b2_install=DRY_OK"; exit 0; fi
 net="$("$DK" network ls --format '{''{.Name}''}' | awk '$1=="kx-test_default"{print $1}')"
 [ -n "$net" ] || { echo "refused: compose network not found"; exit 3; }
-E="$(mkt)"; O="$(mkt)"
+E="$(mkt)"; O="$(mkt)"; CFG="$(mkt)"
+cat > "$CFG" <<'__AHC2MPB2_CFG__'
+export default {
+  schema: '/repo/apps/api/prisma/schema.prisma',
+  migrations: { path: '/repo/apps/api/prisma/split/baseline/marketplace/migrations' },
+  datasource: { url: process.env.DATABASE_URL },
+};
+__AHC2MPB2_CFG__
+chmod 644 "$CFG"   # no secret in it; the container user (node) must read it
 printf 'KX_ENV=test\nDATABASE_URL=%s\n' "postgresql://kiorly_marketplace_migrator:$pwm@postgres:5432/$DB?schema=public" > "$E"
-flag=""; [ "$A" = apply ] && flag="--apply"
 # Q-228 (G2): B1 gives the migrator CONNECT only, but the committed baseline pair starts with `CREATE SCHEMA IF NOT EXISTS public` and two `CREATE EXTENSION` lines (btree_gist, pg_trgm, both trusted), which need CREATE on the database.
 # For apply only, the superuser grants CREATE on this one database to the migrator for the duration of the install and revokes it again as soon as the tool has exited, whatever its exit code (B1 stays as reviewed, least privilege is restored).
 # The revoke also runs from on_exit (the library EXIT trap calls it), so an interrupt, an SSM timeout or any failure between the grant and the explicit revoke below still removes the grant. INT and TERM become exits so that the EXIT trap fires.
@@ -65,12 +81,11 @@ on_exit() { [ "$GRANTED" = 1 ] || return 0; if revoke_grant; then echo "migrator
 trap 'exit 143' TERM; trap 'exit 130' INT; trap 'exit 129' HUP
 if [ "$A" = apply ]; then GRANTED=1; pgq postgres "grant create on database \"$DB\" to kiorly_marketplace_migrator" >/dev/null || { echo "refused: the temporary migrator grant could not be made"; exit 8; }; echo "migrator_database_create=granted_for_install"; fi
 rc=0
-"$DK" run --rm --network "$net" --env-file "$E" "$image" node scripts/marketplace-baseline-install.mjs $flag >"$O" 2>&1 || rc=$?
+"$DK" run --rm --network "$net" --env-file "$E" -v "$CFG:/tmp/mp-baseline.config.mjs:ro" --entrypoint prisma "$image" migrate deploy --config /tmp/mp-baseline.config.mjs >"$O" 2>&1 || rc=$?
 if [ "$A" = apply ]; then revoke_grant || { echo "b2_install=FAILED (the temporary migrator grant could not be revoked: revoke CREATE on $DB from the migrator by hand before anything else)"; exit 4; }; echo "migrator_database_create=revoked"; fi
 sed -E 's/[0-9]{12}/<A>/g; s#postgres(ql)?://[^ ]*#<url>#g' "$O" | cut -c1-2000 | awk 'NR<=200'
 echo "action=$A tool_exit=$rc"
 [ "$rc" = 0 ] || { echo "b2_install=FAILED (the install tool exited non-zero)"; exit 4; }
-if [ "$A" = dry ]; then echo "b2_install=DRY_OK"; exit 0; fi
 # proof from the catalog, never from the tool's words
 led="$(pgq "$DB" "$(ledger_ok_sql)")" || { echo "b2_install=FAILED (the ledger cannot be read)"; exit 4; }
 tot="$(pgq "$DB" "select count(*) from public._prisma_migrations")" || { echo "b2_install=FAILED (the ledger cannot be read)"; exit 4; }
