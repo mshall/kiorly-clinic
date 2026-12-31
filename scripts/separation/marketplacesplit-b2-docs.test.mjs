@@ -26,8 +26,8 @@ const REPL = ['InboxEvent', 'KvState', 'OutboxEvent', 'OwnerAccessIntent', 'Refu
 const PAY = ['LedgerEntry', 'LedgerTx', 'Payout', 'PaymentIntent', 'PaymentAttempt', 'PaymentDispute', 'PaymentMethodToken', 'Refund', 'PayLink', 'PayLinkIssue', 'PayRoutingDecision', 'PayWebhookInbox', 'PspSettlementFile', 'PspSettlementLine', 'PspSetting', 'PayKillSwitch', 'PayMatchSignal', 'PayOrgProviderPref', 'PayFraudAssessment'];
 // the ownership manifest (table-database-map.json at Marketplace main 8a4287bb; 308 at b755cff6) assigns 309 tables to MARKETPLACE, 6 are replicated kernel tables, the committed baseline creates 315 tables
 const MANIFEST_MARKETPLACE = 309;
-// option Z (A8z): the image tag is the 40 hex github sha of the Marketplace release image; the ONLY table allowed to be absent in the shared source database
-const TAG = 'abcdef1234567890abcdef1234567890abcdef12';
+// option Z (A8z): the image tag is the first 8 lowercase hex of the frozen Marketplace head (image platform:<sha8>, workflow "Deploy to kx-test"); the ONLY table allowed to be absent in the shared source database
+const TAG = 'abcdef12';
 const ABSENT_OK = ['GrowthTouchQuarantine'];
 
 const render = (script, { listSha, listCount } = {}) => {
@@ -45,7 +45,7 @@ test('three fixed T-11 documents under the marketplace-split prefix, no IAM or p
 
 test('parameters are allow-listed, no parameter selects a database, table or command', () => {
   assert.match(tf, /allowedPattern = "\^\(status\|dry\|apply\|cleanup\)\$"/);
-  assert.match(tf, /allowedPattern = "\^\(\[0-9a-f\]\{40\}\)\?\$"/);
+  assert.match(tf, /allowedPattern = "\^\(\[0-9a-f\]\{8\}\)\?\$"/);
   assert.match(tf, /allowedPattern = "\^\(dry\|apply\|outbox-types\)\$"/);
   assert.match(tf, /allowedPattern = "\^\(catalog\|counts\|fk\|roles\|restore\|all\)\$"/);
   for (const [k, s] of Object.entries(S)) {
@@ -402,10 +402,12 @@ test('A8z verify counts: with the table absent in the source the 308 others are 
 });
 
 // install
+const IID = `sha256:${'e'.repeat(64)}`;
 const instBase = (extra = []) => [
   ...extra,
   { m: 'count(*) from pg_database where datname', out: '1' },
   { m: 'inspect -f', out: '', err: 'Error: No such object: kx-test-platform-marketplace-1', rc: 1 },
+  { m: 'image inspect', out: IID },
   { m: 'to_regclass', out: 'f' },
   { m: 'pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind', out: '0' },
   { m: 'from pg_type t', out: '0' }, { m: 'from pg_proc p', out: '0' }, { m: 'from pg_extension', out: '0' }, { m: 'pg_largeobject_metadata', out: '0' }, { m: 'pg_stat_activity', out: '0' },
@@ -435,6 +437,11 @@ test('install: an empty database with the unreviewed (all-zero) pin refuses with
 test('install: a bad image tag refuses; status is read only', () => {
   const t = harness(S.install, { action: 'apply', tag: 'latest' }, { rules: instBase() });
   assert.equal(t.status, 2, t.out);
+  for (const bad of ['abcdef1234567890abcdef1234567890abcdef12', 'ABCDEF12', 'abcdef1', 'abcdef123', 'abcdeg12', 'abcdef12-marketplace']) {
+    const b = harness(S.install, { action: 'dry', tag: bad }, { rules: instBase() });
+    assert.equal(b.status, 2, `${bad}: ${b.out}`);
+    assert.doesNotMatch(b.log, / pull /);
+  }
   const s = harness(S.install, { action: 'status', tag: '' }, { rules: [...instBase(), { m: 'select case when to_regclass', out: 'absent' }, { m: "c.relname from pg_class c join pg_namespace n", out: '' }] });
   assert.equal(s.status, 0, s.out);
   assert.doesNotMatch(s.log, / pull | run |pg_dump/);
@@ -614,6 +621,7 @@ test('G1 table list: the seven Assistant tables of the Marketplace manifest are 
 
 const installRules = (extra = []) => [
   ...extra,
+  { m: 'image inspect', out: IID },
   { m: 'inspect -f', out: '', err: 'Error: No such object: kx-test-platform-marketplace-1', rc: 1 },
   { m: 'count(*) from pg_database where datname', out: '1' },
   { m: "to_regclass('public._prisma_migrations') is not null", out: 'f' },
@@ -766,3 +774,41 @@ test('G2 on a real PostgreSQL: after an interrupt in the middle of apply the mig
   assert.match(r.out, /migrator_database_create=revoked_on_exit/);
   assert.equal(has(), 'f', 'the grant is gone after the interrupt');
 }));
+
+test('A8b install pulls platform:<sha8> (not marketplace:<sha>) from the registry', () => {
+  const r = harness(S.install, { action: 'dry', tag: TAG }, { rules: installRules() });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.log, /pull -q registry\.invalid\/platform:abcdef12\n/);
+  assert.doesNotMatch(r.log, /\/marketplace:/);
+});
+test('A8b install resolves the pulled tag to the image id once and every run uses the id, never the tag', () => {
+  const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'migrate deploy', out: 'applied' }]) });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /image_id_pinned=yes/);
+  const runs = r.log.split('\n').filter((l) => /^run /.test(l));
+  assert.ok(runs.length >= 3, runs.join('\n'));
+  for (const l of runs) { assert.match(l, new RegExp(IID.replace(':', ':')), l); assert.doesNotMatch(l, /platform:abcdef12/, l); }
+});
+test('A8b install refuses (exit 8, nothing run) when the pulled image id cannot be read or has an odd form', () => {
+  for (const out of ['', 'abcdef', 'sha256:xyz']) {
+    const r = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'image inspect', out }]) });
+    assert.equal(r.status, 8, `${out}: ${r.out}`);
+    assert.doesNotMatch(r.log, /^run /m);
+    assert.doesNotMatch(r.log, /grant create/);
+  }
+});
+test('A8b install: the in-image file check reporting manifest_files_differ refuses with exit 6 and runs no tool (kills the skipped-recomputation mutant)', () => {
+  const pinnedOk = (script) => render(script).replace('0'.repeat(64), 'a'.repeat(64));
+  const rules = (chk) => [{ m: '--entrypoint node', out: chk }, { m: '--entrypoint sha256sum', out: `${'a'.repeat(64)}  x` }, ...installRules([{ m: 'migrate deploy', out: 'must not run' }])];
+  const ok = harness(S.install, { action: 'dry', tag: TAG }, { render: pinnedOk, rules: rules('manifest_files_match') });
+  assert.equal(ok.status, 0, ok.out);
+  for (const action of ['dry', 'apply']) {
+    const r = harness(S.install, { action, tag: TAG }, { render: pinnedOk, rules: rules('manifest_files_differ') });
+    assert.equal(r.status, 6, r.out);
+    assert.match(r.out, /differ from the manifest/);
+    assert.doesNotMatch(r.out, /baseline_files_match_manifest=yes/);
+    assert.doesNotMatch(r.log, /migrate deploy|grant create/);
+  }
+  // the check itself is present in the document and recomputes the file hashes
+  assert.match(S.install, /createHash\("sha256"\)/);
+});

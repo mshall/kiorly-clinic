@@ -2,7 +2,8 @@
 // Owner and procedure: _docs/separation/B2_INSTALL_IMAGE_OWNER_AND_SHA256_PROCEDURE_2026-12-30.md
 const HEX64 = /^[0-9a-f]{64}$/;
 const HEX40 = /^[0-9a-f]{40}$/;
-// option Z (A8z): the pinned file is the baseline manifest inside the existing Marketplace release image (no install wrapper script)
+const HEX8 = /^[0-9a-f]{8}$/;
+// option Z (A8z): the pinned file is the baseline manifest inside the existing Marketplace TEST image platform:<sha8> (no install wrapper script)
 export const TOOL_PATH = 'prisma/split/baseline/marketplace.manifest.json';
 
 export function checkPinConstant(v) {
@@ -20,8 +21,8 @@ export function checkInstallRecord(r) {
   if (!r || r.sourceRepo !== 'kiorly-marketplace') return { ok: false, code: 'SOURCE_REPO', reason: 'image must come from kiorly-marketplace' };
   if (!HEX40.test(r.sourceHead ?? '') || !HEX40.test(r.frozenHead ?? '')) return { ok: false, code: 'HEAD_FORMAT', reason: 'heads must be 40 lowercase hex' };
   if (r.sourceHead !== r.frozenHead) return { ok: false, code: 'NOT_FROZEN_HEAD', reason: 'image must be built from the frozen Marketplace head' };
-  if (!HEX40.test(r.imageTag ?? '')) return { ok: false, code: 'TAG_FORM', reason: 'tag must be the 40 hex github sha of the release image' };
-  if (r.imageTag !== r.sourceHead) return { ok: false, code: 'TAG_HEAD_MISMATCH', reason: 'tag must equal the source head' };
+  if (!HEX8.test(r.imageTag ?? '')) return { ok: false, code: 'TAG_FORM', reason: 'tag must be the first 8 lowercase hex of the github sha (image platform:<sha8>, workflow "Deploy to kx-test")' };
+  if (r.imageTag !== r.sourceHead.slice(0, 8)) return { ok: false, code: 'TAG_HEAD_MISMATCH', reason: 'tag must be the first 8 hex of the source head' };
   if (r.toolPath !== TOOL_PATH) return { ok: false, code: 'TOOL_PATH', reason: 'manifest path is fixed' };
   const p = checkPinConstant(r.sha256);
   return p.ok ? { ok: true } : p;

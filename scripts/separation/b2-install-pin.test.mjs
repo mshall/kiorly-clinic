@@ -14,7 +14,7 @@ const tf = readFileSync(join(dir, 'marketplacesplit-b2.tf'), 'utf8');
 const sh = readFileSync(join(dir, 'marketplacesplit-b2-install.sh'), 'utf8');
 const HEAD = 'b755cff6a1c2d3e4f5061728394a5b6c7d8e9f01';
 const GOOD = 'a'.repeat(63) + 'b';
-const rec = (o = {}) => ({ sourceRepo: 'kiorly-marketplace', sourceHead: HEAD, frozenHead: HEAD, imageTag: HEAD, toolPath: 'prisma/split/baseline/marketplace.manifest.json', sha256: GOOD, ...o });
+const rec = (o = {}) => ({ sourceRepo: 'kiorly-marketplace', sourceHead: HEAD, frozenHead: HEAD, imageTag: HEAD.slice(0, 8), toolPath: 'prisma/split/baseline/marketplace.manifest.json', sha256: GOOD, ...o });
 
 test('the all-zero constant is refused (code ZERO)', () => {
   const r = checkPinConstant('0'.repeat(64));
@@ -47,8 +47,10 @@ test('a valid record is accepted', () => assert.deepEqual(checkInstallRecord(rec
 test('record: source repo must be kiorly-marketplace', () => assert.equal(checkInstallRecord(rec({ sourceRepo: 'kiorly-clinic' })).code, 'SOURCE_REPO'));
 test('record: image must be built from the frozen Marketplace head (sourceHead equals frozenHead)', () =>
   assert.equal(checkInstallRecord(rec({ sourceHead: 'c'.repeat(40) })).code, 'NOT_FROZEN_HEAD'));
-test('record: tag is the full 40 hex github sha and equals the head', () => {
-  assert.equal(checkInstallRecord(rec({ imageTag: 'd'.repeat(40) })).code, 'TAG_HEAD_MISMATCH');
+test('record: tag is the first 8 lowercase hex of the head (image platform:<sha8>)', () => {
+  assert.equal(checkInstallRecord(rec({ imageTag: 'd'.repeat(8) })).code, 'TAG_HEAD_MISMATCH');
+  assert.equal(checkInstallRecord(rec({ imageTag: HEAD })).code, 'TAG_FORM');
+  assert.equal(checkInstallRecord(rec({ imageTag: HEAD.slice(0, 8).toUpperCase() })).code, 'TAG_FORM');
   assert.equal(checkInstallRecord(rec({ imageTag: 'latest' })).code, 'TAG_FORM');
   assert.equal(checkInstallRecord(rec({ imageTag: 'b755cff6-marketplace-migrate' })).code, 'TAG_FORM');
 });
