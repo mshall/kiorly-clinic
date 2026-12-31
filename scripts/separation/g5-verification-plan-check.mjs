@@ -13,11 +13,16 @@
  * managed_policy_arns / inline_policy on the role are provider-computed (unknown at create): tolerated only when the plan's own `configuration` section shows the role
  * resource does not set them; every other case stops (*_UNVERIFIABLE). Shape checked against genuine tofu output: fixtures/g5-verification-plan/.
  *
+ * RESIDUAL (stated, pinned by a test): a wholly unknown dynamic list (`after_unknown.inline_policy === true`, no `after` value, nothing in configuration) is
+ * indistinguishable from the genuine provider-computed case. Therefore the module source review is the real control for dynamic blocks (the ci-oidc module sets no
+ * inline_policy or managed_policy_arns on the role); any other unknown-marker shape (array or object, also beside a known empty list or null) is refused here.
+ *
  * Dynamic `inline_policy` blocks are NOT listed in the plan's configuration expressions (genuine tofu output); they appear as a known non-empty `after.inline_policy`
  * with an array-shaped after_unknown marker, so the known-list rule and the strict `after_unknown === true` rule are what stop them.
  * Also pinned: the policy's `role` (unknown, or the pinned role name), role path and force_detach_policies, policy name, address/type/mode/provider of the two
  * creates, strict boolean errored/complete, no resource_drift, no managed resource in prior_state. Deliberately NOT pinned: tags, tags_all, description (they carry
- * the sitting's review date and grant nothing). Any uncaught failure exits 2 (could not check), never node's default 1.
+ * the sitting's review date and grant nothing), module_address, index, action_reason, deposed and the top-level applyable (none can move a create off the two pinned
+ * addresses, types, provider and documents). Policy documents are parsed strictly (duplicate keys refused: POLICY_DUPLICATE_KEY). Any uncaught failure exits 2 (could not check), never node's default 1.
  *
  * Cannot verify (state this at the sitting): that the apply used this plan (G-6 procedure), that agents cannot assume the role (needs the
  * live negative checks after apply), what SCPs or the founder profile permit, the live state, and that the JSON belongs to the plan file
@@ -32,6 +37,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { ROLE_NAME, MAX_SESSION_DURATION, buildPermissionPolicy, buildTrustPolicy, policySha256 } from './g5-option-q-authz-probe.mjs';
+import { strictParse } from './g2-policy-build.mjs';
 
 const MODULE_NAME = 'g5_option_q_verification_principal';
 const MODULE = `module.${MODULE_NAME}`;
@@ -82,7 +88,9 @@ export const addressType = (a) => { const m = /(?:^|\.)(aws_[a-z0-9_]+)\.[A-Za-z
 function stop(planSha256, code, note) {
   return { verdict: 'STOP', planSha256, counts: { add: 0, change: 0, destroy: 0, noop: 0, other: 0 }, found: [], violations: [{ code, address: null, note }] };
 }
-const norm = (t) => { try { return policySha256(JSON.parse(t)); } catch { return null; } };
+// Policy documents are parsed STRICTLY (duplicate keys at any depth, __proto__, control characters and trailing content are refused), so a document whose
+// first duplicate key is the bad one cannot hide behind a last-wins JSON.parse. Returns { h } or { code } (the error text is never printed: it may name a key).
+const norm = (t) => { try { return { h: policySha256(strictParse(t)) }; } catch (e) { return { code: /^duplicate key/.test(String(e && e.message)) ? 'POLICY_DUPLICATE_KEY' : 'POLICY_UNREADABLE' }; } };
 
 /** Pure check of one `tofu show -json` string. Throws on unusable input (exit 2); returns a verdict otherwise. */
 export function checkG5VerificationPlan(text, opts) {
@@ -138,9 +146,9 @@ export function checkG5VerificationPlan(text, opts) {
       if (unk[attr] === true) return v('POLICY_UNKNOWN', address, attr);
       if (sens[attr] === true) return v('POLICY_SENSITIVE', address, attr);
       if (typeof after[attr] !== 'string') return v('POLICY_UNREADABLE', address, attr);
-      const h = norm(after[attr]);
-      if (h === null) return v('POLICY_UNREADABLE', address, attr);
-      if (h !== expected) v('POLICY_MISMATCH', address, attr);
+      const n = norm(after[attr]);
+      if (n.code) return v(n.code, address, attr);
+      if (n.h !== expected) v('POLICY_MISMATCH', address, attr);
     };
     if (address === ROLE_ADDRESS) {
       pin('assume_role_policy', want.trust);
@@ -156,9 +164,11 @@ export function checkG5VerificationPlan(text, opts) {
       if (after.max_session_duration !== MAX_SESSION_DURATION) v('SESSION_DURATION', address);
       const computedAttr = (attr, code, emptyOk) => {
         const val = after[attr];
-        if (Array.isArray(val)) { if (val.length > 0) v(code, address); return; }
-        if (val !== undefined && val !== null) { v(code, address); return; }
-        if (val === null) return; // known null: nothing configured
+        if (Array.isArray(val) && val.length > 0) { v(code, address); return; }
+        if (val !== undefined && val !== null && !Array.isArray(val)) { v(code, address); return; }
+        // Any unknown marker that is not strictly true (an array or object shape, as a dynamic block produces) is refused even beside a known empty list or null.
+        if (unk[attr] !== undefined && unk[attr] !== false && unk[attr] !== true) { v(`${code}_UNVERIFIABLE`, address, 'unknown marker is not strictly true'); return; }
+        if (Array.isArray(val) || val === null) return; // known empty list or null: nothing configured
         if (unk[attr] !== true) { v(`${code}_UNVERIFIABLE`, address, 'absent without unknown marker'); return; }
         const st = configState(plan, MODULE_NAME, 'aws_iam_role', 'this', attr);
         if (st === 'absent' || (st === 'empty' && emptyOk)) return;
@@ -171,7 +181,7 @@ export function checkG5VerificationPlan(text, opts) {
     } else {
       pin('policy', want.perm);
       // The policy must attach to the pinned role: `role` is unknown at plan (the role id is computed) or equal to the pinned role name.
-      if (unk.role !== true && after.role !== ROLE_NAME) v('POLICY_ROLE_MISMATCH', address);
+      if (unk.role === true ? after.role !== undefined : after.role !== ROLE_NAME) v('POLICY_ROLE_MISMATCH', address); // unknown role must be absent from `after` (tofu never emits both)
       if (after.name !== 'inline') v('POLICY_NAME_MISMATCH', address);
     }
   }
