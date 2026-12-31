@@ -875,14 +875,14 @@
       "reviewedWorkflows": [
         {
           "file": "business-only-journey.yml",
-          "blobSha": "809d7b05b6cf9b1e801de878a737f496bdc97631",
+          "blobSha": "f83c42531217f965e97e4a9769de2d99db83f341",
           "status": "PROPOSAL",
           "reason": "Path-filtered pull_request + workflow_dispatch; runs the 20-step business-only journey on a throwaway Postgres; header says it is not part of ci-required. Scanner throws on the paths: filter.",
           "exitCondition": "Remove when the workflow joins ci-required's needs (its journey gate then becomes a required check) or is retired; any edit re-opens the acknowledgement because it is pinned to this blob sha."
         },
         {
           "file": "business-only-s04-review.yml",
-          "blobSha": "dac35dfee023a6269be4396dc0cf11b143674954",
+          "blobSha": "abad7348550c075bb70008d7577896519f87f51c",
           "status": "PROPOSAL",
           "reason": "Path-filtered pull_request + workflow_dispatch; runs the S04 review journey on a throwaway Postgres; header says additive, not part of ci-required. Scanner throws on the paths: filter.",
           "exitCondition": "Remove when the workflow joins ci-required's needs or is retired; any edit re-opens the acknowledgement because it is pinned to this blob sha."
