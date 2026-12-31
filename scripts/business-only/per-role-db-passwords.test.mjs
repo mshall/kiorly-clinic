@@ -255,6 +255,9 @@ describe("Business-only profile: one Postgres password per role (C2 F1/F2)", () 
   it("NEGATIVE (L-a): a quoted key=value DSN password is refused", () => {
     refusesSuperuserReuse("host=postgres user=clinic_app password='${BUSINESS_PG_PASSWORD}' dbname=kiorly_clinic", "quoted DSN");
   });
+  it("NEGATIVE (L-a): a quoted DSN password that holds a space and the superuser variable after it is refused", () => {
+    refusesSuperuserReuse("host=postgres user=clinic_app password='${CLINIC_APP_PG_PASSWORD:?set-a-private-password} ${BUSINESS_PG_PASSWORD}' dbname=kiorly_clinic", "quoted DSN with space");
+  });
   it("NEGATIVE (L-b): a ?password= query parameter after a ${VAR:?message} in the userinfo is not hidden by that first question mark", () => {
     refusesSuperuserReuse("postgresql://clinic_app:${CLINIC_APP_PG_PASSWORD:?set-a-private-password}@postgres:5432/kiorly_clinic?password=${BUSINESS_PG_PASSWORD}", "query after userinfo ?");
   });
