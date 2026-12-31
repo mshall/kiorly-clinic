@@ -1,0 +1,46 @@
+{
+  "criterion": 7,
+  "kind": "MEASURED",
+  "environment": "LOCAL",
+  "command": "clinic: node scripts/separation/clinic-migrate-diff-gate.mjs --deploy on an empty scratch database (3 runs, 1 staged 315 to 316); provider-services: prisma7 migrate deploy then node scripts/migrate-diff-gate.mjs (3 runs, staged 8 to 12 and 11 to 12); marketplace and kernel: node scripts/data-split-baseline.mjs scratch marketplace and scratch platform (3 runs each), staged baseline pair n-1 to n by temporary config; raw prisma migrate diff --exit-code on every database; boot: node dist/main-marketplace.js (marketplace, kernel) and node apps/api/dist/main.js (provider-services) to GET /api/v1/health/ready; scratch folder c7",
+  "expected": "databases_checked 4; gate nonzero exits 0; raw diff nonzero exits 4; documented statements 79 (clinic 20, provider 34, marketplace 1, kernel 24); documented drop tables 32 (6, 15, 0, 11); undocumented drift statements 0 and tables 0; services booted 3; upgrade paths checked >= 1",
+  "actual": "databases_checked 4; gate nonzero exits 0; raw diff nonzero exits 4; documented statements 79 (clinic 20, provider 34, marketplace 1, kernel 24); documented drop tables 32 (6, 15, 0, 11); undocumented drift statements 0 and tables 0; services booted 3; upgrade paths checked >= 1",
+  "skipped": 0,
+  "measured": {
+    "databases_checked": 4,
+    "documented_exception_gate_nonzero_exits": 0,
+    "raw_migrate_diff_nonzero_exits": 4,
+    "documented_exception_statements": 79,
+    "documented_drop_tables": 32,
+    "undocumented_drift_statements": 0,
+    "undocumented_drift_tables": 0,
+    "services_booted": 3,
+    "upgrade_paths_checked": 5
+  },
+  "shaSet": {
+    "clinic": "4dde6a6a854d92db32c19be366f86d7b1be87b83",
+    "marketplace": "8e2efbf5ba3d97fc3619adfbde7d645e7a083f9c",
+    "provider-services": "53ea097997b05bac1aac82169b8345dfb0859286"
+  },
+  "executedAtUtc": "2026-12-31T18:29:20Z",
+  "validUntilUtc": "2027-01-03T16:29:20Z",
+  "runId": "c7-h0-20261231T1829Z",
+  "notes": "D-b option B, hand-assembled: no collector exists for documented_exception_statements, documented_drop_tables, services_booted or upgrade_paths_checked. Fresh single-step runs: 3 per database, each on a new empty database in a throwaway Postgres 16.16 loopback container, built by migrate deploy from checkouts at the shaSet heads, no restored dump, no TEST or LIVE or AWS contact. Gate exits 0 on every run (clinic 3 plus 1 staged, provider 3 plus 2 staged, marketplace and kernel scratch tool 26 of 26 checks on each of 3 runs). Raw migrate diff exit code 2 on all 4 databases; counts per database 20/6, 34/15, 1/0, 24/11 statements/drop tables, identical on every run and staged path. upgrade_paths_checked 5: clinic 315 to 316, provider 8 to 12, provider 11 to 12, marketplace baseline pair 1 to 2, kernel baseline pair 2 to 3 (the marketplace and kernel paths are the committed baseline pair n-1 to n, not a released production ledger; their staged databases were judged by raw diff counts, the gate checks ran on the fresh runs). services_booted 3: provider, marketplace role and kernel (same binary, platform database) each reached /api/v1/health/ready 200 and /health/live 200 on the upgraded databases, built and run with Node 26.15.1; the migrate legs ran on Node 24.15.0 (Node 26 not used for them). GAP named per ruling: the populated-data and real-dump upgrade is NOT measured. Not measured: clinic API boot, live row counts of the documented drop tables on TEST or LIVE (the provider 15 were empty on the scratch databases per the gate). Counts only; see run-summary.json in the scratch folder.",
+  "provenance": {
+    "recordVersion": "ah-c2-evidence-record/1",
+    "writtenBy": "ah-c2-evidence-record.mjs",
+    "bodyDigest": "59bbea21d278f297c3aa1af08ff15bc0883d6dbd1923c46ddad8e5ce4e780858",
+    "scratch": {
+      "freshEmptyPerRun": true,
+      "builtBy": "migrate deploy",
+      "runsPerDatabase": {
+        "kiorly_clinic": 3,
+        "kiorly_marketplace": 3,
+        "kiorly_provider": 3,
+        "platform": 3
+      },
+      "restoredDump": false,
+      "testOrLiveContact": false
+    }
+  }
+}
