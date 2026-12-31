@@ -95,7 +95,7 @@ test('probe SQL: writes are WHERE false only, tables and grants are exactly thos
   const stmts = code(probeSql).split(';').map((x) => x.trim().replace(/\s+/g, ' ')).filter((x) => /^(UPDATE|DELETE|INSERT|TRUNCATE|CREATE|ALTER|DROP)/i.test(x));
   assert.ok(stmts.length === 4, `four write statements, got ${stmts.length}`);
   for (const s of stmts) assert.match(s, /^(UPDATE public\."[A-Za-z]+" SET id = id|DELETE FROM public\."[A-Za-z]+") WHERE false$/, s);
-  assert.doesNotMatch(code(probeSql), /\bINSERT\b|\bTRUNCATE\b|\bCOMMIT\b/i);
+  assert.doesNotMatch(code(probeSql), /\bINSERT\b|\bTRUNCATE\b|\bCOMMIT\b/im);
   const [apiPart, jobsPart] = code(probeSql).slice(code(probeSql).indexOf('\\if :is_api')).split(/^\\else$/m);
   for (const t of cfg.sample) assert.match(apiPart, new RegExp(`public\\."${t}"`), `api probes ${t}`);
   for (const t of cfg.jobs) assert.match(jobsPart, new RegExp(`public\\."${t}"`), `jobs probes ${t}`);
@@ -262,6 +262,38 @@ test('switched: container absent or unreadable is could-not-check (exit 2); no D
     r = V('switched', { extra: { STUB_CENV_kx_test_platform_api_1: cenvApi('kiorly_platform_runtime', m) } });
     assert.equal(r.status, 1, r.out); assert.match(rowOf(r.out, /^api_migrate_on_boot/)[0], /FAIL \(PRISMA_MIGRATE_ON_BOOT=(true|unset)/);
   }
+});
+
+test('switched: only a RUNNING container can pass; exited, restarting, dead, created, paused are findings (exit 1), preflight stays informational', () => {
+  for (const svc of ['api', 'jobs']) {
+    const key = `STUB_STATE_kx_test_platform_${svc}_1`;
+    const ok = V('switched', { extra: { [key]: 'running' } });
+    assert.equal(ok.status, 0, ok.out);
+    for (const st of ['exited', 'restarting', 'dead', 'created', 'paused']) {
+      const r = V('switched', { extra: { [key]: st } });
+      assert.equal(r.status, 1, `${svc} ${st}\n${r.out}`);
+      assert.match(rowOf(r.out, new RegExp(`^${svc}_effective_login`))[0], new RegExp(`FAIL .*state=${st}, not running`));
+      assert.match(r.out, /^RESULT FAIL$/m); assert.doesNotMatch(r.out, /RESULT PASS/);
+      const p = V('preflight', { extra: { [key]: st } });
+      assert.equal(p.status, 0, p.out); assert.match(rowOf(p.out, new RegExp(`^${svc}_effective_login`))[0], /INFO/);
+    }
+    for (const st of ['absent', 'unreadable']) assert.equal(V('switched', { extra: { [key]: st } }).status, 2, `${svc} ${st}`);
+  }
+});
+
+test('the probe is rolled back: the pipeline is exactly BEGIN, the probe, ROLLBACK; no COMMIT or END anywhere in the probe lib, verify script or probe SQL; no password in argv', () => {
+  const pc = code(probeLibRaw);
+  const pipes = pc.split('\n').filter((l) => l.includes('PROBE_SQL"') && l.includes('BEGIN'));
+  assert.equal(pipes.length, 1);
+  assert.match(pipes[0], /\{ echo 'BEGIN;'; cat "\$PROBE_SQL"; echo 'ROLLBACK;'; \} \| PGPASSWORD="\$pw" "\$DK" exec -i -e PGPASSWORD -e /);
+  assert.equal((pc.match(/echo '[A-Z]+;'/g) ?? []).join(' '), "echo 'BEGIN;' echo 'ROLLBACK;'");
+  assert.doesNotMatch(code(probeSql), /\bCOMMIT\b|\bABORT\b|\bSAVEPOINT\b|^\s*END\s*;|\\set\s+AUTOCOMMIT|autocommit/im);
+  for (const [n, x] of Object.entries({ probeLibRaw, verify, writeEnv, lib })) assert.doesNotMatch(code(x), /(?<!\\)\b(COMMIT|ABORT|SAVEPOINT)\b|\\set\s+AUTOCOMMIT|autocommit/i, n);
+  assert.doesNotMatch(code(probeLibRaw), /-e PGPASSWORD=/);
+  // mutant: ROLLBACK -> COMMIT must turn the static assertion red
+  const mut = probeLibRaw.replace("echo 'ROLLBACK;'", "echo 'COMMIT;'");
+  assert.notEqual(mut, probeLibRaw);
+  assert.notEqual((code(mut).match(/echo '[A-Z]+;'/g) ?? []).join(' '), "echo 'BEGIN;' echo 'ROLLBACK;'");
 });
 
 test('preflight: logins are required, env file and effective connection are information (a not-yet-switched host passes with the old login still effective)', () => {

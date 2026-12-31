@@ -47,6 +47,7 @@ verify_svc() { local s="$1" r c f st u er ed v
     u="$(ctr_env "$c" DATABASE_URL)"; er="$(url_role "$u")"; ed="$(url_db "$u")"
     if [ -z "$u" ]; then
       if [ "$PH" = switched ]; then row "${s}_effective_login" CNC "(container $c has no DATABASE_URL in its environment)"; else row "${s}_effective_login" INFO "(container $c has no DATABASE_URL)"; fi
+    elif [ "$PH" = switched ] && [ "$st" != running ]; then row "${s}_effective_login" FAIL "(container $c state=$st, not running: the service does not run on $r)"
     elif [ "$PH" = preflight ]; then row "${s}_effective_login" INFO "(container state=$st role=$er database=$ed: not required to be independent before the switch)"
     elif [ "$er" = "$r" ] && [ "$ed" = "$DB" ]; then row "${s}_effective_login" PASS "(container state=$st role=$er database=$ed)"
     elif [ "$er" = "$OLD" ] || [ "$er" = platform ] || [ "$er" = kiorly_platform ]; then row "${s}_effective_login" FAIL "(container state=$st runs on the OLD login $er, not $r)"

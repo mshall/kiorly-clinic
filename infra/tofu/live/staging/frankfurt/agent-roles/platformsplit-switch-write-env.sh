@@ -7,7 +7,7 @@ case "$M" in dry|apply) ;; *) echo "refused: unknown mode"; exit 2;; esac
 # Before it writes anything each independent login must connect and pass the probe (hash-checked SQL, rolled back). dry = every check, nothing written.
 # Refusals (apply; dry prints the same blockers): 5 credential key or login problem, 6 probe hash (printed by the probe lib), 7 an env file already exists, 75 a deploy holds the host lock.
 # GAP (documented, not fixed here): platform-api has PRISMA_MIGRATE_ON_BOOT=true in the compose `environment` block, which an env file cannot override and the runtime role cannot satisfy (no ledger access); the Workspace
-# proposal of the PR sets it from a release variable and `verify phase=switched` fails while platform-api would migrate on boot with the runtime login.
+# change that must land before the release (the Workspace repo, not this PR) sets it from a release variable and `verify phase=switched` fails while platform-api would migrate on boot with the runtime login.
 fails=""; code=0
 chk() { # name PASS|REFUSED detail exitcode
   if [ "$2" = PASS ]; then echo "check $1: PASS $3"; else echo "check $1: REFUSED $3"; fails="$fails $1"; [ "$code" != 0 ] || code="$4"; fi
@@ -37,7 +37,7 @@ take_lock
 written=""
 for s in api jobs; do
   f="$(svc_file "$s")"; r="$(svc_role "$s")"; pw="$(jq -r --arg k "$(svc_key "$s")" '.[$k] // empty' <<<"$PGBAG")"
-  ( umask 077; printf 'DATABASE_URL=postgresql://%s:%s@postgres:5432/%s\n' "$r" "$pw" "$DB" > "$f.new" && mv "$f.new" "$f" )
+  ( umask 077; rm -f "$f.new"; printf 'DATABASE_URL=postgresql://%s:%s@postgres:5432/%s\n' "$r" "$pw" "$DB" > "$f.new" && mv "$f.new" "$f" )
   url="$(file_url "$f")"; if mode600 "$f"; then mode=600; else mode=other; fi
   if [ "$mode" != 600 ] || [ "$(url_role "$url")" != "$r" ] || [ "$(url_db "$url")" != "$DB" ]; then
     echo "switch_write_env=FAILED ($s file mode=$mode names role=$(url_role "$url") database=$(url_db "$url"))"; rm -f "$ENVF_API" "$ENVF_JOBS"; exit 4

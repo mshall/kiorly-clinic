@@ -15,7 +15,7 @@ probe_login() { local svc="$1" role pw out rc=0 steps
   PR_CLASS=cnc; PR_CODE=""; PR_USER=""; PR_DB=""; PR_OLDM=""; PR_STEPS=0
   role="$(svc_role "$svc")"; pw="$(jq -r --arg k "$(svc_key "$svc")" '.[$k] // empty' <<<"$PGBAG" 2>/dev/null || true)"
   if [ -z "$pw" ]; then PR_CODE="credential-key-missing"; return 0; fi
-  out="$( { echo 'BEGIN;'; cat "$PROBE_SQL"; echo 'ROLLBACK;'; } | "$DK" exec -i -e PGPASSWORD="$pw" -e PGCONNECT_TIMEOUT=8 -e PGOPTIONS='-c statement_timeout=20000' "$PGC" \
+  out="$( { echo 'BEGIN;'; cat "$PROBE_SQL"; echo 'ROLLBACK;'; } | PGPASSWORD="$pw" "$DK" exec -i -e PGPASSWORD -e PGCONNECT_TIMEOUT=8 -e PGOPTIONS='-c statement_timeout=20000' "$PGC" \
     psql -h postgres -U "$role" -d "$DB" -X -q -A -t -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -v svc="$svc" -v old="$OLD" 2>&1 )" || rc=$?
   out="$(printf '%s' "$out" | sed -E 's/[0-9]{12}/<A>/g' | head -40)"
   if printf '%s' "$out" | grep -q 'is not permitted to log in'; then PR_CLASS=finding; PR_CODE=28000; return 0; fi
