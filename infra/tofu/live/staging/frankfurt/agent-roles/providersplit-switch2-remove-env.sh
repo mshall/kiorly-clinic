@@ -7,6 +7,15 @@ echo "mode=$M provider_container=$(ctr_status) env_file=$([ -e "$ENVF" ] && echo
 fails=""; code=0
 chk() { if [ "$2" = PASS ]; then echo "check $1: PASS $3"; else echo "check $1: REFUSED $3"; fails="$fails $1"; [ "$code" != 0 ] || code="$4"; fi; }
 if [ ! -e "$ENVF" ]; then echo "check env_file: nothing to remove (already absent)"; echo "switch_remove_env=NOTHING_TO_DO"; exit 0; fi
+# N7 rollback guard (the equivalent of the platform switch remove-env exit 8): removing the file points the next release back at the OLD login(s) platform kiorly_provider. If N7 has retired them (NOLOGIN) the rollback target is dead: refuse, restore them first (kiorly-test-n7-legacy-login-restore). Exit 8 NOLOGIN, 9 not readable.
+nl=""; unk=""
+for lg in platform kiorly_provider; do
+  cl="$(pgq postgres "select rolcanlogin from pg_roles where rolname = '$lg'" 2>/dev/null | head -1 || true)"
+  case "$cl" in t) ;; f) nl="$nl $lg";; *) unk="$unk $lg";; esac
+done
+if [ -n "$nl" ]; then chk rollback_target REFUSED "(the old login(s)$nl are NOLOGIN: the next release would point at a dead login; run the N7 restore document first)" 8
+elif [ -n "$unk" ]; then chk rollback_target REFUSED "(the login state of$unk cannot be read: not shown to be a live target)" 9
+else chk rollback_target PASS "(the old login(s) platform kiorly_provider can log in: the rollback has a live target)"; fi
 if ctr_up; then chk provider_stopped REFUSED "(the Provider is running on kiorly_provider: stop it with the freeze first)" 8; else chk provider_stopped PASS "(status=$(ctr_status))"; fi
 if lock_free; then chk no_deploy_running PASS ""; else chk no_deploy_running REFUSED "(host lock held)" 75; fi
 # did the Provider run after the env file was written? (container start time later than the write time) then its rows in kiorly_provider need a verified replay that finished after it stopped

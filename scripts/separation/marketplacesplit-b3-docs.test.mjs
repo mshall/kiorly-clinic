@@ -86,7 +86,10 @@ test('remove-env (rollback): refuses running container, mismatched dump hash and
   assert.match(r, /exit "\$code"|exit 8|8\)/);
   assert.match(r, /rm -f "\$ENVF" "\$SW\/write-env\.pass"/);
   // Q-228 (G8): never writes to a database; the only database access is one read-only data dump into a pipe, for the container-absent case
-  assert.doesNotMatch(r, /pgq|psql|pg_restore|DROP|TRUNCATE|DELETE|INSERT|UPDATE/);
+  // A11 (N7 M2): the one other database access is the READ-ONLY catalog select that guards the rollback target (old login NOLOGIN refuses); it writes nothing
+  assert.equal((r.match(/pgq /g) ?? []).length, 1);
+  assert.match(r, /pgq postgres "select rolcanlogin from pg_roles where rolname = '\$lg'"/);
+  assert.doesNotMatch(r.replace(/pgq postgres "select rolcanlogin[^\n]*/, ''), /pgq|psql|pg_restore|DROP|TRUNCATE|DELETE|INSERT|UPDATE/);
   assert.equal((r.match(/pg_dump/g) ?? []).length, 1);
   assert.match(r, /pg_dump -U postgres -d "\$DB" --data-only --no-owner \| strip_restrict \| sha256sum/);
 });
@@ -128,13 +131,14 @@ t=re.sub(r"\\.[0-9]+","",t).replace("Z","").replace("T"," ")
 d=datetime.datetime.strptime(t,"%Y-%m-%d %H:%M:%S").replace(tzinfo=datetime.timezone.utc)
 print(int(d.timestamp()))' "$3" 2>/dev/null || exit 1; exit 0; fi
 exec /bin/date "$@"`;
-function runSwitch(script, { dockerBody, state = {}, files = {}, envFile = false, body: scriptBody, shims = {} }) {
+function runSwitch(script, { dockerBody, state = {}, files = {}, envFile = false, body: scriptBody, shims = {}, roleAnswer = 't' }) {
   const root = mkdtempSync(join(tmpdir(), 'mpb3-'));
   const bin = join(root, 'bin'); mkdirSync(bin); mkdirSync(join(root, 'run')); mkdirSync(join(root, 'sw')); mkdirSync(join(root, 'tmp'));
   const put = (n, body) => { writeFileSync(join(bin, n), `#!/bin/bash\n${body}\n`); chmodSync(join(bin, n), 0o755); };
   put('flock', 'exit 0'); put('sleep', 'exit 0'); put('date', DATE_SHIM);
   for (const [n, b] of Object.entries(shims)) put(n, b);
-  put('docker', `echo "$@" >> "${root}/docker.log"\n${dockerBody}`);
+  // A11 (N7 M2): remove-env asks the catalog whether the old login can log in (a read-only select); the stub answers that one query (default: the login is live)
+  put('docker', `echo "$@" >> "${root}/docker.log"\nif [[ "$*" == *rolcanlogin* ]]; then echo "${roleAnswer}"; exit 0; fi\n${dockerBody}`);
   writeFileSync(join(root, 'kxlib.sh'), 'KX_ENV=test; KX_DB_MODE=host\n');
   for (const [n, v] of Object.entries(state)) writeFileSync(join(root, 'sw', n), v);
   for (const [n, v] of Object.entries(files)) writeFileSync(join(root, n), v);

@@ -47,9 +47,32 @@ export const MUTANTS = [
     apply: (t) => once(t, "if (executed > now.getTime()) bad('N7_FUTURE_TIMESTAMP', 'N7 record timestamp is in the future');", '') },
   { id: 'M7-provider-check-exits-0-on-fail', file: `${ROLES}/providersplit-roles-check.sh`, why: 'the Provider check prints RESULT FAIL and exits 0 again',
     apply: (t) => once(t, 'else echo "RESULT FAIL"; exit 1; fi', 'else echo "RESULT FAIL"; exit 0; fi') },
+  // ---- A11 (Q-1004 review fixes): one killing test per fix ----
+  { id: 'M8-retire-requires-provider-jobs-session', file: `${ROLES}/n7-legacy-login-lib.sh`, why: 'H1 reverted: the retire gates require a kiorly_provider_jobs session that no service creates',
+    apply: (t) => once(t, 'kiorly_provider_jobs:0 kiorly_marketplace:kiorly_marketplace', 'kiorly_provider_jobs:1 kiorly_marketplace:kiorly_marketplace') },
+  { id: 'M9-container-gate-removed', file: `${ROLES}/n7-legacy-login-lib.sh`, why: 'H2: the retire gates no longer look at the database login of running containers',
+    apply: (t) => once(t, 'c="$(ctr_legacy_count)"', 'c=0') },
+  { id: 'M10-zero-window-gate-removed', file: `${ROLES}/n7-legacy-login-lib.sh`, why: 'H2: a legacy session in a window sample no longer counts',
+    apply: (t) => once(t, 'if [ "$l" != 0 ]; then nz=$((nz + 1)); fi', 'if false; then nz=$((nz + 1)); fi') },
+  { id: 'M11-verifier-container-check-passes-always', file: `${ROLES}/n7-verify.sh`, why: 'H2: --expect retired passes although a container still names a legacy login',
+    apply: (t) => once(t, 'if [ "$cn" = 0 ]; then ok "containers no_legacy_login_named"', 'if true; then ok "containers no_legacy_login_named"') },
+  { id: 'M12-provider-remove-env-no-nologin-guard', file: `${ROLES}/providersplit-switch2-remove-env.sh`, why: 'M2: the Provider rollback no longer refuses a NOLOGIN old login',
+    apply: (t) => once(t, 'case "$cl" in t) ;; f) nl="$nl $lg";; *) unk="$unk $lg";; esac', 'case "$cl" in *) ;; esac'), tests: ['n7-rollback-guards.test.mjs'] },
+  { id: 'M13-marketplace-remove-env-no-nologin-guard', file: `${ROLES}/marketplacesplit-switch-remove-env.sh`, why: 'M2: the Marketplace rollback no longer refuses a NOLOGIN old login',
+    apply: (t) => once(t, 'case "$cl" in t) ;; f) nl="$nl $lg";; *) unk="$unk $lg";; esac', 'case "$cl" in *) ;; esac'), tests: ['n7-rollback-guards.test.mjs'] },
+  { id: 'M14-restore-gated-on-independent-roles-again', file: `${ROLES}/n7-legacy-login-restore.sh`, why: 'M3 reverted: restore refuses when an independent role is broken',
+    apply: (t) => once(t, '\nrestore_gates\n', '\ncommon_gates\n') },
+  { id: 'M15-verifier-header-removed', file: `${ROLES}/n7-verify.sh`, why: 'M6: the output no longer records the script hash and the candidate head',
+    apply: (t) => dropLine(t, 'echo "n7-verify script_sha256=') },
+  { id: 'M16-hand-opened-session-counts', file: `${ROLES}/n7-legacy-login-lib.sh`, why: 'H1: a psql session opened by hand satisfies the runtime gate',
+    apply: (t) => once(t, " and application_name <> 'psql'\"; }", '"; }') },
+  { id: 'M17-service-must-be-seen-in-every-sample', file: `${ROLES}/n7-legacy-login-lib.sh`, why: 'L1 reverted: a pooled service that is not connected in every sample is a false refusal',
+    apply: (t) => once(t, 'if [ "${!sr}" -ge 1 ]; then gate "service_runtime_connected_$db" PASS', 'if [ "${!sr}" -ge "$total" ]; then gate "service_runtime_connected_$db" PASS') },
+  { id: 'M18-verifier-requires-provider-jobs-session', file: `${ROLES}/n7-verify.sh`, why: 'H1 reverted in the verifier: it requires a kiorly_provider_jobs session',
+    apply: (t) => once(t, 'kiorly_provider_jobs:0 kiorly_marketplace:kiorly_marketplace', 'kiorly_provider_jobs:1 kiorly_marketplace:kiorly_marketplace') },
 ];
 
-const TEST_FILES = ['n7-legacy-login-docs.test.mjs', 'n7-legacy-login-runtime.test.mjs', 'n7-bypass-negatives.test.mjs', 'rolecheck-phase.test.mjs'];
+const TEST_FILES = ['n7-legacy-login-docs.test.mjs', 'n7-legacy-login-runtime.test.mjs', 'n7-bypass-negatives.test.mjs', 'rolecheck-phase.test.mjs', 'n7-rollback-guards.test.mjs'];
 
 function stage() {
   const tree = mkdtempSync(join(tmpdir(), 'n7-mutant-'));
@@ -71,7 +94,7 @@ export function runMutant(m, { staticOnly = false } = {}) {
     if (after === before) throw new Error('mutation changed nothing');
     writeFileSync(f, after);
     if (m.after) m.after(tree);
-    const files = TEST_FILES.filter((t) => !(staticOnly && t.includes('runtime'))).map((t) => join('scripts/separation', t));
+    const files = (m.tests ?? TEST_FILES).filter((t) => !(staticOnly && t.includes('runtime'))).map((t) => join('scripts/separation', t));
     const r = spawnSync(process.execPath, ['--test', ...files], { cwd: tree, encoding: 'utf8', timeout: 900000, env: { ...process.env, N7_ROLES_DIR: '' } });
     const red = [...(r.stdout ?? '').matchAll(/^✖ (.+?) \(\d/gm)].map((x) => x[1]);
     const unique = [...new Set(red)];

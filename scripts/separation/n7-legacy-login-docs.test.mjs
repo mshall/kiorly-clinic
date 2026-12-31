@@ -151,3 +151,74 @@ test('naming: the new files carry no account, host or key material', () => {
   }
   assert.ok(ROLES_DIR.length > 0);
 });
+
+// ---- A11 (Q-1004 review fixes) ----
+const fnText = (s, name) => new RegExp(`\\n${name}\\(\\) \\{\\n[\\s\\S]*?\\n\\}\\n`).exec(s)?.[0] ?? null;
+const readme = rd('README.md');
+
+test('H1: a jobs session is required only for platform (platform-jobs); provider and marketplace rows carry needjobs=0, in the lib and in the verifier', () => {
+  assert.ok(lib.includes('platform:platform:kiorly_platform_runtime:kiorly_platform_jobs:1 kiorly_provider:kiorly_provider:kiorly_provider_runtime:kiorly_provider_jobs:0 kiorly_marketplace:kiorly_marketplace:kiorly_marketplace_runtime:kiorly_marketplace_jobs:0'));
+  assert.ok(verify.includes('kiorly_platform_jobs:1 kiorly_provider:kiorly_provider:kiorly_provider_migrator:kiorly_provider_runtime:kiorly_provider_jobs:0 kiorly_marketplace:kiorly_marketplace:kiorly_marketplace_migrator:kiorly_marketplace_runtime:kiorly_marketplace_jobs:0'));
+  assert.match(lib, /if \[ "\$nj" = 1 \]; then n="\$\(svc_sessions "\$job" "\$db"\)"/);
+  assert.match(verify, /sv="\$run"; \[ "\$nj" = 1 \] && sv="\$run \$job"/);
+});
+
+test('H1: a hand-opened psql session never counts (application_name <> psql) in the retire gates and in the verifier; the README says so', () => {
+  assert.match(lib, /svc_sessions\(\) \{ num postgres "select count\(\*\) from pg_stat_activity where usename='\$1' and datname='\$2' and application_name <> 'psql'"; \}/);
+  assert.match(verify, /where usename='\$1' and datname='\$2' and application_name <> 'psql'/);
+  assert.match(readme, /A session opened by hand never satisfies a gate/);
+  assert.match(lib, /a session opened by hand with psql NEVER satisfies a gate/);
+  assert.match(verify, /A session opened by hand with psql NEVER satisfies a check/);
+});
+
+test('H2: the container scan is one text in the lib and the verifier, prints names only, and reads URLs and PGUSER only', () => {
+  const a = fnText(lib, 'ctr_logins'); const b = fnText(verify, 'ctr_logins');
+  assert.ok(a && b, 'both files define ctr_logins');
+  assert.equal(a, b, 'the two scans are identical');
+  assert.match(a, /echo "\$\{name#\/\} \$key \$u"/);
+  assert.equal((a.match(/\becho\b/g) ?? []).length, 1, 'one output statement, names only');
+  assert.match(a, /postgres:\/\/\*\|postgresql:\/\/\*\)/);
+  assert.match(a, /\[ "\$key" = PGUSER \]/);
+  assert.match(a, /case "\$u" in platform\|kiorly_provider\|kiorly_marketplace\) echo/);
+  assert.doesNotMatch(code(a + fnText(lib, 'ctr_legacy_count')), /printf '%s' "\$(val|envs|line|cred|rest)"|echo "\$(val|envs|line|cred|rest)"/);
+  assert.match(lib, /want no_container_names_legacy_login "\$c" 0 containers_naming_a_legacy_login/);
+  assert.match(verify, /containers no_legacy_login_named/);
+  assert.match(verify, /if \[ "\$EXP" = retired \]; then\n  # no running container/);
+  assert.doesNotMatch(code(lib + verify), /\{\{/, 'no stray SSM double brace (docker templates are built from GT and GE)');
+});
+
+test('H2: the zero-legacy window is parameterised, bounded, 12 x 15 s by default, and 0 samples is loud', () => {
+  assert.match(lib, /WIN_SAMPLES="\$\{KX_N7_WINDOW_SAMPLES:-12\}"/);
+  assert.match(lib, /WIN_SECS="\$\{KX_N7_WINDOW_SECS:-15\}"/);
+  assert.match(lib, /\[ "\$WIN_SAMPLES" -le 120 \] && \[ "\$WIN_SECS" -le 60 \] && \[ \$\(\(WIN_SAMPLES \* WIN_SECS\)\) -le 600 \]/);
+  assert.match(lib, /gate legacy_zero_window PASS/);
+  assert.match(lib, /legacy_zero_window=SKIPPED \(test hook KX_N7_WINDOW_SAMPLES=0; never valid for a real run\)/);
+  assert.match(lib, /if \[ "\$l" != 0 \]; then nz=\$\(\(nz \+ 1\)\); fi/);
+  assert.doesNotMatch(code(tf) + code(retireSh) + code(restoreSh), /KX_N7_WINDOW/, 'no document or tf sets the window: it stays the default');
+});
+
+test('M3: restore is gated by restore_gates (legacy roles and stored secret only); the retirement keeps common_gates', () => {
+  assert.match(restoreSh, /\nrestore_gates\n/);
+  assert.doesNotMatch(code(restoreSh), /common_gates|retire_gates/);
+  const rg = fnText(lib, 'restore_gates');
+  assert.ok(rg);
+  assert.doesNotMatch(code(rg).replace(/echo "info[^\n]*/g, ''), /IND_ALL|independent/, 'the independent roles appear only in information lines');
+  assert.match(rg, /want legacy_secret_stored/);
+  assert.match(rg, /echo "info independent_roles_exist_and_login=/);
+  assert.match(retireSh, /common_gates\nretire_gates/);
+});
+
+test('M6: the verifier requires --head, hashes its own file into the first output line and refuses to run without a hash; the README names who runs it', () => {
+  assert.match(verify, /usage: n7-verify\.sh --expect retired\|restored --head <40 hex candidate head>/);
+  assert.match(verify, /\[\[ "\$HEAD_SHA" =~ \^\[0-9a-f\]\{40\}\$ \]\]/);
+  assert.match(verify, /echo "n7-verify script_sha256=\$SELF_SHA candidate_head=\$HEAD_SHA expect=\$EXP"/);
+  assert.match(verify, /\[\[ "\$SELF_SHA" =~ \^\[0-9a-f\]\{64\}\$ \]\] \|\| \{ echo "could not check: the hash of this script file cannot be computed/);
+  assert.ok(verify.indexOf('script_sha256=') < verify.indexOf('kx_secret_get'), 'the header is printed before any secret is read');
+  assert.match(readme, /output-reading verification, which is NOT a second independent run/);
+  assert.match(readme, /same `script_sha256`/);
+});
+
+test('M2: both remove-env documents guard the rollback target and the README tells the operator to restore first', () => {
+  for (const f of ['providersplit-switch2-remove-env.sh', 'marketplacesplit-switch-remove-env.sh']) assert.match(rd(f), /chk rollback_target REFUSED "\(the old login\(s\)\$nl are NOLOGIN[^\n]*" 8/, f);
+  assert.match(readme, /run `kiorly-test-n7-legacy-login-restore` before any rollback to a pre-switch configuration/);
+});
