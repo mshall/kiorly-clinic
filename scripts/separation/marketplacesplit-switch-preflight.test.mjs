@@ -181,15 +181,15 @@ test('check=state still runs the verify view and never the preflight rows', () =
   assert.doesNotMatch(r.out, /switch_preflight_automated|^check /m);
 });
 
-test('B1 proof: the checker and the G-2 permission set stay at 29 names (includes b4-verify from PR 1056); the resource set this PR defines passes checkAgentRolesPlan strict', () => {
-  assert.equal(printTargets().length, 29);
+test('B1 proof: the checker and the G-2 permission set stay at 30 names (includes b4-verify from PR 1056); the resource set this PR defines passes checkAgentRolesPlan strict', () => {
+  assert.equal(printTargets().length, 30);
   assert.equal(printTargets().some((t) => t.includes('preflight') && t.includes('marketplace')), false);
   const names = [...rd('marketplacesplit-switch.tf').matchAll(/resource "aws_ssm_document" "([a-z0-9_]+)"/g)].map((m) => m[1]);
-  assert.ok(names.every((n) => EXPECTED_ADD.includes(n) || EXPECTED_CHANGE.includes(n)), 'every document this PR touches is already one of the 29');
+  assert.ok(names.every((n) => EXPECTED_ADD.includes(n) || EXPECTED_CHANGE.includes(n)), 'every document this PR touches is already one of the 30');
   const rc = (n, a) => ({ address: `aws_ssm_document.${n}`, type: 'aws_ssm_document', change: { actions: [a], before: {}, after: {} } });
   const plan = JSON.stringify({ resource_changes: [...EXPECTED_ADD.map((n) => rc(n, 'create')), ...EXPECTED_CHANGE.map((n) => rc(n, 'update'))] });
   const ok = checkAgentRolesPlan(plan, { planSha256: 'c'.repeat(64) });
-  assert.equal(ok.verdict, 'PASS'); assert.deepEqual(ok.counts, { add: 15, change: 14, destroy: 0, noop: 0, other: 0 });
+  assert.equal(ok.verdict, 'PASS'); assert.deepEqual(ok.counts, { add: 16, change: 14, destroy: 0, noop: 0, other: 0 });
   const extra = JSON.stringify({ resource_changes: [...JSON.parse(plan).resource_changes, rc('marketplace_split_switch_preflight', 'create')] });
   assert.equal(checkAgentRolesPlan(extra, { planSha256: 'c'.repeat(64) }).verdict, 'STOP', 'an extra create/update outside the expected add/change split STOPs');
 });

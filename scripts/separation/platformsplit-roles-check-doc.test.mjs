@@ -110,14 +110,78 @@ test('stub: an unknown view, a non-TEST host, a foreign database name and a miss
   let r = harness({ view: 'x;drop' }, { bag: goodBag }); assert.equal(r.status, 2); assert.match(r.out, /refused: unknown view/); assert.equal(r.log, '');
   r = harness({ view: 'all' }, { bag: goodBag, env: 'live' }); assert.equal(r.status, 2); assert.match(r.out, /refused: not the TEST host/); assert.equal(r.log, '');
   r = harness({ view: 'all' }, { bag: goodBag, extraEnv: { KX_PLATFORM_DB: 'kiorly_provider' } }); assert.equal(r.status, 2); assert.match(r.out, /database name not in the allowlist/); assert.equal(r.log, '');
-  r = harness({ view: 'all' }, { bag: JSON.stringify({ kiorly_platform_migrator_password: 'a' }) }); assert.equal(r.status, 5); assert.match(r.out, /role passwords are not in the bag/); assert.equal(r.log, '');
+  r = harness({ view: 'all' }, { bag: JSON.stringify({ kiorly_platform_migrator_password: 'a' }) }); assert.equal(r.status, 2); assert.match(r.out, /role passwords are not in the bag/); assert.equal(r.log, '');
 });
 
 test('stub: failing assertions give RESULT FAIL and a non-zero exit (the SSM document fails)', () => {
-  const r = harness({ view: 'all' }, { bag: goodBag, dockerBody: 'case "$*" in *" -c "*) echo "mismatch";; *) cat >/dev/null; echo "ERROR: 42501" >&2; exit 3;; esac' });
+  const r = harness({ view: 'all' }, { bag: goodBag, dockerBody: 'case "$*" in *" -c "*) case "${@: -1}" in "select 1") echo 1;; "select count(*) from pg_roles where rolname in (\'kiorly_marketplace"*) echo 6;; *) echo "mismatch";; esac;; *) cat >/dev/null; echo "ERROR: 42501" >&2; exit 3;; esac' });
   assert.match(r.out, /RESULT FAIL/);
   assert.equal(r.status, 1, r.out);
   assert.match(r.out, /SUMMARY view=all grants_checked=\d+ denials_checked=\d+ failures=[1-9]/);
+});
+
+
+// ---------------------------------------------------------------- exit-code contract, fail-closed guards, mutant pins (stubbed docker)
+// a docker stub that answers the preflight, the foreign-login count, the sweep queries and every real-role login from environment variables
+const fakeDocker = 'last="${@: -1}"\ncase "$*" in *" -h postgres "*) cat >/dev/null; case "$STUB_LOGIN" in ok) ;; *) echo "ERROR:  $STUB_LOGIN" >&2;; esac; exit 0;; esac\n'
+  + 'case "$last" in "select 1") echo 1;; *"count(*), count(*) filter"*) echo "${STUB_SWEEP:-5|0}";; "select count(*) from pg_roles where rolname in (\'kiorly_marketplace"*) echo "${STUB_FOREIGN:-6}";; *"string_agg(datname"*) echo kiorly_provider;; "show server_version") echo 18;; *) echo MISMATCH;; esac';
+const stub = (env, view = 'all') => harness({ view }, { bag: goodBag, dockerBody: fakeDocker, extraEnv: { STUB_LOGIN: 'ok', ...env } });
+const row = (out, re) => out.split('\n').filter((l) => re.test(l));
+
+test('exit code 2 = could not check: unreachable server or database, missing bag key, fewer than 6 foreign logins (never 1, never 0)', () => {
+  let r = harness({ view: 'all' }, { bag: goodBag, dockerBody: 'exit 1' });
+  assert.equal(r.status, 2, r.out); assert.match(r.out, /could not check: the database server is not reachable/); assert.doesNotMatch(r.out, /SUMMARY|RESULT/);
+  r = harness({ view: 'all' }, { bag: goodBag, dockerBody: 'case "$*" in *"-d platform "*) exit 1;; esac; echo 1' });
+  assert.equal(r.status, 2, r.out); assert.match(r.out, /could not check: the database is not reachable/);
+  r = harness({ view: 'all' }, { bag: 'not json at all' }); assert.equal(r.status, 2, r.out); assert.doesNotMatch(r.out, /RESULT PASS/);
+  for (const n of [0, 3, 5, 7]) { r = stub({ STUB_FOREIGN: String(n) }); assert.equal(r.status, 2, `foreign=${n}: ${r.out}`); assert.match(r.out, new RegExp(`could not check: sweep_foreign_logins_present=${n} of 6`)); assert.doesNotMatch(r.out, /SUMMARY|RESULT PASS/); }
+  r = stub({ STUB_FOREIGN: 'x' }); assert.equal(r.status, 2, r.out);
+  r = stub({ STUB_FOREIGN: '3' }, 'negative'); assert.notEqual(r.status, 0); assert.doesNotMatch(r.out, /could not check: sweep_foreign/, 'the negative view does not run the sweep');
+  r = stub({ STUB_FOREIGN: '6' }); assert.equal(r.status, 1, 'findings (the stub mismatches every catalog row) are exit 1, not 2'); assert.match(r.out, /RESULT FAIL/);
+});
+test('script source: contract header, unexpected-error trap to 2, docker presence check, six foreign logins asserted, no exit 5 and no bare exit 1 outside RESULT FAIL', () => {
+  assert.match(check, /Exit-code contract: 0 = clean .* 1 = findings .* 2 = could not check/);
+  assert.match(check, /^trap '.*exit 2' ERR$/m);
+  assert.match(check, /command -v docker >\/dev\/null 2>&1 \|\| \{ echo "could not check: docker is not available"; exit 2; \}/);
+  assert.match(check, /\[ "\$FPRESENT" = 6 \] \|\| \{ echo "could not check: sweep_foreign_logins_present=\$FPRESENT of 6/);
+  assert.doesNotMatch(code(check), /exit 5\b/);
+  assert.deepEqual(code(check).match(/exit 1\b/g), ['exit 1'], 'the only exit 1 is the RESULT FAIL line');
+});
+test('sweep guard: cells=0, a non-numeric answer and violations are findings, only a positive cell count with 0 violations passes (kills the cells=0 guard mutant)', () => {
+  for (const [sw, re] of [['0|0', /sweep FAIL\(got=0\|0\)/], ['|', /sweep FAIL\(got=\|\)/], ['abc|x', /sweep FAIL\(got=abc\|x\)/], ['0|1', /sweep FAIL\(got=0\|1\)/], ['5|2', /sweep d cells=5 violations=2 FAIL\(violations=2\)/]]) {
+    const r = stub({ STUB_SWEEP: sw });
+    for (const id of ['sweepA', 'sweepB', 'sweepC', 'sweepL']) assert.equal(row(r.out, new RegExp(`^${id} .*`)).length, 1);
+    for (const id of ['sweepA', 'sweepB', 'sweepC', 'sweepL']) assert.match(row(r.out, new RegExp(`^${id} `))[0], re, `${id} with ${sw}`);
+    assert.equal(r.status, 1, r.out); assert.match(r.out, /RESULT FAIL/);
+  }
+  const ok = stub({ STUB_SWEEP: '5|0' });
+  for (const id of ['sweepA', 'sweepB', 'sweepC', 'sweepL']) assert.match(row(ok.out, new RegExp(`^${id} `))[0], /sweep d cells=5 violations=0 PASS$/);
+  assert.match(check, /\[ "\$cells" = 0 \]/);
+});
+test('deny comparison: a denial passes only on the exact expected SQLSTATE; a permitted statement, a wrong code and a failed allow are findings (kills the always-ok mutant)', () => {
+  let r = stub({ STUB_LOGIN: 'ok' });
+  assert.match(row(r.out, /^r10 /)[0], /^r10 deny kiorly_platform_runtime->platform expect=42501 FAIL\(got=ok\)$/);
+  assert.match(row(r.out, /^j08 /)[0], /FAIL\(got=ok\)$/); assert.match(row(r.out, /^r28 /)[0], /FAIL\(got=ok\)$/);
+  assert.match(row(r.out, /^r01 /)[0], /^r01 allow kiorly_platform_runtime->platform expect=ok PASS$/);
+  r = stub({ STUB_LOGIN: '42501' });
+  assert.match(row(r.out, /^r10 /)[0], /expect=42501 PASS$/);
+  assert.match(row(r.out, /^r27 /)[0], /expect=42883 FAIL\(got=42501\)$/, 'a different SQLSTATE than expected is a finding');
+  assert.match(row(r.out, /^r28 /)[0], /expect=28P01 FAIL\(got=42501\)$/);
+  assert.match(row(r.out, /^r01 /)[0], /expect=ok FAIL\(got=42501\)$/, 'an allow that is refused is a finding');
+  r = stub({ STUB_LOGIN: '42P01' });
+  assert.match(row(r.out, /^r10 /)[0], /expect=42501 FAIL\(got=42P01\)$/);
+  assert.match(check, /\[ "\$code" = "\$exp" \] && ok=1/);
+});
+test('hardened catalog rows: jobs TRUNCATE/TRIGGER/REFERENCES (c25), no foreign login CONNECT on the platform database (c26), the old login in the other-database CONNECT check (c15)', () => {
+  assert.match(check, /CA c25 d 0 ".*has_table_privilege\('\$R_JOB', c\.oid, 'TRUNCATE'\).*'TRIGGER'\).*'REFERENCES'\)\)"/);
+  assert.match(check, /CA c26 d 0 "select count\(\*\) from pg_roles r where r\.rolname in \(\$FQ\) and has_database_privilege\(r\.rolname, '\$DB', 'CONNECT'\)" postgres/);
+  assert.match(check, /CA c15 d 0 ".*unnest\(array\['\$R_MIG','\$R_RUN','\$R_JOB','\$R_OLD'\]\)/);
+});
+test('evidence wording: the header and the output say the 123 threshold is met by the per-table catalog sweep, never by refused statements', () => {
+  assert.match(check, /The 123 threshold is met by the per-table catalog sweep, NEVER by refused statements alone/);
+  assert.match(check, /note "denials_breakdown per_table_catalog_sweep_cells=\$SWC catalog_absence_checks=\$CD refused_statements=\$BD/);
+  const r = stub({}); assert.match(r.out, /denials_breakdown per_table_catalog_sweep_cells=\d+ catalog_absence_checks=\d+ refused_statements=\d+/);
+  assert.match(tf, /Exit 0 clean, 1 findings, 2 could not check/);
 });
 
 // ---------------------------------------------------------------- opt-in scratch run (real PostgreSQL in a throwaway container, synthetic roles, no AWS, no credential)
@@ -125,7 +189,7 @@ test('stub: failing assertions give RESULT FAIL and a non-zero exit (the SSM doc
 const scratchOn = process.env.PLATFORM_ROLECHECK_SCRATCH === '1' && !!process.env.PLATFORM_BASELINE_DIR;
 const sh = (args, input) => spawnSync('docker', args, { input, encoding: 'utf8', timeout: 300000, maxBuffer: 1 << 28 });
 
-function scratchRun({ mutateSql = '' } = {}) {
+function scratchRun({ mutateSql = '', adminSql = '' } = {}) {
   const name = `${SCRATCH_PREFIX}pfrc-${Math.random().toString(16).slice(2, 10)}`;
   const adminPw = Math.random().toString(16).slice(2) + Math.random().toString(16).slice(2);
   const pw = { migrator: `m${Math.random().toString(16).slice(2, 12)}`, runtime: `r${Math.random().toString(16).slice(2, 12)}`, jobs: `j${Math.random().toString(16).slice(2, 12)}` };
@@ -148,6 +212,7 @@ function scratchRun({ mutateSql = '' } = {}) {
     const vars = [`pw_mig=${pw.migrator}`, `pw_run=${pw.runtime}`, `pw_jobs=${pw.jobs}`];
     su('platform', apply, vars);
     if (mutateSql) su('platform', mutateSql);
+    if (adminSql) su('postgres', adminSql);
     root = mkdtempSync(join(tmpdir(), 'pfrc-scratch-'));
     writeFileSync(join(root, 'kxlib.sh'), `KX_ENV=test\nkx_secret_get() { printf '%s' '${JSON.stringify({ kiorly_platform_migrator_password: pw.migrator, kiorly_platform_runtime_password: pw.runtime, kiorly_platform_jobs_password: pw.jobs })}'; }\n`);
     writeFileSync(join(root, 'run.sh'), check.replaceAll('{{view}}', 'all'));
@@ -172,3 +237,19 @@ test('scratch: a weakened runtime role (TRUNCATE granted) is caught', { skip: !s
   assert.notEqual(r.status, 0);
   assert.notEqual(summary(r.out).failures, '0');
 });
+
+// the four database mutants that survived PR 1096 (reviewer record 270, M9 to M11 and M15): each is one grant added after the real grant document, and each must now be a finding
+const mutants = {
+  'jobs TRUNCATE on InboxEvent (M9)': { mutateSql: 'grant truncate on public."InboxEvent" to kiorly_platform_jobs;', row: /^c25 cat d expect=\[0\] FAIL/m },
+  'jobs TRIGGER on a table (M10)': { mutateSql: 'grant trigger on public."FlagValue" to kiorly_platform_jobs;', row: /^c25 cat d expect=\[0\] FAIL/m },
+  'a foreign login granted CONNECT on the platform database, no table privilege (M11)': { adminSql: 'grant connect on database platform to kiorly_marketplace_runtime;', row: /^c26 cat d expect=\[0\] FAIL/m },
+  'the old login granted CONNECT on another database (M15)': { adminSql: 'grant connect on database kiorly_provider to kiorly_platform;', row: /^c15 cat d expect=\[0\] FAIL/m },
+};
+for (const [name, m] of Object.entries(mutants)) {
+  test(`scratch mutant killed: ${name}`, { skip: !scratchOn }, () => {
+    const r = scratchRun(m);
+    assert.equal(r.status, 1, r.out.split('\n').filter((l) => /FAIL|refused|could not/.test(l)).join('\n'));
+    assert.match(r.out, m.row);
+    assert.notEqual(summary(r.out).failures, '0');
+  });
+}
