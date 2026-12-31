@@ -1,0 +1,473 @@
+#!/usr/bin/env node
+// AH-C2 criterion 14: auditable, content-aware classifier for direct pushes (founder decision AH-C2-C14-WINDOW, 1 Jan 2027).
+// LOCAL and READ-ONLY. It never edits ci-gate-inventory.mjs or any declared file, never writes to a repository, never rewrites
+// history. Status: BUILT + FIXTURE_TESTED; the real-history run is in the report, not claimed as a C14 result.
+//
+// Why: the C14 metric `new_direct_code_pushes` (ci-gate-inventory.mjs computeMetrics) counts every commit after the start commit
+// with no merged-PR attribution that touches a path the W401 docs-only allowlist (scripts/ci/docs-only/allowlist.mjs) calls code.
+// 1946 of the 1968 Clinic entries are counted only because `_docs/agent-queue`, `_docs/separation`, `_docs/governance` and similar
+// are not on that allowlist. The allowlist is path-only. This module adds a CONTENT-AWARE three-class view and keeps the original
+// number next to it, always.
+//
+//   A  operational documentation: a NEW mailbox record that carries no consumed machine field, a task-queue update, a progress
+//      report. Provably non-executable coordination text.
+//   B  governance / security-sensitive documentation: everything else under `_docs/` that is prose (policies, manifests' prose,
+//      verifier-input documents, review and approval records, anything in doubt). DEFAULT for docs: A is an explicit narrow
+//      allowlist, B is what is left.
+//   C  executable or operationally significant: any path outside `_docs/` (except a root-level *.md, which is B), CI workflows,
+//      scripts, infra, migrations, config, dependency files, any non-markdown data under `_docs/` that a script or workflow reads,
+//      every file under `_docs/separation/` that is not prose, executable/symlink/submodule modes, binary content.
+//
+// A commit takes the HIGHEST class of its changed paths (old and new path of a rename are both judged; `--no-renames`, first
+// parent, exactly as the collector does). Class A may be excluded from the direct-CODE-push metric only by the explicit rule
+// below; class B and C are each listed with disposition UNVERIFIED and are NEVER auto-approved here.
+//
+// Hard refusals (tests prove each): a sensitive doc cannot be class A; wildcard or prefix exemptions are refused; thresholds cannot
+// be raised or overridden; the original count is always in the output; git is read through an allowlist of read-only subcommands
+// and gh through GET-only / read-only GraphQL, so history cannot be written.
+//
+// Usage:
+//   node c14-direct-push-classifier.mjs --heads heads.json --starts starts.json --git-dirs gitdirs.json
+//        [--declared _docs/separation/ah-c2-c14-declared.json] [--current current.json] [--attr-cache dir] [--no-gh] --out report.json
+//   heads.json  = the candidate SHAs {clinic, marketplace, provider-services, backend-components} (the prospective baseline binds to them)
+//   starts.json = the historical start commits (last commit before 2026-12-26T00:00Z per repo)
+//   current.json (optional) = SHAs or refs to evaluate the prospective window up to; default `refs/heads/main` of each git dir.
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { classify as classifyDocs } from '../ci/docs-only/allowlist.mjs';
+import { INPUT_PREFIXES, INPUT_EXACT } from './ah-c2-registration-chain.mjs';
+import { findInContent } from '../ci/mailbox-secret-scan.mjs';
+
+export const CLASSIFIER_VERSION = 'c14-direct-push-classifier/0.1.0';
+export const REPO_KEYS = Object.freeze(['clinic', 'marketplace', 'provider-services', 'backend-components']);
+export const GITHUB_REPOS = Object.freeze({ clinic: 'mshall/kiorly-clinic', marketplace: 'mshall/kiorly-marketplace', 'provider-services': 'mshall/kiorly-provider-services', 'backend-components': 'mshall/kiorly-backend-components' });
+export const HEX40 = /^[0-9a-f]{40}$/;
+export const RANK = Object.freeze({ NONE: 0, A: 1, B: 2, C: 3 });
+const rankToClass = ['NONE', 'A', 'B', 'C'];
+
+/** The original (path-only) rule, imported from the canonical W401 classifier, never redefined. */
+export const ORIGINAL_RULE = 'ci-gate-inventory.mjs computeMetrics: no merged-PR attribution AND some changed path (old and new) is not docs-only per scripts/ci/docs-only/allowlist.mjs classify() AND sha not in declared acceptedDirectPushes';
+export const originalIsCodePath = (p) => classifyDocs([p]).code;
+
+// ---------------------------------------------------------------- rules (digested into the baseline id, so a rule edit cannot go unnoticed)
+// Front-matter keys that a CONSUMER reads and acts on (CODE-READ):
+//  - scripts/separation/ah-c2-reviews-from-mailbox.mjs buildRecords: type, review-verdict, bound-head, review-head, review-reviewer, from,
+//    review-session, criterion, review-repo  -> becomes C4/N7 review evidence for ah-c2-verify.mjs (grants).
+//  - scripts/ci/safe-merge-lib.mjs parseVerdictRecords: type ANSWER + review-pr, review-repo, review-head, review-verdict, review-reviewer,
+//    review-session, review-independence, review-risk -> the merge gate counts APPROVE records bound to PR and head (grants).
+//  - scripts/ci/safe-merge-lib.mjs authorIdsFromMailbox: type REQUEST + from + review-pr / review-repo / subject PR references -> author ids
+//    the merge gate excludes from independent review (tightens only).
+//  - scripts/kimi-mailbox/lib.mjs classify: task, command, to -> agent task dispatch (routing, no gate or evidence effect).
+export const GRANT_KEYS = Object.freeze(['review-verdict', 'bound-head', 'review-head', 'review-pr', 'review-reviewer', 'review-session', 'review-independence', 'review-risk', 'criterion']);
+export const MACHINE_KEYS = Object.freeze([...GRANT_KEYS, 'review-repo', 'command']);
+export const ROUTING_KEYS = Object.freeze(['from', 'to', 'type', 'task', 'subject', 'note', 'repo', 'cc']);
+export const MAILBOX_DIR = '_docs/agent-mailbox/';
+export const MAILBOX_NAME = /^\d{8}T\d{4}Z\d?-[A-Za-z0-9._-]+\.md$/;
+export const QUEUE_RE = /^_docs\/agent-queue\/(?:[^/]+\/)*[^/]+\.md$/;
+export const PROGRESS_RE = /^_docs\/(?:[^/]+\/)*PROGRESS[A-Za-z0-9_.-]*\.md$/;
+export const MAX_RECORD_BYTES = 262144;
+export const CODE_EXT_IN_DOCS = /\.(?:mjs|cjs|js|jsx|ts|tsx|sh|bash|zsh|py|rb|sql|prisma|ya?ml|toml|ini|env|tf|tfvars|gradle|swift|kt|java|go|rs|html?|css|plist|lock)$/i;
+export const ALWAYS_CODE_RE = /^(?:\.github\/|scripts\/ci\/|\.husky\/|\.claude\/|CODEOWNERS$|\.github\/CODEOWNERS$)/;
+/** Informational labels only (a doc that is not class A is class B whether or not it matches). */
+export const GOVERNANCE_PREFIXES = Object.freeze(['_docs/governance/', '_docs/architecture-hardening/', '_docs/ip-governance/', '_docs/launch-gates/', '_docs/release-rollback/', '_docs/service-separation/', '_docs/runbooks/', '_docs/v22/', '_docs/agent-access/', '_docs/founder-approvals/']);
+
+/** Frozen, immutable. Prospective thresholds are zero for B and C and cannot be passed in. */
+export const THRESHOLDS = Object.freeze({ prospective: Object.freeze({ B: 0, C: 0 }), historical: Object.freeze({ B: 0, C: 0 }) });
+
+export const RULES_DESCRIPTOR = Object.freeze({
+  version: CLASSIFIER_VERSION,
+  grantKeys: GRANT_KEYS, machineKeys: MACHINE_KEYS, routingKeys: ROUTING_KEYS,
+  mailboxName: MAILBOX_NAME.source, queue: QUEUE_RE.source, progress: PROGRESS_RE.source, maxRecordBytes: MAX_RECORD_BYTES,
+  codeExtInDocs: CODE_EXT_IN_DOCS.source, alwaysCode: ALWAYS_CODE_RE.source,
+  verifierInputPrefixes: INPUT_PREFIXES, verifierInputExact: INPUT_EXACT,
+  precedence: 'C > B > A; A is a narrow allowlist, docs default to B, non-docs default to C, root *.md is B',
+  thresholds: THRESHOLDS,
+});
+const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((q) => [q, x[q]])) : x));
+export const sha256 = (s) => createHash('sha256').update(s).digest('hex');
+export const RULES_DIGEST = sha256(stable(RULES_DESCRIPTOR));
+
+export class ClassifierRefusal extends Error { constructor(msg) { super(msg); this.name = 'ClassifierRefusal'; } }
+
+// ---------------------------------------------------------------- read-only runners
+const GIT_READ = new Set(['rev-list', 'log', 'diff-tree', 'cat-file', 'rev-parse', 'ls-tree', 'merge-base', 'for-each-ref', 'show', 'cat-file']);
+const GIT_DENY_ARG = /^(?:--output(?:=|$)|-c$|--exec-path|--git-dir|--work-tree|-o$|--ext-diff|--textconv)/;
+/** git through an allowlist of read-only subcommands; anything that could write or run a helper is refused. */
+export function makeGit(gitDir, exec = execFileSync) {
+  return (args, { input } = {}) => {
+    const sub = args[0];
+    if (!GIT_READ.has(sub)) throw new ClassifierRefusal(`git ${String(sub)} is not a read-only subcommand allowed here`);
+    for (const a of args.slice(1)) if (GIT_DENY_ARG.test(a)) throw new ClassifierRefusal(`git argument ${a} refused`);
+    return exec('git', ['--no-pager', '-c', 'core.quotepath=off', `--git-dir=${gitDir}`, ...args], { maxBuffer: 1 << 30, input, env: { PATH: process.env.PATH, HOME: process.env.HOME, GIT_NO_REPLACE_OBJECTS: '1', GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0' }, timeout: 120000 });
+  };
+}
+/** gh: REST GET of repos/... or a read-only GraphQL `query`. Everything else is refused. */
+export function makeGh(exec = execFileSync) {
+  return (args) => {
+    if (args[0] !== 'api') throw new ClassifierRefusal('gh: only `gh api` is allowed');
+    const rest = args.slice(1);
+    if (rest[0] === 'graphql') {
+      const q = rest.find((a) => a.startsWith('query='));
+      if (rest.length !== 3 || rest[1] !== '-f' || !q || !/^query=\s*query\b/.test(q) || /\bmutation\b|\bsubscription\b/i.test(q)) throw new ClassifierRefusal('gh: only a read-only GraphQL query is allowed');
+    } else {
+      if (!/^repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\//.test(rest[0] ?? '') && rest[0] !== 'rate_limit') throw new ClassifierRefusal('gh: only repos/<owner>/<repo>/... GET reads allowed');
+      if (rest.some((a) => /^(?:-X|--method|-f|-F|--field|--raw-field|--input)$/.test(a) || /^--method=/.test(a))) throw new ClassifierRefusal('gh: write flags refused (GET only)');
+    }
+    return exec('gh', args, { maxBuffer: 1 << 28, env: process.env, timeout: 120000 }).toString();
+  };
+}
+
+// ---------------------------------------------------------------- content-aware classification
+/** Keys of the FIRST front-matter block, lowercased, plus a conservative read of an unterminated block (first 60 lines). */
+export function frontMatter(text) {
+  const lines = String(text).split(/\r?\n/);
+  if (lines[0]?.trim() !== '---') return { present: false, keys: new Set(), values: {} };
+  const keys = new Set(); const values = {};
+  let closed = false;
+  for (let i = 1; i < Math.min(lines.length, 61); i++) {
+    if (lines[i].trim() === '---') { closed = true; break; }
+    const m = /^([A-Za-z][A-Za-z0-9_-]*):\s*(.*?)\s*$/.exec(lines[i]);
+    if (m) { keys.add(m[1].toLowerCase()); values[m[1].toLowerCase()] = m[2]; }
+  }
+  return { present: true, closed, keys, values };
+}
+const PR_REF = /\b(?:PR|MP|BC|pull)\s*#?\d+\b|#\d+\b/i;
+
+function textOf(content) {
+  if (content === null || content === undefined) return { ok: false, why: 'content unavailable' };
+  const buf = Buffer.isBuffer(content) ? content : Buffer.from(String(content), 'utf8');
+  if (buf.includes(0)) return { ok: false, binary: true, why: 'NUL byte (binary)' };
+  if (buf.length > MAX_RECORD_BYTES) return { ok: false, why: `larger than ${MAX_RECORD_BYTES} bytes` };
+  const text = buf.toString('utf8');
+  if (text.includes('\uFFFD')) return { ok: false, why: 'not valid UTF-8' };
+  return { ok: true, text };
+}
+
+const hit = (cls, rule, why) => ({ cls, rule, why });
+
+function classifyMailboxAdd(path, content) {
+  const base = path.slice(MAILBOX_DIR.length);
+  if (base.includes('/') || !MAILBOX_NAME.test(base)) return hit('B', 'B_MAILBOX_NONCONFORMING', 'file name or location does not match the mailbox record convention');
+  const t = textOf(content);
+  if (!t.ok) return t.binary ? hit('C', 'C_BINARY', t.why) : hit('B', 'B_MAILBOX_NONCONFORMING', t.why);
+  const fm = frontMatter(t.text);
+  const type = (fm.values.type ?? '').toUpperCase();
+  const grant = [...fm.keys].filter((k) => GRANT_KEYS.includes(k));
+  if (grant.length) return hit('B', 'B_MAILBOX_REVIEW_RECORD', `carries consumed grant field(s) ${grant.join(',')}: a review/approval/evidence record read by the verifier or the merge gate`);
+  const other = [...fm.keys].filter((k) => MACHINE_KEYS.includes(k));
+  if (other.includes('review-repo')) return hit('B', 'B_MAILBOX_MACHINE_FIELD', 'review-repo is a consumed field (verifier and merge gate)');
+  if (other.includes('command')) return hit('B', 'B_MAILBOX_MACHINE_FIELD', 'command is consumed by scripts/kimi-mailbox/lib.mjs as an agent steering command');
+  if (type === 'REQUEST' && fm.values.from && (fm.keys.has('review-pr') || PR_REF.test(fm.values.subject ?? ''))) return hit('B', 'B_MAILBOX_AUTHOR_UNION', 'REQUEST naming a PR feeds safe-merge authorIdsFromMailbox (tightens independence only; a ruling could treat it as A, this module does not)');
+  const sec = findInContent(path, t.text);
+  if (sec.length) return hit('B', 'B_MAILBOX_SECRET_LIKE', `secret-like content (${sec.map((h) => h.rule).join(',')}); security-sensitive until reviewed`);
+  return hit('A', 'A_MAILBOX_ROUTING_ONLY', 'new mailbox record, no consumed grant or machine field');
+}
+
+/** Referenced `_docs/...` tokens of scripts and workflows. `consumed(path)` is true when a token equals the path or is a directory prefix of it. */
+export function buildDocRefs(texts) {
+  const tokens = new Set();
+  const re = /_docs\/[A-Za-z0-9_./*{}@-]+/g;
+  for (const t of texts) for (const m of String(t).matchAll(re)) {
+    let tok = m[0].replace(/[*{}@].*$/, '').replace(/[.,]+$/, '');
+    if (tok.split('/').filter(Boolean).length < 2) continue; // a bare `_docs` or `_docs/` would swallow everything
+    tokens.add(tok);
+  }
+  const list = [...tokens];
+  return { tokens: list, consumed: (p) => list.some((t) => p === t || p.startsWith(t.endsWith('/') ? t : `${t}/`)) };
+}
+
+/** One changed path. ch = { path, status: A|M|D|T, oldMode, newMode, content? (Buffer|string|null for the new blob) }, ctx = { docRefs? }. Returns { cls, rule, why, all }. */
+export function classifyChange(ch, ctx = {}) {
+  const hits = [];
+  const { path, status } = ch;
+  if (typeof path !== 'string' || path === '') return { cls: 'C', rule: 'C_UNREADABLE_PATH', why: 'empty path', all: [hit('C', 'C_UNREADABLE_PATH', 'empty path')] };
+  if (path.includes('\uFFFD')) hits.push(hit('C', 'C_UNREADABLE_PATH', 'path is not valid UTF-8'));
+  for (const m of [ch.oldMode, ch.newMode]) {
+    if (m === '120000') hits.push(hit('C', 'C_SYMLINK', 'symlink'));
+    else if (m === '160000') hits.push(hit('C', 'C_SUBMODULE', 'submodule'));
+  }
+  if (ch.newMode === '100755') hits.push(hit('C', 'C_MODE_EXEC', 'executable bit'));
+  if (!path.startsWith('_docs/')) {
+    if (ALWAYS_CODE_RE.test(path)) hits.push(hit('C', 'C_ALWAYS_CODE', 'workflow, CI script, hook, agent config or code owners'));
+    else if (/\.md$/i.test(path) && !path.includes('/')) hits.push(hit('B', 'B_ROOT_MARKDOWN', 'root-level markdown (README, AGENTS, CLAUDE...) is documentation but may steer agents and reviewers'));
+    else hits.push(hit('C', 'C_NON_DOCS_PATH', 'outside _docs/: application code, config, infra, migration, dependency or other executable material'));
+  } else {
+    const verifierInput = INPUT_EXACT.includes(path) || INPUT_PREFIXES.some((p) => path.startsWith(p));
+    const isMd = /\.md$/i.test(path);
+    if (CODE_EXT_IN_DOCS.test(path)) hits.push(hit('C', 'C_EXECUTABLE_IN_DOCS', 'script, workflow-like, config or markup file under _docs/'));
+    if (verifierInput) hits.push(isMd ? hit('B', 'B_VERIFIER_INPUT_DOC', 'under _docs/separation (verifier input set, ah-c2-registration-chain INPUT_PREFIXES): bound to heads and freeze') : hit('C', 'C_VERIFIER_INPUT_DATA', 'non-prose file in the verifier input set'));
+    if (!isMd) {
+      const consumed = ctx.docRefs?.consumed?.(path) ?? null;
+      if (consumed === null) hits.push(hit('B', 'B_DOC_DATA_UNKNOWN_CONSUMER', 'non-markdown data under _docs/ and no consumer scan supplied (fail closed)'));
+      else hits.push(consumed ? hit('C', 'C_DOCS_DATA_CONSUMED', 'non-markdown data under _docs/ referenced by a script or workflow') : hit('B', 'B_DOC_DATA_UNCONSUMED', 'non-markdown data under _docs/ with no literal consumer found (dynamic paths cannot be excluded)'));
+    } else if (!verifierInput) {
+      if (path.startsWith(MAILBOX_DIR)) {
+        if (status === 'A') hits.push(classifyMailboxAdd(path, ch.content));
+        else hits.push(hit('B', 'B_MAILBOX_MUTATION', `mailbox record ${status === 'D' ? 'deleted' : 'modified'} after creation (evidence integrity; additions only)`));
+      } else if ((QUEUE_RE.test(path) || PROGRESS_RE.test(path)) && (status === 'A' || status === 'M')) {
+        const t = textOf(ch.content);
+        const wired = ctx.docRefs?.workflowConsumed?.(path) ?? false;
+        if (!t.ok) hits.push(t.binary ? hit('C', 'C_BINARY', t.why) : hit('B', 'B_QUEUE_NONCONFORMING', t.why));
+        else if (wired) hits.push(hit('B', 'B_WIRED_INTO_WORKFLOW', 'a workflow references this record'));
+        else hits.push(hit('A', QUEUE_RE.test(path) ? 'A_AGENT_QUEUE_RECORD' : 'A_PROGRESS_REPORT', 'task-queue or progress record; consumers are advisory lint/index scripts that no workflow runs'));
+      } else if (QUEUE_RE.test(path) || PROGRESS_RE.test(path)) hits.push(hit('B', 'B_QUEUE_DELETED', 'queue or progress record deleted or retyped'));
+      else hits.push(hit('B', GOVERNANCE_PREFIXES.some((p) => path.startsWith(p)) ? 'B_GOVERNANCE_DOC' : 'B_DOC_DEFAULT', 'documentation not on the explicit class A list'));
+    }
+  }
+  if (!hits.length) hits.push(hit('C', 'C_UNCLASSIFIED', 'no rule matched (fail closed)'));
+  const top = hits.reduce((a, b) => (RANK[b.cls] > RANK[a.cls] ? b : a));
+  return { cls: top.cls, rule: top.rule, why: top.why, all: hits };
+}
+
+/** A commit takes the highest class of its changes. No changes -> NONE (empty diff, not counted by the original rule either). */
+export function classifyCommit(changes, ctx = {}) {
+  if (!changes.length) return { cls: 'NONE', rules: [], perFile: [] };
+  const perFile = changes.map((c) => ({ path: c.path, status: c.status, ...pick(classifyChange(c, ctx), ['cls', 'rule', 'why']) }));
+  const top = perFile.reduce((a, b) => (RANK[b.cls] > RANK[a.cls] ? b : a));
+  return { cls: top.cls, rules: [...new Set(perFile.map((f) => f.rule))].sort(), topRule: top.rule, topPath: top.path, perFile };
+}
+const pick = (o, ks) => Object.fromEntries(ks.map((k) => [k, o[k]]));
+
+// ---------------------------------------------------------------- the original metric, reproduced exactly
+export function originalCounted(commit, acceptedShas = new Set()) {
+  if (commit.prNumbers.length > 0) return false;
+  if (acceptedShas.has(commit.sha)) return false;
+  const paths = new Set(commit.changes.map((c) => c.path));
+  return [...paths].some(originalIsCodePath);
+}
+
+// ---------------------------------------------------------------- git data collection (read-only)
+export function listRange(git, start, head) {
+  const out = git(['log', '--format=%H%x1f%P%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%cI%x1f%s%x1e', `${start}..${head}`]).toString('utf8');
+  return out.split('\x1e').map((r) => r.replace(/^\n/, '')).filter(Boolean).map((r) => {
+    const [sha, parents, an, ae, cn, ce, at, subject] = r.split('\x1f');
+    return { sha, parents: parents ? parents.split(' ') : [], author: { name: an, email: ae }, committer: { name: cn, email: ce }, at, subject };
+  });
+}
+/** Raw first-parent diff, renames split into delete + add (same as the collector's `--no-renames`). */
+export function changesOf(git, commit) {
+  const args = commit.parents.length === 0
+    ? ['diff-tree', '-r', '--no-renames', '--no-commit-id', '--raw', '-z', '--root', commit.sha]
+    : ['diff-tree', '-r', '--no-renames', '--raw', '-z', commit.parents[0], commit.sha];
+  const t = git(args).toString('utf8').split('\0');
+  const out = [];
+  for (let i = 0; i < t.length; i++) {
+    const m = /^:(\d{6}) (\d{6}) ([0-9a-f]{40}) ([0-9a-f]{40}) ([A-Z])\d*$/.exec(t[i]);
+    if (!m) continue;
+    out.push({ path: t[++i], status: m[5], oldMode: m[1], newMode: m[2], newBlob: m[4] });
+  }
+  return out;
+}
+/** `git cat-file --batch` for a list of blob ids -> Map(oid -> Buffer). */
+export function readBlobs(git, oids) {
+  const uniq = [...new Set(oids)].filter((o) => HEX40.test(o) && !/^0+$/.test(o));
+  const map = new Map();
+  if (!uniq.length) return map;
+  const buf = git(['cat-file', '--batch'], { input: `${uniq.join('\n')}\n` });
+  let p = 0;
+  while (p < buf.length) {
+    const nl = buf.indexOf(10, p); if (nl < 0) break;
+    const [oid, type, size] = buf.subarray(p, nl).toString('utf8').split(' ');
+    if (type === 'missing' || size === undefined) { p = nl + 1; continue; }
+    const n = Number(size); map.set(oid, buf.subarray(nl + 1, nl + 1 + n)); p = nl + 1 + n + 1;
+  }
+  return map;
+}
+/** Merged-PR attribution as the collector does it: a MERGED PR into main whose merge commit is this very commit. */
+export function attributePrs(repoKey, shas, gh) {
+  const [owner, name] = GITHUB_REPOS[repoKey].split('/');
+  const out = {};
+  for (let i = 0; i < shas.length; i += 50) {
+    const batch = shas.slice(i, i + 50);
+    const q = `query { repository(owner:"${owner}", name:"${name}") { ${batch.map((s, j) => `c${j}: object(oid:"${s}") { ... on Commit { associatedPullRequests(first:20) { nodes { number state baseRefName mergeCommit { oid } } } } }`).join(' ')} } }`;
+    const res = JSON.parse(gh(['api', 'graphql', '-f', `query=${q}`]));
+    batch.forEach((s, j) => {
+      const nodes = res.data.repository[`c${j}`]?.associatedPullRequests?.nodes;
+      if (!Array.isArray(nodes)) throw new Error(`${repoKey}: no PR association data for ${s.slice(0, 8)}`);
+      out[s] = nodes.filter((n) => n.state === 'MERGED' && n.baseRefName === 'main' && n.mergeCommit?.oid === s).map((n) => n.number);
+    });
+  }
+  return out;
+}
+
+/** Scan scripts/ and .github/ at a commit for `_docs/` references. */
+export function scanDocRefs(git, rev) {
+  const names = git(['ls-tree', '-r', '--name-only', '-z', rev, '--', 'scripts', '.github', 'tools']).toString('utf8').split('\0').filter((n) => /\.(?:mjs|cjs|js|ts|sh|ya?ml|json)$/.test(n));
+  const oidLines = git(['ls-tree', '-r', '-z', rev, '--', ...new Set(names.map((n) => n.split('/')[0]))]).toString('utf8').split('\0').filter(Boolean);
+  const want = new Set(names); const oids = []; const byOid = new Map();
+  for (const l of oidLines) { const m = /^\d+ blob ([0-9a-f]{40})\t(.+)$/.exec(l); if (m && want.has(m[2])) { oids.push(m[1]); byOid.set(m[1], m[2]); } }
+  const blobs = readBlobs(git, oids);
+  const all = []; const wf = [];
+  for (const [oid, buf] of blobs) { const s = buf.toString('utf8'); all.push(s); if (byOid.get(oid).startsWith('.github/')) wf.push(s); }
+  const refs = buildDocRefs(all); const wfRefs = buildDocRefs(wf);
+  return { tokens: refs.tokens, consumed: refs.consumed, workflowConsumed: wfRefs.consumed, files: names.length };
+}
+
+/** Full per-repo analysis of the direct (no merged PR) commits of start..head. */
+export function analyzeRange({ repo, git, start, head, prAttribution, accepted = [], docRefs = null }) {
+  const commits = listRange(git, start, head);
+  const acceptedShas = new Set(accepted);
+  const rows = [];
+  const needBlobs = [];
+  for (const c of commits) {
+    const prNumbers = prAttribution[c.sha] ?? null;
+    if (prNumbers === null) throw new Error(`${repo}: no PR attribution for ${c.sha.slice(0, 8)} (fail closed)`);
+    const row = { sha: c.sha, subject: c.subject, author: c.author, committer: c.committer, at: c.at, prNumbers, parents: c.parents.length, changes: [] };
+    if (prNumbers.length === 0) {
+      row.changes = changesOf(git, c);
+      for (const ch of row.changes) if ((ch.status === 'A' || ch.status === 'M') && (ch.path.startsWith(MAILBOX_DIR) || QUEUE_RE.test(ch.path) || PROGRESS_RE.test(ch.path))) needBlobs.push(ch.newBlob);
+    }
+    rows.push(row);
+  }
+  const blobs = readBlobs(git, needBlobs);
+  for (const row of rows) {
+    if (row.prNumbers.length > 0) { row.direct = false; row.originalCounted = false; row.cls = null; continue; }
+    row.direct = true;
+    const res = classifyCommit(row.changes.map((ch) => ({ ...ch, content: blobs.get(ch.newBlob) ?? null })), { docRefs });
+    row.originalCounted = originalCounted(row, acceptedShas);
+    row.acceptedByDeclared = acceptedShas.has(row.sha);
+    row.cls = res.cls; row.rules = res.rules; row.topRule = res.topRule ?? null; row.topPath = res.topPath ?? null;
+    row.pathCount = row.changes.length;
+    row.perFile = res.perFile.filter((f) => f.cls === res.cls).slice(0, 5); // evidence for the top class only (full list is recomputable)
+  }
+  return { repo, start, head, totalCommits: rows.length, rows };
+}
+
+// ---------------------------------------------------------------- reconciliation (historical) with the original count ALWAYS present
+const ALLOWED_RECONCILE_OPTS = new Set(['declaredAccepted', 'dispositions']);
+const WILD = /[*?\[\]{}]/;
+/** Dispositions of class B/C commits: exact 40-hex sha, a verifier that is not the commit author, evidence text. Never a wildcard, never a prefix. */
+export function validateDispositions(list, rows) {
+  const bySha = new Map(rows.map((r) => [r.sha, r]));
+  const out = new Map();
+  for (const d of list ?? []) {
+    if (!d || typeof d !== 'object') throw new ClassifierRefusal('disposition must be an object');
+    if (typeof d.sha !== 'string' || WILD.test(d.sha) || !HEX40.test(d.sha)) throw new ClassifierRefusal(`disposition sha must be an exact 40-hex sha (no wildcard, no prefix): ${String(d.sha)}`);
+    const row = bySha.get(d.sha);
+    if (!row) throw new ClassifierRefusal(`disposition names a commit that is not in the window: ${d.sha}`);
+    if (!['B', 'C'].includes(row.cls)) throw new ClassifierRefusal(`disposition only applies to class B or C commits, ${d.sha} is ${row.cls}`);
+    for (const f of ['verifier', 'evidence', 'ruling']) if (typeof d[f] !== 'string' || !d[f].trim() || WILD.test(d[f].trim()) && f === 'verifier') throw new ClassifierRefusal(`disposition ${d.sha} needs a non-empty ${f}`);
+    const authorIds = [row.author.name, row.author.email, row.committer.name, row.committer.email].map((x) => String(x).toLowerCase());
+    if (authorIds.includes(d.verifier.trim().toLowerCase())) throw new ClassifierRefusal(`disposition ${d.sha}: the verifier is the author or committer (independence)`);
+    if (out.has(d.sha)) throw new ClassifierRefusal(`duplicate disposition for ${d.sha}`);
+    out.set(d.sha, { verifier: d.verifier, evidence: d.evidence, ruling: d.ruling });
+  }
+  return out;
+}
+
+/** analysis = { repos: { <key>: analyzeRange result } }. Always returns `original` (the unmodified count) beside the reconciled result. */
+export function reconcileHistorical(analysis, opts = {}) {
+  for (const k of Object.keys(opts)) if (!ALLOWED_RECONCILE_OPTS.has(k)) throw new ClassifierRefusal(`option ${k} refused (thresholds, exemptions, omit-original and similar overrides do not exist)`);
+  const original = { rule: ORIGINAL_RULE, count: 0, byRepo: {}, shas: {} };
+  const classes = { total: { A: 0, B: 0, C: 0, NONE: 0 }, byRepo: {} };
+  const crossing = { originalCountedNowA: 0, originalNotCountedNowBC: 0 };
+  const verify = [];
+  const allRows = []; const everyDirect = [];
+  for (const k of REPO_KEYS) {
+    const a = analysis.repos[k];
+    if (!a) throw new ClassifierRefusal(`analysis missing repo ${k}`);
+    const direct = a.rows.filter((r) => r.direct);
+    const oc = direct.filter((r) => r.originalCounted);
+    original.byRepo[k] = oc.length; original.count += oc.length; original.shas[k] = oc.map((r) => r.sha);
+    const bucket = { A: 0, B: 0, C: 0, NONE: 0, directCommits: direct.length, mergedPrCommits: a.rows.length - direct.length, acceptedByDeclared: direct.filter((r) => r.acceptedByDeclared).length };
+    for (const r of direct) {
+      everyDirect.push(r); bucket[r.cls] += 1; classes.total[r.cls] += 1;
+      if (r.originalCounted && r.cls === 'A') crossing.originalCountedNowA += 1;
+      if (!r.originalCounted && (r.cls === 'B' || r.cls === 'C')) crossing.originalNotCountedNowBC += 1;
+      if (r.cls === 'B' || r.cls === 'C') allRows.push({ repo: k, ...r });
+    }
+    classes.byRepo[k] = bucket;
+  }
+  const disp = validateDispositions(opts.dispositions, everyDirect);
+  for (const r of allRows) {
+    verify.push({ repo: r.repo, sha: r.sha, cls: r.cls, author: `${r.author.name} <${r.author.email}>`, committer: r.committer.name, at: r.at, topRule: r.topRule, topPath: r.topPath, paths: r.pathCount, subject: r.subject, originalCounted: r.originalCounted, disposition: disp.has(r.sha) ? { status: 'DISPOSITIONED', ...disp.get(r.sha) } : { status: 'UNVERIFIED' } });
+  }
+  const reconciledBC = verify.length;
+  const unverified = verify.filter((v) => v.disposition.status === 'UNVERIFIED').length;
+  return {
+    classifier: CLASSIFIER_VERSION, rulesDigest: RULES_DIGEST,
+    original,                       // ALWAYS present, never replaced
+    classes, crossing,
+    reconciled: {
+      note: 'class A is excluded from the direct-CODE-push count only by the explicit A rules (RULES_DESCRIPTOR); class B and C stay counted until each has an independent disposition',
+      direct_push_B_plus_C: reconciledBC, class_A_excluded: classes.total.A, B_or_C_unverified: unverified,
+      thresholds: THRESHOLDS.historical, met: unverified === 0,
+    },
+    verify,
+  };
+}
+
+// ---------------------------------------------------------------- prospective baseline
+/** Immutable baseline bound to the candidate SHAs. The id is a hash of version, rules digest and heads, so a changed rule or head is a different baseline. */
+export function buildBaseline(heads) {
+  if (!heads || typeof heads !== 'object') throw new ClassifierRefusal('heads required');
+  const h = {};
+  for (const k of REPO_KEYS) { if (typeof heads[k] !== 'string' || !HEX40.test(heads[k])) throw new ClassifierRefusal(`baseline head for ${k} must be a 40-hex candidate SHA`); h[k] = heads[k]; }
+  const body = { kind: 'c14-prospective-baseline', classifier: CLASSIFIER_VERSION, rulesDigest: RULES_DIGEST, heads: h, thresholds: THRESHOLDS.prospective, authorIndependent: true };
+  return Object.freeze({ ...body, heads: Object.freeze(h), baselineId: sha256(stable(body)) });
+}
+export function verifyBaseline(b) {
+  try { const again = buildBaseline(b.heads); return again.baselineId === b.baselineId && again.rulesDigest === b.rulesDigest; } catch { return false; }
+}
+/** observed = { repos: { <key>: { rows } } } = analyzeRange of (candidate head .. current). Authors are never read: whatever the author, class B or C
+ * without a merged PR is a violation. There is no accepted list and no threshold option. */
+export function evaluateProspective(baseline, observed, opts = {}) {
+  if (Object.keys(opts).length) throw new ClassifierRefusal(`prospective evaluation takes no options (${Object.keys(opts).join(',')}): thresholds are fixed at zero, there are no exemptions`);
+  if (!verifyBaseline(baseline)) throw new ClassifierRefusal('baseline does not verify (edited or built by another rule set)');
+  const per = {}; const violations = []; const classA = [];
+  for (const k of REPO_KEYS) {
+    const o = observed.repos[k]; if (!o) throw new ClassifierRefusal(`observed missing ${k}`);
+    if (o.start !== baseline.heads[k]) throw new ClassifierRefusal(`${k}: window does not start at the baseline head ${baseline.heads[k].slice(0, 12)}`);
+    const direct = o.rows.filter((r) => r.direct);
+    per[k] = { commits: o.rows.length, direct: direct.length, A: 0, B: 0, C: 0, NONE: 0 };
+    for (const r of direct) {
+      per[k][r.cls] += 1;
+      if (r.cls === 'B' || r.cls === 'C') violations.push({ repo: k, sha: r.sha, cls: r.cls, topRule: r.topRule, topPath: r.topPath, subject: r.subject });
+      else if (r.cls === 'A') classA.push({ repo: k, sha: r.sha, topRule: r.topRule });
+    }
+  }
+  const count = violations.length;
+  return { baselineId: baseline.baselineId, heads: baseline.heads, per, prospective_unauthorized_direct_code_pushes: count, threshold: 0, met: count === 0, violations, classA_visible: classA.length, classA };
+}
+
+// ---------------------------------------------------------------- CLI
+const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
+const arg = (n, argv) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
+export function main(argv) {
+  const heads = readJson(arg('--heads', argv)); const starts = readJson(arg('--starts', argv)); const gitDirs = readJson(arg('--git-dirs', argv));
+  const out = arg('--out', argv); if (!out) { console.error('--out required'); return 2; }
+  const declared = arg('--declared', argv) ? readJson(arg('--declared', argv)) : null;
+  const cacheDir = arg('--attr-cache', argv);
+  const gh = argv.includes('--no-gh') ? null : makeGh();
+  const baseline = buildBaseline(heads);
+  const hist = { repos: {} }; const prosp = { repos: {} }; const meta = { refs: {} };
+  for (const k of REPO_KEYS) {
+    const git = makeGit(gitDirs[k]);
+    const docRefs = scanDocRefs(git, heads[k]);
+    const accepted = (declared?.repos?.[k]?.acceptedDirectPushes ?? []).map((e) => e.sha);
+    const cur = (arg('--current', argv) ? readJson(arg('--current', argv))[k] : null) ?? 'refs/heads/main';
+    const current = git(['rev-parse', '--verify', `${cur}^{commit}`]).toString().trim();
+    meta.refs[k] = { candidate: heads[k], start: starts[k], current, docRefTokens: docRefs.tokens.length, scriptFilesScanned: docRefs.files };
+    const wins = [[starts[k], heads[k], 'hist'], [heads[k], current, 'prosp']];
+    for (const [s, h, which] of wins) {
+      if (s === h) { (which === 'hist' ? hist : prosp).repos[k] = { repo: k, start: s, head: h, totalCommits: 0, rows: [] }; continue; }
+      if (which === 'prosp') { try { git(['merge-base', '--is-ancestor', heads[k], current]); } catch { throw new ClassifierRefusal(`${k}: candidate head is not an ancestor of ${cur} (history rewritten?)`); } }
+      const shas = git(['rev-list', `${s}..${h}`]).toString().split('\n').filter(Boolean);
+      const cacheFile = cacheDir ? join(cacheDir, `attr-${k}-${s.slice(0, 12)}-${h.slice(0, 12)}.json`) : null;
+      let attr;
+      if (cacheFile && existsSync(cacheFile)) attr = readJson(cacheFile);
+      else { if (!gh) throw new ClassifierRefusal('no cache and --no-gh given'); attr = attributePrs(k, shas, gh); if (cacheFile) { mkdirSync(cacheDir, { recursive: true }); writeFileSync(cacheFile, JSON.stringify(attr)); } }
+      (which === 'hist' ? hist : prosp).repos[k] = analyzeRange({ repo: k, git, start: s, head: h, prAttribution: attr, accepted: which === 'hist' ? accepted : [], docRefs });
+    }
+  }
+  const historical = reconcileHistorical(hist);
+  const prospective = evaluateProspective(baseline, prosp);
+  const report = { generatedBy: CLASSIFIER_VERSION, note: 'LOCAL read-only measurement, not C14 evidence, not an acceptance of any commit', baseline, meta, historical, prospective };
+  writeFileSync(out, JSON.stringify(report, null, 1));
+  console.error(`original ${historical.original.count} ${JSON.stringify(historical.original.byRepo)}; classes ${JSON.stringify(historical.classes.total)}; reconciled B+C ${historical.reconciled.direct_push_B_plus_C}; prospective ${prospective.prospective_unauthorized_direct_code_pushes}`);
+  return 0;
+}
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) { try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(`${e.name}: ${e.message}`); process.exitCode = e instanceof ClassifierRefusal ? 2 : 3; } }

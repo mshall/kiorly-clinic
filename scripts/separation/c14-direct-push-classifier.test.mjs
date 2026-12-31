@@ -1,0 +1,273 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import * as M from './c14-direct-push-classifier.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const H = (c) => c.repeat(40);
+const mb = (name, body) => ({ path: `_docs/agent-mailbox/${name}`, status: 'A', oldMode: '000000', newMode: '100644', content: body });
+const NAME = '20261231T1200Z-a-to-b-FYI-x.md';
+const docRefs = M.buildDocRefs(['node x.mjs _docs/flags/FLAG_INVENTORY.json _docs/ci-speed/ci-budgets-2026-12-23.json']);
+const cls = (ch, ctx = { docRefs }) => M.classifyChange(ch, ctx);
+
+// ---- class A (positive) -------------------------------------------------------------------------------------
+test('A: a new plain mailbox record with routing keys only', () => {
+  const r = cls(mb(NAME, '---\nfrom: kimi\nto: claude\ntype: FYI\ntask: Q-1\nsubject: hello\n---\nbody'));
+  assert.equal(r.cls, 'A'); assert.equal(r.rule, 'A_MAILBOX_ROUTING_ONLY');
+});
+test('A: ANSWER without any review field is not a verdict carrier', () => {
+  assert.equal(cls(mb(NAME, '---\nfrom: a\ntype: ANSWER\n---\ntext')).cls, 'A');
+});
+test('A: queue update and progress report', () => {
+  const q = { path: '_docs/agent-queue/WORK_QUEUE.md', status: 'M', oldMode: '100644', newMode: '100644', content: '| Q-1 | row |' };
+  assert.equal(cls(q).rule, 'A_AGENT_QUEUE_RECORD');
+  assert.equal(cls({ ...q, path: '_docs/PROGRESS_deepseek.md' }).rule, 'A_PROGRESS_REPORT');
+});
+test('commit class is the highest of its files; empty diff is NONE', () => {
+  const ok = mb(NAME, '---\nfrom: a\n---\nx');
+  const code = { path: 'apps/api/src/x.ts', status: 'M', oldMode: '100644', newMode: '100644' };
+  assert.equal(M.classifyCommit([ok], { docRefs }).cls, 'A');
+  assert.equal(M.classifyCommit([ok, code], { docRefs }).cls, 'C');
+  assert.equal(M.classifyCommit([], { docRefs }).cls, 'NONE');
+});
+
+// ---- NEGATIVE: a sensitive doc cannot be class A ---------------------------------------------------------------
+test('NEG: review records bound to heads are B, whatever the folder says', () => {
+  const rec = `---\ntype: ANSWER\nreview-verdict: APPROVE\nbound-head: ${H('a')}\nreview-reviewer: x\nreview-session: s\ncriterion: C4\nreview-repo: clinic\n---\n`;
+  const r = cls(mb(NAME, rec));
+  assert.equal(r.cls, 'B'); assert.equal(r.rule, 'B_MAILBOX_REVIEW_RECORD');
+});
+test('NEG: each grant key alone moves a mailbox file out of A', () => {
+  for (const k of M.GRANT_KEYS) assert.notEqual(cls(mb(NAME, `---\nfrom: a\n${k}: v\n---\n`)).cls, 'A', k);
+  assert.notEqual(cls(mb(NAME, '---\nfrom: a\nreview-repo: clinic\n---\n')).cls, 'A');
+  assert.notEqual(cls(mb(NAME, '---\nfrom: a\ncommand: cancel\n---\n')).cls, 'A');
+});
+test('NEG: key case and spacing tricks do not hide a machine field', () => {
+  assert.equal(cls(mb(NAME, '---\nFrom: a\nReview-Verdict:   APPROVE\n---\n')).cls, 'B');
+});
+test('NEG: unterminated front matter is still read for machine keys (conservative)', () => {
+  assert.equal(cls(mb(NAME, '---\nfrom: a\nreview-verdict: APPROVE\nbody without closing')).cls, 'B');
+});
+test('NEG: a REQUEST that names a PR feeds the author union (B, tighten-only note)', () => {
+  const r = cls(mb(NAME, '---\nfrom: a\ntype: REQUEST\nsubject: review Clinic PR 1101\n---\n'));
+  assert.equal(r.rule, 'B_MAILBOX_AUTHOR_UNION');
+});
+test('NEG: a mailbox record that is modified or deleted is B (additions only)', () => {
+  assert.equal(cls({ ...mb(NAME, '---\n---\n'), status: 'M' }).rule, 'B_MAILBOX_MUTATION');
+  assert.equal(cls({ ...mb(NAME, null), status: 'D' }).rule, 'B_MAILBOX_MUTATION');
+});
+test('NEG: bad names, sub folders, binary, oversize, invalid UTF-8, secrets are never A', () => {
+  assert.equal(cls(mb('notes.md', 'x')).cls, 'B');
+  assert.equal(cls({ ...mb(NAME, 'x'), path: `_docs/agent-mailbox/sub/${NAME}` }).cls, 'B');
+  assert.equal(cls(mb(NAME, Buffer.from([0x41, 0, 0x42]))).cls, 'C');
+  assert.equal(cls(mb(NAME, 'x'.repeat(M.MAX_RECORD_BYTES + 1))).cls, 'B');
+  assert.equal(cls(mb(NAME, Buffer.from([0xff, 0xfe, 0x41]))).cls, 'B');
+  assert.equal(cls(mb(NAME, null)).cls, 'B');
+  assert.equal(cls(mb(NAME, `---\nfrom: a\n---\nkey ghp_${'A'.repeat(30)}`)).rule, 'B_MAILBOX_SECRET_LIKE');
+});
+test('NEG: mode and type tricks are class C (symlink, exec bit, submodule)', () => {
+  for (const newMode of ['120000', '100755', '160000']) assert.equal(cls({ ...mb(NAME, 'x'), newMode }).cls, 'C', newMode);
+});
+test('NEG: verifier inputs under _docs/separation are never A: prose B, data C', () => {
+  const md = { path: '_docs/separation/NOTE.md', status: 'A', newMode: '100644', content: 'x' };
+  assert.equal(cls(md).cls, 'B'); assert.equal(cls(md).rule, 'B_VERIFIER_INPUT_DOC');
+  assert.equal(cls({ ...md, path: '_docs/separation/ah-c2-c14-declared.json' }).cls, 'C');
+  assert.equal(cls({ ...md, path: '_docs/separation/ah-c2-manifest.json' }).cls, 'C');
+  assert.equal(cls({ ...md, path: '_docs/architecture-hardening/AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1-2026-12-27.md' }).cls, 'B');
+});
+test('NEG: queue-shaped path that is deleted, binary or wired into a workflow is not A', () => {
+  const q = { path: '_docs/agent-queue/WORK_QUEUE.md', status: 'M', newMode: '100644', content: 'x' };
+  assert.equal(cls({ ...q, status: 'D', content: null }).cls, 'B');
+  assert.equal(cls({ ...q, content: Buffer.from([0, 1]) }).cls, 'C');
+  const refs = { ...docRefs, workflowConsumed: (p) => p === q.path };
+  assert.equal(cls(q, { docRefs: refs }).rule, 'B_WIRED_INTO_WORKFLOW');
+});
+test('NEG: governance, security and release docs outside the A list default to B', () => {
+  for (const p of ['_docs/governance/POLICY.md', '_docs/LLM_HANDOFF.md', '_docs/runbooks/R.md', '_docs/anything/new.md']) assert.equal(cls({ path: p, status: 'M', newMode: '100644', content: 'x' }).cls, 'B', p);
+});
+test('NEG: code, CI, infra, migrations and package files are C; markdown outside _docs is not downgraded', () => {
+  for (const p of ['.github/workflows/ci-test.yml', 'scripts/ci/x.mjs', 'apps/api/prisma/migrations/1/migration.sql', 'package.json', 'package-lock.json', 'infra/main.tf', 'scripts/README.md', 'apps/x/README.md', 'CODEOWNERS', '.github/CODEOWNERS']) assert.equal(cls({ path: p, status: 'M', newMode: '100644', content: 'x' }).cls, 'C', p);
+  assert.equal(cls({ path: 'README.md', status: 'M', newMode: '100644', content: 'x' }).cls, 'B');
+});
+test('NEG: scripts or workflows hiding under _docs are C, consumed data is C, unconsumed data is B', () => {
+  for (const p of ['_docs/x/run.sh', '_docs/x/a.mjs', '_docs/x/w.yml']) assert.equal(cls({ path: p, status: 'A', newMode: '100644', content: 'x' }).cls, 'C', p);
+  assert.equal(cls({ path: '_docs/flags/FLAG_INVENTORY.json', status: 'M', newMode: '100644', content: '{}' }).cls, 'C');
+  assert.equal(cls({ path: '_docs/other/data.json', status: 'M', newMode: '100644', content: '{}' }).cls, 'B');
+  assert.equal(cls({ path: '_docs/other/data.json', status: 'M', newMode: '100644', content: '{}' }, {}).rule, 'B_DOC_DATA_UNKNOWN_CONSUMER');
+});
+test('NEG: a rename is judged on both paths (delete of code + add of doc)', () => {
+  const res = M.classifyCommit([{ path: 'apps/a.ts', status: 'D', oldMode: '100644', newMode: '000000' }, mb(NAME, '---\nfrom: a\n---\n')], { docRefs });
+  assert.equal(res.cls, 'C');
+});
+test('docRefs: a bare _docs token cannot swallow everything', () => {
+  const r = M.buildDocRefs(['_docs/ _docs/** _docs/a.md']);
+  assert.equal(r.consumed('_docs/zzz/y.json'), false);
+});
+
+// ---- NEGATIVE: wildcard exemptions, thresholds, original count, history ------------------------------------------
+const row = (o) => ({ sha: o.sha ?? H('1'), direct: true, prNumbers: [], cls: o.cls, originalCounted: o.oc ?? true, acceptedByDeclared: false, author: o.author ?? { name: 'ann', email: 'ann@x' }, committer: { name: 'ann', email: 'ann@x' }, at: 't', topRule: 'R', topPath: 'p', pathCount: 1, subject: 's', ...o });
+const analysis = (rows) => ({ repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { repo: k, start: H('0'), head: H('9'), rows: k === 'clinic' ? rows : [] }])) });
+
+test('NEG: wildcard, glob and prefix dispositions are refused', () => {
+  const a = analysis([row({ sha: H('1'), cls: 'B' })]);
+  for (const sha of ['*', H('1').slice(0, 12), `${H('1').slice(0, 39)}*`, '1111*', '']) assert.throws(() => M.reconcileHistorical(a, { dispositions: [{ sha, verifier: 'bob', evidence: 'e', ruling: 'r' }] }), M.ClassifierRefusal, sha);
+});
+test('NEG: dispositions cannot cover class A, unknown commits, duplicates or a self-verifier', () => {
+  const a = analysis([row({ sha: H('1'), cls: 'B' }), row({ sha: H('2'), cls: 'A' })]);
+  const d = (sha, v = 'bob') => ({ sha, verifier: v, evidence: 'e', ruling: 'r' });
+  assert.throws(() => M.reconcileHistorical(a, { dispositions: [d(H('2'))] }), /only applies to class B or C/);
+  assert.throws(() => M.reconcileHistorical(a, { dispositions: [d(H('3'))] }), /not in the window/);
+  assert.throws(() => M.reconcileHistorical(a, { dispositions: [d(H('1')), d(H('1'))] }), /duplicate/);
+  assert.throws(() => M.reconcileHistorical(a, { dispositions: [d(H('1'), 'ANN')] }), /independence/);
+  assert.throws(() => M.reconcileHistorical(a, { dispositions: [{ sha: H('1'), verifier: 'bob' }] }), M.ClassifierRefusal);
+});
+test('a valid disposition is recorded but never changes the original count', () => {
+  const a = analysis([row({ sha: H('1'), cls: 'B' })]);
+  const r = M.reconcileHistorical(a, { dispositions: [{ sha: H('1'), verifier: 'bob', evidence: 'reviewed diff', ruling: 'R1' }] });
+  assert.equal(r.verify[0].disposition.status, 'DISPOSITIONED');
+  assert.equal(r.original.count, 1); assert.equal(r.reconciled.B_or_C_unverified, 0);
+});
+test('NEG: thresholds, exemptions and omit-original options do not exist', () => {
+  const a = analysis([row({ cls: 'B' })]);
+  for (const o of [{ threshold: 5 }, { thresholds: { B: 99 } }, { omitOriginal: true }, { exempt: ['*'] }, { acceptedDirectPushes: ['*'] }, { allowlist: ['_docs/**'] }]) assert.throws(() => M.reconcileHistorical(a, o), M.ClassifierRefusal, JSON.stringify(o));
+  const base = M.buildBaseline(Object.fromEntries(M.REPO_KEYS.map((k) => [k, H('9')])));
+  const obs = { repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { start: H('9'), rows: [] }])) };
+  for (const o of [{ threshold: 5 }, { accepted: [H('1')] }, { authors: ['bot'] }]) assert.throws(() => M.evaluateProspective(base, obs, o), M.ClassifierRefusal);
+  assert.ok(Object.isFrozen(M.THRESHOLDS) && Object.isFrozen(M.THRESHOLDS.prospective));
+  assert.throws(() => { 'use strict'; M.THRESHOLDS.prospective.B = 9; }, TypeError);
+  assert.equal(M.THRESHOLDS.prospective.B, 0); assert.equal(M.THRESHOLDS.prospective.C, 0);
+});
+test('the original count is always reported, even when everything is class A, and equals the original rule', () => {
+  const a = analysis([row({ sha: H('1'), cls: 'A', oc: true }), row({ sha: H('2'), cls: 'A', oc: true }), row({ sha: H('3'), cls: 'B', oc: false })]);
+  const r = M.reconcileHistorical(a);
+  assert.equal(r.original.count, 2); assert.equal(r.original.byRepo.clinic, 2);
+  assert.equal(r.crossing.originalCountedNowA, 2); assert.equal(r.crossing.originalNotCountedNowBC, 1);
+  assert.equal(r.reconciled.direct_push_B_plus_C, 1); assert.equal(r.reconciled.class_A_excluded, 2);
+  assert.equal(r.reconciled.met, false); // a class B commit is unverified
+  assert.ok(r.original.rule.includes('allowlist.mjs'));
+});
+test('original rule: no PR, any non-docs-only path (old or new), not in the declared accepted list', () => {
+  const c = (o) => ({ sha: H('1'), prNumbers: [], changes: [], ...o });
+  assert.equal(M.originalCounted(c({ changes: [{ path: '_docs/agent-queue/WORK_QUEUE.md' }] })), true);
+  assert.equal(M.originalCounted(c({ changes: [{ path: '_docs/agent-mailbox/x.md' }] })), false);
+  assert.equal(M.originalCounted(c({ prNumbers: [1], changes: [{ path: 'apps/a.ts' }] })), false);
+  assert.equal(M.originalCounted(c({ changes: [{ path: 'apps/a.ts' }] }), new Set([H('1')])), false);
+  assert.equal(M.originalCounted(c({ changes: [] })), false);
+});
+
+// ---- prospective baseline ---------------------------------------------------------------------------------------
+test('baseline is bound to the candidate SHAs, deterministic, frozen and tamper-evident', () => {
+  const heads = Object.fromEntries(M.REPO_KEYS.map((k, i) => [k, H(String(i + 1))]));
+  const b = M.buildBaseline(heads);
+  assert.equal(b.baselineId, M.buildBaseline({ ...heads }).baselineId);
+  assert.notEqual(b.baselineId, M.buildBaseline({ ...heads, clinic: H('f') }).baselineId);
+  assert.ok(Object.isFrozen(b) && Object.isFrozen(b.heads) && M.verifyBaseline(b));
+  assert.equal(M.verifyBaseline({ ...b, heads: { ...b.heads, clinic: H('f') } }), false);
+  assert.equal(M.verifyBaseline({ ...b, rulesDigest: 'x' }), false);
+  assert.throws(() => M.buildBaseline({ ...heads, clinic: 'abc' }), M.ClassifierRefusal);
+  assert.throws(() => M.buildBaseline({ clinic: heads.clinic }), M.ClassifierRefusal);
+});
+test('prospective: zero B or C direct pushes whatever the author; class A stays visible and separate', () => {
+  const heads = Object.fromEntries(M.REPO_KEYS.map((k) => [k, H('9')]));
+  const base = M.buildBaseline(heads);
+  const mk = (rows) => ({ repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { start: H('9'), rows: k === 'clinic' ? rows : [] }])) });
+  const owner = { name: 'Mohamed Shall', email: 'o@x' }; const bot = { name: 'deepseek', email: 'b@x' };
+  const r1 = M.evaluateProspective(base, mk([row({ sha: H('1'), cls: 'C', author: owner }), row({ sha: H('2'), cls: 'A', author: bot })]));
+  const r2 = M.evaluateProspective(base, mk([row({ sha: H('1'), cls: 'C', author: bot }), row({ sha: H('2'), cls: 'A', author: owner })]));
+  assert.equal(r1.prospective_unauthorized_direct_code_pushes, 1); assert.equal(r2.prospective_unauthorized_direct_code_pushes, 1);
+  assert.equal(r1.met, false); assert.equal(r1.classA_visible, 1);
+  assert.equal(M.evaluateProspective(base, mk([row({ cls: 'A' })])).met, true);
+  assert.equal(M.evaluateProspective(base, mk([{ ...row({ cls: 'C' }), direct: false, prNumbers: [7], cls: null }])).met, true);
+});
+test('NEG: prospective refuses a window that does not start at the baseline head or a tampered baseline', () => {
+  const heads = Object.fromEntries(M.REPO_KEYS.map((k) => [k, H('9')]));
+  const base = M.buildBaseline(heads);
+  const bad = { repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { start: H('8'), rows: [] }])) };
+  assert.throws(() => M.evaluateProspective(base, bad), /does not start/);
+  assert.throws(() => M.evaluateProspective({ ...base, heads: { ...base.heads, clinic: H('8') } }, bad), /does not verify/);
+});
+test('rules digest changes when the rule descriptor does (baseline binds to the rules)', () => {
+  assert.match(M.RULES_DIGEST, /^[0-9a-f]{64}$/);
+  const changed = M.sha256(JSON.stringify({ ...M.RULES_DESCRIPTOR, maxRecordBytes: 1 }));
+  assert.notEqual(changed, M.RULES_DIGEST);
+});
+
+// ---- history is read-only ----------------------------------------------------------------------------------------
+test('NEG: git runner refuses every write or helper-running subcommand and argument', () => {
+  const calls = []; const git = M.makeGit('/x.git', (...a) => { calls.push(a); return Buffer.from(''); });
+  for (const args of [['push'], ['fetch'], ['commit'], ['update-ref', 'refs/heads/main', 'x'], ['gc'], ['reset', '--hard'], ['filter-branch'], ['replace', 'a', 'b'], ['config', 'x', 'y'], ['am'], ['rebase'], ['tag', 'x'], ['branch', '-D', 'x']]) assert.throws(() => git(args), M.ClassifierRefusal, args.join(' '));
+  assert.throws(() => git(['log', '--output=/tmp/x']), M.ClassifierRefusal);
+  assert.throws(() => git(['show', '-c', 'x']), M.ClassifierRefusal);
+  assert.equal(calls.length, 0);
+  git(['rev-list', 'HEAD']); assert.equal(calls.length, 1);
+});
+test('NEG: gh runner is GET-only and GraphQL query-only', () => {
+  const gh = M.makeGh(() => Buffer.from('{}'));
+  for (const a of [['pr', 'merge', '1'], ['api', '-X', 'POST', 'repos/a/b/issues'], ['api', 'repos/a/b/git/refs', '-f', 'ref=x'], ['api', 'repos/a/b/issues', '--method', 'PATCH'], ['api', 'repos/a/b/x', '--input', 'f'], ['api', 'user'], ['api', 'graphql', '-f', 'query=mutation { x }'], ['api', 'graphql', '-f', 'query=query { x } mutation { y }'], ['api', 'graphql']]) assert.throws(() => gh(a), M.ClassifierRefusal, a.join(' '));
+  assert.doesNotThrow(() => gh(['api', 'repos/a/b/commits/abc']));
+  assert.doesNotThrow(() => gh(['api', 'graphql', '-f', 'query=query { repository(owner:"a", name:"b") { id } }']));
+});
+
+// ---- real git, temp repo: the pipeline and read-only-ness --------------------------------------------------------
+function tmpRepo() {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'c14cls-'));
+  const env = { ...process.env, GIT_AUTHOR_NAME: 'ann', GIT_AUTHOR_EMAIL: 'ann@x', GIT_COMMITTER_NAME: 'ann', GIT_COMMITTER_EMAIL: 'ann@x', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+  const g = (...a) => execFileSync('git', a, { cwd: d, env, encoding: 'utf8' }).trim();
+  g('init', '-q', '-b', 'main');
+  const put = (p, c) => { fs.mkdirSync(path.dirname(path.join(d, p)), { recursive: true }); fs.writeFileSync(path.join(d, p), c); };
+  const commit = (m) => { g('add', '-A'); g('commit', '-q', '-m', m); return g('rev-parse', 'HEAD'); };
+  return { d, g, put, commit };
+}
+test('pipeline on a real git history: original count, classes, review record, code and merge-PR attribution', () => {
+  const r = tmpRepo();
+  try {
+    r.put('README.md', 'x'); const start = r.commit('start');
+    r.put(`_docs/agent-mailbox/${NAME}`, '---\nfrom: a\n---\nhi'); const a1 = r.commit('mailbox');
+    r.put('_docs/agent-queue/WORK_QUEUE.md', '| Q-1 |'); const a2 = r.commit('queue');
+    r.put('_docs/agent-mailbox/20261231T1300Z-r-to-b-ANSWER-x.md', `---\ntype: ANSWER\nreview-verdict: APPROVE\nbound-head: ${H('a')}\nreview-session: s\nreview-reviewer: r\ncriterion: C4\nreview-repo: clinic\n---\n`); const b1 = r.commit('review');
+    r.put('.github/workflows/x.yml', 'on: push'); const c1 = r.commit('workflow');
+    r.put('apps/a.ts', 'x'); const pr = r.commit('squash merge of PR 7');
+    const head = r.g('rev-parse', 'HEAD');
+    const git = M.makeGit(path.join(r.d, '.git'));
+    const attr = Object.fromEntries([start, a1, a2, b1, c1, pr].map((s) => [s, s === pr ? [7] : []]));
+    const an = M.analyzeRange({ repo: 'clinic', git, start, head, prAttribution: attr, docRefs: M.buildDocRefs([]) });
+    const by = Object.fromEntries(an.rows.map((x) => [x.sha, x]));
+    assert.equal(by[a1].cls, 'A'); assert.equal(by[a1].originalCounted, false);
+    assert.equal(by[a2].cls, 'A'); assert.equal(by[a2].originalCounted, true);   // counted today, class A by content
+    assert.equal(by[b1].cls, 'B'); assert.equal(by[b1].originalCounted, false);  // NOT counted today, class B by content
+    assert.equal(by[c1].cls, 'C'); assert.equal(by[c1].originalCounted, true);
+    assert.equal(by[pr].direct, false);
+    const full = { repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, k === 'clinic' ? an : { repo: k, rows: [] }])) };
+    const rec = M.reconcileHistorical(full);
+    assert.equal(rec.original.count, 2); assert.equal(rec.classes.total.A, 2); assert.equal(rec.reconciled.direct_push_B_plus_C, 2);
+    assert.equal(rec.crossing.originalCountedNowA, 1); assert.equal(rec.crossing.originalNotCountedNowBC, 1);
+    // history untouched
+    assert.equal(r.g('rev-parse', 'HEAD'), head); assert.equal(r.g('rev-list', '--count', 'HEAD'), '7'.replace('7', '6'));
+    assert.equal(r.g('status', '--porcelain'), '');
+  } finally { fs.rmSync(r.d, { recursive: true, force: true }); }
+});
+test('attribution gaps fail closed', () => {
+  const r = tmpRepo();
+  try {
+    r.put('a.txt', 'x'); const s = r.commit('s'); r.put('b.txt', 'y'); r.commit('t');
+    const git = M.makeGit(path.join(r.d, '.git'));
+    assert.throws(() => M.analyzeRange({ repo: 'clinic', git, start: s, head: r.g('rev-parse', 'HEAD'), prAttribution: {} }), /no PR attribution/);
+  } finally { fs.rmSync(r.d, { recursive: true, force: true }); }
+});
+
+// ---- consumer facts the A rules rely on (drift guards, CODE-READ) ---------------------------------------------------
+const repoRoot = path.resolve(here, '..', '..');
+test('drift guard: no workflow runs the advisory queue consumers, and the consumed mailbox keys are still the ones the code reads', () => {
+  const wfDir = path.join(repoRoot, '.github', 'workflows');
+  const wf = fs.existsSync(wfDir) ? fs.readdirSync(wfDir).map((f) => fs.readFileSync(path.join(wfDir, f), 'utf8')).join('\n') : '';
+  assert.doesNotMatch(wf.replace(/^.*\.test\.mjs.*$/gm, ''), /work-queue-lint|held-row-index/);
+  const rev = fs.readFileSync(path.join(repoRoot, 'scripts/separation/ah-c2-reviews-from-mailbox.mjs'), 'utf8');
+  for (const k of ['review-verdict', 'bound-head', 'review-head', 'review-reviewer', 'review-session', 'criterion', 'review-repo']) assert.ok(rev.includes(`'${k}'`) || rev.includes(`.${k}`) || rev.includes(k), k);
+  const sm = fs.readFileSync(path.join(repoRoot, 'scripts/ci/safe-merge-lib.mjs'), 'utf8');
+  for (const k of ['review-pr', 'review-independence', 'review-risk']) assert.ok(sm.includes(k), k);
+  for (const k of M.GRANT_KEYS) assert.ok(rev.includes(k) || sm.includes(k), `GRANT_KEYS entry ${k} is read by no consumer`);
+});
