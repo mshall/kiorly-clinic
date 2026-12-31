@@ -345,18 +345,25 @@ describe("Business-only profile: surviving-mutant gaps (A15)", () => {
     assert.deepEqual(dbPasswordUses("postgresql://u@h:5432/d?sslmode=x&password=${P}").uses, [{ role: "u", expr: "${P}" }]);
   });
 
-  it("M5 a PGPASSWORD on the postgres service is superuser-side, whether the service is found by name or by image", () => {
+  it("M5 a PGPASSWORD on the postgres service is superuser-side: by name it is exempt; a postgres-image service renamed db is scanned as an app service and refused (Q-1051 R3)", () => {
     const withPg = (rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD}\n") : t);
     const composeOf = (dir) => fs.readFileSync(path.join(dir, COMPOSE), "utf8");
     assert.deepEqual(shared(checkProfile(tree(withPg))), []);
-    // found by image when the service name is not `postgres` (the fixture must really rename the service: a `profiles:` line sits between the name and the image)
+    // Q-1051 R3 (Q-1059 M1): the exemption from the superuser-reuse pass is the profile id `postgres`, not the image. A postgres-image service
+    // renamed `db` is still detected by image for the superuser slot, but it is then scanned as an app service: its POSTGRES_PASSWORD/PGPASSWORD
+    // uses make the variable shared and are refused (fail closed). The fixture must really rename the service (a `profiles:` line sits between name and image).
     const byImageDir = tree((rel, t) => (rel.endsWith(".yml") ? withPg(rel, t.replace(/^  postgres:\n((?:    profiles:.*\n)?)    image: postgres:18-alpine/m, "  db:\n$1    image: postgres:18-alpine")).replaceAll("postgres: { condition: service_healthy }", "db: { condition: service_healthy }") : t));
     assert.doesNotMatch(composeOf(byImageDir), /^  postgres:$/m, "the by-image fixture must not keep a service named postgres (the rename regex has to match the real compose)");
     assert.match(composeOf(byImageDir), /^  db:$/m, "the postgres service is renamed db and found only by its image");
     assert.doesNotMatch(composeOf(byImageDir), /^      postgres: \{ condition: service_healthy \}$/m, "every depends_on entry follows the rename");
     const byImage = checkProfile(byImageDir);
-    assert.equal(shared(byImage).length, 0, `unexpected: ${shared(byImage).map((f) => f.detail).join("; ")}`);
-    // found by name when the image is not a postgres image (kills the image-only variant of isPostgres)
+    const byImageShared = shared(byImage);
+    assert.ok(byImageShared.length > 0, "R3: a postgres-image service renamed db is scanned as an app service and refused");
+    const byImageDetail = byImageShared.map((f) => f.detail).join("; ");
+    assert.match(byImageDetail, /db\.POSTGRES_PASSWORD/, `the renamed db service use must be named: ${byImageDetail}`);
+    assert.match(byImageDetail, /db\.PGPASSWORD/, `the renamed db service PGPASSWORD use must be named: ${byImageDetail}`);
+    // found by name when the image is not a postgres image (still kills the image-only variant of isPostgres under R3: the name postgres is exempt, a
+    // non-postgres name with that image is not)
     const byNameDir = tree((rel, t) => (rel.endsWith(".yml") ? withPg(rel, t.replace("    image: postgres:18-alpine", "    image: x/custom-pg:1")) : t));
     assert.match(composeOf(byNameDir), /^  postgres:\n(?:    profiles:.*\n)?    image: x\/custom-pg:1$/m, "the by-name fixture keeps the postgres service name with a non-postgres image");
     const byName = checkProfile(byNameDir);
