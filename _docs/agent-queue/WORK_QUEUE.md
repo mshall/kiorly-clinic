@@ -1,4 +1,4 @@
-# WORK_QUEUE (living) - refresh 2026-12-31T1025Z by claude-queue-refresh (closed Q-1010, Q-1011)
+# WORK_QUEUE (living) - refresh 2026-12-31T1055Z by claude-queue-refresh (added Q-1012, Q-1013)
 
 Status values: `OPEN`, `CLAIMED by <agent> <UTC>`, `DONE <evidence>`, `OPEN (released)`.
 `who`: kimi, deepseek, cursor, claude, any. `local-ok`: eligible for the governed local gateway (review the output).
@@ -1038,3 +1038,5 @@ S04, D-AG apply, clinic.direct_site_api_v1, V8(b)/V12 step-up, CP-23 step 2/3, N
 | Q-1009 | [repo kiorly-clinic, risk 4, pre-H0, review, PR 1114 (A8b, head `2da173021` at row creation; re-read the live head)] Exact-head independent review of PR 1114. Done = one verdict file bound to the live head | claude-independent-reviewer | no | DONE PR #1114 `5b20c461efe740c44c756cc9f7e7491c785756fd` (APPROVE at `6d1f0046`; refresh 2026-12-31T0955Z) |
 | Q-1010 | [repo kiorly-clinic, risk 4, pre-H0, review, PR 1115 (A5); REQUEST_CHANGES at `b7b88459` (2 blocking), fix pushed, head `825523ba3` at row creation; re-read the live head] Exact-head re-review of PR 1115. Done = one verdict file bound to the live head | claude-independent-reviewer | no | DONE PR #1115 `0dff6093a8b29bf1dc693bc9804e1bd567099b1b` (merged; refresh 2026-12-31T1025Z) |
 | Q-1011 | [repos kiorly-backend-components and kiorly-marketplace, risk 4, review, local-only heads BC `d8a69ef0` / MP `e2b7662e`, REQUEST `20261231T0939Z`, no push] Exact-head independent re-review of Q-770 owner-side PSP ingress. Done = one verdict file bound to both heads | claude-independent-reviewer | no | DONE verdict `20261231T1007Z` APPROVE at BC `d8a69ef0` / MP `e2b7662e`, local-only heads (refresh 2026-12-31T1025Z) |
+| Q-1012 | [repo kiorly-clinic, risk 4, owner fix, PR 1095] Fix finding F1 (medium) of the independent review at `a66d0e55` (ANSWER `20261231T1045Z`); then get a gate-countable non-author record. Done = fix pushed with a regression test, checks green, re-review requested on the new head | claude-kiorly-master | yes | OPEN (added 2026-12-31T1055Z) |
+| Q-1013 | [repo kiorly-clinic, risk 4, review, PR 1116 (N7 preparation only, head `7022ddea9` at row creation; re-read the live head)] Exact-head independent review; no apply, no AWS. Done = one verdict file by a non-author bound to the live head | claude-independent-reviewer, deepseek | no | OPEN (added 2026-12-31T1055Z) |
