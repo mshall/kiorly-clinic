@@ -194,7 +194,10 @@ export function checkProfile(root = REPO_ROOT, profileRel = "infra/business-only
   // (password/pgpassword/pass); PGPASSWORD and other *PASSWORD/*PASSWD keys (on the postgres service they are superuser-side, so a
   // postgres PGPASSWORD using the superuser variable is not a false positive); literal reuse (SHA-256, never echoed); reuse across files.
   // Not covered (documented in _docs/runbooks/BUSINESS_ONLY_PROFILE.md): literals inside default values (${VAR:-literal}), env files,
-  // command/entrypoint arguments, and non-compose delivery (host env rendering / secret store). Names only; no password value is printed.
+  // command/entrypoint arguments, healthcheck commands, and non-compose delivery (host env rendering / secret store). Q-1051: fail closed
+  // on YAML merge keys (`<<`), `extends` and non-scalar env values; the superuser variable is refused under any key or URL scheme outside
+  // the postgres service; a postgres service may receive a known app-role variable for role provisioning; ALLOW_* flags, boolean-like
+  // literals and `${VAR:?message}` text do not count as password uses. Names only; no password value is printed.
   const PASSWORD_KEY = /(?:^|_)(?:PG)?PASS(?:WORD|WD)$/i;
   // Q-1051 L-d: `ALLOW_EMPTY_PASSWORD`-style flags are booleans, not passwords; a boolean-like literal is never a password value.
   const PASSWORD_FLAG_KEY = /(?:^|_)ALLOW_[A-Z0-9_]*PASS(?:WORD|WD)$/i;
