@@ -511,3 +511,51 @@ describe("Business-only profile: Q-1051 R2 (Q-1056 M1 + L1..L5)", () => {
     assert.ok(rules(got).has("compose-include"), `expected compose-include; got ${[...rules(got)].join(",") || "nothing"}`);
   });
 });
+
+// Q-1051 R3 (Q-1059 review of PR 1125 at 7847afddd): M1 exempt only the real database service; L1 superuser set via
+// POSTGRESQL_POSTGRES_PASSWORD; L2 literal superuser password in a non-Postgres URL query/userinfo; L3 app-role passthrough.
+describe("Business-only profile: Q-1051 R3 (Q-1059 M1 + L1..L3)", () => {
+  const shared = (got) => got.filter((f) => f.rule === "shared-db-password");
+  const has = (got, re) => shared(got).some((f) => re.test(f.detail));
+
+  it("M1: an app service that declares POSTGRES_PASSWORD / POSTGRESQL_PASSWORD is not exempt from the superuser-reuse pass", () => {
+    for (const key of ["POSTGRES_PASSWORD", "POSTGRESQL_PASSWORD"]) {
+      const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", `      KIORLY_DEPLOYMENT_PROFILE: business-only\n      ${key}: \${BUSINESS_PG_PASSWORD}\n`) : t));
+      assert.ok(has(checkProfile(dir), /BUSINESS_PG_PASSWORD/), `${key} on an app service must be refused`);
+    }
+    const two = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD}\n      DB_SECRET: ${BUSINESS_PG_PASSWORD}\n") : t));
+    assert.ok(has(checkProfile(two), /BUSINESS_PG_PASSWORD/), "POSTGRES_PASSWORD + DB_SECRET on an app service");
+    const lit = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: top-secret-literal\n").replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      POSTGRES_PASSWORD: top-secret-literal\n") : t));
+    const got = checkProfile(lit);
+    assert.ok(shared(got).length > 0, "app POSTGRES_PASSWORD = literal superuser password");
+    for (const f of got) assert.ok(!/top-secret-literal/.test(f.detail), "never echo the literal");
+    const side = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("  clinic-web:\n    profiles: [business-only]\n    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}\n", "  clinic-web:\n    profiles: [business-only]\n    image: postgres:18-alpine\n    environment:\n      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD}\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD}\n") : t));
+    assert.ok(has(checkProfile(side), /BUSINESS_PG_PASSWORD/), "sidecar postgres image with POSTGRES_PASSWORD + PGPASSWORD");
+  });
+
+  it("L1: a superuser set only through POSTGRESQL_POSTGRES_PASSWORD is tracked, so an app DB_SECRET with it is refused", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRESQL_POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n")
+        .replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      DB_SECRET: ${BUSINESS_PG_PASSWORD}\n")
+      : t));
+    assert.ok(has(checkProfile(dir), /BUSINESS_PG_PASSWORD/), "DB_SECRET with the POSTGRESQL_POSTGRES_PASSWORD variable must be refused");
+  });
+
+  it("L2: a literal superuser password in a non-Postgres URL (query parameter or userinfo with ':' or '/') is refused", () => {
+    for (const url of ["redis://host:6379?password=top:secret/pw", "redis://:top:secret/pw@redis:6379"]) {
+      const dir = tree((rel, t) => (rel.endsWith(".yml")
+        ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: top:secret/pw\n")
+          .replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", () => `      KIORLY_DEPLOYMENT_PROFILE: business-only\n      REDIS_URL: ${url}\n`)
+        : t));
+      const got = checkProfile(dir);
+      assert.ok(shared(got).length > 0, `${url}: literal superuser reuse must be refused`);
+      for (const f of got) assert.ok(!/top:secret\/pw/.test(f.detail), "never echo the literal");
+    }
+  });
+
+  it("L3: an app-role variable passed through by name to another service is tracked (refused as shared)", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("  clinic-web:\n    profiles: [business-only]\n    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}\n", "  clinic-web:\n    profiles: [business-only]\n    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}\n    environment:\n      - CLINIC_APP_PG_PASSWORD\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(has(got, /CLINIC_APP_PG_PASSWORD/), `app-role variable passthrough to another service must be refused; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+});
