@@ -180,15 +180,14 @@ test('L1: a pooled service whose connections come and go is seen in at least one
 });
 
 // L1 (Q-1019, independent PR 1116 review): every independent service session gate, not only kiorly_provider_jobs above, must refuse the
-// retirement (exit 4, nothing changed). One test per gate: the runtime session of all three pairs and the jobs session of platform and
-// marketplace (the two pairs the test above does not cover). The runtime tests are what kill the surviving mutant
+// retirement (exit 4, nothing changed). One test per gate: the runtime session of all three pairs and the platform jobs session (the only
+// jobs consumer since PR 1119 H1: provider and marketplace jobs rows are `not required`). The runtime tests are what kill the surviving mutant
 // R4-runtime-connected-gate-always-passes (n7-mutants.mjs): the static name guard still passes when the gate always answers 1.
 for (const [role, db, kind] of [
   ['kiorly_platform_runtime', 'platform', 'runtime'],
   ['kiorly_provider_runtime', 'kiorly_provider', 'runtime'],
   ['kiorly_marketplace_runtime', 'kiorly_marketplace', 'runtime'],
   ['kiorly_platform_jobs', 'platform', 'jobs'],
-  ['kiorly_marketplace_jobs', 'kiorly_marketplace', 'jobs'],
 ]) {
   test(`refused (exit 4, nothing changed) when the ${kind} session of ${db} is missing (gate service_${kind}_connected_${db})`, opts, async () => {
     await services(); await sleep(1200);
