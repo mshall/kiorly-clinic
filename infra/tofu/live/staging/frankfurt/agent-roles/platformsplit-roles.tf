@@ -51,7 +51,7 @@ resource "aws_ssm_document" "platform_split_rolecheck" {
   tags            = { Purpose = "T-11" }
   content = jsonencode({
     schemaVersion = "2.2"
-    description   = "AH-C2 C3 TEST: catalog assertions, per-table sweep and negative tests as the real platform database roles (every statement rolled back). Names, SQLSTATE codes and counts only."
+    description   = "AH-C2 C3 TEST: catalog assertions, per-table sweep and negative tests as the real platform database roles (every statement rolled back). Names, SQLSTATE codes and counts only. Exit 0 clean, 1 findings, 2 could not check. The 123 denial threshold is met by the per-table catalog sweep, never by refused statements."
     parameters = {
       view = { type = "String", description = "catalog | negative | all", allowedPattern = "^(catalog|negative|all)$", default = "all" }
     }

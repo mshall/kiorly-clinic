@@ -14,21 +14,32 @@ const good = () => [...EXPECTED_ADD.map((n) => rc(n, ['create'])), ...EXPECTED_C
 const run = (changes, o = {}, top = {}) => checkAgentRolesPlan(JSON.stringify({ resource_changes: changes, ...top }), { planSha256: SHA, ...o });
 const codes = (r) => r.violations.map((x) => x.code);
 
-test('expected set: 15 add + 14 change, unique, 29 targets (includes b4-verify from PR 1056)', () => {
-  assert.equal(EXPECTED_ADD.length, 15); assert.equal(EXPECTED_CHANGE.length, 14);
-  assert.equal(new Set([...EXPECTED_ADD, ...EXPECTED_CHANGE]).size, 29);
-  assert.equal(printTargets().length, 29);
+test('expected set: 16 add + 14 change, unique, 30 targets (includes b4-verify from PR 1056 and the platform rolecheck from PR 1096)', () => {
+  assert.equal(EXPECTED_ADD.length, 16); assert.equal(EXPECTED_CHANGE.length, 14);
+  assert.equal(new Set([...EXPECTED_ADD, ...EXPECTED_CHANGE]).size, 30);
+  assert.equal(printTargets().length, 30);
   assert.ok(EXPECTED_ADD.includes('marketplace_split_b4_verify'), 'Q-835 b4-verify document must be in the add set');
   assert.ok(printTargets().includes('-target=aws_ssm_document.marketplace_split_b4_verify'));
+});
+test('the platform rolecheck document (PR 1096) is KNOWN: in the add set, in the targets, exact name resolves; a plan without it stops and a plan creating it passes', () => {
+  assert.ok(EXPECTED_ADD.includes('platform_split_rolecheck') && !EXPECTED_CHANGE.includes('platform_split_rolecheck'));
+  assert.ok(printTargets().includes('-target=aws_ssm_document.platform_split_rolecheck'));
+  assert.equal(run(good()).verdict, 'PASS'); assert.ok(run(good()).adds.includes('aws_ssm_document.platform_split_rolecheck'));
+  const without = good().filter((x) => x.address !== 'aws_ssm_document.platform_split_rolecheck');
+  const r = run(without); assert.equal(r.verdict, 'STOP'); assert.ok(codes(r).includes('COUNT_MISMATCH')); assert.deepEqual(r.missing, ['aws_ssm_document.platform_split_rolecheck']);
+  assert.equal(run([...without, rc('platform_split_rolecheck', ['update'])]).verdict, 'STOP', 'created as an in-place change is refused');
+  assert.equal(run([...good(), rc('platform_split_rolecheck', ['delete'])]).verdict, 'STOP', 'the zero destroy rule still applies to it');
+  assert.equal(run([...good(), rc('platform_split_rolecheck', ['delete', 'create'])], { looseCounts: true }).verdict, 'STOP', 'replace is refused even with --loose-counts');
+  assert.equal(run([...good(), rc('platform_split_rolecheck_x', ['create'])]).verdict, 'STOP', 'a sibling name is not widened in');
 });
 test('a plan that omits b4-verify (the stale 14 add / 28) stops on count and missing', () => {
   const stale = good().filter((x) => x.address !== 'aws_ssm_document.marketplace_split_b4_verify');
   const r = run(stale); assert.equal(r.verdict, 'STOP'); assert.ok(codes(r).includes('COUNT_MISMATCH'));
   assert.deepEqual(r.missing, ['aws_ssm_document.marketplace_split_b4_verify']);
 });
-test('exact 15 add / 14 change / 0 destroy passes; no-op ignored', () => {
-  const r = run(good()); assert.equal(r.verdict, 'PASS'); assert.deepEqual(r.counts, { add: 15, change: 14, destroy: 0, noop: 1, other: 0 });
-  assert.match(formatReport(r), /^PASS agent-roles plan: 15 add, 14 change/);
+test('exact 16 add / 14 change / 0 destroy passes; no-op ignored', () => {
+  const r = run(good()); assert.equal(r.verdict, 'PASS'); assert.deepEqual(r.counts, { add: 16, change: 14, destroy: 0, noop: 1, other: 0 });
+  assert.match(formatReport(r), /^PASS agent-roles plan: 16 add, 14 change/);
 });
 test('the stale "1 add" plan stops on count', () => {
   const r = run([rc('platform_split_rolesplit', ['create'])]); assert.equal(r.verdict, 'STOP'); assert.ok(codes(r).includes('COUNT_MISMATCH'));
@@ -62,7 +73,7 @@ test('import, moved state, errored, incomplete, deferred stop', () => {
   assert.equal(run(good(), {}, { complete: false }).verdict, 'STOP');
   assert.equal(run(good(), {}, { deferred_changes: [{}] }).verdict, 'STOP');
 });
-test('a malformed entry beside 29 good ones stops, also with --loose-counts', () => {
+test('a malformed entry beside 30 good ones stops, also with --loose-counts', () => {
   const bad = [
     { address: 'aws_ssm_document.db_split_read', type: 'aws_ssm_document', change: { actions: [] } },
     { address: 'aws_ssm_document.db_split_read', type: 'aws_ssm_document', change: { actions: [1] } },
@@ -86,6 +97,14 @@ test('--loose-counts relaxes only the count, never destroy or policy', () => {
   assert.equal(run([...good(), rc('db_split_read', ['delete'])], { looseCounts: true }).verdict, 'STOP');
   assert.equal(run([...good(), rc('r', ['update'], 'aws_iam_role')], { looseCounts: true }).verdict, 'STOP');
 });
+test('--loose-counts never widens the exact names: sibling, prefix and suffix names of known documents stay OUTSIDE_SET and hard (review 277 G1)', () => {
+  for (const name of ['platform_split_rolecheck_x', 'platform_split_rolecheck2', 'platform_split_rolechec', 'xplatform_split_rolecheck', 'platform_split_rolesplit_x', 'marketplace_split_b4_verify_x']) {
+    const r = run([...good(), rc(name, ['create'])], { looseCounts: true }); assert.equal(r.verdict, 'STOP', name); assert.ok(codes(r).includes('OUTSIDE_SET'), `${name}: ${codes(r)}`);
+    const u = run([...good(), rc(name, ['update'])], { looseCounts: true }); assert.equal(u.verdict, 'STOP', `update ${name}`); assert.ok(codes(u).includes('OUTSIDE_SET'), `update ${name}: ${codes(u)}`);
+  }
+  assert.equal(run([...good().filter((x) => x.address !== 'aws_ssm_document.platform_split_rolecheck'), rc('platform_split_rolecheck_x', ['create'])], { looseCounts: true }).verdict, 'STOP', 'a sibling cannot stand in for the missing document');
+  assert.equal(run(good(), { looseCounts: true }).verdict, 'PASS');
+});
 test('report never prints values; invalid input rejected', () => {
   const r = run([...good(), { address: 'aws_iam_role.r', type: 'aws_iam_role', change: { actions: ['update'], before: { secret: 'S3CRET' }, after: { secret: 'T0P' } } }]);
   assert.ok(!formatReport(r).includes('S3CRET') && !formatReport(r).includes('T0P'));
@@ -103,6 +122,6 @@ test('CLI: exit codes 0, 1, 2 and --print-targets', () => {
     assert.equal(spawnSync('node', [S, '--plan-json', bad, '--plan-sha256', SHA]).status, 1);
     assert.equal(spawnSync('node', [S, '--plan-json', ok]).status, 2);
     const t = spawnSync('node', [S, '--print-targets'], { encoding: 'utf8' });
-    assert.equal(t.status, 0); assert.equal(t.stdout.trim().split('\n').length, 29);
+    assert.equal(t.status, 0); assert.equal(t.stdout.trim().split('\n').length, 30);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });

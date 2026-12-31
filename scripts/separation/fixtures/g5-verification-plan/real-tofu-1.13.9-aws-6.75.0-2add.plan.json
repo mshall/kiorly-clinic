@@ -1,0 +1,622 @@
+{
+ "format_version": "1.2",
+ "terraform_version": "1.13.9",
+ "planned_values": {
+  "root_module": {
+   "child_modules": [
+    {
+     "resources": [
+      {
+       "address": "module.g5_option_q_verification_principal.aws_iam_role.this[\"kiorly-test-g5-j2-verification\"]",
+       "mode": "managed",
+       "type": "aws_iam_role",
+       "name": "this",
+       "index": "kiorly-test-g5-j2-verification",
+       "provider_name": "registry.opentofu.org/hashicorp/aws",
+       "schema_version": 0,
+       "values": {
+        "assume_role_policy": "{\"Statement\":[{\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:mshall@2468189/kiorly-clinic@1228186725:environment:demo-direct-site\"},\"StringLike\":{\"token.actions.githubusercontent.com:job_workflow_ref\":\"mshall/kiorly-clinic/.github/workflows/demo-direct-site.yml@refs/heads/main\"}},\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com\"}}],\"Version\":\"2012-10-17\"}",
+        "description": "TEST-only G5 J2 Option Q verification principal (Q-880); Demo DbSeed invoke/config read and Demo stack DescribeStacks only",
+        "force_detach_policies": false,
+        "max_session_duration": 3600,
+        "name": "kiorly-test-g5-j2-verification",
+        "path": "/",
+        "permissions_boundary": null,
+        "tags": {
+         "KiorlyScope": "TEST",
+         "Task": "Q-880"
+        },
+        "tags_all": {
+         "Env": "test",
+         "KiorlyScope": "TEST",
+         "ManagedBy": "opentofu",
+         "Owner": "platform-team",
+         "Project": "kiorly-g5-verification",
+         "Task": "Q-880"
+        }
+       },
+       "sensitive_values": {
+        "inline_policy": [],
+        "managed_policy_arns": [],
+        "tags": {},
+        "tags_all": {}
+       },
+       "identity": {
+        "account_id": null,
+        "name": null
+       },
+       "identity_schema_version": 0
+      },
+      {
+       "address": "module.g5_option_q_verification_principal.aws_iam_role_policy.inline[\"kiorly-test-g5-j2-verification\"]",
+       "mode": "managed",
+       "type": "aws_iam_role_policy",
+       "name": "inline",
+       "index": "kiorly-test-g5-j2-verification",
+       "provider_name": "registry.opentofu.org/hashicorp/aws",
+       "schema_version": 0,
+       "values": {
+        "name": "inline",
+        "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Action\":[\"lambda:InvokeFunction\",\"lambda:GetFunctionConfiguration\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:lambda:eu-central-1:000000000000:function:kiorly-clinics-management-demo-DbSeedFn*\",\"Sid\":\"DemoSeedLambdaConfigAndInvoke\"},{\"Action\":\"cloudformation:DescribeStacks\",\"Effect\":\"Allow\",\"Resource\":\"arn:aws:cloudformation:eu-central-1:000000000000:stack/kiorly-clinics-management-demo/*\",\"Sid\":\"DemoStackDescribe\"}]}"
+       },
+       "sensitive_values": {},
+       "identity": {
+        "account_id": null,
+        "name": null,
+        "role": null
+       },
+       "identity_schema_version": 0
+      }
+     ],
+     "address": "module.g5_option_q_verification_principal"
+    }
+   ]
+  }
+ },
+ "resource_changes": [
+  {
+   "address": "module.g5_option_q_verification_principal.aws_iam_role.this[\"kiorly-test-g5-j2-verification\"]",
+   "module_address": "module.g5_option_q_verification_principal",
+   "mode": "managed",
+   "type": "aws_iam_role",
+   "name": "this",
+   "index": "kiorly-test-g5-j2-verification",
+   "provider_name": "registry.opentofu.org/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "assume_role_policy": "{\"Statement\":[{\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:mshall@2468189/kiorly-clinic@1228186725:environment:demo-direct-site\"},\"StringLike\":{\"token.actions.githubusercontent.com:job_workflow_ref\":\"mshall/kiorly-clinic/.github/workflows/demo-direct-site.yml@refs/heads/main\"}},\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com\"}}],\"Version\":\"2012-10-17\"}",
+     "description": "TEST-only G5 J2 Option Q verification principal (Q-880); Demo DbSeed invoke/config read and Demo stack DescribeStacks only",
+     "force_detach_policies": false,
+     "max_session_duration": 3600,
+     "name": "kiorly-test-g5-j2-verification",
+     "path": "/",
+     "permissions_boundary": null,
+     "tags": {
+      "KiorlyScope": "TEST",
+      "Task": "Q-880"
+     },
+     "tags_all": {
+      "Env": "test",
+      "KiorlyScope": "TEST",
+      "ManagedBy": "opentofu",
+      "Owner": "platform-team",
+      "Project": "kiorly-g5-verification",
+      "Task": "Q-880"
+     }
+    },
+    "after_unknown": {
+     "arn": true,
+     "create_date": true,
+     "id": true,
+     "inline_policy": true,
+     "managed_policy_arns": true,
+     "name_prefix": true,
+     "tags": {},
+     "tags_all": {},
+     "unique_id": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {
+     "inline_policy": [],
+     "managed_policy_arns": [],
+     "tags": {},
+     "tags_all": {}
+    },
+    "after_identity": {
+     "account_id": null,
+     "name": null
+    }
+   }
+  },
+  {
+   "address": "module.g5_option_q_verification_principal.aws_iam_role_policy.inline[\"kiorly-test-g5-j2-verification\"]",
+   "module_address": "module.g5_option_q_verification_principal",
+   "mode": "managed",
+   "type": "aws_iam_role_policy",
+   "name": "inline",
+   "index": "kiorly-test-g5-j2-verification",
+   "provider_name": "registry.opentofu.org/hashicorp/aws",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "inline",
+     "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Action\":[\"lambda:InvokeFunction\",\"lambda:GetFunctionConfiguration\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:lambda:eu-central-1:000000000000:function:kiorly-clinics-management-demo-DbSeedFn*\",\"Sid\":\"DemoSeedLambdaConfigAndInvoke\"},{\"Action\":\"cloudformation:DescribeStacks\",\"Effect\":\"Allow\",\"Resource\":\"arn:aws:cloudformation:eu-central-1:000000000000:stack/kiorly-clinics-management-demo/*\",\"Sid\":\"DemoStackDescribe\"}]}"
+    },
+    "after_unknown": {
+     "id": true,
+     "name_prefix": true,
+     "role": true
+    },
+    "before_sensitive": false,
+    "after_sensitive": {},
+    "after_identity": {
+     "account_id": null,
+     "name": null,
+     "role": null
+    }
+   }
+  }
+ ],
+ "prior_state": {
+  "format_version": "1.0",
+  "terraform_version": "1.13.9",
+  "values": {
+   "root_module": {
+    "child_modules": [
+     {
+      "resources": [
+       {
+        "address": "module.g5_option_q_verification_principal.data.aws_iam_policy_document.trust[\"kiorly-test-g5-j2-verification\"]",
+        "mode": "data",
+        "type": "aws_iam_policy_document",
+        "name": "trust",
+        "index": "kiorly-test-g5-j2-verification",
+        "provider_name": "registry.opentofu.org/hashicorp/aws",
+        "schema_version": 0,
+        "values": {
+         "id": "97113188",
+         "json": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": \"sts:AssumeRoleWithWebIdentity\",\n      \"Principal\": {\n        \"Federated\": \"arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com\"\n      },\n      \"Condition\": {\n        \"StringEquals\": {\n          \"token.actions.githubusercontent.com:aud\": \"sts.amazonaws.com\",\n          \"token.actions.githubusercontent.com:sub\": \"repo:mshall@2468189/kiorly-clinic@1228186725:environment:demo-direct-site\"\n        },\n        \"StringLike\": {\n          \"token.actions.githubusercontent.com:job_workflow_ref\": \"mshall/kiorly-clinic/.github/workflows/demo-direct-site.yml@refs/heads/main\"\n        }\n      }\n    }\n  ]\n}",
+         "minified_json": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Principal\":{\"Federated\":\"arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com\"},\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:mshall@2468189/kiorly-clinic@1228186725:environment:demo-direct-site\"},\"StringLike\":{\"token.actions.githubusercontent.com:job_workflow_ref\":\"mshall/kiorly-clinic/.github/workflows/demo-direct-site.yml@refs/heads/main\"}}}]}",
+         "override_json": null,
+         "override_policy_documents": null,
+         "policy_id": null,
+         "source_json": null,
+         "source_policy_documents": null,
+         "statement": [
+          {
+           "actions": [
+            "sts:AssumeRoleWithWebIdentity"
+           ],
+           "condition": [
+            {
+             "test": "StringEquals",
+             "values": [
+              "repo:mshall@2468189/kiorly-clinic@1228186725:environment:demo-direct-site"
+             ],
+             "variable": "token.actions.githubusercontent.com:sub"
+            },
+            {
+             "test": "StringEquals",
+             "values": [
+              "sts.amazonaws.com"
+             ],
+             "variable": "token.actions.githubusercontent.com:aud"
+            },
+            {
+             "test": "StringLike",
+             "values": [
+              "mshall/kiorly-clinic/.github/workflows/demo-direct-site.yml@refs/heads/main"
+             ],
+             "variable": "token.actions.githubusercontent.com:job_workflow_ref"
+            }
+           ],
+           "effect": "Allow",
+           "not_actions": [],
+           "not_principals": [],
+           "not_resources": [],
+           "principals": [
+            {
+             "identifiers": [
+              "arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com"
+             ],
+             "type": "Federated"
+            }
+           ],
+           "resources": [],
+           "sid": ""
+          }
+         ],
+         "version": "2012-10-17"
+        },
+        "sensitive_values": {
+         "statement": [
+          {
+           "actions": [
+            false
+           ],
+           "condition": [
+            {
+             "values": [
+              false
+             ]
+            },
+            {
+             "values": [
+              false
+             ]
+            },
+            {
+             "values": [
+              false
+             ]
+            }
+           ],
+           "not_actions": [],
+           "not_principals": [],
+           "not_resources": [],
+           "principals": [
+            {
+             "identifiers": [
+              false
+             ]
+            }
+           ],
+           "resources": []
+          }
+         ]
+        }
+       }
+      ],
+      "address": "module.g5_option_q_verification_principal"
+     }
+    ]
+   }
+  }
+ },
+ "configuration": {
+  "provider_config": {
+   "aws": {
+    "name": "aws",
+    "full_name": "registry.opentofu.org/hashicorp/aws",
+    "version_constraint": "~> 6.0",
+    "expressions": {
+     "default_tags": [
+      {
+       "tags": {
+        "constant_value": {
+         "Env": "test",
+         "ManagedBy": "opentofu",
+         "Owner": "platform-team",
+         "Project": "kiorly-g5-verification"
+        }
+       }
+      }
+     ],
+     "region": {
+      "constant_value": "eu-central-1"
+     },
+     "skip_credentials_validation": {
+      "constant_value": true
+     },
+     "skip_metadata_api_check": {
+      "constant_value": true
+     },
+     "skip_region_validation": {
+      "constant_value": true
+     },
+     "skip_requesting_account_id": {
+      "constant_value": true
+     }
+    }
+   }
+  },
+  "root_module": {
+   "module_calls": {
+    "g5_option_q_verification_principal": {
+     "source": "./mod",
+     "expressions": {
+      "create_oidc_provider": {
+       "constant_value": false
+      },
+      "roles": {},
+      "tags": {
+       "constant_value": {
+        "KiorlyScope": "TEST",
+        "Task": "Q-880"
+       }
+      }
+     },
+     "module": {
+      "outputs": {
+       "provider_arn": {
+        "expression": {
+         "references": [
+          "local.provider_arn"
+         ]
+        },
+        "description": "GitHub OIDC provider ARN."
+       },
+       "role_arns": {
+        "expression": {
+         "references": [
+          "aws_iam_role.this"
+         ]
+        },
+        "description": "Role ARNs keyed by role name."
+       }
+      },
+      "resources": [
+       {
+        "address": "aws_iam_openid_connect_provider.github",
+        "mode": "managed",
+        "type": "aws_iam_openid_connect_provider",
+        "name": "github",
+        "provider_config_key": "aws",
+        "expressions": {
+         "client_id_list": {
+          "constant_value": [
+           "sts.amazonaws.com"
+          ]
+         },
+         "tags": {
+          "references": [
+           "var.tags"
+          ]
+         },
+         "url": {
+          "constant_value": "https://token.actions.githubusercontent.com"
+         }
+        },
+        "schema_version": 0,
+        "count_expression": {
+         "references": [
+          "var.create_oidc_provider"
+         ]
+        }
+       },
+       {
+        "address": "aws_iam_role.this",
+        "mode": "managed",
+        "type": "aws_iam_role",
+        "name": "this",
+        "provider_config_key": "aws",
+        "expressions": {
+         "assume_role_policy": {
+          "references": [
+           "data.aws_iam_policy_document.trust",
+           "each.key"
+          ]
+         },
+         "description": {
+          "references": [
+           "each.value.description",
+           "each.value"
+          ]
+         },
+         "max_session_duration": {
+          "references": [
+           "each.value.max_session_duration",
+           "each.value"
+          ]
+         },
+         "name": {
+          "references": [
+           "each.key"
+          ]
+         },
+         "tags": {
+          "references": [
+           "var.tags"
+          ]
+         }
+        },
+        "schema_version": 0,
+        "for_each_expression": {
+         "references": [
+          "var.roles"
+         ]
+        }
+       },
+       {
+        "address": "aws_iam_role_policy.inline",
+        "mode": "managed",
+        "type": "aws_iam_role_policy",
+        "name": "inline",
+        "provider_config_key": "aws",
+        "expressions": {
+         "name": {
+          "constant_value": "inline"
+         },
+         "policy": {
+          "references": [
+           "each.value.inline_policy_json",
+           "each.value"
+          ]
+         },
+         "role": {
+          "references": [
+           "aws_iam_role.this",
+           "each.key"
+          ]
+         }
+        },
+        "schema_version": 0,
+        "for_each_expression": {
+         "references": [
+          "var.roles"
+         ]
+        }
+       },
+       {
+        "address": "aws_iam_role_policy_attachment.managed",
+        "mode": "managed",
+        "type": "aws_iam_role_policy_attachment",
+        "name": "managed",
+        "provider_config_key": "aws",
+        "expressions": {
+         "policy_arn": {
+          "references": [
+           "each.value.arn",
+           "each.value"
+          ]
+         },
+         "role": {
+          "references": [
+           "aws_iam_role.this",
+           "each.value.role",
+           "each.value"
+          ]
+         }
+        },
+        "schema_version": 0,
+        "for_each_expression": {
+         "references": [
+          "local.managed_attachments"
+         ]
+        }
+       },
+       {
+        "address": "data.aws_iam_policy_document.trust",
+        "mode": "data",
+        "type": "aws_iam_policy_document",
+        "name": "trust",
+        "provider_config_key": "aws",
+        "expressions": {
+         "statement": [
+          {
+           "actions": {
+            "constant_value": [
+             "sts:AssumeRoleWithWebIdentity"
+            ]
+           },
+           "condition": [
+            {
+             "test": {
+              "constant_value": "StringEquals"
+             },
+             "values": {
+              "constant_value": [
+               "sts.amazonaws.com"
+              ]
+             },
+             "variable": {
+              "constant_value": "token.actions.githubusercontent.com:aud"
+             }
+            },
+            {
+             "test": {
+              "constant_value": "StringEquals"
+             },
+             "values": {
+              "references": [
+               "each.value.subjects",
+               "each.value"
+              ]
+             },
+             "variable": {
+              "constant_value": "token.actions.githubusercontent.com:sub"
+             }
+            }
+           ],
+           "principals": [
+            {
+             "identifiers": {
+              "references": [
+               "local.provider_arn"
+              ]
+             },
+             "type": {
+              "constant_value": "Federated"
+             }
+            }
+           ]
+          }
+         ]
+        },
+        "schema_version": 0,
+        "for_each_expression": {
+         "references": [
+          "var.roles"
+         ]
+        }
+       }
+      ],
+      "variables": {
+       "create_oidc_provider": {
+        "type": "bool",
+        "default": true,
+        "description": "Create the GitHub OIDC provider (once per AWS account)."
+       },
+       "roles": {
+        "type": [
+         "map",
+         [
+          "object",
+          {
+           "description": "string",
+           "inline_policy_json": "string",
+           "job_workflow_refs": [
+            "list",
+            "string"
+           ],
+           "managed_policy_arns": [
+            "list",
+            "string"
+           ],
+           "max_session_duration": "number",
+           "subjects": [
+            "list",
+            "string"
+           ]
+          },
+          [
+           "inline_policy_json",
+           "job_workflow_refs",
+           "managed_policy_arns",
+           "max_session_duration"
+          ]
+         ]
+        ],
+        "description": "IAM roles assumable by GitHub Actions. subjects are full OIDC `sub` claims, e.g. repo:org/repo:environment:production.",
+        "required": true
+       },
+       "tags": {
+        "type": [
+         "map",
+         "string"
+        ],
+        "default": {},
+        "description": "Tags merged onto every resource."
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "relevant_attributes": [
+  {
+   "resource": "module.g5_option_q_verification_principal.aws_iam_openid_connect_provider.github[0]",
+   "attribute": [
+    "arn"
+   ]
+  },
+  {
+   "resource": "module.g5_option_q_verification_principal.aws_iam_role.this",
+   "attribute": []
+  },
+  {
+   "resource": "module.g5_option_q_verification_principal.data.aws_iam_policy_document.trust",
+   "attribute": []
+  }
+ ],
+ "timestamp": "2026-12-31T01:24:10Z",
+ "errored": false
+}

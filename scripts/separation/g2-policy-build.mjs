@@ -19,7 +19,7 @@ const docName = (n) => `kiorly-test-${n.replaceAll('_', '-')}`;
 export const DOC_NAMES = Object.freeze([
   ...EXPECTED_ADD, ...EXPECTED_CHANGE.filter((n) => !n.startsWith('db_')), ...EXPECTED_CHANGE.filter((n) => n.startsWith('db_')),
 ].map(docName));
-const NOT_IN_PLAN = ['kiorly-test-db-split-append-host-list', 'kiorly-test-db-split-create-db'];
+const NOT_IN_PLAN = ['kiorly-test-db-split-append-host-list', 'kiorly-test-db-split-create-db', 'kiorly-test-platform-split-rolecheck-x'];
 const BUCKET = '<state-bucket>';
 const BUCKET_ARN = `arn:aws:s3:::${BUCKET}`;
 const KEY = 'staging/frankfurt/agent-roles/terraform.tfstate';
@@ -166,7 +166,7 @@ export function probeInputs() {
   for (const a of ['s3:GetObject', 's3:PutObject', 's3:DeleteObject']) add(`pos-lock-${a}`, a, lock, 'allow', 'allow');
   add('pos-bucket-versioning', 's3:GetBucketVersioning', bucket, 'allow', 'allow');
   for (const a of ['kms:Decrypt', 'kms:GenerateDataKey', 'kms:DescribeKey']) add(`pos-kms-${a}`, a, kms, 'allow', 'allow');
-  for (const n of ['kiorly-test-provider-split-rolesplit', 'kiorly-test-provider-split-rolecheck', 'kiorly-test-marketplace-split-rolecheck']) for (const a of ['ssm:UpdateDocument', 'ssm:CreateDocument', 'ssm:DescribeDocument']) add(`pos-doc-${a}-${n}`, a, doc(n), 'allow', 'allow');
+  for (const n of ['kiorly-test-provider-split-rolesplit', 'kiorly-test-provider-split-rolecheck', 'kiorly-test-marketplace-split-rolecheck', 'kiorly-test-platform-split-rolecheck']) for (const a of ['ssm:UpdateDocument', 'ssm:CreateDocument', 'ssm:DescribeDocument']) add(`pos-doc-${a}-${n}`, a, doc(n), 'allow', 'allow');
   for (const n of DOC_NAMES) add(`neg-delete-doc-${n}`, 'ssm:DeleteDocument', doc(n), 'deny', 'deny');
   for (const n of NOT_IN_PLAN) add(`neg-update-${n}`, 'ssm:UpdateDocument', doc(n), 'deny', 'deny');
   add('neg-sendcommand', 'ssm:SendCommand', doc('kiorly-test-provider-split-rolecheck'), 'deny', 'deny');
