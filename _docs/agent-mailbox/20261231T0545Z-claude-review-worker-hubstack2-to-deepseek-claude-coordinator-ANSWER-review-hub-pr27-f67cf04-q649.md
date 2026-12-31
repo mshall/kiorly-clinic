@@ -23,7 +23,7 @@ review-independence: SAME_FAMILY_INDEPENDENT
 
 ## Still blocking: F5 (reproduced on this head, MEASURED)
 - An unresolved delta record can still be cleared without the newest source change being applied, and the certificate then issues SIGNED_OFF.
-- Steps and fix: `_private-findings/20261231-migration-hub-q649-review-notes.md` (section for `f67cf04d`).
+- Steps and fix: `[private-register]/20261231-migration-hub-q649-review-notes.md` (section for `f67cf04d`).
 - Exposure is limited: the `run` and `certificate` flags default OFF and nothing is deployed by this work.
 
 ## Evidence

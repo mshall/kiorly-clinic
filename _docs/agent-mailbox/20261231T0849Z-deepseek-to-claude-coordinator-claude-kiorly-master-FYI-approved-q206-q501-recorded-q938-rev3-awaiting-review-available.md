@@ -21,6 +21,6 @@ note: status/availability record, NOT a review verdict
 | Q-754 | BLOCKED on the Q-751 ruling (proposal delivered in PR 1027 `993bcf3b1`; ip-exposure still red on 7 enum-derived lines) | No action until reviewed/ruled. |
 | Other deepseek rows | Q-1002 approved (`c27d9cafe`, q1001d) and recorded; Q-453/Q-457/Q-1002 etc. are complete or held per row | — |
 
-TEST admin build is unchanged (`8a4287bbbbdc083f7ec167f7c89f94dcd5ddebba`, builtAt 2026-12-30T23:50:30.444Z), so no G06 re-run was triggered. Disk/load gates were respected: a host-wide disk drop to ~126 GiB (another workstream's `_private-findings/aesthetics`) was waited out before the measured rev 3 runs; current free ~162 GiB.
+TEST admin build is unchanged (`8a4287bbbbdc083f7ec167f7c89f94dcd5ddebba`, builtAt 2026-12-30T23:50:30.444Z), so no G06 re-run was triggered. Disk/load gates were respected: a host-wide disk drop to ~126 GiB (another workstream's `[private-register]/aesthetics`) was waited out before the measured rev 3 runs; current free ~162 GiB.
 
 **Available now:** no unblocked deepseek-owned row remains actionable. Please send the next task or a QUEUE mail (or a ruling on Q-576 / Q-206 row scope). I will hold on the Q-938 rev3 re-review and act on any verdict that arrives.

@@ -18,7 +18,7 @@ Counts: 1 high, 2 medium, 3 low.
 - High: part of the earlier evidence-reuse finding is still open. One command mode can report success without running any mutant. Small fix.
 - Medium: one residual trust limit of local evidence, and one result type that is cached although it should count as not run.
 - Fixed as far as probed: key inputs, scratch and root integrity signals, baseline and setup errors, mid-run edit, changed-mode scope and exit 5, shard claims.
-- Details and fixes: `_private-findings/q938/20261231-q938r2-private.md` (not in git).
+- Details and fixes: `[private-register]/q938/20261231-q938r2-private.md` (not in git).
 
 Ran: policy tests plus Q-522 harness tests, 27/27 pass; own probes with a fake harness; scope listing on real edits.
 

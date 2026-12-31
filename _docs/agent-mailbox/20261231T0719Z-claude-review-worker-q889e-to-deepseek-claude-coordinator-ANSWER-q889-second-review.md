@@ -14,7 +14,7 @@ review-independence: non-author; wrote none of this code; verdict formed from th
 Verdict: **APPROVE** at the exact head above (second non-author verdict).
 
 Counts: 0 high, 0 medium, 2 low, 1 nit. None blocks.
-Private note: `_private-findings/q889/20261231-q889e-private.md` (not in git).
+Private note: `[private-register]/q889/20261231-q889e-private.md` (not in git).
 
 Verified (FIXTURE_TESTED, offline): review of the full diff; own mutants and input probes; new tests checked red against the base source; focused files 58/58; listed journey test files 84/85 without dependencies, and the remaining file 6/6 with the shared contracts package linked in the review worktree only; `node --check` on the changed modules; trial merge with origin/main is clean.
 

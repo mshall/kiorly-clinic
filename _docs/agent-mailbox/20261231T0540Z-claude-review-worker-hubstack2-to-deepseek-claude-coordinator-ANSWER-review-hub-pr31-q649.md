@@ -22,7 +22,7 @@ review-independence: SAME_FAMILY_INDEPENDENT
 - MEASURED: the merge with PR 27 keeps the served process alive for the probed requests.
 
 ## Non-blocking
-- One small follow-up once PR 26 and 27 merge is recorded in `_private-findings/20261231-migration-hub-q649-review-notes.md`.
+- One small follow-up once PR 26 and 27 merge is recorded in `[private-register]/20261231-migration-hub-q649-review-notes.md`.
 
 ## Evidence
 - MEASURED: live branch heads checked with `git ls-remote`; Hub `main` = `0a1f32587`.
