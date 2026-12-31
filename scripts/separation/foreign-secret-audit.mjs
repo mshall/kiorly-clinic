@@ -18,7 +18,8 @@
 //   - `secretref:/<product>/<env>/<purpose>`: owner of <product> from `secretrefProducts`; not listed = UNCLASSIFIED;
 //   - an env_file: owner from `envFiles`; a file of another owner is a foreign env file; its names are enumerated from the configured
 //     template when there is one (each secret-like name is a foreign secret), otherwise the names are UNKNOWN (fail closed);
-//     optional `perDomainOwners` on an env file entry annotates names with distinct per-domain/per-caller values (R1) and is checked
+//     optional `perDomainOwners` on an env file entry or a template entry annotates names with distinct per-domain/per-caller values (R1, Q-1063
+//     20261231T1946Z ruling item 2) and is checked
 //     against the loading service owner (or sharedSecrets) so an annotated foreign value is reported rather than hidden;
 //   - a name in `sharedSecrets` (or its optional `aliases`) whose owners list contains both sides is reported as `shared_allowlisted`
 //     (never hidden, never counted).
@@ -358,6 +359,10 @@ export function validateConfig(cfg) {
         need(!cfg.sharedSecrets.some((x) => x.name === n || (Array.isArray(x.aliases) && x.aliases.includes(n))), `template ${t.id}.bareNames.${n} is a shared-group secret and may not be listed`);
       }
     }
+    if (t.perDomainOwners !== undefined) {
+      need(isObj(t.perDomainOwners), `template ${t.id}.perDomainOwners must be an object`);
+      for (const [n, o] of Object.entries(t.perDomainOwners)) { need(/^[A-Za-z_][A-Za-z0-9_]*$/.test(n), `template ${t.id}.perDomainOwners key ${n}`); own(o, `template ${t.id}.perDomainOwners.${n}`); }
+    }
   }
   need(Array.isArray(cfg.ignore), 'ignore must be a list');
   for (const g of cfg.ignore) { rootOk(g.root, 'ignore'); safeRel(g.prefix, 'ignore'); need(typeof g.reason === 'string' && g.reason.length > 0, 'ignore needs a reason'); }
@@ -465,11 +470,11 @@ function buildTemplate(t, reader) {
     const { names, bad } = parseBareNames(r.text);
     if (bad.length) return { set: t.id, id: t.id, owner: t.owner, status: 'UNKNOWN', reasons: [`UNPARSABLE_LINE:${t.root}:${t.path}:${bad.slice(0, 5).join(',')}`] };
     if (names.length === 0) return { set: t.id, id: t.id, owner: t.owner, status: 'UNKNOWN', reasons: [`NO_NAMES_PARSED:${t.root}:${t.path}`] };
-    return { set: t.id, id: t.id, owner: t.owner, status: 'PARSED', reasons: [], bareList: [...new Set(names)].sort(), bareOwners: t.bareNames, env: {}, envFiles: [], secrets: [], profiles: [] };
+    return { set: t.id, id: t.id, owner: t.owner, status: 'PARSED', reasons: [], bareList: [...new Set(names)].sort(), bareOwners: t.bareNames, perDomainOwners: t.perDomainOwners, env: {}, envFiles: [], secrets: [], profiles: [] };
   }
   const tpl = parseEnvNames(r.text, t.path);
   if (tpl.size === 0 && hasContentLines(r.text)) return { set: t.id, id: t.id, owner: t.owner, status: 'UNKNOWN', reasons: [`NO_NAMES_PARSED:${t.root}:${t.path}`] };
-  return { set: t.id, id: t.id, owner: t.owner, status: 'PARSED', reasons: [], template: tpl, env: {}, envFiles: [], secrets: [], profiles: [] };
+  return { set: t.id, id: t.id, owner: t.owner, status: 'PARSED', reasons: [], template: tpl, perDomainOwners: t.perDomainOwners, env: {}, envFiles: [], secrets: [], profiles: [] };
 }
 
 function ownerOfDb(cfg, db) { return cfg.databases[db] ?? null; }
@@ -492,16 +497,19 @@ function judgeService(cfg, svc, namesCache) {
     const shared = cfg.sharedSecrets.find((s) => (s.name === name || (Array.isArray(s.aliases) && s.aliases.includes(name))) && s.owners.includes(svc.owner) && s.owners.includes(refOwner));
     findings.push({ kind: shared ? 'shared_allowlisted' : 'foreign_secret', name, how, detail: detail ?? null, serviceOwner: svc.owner, refOwner });
   };
-  const judgeValue = (key, value, ownIfPlain) => {
+  const judgeValue = (key, value, ownIfPlain, ownerOverride) => {
     const c = classifyValue(value);
+    // Q-1063 (ruling 20261231T1946Z item 2): a per-caller/per-domain owner annotation overrides the owner of THIS name only; variables
+    // referenced inside its value still resolve through secretOwners.
+    const addKey = (refOwner, how, detail) => add(key, ownerOverride ?? refOwner, how, detail);
     if (c.kind === 'dburl') {
-      if (!PLACEHOLDER.test(c.db)) add(key, ownerOfDb(cfg, c.db), 'database', c.db);
-      if (c.user && !PLACEHOLDER.test(c.user)) add(key, ownerOfRole(cfg, c.user), 'role', c.user);
+      if (!PLACEHOLDER.test(c.db)) addKey(ownerOfDb(cfg, c.db), 'database', c.db);
+      if (c.user && !PLACEHOLDER.test(c.user)) addKey(ownerOfRole(cfg, c.user), 'role', c.user);
       if (c.passwordKind === 'literal') literal.push(key);
     } else if (c.kind === 'secretref') {
-      add(key, c.product && cfg.secretrefProducts[c.product] ? cfg.secretrefProducts[c.product] : null, 'secretref', c.product);
-    } else if (c.kind === 'literal') { if (secretLike(key)) literal.push(key); if (ownIfPlain && secretLike(key)) add(key, svc.owner, 'declared'); }
-    else if (ownIfPlain && secretLike(key)) add(key, svc.owner, 'declared');
+      addKey(c.product && cfg.secretrefProducts[c.product] ? cfg.secretrefProducts[c.product] : null, 'secretref', c.product);
+    } else if (c.kind === 'literal') { if (secretLike(key)) literal.push(key); if (ownIfPlain && secretLike(key)) addKey(svc.owner, 'declared'); }
+    else if (ownIfPlain && secretLike(key)) addKey(svc.owner, 'declared');
     for (const v of varRefs(value)) if (c.kind === 'dburl' || secretLike(v) || v in cfg.secretOwners) add(v, cfg.secretOwners[v] ?? null, 'variable', key);
   };
   for (const [k, v] of Object.entries(svc.env)) judgeValue(k, v, true);
@@ -531,7 +539,7 @@ function judgeService(cfg, svc, namesCache) {
       else { refs++; findings.push({ kind: 'foreign_secret', name: n, how: 'template_name_not_allowed', detail: null, serviceOwner: svc.owner, refOwner: cfg.secretOwners[n] ?? 'unlisted' }); }
     }
   }
-  if (svc.template) for (const [k, c] of svc.template) judgeValue(k, c.kind === 'secretref' ? `secretref:/${c.product}/x/x` : c.kind === 'dburl' ? `postgresql://${c.user ? `${c.user}@` : ''}h/${c.db}` : c.kind === 'literal' ? 'literal' : '', true);
+  if (svc.template) for (const [k, c] of svc.template) judgeValue(k, c.kind === 'secretref' ? `secretref:/${c.product}/x/x` : c.kind === 'dburl' ? `postgresql://${c.user ? `${c.user}@` : ''}h/${c.db}` : c.kind === 'literal' ? 'literal' : '', true, svc.perDomainOwners?.[k]);
   return { refs, findings, unknown, literal };
 }
 

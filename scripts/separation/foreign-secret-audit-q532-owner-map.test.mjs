@@ -46,7 +46,6 @@ const TARGET_OWNERS = {
   PARTNER_LEAD_SIGNING_SECRET: 'marketplace',
   PAYMENT_FINGERPRINT_PEPPER: 'platform',
   PAY_LINK_SECRET: 'platform',
-  PSP_FAKE_WEBHOOK_SECRET: 'platform',
   RX_VERIFY_HMAC_SECRET: 'marketplace',
   WHATSAPP_WEBHOOK_SECRET: 'marketplace',
 };
@@ -89,6 +88,7 @@ function checkQ532(cfg) {
     if (cfg.secretOwners?.[name] !== owner) errors.push(`secretOwners.${name}`);
   }
   if ('FIELD_ENCRYPTION_KEY' in (cfg.secretOwners ?? {})) errors.push('FIELD_ENCRYPTION_KEY must be per-domain, not a single secretOwners owner');
+  if ('PSP_FAKE_WEBHOOK_SECRET' in (cfg.secretOwners ?? {})) errors.push('PSP_FAKE_WEBHOOK_SECRET must be per caller/domain, not a single secretOwners owner');
   if (cfg.secretOwners?.KIORLY_LEAD_SIGNING_SECRET !== 'clinic') errors.push('secretOwners.KIORLY_LEAD_SIGNING_SECRET');
 
   for (const [path, domain] of PER_SERVICE_ENV_FILES) {
@@ -99,6 +99,7 @@ function checkQ532(cfg) {
     }
   }
   if (!cfg.envFiles?.['/opt/kx/env/provider.env']?.names || !cfg.envFiles?.['/opt/kx/env/marketplace.env']?.names) errors.push('envFiles per-service names sources');
+  if (cfg.envFiles?.['/opt/kx/env/platform.env']?.perDomainOwners?.PSP_FAKE_WEBHOOK_SECRET !== 'platform') errors.push('envFiles./opt/kx/env/platform.env.perDomainOwners.PSP_FAKE_WEBHOOK_SECRET');
   for (const e of Object.values(cfg.envFiles ?? {})) {
     for (const o of Object.values(e.perDomainOwners ?? {})) if (!R2_DOMAIN_SET.includes(o)) errors.push(`perDomainOwners non-R2 domain ${o}`);
   }
@@ -125,10 +126,11 @@ describe('Q-532 shipped owner-map config per R1 to R7 (names only)', () => {
   test('R1: 14-name set is exact and every name maps to its target owner or per-domain env annotation', () => {
     assert.equal(FOURTEEN_NAMES.length, 14);
     assert.equal(new Set(FOURTEEN_NAMES).size, 14);
-    assert.deepEqual(Object.keys(TARGET_OWNERS).sort().concat(['FIELD_ENCRYPTION_KEY']).sort(), [...FOURTEEN_NAMES].sort());
+    assert.deepEqual(Object.keys(TARGET_OWNERS).sort().concat(['FIELD_ENCRYPTION_KEY', 'PSP_FAKE_WEBHOOK_SECRET']).sort(), [...FOURTEEN_NAMES].sort());
     const cfg = loadConfig();
     for (const [name, owner] of Object.entries(TARGET_OWNERS)) assert.equal(cfg.secretOwners[name], owner, `secretOwners.${name}`);
     assert.equal('FIELD_ENCRYPTION_KEY' in cfg.secretOwners, false);
+    assert.equal('PSP_FAKE_WEBHOOK_SECRET' in cfg.secretOwners, false);
     assert.deepEqual(checkQ532(cfg).errors, []);
   });
 
@@ -151,17 +153,24 @@ describe('Q-532 shipped owner-map config per R1 to R7 (names only)', () => {
   test('R1/R2/R6/R7: per-service envFiles entries carry per-domain owner annotations and names-only template sources', () => {
     const cfg = loadConfig();
     const expected = {
-      '/opt/kx/env/platform.env': { root: 'marketplace', path: 'apps/api/env/kx-test.env.template' },
+      '/opt/kx/env/platform.env': { root: 'marketplace', path: 'apps/api/env/platform.env.template' },
       '/opt/kx/env/marketplace.env': { root: 'workspace', path: 'infra/tofu/deploy/env/marketplace.env.template' },
       '/opt/kx/env/provider.env': { root: 'workspace', path: 'infra/tofu/deploy/env/provider.env.template' },
+    };
+    const expectedDomains = {
+      '/opt/kx/env/platform.env': { FIELD_ENCRYPTION_KEY: 'platform', KIORLY_CLIENT_KEY: 'platform', KIORLY_CLIENT_SECRET: 'platform', PSP_FAKE_WEBHOOK_SECRET: 'platform' },
+      '/opt/kx/env/marketplace.env': { FIELD_ENCRYPTION_KEY: 'marketplace', KIORLY_CLIENT_KEY: 'marketplace', KIORLY_CLIENT_SECRET: 'marketplace' },
+      '/opt/kx/env/provider.env': { FIELD_ENCRYPTION_KEY: 'provider', KIORLY_CLIENT_KEY: 'provider', KIORLY_CLIENT_SECRET: 'provider' },
     };
     for (const [path, domain] of PER_SERVICE_ENV_FILES) {
       const e = cfg.envFiles[path];
       assert.ok(e, `missing envFiles ${path}`);
       assert.equal(e.owner, domain);
       assert.deepEqual(e.names, expected[path]);
-      assert.deepEqual(e.perDomainOwners, { FIELD_ENCRYPTION_KEY: domain, KIORLY_CLIENT_KEY: domain, KIORLY_CLIENT_SECRET: domain });
+      assert.deepEqual(e.perDomainOwners, expectedDomains[path]);
     }
+    const tpl = cfg.templates.find((t) => t.id === 'marketplace-api-kx-test-env-template');
+    assert.deepEqual(tpl.perDomainOwners, { PSP_FAKE_WEBHOOK_SECRET: 'marketplace' }, 'PSP_FAKE_WEBHOOK_SECRET is classified per caller/domain on the marketplace template');
   });
 
   test('R1: domain-owned secret products map to domain owners and the legacy shared product stays unmapped', () => {
@@ -227,6 +236,36 @@ describe('Q-532 validator and audit enforcement of new annotations (offline fixt
     assert.ok(badRun.findings.some((f) => f.kind === 'foreign_secret' && f.name === 'FIELD_ENCRYPTION_KEY' && f.serviceOwner === 'marketplace' && f.refOwner === 'platform'));
   });
 
+  test('template perDomainOwners (Q-1063 20261231T1946Z item 2): validates, and overriding one name on a template passes only for the annotated domain', () => {
+    const tplCfg = () => ({
+      ...BASE(),
+      templates: [{ id: 'tpl', root: 'r', path: 't.env.template', owner: 'marketplace', perDomainOwners: { PSP_FAKE_WEBHOOK_SECRET: 'marketplace' } }],
+    });
+    assert.doesNotThrow(() => validateConfig(tplCfg()));
+    const badOwner = tplCfg(); badOwner.templates[0].perDomainOwners.PSP_FAKE_WEBHOOK_SECRET = 'not-an-owner';
+    assert.throws(() => validateConfig(badOwner), AuditError);
+    const badShape = tplCfg(); badShape.templates[0].perDomainOwners = ['PSP_FAKE_WEBHOOK_SECRET'];
+    assert.throws(() => validateConfig(badShape), AuditError);
+    const files = { 't.env.template': 'PSP_FAKE_WEBHOOK_SECRET=secretref:/platform/test/psp-fake-webhook-secret\n' };
+    const root = mkRoot(files);
+    const good = runAudit({ config: tplCfg(), roots: { r: root } });
+    assert.equal(good.summary.foreign_secrets, 0, 'the annotated per-caller name passes for the marketplace-owned template');
+  });
+
+  test('template perDomainOwners: the override covers only the annotated name; another platform-owned name stays foreign', () => {
+    const cfg = {
+      ...BASE(),
+      templates: [{ id: 'tpl', root: 'r', path: 't.env.template', owner: 'marketplace', perDomainOwners: { PSP_FAKE_WEBHOOK_SECRET: 'marketplace' } }],
+    };
+    const root = mkRoot({ 't.env.template': 'PSP_FAKE_WEBHOOK_SECRET=secretref:/platform/test/psp\nPAY_LINK_SECRET=secretref:/platform/test/pay\n' });
+    const r = runAudit({ config: cfg, roots: { r: root } });
+    assert.equal(r.summary.foreign_secrets, 1, 'only the unannotated name stays foreign');
+    assert.deepEqual(r.findings.filter((f) => f.kind === 'foreign_secret').map((f) => f.name), ['PAY_LINK_SECRET']);
+    const wrong = { ...cfg, templates: [{ ...cfg.templates[0], perDomainOwners: { PSP_FAKE_WEBHOOK_SECRET: 'provider' } }] };
+    const r2 = runAudit({ config: wrong, roots: { r: root } });
+    assert.equal(r2.summary.foreign_secrets, 2, 'a wrong per-caller annotation is foreign too');
+  });
+
   test('sharedSecrets aliases are validated and matched as documented pairs for the alias env name', () => {
     const bad = BASE();
     bad.sharedSecrets = [{ name: 'PARTNER_LEAD_SIGNING_SECRET', owners: ['clinic', 'marketplace'], aliases: ['bad alias!'], reason: 'pair' }];
@@ -278,7 +317,7 @@ describe('Q-532 negative controls and names-only hygiene', () => {
     envFiles: Object.fromEntries(PER_SERVICE_ENV_FILES.map(([path, d]) => [path, {
       owner: d,
       names: { root: 'workspace', path: `infra/tofu/deploy/env/${d}.env.template` },
-      perDomainOwners: { FIELD_ENCRYPTION_KEY: d, KIORLY_CLIENT_KEY: d, KIORLY_CLIENT_SECRET: d },
+      perDomainOwners: { FIELD_ENCRYPTION_KEY: d, KIORLY_CLIENT_KEY: d, KIORLY_CLIENT_SECRET: d, ...(d === 'platform' ? { PSP_FAKE_WEBHOOK_SECRET: 'platform' } : {}) },
     }])),
   });
 
@@ -294,6 +333,9 @@ describe('Q-532 negative controls and names-only hygiene', () => {
       w.secretOwners[name] = TARGET_OWNERS[name] === 'clinic' ? 'platform' : 'clinic';
       assert.equal(checkQ532(w).ok, false, `wrong owner for ${name} must fail`);
     }
+    const badPsp = compliant();
+    badPsp.envFiles['/opt/kx/env/platform.env'].perDomainOwners.PSP_FAKE_WEBHOOK_SECRET = 'marketplace';
+    assert.equal(checkQ532(badPsp).ok, false, 'wrong per-domain PSP_FAKE_WEBHOOK_SECRET owner must fail');
     for (const [, domain] of PER_SERVICE_ENV_FILES) {
       const m = compliant();
       delete m.envFiles[`/opt/kx/env/${domain}.env`].perDomainOwners.FIELD_ENCRYPTION_KEY;
