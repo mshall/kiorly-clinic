@@ -1,7 +1,10 @@
 #!/bin/bash
 set -eu
+# Phase (A3): `bridge` (default, pre-switch) asserts the old login works (o01 to o03, x-old rows) and is a bridge member (c22); `retired` (after the founder-authorized N7 NOLOGIN) expects the old login NOT to authenticate (o01 to o03 and x-old rows deny with SQLSTATE 28000), adds c27 (rolcanlogin = f) and prints c22 as information only (membership is not revoked by N7).
 V="{{view}}"
 case "$V" in catalog|negative|all) ;; *) echo "refused: unknown view"; exit 2;; esac
+PH="{{phase}}"
+case "$PH" in bridge|retired) ;; *) echo "refused: unknown phase"; exit 2;; esac
 . "${KX_LIB:-/usr/local/lib/kx/kx-lib.sh}"
 [ "$KX_ENV" = "test" ] || { echo "refused: not the TEST host"; exit 2; }
 C="${KX_PG_CONTAINER:-kx-test-postgres-1}"; DB=kiorly_provider
@@ -22,7 +25,8 @@ CA() { local id="$1" kind="$2" exp="$3" got; got="$(P "${5:-$DB}" "$4" 2>&1 | he
 # T id kind(allow|deny) role password db expected(sqlstate|any|ok|connect) sql : one real login, statement inside a rolled-back transaction
 T() { local id="$1" kind="$2" role="$3" pw="$4" db="$5" exp="$6" sql="$7" out code
   out="$(printf 'BEGIN;\n%s;\nROLLBACK;\n' "$sql" | docker exec -i -e PGPASSWORD="$pw" -e PGCONNECT_TIMEOUT=8 "$C" psql -h postgres -U "$role" -d "$db" -X -q -t -A -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate 2>&1 >/dev/null | head -3 | tr '\n' ' ')" || true
-  if printf '%s' "$out" | grep -q 'does not have CONNECT privilege\|permission denied for database'; then code=CONNECT_DENIED
+  if printf '%s' "$out" | grep -q 'is not permitted to log in'; then code=28000
+  elif printf '%s' "$out" | grep -q 'does not have CONNECT privilege\|permission denied for database'; then code=CONNECT_DENIED
   elif printf '%s' "$out" | grep -qE 'password authentication failed|28P01'; then code=28P01
   elif printf '%s' "$out" | grep -qE 'ERROR: +[0-9A-Z]{5}'; then code="$(printf '%s' "$out" | grep -oE 'ERROR: +[0-9A-Z]{5}' | head -1 | grep -oE '[0-9A-Z]{5}$')"
   elif [ -z "$out" ]; then code=ok; else code="other:$(printf '%s' "$out" | cut -c1-60)"; fi
@@ -58,7 +62,8 @@ if [ "$V" = catalog ] || [ "$V" = all ]; then
   CA c19 g "{kiorly.pay_ledger_guard=deny}" "select setconfig::text from pg_db_role_setting where setrole=0 and setdatabase=(select oid from pg_database where datname='$DB')" postgres
   CA c20 g 14 "select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid where c.relnamespace='public'::regnamespace and t.tgname like 'pay_ledger_guard\_%' and t.tgenabled='O' and (t.tgtype & 31) = 31"
   CA c21 d "btree_gist,pg_trgm,plpgsql" "select string_agg(extname, ',' order by extname) from pg_extension"
-  CA c22 g t "select pg_has_role('$R_OLD', '$R_MIG', 'member')" postgres
+  if [ "$PH" = bridge ]; then CA c22 g t "select pg_has_role('$R_OLD', '$R_MIG', 'member')" postgres
+  else note "c22 info phase=retired membership=$(P postgres "select pg_has_role('$R_OLD', '$R_MIG', 'member')") (not asserted: N7 does not revoke membership)"; CA c27 d f "select rolcanlogin from pg_roles where rolname='$R_OLD'" postgres; fi
   CA c23 d f "select rolsuper from pg_roles where rolname='$R_OLD'" postgres
   CA c25 g 14 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relname in ($MONEYQ) and has_table_privilege('$R_RUN', c.oid, 'SELECT')"
   CA c26 d 0 "select count(*) from pg_class c where c.relnamespace='public'::regnamespace and c.relname in ($MONEYQ) and (has_table_privilege('$R_RUN', c.oid, 'INSERT') or has_table_privilege('$R_RUN', c.oid, 'UPDATE') or has_table_privilege('$R_RUN', c.oid, 'DELETE') or has_table_privilege('$R_RUN', c.oid, 'TRUNCATE') or has_table_privilege('$R_JOB', c.oid, 'INSERT') or has_table_privilege('$R_JOB', c.oid, 'UPDATE') or has_table_privilege('$R_JOB', c.oid, 'DELETE') or has_table_privilege('$R_JOB', c.oid, 'TRUNCATE'))"
@@ -121,10 +126,17 @@ if [ "$V" = negative ] || [ "$V" = all ]; then
   T g06 deny $R_MIG "$pwm" $DB 42501 'set role postgres'
   for t in $MONEY; do T "mt-$t" deny $R_MIG "$pwm" $DB P0001 "insert into public.\"$t\" default values"; done
   for d in $OTHERS; do T "x-mig-$d" deny $R_MIG "$pwm" "$d" CONNECT_DENIED 'select 1'; done
+  if [ "$PH" = bridge ]; then
   T o01 allow $R_OLD "$pwo" $DB ok 'select count(*) from public."Provider"'
   T o02 allow $R_OLD "$pwo" $DB ok 'create table public.w553_probe (x int)'
   T o03 allow $R_OLD "$pwo" $DB ok 'select count(*) from public._prisma_migrations'
   for d in $OTHERS; do T "x-old-$d" deny $R_OLD "$pwo" "$d" CONNECT_DENIED 'select 1'; done
+  else
+  T o01 deny $R_OLD "$pwo" $DB 28000 'select count(*) from public."Provider"'
+  T o02 deny $R_OLD "$pwo" $DB 28000 'create table public.w553_probe (x int)'
+  T o03 deny $R_OLD "$pwo" $DB 28000 'select count(*) from public._prisma_migrations'
+  for d in $OTHERS; do T "x-old-$d" deny $R_OLD "$pwo" "$d" 28000 'select 1'; done
+  fi
 fi
 echo "SUMMARY view=$V grants_checked=$GR denials_checked=$DN failures=$FAIL catalog_checks=$CAT"
 [ "$FAIL" = 0 ] && echo "RESULT PASS" || echo "RESULT FAIL"

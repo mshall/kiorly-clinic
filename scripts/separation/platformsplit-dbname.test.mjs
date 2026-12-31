@@ -145,7 +145,7 @@ before(() => {
   for (let i = 0; i < 60; i++) { if (su('postgres', 'select 1').status === 0 && val('postgres', 'select count(*) from pg_database') !== '') break; spawnSync('sleep', ['1']); }
   // the init phase restarts the server once: wait until it is stable
   for (let i = 0; i < 30; i++) { if (su('postgres', 'select 1').status === 0) { spawnSync('sleep', ['2']); if (su('postgres', 'select 1').status === 0) break; } spawnSync('sleep', ['1']); }
-  for (const q of ['create role kiorly_platform login', 'create database platform', 'create database kiorly_platform', 'create database bystander', 'create database platform2', 'revoke all on database bystander from public']) assert.equal(su('postgres', q).status, 0, q);
+  for (const q of ['create role platform login', 'create role kiorly_platform login', 'create database platform', 'create database kiorly_platform', 'create database bystander', 'create database platform2', 'revoke all on database bystander from public']) assert.equal(su('postgres', q).status, 0, q);
   for (const d of ['platform', 'kiorly_platform']) assert.equal(su(d, 'create table "OutboxEvent" (id int); create table "InboxEvent" (id int); create table "PatientProfile" (id int); create function public.f() returns int language sql as $$ select 1 $$').status, 0);
 });
 after(() => { if (docker) { sh(['rm', '-fv', NAME]); } });
@@ -213,7 +213,7 @@ test('D8 a valid name that is not the connected database is refused (no apply to
 test('D9 reverse on platform exits 0: ownership returns to the old login, new roles lose LOGIN, none is dropped', T, () => {
   const r = runDoc('platform', REVERSE);
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(val('postgres', "select pg_get_userbyid(datdba) from pg_database where datname='platform'"), 'kiorly_platform');
+  assert.equal(val('postgres', "select pg_get_userbyid(datdba) from pg_database where datname='platform'"), 'platform'); // A2: the old login defaults to the real host login `platform`
   assert.equal(val('postgres', "select count(*) from pg_roles where rolname in ('kiorly_platform_migrator','kiorly_platform_runtime','kiorly_platform_jobs') and rolcanlogin"), '0');
   assert.equal(val('postgres', "select count(*) from pg_roles where rolname like 'kiorly_platform\\_%'"), '4');
 });
