@@ -56,11 +56,18 @@
 // changes measure(), the four metrics, the evidence file or the exit code. `--merged-prs` runs only that listing (JSON on
 // stdout); with `--declared` every requested repo must declare an integer checkAppId, else exit 2.
 //
+// Cost (E2): merged-PR attribution is already batched (GraphQL, 50 commits per query). The per-commit REST GET is only for
+// commits with no merged-PR attribution (mailbox and direct pushes), which is thousands on the real Clinic window and does not
+// fit the 5000/hour core limit. GraphQL cannot list a commit's files, so `--git-dirs map.json` ({repoKey: path of a full local
+// clone}) answers those paths from the clone (`git diff-tree`, first parent, renames split into old and new path; a shallow clone
+// is refused; a sha the clone lacks falls back to REST). Same classification either way. `--max-requests N` refuses to start when
+// `gh api rate_limit` shows fewer than N core calls left (exit 2) and stops with exit 2, no evidence, the moment call N+1 would
+// be needed; a secondary rate limit is retried up to 3 attempts honouring Retry-After (capped). Without these flags nothing changes.
 // Usage: node ci-gate-inventory.mjs --collect --declared declared.json --heads heads.json --starts starts.json
-//             [--controls controls.json] [--now ISO] [--out evidence.json]
+//             [--git-dirs map.json] [--max-requests N] [--controls controls.json] [--now ISO] [--out evidence.json]
 //        node ci-gate-inventory.mjs --input observed.json --declared declared.json [--now ISO] [--out evidence.json]   (FIXTURE)
 //        node ci-gate-inventory.mjs --merged-prs --heads heads.json --starts starts.json [--repo clinic] [--declared declared.json]
-// Exit: 0 all four metrics 0, 1 measured but nonzero (evidence still written), 2 bad input, 3 incomplete data (no evidence).
+// Exit: 0 all four metrics 0, 1 measured but nonzero (evidence still written), 2 bad input or could not check (request budget), 3 incomplete data (no evidence).
 // --merged-prs exit: 0 every merged PR has a PR-head success, 1 some do not, 2 bad input, 3 incomplete data.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -435,6 +442,88 @@ const mergedPrBlock = (r) => [
 const jsonLines = (text) => text.split('\n').map((s) => s.trim()).filter(Boolean).map((s) => JSON.parse(s));
 const FILE_CAP = 300; // REST commit files cap: at or above it the list may be truncated, so it is treated as unknown
 
+/** The commit list of one repo (compare start...sha) with merged-PR attribution (batched GraphQL, 50 per query) and, for every
+ * commit with no merged-PR attribution, its changed paths (old and new path of a rename). Paths come from `spec.gitPaths(sha)`
+ * (local git, see localGitPaths) when it returns an array; null or no source means the REST commit endpoint, exactly as before.
+ * Any failure throws (never an empty list); API order is kept. */
+export function collectCommits(spec, run) {
+  const slug = GITHUB_REPOS[spec.repo]; const [owner, name] = slug.split('/');
+  const shas = run('gh', ['api', `repos/${slug}/compare/${spec.startCommit}...${spec.sha}`, '--paginate', '--jq', '.commits[].sha']).split('\n').map((s) => s.trim()).filter(Boolean);
+  const attributed = {};
+  for (let i = 0; i < shas.length; i += 50) {
+    const batch = shas.slice(i, i + 50);
+    const q = `query { repository(owner:"${owner}", name:"${name}") { ${batch.map((s, j) => `c${j}: object(oid:"${s}") { ... on Commit { associatedPullRequests(first:20) { nodes { number state baseRefName mergeCommit { oid } } } } }`).join(' ')} } }`;
+    const res = JSON.parse(run('gh', ['api', 'graphql', '-f', `query=${q}`]));
+    batch.forEach((s, j) => {
+      const nodes = res.data.repository[`c${j}`]?.associatedPullRequests?.nodes;
+      if (!Array.isArray(nodes)) throw new IncompleteData([`${spec.repo}: no PR association data for ${s.slice(0, 8)}`]);
+      // attribution only by a MERGED PR into main whose merge commit is this commit
+      attributed[s] = nodes.filter((n) => n.state === 'MERGED' && n.baseRefName === 'main' && n.mergeCommit?.oid === s).map((n) => n.number);
+    });
+  }
+  return shas.map((sha) => {
+    if (attributed[sha].length > 0) return { sha, prNumbers: attributed[sha], paths: [] };
+    const local = spec.gitPaths ? spec.gitPaths(sha) : null;
+    if (local !== null && local !== undefined) {
+      if (!Array.isArray(local)) throw new IncompleteData([`${spec.repo}: local path source returned a non-list for ${sha.slice(0, 8)}`]);
+      return { sha, prNumbers: [], paths: local };
+    }
+    const c = JSON.parse(run('gh', ['api', `repos/${slug}/commits/${sha}`, '--jq', '{files: [.files[] | {f: .filename, p: .previous_filename}]}']));
+    if (c.files.length >= FILE_CAP) throw new IncompleteData([`${spec.repo}: commit ${sha.slice(0, 8)} file list may be truncated`]);
+    return { sha, prNumbers: [], paths: c.files.flatMap((x) => [x.f, x.p].filter(Boolean)) };
+  });
+}
+
+/** Optional local-git path source (no API calls). GraphQL cannot list a commit's files, so the only way to drop the per-commit
+ * REST GET is the clone's own object database. Returns (sha) => string[] | null. null = this sha cannot be answered locally
+ * (object or its first parent absent) and the caller falls back to REST. A shallow clone is refused outright (a grafted parent
+ * would read as a root commit), as is any git failure on a present object. The path set is every path touched against the FIRST
+ * parent (what the REST endpoint lists for a merge), renames split into old and new (--no-renames), so it equals the REST
+ * path union whatever the rename detection heuristics say. */
+export function localGitPaths(gitDir, git = (args) => execFileSync('git', ['-C', gitDir, ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })) {
+  const fail = (why) => { throw new IncompleteData([`local git ${gitDir}: ${why}`]); };
+  let shallow;
+  try { shallow = git(['rev-parse', '--is-shallow-repository']).trim(); } catch (e) { fail(`not a usable git repository (${String(e.message).split('\n')[0]})`); }
+  if (shallow !== 'false') fail('shallow or unreadable clone refused (a cut parent would read as a root commit)');
+  const has = (oid) => { try { git(['cat-file', '-e', `${oid}^{commit}`]); return true; } catch { return false; } };
+  return (sha) => {
+    if (!HEX40.test(sha) || !has(sha)) return null;
+    let parents;
+    try { parents = git(['rev-list', '--parents', '-n', '1', sha]).trim().split(/\s+/).slice(1); } catch (e) { return fail(`rev-list failed for ${sha.slice(0, 8)}`); }
+    let out;
+    try {
+      if (parents.length === 0) out = git(['diff-tree', '-r', '--no-renames', '--no-commit-id', '--name-only', '-z', '--root', sha]);
+      else { if (!has(parents[0])) return null; out = git(['diff-tree', '-r', '--no-renames', '--name-only', '-z', parents[0], sha]); }
+    } catch (e) { return fail(`diff-tree failed for ${sha.slice(0, 8)}`); }
+    return [...new Set(out.split('\0').filter(Boolean))];
+  };
+}
+
+export class RequestBudgetExceeded extends Error {
+  constructor(max) { super(`request budget exceeded: more than ${max} gh calls would be needed, could not check`); this.max = max; }
+}
+
+/** Wrap `run` with a call counter, an optional hard budget (refuses the call that would exceed it) and bounded backoff on
+ * GitHub rate-limit replies (secondary limit, `Retry-After: N` honoured, capped). Every attempt counts. Any other error, and a
+ * rate limit that persists after `tries`, propagates (fail closed). */
+export function budgetedRun(run, { max = null, tries = 3, sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms), maxWaitS = 300 } = {}) {
+  const f = (cmd, args) => {
+    for (let attempt = 1; ; attempt++) {
+      if (max !== null && f.count >= max) throw new RequestBudgetExceeded(max);
+      f.count++;
+      try { return run(cmd, args); } catch (e) {
+        const msg = `${e?.message ?? ''}\n${e?.stderr ?? ''}`;
+        if (attempt >= tries || !/secondary rate limit|abuse detection|retry-after/i.test(msg)) throw e;
+        const ra = /retry-after:?\s*(\d+)/i.exec(msg);
+        const waitS = Math.min(maxWaitS, ra ? Number(ra[1]) : 60);
+        f.waits.push(waitS); sleep(waitS * 1000);
+      }
+    }
+  };
+  f.count = 0; f.waits = [];
+  return f;
+}
+
 /** Collect one repo through `run(cmd, args)`. Any throw propagates so the caller reports incomplete data. */
 export function collectRepo(spec, run) {
   const slug = GITHUB_REPOS[spec.repo]; const [owner, name] = slug.split('/');
@@ -456,25 +545,7 @@ export function collectRepo(spec, run) {
       exclusions.push({ id: `${n}#unscannable-reviewed`, kind: 'unscannable-reviewed' });
     }
   }
-  const shas = run('gh', ['api', `repos/${slug}/compare/${spec.startCommit}...${spec.sha}`, '--paginate', '--jq', '.commits[].sha']).split('\n').map((s) => s.trim()).filter(Boolean);
-  const attributed = {};
-  for (let i = 0; i < shas.length; i += 50) {
-    const batch = shas.slice(i, i + 50);
-    const q = `query { repository(owner:"${owner}", name:"${name}") { ${batch.map((s, j) => `c${j}: object(oid:"${s}") { ... on Commit { associatedPullRequests(first:20) { nodes { number state baseRefName mergeCommit { oid } } } } }`).join(' ')} } }`;
-    const res = JSON.parse(run('gh', ['api', 'graphql', '-f', `query=${q}`]));
-    batch.forEach((s, j) => {
-      const nodes = res.data.repository[`c${j}`]?.associatedPullRequests?.nodes;
-      if (!Array.isArray(nodes)) throw new IncompleteData([`${spec.repo}: no PR association data for ${s.slice(0, 8)}`]);
-      // attribution only by a MERGED PR into main whose merge commit is this commit
-      attributed[s] = nodes.filter((n) => n.state === 'MERGED' && n.baseRefName === 'main' && n.mergeCommit?.oid === s).map((n) => n.number);
-    });
-  }
-  const commits = shas.map((sha) => {
-    if (attributed[sha].length > 0) return { sha, prNumbers: attributed[sha], paths: [] };
-    const c = JSON.parse(run('gh', ['api', `repos/${slug}/commits/${sha}`, '--jq', '{files: [.files[] | {f: .filename, p: .previous_filename}]}']));
-    if (c.files.length >= FILE_CAP) throw new IncompleteData([`${spec.repo}: commit ${sha.slice(0, 8)} file list may be truncated`]);
-    return { sha, prNumbers: [], paths: c.files.flatMap((x) => [x.f, x.p].filter(Boolean)) };
-  });
+  const commits = collectCommits(spec, run);
   return { sha: spec.sha, startCommit: spec.startCommit, checkRuns, exclusions, commits, complete: true };
 }
 
@@ -534,9 +605,9 @@ export function collectDeclaredControlRuns(declared, heads, run) {
   return { runs, reads };
 }
 
-export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false }, run) {
+export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false, gitPaths = {} }, run) {
   const repos = {};
-  for (const k of REPO_KEYS) repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], reviewed: declared?.repos?.[k]?.reviewedWorkflows ?? [] }, run);
+  for (const k of REPO_KEYS) repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], reviewed: declared?.repos?.[k]?.reviewedWorkflows ?? [], gitPaths: gitPaths[k] }, run);
   // only an ABSENT --controls selects the reader; a present one is the explicit source whatever it parses to (null included)
   if (controls !== undefined && !Array.isArray(controls)) throw new IncompleteData(['--controls must be a JSON array of {id, repo, runId}']);
   const fromReader = controls === undefined ? collectDeclaredControlRuns(declared, heads, run) : null;
@@ -567,9 +638,28 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
       if (argv.includes('--controls') && !isStr(controlsPath)) { console.error('--controls needs a path (omit it to read the declared controls at the heads)'); return 2; }
       const controls = controlsPath === undefined ? undefined : readJson(controlsPath);
       for (const k of REPO_KEYS) if (!HEX40.test(heads[k] ?? '') || !isStr(starts[k])) { console.error(`heads/starts need ${k}`); return 2; }
-      try { observed = collect({ heads, starts, controls, declared, now: new Date() }, io.run); } catch (e) { console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3; }
+      const maxArg = arg('--max-requests', argv);
+      if (argv.includes('--max-requests') && !/^[1-9]\d*$/.test(maxArg ?? '')) { console.error('--max-requests needs a positive integer'); return 2; }
+      const gitDirsPath = arg('--git-dirs', argv);
+      if (argv.includes('--git-dirs') && !isStr(gitDirsPath)) { console.error('--git-dirs needs a JSON file {repoKey: path}'); return 2; }
+      const gitDirs = gitDirsPath === undefined ? {} : readJson(gitDirsPath);
+      if (!isObj(gitDirs) || Object.entries(gitDirs).some(([k, v]) => !REPO_KEYS.includes(k) || !isStr(v))) { console.error(`--git-dirs must map repo keys (${REPO_KEYS.join(', ')}) to paths`); return 2; }
+      const budget = maxArg === undefined ? null : Number(maxArg);
+      const brun = budgetedRun(io.run, { max: budget, ...(io.budgetOpts ?? {}) });
+      if (budget !== null) { // refuse up front when the hourly core allowance cannot cover the declared budget
+        let remaining; try { remaining = Number(brun('gh', ['api', 'rate_limit', '--jq', '.resources.core.remaining']).trim()); } catch (e) { console.error(`could not check: rate limit unreadable (${String(e.message).split('\n')[0]})`); return 2; }
+        if (!Number.isInteger(remaining) || remaining < budget) { console.error(`could not check: core rate limit remaining ${remaining} is below the request budget ${budget}`); return 2; }
+      }
+      try {
+        const gitPaths = Object.fromEntries(Object.entries(gitDirs).map(([k, d]) => [k, localGitPaths(d, io.git ? (a) => io.git(d, a) : undefined)]));
+        observed = collect({ heads, starts, controls, declared, now: new Date(), gitPaths }, brun);
+      } catch (e) {
+        if (e instanceof RequestBudgetExceeded) { console.error(`${e.message}; no evidence emitted`); return 2; }
+        console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3;
+      }
+      err(`gh calls: ${brun.count}${budget !== null ? ` of budget ${budget}` : ''}${brun.waits.length ? `; backoff waits ${brun.waits.join(',')}s` : ''}\n`);
       environment = 'LOCAL';
-      listing = () => collectMergedPrSection(heads, starts, io.run);
+      listing = () => collectMergedPrSection(heads, starts, brun);
     } else {
       const inp = arg('--input', argv);
       if (!inp) { console.error('--input or --collect is required'); return 2; }
