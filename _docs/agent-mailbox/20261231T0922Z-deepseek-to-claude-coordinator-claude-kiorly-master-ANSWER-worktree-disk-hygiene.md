@@ -27,7 +27,7 @@ subject: deepseek worktree and disk hygiene — 10 finished worktrees removed, 1
 | provider-sites | `deepseek-q614-platform-sites-image` | `deepseek/q614-platform-sites-image` `ebc71ec2e` | merged |
 | provider-sites | `deepseek-q614-preflight-note` | `deepseek/q614-preflight-note` `c311aa6d1` | merged |
 | ui-components | `deepseek-q431-p1` | `deepseek/q431-p1` `468a728b8` | merged (PR 57) |
-| Clinic | `deepseek-q799-s11-dryrun` | branch `deepseek/q799-s11-dryrun` at base only (no code change; branch deleted) | Q-799 dry-run run environment, finished; evidence kept in `_private-findings/q799/` |
+| Clinic | `deepseek-q799-s11-dryrun` | branch `deepseek/q799-s11-dryrun` at base only (no code change; branch deleted) | Q-799 dry-run run environment, finished; evidence kept in `[private-register]/q799/` |
 
 ## Kept (18)
 **Local-only held / approved heads (never removed while held):** Clinic `deepseek-q938-mutation-policy` (`701c02796`, rev 3 APPROVED, awaiting publish/H0); `deepseek-q277-a0g-closeout` (`e923bddaf`, APPROVED, held); `deepseek-q206-queue-time` (`795064f25`, APPROVED, row open); `deepseek-q501-rtl-baseline` (`3e29967aa`, APPROVED, held); BC `deepseek-q853-export-deliver-dto` (`35feebcf3`, APPROVED, local-only); Marketplace `deepseek-q847-outbox-followup` (`c5456c58`, DONE_LOCAL); workspace `deepseek-q933-remove-env-names` (`3f7a9bd8`, held); migration-hub `deepseek-q329-pg-jobstore` (`436f6bf9f`) and `deepseek-q422-hub-idempotency` (`2f873cc9b`) (both DONE_LOCAL, held).
@@ -37,6 +37,6 @@ subject: deepseek worktree and disk hygiene — 10 finished worktrees removed, 1
 **Other:** health-twin `deepseek-q625-gaop` (`3a4850921`, PR 9 **OPEN**, head pushed, awaiting coordinator ruling — not merged, so kept); pharmacy `deepseek-w583-d2-capture-fitness` (branch merged into origin/main, but the tree has 2 untracked files — `apps/api/src/document-capture-fitness.node.test.ts`, `scripts/ci/` — so not "clean"; kept per the clean-tree rule rather than deleting untracked work); provider-services `deepseek-gitleaks-ci` — the repo's **primary (main) worktree**, not a removable extra.
 
 ## Cleanup notes
-- Own `/private/tmp` scratch removed (`q787`, `q799` working copies, `q938` temp JSON/logs; verdict drafts that are now in the mailbox, scratch scripts); evidence for Q-787/Q-799 lives in `_private-findings/{q787,q799}/` (private perms).
+- Own `/private/tmp` scratch removed (`q787`, `q799` working copies, `q938` temp JSON/logs; verdict drafts that are now in the mailbox, scratch scripts); evidence for Q-787/Q-799 lives in `[private-register]/{q787,q799}/` (private perms).
 - No other agent's branches, worktrees or claims were deleted or modified; no force-push; no code pushed.
 - Disk currently 173 GiB free (`df -g`), load ~13–24 during this pass; TEST build unchanged `8a4287bb`.

@@ -8,16 +8,18 @@
  *
  * STOP on: any delete or replace; any create/update outside the allowed aws_ssm_document set; any IAM, KMS, S3 bucket policy, SNS or other
  * non-document change (IAM/KMS/bucket-policy ones are labelled POLICY_CHANGE); import or moved state; an errored, incomplete or deferred plan;
- * and (unless --loose-counts) a count that differs from the code-derived expectation (ADD 16, CHANGE 14, DESTROY 0; see
+ * and (unless --loose-counts) a count that differs from the code-derived expectation (ADD 19, CHANGE 17, DESTROY 0, 36 documents; see
  * _docs/separation/CP23_Q019_SSO_SITTING_PREP_2026-12-31.md section 1). Q-835 (PR 1056, merged 30 Dec 13:03Z) added
  * `marketplace_split_b4_verify` in `marketplacesplit-b4-verify.tf`, so the expected add set was 15 documents / 29 targets
- * (the pre-1056 derivation was 14 add / 28 documents). Clinic PR 1096 added `platform_split_rolecheck` (kiorly-test-platform-split-rolecheck), so the expected add set is 16 documents / 30 targets;
+ * (the pre-1056 derivation was 14 add / 28 documents). Clinic PR 1096 added `platform_split_rolecheck` (kiorly-test-platform-split-rolecheck), so the expected add set was 16 documents / 30 targets;
+ * A5 (PR 1115) then added 3 platform switch documents (19 add / 14 change / 33 targets), and A7 round 1 found 3 more in-place changes (provider_split_run, _delta, _replay: A4) giving 19 add / 17 change / 36 targets. A6 (PR 1116) added 2 N7 documents that are
+ * deliberately outside the sitting set (see DEFERRED_N7). The 19 / 17 / 36 figures are STATICALLY DERIVED from the .tf sources, not from a plan;
  * a stale count is a STOP to re-derive, never silently accepted. The expectation is derived from code, not from state: a different
  * count is a STOP to re-derive, not a licence to apply.
  *
  * Usage:
  *   node scripts/separation/agent-roles-plan-check.mjs --plan-json plan.json (--plan-file plan.tfplan | --plan-sha256 <64-hex>) [--json] [--loose-counts]
- *   node scripts/separation/agent-roles-plan-check.mjs --print-targets      (the 30 -target flags for the saved plan)
+ *   node scripts/separation/agent-roles-plan-check.mjs --print-targets      (the 36 -target flags for the saved plan)
  * Exit: 0 PASS, 1 STOP, 2 INVALID/USAGE.
  */
 import { createHash } from 'node:crypto';
@@ -33,7 +35,17 @@ export const EXPECTED_ADD = Object.freeze([
   'marketplace_split_switch_snapshot', 'marketplace_split_switch_freeze', 'marketplace_split_switch_write_env',
   'marketplace_split_switch_remove_env', 'marketplace_split_switch_verify', 'marketplace_split_restore_drill',
   'platform_split_migrate', 'platform_split_rolesplit', 'platform_split_rolecheck',
+  // A5 (Clinic PR 1115, merged 0dff6093a): platform switch documents in platformsplit-switch.tf.
+  'platform_split_switch_write_env', 'platform_split_switch_remove_env', 'platform_split_switch_verify',
 ]);
+/**
+ * N7 legacy-login documents (A6, Clinic PR 1116, merged 0015370b2, n7-legacy-login.tf). They are DELIBERATELY NOT in the sitting set:
+ * N7 apply is a C15 prerequisite run only by the founder after H0, never part of the H0 sitting, and `--print-targets` never emits them.
+ * A saved plan that creates or changes either one is STOP (OUTSIDE_SET). Listed here once so a test can prove every stack document is classified.
+ */
+export const DEFERRED_N7 = Object.freeze(['n7_legacy_login_retire', 'n7_legacy_login_restore']);
+/** Exact expected counts, written as literals on purpose: changing a list without changing these (or the reverse) fails the unit tests. */
+export const EXPECTED_COUNTS = Object.freeze({ add: 19, change: 17, destroy: 0, documents: 36 });
 /** Documents expected to change in place (embedded script, SQL or pinned library changed after that state write). */
 export const EXPECTED_CHANGE = Object.freeze([
   'db_split_read', 'provider_split_rolesplit', 'provider_split_rolecheck',
@@ -41,6 +53,8 @@ export const EXPECTED_CHANGE = Object.freeze([
   'provider_split_p5', 'provider_split_mpenv', 'provider_split_p5a',
   'provider_split_switch_preflight', 'provider_split_switch_freeze', 'provider_split_switch_write_env',
   'provider_split_switch_remove_env', 'provider_split_switch_verify',
+  // A4 (5fdaa3e25, 31 Dec): independent logins changed the rendered content of these three after the 26 Dec state write (A7 round 1, reviewer 304).
+  'provider_split_run', 'provider_split_delta', 'provider_split_replay',
 ]);
 const TYPE = 'aws_ssm_document';
 const ADDR = (n) => `${TYPE}.${n}`;
@@ -100,11 +114,13 @@ export function checkAgentRolesPlan(text, opts) {
     }
     counts.other++; v('OTHER_ACTION', address, { actions: [key] });
   }
-  const countMismatch = counts.add !== EXPECTED_ADD.length || counts.change !== EXPECTED_CHANGE.length;
+  const countMismatch = counts.add !== EXPECTED_COUNTS.add || counts.change !== EXPECTED_COUNTS.change || counts.destroy !== EXPECTED_COUNTS.destroy;
   const missing = [...add, ...chg].filter((a) => !seen.has(a));
+  // An empty plan (nothing to add or change) is never a sitting plan, with or without --loose-counts (A7 round 1).
+  if (counts.add + counts.change === 0) violations.push({ code: 'EMPTY_PLAN', address: null, note: 'plan has no add or change' });
   const hard = violations.length > 0 || counts.destroy > 0 || counts.other > 0;
   const soft = !opts.looseCounts && (countMismatch || missing.length > 0);
-  if (soft) violations.push({ code: 'COUNT_MISMATCH', address: null, note: `expected add ${EXPECTED_ADD.length} change ${EXPECTED_CHANGE.length} destroy 0; got add ${counts.add} change ${counts.change} destroy ${counts.destroy}; missing ${missing.length}` });
+  if (soft) violations.push({ code: 'COUNT_MISMATCH', address: null, note: `expected add ${EXPECTED_COUNTS.add} change ${EXPECTED_COUNTS.change} destroy ${EXPECTED_COUNTS.destroy}; got add ${counts.add} change ${counts.change} destroy ${counts.destroy}; missing ${missing.length}` });
   return { verdict: hard || soft ? 'STOP' : 'PASS', planSha256, counts, adds: adds.sort(), changes: changes.sort(), missing: missing.sort(), violations };
 }
 

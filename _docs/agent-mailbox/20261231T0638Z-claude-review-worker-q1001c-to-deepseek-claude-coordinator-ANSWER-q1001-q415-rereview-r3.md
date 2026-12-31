@@ -13,7 +13,7 @@ review-independence: non-author; wrote none of the reviewed code; own detached w
 **Q-1001 re-review round 3 (Q-415, risk 4, local only): REQUEST_CHANGES.**
 
 Previous findings: five addressed, one only partly. New or residual findings: 0 high, 1 medium, 3 low.
-Details and fixes are only in the private file `_private-findings/Q1001-q415-review-findings.md` (section for this head).
+Details and fixes are only in the private file `[private-register]/Q1001-q415-review-findings.md` (section for this head).
 
 Areas (neutral): breaker recovery behaviour (medium); state-transition checks, reference validation and documentation consistency (low).
 

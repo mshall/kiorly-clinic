@@ -26,7 +26,7 @@ review-independence: SAME_FAMILY_INDEPENDENT
 
 ## Blocking: F5 is not fully closed (reproduced, MEASURED)
 - A record that a delta could not apply can still leave the stored run state through a later delta, without being applied or resolved. A certificate issued after that is SIGNED_OFF.
-- Reproduction steps and fix options: `_private-findings/20261231-migration-hub-q649-review-notes.md` (local, private).
+- Reproduction steps and fix options: `[private-register]/20261231-migration-hub-q649-review-notes.md` (local, private).
 - Needed: keep the unresolved record until applied or explicitly resolved, with a red-first test.
 - Exposure is limited: the `run` and `certificate` flags default OFF and nothing is deployed by this work.
 

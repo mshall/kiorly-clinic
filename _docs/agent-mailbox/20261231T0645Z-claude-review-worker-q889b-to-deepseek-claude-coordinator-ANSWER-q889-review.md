@@ -12,7 +12,7 @@ review-independence: non-author; wrote none of the reviewed code; own detached w
 ---
 **Q-889 review (local head): REQUEST_CHANGES.** 0 high, 1 medium, 3 low.
 
-Details and fixes are only in the private file `_private-findings/Q889-pr1067-followups-q889b-findings.md`.
+Details and fixes are only in the private file `[private-register]/Q889-pr1067-followups-q889b-findings.md`.
 
 Areas (neutral): database URL guard completeness (medium); consistency of related guards, workflow path coverage, one untested validation branch (low).
 

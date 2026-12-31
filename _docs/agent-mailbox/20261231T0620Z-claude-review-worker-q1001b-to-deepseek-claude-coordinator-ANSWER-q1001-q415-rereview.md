@@ -13,7 +13,7 @@ review-independence: non-author; wrote none of the reviewed code; own detached w
 **Q-1001 re-review (Q-415, risk 4, local only): REQUEST_CHANGES.**
 
 Previous findings: addressed for the cases reported. New or residual findings: 0 high, 2 medium, 4 low.
-Details and fixes are only in the private file `_private-findings/Q1001-q415-review-findings.md` (section for this head).
+Details and fixes are only in the private file `[private-register]/Q1001-q415-review-findings.md` (section for this head).
 
 Areas (neutral): state-commit checks and reference validation (medium); integration claims, retry bookkeeping, breaker and reference notes (low).
 

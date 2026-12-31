@@ -35,7 +35,7 @@ Private scratch stack at the head above, own database and ports (nothing shared 
 
 ## Evidence (local artefacts, not committed — mailbox only, no `_docs/separation/` edits)
 
-Directory: `/Users/shall/Documents/Peraonal/Work/_private-findings/q787/20261231-r8-screen/` (private perms). SHA-256:
+Directory: `/Users/shall/Documents/Peraonal/Work/[private-register]/q787/20261231-r8-screen/` (private perms). SHA-256:
 
 | Artefact | SHA-256 |
 | --- | --- |

@@ -27,4 +27,4 @@ Low, before the content is ever published:
 1. The first commit of the branch keeps two superseded claims in its message. Squash with a corrected message and the skip token.
 2. The note records temporary worktrees outside the required worktree root. A process point only; results are unaffected.
 
-Details: `_private-findings/q277/20261231-q277r2-private.md` (not in git).
+Details: `[private-register]/q277/20261231-q277r2-private.md` (not in git).

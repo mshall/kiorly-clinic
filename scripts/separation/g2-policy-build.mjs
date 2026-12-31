@@ -12,14 +12,17 @@ import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runProbe } from './agent-roles-authz-probe.mjs';
-import { EXPECTED_ADD, EXPECTED_CHANGE } from './agent-roles-plan-check.mjs';
+import { EXPECTED_ADD, EXPECTED_CHANGE, EXPECTED_COUNTS, DEFERRED_N7 } from './agent-roles-plan-check.mjs';
 
 const docName = (n) => `kiorly-test-${n.replaceAll('_', '-')}`;
 // Derived from the plan checker sets (single source of truth; never copied or widened here); db_split_read keeps its historic last position.
 export const DOC_NAMES = Object.freeze([
   ...EXPECTED_ADD, ...EXPECTED_CHANGE.filter((n) => !n.startsWith('db_')), ...EXPECTED_CHANGE.filter((n) => n.startsWith('db_')),
 ].map(docName));
-const NOT_IN_PLAN = ['kiorly-test-db-split-append-host-list', 'kiorly-test-db-split-create-db', 'kiorly-test-platform-split-rolecheck-x'];
+// The two N7 documents (A6) are deliberately NOT planned documents: N7 apply is founder-only after H0 and needs a separate reviewed private-policy change (see the sitting prep doc), never widened here.
+export const N7_DOC_NAMES = Object.freeze(DEFERRED_N7.map(docName));
+const NOT_IN_PLAN = ['kiorly-test-db-split-append-host-list', 'kiorly-test-db-split-create-db', 'kiorly-test-platform-split-rolecheck-x', ...N7_DOC_NAMES];
+if (DOC_NAMES.length !== EXPECTED_COUNTS.documents) throw new Error(`DOC_NAMES has ${DOC_NAMES.length} names, expected ${EXPECTED_COUNTS.documents} (plan checker EXPECTED_COUNTS)`);
 const BUCKET = '<state-bucket>';
 const BUCKET_ARN = `arn:aws:s3:::${BUCKET}`;
 const KEY = 'staging/frankfurt/agent-roles/terraform.tfstate';
