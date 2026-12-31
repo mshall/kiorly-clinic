@@ -165,6 +165,19 @@
       ],
       "expiry_condition": "After SEPARATION_CLOSED and the closure process; a push voids it",
       "owner": "claude-kiorly-master"
+    },
+    {
+      "repo": "clinic",
+      "number": 1107,
+      "head_at_record_time": "827e732f7d648a4680e3906633cf62cbd445b28c",
+      "outcome": "DEFER",
+      "subclass": "HOLD-AND-MERGE-LATER",
+      "reason": "kci requeue (scripts/local-ci only). No AH-C2 criterion or verifier input depends on it. Its original purpose (local CI re-run for Hub PR 29/30) is moot: both merged on new heads. Its merge needs a non-Claude non-author broker (ORDER 20261231T0550Z); Kimi is out of quota and Cursor is paused. Code merges in Clinic are refused after H0, so it lands through the closure process. Coordinator ruling SAFE_TO_DEFER (31 Dec).",
+      "review_record_refs": [
+        "r8 review"
+      ],
+      "expiry_condition": "After SEPARATION_CLOSED and the closure process; a push voids it. A broker merge before H0 also ends it.",
+      "owner": "claude-kiorly-master"
     }
   ],
   "closed_as_superseded": [
@@ -187,7 +200,7 @@
   ],
   "undetermined_not_touched": [],
   "undetermined_not_touched_note": "SUPERSEDED by r5: marketplace#581 and backend-components#177 were listed here before r5 and are now deferral entries above; the list is intentionally empty.",
-  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d,marketplace#581@75b2a87256d19c5d0a707ac8442e9c6c174ff620,backend-components#177@5844b6812966a8e9b9ed6ab84eb3d2dd53e36930,clinic#1095@a66d0e55b313a031b52f5a4d8137e04b1b91a48b",
+  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d,marketplace#581@75b2a87256d19c5d0a707ac8442e9c6c174ff620,backend-components#177@5844b6812966a8e9b9ed6ab84eb3d2dd53e36930,clinic#1095@a66d0e55b313a031b52f5a4d8137e04b1b91a48b,clinic#1107@827e732f7d648a4680e3906633cf62cbd445b28c",
   "r3_review_requested": [
     "claude-independent-reviewer-234",
     "claude-independent-reviewer-235"
@@ -202,5 +215,9 @@
   "r7_review_requested": [
     "claude-independent-reviewer-268"
   ],
-  "r7_note": "r7 (31 Dec, final pre-H0 rebind): removed entries for marketplace 748 (closed as superseded, listed in closed_as_superseded), marketplace 754 (merged 8a4287bb), clinic 1081 (merged 375918e6) and clinic 1082 (merged ef2b7f28). Clinic 1086, 1087, 1089, 1091, 1092 and 1062 and marketplace 755 merged, so they need no entry; 1091 (Q-815 B3 code) and 1062 (C12 code) landed, they were never deferred. Clinic 1093 (docs, Q-919) is merged by the coordinator via safe-merge and has no entry. The remaining 10 entries are the untouched deferrals; a push to any of those PRs voids its entry. This register PR is itself a verifier input and must be merged before H0; it cannot defer itself. One reviewer (founder single-review policy). Review 265 on head 9d437590 was CHANGES_REQUESTED and is void for later heads. Clinic 1095 (safe-merge hardening, code) is deferred as SAFE_TO_DEFER bound to head a66d0e55; clinic 1094 (AH-C2 manifest pre-H0) and the two other coordinator-requested pre-H0 PRs (claude/u3-platform-rolecheck, claude/c14-declared-accept-pre-h0) must land before H0 and carry no entry."
+  "r7_note": "r7 (31 Dec, final pre-H0 rebind): removed entries for marketplace 748 (closed as superseded, listed in closed_as_superseded), marketplace 754 (merged 8a4287bb), clinic 1081 (merged 375918e6) and clinic 1082 (merged ef2b7f28). Clinic 1086, 1087, 1089, 1091, 1092 and 1062 and marketplace 755 merged, so they need no entry; 1091 (Q-815 B3 code) and 1062 (C12 code) landed, they were never deferred. Clinic 1093 (docs, Q-919) is merged by the coordinator via safe-merge and has no entry. The remaining 10 entries are the untouched deferrals; a push to any of those PRs voids its entry. This register PR is itself a verifier input and must be merged before H0; it cannot defer itself. One reviewer (founder single-review policy). Review 265 on head 9d437590 was CHANGES_REQUESTED and is void for later heads. Clinic 1095 (safe-merge hardening, code) is deferred as SAFE_TO_DEFER bound to head a66d0e55; clinic 1094 (AH-C2 manifest pre-H0) and the two other coordinator-requested pre-H0 PRs (claude/u3-platform-rolecheck, claude/c14-declared-accept-pre-h0) must land before H0 and carry no entry.",
+  "r8_review_requested": [
+    "claude-review-worker-c04r8"
+  ],
+  "r8_note": "r8 (31 Dec): adds one entry, Clinic 1107 at 827e732f, the only PR left in M_blocking. The other entries are unchanged. ORDER 20261231T0550Z stands: the merge gate is unchanged and 1107 merges only through a non-Claude non-author broker; this entry only keeps it from blocking H0."
 }
