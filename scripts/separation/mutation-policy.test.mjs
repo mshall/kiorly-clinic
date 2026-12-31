@@ -5,14 +5,14 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MUTANTS, TEST_FILES } from './ah-c2-q522-mutation-check.mjs';
 import {
   ROOT, EXIT, POLICY_TOOL, THRESHOLD, acquireOneClaim, canonicalJson, changedSuiteFiles, claimIsActive, computeKey, computeMutantSpans, loadEvidence,
-  measureResources, mutantFile, parseArgs, partitionIds, runPolicy, scopeFor, sortIds, validateRunRecord, withClaimLock,
+  measureResources, mutantFile, parseArgs, partitionIds, reclaimStaleLock, runPolicy, scopeFor, sortIds, validateRunRecord, withClaimLock,
 } from './mutation-policy.mjs';
 
 const FIXED_NOW = new Date('2026-12-31T08:10:00.000Z');
@@ -458,7 +458,7 @@ test('a complete-shaped record that fails a mutant\'s required named-test check 
   } finally { close(evidenceDir); }
 });
 
-test('--require-fresh: full mode over cached evidence executes 0, cannot satisfy the release gate, FAILED exit 1', () => {
+test('Q-938 L-a: --require-fresh over cached full evidence EXECUTES all 14 (never exits 0 with executed 0); the fresh run satisfies the gate', () => {
   const evidenceDir = mkTmp(); const fake = fakeHarness();
   const deps = baseDeps({ runHarness: fake.fn });
   try {
@@ -466,14 +466,66 @@ test('--require-fresh: full mode over cached evidence executes 0, cannot satisfy
     assert.equal(first.summary.executed, 14); assert.equal(first.summary.fullSuiteGateSatisfied, true);
     assert.equal(first.summary.freshExecution, true); assert.equal(first.exitCode, EXIT.OK);
     const fresh = runPolicy(optsFor(evidenceDir, { mode: 'full', requireFresh: true }), deps);
-    assert.equal(fake.calls.length, 1, 'require-fresh does not re-run cached evidence; it refuses to count it');
-    assert.equal(fresh.summary.executed, 0); assert.equal(fresh.summary.reused, 14);
-    assert.equal(fresh.summary.requireFresh, true); assert.equal(fresh.summary.freshExecution, false);
-    assert.equal(fresh.summary.fullSuiteGateSatisfied, false);
-    assert.equal(fresh.summary.outcome, 'FAILED'); assert.equal(fresh.exitCode, EXIT.FAIL);
+    assert.equal(fake.calls.length, 2, 'require-fresh must re-run the selected mutants, not reuse cached evidence');
+    assert.deepEqual([...fake.calls[1]].sort(), [...ALL].sort(), 'the fresh run executes all 14');
+    assert.equal(fresh.summary.executed, 14); assert.equal(fresh.summary.reused, 0);
+    assert.equal(fresh.summary.requireFresh, true); assert.equal(fresh.summary.freshExecution, true);
+    assert.equal(fresh.summary.fullSuiteGateSatisfied, true); assert.equal(fresh.summary.outcome, 'KILLED_ALL'); assert.equal(fresh.exitCode, EXIT.OK);
+    assert.ok(fresh.mutants.every((m) => m.reusedFromRunId === null), 'no cached verdict is reported as reused in a require-fresh run');
     // the cached evidence remains usable for a non-fresh run
     const again = runPolicy(optsFor(evidenceDir, { mode: 'full' }), deps);
+    assert.equal(fake.calls.length, 2, 'a non-fresh full run still reuses the fresh evidence');
+    assert.equal(again.summary.executed, 0); assert.equal(again.summary.reused, 14);
     assert.equal(again.summary.fullSuiteGateSatisfied, true); assert.equal(again.exitCode, EXIT.OK);
+  } finally { close(evidenceDir); }
+});
+
+test('Q-938 L-a: --require-fresh with a shard executes the shard instead of reusing 7 and exiting 0 with executed 0; the partial gate stays false', () => {
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
+  const deps = baseDeps({ runHarness: fake.fn });
+  try {
+    runPolicy(optsFor(evidenceDir, { mode: 'full' }), deps);
+    assert.equal(fake.calls.length, 1);
+    const s = runPolicy(optsFor(evidenceDir, { mode: 'full', shard: { index: 0, count: 2 }, requireFresh: true }), deps);
+    assert.equal(fake.calls.length, 2, 'the shard must actually execute under --require-fresh');
+    assert.equal(s.summary.executed, 7); assert.equal(s.summary.reused, 0); assert.equal(s.summary.killed, 7);
+    assert.equal(s.summary.freshExecution, false); assert.equal(s.summary.fullSuiteGateSatisfied, false);
+    assert.equal(s.exitCode, EXIT.OK, 'a shard may exit 0 as a partial run, but never as the full gate');
+    assert.ok(s.mutants.filter((m) => s.summary.scope.selected.includes(m.id)).every((m) => m.reusedFromRunId === null));
+  } finally { close(evidenceDir); }
+});
+
+test('Q-938 L-a: --require-fresh in changed mode executes the changed scope instead of reusing 4 and exiting 0 with executed 0', () => {
+  const evidenceDir = mkTmp(); const fake = fakeHarness();
+  const deps = baseDeps({ runHarness: fake.fn, changedSuiteFiles: CHANGED_VERIFY });
+  try {
+    const first = runPolicy(optsFor(evidenceDir), deps);
+    assert.equal(first.summary.executed, 4);
+    const fresh = runPolicy(optsFor(evidenceDir, { requireFresh: true }), deps);
+    assert.equal(fake.calls.length, 2, 'changed scope must re-execute under --require-fresh');
+    assert.equal(fresh.summary.executed, 4); assert.equal(fresh.summary.reused, 0); assert.equal(fresh.summary.killed, 4);
+    assert.equal(fresh.summary.freshExecution, false); assert.equal(fresh.summary.fullSuiteGateSatisfied, false);
+    assert.equal(fresh.exitCode, EXIT.OK);
+  } finally { close(evidenceDir); }
+});
+
+test('Q-938 L-a: a failed --require-fresh run does not report prior cached verdicts as reused or killed', () => {
+  const evidenceDir = mkTmp();
+  try {
+    const first = runPolicy(optsFor(evidenceDir, { mode: 'full' }), baseDeps({ runHarness: fakeHarness().fn }));
+    assert.equal(first.summary.executed, 14);
+    const broken = fakeHarness({ baselineFailure: 'baseline test suite failed' });
+    const fresh = runPolicy(optsFor(evidenceDir, { mode: 'full', requireFresh: true }), baseDeps({ runHarness: broken.fn }));
+    assert.equal(broken.calls.length, 1);
+    assert.equal(fresh.summary.executed, 0); assert.equal(fresh.summary.reused, 0); assert.equal(fresh.summary.killed, 0);
+    assert.equal(fresh.summary.freshExecution, false); assert.equal(fresh.summary.fullSuiteGateSatisfied, false);
+    assert.equal(fresh.summary.outcome, 'FAILED'); assert.equal(fresh.exitCode, EXIT.FAIL);
+    for (const id of ALL) {
+      const row = fresh.mutants.find((m) => m.id === id);
+      assert.equal(row.status, 'NOT_RUN', `${id} must not be reported KILLED from cached evidence in a failed fresh run`);
+      assert.equal(row.reusedFromRunId, undefined);
+      assert.match(row.reason, /baseline failed/);
+    }
   } finally { close(evidenceDir); }
 });
 
@@ -528,5 +580,56 @@ test('claim takeover is serialized by an atomic lock directory; a fresh claim is
     const v = withClaimLock(claimPath, () => 42);
     assert.deepEqual(v, { locked: true, value: 42 });
     assert.equal(existsSync(`${claimPath}.lock`), false, 'withClaimLock releases its lock');
+  } finally { close(tmp); }
+});
+
+test('Q-938 L-b: stale-lock reclaim removes ONLY the observed stale lock; a fresh lock another taker created is never deleted', () => {
+  const tmp = mkTmp('q938-reclaim-');
+  const lockDir = join(tmp, 'key.claim.M01.json.lock');
+  const old = new Date(Date.now() - 30000);
+  try {
+    // observed stale, still stale -> reclaimed
+    mkdirSync(lockDir); utimesSync(lockDir, old, old);
+    const stale = statSync(lockDir);
+    assert.equal(reclaimStaleLock(lockDir, stale), true); assert.equal(existsSync(lockDir), false, 'stale lock removed');
+    assert.equal(existsSync(`${lockDir}.reclaim`), false, 'reclaim token released');
+    // observed stale, then another taker replaced it with a fresh lock before this reclaim -> fresh lock untouched
+    mkdirSync(lockDir); utimesSync(lockDir, old, old);
+    const stale2 = statSync(lockDir);
+    rmSync(lockDir, { recursive: true, force: true }); mkdirSync(lockDir); // fresh lock (new inode/mtime), as another taker would create
+    const freshIno = statSync(lockDir).ino;
+    assert.equal(reclaimStaleLock(lockDir, stale2), false, 'must not reclaim a lock that changed since it was observed');
+    assert.equal(existsSync(lockDir), true, 'the fresh lock survives');
+    assert.equal(statSync(lockDir).ino, freshIno, 'the fresh lock is the same directory');
+    assert.equal(existsSync(`${lockDir}.reclaim`), false, 'reclaim token released');
+    // observed stale, but the same lock has become fresh in the meantime -> not removed
+    const stale3 = statSync(lockDir);
+    rmSync(lockDir, { recursive: true, force: true }); mkdirSync(lockDir);
+    assert.equal(reclaimStaleLock(lockDir, { ...stale3 }), false, 'a lock observed under a stale mtime is not removed once replaced');
+    // only the exact observed stale lock (same inode and mtime) is removed
+    mkdirSync(`${lockDir}.reclaim`); // another reclaimer holds the token
+    assert.equal(reclaimStaleLock(lockDir, stale3), false, 'a held reclaim token blocks a second reclaimer; the lock is not removed');
+    assert.equal(existsSync(lockDir), true);
+    assert.equal(existsSync(`${lockDir}.reclaim`), true, 'the other reclaimer token is untouched');
+  } finally { close(tmp); }
+});
+
+test('Q-938 L-b: withClaimLock reclaims a stale lock through the token, recovers from a crashed reclaim token, and leaves a fresh lock to its holder', () => {
+  const tmp = mkTmp('q938-reclaim-lock-');
+  const claimPath = join(tmp, 'key.claim.M02.json'); const lockDir = `${claimPath}.lock`; const token = `${lockDir}.reclaim`;
+  const old = new Date(Date.now() - 30000);
+  try {
+    mkdirSync(lockDir); utimesSync(lockDir, old, old);
+    assert.deepEqual(withClaimLock(claimPath, () => 7, 500), { locked: true, value: 7 });
+    assert.equal(existsSync(lockDir), false, 'stale lock is reclaimed and then released');
+    assert.equal(existsSync(token), false, 'reclaim token released');
+    // a crashed reclaimer leaves a stale reclaim token: it must not block a later taker forever
+    mkdirSync(lockDir); utimesSync(lockDir, old, old); mkdirSync(token); utimesSync(token, old, old);
+    assert.deepEqual(withClaimLock(claimPath, () => 8, 500), { locked: true, value: 8 });
+    assert.equal(existsSync(lockDir), false); assert.equal(existsSync(token), false, 'stale reclaim token cleaned');
+    // a fresh lock is not reclaimed by a waiter
+    mkdirSync(lockDir);
+    assert.deepEqual(withClaimLock(claimPath, () => 9, 60), { locked: false });
+    assert.equal(existsSync(lockDir), true, 'fresh lock left to its holder');
   } finally { close(tmp); }
 });

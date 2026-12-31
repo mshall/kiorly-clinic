@@ -387,6 +387,26 @@ export function loadEvidence(evidenceDir, key, mutants = MUTANTS) {
 
 const SLEEP_SAB = new Int32Array(new SharedArrayBuffer(4));
 const sleepMs = (ms) => { try { Atomics.wait(SLEEP_SAB, 0, 0, ms); } catch { /* best effort */ } };
+export const CLAIM_LOCK_STALE_MS = 10000; // a claim lock directory older than this is abandoned (crashed holder)
+/** Q-938 L-b: reclaim a stale lock without the stat-then-rm race. Only one taker holds the `<lock>.reclaim` token; under it the lock is re-checked and
+ *  removed only when it is still the exact stale directory observed (same inode and mtime). A fresh lock another taker created in the meantime is left alone.
+ *  A token left by a crashed reclaimer is itself abandoned after the stale timeout. Returns true only when this caller removed the observed stale lock. */
+export function reclaimStaleLock(lockDir, observed, staleMs = CLAIM_LOCK_STALE_MS) {
+  const reclaimDir = `${lockDir}.reclaim`;
+  try { mkdirSync(reclaimDir); }
+  catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+    try { if (Date.now() - statSync(reclaimDir).mtimeMs > staleMs) rmSync(reclaimDir, { recursive: true, force: true }); } catch { /* token vanished; retry next loop */ }
+    return false; // another taker is reclaiming (or just finished); never remove the lock without the token
+  }
+  try {
+    let cur;
+    try { cur = statSync(lockDir); } catch { return false; } // vanished or unreadable; nothing to remove here
+    if (cur.ino !== observed.ino || cur.mtimeMs !== observed.mtimeMs || Date.now() - cur.mtimeMs <= staleMs) return false; // replaced by a fresh lock (or not stale any more): leave it
+    try { rmSync(lockDir, { recursive: true, force: true }); } catch { return false; }
+    return true;
+  } finally { try { rmSync(reclaimDir, { recursive: true, force: true }); } catch { /* best effort */ } }
+}
 /** Short per-mutant critical section (atomic mkdir lock; stale after 10 s) so takeover/read/create cannot race. */
 export function withClaimLock(claimPath, fn, waitMs = 2000) {
   const lockDir = `${claimPath}.lock`;
@@ -396,7 +416,9 @@ export function withClaimLock(claimPath, fn, waitMs = 2000) {
     try { mkdirSync(lockDir); held = true; break; }
     catch (e) {
       if (e.code !== 'EEXIST') throw e;
-      try { if (Date.now() - statSync(lockDir).mtimeMs > 10000) { rmSync(lockDir, { recursive: true, force: true }); continue; } } catch { /* lock vanished; retry */ }
+      let observed;
+      try { observed = statSync(lockDir); } catch { continue; } // lock vanished; retry the mkdir
+      if (Date.now() - observed.mtimeMs > CLAIM_LOCK_STALE_MS) { reclaimStaleLock(lockDir, observed); continue; } // retry: either it was reclaimed or another taker won
       sleepMs(20);
     }
   }
@@ -463,7 +485,9 @@ export function runPolicy(opts, deps = {}) {
   // 2) validated prior evidence under the exact key
   const ev = deps.evidence ? deps.evidence : loadEvidence(evidenceDir, key, mutants);
   const priorVerdicts = ev.verdicts ?? {};
-  const reused = selected.filter((id) => priorVerdicts[id] && VALID_STATUSES.has(priorVerdicts[id].status));
+  // Q-938 L-a: --require-fresh means the selected mutants must be executed in THIS run; prior evidence is never reused under it (a cached run no
+  // longer exits 0 with executed 0, and a failed fresh run never reports cached verdicts as reused). Non-fresh runs keep per-mutant reuse.
+  const reused = requireFresh ? [] : selected.filter((id) => priorVerdicts[id] && VALID_STATUSES.has(priorVerdicts[id].status));
   const toExecute = selected.filter((id) => !reused.includes(id));
   // 3) resources (measured always; gate only matters when something must run)
   const resources = deps.resources ? deps.resources(root) : measureResources(root);
@@ -506,18 +530,19 @@ export function runPolicy(opts, deps = {}) {
   // 4) assemble honest per-mutant statuses for the whole catalogue
   const reasonFor = (id) => {
     if (!selectedSet.has(id)) return mode === 'full' && shard ? 'outside-shard' : mode === 'full' ? 'not-selected' : 'outside-changed-scope';
+    // Q-938 L-a: a setup/baseline failure during a fresh run is reported with its real cause, not as a resource-gate refusal (outcome is still NOT_RUN here).
+    if (setupError) return `setup error: ${setupError}`;
+    if (baselineFailure) return `baseline failed: ${baselineFailure}`;
     if (outcome === 'NOT_RUN' && toExecute.length > 0) return `resource gate: ${resources.gate.reasons.join('; ')}`;
     if (outcome === 'CLAIMED_IN_MAILBOX') return `claimed in mailbox: ${mailboxMatches.join(', ')}`;
     if (outcome === 'IN_FLIGHT') return `in flight (claim held by ${claimHolder?.runId ?? 'another run'} for ${claimHolder?.heldBy ?? '?'})`;
-    if (setupError) return `setup error: ${setupError}`;
-    if (baselineFailure) return `baseline failed: ${baselineFailure}`;
     return 'not executed';
   };
   const rows = allSorted.map((id) => {
     const m = mutants.find((x) => x.id === id);
     const baseRow = { id, requirement: m.requirement, category: m.category, targetFiles: [...new Set(m.edits.map((e) => e.file))] };
     if (selectedSet.has(id) && newVerdicts[id] && VALID_STATUSES.has(newVerdicts[id].status)) return { ...baseRow, ...newVerdicts[id], reusedFromRunId: null };
-    if (selectedSet.has(id) && priorVerdicts[id] && VALID_STATUSES.has(priorVerdicts[id].status)) {
+    if (selectedSet.has(id) && reused.includes(id) && priorVerdicts[id] && VALID_STATUSES.has(priorVerdicts[id].status)) {
       const v = priorVerdicts[id];
       return { ...baseRow, id, requirement: m.requirement, category: m.category, targetFiles: baseRow.targetFiles, ...v, reusedFromRunId: v.runId ?? null };
     }

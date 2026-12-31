@@ -2,14 +2,14 @@
 
 > **Status:** BUILT + FIXTURE_TESTED + MEASURED (local only; not pushed, no PR yet) · **Scope:** Clinic `scripts/separation/ah-c2-q522-mutation-check.mjs` suite + new additive policy runner · **Register:** `REG-MUTATION-EXECUTION-OPTIMISATION` (`_docs/architecture-hardening/FOUNDER_PENDING_DECISIONS.md`, APPROVED) · **No threshold, required check or `ci-required` change.**
 
-Owner: deepseek (Q-938; coordinator QUEUE `20261231T0713Z` item 3). Base: Clinic `origin/main` `9f384ab65`. Local branch `deepseek/q938-mutation-policy`, worktree `_worktrees/kiorly-clinic/deepseek-q938-mutation-policy`; code commits `5511e22f3` (first), `bc0bcfa67` (key coverage), `4b1be5eaf` (rev 2: q938r review fixes), `54142fb2c` (rev 2 note), **`5f09013ce` (rev 3: q938r2 review fixes)**, this note in the next local commit. **`b2c1bdbaef`, `0c406e34b` and `54142fb2c` are superseded; the review target is the head of this commit.**
+Owner: deepseek (Q-938; coordinator QUEUE `20261231T0713Z` item 3). Base: Clinic `origin/main` `9f384ab65`. Local branch `deepseek/q938-mutation-policy`, worktree `_worktrees/kiorly-clinic/deepseek-q938-mutation-policy`; code commits `5511e22f3` (first), `bc0bcfa67` (key coverage), `4b1be5ea1` (rev 2: q938r review fixes), `54142fb2c` (rev 2 note), **`5f09013ce` (rev 3: q938r2 review fixes)**, this note in the next local commit. **`b2c1bdbaef`, `0c406e34b` and `54142fb2c` are superseded; the review target is the head of this commit.**
 
 ## 1. What was built
 
 New, additive (the reviewed Q-522 harness, its 14 mutants, its 10 test files and the Q-522 evidence are untouched):
 
 - `scripts/separation/mutation-policy.mjs` — orchestrator implementing the seven points of `GLOBAL_AGENT_OPERATING_POLICY.md` section 17 on the Q-522 real suite; it runs the harness only through `--only <ids> --json` (no mutant, test or threshold edit).
-- `scripts/separation/mutation-policy.test.mjs` — 23 unit tests (fake harness, temp evidence dirs; no real mutant run in the unit test).
+- `scripts/separation/mutation-policy.test.mjs` — 28 unit tests (rev 4; 23 at rev 3) with a fake harness and temp evidence dirs; no real mutant run in the unit test.
 
 | §17 point | Implementation (rev 3) |
 | --- | --- |
@@ -32,7 +32,7 @@ Base `9f384ab65`; load gate and disk floor measured at each run. "Before" is the
 | **Before** — raw Q-522 harness full run (07:36Z) | full 14 | 14 | 0 | baseline 293/293 pass (10.59 s); **14/14 KILLED**; harness `ok: true` | **156.37 s** |
 | After — policy `--full` (no prior evidence; load1 14.51, free 168.36 GiB) | full 14 | 14 | 0 | 14/14 KILLED; `fullSuiteGateSatisfied: true`; run `q938-20261231083203-25e716`; evidence run file written | **205.38 s** |
 | After — policy `--full` again (same key) | full 14 | **0** | **14** | 14/14 KILLED from validated run `q938-20261231083203-25e716`; full gate true | **0.09 s** |
-| After — policy `--full --require-fresh` over the cached evidence | full 14 | 0 | 14 | `freshExecution: false`; `fullSuiteGateSatisfied: false`; **FAILED, exit 1**; cached evidence still usable for a non-fresh run | 0.09 s |
+| After — policy `--full --require-fresh` over the cached evidence (rev 3; **superseded by rev 4** — see section 6) | full 14 | 0 | 14 | rev 3: `freshExecution: false`; `fullSuiteGateSatisfied: false`; **FAILED, exit 1**; cached evidence still usable for a non-fresh run | 0.09 s |
 | Live resource-gate refusal (rev 2 launch at 12:02Z, `free 147.23 GiB < 150 GiB`) | full 14 | 0 | 0 | **exit 3, NOT_RUN**; no claim, no run, no evidence | 0.05 s |
 | After — policy `--changed` on a real 1-line change at `ah-c2-verify.mjs:23` (load1 26.85, free 169.10 GiB) | **M01, M02, M04, M09** (the 4 mutants of the changed file) | 4 | 0 | 4/4 KILLED; other 10 `NOT_RUN` (`outside-changed-scope`); `partialScope: true`, `fullSuiteGateSatisfied: false`; run `q938-20261231084543-237811` | **74.54 s** |
 | After — same diff-scoped command again | M01, M02, M04, M09 | **0** | **4** | 4/4 KILLED reused from `q938-20261231084543-237811`; partial scope, full gate false | **0.13 s** |
@@ -74,7 +74,7 @@ Private details stay in `_private-findings/q938/20261231-q938r2-private.md`; thi
 
 ## 5. Tests and gates
 
-- `node --test scripts/separation/mutation-policy.test.mjs scripts/separation/ah-c2-q522-mutation-check.test.mjs` -> **32/32 pass** (23 new policy tests + 9 unchanged harness tests).
+- `node --test scripts/separation/mutation-policy.test.mjs scripts/separation/ah-c2-q522-mutation-check.test.mjs` -> **37/37 pass** (28 policy tests after rev 4 + 9 unchanged harness tests; rev 3 was 32/32).
 - `node scripts/separation/ah-c2-q522-mutation-check.mjs --self-check` -> OK: 14 mutants, 15 edit targets unique, 10 test files present; `mutation-policy.mjs --self-check` -> OK.
 - The Q-522 harness, its 14 mutants, its 10 test files, thresholds and CI files are unchanged (diff vs base: the two new scripts + this note).
 - Evidence store `~/.kiorly/mutation-evidence/` holds the 2 rev 3 (v4 key) run files: `dcdaf9f7….run-q938-20261231083203-25e716.json` (full 14) and `953cfd91….run-q938-20261231084543-237811.json` (4-mutant diff-scoped). Older-key evidence was removed after the key change.
@@ -89,3 +89,12 @@ The evidence store is an unsigned local directory under the user's home. Validat
 - LOCAL-ONLY: nothing pushed, no PR; this rev 3 head is submitted for re-review via mailbox.
 - Coverage: one real suite (the Q-522 14-mutant harness). Applying the runner/config to other suites/repos is follow-up; no CI/required-check change, no threshold changed.
 - Honest limits: the harness itself was not re-audited here (its Q-522 evidence is the historical record); the `--changed` file-level scope is deliberately conservative (4 mutants for a 1-line change in a 4-mutant file, not 1 line-level mutant); the trust boundary is section 6.
+
+## 6. q938r3 review lows (at `701c02796`) and how rev 4 addresses them
+
+Private details stay in `_private-findings/q938/20261231-q938r3-private.md`; public-safe summary. Rev 4 is an additive local commit on `deepseek/q938-mutation-policy`; the Q-522 harness, its 14 mutants, its test files and all thresholds are untouched.
+
+- **L-a (`--require-fresh` did not force execution):** rev 3 reused validated prior evidence even under `--require-fresh`: a cached full run failed closed, but `--shard i/n` and `--changed` could exit 0 with executed 0, and cached evidence was never re-executed. **Rev 4:** when `requireFresh` is set, prior verdicts are never reused (`reused = []`, `toExecute = selected`), so the selected mutants are executed in this run. A full run over cached evidence now executes all 14 and satisfies the gate only when they are freshly killed (`freshExecution: true`); a shard/changed fresh run executes its scope (executed > 0) and still reports `freshExecution: false`, `fullSuiteGateSatisfied: false` (release jobs must read the gate flags, not the exit code). Per-mutant rows report a prior verdict only for ids actually reused, so a failed fresh run reports `NOT_RUN` with the real cause (setup/baseline) instead of cached `KILLED`; `reasonFor` now reports setup/baseline causes before the resource-gate text. Red-first: the four new L-a tests fail at `701c02796`; all pass at rev 4.
+- **L-b (stale-lock reclaim stat-then-rm race in `withClaimLock`):** two takers could both see an abandoned `<claim>.lock` and one could delete the lock the other had just created. **Rev 4:** `reclaimStaleLock(lockDir, observed, staleMs)` takes an atomic `<lock>.reclaim` token, then re-stats the lock and removes it only when it is still the exact stale directory observed (same inode and mtime, still older than the stale timeout); a fresh lock another taker created in the meantime is left untouched. A token left by a crashed reclaimer is itself abandoned after the stale timeout; `withClaimLock` retries the mkdir after a reclaim attempt. Tests: observed-stale -> reclaimed; observed-stale replaced by a fresh lock -> not removed; fresh lock left to its holder; stale reclaim token recovered. Red-first: the reclaim guard/helper is absent at `701c02796`; tests pass at rev 4.
+- **Nits:** section 1 unit-test count corrected (28 at rev 4); the rev-3 table row for `--full --require-fresh` is marked superseded; private note commit-id typo is not in this public note.
+- **Not re-run:** a real harness full run (disk was 132 GiB < the 150 GiB resource floor; the policy correctly refuses with exit 3) and the heavy mutant runs. Labels: **FIXTURE_TESTED** (unit tests, fake harness), CODE-READ; no criterion/MET claim, no threshold/required-check/ci-required change.
