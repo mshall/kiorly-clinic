@@ -4,6 +4,7 @@ if [ "$A" != "status" ]; then [[ "$T" =~ ^[0-9a-f]{8}$ ]] || { echo "refused: ta
 # B2 step `install` (OPTION Z, A8z; changes DR-1 A3: no dedicated install image or wrapper script): the A3 pair (committed generated baseline pair, then plain `migrate deploy`) on the EMPTY database kiorly_marketplace, as the MIGRATOR role,
 # run with the Prisma CLI that the EXISTING Marketplace TEST image already carries (apps/api/Dockerfile, built and pushed by the Marketplace workflow "Deploy to kx-test" on every main push as $KX_REGISTRY_URL/platform:<first 8 hex of the github sha>; release.yml is NOT the source: it is dispatch-only, prod ECR). DRAFT, INERT, TEST only.
 # The tag parameter is the FIRST 8 LOWERCASE HEX of the frozen Marketplace head (`git rev-parse --short=8 <frozen head>`, or the first 8 characters of the 40-hex head); anything else is refused (exit 2). A different tag whose baseline files are byte-identical also passes, because the pin is on file content.
+# PRE-H0 CHECK (host side, window, no AWS call from this document): the frozen head may have NO platform:<sha8> image (the "Deploy to kx-test" gate skips already-deployed or ancestor shas, and the image is linux/arm64 only), so before the window confirm in ECR that platform:<sha8> exists and is arm64. A failed login or pull exits 3.
 # After the pull the tag is resolved ONCE to the local image id (sha256:...) and every later `docker run` uses that id, so the checked image is the image that runs (no tag/check/run window).
 # status   read only: ledger rows, table count. dry  runs the same guards, pulls the image, checks the pin and the baseline files, runs NO tool and writes nothing. apply  runs `prisma migrate deploy`. cleanup  removes the pulled image.
 # The image config points migrate at the 234-migration history, so the document passes a config of its own (written to the run directory, mounted read-only, no password in it, absolute paths, no import) whose migrations path is the baseline directory
@@ -52,7 +53,9 @@ if [ "$BAD" != 0 ]; then echo "b2_install=REFUSED (the database is not an empty 
 pg="$(kx_secret_get postgres)" || { echo "refused: postgres bag unreadable"; exit 5; }
 pwm="$(jq -er '.kiorly_marketplace_migrator_password // empty' <<<"$pg")" || { echo "refused: migrator password key missing (run the B1 rolesplit apply first)"; exit 5; }
 [ -n "$pwm" ] || { echo "refused: migrator password key missing"; exit 5; }
-"$DK" pull -q "$image" >/dev/null
+# the private TEST registry needs a login first (same helper as platformsplit-migrate.sh and providersplit-ops-parity.sh); a failure is a labelled refusal, before any grant or write
+kx_registry_login >/dev/null 2>&1 || { echo "refused: the registry login failed"; exit 3; }
+"$DK" pull -q "$image" >/dev/null 2>&1 || { echo "refused: the image could not be pulled"; exit 3; }
 iid="$("$DK" image inspect --format '{''{.Id}''}' "$image")" || { echo "refused: the pulled image id could not be read"; exit 8; }
 [[ "$iid" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "refused: the pulled image id has an unexpected form"; exit 8; }
 echo "image_id_pinned=yes"

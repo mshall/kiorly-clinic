@@ -179,7 +179,7 @@ function harness(script, params, { rules, render: rr = render, state = {}, kx = 
   const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
   const cases = rules.map((r) => `if [[ "$args" == *${q(r.m)}* ]]; then ${r.sh ? `${r.sh}; ` : ''}${r.in ? 'cat >/dev/null; ' : ''}${r.out !== undefined ? `printf '%s\\n' ${q(r.out)}; ` : ''}${r.err ? `printf '%s\\n' ${q(r.err)} >&2; ` : ''}exit ${r.rc ?? 0}; fi`).join('\n');
   put('docker', `args="$*"\necho "$args" >> "${root}/docker.log"\n${realExec ? `if [ "$1" = exec ]; then exec ${q(realExec)} "$@"; fi\n` : ''}${cases}\nexit 0`);
-  writeFileSync(join(root, 'kxlib.sh'), `KX_ENV=test; KX_DB_MODE=host; KX_REGISTRY_URL=registry.invalid\nkx_secret_get() { printf '%s' '{"kiorly_marketplace_migrator_password":"x"}'; }\nkx_registry_login() { :; }\n`);
+  writeFileSync(join(root, 'kxlib.sh'), `KX_ENV=test; KX_DB_MODE=host; KX_REGISTRY_URL=registry.invalid\nkx_secret_get() { printf '%s' '{"kiorly_marketplace_migrator_password":"x"}'; }\nkx_registry_login() { echo kx_registry_login >> "${root}/docker.log"; [ -z "\${KX_TEST_LOGIN_FAIL:-}" ]; }\n`);
   for (const [f, body] of Object.entries(state)) writeFileSync(join(root, 'state', f), body);
   let t = rr(script);
   for (const [k, v] of Object.entries(params)) t = t.replaceAll(`{{${k}}}`, v);
@@ -811,4 +811,20 @@ test('A8b install: the in-image file check reporting manifest_files_differ refus
   }
   // the check itself is present in the document and recomputes the file hashes
   assert.match(S.install, /createHash\("sha256"\)/);
+});
+
+test('A8b install: the registry login happens before the pull; a failed login refuses (exit 3) with no pull, no grant, no run', () => {
+  const ok = harness(S.install, { action: 'dry', tag: TAG }, { rules: installRules() });
+  assert.equal(ok.status, 0, ok.out);
+  const lines = ok.log.split('\n');
+  const li = lines.findIndex((l) => l === 'kx_registry_login'), pu = lines.findIndex((l) => /^pull /.test(l));
+  assert.ok(li >= 0 && pu > li, `login ${li} < pull ${pu}`);
+  const bad = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'migrate deploy', out: 'must not run' }]), kx: { KX_TEST_LOGIN_FAIL: '1' } });
+  assert.equal(bad.status, 3, bad.out);
+  assert.match(bad.out, /refused: the registry login failed/);
+  assert.doesNotMatch(bad.log, /^pull |^run |grant create|revoke create/m);
+  const pf = harness(S.install, { action: 'apply', tag: TAG }, { rules: installRules([{ m: 'pull -q', err: 'denied', rc: 1 }]) });
+  assert.equal(pf.status, 3, pf.out);
+  assert.match(pf.out, /refused: the image could not be pulled/);
+  assert.doesNotMatch(pf.log, /^run |grant create/m);
 });
