@@ -242,8 +242,15 @@ test('the real committed manifest still gives NO_GO exit 1, metOf14 0, BLOCKED 1
   try { code = await verifier.main(['--json', '--now', '2026-12-31T23:00:00Z']); } finally { console.log = orig; }
   const rep = JSON.parse(lines.join('\n'));
   assert.equal(code, 1); assert.equal(rep.verdict, 'NO_GO');
-  assert.deepEqual(rep.summary, { metOf14: 0, MET: 0, NOT_MET: 0, BLOCKED: 1, STALE: 0, NOT_RUN: 13, criteria: 15 });
-  for (const id of [7, 11, 13]) assert.equal(rowOf(rep, id).state, 'NOT_RUN');
+  // H1: after the C07 registration (05711295d) row 7 carries its evidence pointer, so in this CLI (no review records, no remote check) row 7 is
+  // BLOCKED instead of NOT_RUN: BLOCKED 2 and NOT_RUN 12, still metOf14 0. Rows 11 and 13 stay NOT_RUN. Row 7 evidence is read from the manifest.
+  const manifest = JSON.parse(readFileSync(new URL('../../_docs/separation/ah-c2-manifest.json', import.meta.url), 'utf8'));
+  const c07Registered = manifest.rows.find((r) => r.id === 7).evidence.length > 0;
+  assert.deepEqual(rep.summary, c07Registered
+    ? { metOf14: 0, MET: 0, NOT_MET: 0, BLOCKED: 2, STALE: 0, NOT_RUN: 12, criteria: 15 }
+    : { metOf14: 0, MET: 0, NOT_MET: 0, BLOCKED: 1, STALE: 0, NOT_RUN: 13, criteria: 15 });
+  assert.equal(rowOf(rep, 7).state, c07Registered ? 'BLOCKED' : 'NOT_RUN');
+  for (const id of [11, 13]) assert.equal(rowOf(rep, id).state, 'NOT_RUN');
 });
 test('no row-7 reason is derived from record content: marker strings in provenance, scratch and notes never reach the report', () => {
   for (const fn of [

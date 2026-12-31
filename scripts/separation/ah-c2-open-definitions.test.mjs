@@ -9,6 +9,14 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const manifest = JSON.parse(readFileSync(join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
 const row = (id) => manifest.rows.find((r) => r.id === id);
+// H1 (after the C07 registration 05711295d): row 7 may carry exactly ONE evidence pointer, the C07 H0 record with a 64-hex sha256; rows 11 and 13
+// stay empty in every state, and any other pointer on row 7 is still refused (the returned value then differs from []).
+const C07_FILE = 'evidence/c7-fresh-install-upgrade-20261231h0.json';
+const evidenceOf = (id) => {
+  const ev = row(id).evidence;
+  if (id === 7 && Array.isArray(ev) && ev.length === 1 && ev[0].file === C07_FILE && /^[0-9a-f]{64}$/.test(String(ev[0].sha256)) && Object.keys(ev[0]).length === 2) return [];
+  return ev;
+};
 
 test('candidate SHA state follows the manifest (null before H0, fixed 40-hex heads after the H0 registration); no definition row (7, 11, 13) carries evidence and each names two distinct verifiers', () => {
   const registered = Object.values(manifest.candidate.repos).some((v) => v.sha);
@@ -19,7 +27,7 @@ test('candidate SHA state follows the manifest (null before H0, fixed 40-hex hea
   // Q-1058 L1: no self-fulfilling "pre-H0 copy" here (the genuine pre-H0 negative case runs the verifier on a nulled-heads manifest copy in
   // ah-c2-verify.test.mjs). Rows 7, 11 and 13 carry no evidence in EITHER state (before and after the H0 registration) and name two verifiers.
   for (const id of [7, 11, 13]) {
-    assert.deepEqual(row(id).evidence, [], `row ${id} evidence`);
+    assert.deepEqual(evidenceOf(id), [], `row ${id} evidence`);
     // Pre-H0 manifest PR (31 Dec): verifiers are named (who will verify), never records; two distinct non-author agents per row.
     assert.equal(new Set(row(id).verifiers.map((v) => v.agent)).size, 2, `row ${id} names two distinct verifiers`);
   }
@@ -132,6 +140,6 @@ test('C11 and C13 wording that carries a clause', () => {
 
 for (const id of [7, 11, 13]) {
   test(`row ${id} equals its full pin (every field and sentence)`, () => {
-    assert.deepEqual(row(id), PIN[id]);
+    assert.deepEqual({ ...row(id), evidence: evidenceOf(id) }, PIN[id]);
   });
 }

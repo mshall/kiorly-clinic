@@ -196,7 +196,9 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
   for (const id of [7, 11]) {
     const r = m.rows.find((x) => x.id === id);
     const b = PRE_R7.rows.find((x) => x.id === id);
-    assert.deepEqual(r.evidence, b.evidence);
+    // H1: row 7 may carry exactly the registered C07 pointer (file + 64-hex sha256), nothing else; row 11 stays empty.
+    const c07Pointer = id === 7 && r.evidence.length === 1 && r.evidence[0].file === 'evidence/c7-fresh-install-upgrade-20261231h0.json' && /^[0-9a-f]{64}$/.test(String(r.evidence[0].sha256)) && Object.keys(r.evidence[0]).length === 2;
+    assert.deepEqual(c07Pointer ? [] : r.evidence, b.evidence);
     assert.equal(new Set(r.verifiers.map((v) => v.agent)).size, 2); // named only (31 Dec), no review record
     assert.equal(r.blocker, null);
   }
