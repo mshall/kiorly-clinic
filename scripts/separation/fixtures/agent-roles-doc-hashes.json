@@ -1,0 +1,238 @@
+{
+ "baselineRev": "d9004ccba",
+ "note": "baseline = last stack commit before the 26 Dec 2026 10:16Z state write (d9004ccba); regenerate with --baseline after any stack change",
+ "documents": {
+  "analytics_smoke_read": {
+   "baseline": "7390948cbe2cd47228bb9eeac7c4fb10c045f2563ac11220e702153f78241e8d",
+   "head": "7390948cbe2cd47228bb9eeac7c4fb10c045f2563ac11220e702153f78241e8d"
+  },
+  "analytics_smoke_write": {
+   "baseline": "3c7948fd57ebd084320962b2a27031d5321cbdf310c78ffbc631fcc2a6a8904f",
+   "head": "3c7948fd57ebd084320962b2a27031d5321cbdf310c78ffbc631fcc2a6a8904f"
+  },
+  "db_split_append_host_list": {
+   "baseline": "4c74006bc055592d6984dd888c0fb46c13e0777b7e5f0aff2cbb943a225869b6",
+   "head": "4c74006bc055592d6984dd888c0fb46c13e0777b7e5f0aff2cbb943a225869b6"
+  },
+  "db_split_create_db": {
+   "baseline": "e5e9f93acfc0014f3ce686a859289ef56470586d27c39eed7cc96f4556853d5b",
+   "head": "e5e9f93acfc0014f3ce686a859289ef56470586d27c39eed7cc96f4556853d5b"
+  },
+  "db_split_read": {
+   "baseline": "fb41731810c8a6def790c7b8d988cb11401189de244bb1cda77c1e2acb2252d0",
+   "head": "e05fd9ef8f1bde021bc4e6e4203cb14b786833d5c6d83ff1df55d494a974c6c1"
+  },
+  "host_triage_clean": {
+   "baseline": "695b2a5c32118d666ad303b008a232f22cecde5b67f94d701ed6574f37b30cf1",
+   "head": "695b2a5c32118d666ad303b008a232f22cecde5b67f94d701ed6574f37b30cf1"
+  },
+  "host_triage_diskwatch": {
+   "baseline": "acd2188b9fa6f170f15d756c3b3508f747e4373def1152a222ae95ad574c60a7",
+   "head": "acd2188b9fa6f170f15d756c3b3508f747e4373def1152a222ae95ad574c60a7"
+  },
+  "host_triage_grow_root": {
+   "baseline": "c998ea498c0efc1fcf4b631cdda5c0a4dcc2dcdf4fece242d12741bbd4dd496e",
+   "head": "c998ea498c0efc1fcf4b631cdda5c0a4dcc2dcdf4fece242d12741bbd4dd496e"
+  },
+  "host_triage_patch_reconcile": {
+   "baseline": "2326c76873718e064500fe7693336ec3bd986ee1855ac63f6f089aa5f3452d96",
+   "head": "2326c76873718e064500fe7693336ec3bd986ee1855ac63f6f089aa5f3452d96"
+  },
+  "host_triage_read": {
+   "baseline": "f65395d479bee9fb1fed7a6e7883bc74d7b8807f7360b6420cf3873177c4f29f",
+   "head": "f65395d479bee9fb1fed7a6e7883bc74d7b8807f7360b6420cf3873177c4f29f"
+  },
+  "host_triage_safe_clean": {
+   "baseline": "0a1d06526cae49c6eb7e2b350be8e28cf4a77ff6d0e70aed65dbaf3658cbc6a0",
+   "head": "0a1d06526cae49c6eb7e2b350be8e28cf4a77ff6d0e70aed65dbaf3658cbc6a0"
+  },
+  "marketplace_split_b1_rollback": {
+   "baseline": null,
+   "head": "68e7eb8e3dcb35203308dd3fc422e0bc9e475f22a639674eb63df0799cf0d225"
+  },
+  "marketplace_split_b2_copy": {
+   "baseline": null,
+   "head": "e4ac81042658f0fae77f1005331b1905eca364b22fc11d4eff1fc36f58bb2d84"
+  },
+  "marketplace_split_b2_install": {
+   "baseline": null,
+   "head": "edd0356d253c3ecdb8e65615f6a38b78f23d6b7a8d029568dcb5d06b5967e009"
+  },
+  "marketplace_split_b2_verify": {
+   "baseline": null,
+   "head": "b0e1451bc70e925df8bc591627707d7574bb75edfa6d7328ac5bc0ef6c2894bc"
+  },
+  "marketplace_split_b4_verify": {
+   "baseline": null,
+   "head": "f21a1f60d934b4d5a23883a3a2eac6bb23153542293665cdb9c23858a08e85a1"
+  },
+  "marketplace_split_restore_drill": {
+   "baseline": null,
+   "head": "aafb4dbb95484b523a3b93c42d71263dd8183772d04858c80d36bcfa2d5bfbac"
+  },
+  "marketplace_split_rolecheck": {
+   "baseline": null,
+   "head": "f781795b3492b8246d0f152aa123a9a50518e2e502106d088686830a82ef8adb"
+  },
+  "marketplace_split_rolesplit": {
+   "baseline": null,
+   "head": "f141d40dc7f5639cea069e90438c2fa3005b3096fcc081692055ea08e93d9dc8"
+  },
+  "marketplace_split_switch_freeze": {
+   "baseline": null,
+   "head": "74267ce9f559333a95a7aef9bfa9ecc50c307d4d0c323e405446f12ce991899b"
+  },
+  "marketplace_split_switch_remove_env": {
+   "baseline": null,
+   "head": "81c334ec97181b5d2b263cad8b9edd79165745793d53646cd72b0fbcf3a29d2c"
+  },
+  "marketplace_split_switch_snapshot": {
+   "baseline": null,
+   "head": "fa29e1d874432c571563641a81783fa5cc3944f334e2402d84e8bea5785d7763"
+  },
+  "marketplace_split_switch_verify": {
+   "baseline": null,
+   "head": "dd4072a889202d4fbf4b62b9a236e374412b2de49b17d9d93ca637d20d7d941f"
+  },
+  "marketplace_split_switch_write_env": {
+   "baseline": null,
+   "head": "1cdb8d8cb86f395234160765a8c597d60dbd6afbe4aa8207c3939733385fbbb7"
+  },
+  "n7_legacy_login_restore": {
+   "baseline": null,
+   "head": "182769f37ff6e608194a14791fdd59c128fd6ca309279e2aede91c59614903c0"
+  },
+  "n7_legacy_login_retire": {
+   "baseline": null,
+   "head": "1bf66d45560b8c8c656a022e8a45d7a54e1b48f128819f3c4ea739690c251c42"
+  },
+  "pay_owner_port_e2e": {
+   "baseline": "ce3f8588af993361e938c752d184597b71db2f9fb9e9801726c62f6b25c822fc",
+   "head": "ce3f8588af993361e938c752d184597b71db2f9fb9e9801726c62f6b25c822fc"
+  },
+  "platform_split_migrate": {
+   "baseline": null,
+   "head": "e14d7d62b24a7df1c746c49e00324223ac064756b13603181caec2cf65635a0d"
+  },
+  "platform_split_rolecheck": {
+   "baseline": null,
+   "head": "b13afb1cd3c661dadbf2166cde0cd98482e3f9ee552c0fdee493e75130555684"
+  },
+  "platform_split_rolesplit": {
+   "baseline": null,
+   "head": "7ac2d0baeebf6c58c980affbe7e53f31566a47c6fdbbd69b9e55abdc8765baab"
+  },
+  "platform_split_switch_remove_env": {
+   "baseline": null,
+   "head": "fd0183eb651dea891b57267752719d7a93907010fcc4aeb48cf0a5f869f2009a"
+  },
+  "platform_split_switch_verify": {
+   "baseline": null,
+   "head": "a100bfe444e8efdabd2d5aa028f27ff73a2d2c409ef15b81b6eebdf95c699d39"
+  },
+  "platform_split_switch_write_env": {
+   "baseline": null,
+   "head": "87d6ae138fb26951b228dff3941e994d7e5406e8bc7306c79cd02e8a25d22681"
+  },
+  "provider_flags_read": {
+   "baseline": "75a3b0fdb9c20c80939d90fe42fcdaec09ffc98cafaa148b0e923afae3518d03",
+   "head": "75a3b0fdb9c20c80939d90fe42fcdaec09ffc98cafaa148b0e923afae3518d03"
+  },
+  "provider_flags_register": {
+   "baseline": "e0609a81dde16b071d915e7776e16e24e1ab1b327cee2600c6ca7edfc12815fd",
+   "head": "e0609a81dde16b071d915e7776e16e24e1ab1b327cee2600c6ca7edfc12815fd"
+  },
+  "provider_flags_verify": {
+   "baseline": "c9c5cb455054ec0ac32057e60f14ef1b315f9c287b40f5f46ff8e47d4c054b83",
+   "head": "c9c5cb455054ec0ac32057e60f14ef1b315f9c287b40f5f46ff8e47d4c054b83"
+  },
+  "provider_split_delta": {
+   "baseline": "ba0fbc2ff79385592a23eb0307235fe8fa40f4a7bd86300a04ea050f9cd205d5",
+   "head": "184674ed7ee8dc08a3ba03229a347129b438c04fb8b2d607a3f5b11285ea5cf4"
+  },
+  "provider_split_env": {
+   "baseline": "c070629e4eb04eb95cd0fae539f74a0be726ff9c5507c81586417ebae02e6842",
+   "head": "c070629e4eb04eb95cd0fae539f74a0be726ff9c5507c81586417ebae02e6842"
+  },
+  "provider_split_logs_outbox": {
+   "baseline": "de949396981b5d5417ed2d56deb6b50c07259a2363b08c7e29ad75af5e8165f3",
+   "head": "52d63c7c880dd50e9e764257212d5b547e531ca840aaf1086b97ebdd1296692f"
+  },
+  "provider_split_mpenv": {
+   "baseline": "a60d564af03e4e1de1213b2f5c9ee007410d4c72ab8f1509bd51dd79c417154b",
+   "head": "4d3bb802e4f4a84769d78d5a5f028bd974f79a0ab2e1ad0e73cc1400491f0fd0"
+  },
+  "provider_split_p5": {
+   "baseline": "39ded8efa1720dcaaf5496043dd24cd88adc07f9830446b8cf0d8de7b7a38d46",
+   "head": "5dcd9a4da5ab20c7e73f79f6f04e5e3f3eb28e45d89c5c5d4cb2d80739820f33"
+  },
+  "provider_split_p5a": {
+   "baseline": "387ff91b82c6303e840012d18e5c9ed3de62d5e3b016a783bd12abd3fe4cd3dc",
+   "head": "76d6dd2eb4eea8e230213795670d3c3318af1e3ee9ab194de505aba8b963b062"
+  },
+  "provider_split_parity": {
+   "baseline": "b24740327c9854084324c3f56f586f48f51437a44bc77ff77641d31fc703ebc9",
+   "head": "eeba7d733ee9b2fe18371dc2df194f87061d6bbf7cbf56e8dfe47bc11a7f11da"
+  },
+  "provider_split_read": {
+   "baseline": "87de8b3e63f40880f131f8bfaa179dc9d8ad062ee812456cc4651f877971da2f",
+   "head": "87de8b3e63f40880f131f8bfaa179dc9d8ad062ee812456cc4651f877971da2f"
+  },
+  "provider_split_rehearsal": {
+   "baseline": "85b386b6e3447a6640005f95aedd3ee8f0438e23f381ed488ec0d339d20b10c2",
+   "head": "85b386b6e3447a6640005f95aedd3ee8f0438e23f381ed488ec0d339d20b10c2"
+  },
+  "provider_split_replay": {
+   "baseline": "3b98dbd458283664fdf23cda69a2c7692b62c27511e8cd84adb03001a8f0d020",
+   "head": "1dbb9e5d8915f2d09a774ad6931ef9ac84aa5d6cfbb6c625449f9a5a38ecdd7a"
+  },
+  "provider_split_restart": {
+   "baseline": "3224df8e95279445216f0dda3887d6bdf8586b872777d8f7f37a68da4993938a",
+   "head": "4fd1ca0438df8c806a5e13b5e9bca24c603ac40820785de89e4743bfd54918ca"
+  },
+  "provider_split_restore_drill": {
+   "baseline": "76ab793d128ccba55e192c27ee70356809599d3bfec78734585a0e06a3f8cd8c",
+   "head": "76ab793d128ccba55e192c27ee70356809599d3bfec78734585a0e06a3f8cd8c"
+  },
+  "provider_split_rolecheck": {
+   "baseline": "56c57a5aa86af4b1c1d27e215a4ba9259a99cd878f59cd2dee742d5fae1a3a91",
+   "head": "195c99fcca7c7289a5598a5749c877a616ceb5721908ad55862baf2ac80790c7"
+  },
+  "provider_split_rolesplit": {
+   "baseline": "fc20348b20272808979dc0f9b8ed884685f52c08187aa693a2a3ae407ee3e3bb",
+   "head": "0edfe7f54cb70910d7a4a3a527797fff4b4e0cfeea89b715a70e68e2dcc3a856"
+  },
+  "provider_split_run": {
+   "baseline": "19db873c880b5820e302d92be670ee597d59278f6f9e6f166e295a70e149016c",
+   "head": "cd06727fb58191352ac56f3f79f716d2c2cc12893ce76e98c0b357915470545a"
+  },
+  "provider_split_services_state": {
+   "baseline": "c6498cdb43ddb6670b3a014ef9676fce582358a0f42951d0ba46e30b7c1e7035",
+   "head": "c6498cdb43ddb6670b3a014ef9676fce582358a0f42951d0ba46e30b7c1e7035"
+  },
+  "provider_split_snapshot": {
+   "baseline": "bcb56e8d53ce20bb619a105728deb86526ad98636ba9aacb7863c3f3cdcd2858",
+   "head": "bcb56e8d53ce20bb619a105728deb86526ad98636ba9aacb7863c3f3cdcd2858"
+  },
+  "provider_split_switch_freeze": {
+   "baseline": "119abf24e47bd845276f1cc1fa232ac60d4cb36815a0abc146c91f46b74e5145",
+   "head": "1498bc16509681dd7f1399bb890102f9fee6e2a68e1d3288a702f6e657980b4e"
+  },
+  "provider_split_switch_preflight": {
+   "baseline": "a7cb298ba24e460976293b8c18dd9e9734964d94c3b9b5888d3fdb8aa0b2c77d",
+   "head": "373a115bfacb0bd2e614c0effd64f56e082d9f95535d9d948e0b4c45d12698a5"
+  },
+  "provider_split_switch_remove_env": {
+   "baseline": "8f9eafb35b15d69e983eb9f3c6c89431663336a03e0824ee2f2c2e391d8ac5e5",
+   "head": "44bf93861a419c25e87e86ad509656aa12bdf74bea34e37c11733ee6d2c119dd"
+  },
+  "provider_split_switch_verify": {
+   "baseline": "09e8dbe5db6e92048ea369d68b88840acd2b05001d9f9ef33ce5e4e20b8b2507",
+   "head": "58a955fe16b3eb8c80cc0f5bf8a4a84b4804a359c32a3dd813d2660576214efe"
+  },
+  "provider_split_switch_write_env": {
+   "baseline": "11457ce2503e88d52c04323d0542f57e4b5262a94574e71b92a51f7cbf6199ad",
+   "head": "f55833e7db3eb2de08f15d6c4add5d0ec6ec4b681448779d4e5cd50a9c9de364"
+  }
+ }
+}

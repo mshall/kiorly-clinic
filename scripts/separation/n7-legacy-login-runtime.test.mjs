@@ -3,6 +3,9 @@
 // Mutants killed here: remove the pinned hash check, drop the terminate step, make the dry run commit, invert the verifier's negative login test (see n7-mutants.mjs).
 import test, { before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, chmodSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { rd, render, pins, sha256, dockerReady, startPg, reset, roleState, secretFingerprint, sessionCount, openSession, openService, openServices, startEnvContainer, makeHost, sleep, SERVICES, LEGACY, INDEPENDENT } from './n7-harness.mjs';
 
 const skip = dockerReady();
@@ -393,4 +396,25 @@ test('M6: the output header binds the run to the exact script bytes and the cand
   assert.equal(r.status, 0, r.out);
   assert.equal(r.out.split('\n')[0], `n7-verify script_sha256=${sha256(rd('n7-verify.sh'))} candidate_head=${head} expect=retired`);
   assert.doesNotMatch(r.out, /synthetic-/);
+});
+
+// 308 F-7: the container list is unreadable (docker works for the database but `docker ps` fails): the gate must FAIL (-1 is never 0) and the verifier must be INCONCLUSIVE, never PASS.
+const psFailingDocker = () => {
+  const d = mkdtempSync(join(tmpdir(), 'n7-dk-'));
+  const f = join(d, 'docker');
+  writeFileSync(f, '#!/bin/bash\n[ "$1" = ps ] && exit 1\nexec docker "$@"\n'); chmodSync(f, 0o755);
+  return f;
+};
+test('F-7: an unreadable container list refuses the retirement (gate FAIL, nothing changed) and the verifier is INCONCLUSIVE, never PASS', opts, async () => {
+  await services(); await sleep(1200);
+  const dk = psFailingDocker();
+  const r = run('retire', 'apply', { KX_DOCKER: dk });
+  assert.equal(r.status, 4, r.out);
+  assert.match(r.out, /gate no_container_names_legacy_login: FAIL/);
+  assert.equal(roleState(pg), BRIDGE);
+  assert.equal(run('retire', 'apply').status, 0);
+  const v = verifier('retired', { KX_DOCKER: dk });
+  assert.equal(v.status, 2, v.out);
+  assert.match(v.out, /RESULT INCONCLUSIVE/);
+  assert.doesNotMatch(v.out, /RESULT PASS/);
 });

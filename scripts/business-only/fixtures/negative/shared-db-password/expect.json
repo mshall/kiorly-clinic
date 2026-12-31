@@ -1,0 +1,7 @@
+{
+  "mustFail": true,
+  "rules": [
+    "shared-db-password"
+  ],
+  "note": "Negative fixture for C2 F1/F2: the base business-only compose builds the postgres superuser and both app-role DATABASE_URLs from one password variable. Names only; no real values."
+}

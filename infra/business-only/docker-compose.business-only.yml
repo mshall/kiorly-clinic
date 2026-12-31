@@ -1,7 +1,13 @@
 # Business-only compose profile (founder directive V20.2 s09): the MINIMUM Business services and NO Marketplace service, image, alias or database.
 # Service ids and databases mirror infra/business-only/profile.json. The shared TEST host compose lives in mshall/kiorly-workspace
 # (infra/tofu/deploy/compose); this file is the Clinic-side definition that the workspace profile (AH-C2 S2) must reproduce. Not deployed by any workflow.
-# Start:  KX_REGISTRY=<registry> docker compose -f infra/business-only/docker-compose.business-only.yml --profile business-only up
+# One Postgres password per role (AH-C2 C2 F1/F2): BUSINESS_PG_PASSWORD is the postgres superuser bootstrap only; CLINIC_APP_PG_PASSWORD and
+# PROVIDER_APP_PG_PASSWORD are the clinic_app and provider_app role passwords. Never reuse one variable across roles (profile-check refuses it).
+# All three password variables are read from the invoking shell or a git-ignored .env (compose interpolation does not read env.business-only.example).
+# Values must be URL-safe: compose interpolates them into DATABASE_URL unencoded (use URL-safe characters or percent-encode; compose does not encode).
+# Start:  KX_REGISTRY=<registry> BUSINESS_PG_PASSWORD=<set-a-private-password> \
+#           CLINIC_APP_PG_PASSWORD=<set-a-private-password> PROVIDER_APP_PG_PASSWORD=<set-a-private-password> \
+#           docker compose -f infra/business-only/docker-compose.business-only.yml --profile business-only up
 name: kiorly-business-only
 networks:
   business:
@@ -20,7 +26,7 @@ services:
     networks: [business]
     env_file: [env.business-only.example]
     environment:
-      DATABASE_URL: postgresql://clinic_app:${BUSINESS_PG_PASSWORD}@postgres:5432/kiorly_clinic
+      DATABASE_URL: postgresql://clinic_app:${CLINIC_APP_PG_PASSWORD:?set-a-private-password}@postgres:5432/kiorly_clinic
     depends_on:
       postgres: { condition: service_healthy }
   clinic-web:
@@ -46,7 +52,7 @@ services:
     networks: [business]
     environment:
       KIORLY_DEPLOYMENT_PROFILE: business-only
-      DATABASE_URL: postgresql://provider_app:${BUSINESS_PG_PASSWORD}@postgres:5432/kiorly_provider
+      DATABASE_URL: postgresql://provider_app:${PROVIDER_APP_PG_PASSWORD:?set-a-private-password}@postgres:5432/kiorly_provider
     depends_on:
       postgres: { condition: service_healthy }
       passport: { condition: service_started }
