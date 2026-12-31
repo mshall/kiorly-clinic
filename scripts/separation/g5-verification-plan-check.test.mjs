@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { checkG5VerificationPlan, formatReport, isAddr, configState, PASS_PREFIX } from './g5-verification-plan-check.mjs';
+import { checkG5VerificationPlan, formatReport, isAddr, configState, addressType, runCli, PASS_PREFIX } from './g5-verification-plan-check.mjs';
 import { SHA, ACC, DIR, ROLE_ADDRESS, POLICY_ADDRESS, ROLE_NAME, buildPermissionPolicy, buildTrustPolicy, roleRc, polRc, good, other, run, codes, loadReal, roleConfig, planText } from './g5-verification-plan-check.fixtures.mjs';
 
 const D = DIR;
@@ -204,4 +204,89 @@ test('R9 doc-guard: the design doc step 3 expectation equals what the checker en
   const r = runReal(real()); assert.equal(r.verdict, 'PASS');
   assert.equal(r.counts.add, 2); assert.deepEqual(r.found.map((a) => a.split('.').slice(-2)[0]), ['aws_iam_role', 'aws_iam_role_policy']);
   assert.ok(!doc.includes('g5-verification-plan-check'), 'the doc now names the checker: replace this assertion with a guard that the quoted PASS line equals PASS_PREFIX');
+});
+
+// ---- review 283/284 round: B1 policy role pin, B2 INVALID exit contract, and the non-blocking findings ----
+const realPol = (plan) => plan.resource_changes.find((r) => r.type === 'aws_iam_role_policy');
+const cli = (...a) => spawnSync(process.execPath, [join(D, 'g5-verification-plan-check.mjs'), ...a], { encoding: 'utf8' });
+
+test('B1 REAL the inline policy must attach to the pinned role: another known role name stops with POLICY_ROLE_MISMATCH', () => {
+  const p = real(); const ch = realPol(p).change; assert.equal(ch.after_unknown.role, true, 'genuine plan: role is unknown');
+  assert.equal(runReal(p).verdict, 'PASS');
+  ch.after.role = 'some-other-existing-role'; delete ch.after_unknown.role;
+  const r = runReal(p); assert.equal(r.verdict, 'STOP'); assert.deepEqual(codes(r), ['POLICY_ROLE_MISMATCH']);
+  const q = real(); const c2 = realPol(q).change; c2.after.role = ROLE_NAME; delete c2.after_unknown.role; assert.equal(runReal(q).verdict, 'PASS', 'known and equal to the pinned name is accepted');
+  const m = real(); const c3 = realPol(m).change; delete c3.after_unknown.role; assert.deepEqual(codes(runReal(m)), ['POLICY_ROLE_MISMATCH'], 'absent without an unknown marker stops');
+  const n = real(); const c4 = realPol(n).change; c4.after.role = ROLE_NAME.toUpperCase(); delete c4.after_unknown.role; assert.deepEqual(codes(runReal(n)), ['POLICY_ROLE_MISMATCH'], 'exact, case-sensitive');
+});
+test('allowlisted attributes: role path, force_detach_policies and policy name; tags are deliberately not pinned', () => {
+  const a = real(); realRole(a).change.after.path = '/evil/'; assert.deepEqual(codes(runReal(a)), ['ROLE_PATH_MISMATCH']);
+  const b = real(); realRole(b).change.after.force_detach_policies = true; assert.deepEqual(codes(runReal(b)), ['ROLE_DETACH_MISMATCH']);
+  const c = real(); realPol(c).change.after.name = 'other'; assert.deepEqual(codes(runReal(c)), ['POLICY_NAME_MISMATCH']);
+  const d = real(); realRole(d).change.after.tags = { Anything: 'goes' }; assert.equal(runReal(d).verdict, 'PASS', 'tags carry the sitting review date and grant nothing: documented as not pinned');
+});
+test('B2 CLI: every INVALID input class exits 2 with an INVALID line on stdout; resource_changes [] is STOP exit 1', () => {
+  const d = mkdtempSync(join(tmpdir(), 'g5v-inv-'));
+  try {
+    const cases = { array: '[]', null: 'null', string: '"x"', number: '5', 'no resource_changes': '{"format_version":"1.2"}', 'resource_changes null': '{"format_version":"1.2","resource_changes":null}', 'resource_changes object': '{"format_version":"1.2","resource_changes":{}}', 'no format_version': '{"resource_changes":[]}', 'empty format_version': '{"format_version":"","resource_changes":[]}' };
+    for (const [name, body] of Object.entries(cases)) {
+      const f = join(d, `${name.replace(/ /g, '_')}.json`); writeFileSync(f, body);
+      const r = cli('--plan-json', f, '--plan-sha256', SHA, '--account-id', ACC);
+      assert.equal(r.status, 2, `${name}: exit code, stdout=${r.stdout}`); assert.match(r.stdout, /^INVALID g5-verification plan: /, name);
+      const j = cli('--plan-json', f, '--plan-sha256', SHA, '--account-id', ACC, '--json'); assert.equal(j.status, 2, `${name} --json`);
+    }
+    const e = join(d, 'empty.json'); writeFileSync(e, JSON.stringify({ format_version: '1.2', resource_changes: [], configuration: roleConfig() }));
+    const r = cli('--plan-json', e, '--plan-sha256', SHA, '--account-id', ACC); assert.equal(r.status, 1); assert.match(r.stdout, /^STOP g5-verification plan/);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+test('N3 strict types: errored/complete must be booleans; uppercase and non-string actions are malformed', () => {
+  for (const [k, val] of [['errored', 'true'], ['errored', null], ['errored', 0], ['complete', 'false'], ['complete', null], ['complete', 1]]) assert.deepEqual(codes(run(good(), { [k]: val })), ['PLAN_FLAG_INVALID'], `${k}=${JSON.stringify(val)}`);
+  assert.equal(run(good(), { errored: false, complete: true }).verdict, 'PASS');
+  const up = roleRc(); up.change.actions = ['CREATE']; assert.ok(codes(run([up, polRc()])).includes('MALFORMED_ENTRY'));
+  const ns = roleRc(); ns.change.actions = [1]; assert.ok(codes(run([ns, polRc()])).includes('MALFORMED_ENTRY'));
+});
+test('N1 resource_drift and managed prior_state resources stop; data sources in prior_state (genuine plan) pass', () => {
+  const a = real(); a.resource_drift = [{ address: 'aws_iam_role.old' }]; assert.deepEqual(codes(runReal(a)), ['RESOURCE_DRIFT']);
+  const e = real(); e.resource_drift = []; assert.equal(runReal(e).verdict, 'PASS');
+  const b = real(); b.prior_state.values.root_module.child_modules[0].resources.push({ address: 'aws_iam_role.old', mode: 'managed', type: 'aws_iam_role' }); assert.deepEqual(codes(runReal(b)), ['PRIOR_STATE_RESOURCE']);
+  const c = real(); c.prior_state.values.root_module.resources = [{ address: 'aws_iam_role.root', mode: 'managed' }]; assert.deepEqual(codes(runReal(c)), ['PRIOR_STATE_RESOURCE']);
+  const d = real(); d.prior_state.values.root_module = 'x'; assert.deepEqual(codes(runReal(d)), ['PRIOR_STATE_RESOURCE'], 'unreadable shape fails closed');
+  assert.ok(real().prior_state.values.root_module.child_modules[0].resources.every((r) => r.mode === 'data'), 'fixture guard');
+});
+test('N2 identity of the two creates: type, mode and provider are cross-checked against the address; rc.type disagreeing with the address stops', () => {
+  const a = real(); realRole(a).provider_name = 'registry.opentofu.org/evil/aws'; assert.ok(codes(runReal(a)).includes('RESOURCE_IDENTITY_MISMATCH'));
+  const b = real(); delete realRole(b).provider_name; assert.ok(codes(runReal(b)).includes('RESOURCE_IDENTITY_MISMATCH'));
+  const c = real(); realRole(c).mode = 'data'; assert.ok(codes(runReal(c)).includes('RESOURCE_IDENTITY_MISMATCH'));
+  const d = real(); delete realRole(d).type; assert.ok(!codes(runReal(d)).includes('TYPE_ADDRESS_MISMATCH') && codes(runReal(d)).length > 0, 'missing type on an expected create stops (identity)');
+  const e = real(); realRole(e).type = 'aws_iam_role_policy'; assert.ok(codes(runReal(e)).includes('TYPE_ADDRESS_MISMATCH'));
+  const f = real(); f.resource_changes.push({ address: 'aws_iam_user.x', mode: 'managed', type: 'aws_sqs_queue', change: { actions: ['create'], before: null, after: {} } }); assert.ok(codes(runReal(f)).includes('TYPE_ADDRESS_MISMATCH'), 'a benign rc.type cannot hide an IAM address');
+  assert.equal(addressType('module.m.aws_iam_role.this["a-b"]'), 'aws_iam_role'); assert.equal(addressType('data.aws_caller_identity.current'), 'aws_caller_identity'); assert.equal(addressType('nonsense'), null);
+});
+test('survivors pinned: upper-case sha is normalised, destroy and change counts are reported', () => {
+  const r = checkG5VerificationPlan(planText(good()), { planSha256: 'ABCDEF0123456789'.repeat(4), accountId: ACC }); assert.equal(r.planSha256, 'abcdef0123456789'.repeat(4)); assert.match(formatReport(r), /plan-sha256=abcdef0123456789/);
+  const d = run([...good(), other('aws_iam_role.z', 'aws_iam_role', ['delete'])]); assert.equal(d.counts.destroy, 1); const u = run([...good(), other('aws_iam_role.y', 'aws_iam_role', ['update'])]); assert.equal(u.counts.change, 1);
+});
+test('configState filters: decoy resources in the module configuration (data, other type, other name) do not change the verdict', () => {
+  const p = real(); const mod = p.configuration.root_module.module_calls.g5_option_q_verification_principal.module; const bad = { managed_policy_arns: { references: ['var.x'] }, inline_policy: [{}] };
+  mod.resources.push({ address: 'data.aws_iam_role.this', mode: 'data', type: 'aws_iam_role', name: 'this', expressions: bad },
+    { address: 'aws_iam_role_policy.this', mode: 'managed', type: 'aws_iam_role_policy', name: 'this', expressions: bad },
+    { address: 'aws_iam_role.other', mode: 'managed', type: 'aws_iam_role', name: 'other', expressions: bad });
+  assert.equal(runReal(p).verdict, 'PASS');
+  const q = real(); realRoleCfg(q).expressions.managed_policy_arns = null; assert.deepEqual(codes(runReal(q)), ['MANAGED_POLICY_UNVERIFIABLE'], 'a present key with a falsy value is configured, not absent');
+});
+test('REAL dynamic "inline_policy" block (genuine tofu 1.13.9 / aws 6.75.0 output of a scratch role, see README): the block is absent from configuration expressions, so the known after list and the array-shaped unknown marker are what stop it', () => {
+  const p = real(); const ch = realRole(p).change;
+  ch.after.inline_policy = [{ name: 'a', policy: '' }]; ch.after_unknown.inline_policy = [{}];
+  assert.deepEqual(codes(runReal(p)), ['INLINE_POLICY_ON_ROLE']);
+  const q = real(); const c2 = realRole(q).change; delete c2.after.inline_policy; c2.after_unknown.inline_policy = [{}];
+  assert.deepEqual(codes(runReal(q)), ['INLINE_POLICY_ON_ROLE_UNVERIFIABLE'], 'array-shaped unknown marker is not the provider-computed `true`');
+});
+test('CLI: duplicate flags exit 2; runCli turns an unexpected throw into exit 2, not node default 1', () => {
+  const d = mkdtempSync(join(tmpdir(), 'g5v-dup-'));
+  try {
+    const f = join(d, 'ok.json'); writeFileSync(f, planText(good()));
+    for (const args of [['--plan-json', f, '--plan-json', f], ['--account-id', ACC, '--account-id', ACC], ['--plan-sha256', SHA, '--plan-sha256', SHA], ['--json', '--json']]) assert.equal(cli(...[...args, ...(args.includes('--plan-json') ? [] : ['--plan-json', f]), ...(args.includes('--plan-sha256') ? [] : ['--plan-sha256', SHA]), ...(args.includes('--account-id') ? [] : ['--account-id', ACC])]).status, 2, JSON.stringify(args));
+    assert.equal(cli('--plan-json', f, '--plan-sha256', SHA, '--account-id', ACC).status, 0);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+  assert.equal(runCli(undefined), 2); assert.equal(runCli(null), 2);
 });

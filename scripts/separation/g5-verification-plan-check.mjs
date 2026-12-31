@@ -13,6 +13,12 @@
  * managed_policy_arns / inline_policy on the role are provider-computed (unknown at create): tolerated only when the plan's own `configuration` section shows the role
  * resource does not set them; every other case stops (*_UNVERIFIABLE). Shape checked against genuine tofu output: fixtures/g5-verification-plan/.
  *
+ * Dynamic `inline_policy` blocks are NOT listed in the plan's configuration expressions (genuine tofu output); they appear as a known non-empty `after.inline_policy`
+ * with an array-shaped after_unknown marker, so the known-list rule and the strict `after_unknown === true` rule are what stop them.
+ * Also pinned: the policy's `role` (unknown, or the pinned role name), role path and force_detach_policies, policy name, address/type/mode/provider of the two
+ * creates, strict boolean errored/complete, no resource_drift, no managed resource in prior_state. Deliberately NOT pinned: tags, tags_all, description (they carry
+ * the sitting's review date and grant nothing). Any uncaught failure exits 2 (could not check), never node's default 1.
+ *
  * Cannot verify (state this at the sitting): that the apply used this plan (G-6 procedure), that agents cannot assume the role (needs the
  * live negative checks after apply), what SCPs or the founder profile permit, the live state, and that the JSON belongs to the plan file
  * (the founder produces both from the same saved file in the same shell; the reviewer gets the file sha256 before the JSON).
@@ -62,6 +68,17 @@ export function configState(plan, moduleName, type, name, attr) {
   return 'configured';
 }
 
+/** True when a state values module (or any child module) holds a managed resource; data sources are tolerated. Unreadable shapes count as holding one (fail closed). */
+function hasManagedResource(mod, depth = 0) {
+  if (mod === undefined || mod === null) return false;
+  if (!isObj(mod) || depth > 20) return true;
+  const res = mod.resources ?? []; const kids = mod.child_modules ?? [];
+  if (!Array.isArray(res) || !Array.isArray(kids)) return true;
+  return res.some((r) => !isObj(r) || r.mode !== 'data') || kids.some((k) => hasManagedResource(k, depth + 1));
+}
+/** The resource type encoded in a plan address (last aws_* segment before the name and optional index), or null. */
+export const addressType = (a) => { const m = /(?:^|\.)(aws_[a-z0-9_]+)\.[A-Za-z0-9_-]+(?:\[[^\]]*\])?$/.exec(a); return m ? m[1] : null; };
+
 function stop(planSha256, code, note) {
   return { verdict: 'STOP', planSha256, counts: { add: 0, change: 0, destroy: 0, noop: 0, other: 0 }, found: [], violations: [{ code, address: null, note }] };
 }
@@ -77,9 +94,12 @@ export function checkG5VerificationPlan(text, opts) {
   try { plan = JSON.parse(text); } catch { throw new Error('plan JSON is not readable: expected the output of tofu show -json <saved plan>'); }
   if (!isObj(plan) || !Array.isArray(plan.resource_changes)) return { verdict: 'INVALID', reason: 'no resource_changes array', planSha256, violations: [] };
   if (typeof plan.format_version !== 'string' || plan.format_version.length === 0) return { verdict: 'INVALID', reason: 'no format_version (not tofu show -json output)', planSha256, violations: [] };
+  for (const flag of ['errored', 'complete']) if (plan[flag] !== undefined && typeof plan[flag] !== 'boolean') return stop(planSha256, 'PLAN_FLAG_INVALID', `${flag} is not a boolean`);
   if (plan.errored === true) return stop(planSha256, 'PLAN_ERRORED', 'plan is errored');
   if (plan.complete === false) return stop(planSha256, 'PLAN_INCOMPLETE', 'plan is incomplete');
   if (plan.deferred_changes !== undefined && plan.deferred_changes !== null && (!Array.isArray(plan.deferred_changes) || plan.deferred_changes.length > 0)) return stop(planSha256, 'DEFERRED_CHANGES', 'plan has deferred changes');
+  if (plan.resource_drift !== undefined && plan.resource_drift !== null && (!Array.isArray(plan.resource_drift) || plan.resource_drift.length > 0)) return stop(planSha256, 'RESOURCE_DRIFT', 'plan reports resource drift');
+  if (plan.prior_state !== undefined && plan.prior_state !== null && hasManagedResource(plan.prior_state?.values?.root_module)) return stop(planSha256, 'PRIOR_STATE_RESOURCE', 'prior state holds a managed resource: the state is not new');
 
   const want = { trust: policySha256(buildTrustPolicy(opts.accountId)), perm: policySha256(buildPermissionPolicy(opts.accountId)) };
   const counts = { add: 0, change: 0, destroy: 0, noop: 0, other: 0 };
@@ -87,11 +107,12 @@ export function checkG5VerificationPlan(text, opts) {
   const v = (code, address, note) => violations.push({ code, address: address === null ? null : show(address), ...(note ? { note } : {}) });
 
   for (const rc of plan.resource_changes) {
-    if (!isObj(rc) || !isAddr(rc.address) || !isObj(rc.change) || !Array.isArray(rc.change.actions) || rc.change.actions.length === 0 || !rc.change.actions.every((a) => typeof a === 'string')) {
+    if (!isObj(rc) || !isAddr(rc.address) || !isObj(rc.change) || !Array.isArray(rc.change.actions) || rc.change.actions.length === 0 || !rc.change.actions.every((a) => typeof a === 'string' && a === a.toLowerCase())) {
       counts.other++; v('MALFORMED_ENTRY', isObj(rc) ? rc.address : null); continue;
     }
-    const address = rc.address; const ch = rc.change; const key = ch.actions.map((a) => a.toLowerCase()).join('+');
+    const address = rc.address; const ch = rc.change; const key = ch.actions.join('+');
     const type = typeof rc.type === 'string' ? rc.type : address.split('.').find((s) => s.startsWith('aws_')) ?? '';
+    if (typeof rc.type === 'string' && addressType(address) !== null && addressType(address) !== rc.type) { counts.other++; v('TYPE_ADDRESS_MISMATCH', address); continue; }
     if ((ch.importing ?? null) !== null || (rc.previous_address ?? null) !== null || (ch.previous_address ?? null) !== null) { counts.other++; v('STATE_CHANGE', address); continue; }
     if (key === 'no-op' || key === 'read') {
       // R4: never ignored. Only the two named data sources may appear; any no-op resource in a fresh state means the state is not new.
@@ -108,6 +129,8 @@ export function checkG5VerificationPlan(text, opts) {
     if (!EXPECTED_ADDRESSES.includes(address)) { v('OUTSIDE_SET', address); continue; }
     if (seen.has(address)) { v('DUPLICATE', address); continue; }
     seen.add(address); found.push(address);
+    // The two creates must be what their address says: managed mode, the type encoded in the address, the hashicorp aws provider.
+    if (rc.mode !== 'managed' || rc.type !== addressType(address) || typeof rc.provider_name !== 'string' || !/\/hashicorp\/aws$/.test(rc.provider_name)) { v('RESOURCE_IDENTITY_MISMATCH', address); continue; }
     const after = isObj(ch.after) ? ch.after : null; const unk = isObj(ch.after_unknown) ? ch.after_unknown : {}; const sens = isObj(ch.after_sensitive) ? ch.after_sensitive : {};
     if (!after) { v('POLICY_UNREADABLE', address, 'no after object'); continue; }
     // R6: policy documents pinned by canonical sha256 (printed only as codes, never as a value or hash of a value).
@@ -122,6 +145,10 @@ export function checkG5VerificationPlan(text, opts) {
     if (address === ROLE_ADDRESS) {
       pin('assume_role_policy', want.trust);
       if (after.name !== ROLE_NAME) v('ROLE_NAME_MISMATCH', address);
+      // Fixed module defaults, allowlisted so a hand-edited plan cannot move the role to another path or change detach behaviour.
+      // NOT pinned (tags, tags_all, description): they carry the sitting's review date and free text and grant nothing.
+      if (after.path !== '/') v('ROLE_PATH_MISMATCH', address);
+      if (after.force_detach_policies !== false) v('ROLE_DETACH_MISMATCH', address);
       // R7: values compared, never printed. managed_policy_arns and inline_policy are Optional+Computed on aws_iam_role: a fresh create plans them as
       // unknown (absent from `after`, after_unknown true). That is tolerated ONLY when the plan's own configuration section proves the role resource does
       // not set the attribute (or sets a constant empty value); any other case (list present, configured to a non-constant value, configuration
@@ -141,7 +168,12 @@ export function checkG5VerificationPlan(text, opts) {
       computedAttr('inline_policy', 'INLINE_POLICY_ON_ROLE', true);
       if (after.permissions_boundary !== undefined && after.permissions_boundary !== null && after.permissions_boundary !== '') v('PERMISSIONS_BOUNDARY', address);
       if (unk.permissions_boundary !== undefined && unk.permissions_boundary !== false) v('PERMISSIONS_BOUNDARY', address);
-    } else pin('policy', want.perm);
+    } else {
+      pin('policy', want.perm);
+      // The policy must attach to the pinned role: `role` is unknown at plan (the role id is computed) or equal to the pinned role name.
+      if (unk.role !== true && after.role !== ROLE_NAME) v('POLICY_ROLE_MISMATCH', address);
+      if (after.name !== 'inline') v('POLICY_NAME_MISMATCH', address);
+    }
   }
   const missing = EXPECTED_ADDRESSES.filter((a) => !seen.has(a));
   if (missing.length > 0) violations.push({ code: 'MISSING_EXPECTED', address: null, note: `${missing.length} expected address(es) absent` });
@@ -161,8 +193,11 @@ export function formatReport(r) {
 
 export function main(argv) {
   const a = { planJson: null, planFile: null, sha: null, account: null, json: false };
+  const seenFlags = new Set();
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i];
+    if (seenFlags.has(t)) { process.stderr.write(`duplicate argument: ${t}\n`); return 2; }
+    seenFlags.add(t);
     if (t === '--json') a.json = true;
     else if (t === '--plan-json') a.planJson = argv[++i] ?? null; else if (t === '--plan-file') a.planFile = argv[++i] ?? null;
     else if (t === '--plan-sha256') a.sha = argv[++i] ?? null; else if (t === '--account-id') a.account = argv[++i] ?? null;
@@ -181,4 +216,8 @@ export function main(argv) {
 }
 
 const isMain = (() => { try { return !!process.argv[1] && realpathSync(path.resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } })();
-if (isMain) process.exitCode = main(process.argv.slice(2));
+/** Top level: any uncaught failure is exit 2 ("could not check"), never node's default 1, which is the STOP code. Same contract, no conflict. */
+export function runCli(argv) {
+  try { return main(argv); } catch (e) { try { process.stdout.write(`INVALID g5-verification plan: unexpected failure: ${e && e.name ? e.name : 'error'}\n`); } catch { /* stdout gone */ } return 2; }
+}
+if (isMain) { process.stdout.on('error', () => { process.exitCode = 2; }); process.exitCode = runCli(process.argv.slice(2)); }

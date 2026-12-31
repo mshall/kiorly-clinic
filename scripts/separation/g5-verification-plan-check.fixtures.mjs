@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { checkG5VerificationPlan, ROLE_ADDRESS, POLICY_ADDRESS } from './g5-verification-plan-check.mjs';
 import { ROLE_NAME, buildPermissionPolicy, buildTrustPolicy } from './g5-option-q-authz-probe.mjs';
 
+export const PROVIDER = 'registry.opentofu.org/hashicorp/aws';
 export const SHA = 'c'.repeat(64);
 export const ACC = '0'.repeat(12);
 export const DIR = dirname(fileURLToPath(import.meta.url));
@@ -17,7 +18,7 @@ export const roleConfig = (expressions = { assume_role_policy: {}, description: 
   root_module: { module_calls: { g5_option_q_verification_principal: { module: { resources: [{ address: 'aws_iam_role.this', mode: 'managed', type: 'aws_iam_role', name: 'this', expressions }] } } } },
 });
 export const roleRc = (o = {}) => ({
-  address: ROLE_ADDRESS, mode: 'managed', type: 'aws_iam_role',
+  address: ROLE_ADDRESS, mode: 'managed', type: 'aws_iam_role', provider_name: PROVIDER,
   change: {
     actions: ['create'], before: null,
     after: { name: ROLE_NAME, assume_role_policy: JSON.stringify(buildTrustPolicy(ACC)), force_detach_policies: false, max_session_duration: 3600, path: '/', permissions_boundary: null, ...o },
@@ -25,7 +26,7 @@ export const roleRc = (o = {}) => ({
     after_sensitive: { inline_policy: [], managed_policy_arns: [] },
   },
 });
-export const polRc = (o = {}) => ({ address: POLICY_ADDRESS, mode: 'managed', type: 'aws_iam_role_policy', change: { actions: ['create'], before: null, after: { name: 'inline', policy: JSON.stringify(buildPermissionPolicy(ACC)), ...o }, after_unknown: { id: true, name_prefix: true, role: true }, after_sensitive: {} } });
+export const polRc = (o = {}) => ({ address: POLICY_ADDRESS, mode: 'managed', type: 'aws_iam_role_policy', provider_name: PROVIDER, change: { actions: ['create'], before: null, after: { name: 'inline', policy: JSON.stringify(buildPermissionPolicy(ACC)), ...o }, after_unknown: { id: true, name_prefix: true, role: true }, after_sensitive: {} } });
 export const good = () => [roleRc(), polRc()];
 export const other = (address, type, actions, extra = {}) => ({ address, mode: 'managed', type, change: { actions, before: {}, after: {}, ...extra } });
 export const planText = (changes, top = {}) => JSON.stringify({ format_version: '1.2', configuration: roleConfig(), resource_changes: changes, ...top });

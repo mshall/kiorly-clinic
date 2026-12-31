@@ -23,6 +23,12 @@ const sidless = buildPermissionPolicy(ACC); for (const s of sidless.Statement) {
 const widened = buildPermissionPolicy(ACC); widened.Statement[0].Action.push('lambda:*');
 const imp = roleRc(); imp.change.importing = { id: 'x' }; const mv = polRc(); mv.previous_address = 'a.b';
 const unkPol = polRc(); unkPol.change.after_unknown.policy = true; const sensPol = polRc(); sensPol.change.after_sensitive.policy = true;
+const realRoleCh = (p) => p.resource_changes.find((r) => r.type === 'aws_iam_role');
+const realPolCh = (p) => p.resource_changes.find((r) => r.type === 'aws_iam_role_policy');
+const mutReal = (fn) => { const p = real(); fn(p); return JSON.stringify(p); };
+const decoy = mutReal((p) => { const bad = { managed_policy_arns: { references: ['var.x'] }, inline_policy: [{}] }; p.configuration.root_module.module_calls.g5_option_q_verification_principal.module.resources.push(
+  { address: 'data.aws_iam_role.this', mode: 'data', type: 'aws_iam_role', name: 'this', expressions: bad }, { address: 'aws_iam_role_policy.this', mode: 'managed', type: 'aws_iam_role_policy', name: 'this', expressions: bad }, { address: 'aws_iam_role.other', mode: 'managed', type: 'aws_iam_role', name: 'other', expressions: bad }); });
+const otherRole = mutReal((p) => { const c = realPolCh(p).change; c.after.role = 'some-other-existing-role'; delete c.after_unknown.role; });
 const pb = roleRc(); pb.change.after_unknown.permissions_boundary = true;
 
 // [id, find (must occur exactly once), replace, scenario plan text, expected code | null, expected verdict on the original]
@@ -66,14 +72,34 @@ const MUTANTS = [
   ['M37 add counter removed (false positive on a clean plan)', 'counts.add++;', '', planText(good()), null, 'PASS'],
   ['M38 policy compared as raw text (false positive on equivalent JSON)', 'policySha256(JSON.parse(t))', "createHash('sha256').update(t).digest('hex')", planText([roleRc(), polRc({ policy: JSON.stringify(sidless) })]), null, 'PASS'],
   ['M39 tolerance too tight: provider-computed absent attribute rejected (false positive on the real plan)', "if (st === 'absent' || (st === 'empty' && emptyOk)) return;", "if (st === 'empty' && emptyOk) return;", JSON.stringify(real()), null, 'PASS'],
+  ['M41 policy attached to another role accepted (B1)', "if (unk.role !== true && after.role !== ROLE_NAME) v('POLICY_ROLE_MISMATCH', address);", '', otherRole, 'POLICY_ROLE_MISMATCH'],
+  ['M42 policy role must be known (false positive on the genuine plan)', 'unk.role !== true && after.role !== ROLE_NAME', 'after.role !== ROLE_NAME', JSON.stringify(real()), null, 'PASS'],
+  ['M43 policy role compared case-insensitively or loosely', 'after.role !== ROLE_NAME) v(', 'String(after.role).toLowerCase() !== ROLE_NAME) v(', mutReal((p) => { const c = realPolCh(p).change; c.after.role = ROLE_NAME.toUpperCase(); delete c.after_unknown.role; }), 'POLICY_ROLE_MISMATCH'],
+  ['M44 sha not lower-cased', 'opts.planSha256.toLowerCase()', 'opts.planSha256', planText(good()), null, 'PASS', { opts: { planSha256: 'AB'.repeat(32) }, prop: (r) => r.planSha256 === 'ab'.repeat(32) }],
+  ['M45 rc.type disagreeing with the address accepted', "typeof rc.type === 'string' && addressType(address) !== null && addressType(address) !== rc.type", 'false', JSON.stringify({ ...real(), resource_changes: [...real().resource_changes, { address: 'aws_iam_user.x', mode: 'managed', type: 'aws_sqs_queue', change: { actions: ['create'], before: null, after: {} } }] }), 'TYPE_ADDRESS_MISMATCH'],
+  ['M46 destroy count not incremented', 'counts.destroy++;', '', extraRole('aws_iam_role.z', ['delete']), 'DESTROY', 'STOP', { prop: (r) => r.counts.destroy === 1 }],
+  ['M47 configState ignores resource mode', "r.mode === 'managed' && ", '', decoy, null, 'PASS'],
+  ['M48 configState ignores resource type', 'r.type === type && ', '', decoy, null, 'PASS'],
+  ['M49 configState ignores resource name', ' && r.name === name', '', decoy, null, 'PASS'],
+  ['M50 configured-but-falsy expression read as absent', "if (!Object.prototype.hasOwnProperty.call(ex, attr)) return 'absent';", "if (!ex[attr]) return 'absent';", mutReal((p) => { p.configuration.root_module.module_calls.g5_option_q_verification_principal.module.resources.find((r) => r.type === 'aws_iam_role').expressions.managed_policy_arns = null; }), 'MANAGED_POLICY_UNVERIFIABLE'],
+  ['M51 non-boolean errored accepted', "plan[flag] !== undefined && typeof plan[flag] !== 'boolean'", 'false', planText(good(), { errored: 'true' }), 'PLAN_FLAG_INVALID'],
+  ['M52 upper-case action accepted', "typeof a === 'string' && a === a.toLowerCase()", "typeof a === 'string'", (() => { const u = roleRc(); u.change.actions = ['CREATE']; return planText([u, polRc()]); })(), 'MALFORMED_ENTRY'],
+  ['M53 resource drift accepted', 'plan.resource_drift !== undefined && plan.resource_drift !== null &&', 'false &&', mutReal((p) => { p.resource_drift = [{ address: 'aws_iam_role.old' }]; }), 'RESOURCE_DRIFT'],
+  ['M54 managed resource in prior_state accepted', 'hasManagedResource(plan.prior_state?.values?.root_module)', 'false', mutReal((p) => { p.prior_state.values.root_module.child_modules[0].resources.push({ address: 'aws_iam_role.old', mode: 'managed' }); }), 'PRIOR_STATE_RESOURCE'],
+  ['M55 prior_state data sources rejected (false positive on the genuine plan)', "r.mode !== 'data'", 'true', JSON.stringify(real()), null, 'PASS'],
+  ['M56 create with mode data accepted', "rc.mode !== 'managed' ||", '', mutReal((p) => { realRoleCh(p).mode = 'data'; }), 'RESOURCE_IDENTITY_MISMATCH'],
+  ['M57 foreign provider accepted', String.raw`!/\/hashicorp\/aws$/.test(rc.provider_name)`, 'false', mutReal((p) => { realRoleCh(p).provider_name = 'registry.opentofu.org/evil/aws'; }), 'RESOURCE_IDENTITY_MISMATCH'],
+  ['M58 role path not pinned', "if (after.path !== '/')", 'if (false)', mutReal((p) => { realRoleCh(p).change.after.path = '/evil/'; }), 'ROLE_PATH_MISMATCH'],
+  ['M59 force_detach_policies not pinned', 'if (after.force_detach_policies !== false)', 'if (false)', mutReal((p) => { realRoleCh(p).change.after.force_detach_policies = true; }), 'ROLE_DETACH_MISMATCH'],
+  ['M60 policy name not pinned', "if (after.name !== 'inline')", 'if (false)', mutReal((p) => { realPolCh(p).change.after.name = 'other'; }), 'POLICY_NAME_MISMATCH'],
+  ['M61 dynamic inline_policy list accepted (known non-empty)', "computedAttr('inline_policy', 'INLINE_POLICY_ON_ROLE', true);", '', mutReal((p) => { const c = realRoleCh(p).change; c.after.inline_policy = [{ name: 'a', policy: '' }]; c.after_unknown.inline_policy = [{}]; }), 'INLINE_POLICY_ON_ROLE'],
+  ['M62 array-shaped unknown marker read as provider-computed', 'if (unk[attr] !== true) {', 'if (!unk[attr]) {', mutReal((p) => { const c = realRoleCh(p).change; c.after_unknown.inline_policy = [{}]; }), 'INLINE_POLICY_ON_ROLE_UNVERIFIABLE'],
 ];
 // M28 needs a duplicated role resource in the configuration; built here because the mutator above cannot clone.
 {
   const p = real(); const mod = p.configuration.root_module.module_calls.g5_option_q_verification_principal.module;
   mod.resources.push(structuredClone(mod.resources.find((r) => r.type === 'aws_iam_role'))); MUTANTS[27][3] = JSON.stringify(p); MUTANTS[27][4] = 'MANAGED_POLICY_UNVERIFIABLE';
 }
-const CLI_MUTANT = ['M40 exit code 0 on STOP', "return r.verdict === 'PASS' ? 0 : r.verdict === 'STOP' ? 1 : 2;", 'return 0;'];
-
 const dir = mkdtempSync(join(tmpdir(), 'g5v-mut-'));
 const probeUrl = pathToFileURL(join(DIR, 'g5-option-q-authz-probe.mjs')).href;
 const build = (id, find, replace) => {
@@ -82,31 +108,47 @@ const build = (id, find, replace) => {
   writeFileSync(file, source.replace(find, () => replace).replace("'./g5-option-q-authz-probe.mjs'", JSON.stringify(probeUrl)));
   return file;
 };
-const verdictOf = (mod, text) => mod.checkG5VerificationPlan(text, { planSha256: SHA, accountId: ACC });
+const verdictOf = (mod, text, o = {}) => mod.checkG5VerificationPlan(text, { planSha256: SHA, accountId: ACC, ...o });
 
 test('mutant layer: scenarios are specific (the original yields exactly the targeted code or verdict)', () => {
-  for (const [id, , , text, code, verdict = 'STOP'] of MUTANTS) {
-    const r = verdictOf(original, text);
+  for (const [id, , , text, code, verdict = 'STOP', x = {}] of MUTANTS) {
+    const r = verdictOf(original, text, x.opts);
     assert.equal(r.verdict, verdict, `${id}: original verdict`);
-    if (code) assert.ok(r.violations.some((x) => x.code === code), `${id}: original must report ${code}, got ${JSON.stringify(r.violations.map((x) => x.code))}`);
+    if (x.prop) assert.ok(x.prop(r), `${id}: original must satisfy its property`);
+    if (code) assert.ok(r.violations.some((y) => y.code === code), `${id}: original must report ${code}, got ${JSON.stringify(r.violations.map((x) => x.code))}`);
   }
 });
-for (const [id, find, replace, text, code, verdict = 'STOP'] of MUTANTS) {
+for (const [id, find, replace, text, code, verdict = 'STOP', x = {}] of MUTANTS) {
   test(`killed: ${id}`, async () => {
     const file = build(id, find, replace);
     const mod = await import(pathToFileURL(file).href); // a syntax error fails here, which is NOT a kill: the test errors out instead
-    let r; try { r = verdictOf(mod, text); } catch (e) { assert.fail(`${id}: mutant crashed (${e.message}); a crash is not a valid kill`); }
+    let r; try { r = verdictOf(mod, text, x.opts); } catch (e) { assert.fail(`${id}: mutant crashed (${e.message}); a crash is not a valid kill`); }
     const sameVerdict = r.verdict === verdict;
     const hasCode = code ? r.violations.some((x) => x.code === code) : true;
-    assert.ok(!(sameVerdict && hasCode), `${id}: SURVIVED (verdict ${r.verdict}, codes ${JSON.stringify(r.violations.map((x) => x.code))})`);
+    const propOk = x.prop ? x.prop(r) : true;
+    assert.ok(!(sameVerdict && hasCode && propOk), `${id}: SURVIVED (verdict ${r.verdict}, codes ${JSON.stringify(r.violations.map((x) => x.code))})`);
   });
 }
-test(`killed: ${CLI_MUTANT[0]}`, () => {
-  const file = build(...CLI_MUTANT);
-  const json = join(dir, 'stop.json'); writeFileSync(json, planText([roleRc()]));
-  const args = ['--plan-json', json, '--plan-sha256', SHA, '--account-id', ACC];
-  const orig = spawnSync(process.execPath, [SRC, ...args], { encoding: 'utf8' }); assert.equal(orig.status, 1);
-  const mut = spawnSync(process.execPath, [file, ...args], { encoding: 'utf8' }); assert.match(mut.stdout, /^STOP g5-verification plan/, 'mutant must still run and print STOP');
-  assert.notEqual(mut.status, 1, 'mutant exit code must differ');
+// CLI-level mutants: [id, find, replace, input body, extra args, original exit status, original stdout, mutant stdout (default: same)]. A mutant is killed only when it
+// still runs, still prints the same line, and exits with a different status than the original: the exit-code assertion is the thing that detects it.
+const CLI_MUTANTS = [
+  ['M70 exit 0 on STOP', "return r.verdict === 'PASS' ? 0 : r.verdict === 'STOP' ? 1 : 2;", 'return 0;', planText([roleRc()]), [], 1, /^STOP g5-verification plan/],
+  ['M71 INVALID exits 0', "r.verdict === 'STOP' ? 1 : 2;", "r.verdict === 'STOP' ? 1 : 0;", '[]', [], 2, /^INVALID g5-verification plan/],
+  ['M72 INVALID exits 1 (same as STOP)', "r.verdict === 'STOP' ? 1 : 2;", "r.verdict === 'STOP' ? 1 : 1;", '{"format_version":"1.2","resource_changes":null}', [], 2, /^INVALID g5-verification plan/],
+  ['M73 duplicate flag accepted', 'if (seenFlags.has(t)) {', 'if (false) {', planText(good()), ['--json', '--json'], 2, /^$/, /"verdict": "PASS"/],
+];
+for (const [id, find, replace, body, extra, want, out, mutOut = out] of CLI_MUTANTS) {
+  test(`killed: ${id}`, () => {
+    const file = build(id, find, replace); const json = join(dir, `${id.split(' ')[0]}.json`); writeFileSync(json, body);
+    const args = ['--plan-json', json, '--plan-sha256', SHA, '--account-id', ACC, ...extra];
+    const orig = spawnSync(process.execPath, [SRC, ...args], { encoding: 'utf8' }); assert.equal(orig.status, want, `${id}: original exit status`); assert.match(orig.stdout, out);
+    const mut = spawnSync(process.execPath, [file, ...args], { encoding: 'utf8' });
+    assert.match(mut.stdout, mutOut, `${id}: mutant must still run and print the same line (a harness failure is not a kill)`); assert.equal(mut.stderr.includes('SyntaxError'), false);
+    assert.notEqual(mut.status, want, `${id}: mutant exit status must differ`);
+  });
+}
+test('killed: M74 unexpected failure exits 1 instead of 2', async () => {
+  const mod = await import(pathToFileURL(build('M74 crash exits 1', "return 2; }\n}\nif (isMain)", "return 1; }\n}\nif (isMain)")).href);
+  assert.equal(original.runCli(undefined), 2); assert.notEqual(mod.runCli(undefined), 2);
 });
 test('mutant layer cleanup', () => { rmSync(dir, { recursive: true, force: true }); });
