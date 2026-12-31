@@ -11,6 +11,7 @@
  * No password, token, code or secret is printed or written: details pass through redactText and nothing secret is ever put in a detail line.
  */
 import crypto from "node:crypto";
+import { syntheticPdf } from "./document-fixture.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -67,7 +68,7 @@ async function registerProvider(label, { syndicate } = {}) {
   const clinics = expectStatus(await http.call("GET", "/clinics"), 200, "clinics");
   return { label, http, phone, email, password, tenantId: done.user.tenantId, userId: done.user.id, clinicId: clinics[0].id, marker: `${label}-${crypto.randomBytes(6).toString("hex")}`, syndicate: syndicate ?? `SYN-${label}-${stamp}` };
 }
-const pdf = (marker) => { const f = new FormData(); f.append("file", new Blob([`%PDF-1.4 synthetic fixture ${marker}, not a real document`], { type: "application/pdf" }), "synthetic.pdf"); return f; };
+const pdf = (marker) => { const f = new FormData(); f.append("file", new Blob([syntheticPdf(`Synthetic fixture ${marker} - not a real document`)], { type: "application/pdf" }), "synthetic.pdf"); return f; };
 async function uploadDocs(p) { for (const k of ["SYNDICATE_CARD", "SPECIALTY_CERTIFICATE"]) expectStatus(await p.http.call("POST", `/clinicians/me/verification/documents/${k}`, pdf(p.marker)), 201, `${p.label} upload ${k}`); }
 async function submit(p) { return expectStatus(await p.http.call("POST", "/clinicians/me/verification", { syndicateNumber: p.syndicate, specialty: "GENERAL_MEDICINE", nationalId: "SYN-NID-000000", submit: true }), 201, `${p.label} submit`); }
 const FULL = ["documents_readable", "syndicate_card", "specialty_match", "national_id_present"];
@@ -370,7 +371,7 @@ async function main() {
       const list = expectStatus(await h.call("GET", "/admin/platform/verifications?status=PENDING", undefined, { token: ctx.rvMfa.tok }), 200, "queue");
       const row = list.items.find((i) => i.id === id);
       check(row && row.tenantName.startsWith("[TEST_ONLY]"), "the fixture applicant must be in the queue under a [TEST_ONLY] organisation");
-      // Q-787 R8 (agent-side half): the reviewer file route returns the exact 47-byte placeholder bytes, refuses a missing token and answers 404 for a never-uploaded kind
+      // Q-787 R8 (agent-side half): the reviewer file route returns the exact fixture bytes (minimal synthetic PDF), refuses a missing token and answers 404 for a never-uploaded kind
       ctx.r8 = await checkReviewerDocumentFiles({ base: api2.base, token: ctx.rvMfa.tok, nonReviewerToken: applicantToken, verificationId: id, kinds: ["SYNDICATE_CARD", "SPECIALTY_CERTIFICATE"] });
       expectStatus(await h.call("POST", `/admin/platform/verifications/${id}/decision`, { decision: "approve", checklist: FULL }, { token: ctx.rvMfa.tok }), [200, 201], "approve the fixture applicant");
     } });
@@ -380,7 +381,7 @@ async function main() {
     // what the reviewer can reach beyond the verification queue: recorded, not hidden
     const tenants = await new Http(api2.base).call("GET", "/admin/platform/tenants", undefined, { token: ctx.rvMfa.tok });
     ctx.breadth = tenants.status;
-    return `fixture applicant (the Demo S04 applicant shape) submitted, reviewed through the Demo-only reviewer with MFA, provider VERIFIED; R8 reviewer file route: ${ctx.r8.files.length} kinds 200 application/pdf, 47 bytes, sha256 ${ctx.r8.expectedSha256.slice(0, 12)} equals the fixture, no token or applicant token refused, wrong methods and path variants 4xx, never-uploaded kind 404 (browser render of the pseudo-PDF NOT checked, UNVERIFIED); status read-only: ${st.out.trim().split("\n").pop().slice(0, 200)}; breadth note: the reviewer holds the platform role, GET /admin/platform/tenants answers ${tenants.status} (recorded as residual R-1)`;
+    return `fixture applicant (the Demo S04 applicant shape) submitted, reviewed through the Demo-only reviewer with MFA, provider VERIFIED; R8 reviewer file route: ${ctx.r8.files.length} kinds 200 application/pdf, ${ctx.r8.files[0].length} bytes, sha256 ${ctx.r8.expectedSha256.slice(0, 12)} equals the fixture, no token or applicant token refused, wrong methods and path variants 4xx, never-uploaded kind 404 (browser render of the synthetic PDF checked separately in the Q-787 R8 candidate scratch check, FIXTURE_TESTED); status read-only: ${st.out.trim().split("\n").pop().slice(0, 200)}; breadth note: the reviewer holds the platform role, GET /admin/platform/tenants answers ${tenants.status} (recorded as residual R-1)`;
   });
 
   // V14 revocation and re-provision ----------------------------------------------------------------------------------------------------------------

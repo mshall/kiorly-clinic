@@ -22,19 +22,20 @@ const good = (req, res) => {
   res.writeHead(200, { "content-type": "application/pdf", "content-disposition": 'inline; filename="synthetic-card.pdf"' }).end(bytes);
 };
 
-test("the fixture placeholder is the documented 47-byte pseudo-PDF", () => {
-  assert.equal(bytes.length, 47);
-  assert.ok(FIXTURE_DOCUMENT_TEXT.startsWith("%PDF-1.4"));
+test("the fixture is the documented minimal synthetic PDF (613 bytes; Q-787 R8 browser-renderable candidate)", () => {
+  assert.equal(bytes.length, 613);
+  assert.ok(FIXTURE_DOCUMENT_TEXT.startsWith("%PDF-1.4\n"));
+  assert.ok(FIXTURE_DOCUMENT_TEXT.includes("Synthetic fixture"), "synthetic text marker");
 });
 
 test("a route that serves the exact placeholder bytes passes and returns a sha256 per kind", () => withServer(good, async (base) => {
   const r = await checkReviewerDocumentFiles({ base, token: "rev", verificationId: "v1", kinds: KINDS });
   assert.equal(r.files.length, 2);
-  for (const f of r.files) { assert.equal(f.status, 200); assert.equal(f.length, 47); assert.equal(f.sha256, crypto.createHash("sha256").update(bytes).digest("hex")); }
+  for (const f of r.files) { assert.equal(f.status, 200); assert.equal(f.length, 613); assert.equal(f.sha256, crypto.createHash("sha256").update(bytes).digest("hex")); }
 }));
 
 test("a truncated body is refused", () => withServer((q, s) => s.writeHead(200, { "content-type": "application/pdf" }).end(bytes.subarray(0, 20)), async (base) => {
-  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", verificationId: "v1", kinds: KINDS }), /length 20, expected 47/);
+  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", verificationId: "v1", kinds: KINDS }), /length 20, expected 613/);
 }));
 
 test("same length but altered bytes are refused by the hash", () => withServer((q, s) => s.writeHead(200, { "content-type": "application/pdf" }).end(Buffer.from(FIXTURE_DOCUMENT_TEXT.replace("fixture", "FIXTURE"))), async (base) => {
@@ -94,4 +95,34 @@ test("a case variant that serves without a token is refused", () => withServer((
 
 test("a network error fails closed and never prints the token", async () => {
   await assert.rejects(() => run("http://127.0.0.1:1"), (e) => /request failed/.test(e.message) && !/Bearer|\brev\b|\bapp\b|127\.0\.0\.1/.test(e.message));
+});
+
+// Q-787 R8 candidate: the fixture must be a structurally valid PDF so the Chromium PDF viewer renders it (the 47-byte pseudo-PDF showed "Failed to load PDF document.").
+test("Q-787 R8 candidate: the fixture is a minimal structurally valid synthetic PDF (header, objects, xref offsets, trailer, startxref, EOF)", () => {
+  const raw = FIXTURE_DOCUMENT_TEXT;
+  assert.equal(Buffer.from(raw, "utf8").toString("latin1"), raw, "fixture is ASCII (byte length equals string length)");
+  assert.ok(raw.startsWith("%PDF-1.4\n"), "PDF header");
+  const m = /startxref\n(\d+)\n%%EOF\n$/.exec(raw);
+  assert.ok(m, "ends with startxref + %%EOF");
+  const xrefOff = Number(m[1]);
+  assert.equal(raw.slice(xrefOff, xrefOff + 5), "xref\n", "startxref points at the xref table");
+  const xref = /^xref\n0 (\d+)\n((?:\d{10} \d{5} [nf] \n)+)trailer\n<< \/Size (\d+) \/Root (\d+) 0 R >>\n/.exec(raw.slice(xrefOff));
+  assert.ok(xref, "xref table and trailer parse");
+  const size = Number(xref[1]);
+  assert.equal(Number(xref[3]), size, "trailer /Size equals the xref entry count");
+  const entries = xref[2].match(/\d{10} \d{5} [nf] \n/g) ?? [];
+  assert.equal(entries.length, size, "one 20-byte entry per object");
+  assert.equal(xref[2].length, size * 20, "xref entries are exactly 20 bytes each");
+  assert.equal(entries[0], "0000000000 65535 f \n", "object 0 is the free entry");
+  for (let i = 1; i < size; i++) {
+    assert.match(entries[i], /^\d{10} 00000 n \n$/, `object ${i} in-use entry`);
+    const off = Number(entries[i].slice(0, 10));
+    assert.equal(raw.slice(off, off + `${i} 0 obj\n`.length), `${i} 0 obj\n`, `xref offset of object ${i} points at the object`);
+  }
+  const rootN = Number(xref[4]);
+  assert.match(raw.slice(Number(entries[rootN].slice(0, 10))), new RegExp(`^${rootN} 0 obj\\n<< /Type /Catalog /Pages \\d+ 0 R >>\\nendobj\\n`), "trailer /Root is a Catalog");
+  const sm = /\d+ 0 obj\n<< \/Length (\d+) >>\nstream\n([\s\S]*?)\nendstream\nendobj\n/.exec(raw);
+  assert.ok(sm, "a content stream object exists");
+  assert.equal(Buffer.byteLength(sm[2], "latin1"), Number(sm[1]), "stream /Length equals the stream bytes");
+  assert.ok(sm[2].includes("Synthetic") && !sm[2].includes("\r"), "one page of synthetic ASCII text");
 });

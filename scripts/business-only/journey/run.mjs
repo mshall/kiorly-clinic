@@ -17,7 +17,7 @@ import {
   refuses, scrubbedEnv, sql, startApi, tcpPeers, withDb, forbiddenEnvKeys,
 } from "./lib.mjs";
 import { runPricingLifecycle } from "./pricing-fixture.mjs";
-import { runDocumentSubmission } from "./document-fixture.mjs";
+import { FIXTURE_DOCUMENT_TEXT, runDocumentSubmission } from "./document-fixture.mjs";
 
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
@@ -128,7 +128,7 @@ async function main() {
 
   // S04 ---------------------------------------------------------------------------------------------------------------------------------------
   await step("S04", async () => {
-    const fd = () => { const f = new FormData(); f.append("file", new Blob(["%PDF-1.4 synthetic fixture, not a real document"], { type: "application/pdf" }), "syndicate-card.pdf"); return f; };
+    const fd = () => { const f = new FormData(); f.append("file", new Blob([FIXTURE_DOCUMENT_TEXT], { type: "application/pdf" }), "syndicate-card.pdf"); return f; };
     const badKind = await http.call("POST", "/clinicians/me/verification/documents/NOT_A_KIND", fd());
     check(badKind.status === 400, `an unknown document kind must be 400, got ${badKind.status}`);
     for (const kind of ["SYNDICATE_CARD", "SPECIALTY_CERTIFICATE"]) expectStatus(await http.call("POST", `/clinicians/me/verification/documents/${kind}`, fd()), 201, `upload ${kind}`);

@@ -1,7 +1,7 @@
 /**
  * Q-787 R8 (agent-side half): the platform reviewer's document file route returns the exact fixture bytes. Scratch or local use only; synthetic data; no secret is printed
  * (the token is only sent as a header). The route is `GET /admin/platform/verifications/:id/documents/:kind/file`. The founder review screen opens the same bytes as a
- * browser blob (`platform-verification-review-dialog.tsx` `openDoc`); how a browser renders a 47-byte pseudo-PDF is NOT checked here and stays UNVERIFIED.
+ * browser blob (`platform-verification-review-dialog.tsx` `openDoc`); how a browser renders the minimal synthetic PDF is checked separately (Q-787 R8 candidate browser check), not here.
  * `lib.mjs` `Http.call` reads the body as text, so this helper uses `fetch` directly to compare raw bytes.
  */
 import crypto from "node:crypto";
