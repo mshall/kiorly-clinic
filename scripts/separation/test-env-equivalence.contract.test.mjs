@@ -165,7 +165,8 @@ test('F6: malformed capturedAt (not UTC ISO, offset, date only, impossible date,
     const [t, d] = pair(); t.rows.Q9.capturedAt = v; const rep = ev(t, d);
     assert.equal(row(rep, 'Q9').verdict, UNVERIFIED, String(v)); assert.notEqual(rep.verdict, EQUIVALENT);
   }
-  for (const v of ['2026-12-30T12:00:00Z', '2026-12-30T11:59:59.5Z', '2026-12-30T11:59:59.999Z']) { const [t, d] = pair(); t.rows.Q9.capturedAt = v; assert.equal(row(ev(t, d), 'Q9').verdict, EQUIVALENT, v); }
+  const sec = iso(NOW - HOUR).slice(0, 19); // relative to the run clock: a fixed date goes stale after MAX_AGE_HOURS
+  for (const v of [`${sec}Z`, `${sec}.5Z`, `${sec}.999Z`]) { const [t, d] = pair(); t.rows.Q9.capturedAt = v; assert.equal(row(ev(t, d), 'Q9').verdict, EQUIVALENT, v); }
 });
 test('F7: capturedAt is part of the Q10-bound row digest (round 8, D2 iii), and it is never printed raw', () => {
   const a = { x: 1, capturedAt: '2026-12-30T11:00:00Z' }; const b = { x: 1, capturedAt: '2026-12-30T12:00:00Z' };
