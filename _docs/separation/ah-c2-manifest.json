@@ -41,16 +41,16 @@
     "note": "Heads are fixed by the coordinator at evaluation time; null means not fixed and no row can be MET.",
     "repos": {
       "clinic": {
-        "sha": null
+        "sha": "4dde6a6a854d92db32c19be366f86d7b1be87b83"
       },
       "marketplace": {
-        "sha": null
+        "sha": "8e2efbf5ba3d97fc3619adfbde7d645e7a083f9c"
       },
       "provider-services": {
-        "sha": null
+        "sha": "53ea097997b05bac1aac82169b8345dfb0859286"
       },
       "backend-components": {
-        "sha": null
+        "sha": "4b58270a8de55e981faf9d7601237df44b67dea9"
       }
     }
   },
@@ -309,8 +309,8 @@
       "reducedIndependence": false,
       "evidence": [
         {
-          "file": "evidence/c4-non-owned-accounted-20261228.json",
-          "sha256": "b723007a4c92b5650431ffeb59ff47f61da41ebf34b292d94a77fd6efdfeb4c7"
+          "file": "evidence/c4-non-owned-accounted-20261231h0.json",
+          "sha256": "ed65ee136c9a9b5d24909a605511253790d117a2bf3360d1bee5dbcb05b9ed2f"
         }
       ],
       "verifiers": [
