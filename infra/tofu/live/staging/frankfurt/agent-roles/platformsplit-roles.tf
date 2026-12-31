@@ -7,7 +7,8 @@
 #              migrator, runtime, jobs; ownership of every object to the migrator; jobs DML on OutboxEvent and InboxEvent only; no money-table revoke, Phase B decision). `reverse` runs
 #              platformsplit-roles-reverse.sql (ownership back to the old login, LOGIN removed from the new roles, never a DROP). Refuses while a deploy holds the host lock. TEST only.
 # The SQL travels inside the document and its sha256 must equal the constants below (computed from the repository files when the document is planned); otherwise nothing runs (exit 6).
-# No rolecheck document for the platform yet (the Provider one is database-specific); the review-time matrix is scripts/separation/rolecheck-matrix.mjs.
+# rolecheck (AH-C2 criterion 3, U3): `kiorly-test-platform-split-rolecheck` view=catalog|negative|all, same shape as the Provider and Marketplace ones: catalog assertions, behavioural tests as the REAL platform roles (every statement rolled back) and the R1 per-table sweep.
+# Names, SQLSTATE codes and counts only. A failed assertion fails the document. Merging applies nothing: `tofu apply` and the T-11 prefix check (`kiorly-test-platform-split-*`) are founder SSO window items, needed before B4. The review-time matrix stays scripts/separation/rolecheck-matrix.mjs.
 
 locals {
   platform_roles_apply_sql   = file("${path.module}/platformsplit-roles-apply.sql")
@@ -20,6 +21,8 @@ locals {
     "@@REVERSE_SQL@@", trimsuffix(local.platform_roles_reverse_sql, "\n")),
     "@@APPLY_SHA@@", local.platform_roles_apply_sha),
   "@@REVERSE_SHA@@", local.platform_roles_reverse_sha)
+
+  platform_roles_check_script = file("${path.module}/platformsplit-roles-check.sh")
 }
 
 resource "aws_ssm_document" "platform_split_rolesplit" {
@@ -37,6 +40,25 @@ resource "aws_ssm_document" "platform_split_rolesplit" {
       action = "aws:runShellScript"
       name   = "roleSplit"
       inputs = { timeoutSeconds = "900", runCommand = split("\n", trimspace(local.platform_roles_split_script)) }
+    }]
+  })
+}
+
+resource "aws_ssm_document" "platform_split_rolecheck" {
+  name            = "kiorly-test-platform-split-rolecheck"
+  document_type   = "Command"
+  document_format = "JSON"
+  tags            = { Purpose = "T-11" }
+  content = jsonencode({
+    schemaVersion = "2.2"
+    description   = "AH-C2 C3 TEST: catalog assertions, per-table sweep and negative tests as the real platform database roles (every statement rolled back). Names, SQLSTATE codes and counts only."
+    parameters = {
+      view = { type = "String", description = "catalog | negative | all", allowedPattern = "^(catalog|negative|all)$", default = "all" }
+    }
+    mainSteps = [{
+      action = "aws:runShellScript"
+      name   = "roleCheck"
+      inputs = { timeoutSeconds = "900", runCommand = split("\n", trimspace(local.platform_roles_check_script)) }
     }]
   })
 }
