@@ -8,7 +8,7 @@ Source: founder ruling of 31 Dec 2026 (broadcast `_docs/agent-mailbox/20261230T2
 3. The APPROVE record states `review-independence: SAME_FAMILY_INDEPENDENT` or `CROSS_FAMILY_INDEPENDENT`. A different session name alone is not independence.
 4. No agent approves its own implementation. A supervisory agent that directs a local model's work is not independent of it.
 5. Reviewer pool: claude, deepseek, kimi, cursor and their numbered or named reviewer sub-identities. ChatGPT/Codex is the founder's personal advisor and is not in the pool.
-6. Applies to all repos. Aesthetics: its deployment restrictions are unchanged (this PR does not touch that repo).
+6. Applies to all repos. The held-vertical repo: its deployment restrictions are unchanged (this PR does not touch that repo).
 
 ## Invariants preserved
 Required CI and `ci-required`; exact-head binding (a push voids the record); trusted-base records only (read from `origin/main`, never the PR branch); safe-merge `--match-head-commit`; any self-review record at the head fails the whole gate; a later or latest `CHANGES_REQUESTED`/`REJECT` at the live head blocks; no skip token on code PRs; security and privacy verification; rollback safeguards; history of existing review records is preserved (the gate only reads records for the PR being merged; older files are not rewritten).

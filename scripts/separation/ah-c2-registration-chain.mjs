@@ -134,8 +134,12 @@ export function clinicDescendantAccepted({ chain, candidateSha, remoteHead, mani
 }
 
 // ---------------------------------------------------------------- git half
+// Scrubbed environment for every git subprocess of the collector and this chain: only PATH and HOME plus GIT_NO_REPLACE_OBJECTS, so a
+// parent GIT_DIR, GIT_WORK_TREE, GIT_SHALLOW_FILE, GIT_GRAFT_FILE, GIT_REPLACE_REF_BASE, GIT_ALTERNATE_OBJECT_DIRECTORIES,
+// GIT_OBJECT_DIRECTORY or GIT_CONFIG* variable cannot redirect or rewrite what `-C <dir>` reads.
+export const scrubbedGitEnv = () => ({ PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', GIT_NO_REPLACE_OBJECTS: '1' });
 function git(repoDir, args, { allowFail = false } = {}) {
-  try { return execFileSync('git', ['-C', repoDir, ...args], { encoding: 'buffer', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }); }
+  try { return execFileSync('git', ['-C', repoDir, ...args], { encoding: 'buffer', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024, env: scrubbedGitEnv() }); }
   catch (e) { if (allowFail) return null; throw new Error(`git ${args.join(' ')} failed: ${String(e.stderr ?? e.message).trim()}`); }
 }
 function blobAt(repoDir, sha, path) { const o = git(repoDir, ['show', `${sha}:${path}`], { allowFail: true }); return o === null ? null : o.toString('utf8'); }

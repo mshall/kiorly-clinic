@@ -7,7 +7,7 @@ subject: Open PR sweep, 5 repos, 12 PRs, H0 blocking set (evidence labels only)
 ---
 # Open PR sweep (read-only, origin/main 7c13c9825, 31 Dec 2026)
 
-Scope: clinic, marketplace, backend-components, provider-services, workspace. Aesthetics skipped. Clinic 1090 excluded from classification (listed in the H0 section). No PR was merged, closed, commented on or pushed to.
+Scope: clinic, marketplace, backend-components, provider-services, workspace. The held-vertical repo skipped. Clinic 1090 excluded from classification (listed in the H0 section). No PR was merged, closed, commented on or pushed to.
 Provider-services: 0 open. Workspace: 0 open.
 
 ## Counts per class
