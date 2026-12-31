@@ -441,3 +441,73 @@ describe("Business-only profile: gate follow-ups (Q-1051: F-1, F-2, L-c, L-d)", 
     assert.equal(shared(got).length, 0, `unexpected shared-db-password for ALLOW_EMPTY_PASSWORD: ${shared(got).map((f) => f.detail).join("; ")}`);
   });
 });
+
+// Q-1051 R2 (Q-1056 review of PR 1125 at c393dd675): M1 narrow the provisioning exemption; L1/L2 flag-key and boolean-literal
+// exemptions; L3 `$${` inside a `:?` message; L4 passthrough/literal/URL/sidecar gaps; L5 top-level include.
+describe("Business-only profile: Q-1051 R2 (Q-1056 M1 + L1..L5)", () => {
+  const CLINIC_PW = "${CLINIC_APP_PG_PASSWORD:?set-a-private-password}";
+  const shared = (got) => got.filter((f) => f.rule === "shared-db-password");
+  const has = (got, re) => shared(got).some((f) => re.test(f.detail));
+
+  it("M1: the postgres provisioning exemption never covers superuser-style keys (POSTGRES*/PG*); an app-role variable there is refused, even as the only superuser setting", () => {
+    for (const key of ["POSTGRESQL_POSTGRES_PASSWORD", "POSTGRES_ROOT_PASSWORD", "POSTGRES_SUPERUSER_PASSWORD", "PG_SUPERUSER_PASSWORD", "PGPASSWORD"]) {
+      const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", `      POSTGRES_PASSWORD: \${BUSINESS_PG_PASSWORD:?set a private password}\n      ${key}: \${CLINIC_APP_PG_PASSWORD}\n`) : t));
+      const got = checkProfile(dir);
+      assert.ok(has(got, /CLINIC_APP_PG_PASSWORD/), `${key}: expected shared-db-password for an app-role variable in a superuser-style slot; got ${[...rules(got)].join(",") || "nothing"}`);
+    }
+    const only = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRESQL_POSTGRES_PASSWORD: ${CLINIC_APP_PG_PASSWORD}\n") : t));
+    assert.ok(has(checkProfile(only), /CLINIC_APP_PG_PASSWORD/), "only superuser setting: expected shared-db-password");
+  });
+
+  it("L1: an ALLOW_*_PASSWORD key is exempt only for a boolean-like value, not for a variable reference", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n      ALLOW_X_PASSWORD: ${CLINIC_APP_PG_PASSWORD}\n")
+        .replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      ALLOW_X_PASSWORD: ${CLINIC_APP_PG_PASSWORD}\n")
+      : t));
+    const got = checkProfile(dir);
+    assert.ok(has(got, /CLINIC_APP_PG_PASSWORD/), `ALLOW_*_PASSWORD with a variable must be refused; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("L2: a boolean-like literal shared by the superuser and an app-role URL password is still refused", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: on\n")
+        .replace(/\$\{(?:CLINIC|PROVIDER)_APP_PG_PASSWORD:\?[^}]*\}/g, "on")
+      : t));
+    assert.ok(shared(checkProfile(dir)).length > 0, "a boolean-like literal shared by the superuser and an app role must be refused");
+  });
+
+  it("L3: `$${` inside a ${VAR:?message} does not unbalance the reference scan (the superuser variable is still found)", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD:?use $${OTHER}\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(has(got, /BUSINESS_PG_PASSWORD/), `expected shared-db-password; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("L4: a superuser variable passed through by name (empty map value or list entry) outside the postgres service is refused", () => {
+    const map = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      BUSINESS_PG_PASSWORD:\n") : t));
+    assert.ok(has(checkProfile(map), /BUSINESS_PG_PASSWORD/), "map passthrough must be refused");
+    const list = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("  clinic-web:\n    profiles: [business-only]\n    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}\n", "  clinic-web:\n    profiles: [business-only]\n    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}\n    environment:\n      - BUSINESS_PG_PASSWORD\n") : t));
+    assert.ok(has(checkProfile(list), /BUSINESS_PG_PASSWORD/), "list passthrough must be refused");
+  });
+
+  it("L4: a literal superuser password inside a non-Postgres URL (redis://) is refused and never echoed", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml")
+      ? t.replace("      POSTGRES_PASSWORD: ${BUSINESS_PG_PASSWORD:?set a private password}\n", "      POSTGRES_PASSWORD: top-secret-literal\n")
+        .replace("      KIORLY_DEPLOYMENT_PROFILE: business-only\n", "      KIORLY_DEPLOYMENT_PROFILE: business-only\n      REDIS_URL: redis://:top-secret-literal@redis:6379\n")
+      : t));
+    const got = checkProfile(dir);
+    assert.ok(shared(got).length > 0, "redis literal reuse must be refused");
+    for (const f of got) assert.ok(!/top-secret-literal/.test(f.detail), "literal value must never be echoed");
+  });
+
+  it("L4: a non-postgres sidecar whose image matches the postgres heuristic is still scanned for the superuser variable", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("  clinic-web:\n    profiles: [business-only]\n    image: ${KX_REGISTRY:?}/clinic-web:${CLINIC_WEB_TAG:?}\n", "  clinic-web:\n    profiles: [business-only]\n    image: postgres:18-alpine\n    environment:\n      PGPASSWORD: ${BUSINESS_PG_PASSWORD}\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(has(got, /BUSINESS_PG_PASSWORD/), `sidecar with a postgres-like image must be scanned; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+
+  it("L5: a top-level compose include is refused (fail closed) because the gate does not follow included files", () => {
+    const dir = tree((rel, t) => (rel.endsWith(".yml") ? t.replace("services:\n", "include:\n  - other-compose.yml\nservices:\n") : t));
+    const got = checkProfile(dir);
+    assert.ok(rules(got).has("compose-include"), `expected compose-include; got ${[...rules(got)].join(",") || "nothing"}`);
+  });
+});
