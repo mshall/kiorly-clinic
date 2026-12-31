@@ -77,10 +77,10 @@ aws iam simulate-principal-policy --policy-source-arn "$ICP_ROLE_ARN" --action-n
 | Check | Pass criterion | If not met |
 |---|---|---|
 | C-1 | Both commands exit 0; the second account is the TEST account | Fix the profile; no other step runs |
-| C-2 | Exactly one instance, `Status` `ACTIVE`, and it is an organization instance (the organization call exits 0). If the TEST account is the `MasterAccountId` account, `$ICP` must be in that account: a delegated administrator cannot alter permission sets provisioned in the management account | Account instance: B is impractical (section 4). Organization call denied: UNVERIFIED, confirm the instance type in the console |
-| C-3 | Exits 0 and prints a number | B not proven possible; see section 4 |
+| C-2 | Exactly one instance, `Status` `ACTIVE`, and an organization instance: its `OwnerAccountId` equals the `MasterAccountId` printed by the organization call (a successful organization call alone proves nothing: an account instance can exist in a member account). If the TEST account is that account, `$ICP` must be in it: a delegated administrator cannot alter permission sets provisioned in the management account | Both values read and unequal: account instance, no pass, B is impractical (section 4). Either read fails or is denied: UNVERIFIED, confirm the instance type in the console; this does not open section 4 |
+| C-3 | Exits 0 and prints a number | UNVERIFIED (expired token, wrong region or instance ARN, or a missing read permission give the same failure): fix and rerun. This does not open section 4 |
 | C-4 | All five lines print `allowed` | Any `explicitDeny` or `implicitDeny`, or the simulation itself denied: `UNVERIFIED`. Confirm in the console that you may create and assign a permission set; do not grant yourself new permissions during the sitting |
-| C-5 | Founder states yes or no: "I can create, assign and delete a permission set" (matrix row S-18). Required even if C-4 passes | No: section 4 |
+| C-5 | Founder states yes or no: "I can create, assign and delete a permission set" (matrix row S-18). Required even if C-4 passes | No, confirmed in the console: Q-816 §7 (i), section 4 |
 | C-6 | `new_role_admitted: yes` from Q-816 §4.0 | No: stop before creating the set; Q-816 §7 (iv) |
 
 Limit of C-4: a simulation is evidence, not proof. It does not include resource control policies or (for a role) resource-based policies, it evaluates no resource scope here, and provisioning may need further actions not listed. Only the real create in step 5 proves capability.
@@ -98,16 +98,16 @@ aws sso-admin list-customer-managed-policy-references-in-permission-set --instan
 aws sso-admin get-permissions-boundary-for-permission-set --instance-arn "$II" --permission-set-arn "$PS_ARN" --profile "$ICP" --region "$IC_REGION"
 aws sso-admin get-inline-policy-for-permission-set --instance-arn "$II" --permission-set-arn "$PS_ARN" --profile "$ICP" --region "$IC_REGION" --query InlinePolicy --output text > local-inline-readback.json
 node -e 'const fs=require("fs"),c=require("crypto");for(const f of process.argv.slice(1)){console.log(c.createHash("sha256").update(JSON.stringify(JSON.parse(fs.readFileSync(f,"utf8")))).digest("hex"))}' final-policy.json local-inline-readback.json
-aws sso-admin list-account-assignments --instance-arn "$II" --account-id "$ACCT" --permission-set-arn "$PS_ARN" --profile "$ICP" --region "$IC_REGION" --query 'AccountAssignments[].PrincipalType' --output text
+aws sso-admin list-account-assignments --instance-arn "$II" --account-id "$ACCT" --permission-set-arn "$PS_ARN" --profile "$ICP" --region "$IC_REGION" --query 'AccountAssignments[].[PrincipalType,PrincipalId]' --output text
 aws sso-admin list-accounts-for-provisioned-permission-set --instance-arn "$II" --permission-set-arn "$PS_ARN" --profile "$ICP" --region "$IC_REGION" --query 'length(AccountIds)' --output text
 ```
 
 | Check | Pass criterion |
 |---|---|
 | V-1 | Name is the Q-816 §4.1 name; `SessionDuration` is `PT1H` |
-| V-2 | Both counts are `0`; the boundary read returns no boundary (the error expected for "none" is UNVERIFIED: record the error code) |
+| V-2 | Both counts are `0`, and the boundary read fails with exactly `ResourceNotFoundException` (live behaviour UNVERIFIED). Any other error, including `AccessDeniedException`, or a returned boundary, is STOP |
 | V-3 | The two hashes are identical and equal to the reviewed final-policy hash |
-| V-4 | Exactly one assignment, type `USER` (your own user), and exactly one provisioned account |
+| V-4 | Exactly one assignment line: type `USER` and `PrincipalId` equal to your own Identity Store user id (`PID` of Q-816 §6, read in the console; compare locally), and exactly one provisioned account |
 
 Any miss is STOP: do not log in with the set; remove it by Q-816 §6 and record the check label only.
 
@@ -115,12 +115,12 @@ Any miss is STOP: do not log in with the set; remove it by Q-816 §6 and record 
 
 Allowed only when **both** hold, recorded in the register or mailbox before `apply`:
 
-1. **B is shown impractical** by one of the tests in Q-816 §7 (i) to (iv), or by C-2 (account instance), C-3 or C-5 failing. Effort or preference does not count. An `UNVERIFIED` result alone does not count.
+1. **B is shown impractical** by a positive finding under one of the tests in Q-816 §7 (i) to (iv), or by C-2 reading an account instance. A failed or denied read (C-1 to C-4), effort or preference does not count. An `UNVERIFIED` result never counts.
 2. **G-3 to G-7 are independently verified** as defined in the table of Q-816 §7: by someone other than the author, bound to the exact head SHA and plan sha256.
 
 The founder switches; agents never switch. The broader scope of the existing profile is recorded as an accepted limitation.
 
-Open point for the coordinator: Q-816 §7 asks for G-3 to G-7 before `apply`, but G-5 is by its own definition a post-apply negative test. This file does not resolve that. Until it is ruled, Option A is not ready: the pre-apply half (queue row Q-788) does not by itself satisfy G-5.
+Open point for the coordinator: Q-816 §7 asks for G-3 to G-7 before `apply`, but G-5 is by its own definition a post-apply negative test. This file does not resolve that. Until the founder rules, Option A is not ready: the pre-apply half (queue row Q-788) does not by itself satisfy G-5.
 
 ## 5. Command verification and non-claims
 
