@@ -163,3 +163,33 @@ test('symlinked migration directory throws InputError', () => {
   symlinkSync(join(other, 'real'), join(t.dir, '20270101009999_link'));
   assert.throws(() => run(input(t)), InputError);
 });
+// Review 368: symlinked migration.sql and symlinked tree root are refused; impossible dates are not "finished".
+test('symlinked migration.sql throws InputError', () => {
+  const t = tree(2);
+  const other = mkdtempSync(join(tmpdir(), 'c6-flink-')); made.push(other);
+  writeFileSync(join(other, 'x.sql'), 'SELECT 1;\n');
+  rmSync(join(t.dir, t.names[0], 'migration.sql'));
+  symlinkSync(join(other, 'x.sql'), join(t.dir, t.names[0], 'migration.sql'));
+  assert.throws(() => run(input(t)), InputError);
+});
+test('symlinked tree root throws InputError, the real tree still passes', () => {
+  const t = tree(2);
+  const holder = mkdtempSync(join(tmpdir(), 'c6-root-')); made.push(holder);
+  const link = join(holder, 'migrations');
+  symlinkSync(t.dir, link);
+  assert.throws(() => run(input(t, { tree: link })), InputError);
+  assert.equal(run(input(t)).pass, true);
+});
+for (const bad of ['2026-02-30 10:00:00+00', '2027-02-29T10:00:00Z', '2026-13-01 10:00:00', '2026-00-10 10:00:00', '2026-01-00 10:00:00', '2026-04-31 10:00:00', '2026-01-01 24:00:00', '2026-01-01 10:60:00', '2026-01-01 10:00:60']) {
+  test(`impossible finished_at ${bad} counts as unfinished`, () => {
+    const t = tree(3);
+    const rows = [...t.rows]; rows[0] = rows[0].replace(`|${TS}|`, `|${bad}|`);
+    const r = run(input(t, {}, rows));
+    assert.equal(r.pass, false); assert.equal(r.databases.db.metrics.unfinished, 1);
+  });
+}
+test('leap day 2028-02-29 counts as finished', () => {
+  const t = tree(2);
+  const rows = [...t.rows]; rows[0] = rows[0].replace(`|${TS}|`, '|2028-02-29 10:00:00+00|');
+  assert.equal(run(input(t, {}, rows)).pass, true);
+});

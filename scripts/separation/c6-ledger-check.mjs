@@ -13,12 +13,19 @@
 // Usage: node c6-ledger-check.mjs <input.json> [--expect-rows db=N]... [--not-valid db=N|N]... [--json]
 // Exit: 0 all gates pass, 1 a gate fails, 2 malformed input.
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync, readdirSync, statSync, lstatSync, realpathSync, existsSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export class InputError extends Error {}
 const HEX64 = /^[0-9a-f]{64}$/;
+const isTimestamp = (v) => {
+  const m = TIMESTAMP.exec(v);
+  if (!m) return false;
+  const y = Number(v.slice(0, 4)), mo = Number(v.slice(5, 7)), d = Number(v.slice(8, 10));
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  return d <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+};
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 // finished_at must look like a date-time (ledger.read ISO, or a psql timestamptz paste); anything else is unfinished.
 const TIMESTAMP = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])[T ]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]\d{2}(:?\d{2})?)?$/;
@@ -54,13 +61,17 @@ export function parseExpectedPairs(pairs) {
 
 export function readTree(dir) {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new InputError(`tree is not a directory: ${dir}`);
+  if (lstatSync(dir).isSymbolicLink() || realpathSync(dir) !== join(realpathSync(dirname(dir)), basename(dir))) throw new InputError(`tree root is or sits behind a symlink: ${dir}`);
   const map = new Map();
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     if (e.isSymbolicLink()) throw new InputError(`symlink in migration tree: ${e.name}`);
     if (!e.isDirectory()) continue;
     const f = join(dir, e.name, 'migration.sql');
     if (!existsSync(f)) throw new InputError(`migration directory without migration.sql: ${e.name}`);
-    try { map.set(e.name, sha256Hex(readFileSync(f))); } catch (x) { throw new InputError(`cannot read ${e.name}/migration.sql: ${x.code ?? x.name}`); }
+    try {
+      if (!lstatSync(f).isFile()) throw new InputError(`migration.sql is not a regular file: ${e.name}`);
+      map.set(e.name, sha256Hex(readFileSync(f)));
+    } catch (x) { if (x instanceof InputError) throw x; throw new InputError(`cannot read ${e.name}/migration.sql: ${x.code ?? x.name}`); }
   }
   return map;
 }
@@ -73,7 +84,7 @@ export function checkDatabase({ rows, expected, expectRows, notValid }) {
   for (const r of rows) {
     if (seen.has(r.name)) { duplicates++; continue; }
     seen.add(r.name);
-    if (!TIMESTAMP.test(r.finishedAt) || r.rolledBackAt !== '') unfinished++;
+    if (!isTimestamp(r.finishedAt) || r.rolledBackAt !== '') unfinished++;
     const want = expected.get(r.name);
     if (want === undefined) { unknown++; continue; }
     if (!HEX64.test(r.checksum) || r.checksum !== want) mismatches++;
