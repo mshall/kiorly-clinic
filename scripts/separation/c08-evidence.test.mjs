@@ -222,3 +222,58 @@ for (const [name, text] of FK_REDS) {
     assert.ok(codes(r).includes('LINE_NOT_CLEAN'), JSON.stringify(r.refusals));
   });
 }
+
+// R4 notes 1 and 2 (whitespace edges, required guard/PASS lines in a whole b2-verify.sh paste).
+// Decision: a real `b2-verify.sh view=fk` run always prints the view line, both guards, b2_verify_fk=PASS and b2_verify=PASS
+// (marketplacesplit-b2-verify.sh v_fk + tail, b2-lib.sh gv). So once a view=fk line is present (a whole-run paste) all four must be there, exactly once.
+// A count-only paste (no view= line) is a harness/partial shape and keeps the guard and PASS lines optional.
+const NBSP = '\u00a0';
+const WS_REDS = [
+  ['NBSP before the count line', `${NBSP}orphan_rows=0`],
+  ['NBSP after the count line', `orphan_rows=0${NBSP}`],
+  ['NBSP-only extra line', `orphan_rows=0\n${NBSP}\n`],
+  ['ideographic space at line edge', 'orphan_rows=0\u3000'],
+  ['en space at line edge', '\u2002orphan_rows=0'],
+  ['zero-width space at line edge', '\u200borphan_rows=0'],
+  ['vertical tab at line edge', 'orphan_rows=0\u000b'],
+  ['form feed at line edge', '\u000corphan_rows=0'],
+  ['BOM at line edge', '\ufefforphan_rows=0'],
+  ['NBSP edge on a neutral line of a whole paste', FK_FULL.replace('b2_verify=PASS', `${NBSP}b2_verify=PASS`)],
+];
+for (const [name, text] of WS_REDS) {
+  test(`refuses: ${name}`, () => {
+    const r = build(fkText(text));
+    assert.equal(r.ok, false);
+    assert.ok(codes(r).includes('LINE_NOT_CLEAN'), JSON.stringify(r.refusals));
+  });
+}
+test('accepts: plain ASCII space, tab and CRLF at line edges (CRLF is accepted on purpose: real output piped through ssh/docker may carry it)', () => {
+  assert.equal(build(fkText(' \torphan_rows=0 \t\r\n')).ok, true);
+  assert.equal(build(fkText(FK_FULL.replace(/\n/g, '\r\n'))).ok, true);
+});
+const REQ_REDS = [
+  ['whole paste without guard orphan_rows', without(2)],
+  ['whole paste without guard foreign_keys_checked_nonzero', without(3)],
+  ['whole paste without b2_verify_fk=PASS', without(4)],
+  ['whole paste without final b2_verify=PASS', without(5)],
+  ['whole paste with neither guard', FK_LINES.filter((_, n) => n !== 2 && n !== 3).join('\n')],
+  ['whole paste with no PASS lines', FK_LINES.slice(0, 4).join('\n')],
+  ['whole paste with a duplicated guard', `${FK_FULL}guard orphan_rows value=0 expected=0`],
+  ['whole paste with a duplicated b2_verify=PASS', `${FK_FULL}b2_verify=PASS`],
+  ['whole paste with a duplicated view line', `${FK_FULL}${FK_LINES[0]}`],
+];
+for (const [name, text] of REQ_REDS) {
+  test(`refuses: ${name}`, () => {
+    const r = build(fkText(text));
+    assert.equal(r.ok, false);
+    assert.ok(codes(r).includes('LINE_NOT_CLEAN'), JSON.stringify(r.refusals));
+  });
+}
+test('guard and PASS lines are optional only for a count-only paste (no view=fk line; harness/partial shape): count line alone converts', () => {
+  assert.equal(build(fkText('foreign_keys=44 foreign_keys_with_orphans=0 orphan_rows=0')).ok, true);
+});
+test('a PASS line without a view line still never stands in for the count line', () => {
+  for (const t of ['b2_verify=PASS', 'b2_verify_fk=PASS\nb2_verify=PASS', `${FK_LINES[4]}\n${FK_LINES[5]}\n${FK_LINES[2]}\n${FK_LINES[3]}`]) {
+    assert.equal(build(fkText(t)).ok, false, t);
+  }
+});

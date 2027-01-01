@@ -154,10 +154,19 @@ function lineProblem(e, l) {
   if (l.exit !== 0) return `exit ${l.exit} is not 0 (4 is a tool refusal, 5 a verdict; never counted as clean)`;
   const hasText = typeof l.text === 'string' && !isObj(l.json);
   if (e.cmd === 'orphans' && hasText) {
-    const tl = l.text.split(/\r?\n/).map((x) => x.trim()).filter((x) => x.length > 0);
+    // only plain ASCII space, tab and CR are stripped at line edges (CRLF accepted on purpose); NBSP and every other unicode space stay and fail the allowlist
+    const tl = l.text.split('\n').map((x) => x.replace(/^[ \t\r]+|[ \t\r]+$/g, '')).filter((x) => x.length > 0);
     const okLine = tl.filter((x) => ORPHAN_OK_LINE.test(x));
     // strict allowlist: every line must be one of the known shapes, exactly one carries orphan_rows=0
-    return okLine.length === 1 && tl.every((x) => ORPHAN_OK_LINE.test(x) || ORPHAN_NEUTRAL_LINE.test(x)) ? null : 'text needs exactly one anchored orphan_rows=0 line and only known line shapes (anything else is refused)';
+    if (!(okLine.length === 1 && tl.every((x) => ORPHAN_OK_LINE.test(x) || ORPHAN_NEUTRAL_LINE.test(x)))) return 'text needs exactly one anchored orphan_rows=0 line and only known line shapes (anything else is refused)';
+    // a whole b2-verify.sh view=fk run always prints the view line, both guards and both PASS lines: once the view line is present all must be there, once each.
+    // A count-only paste (no view= line) is a harness/partial shape; there the guard and PASS lines stay optional.
+    if (tl.some((x) => x.startsWith('view='))) {
+      const once = (re) => tl.filter((x) => re.test(x)).length === 1;
+      const whole = [/^view=fk /, /^guard orphan_rows value=0 expected=0$/, /^guard foreign_keys_checked_nonzero value=yes expected=yes$/, /^b2_verify_fk=PASS$/, /^b2_verify=PASS$/].every(once);
+      if (!whole) return 'a whole b2-verify.sh paste (view= line present) needs the view line, both guard lines, b2_verify_fk=PASS and b2_verify=PASS exactly once each';
+    }
+    return null;
   }
   const j = isObj(l.json) ? l.json : null;
   if (!j) return 'no json result';
