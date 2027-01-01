@@ -222,7 +222,7 @@ const goodChain = (ctx, over = {}) => ({
 });
 const run = (ctx, chain) => verifier.evaluate(ctx.manifest, {
   now: ctx.now, reviews: ctx.reviews, remoteHeads: ctx.remoteHeads, registrationChain: chain,
-  readEvidence: (f) => (f in ctx.files ? ctx.files[f] : null), manifestSha256: 'f'.repeat(64),
+  readEvidence: (f) => (f in ctx.files ? ctx.files[f] : null), manifestSha256: 'f'.repeat(64), c14Recheck: () => [],
 });
 function moved(rep) { return rep.rows.filter((r) => codes(r).includes('MOVED_REMOTE')).map((r) => r.id); }
 

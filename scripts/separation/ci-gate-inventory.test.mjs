@@ -146,7 +146,7 @@ test('green evidence from --collect satisfies the real evaluator row 14; a faili
     const raw = Buffer.from(JSON.stringify(evidence));
     row.evidence = [{ file: 'evidence/c14.json', sha256: sha256Hex(raw) }]; row.blocker = null; row.verifiers = [];
     const candidate = { repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { sha: HEAD[k] }])) };
-    return evaluateRow(row, { candidate, policy: manifest.policy, now: NOW, readEvidence: () => raw, reviews: [], remoteHeads: HEAD }).reasons.map((x) => x.code).filter((c) => c !== 'NO_VERIFIER');
+    return evaluateRow(row, { candidate, policy: manifest.policy, now: NOW, readEvidence: () => raw, reviews: [], remoteHeads: HEAD, c14Recheck: () => [] }).reasons.map((x) => x.code).filter((c) => c !== 'NO_VERIFIER');
   };
   const { declared, observed } = good();
   assert.deepEqual(ev(withClassifier(run(declared, observed).evidence)), []);

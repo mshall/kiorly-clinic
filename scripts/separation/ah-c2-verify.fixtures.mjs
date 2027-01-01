@@ -123,6 +123,7 @@ export function evaluateFixture(mod, ctx) {
   return mod.evaluate(ctx.manifest, {
     now: ctx.now, reviews: ctx.reviews, remoteHeads: ctx.remoteHeads,
     readEvidence: (f) => (f in ctx.files ? ctx.files[f] : null), manifestSha256: 'f'.repeat(64),
+    c14Recheck: () => [], // H3: fixtures stand in for a clean recheck; c14-recheck.test.mjs runs the real one
   });
 }
 

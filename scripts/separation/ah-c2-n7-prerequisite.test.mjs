@@ -181,13 +181,18 @@ test('CLI level: valid N7 record at the candidate heads is eligible (exit 0); dr
     const heads = put('heads.json', c.remoteHeads);
     const run = (m) => spawnSync(process.execPath, [SRC, '--manifest', put('manifest.json', m), '--reviews', reviews, '--remote-heads', heads, '--now', c.now, '--json'], { encoding: 'utf8' });
     const ok = run(c.manifest);
-    assert.equal(ok.status, 0, ok.stderr);
-    assert.equal(JSON.parse(ok.stdout).verdict, 'ELIGIBLE_FOR_FOUNDER_SIGNATURE');
+    // H3: the CLI without --c14-recheck inputs cannot reach ELIGIBLE (fail closed); the only blocker is the row-14 recheck and N7 itself stays MET
+    assert.equal(ok.status, 1, ok.stderr);
+    const okRep = JSON.parse(ok.stdout);
+    assert.deepEqual(okRep.rows.filter((r) => r.state !== 'MET').map((r) => r.id), [14, 15]);
+    assert.ok(okRep.rows.find((r) => r.id === 14).reasons.some((x) => x.code === 'C14_RECHECK_MISMATCH'));
+    assert.ok(!okRep.rows.find((r) => r.id === 15).reasons.some((x) => x.code === 'N7_PREREQUISITE_UNMET'));
     const m2 = JSON.parse(JSON.stringify(c.manifest)); m2.c15Prerequisites[0].evidence = [];
     const no = run(m2);
     assert.equal(no.status, 1);
     const rep = JSON.parse(no.stdout);
     assert.equal(rep.verdict, 'NO_GO');
-    assert.ok(rep.rows.find((r) => r.id === 15).reasons.some((x) => x.code === 'N7_PREREQUISITE_UNMET'));
+    // H3: with row 14 NOT_MET the CLI stops at CRITERIA_1_14_NOT_ALL_MET before the N7 check; N7_PREREQUISITE_UNMET stays covered in-process by the evaluateFixture tests above
+    assert.ok(rep.rows.find((r) => r.id === 15).reasons.some((x) => x.code === 'CRITERIA_1_14_NOT_ALL_MET'));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
