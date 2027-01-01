@@ -513,3 +513,40 @@ test('L5: migrate applies the saved refresh-only plan file, not -auto-approve', 
   assert.match(applies[0], /migrate-drift\.plan/);
   assert.doesNotMatch(applies[0], /-auto-approve/);
 });
+
+// ---- Q-1095 reviewer follow-up: N1 stale verify marker, N2 .terraform/environment, N3 head-moved-after-verify test ----
+test('N1: a failed second verify removes the earlier q879-verify.txt so finalize refuses', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup', 'migrate', 'verify']);
+  assert.ok(fs.existsSync(path.join(fx.priv, 'q879-verify.txt')), 'verify marker exists after a pass');
+  toFinal(fx);
+  // second verify fails on plan counts (preflight recorded 11 add; verify now sees 12)
+  const bad = run(fx, ['--apply', '--step', 'verify'], { ...env, FAKE_PLAN: 'Plan: 12 to add, 0 to change, 0 to destroy.' });
+  assert.equal(bad.rc, 1, bad.out);
+  assert.ok(!fs.existsSync(path.join(fx.priv, 'q879-verify.txt')), 'stale verify marker removed on failure');
+  const fin = run(fx, ['--apply', '--step', 'finalize'], env);
+  assert.equal(fin.rc, 3, fin.out); assert.match(fin.out, /q879-verify\.txt missing/);
+});
+test('N2: a non-default workspace selected by .terraform/environment is refused (default or absent passes)', () => {
+  const fx = fixture();
+  const envf = path.join(fx.repo, STACK_REL, '.terraform', 'environment');
+  fs.writeFileSync(envf, 'staging\n');
+  sh('git add -A && git -c user.name=t -c user.email=t@t commit -q -m env', fx.repo);
+  const r = run(fx, ['--apply', '--step', 'preflight'], apply(fx));
+  assert.equal(r.rc, 3, r.out); assert.match(r.out, /workspace|environment/);
+  assert.doesNotMatch(read(fx, 'tofu.log'), /plan/);
+  const fx2 = fixture();
+  fs.writeFileSync(path.join(fx2.repo, STACK_REL, '.terraform', 'environment'), 'default\n');
+  sh('git add -A && git -c user.name=t -c user.email=t@t commit -q -m env', fx2.repo);
+  const ok = run(fx2, ['--apply', '--step', 'preflight'], apply(fx2));
+  assert.equal(ok.rc, 0, ok.out); assert.match(ok.out, /PREFLIGHT_OK/);
+});
+test('N3: finalize refuses a head that moved to another ENCRYPTED object after verify (message names the verified head)', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup', 'migrate', 'verify']);
+  toFinal(fx);
+  fs.writeFileSync(path.join(fx.shim, 'v', 'v7'), '{"serial":9,"lineage":"x","meta":{},"encrypted_data":"other"}');
+  setHead(fx, 'v7');
+  const r = run(fx, ['--apply', '--step', 'finalize'], env);
+  assert.equal(r.rc, 1, r.out); assert.match(r.out, /differs from the verified head/);
+});

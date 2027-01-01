@@ -168,6 +168,10 @@ fetch_version() { # $1 version id (or empty = head) $2 outfile -> prints version
 require_backend_bound() { # H1: the tofu backend must be the bucket/key/region this script backs up, reads and verifies
   local f="$STACK/.terraform/terraform.tfstate" r
   [ -f "$f" ] || pre "tofu backend state .terraform/terraform.tfstate is missing under $STACK_REL: run tofu init with the reviewed -backend-config for STATE_BUCKET/STATE_KEY first (H1)"
+  if [ -f "$STACK/.terraform/environment" ]; then
+    local wsn; wsn="$(tr -d '[:space:]' < "$STACK/.terraform/environment" 2>/dev/null || true)"
+    { [ -z "$wsn" ] || [ "$wsn" = "default" ]; } || pre "tofu workspace selected by .terraform/environment is '$wsn', not the default workspace: this script only handles the default workspace (refusing)"
+  fi
   r="$(node -e '
 const fs=require("fs");const [f,wb,wk,wr]=process.argv.slice(1);
 let d;try{d=JSON.parse(fs.readFileSync(f,"utf8"))}catch(e){console.log("invalid: cannot parse .terraform/terraform.tfstate");process.exit(0)}
@@ -297,6 +301,7 @@ migrate)
 verify)
   require_marker q879-preflight.txt; require_marker q879-migrate.txt
   [ "$(mark_get "$P/q879-migrate.txt" ok)" = "true" ] || pre "migration did not complete; use rollback"
+  rm -f "$P/q879-verify.txt" 2>/dev/null || true  # N1: a verify attempt clears any earlier pass; the marker is written only on full success
   require_backend_bound
   require_key_pinned
   VH="$(fetch_version "" "$P/verify-head.tfstate")" || cant "cannot read the head object"
