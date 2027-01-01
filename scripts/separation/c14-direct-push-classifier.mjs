@@ -71,6 +71,16 @@ export const MAILBOX_NAME = /^\d{8}T\d{4}Z\d?-[A-Za-z0-9._-]+\.md$/;
 export const QUEUE_RE = /^_docs\/agent-queue\/(?:[^/]+\/)*[^/]+\.md$/;
 export const PROGRESS_RE = /^_docs\/(?:[^/]+\/)*PROGRESS[A-Za-z0-9_.-]*\.md$/;
 export const MAX_RECORD_BYTES = 262144;
+/** _docs/LLM_HANDOFF.md structural class A (coordinator ruling 1 Jan 2027, tightening only). A commit may add or change in place only rows of
+ * the Active-claims table and dated list lines of section 12; everything else (standing rules in sections 0, 0b rules 1-8, 9, any heading,
+ * header row, note, request line) stays B. Net growth is capped so a row cannot carry a long prose payload. */
+export const HANDOFF_PATH = '_docs/LLM_HANDOFF.md';
+export const HANDOFF_MAX_GROWTH_BYTES = 6000;
+export const HANDOFF_MAX_BYTES = 4194304;
+const HANDOFF_CLAIMS_MARKER = /^\*\*Active claims\b/;
+const HANDOFF_LOG_HEADING = /^## 12\. /;
+const HANDOFF_LOG_LINE = /^- (?:\d{1,2} [A-Z][a-z]{2,8} 20\d\d|20\d\d-\d\d-\d\d)\b/;
+const HANDOFF_ROW = /^\|.*\|\s*$/;
 export const MAX_QUEUE_BYTES = 33554432; // WORK_QUEUE.md is a large living table; the 256 KiB mailbox cap would misflag it
 export const CODE_EXT_IN_DOCS = /\.(?:mjs|cjs|js|jsx|ts|tsx|sh|bash|zsh|py|rb|sql|prisma|ya?ml|toml|ini|env|tf|tfvars|gradle|swift|kt|java|go|rs|html?|css|plist|lock)$/i;
 export const ALWAYS_CODE_RE = /^(?:\.github\/|scripts\/ci\/|\.husky\/|\.claude\/|CODEOWNERS$|\.github\/CODEOWNERS$)/;
@@ -89,6 +99,7 @@ export const RULES_DESCRIPTOR = Object.freeze({
   precedence: 'C > B > A; A is a narrow allowlist, docs default to B, non-docs default to C, root *.md is B',
   frontMatterScan: 'to closing --- with no line cap; unclosed block stays B (B_MAILBOX_FRONTMATTER_UNREADABLE); one pair of surrounding quotes stripped from values',
   thresholds: THRESHOLDS,
+  handoffStructural: { path: HANDOFF_PATH, maxGrowthBytes: HANDOFF_MAX_GROWTH_BYTES, maxBytes: HANDOFF_MAX_BYTES, claimsMarker: HANDOFF_CLAIMS_MARKER.source, logHeading: HANDOFF_LOG_HEADING.source, logLine: HANDOFF_LOG_LINE.source, row: HANDOFF_ROW.source, rule: 'status M, modes 100644; only claims-table data rows (header and separator protected) and section 12 dated lines may be added or changed in place; every other line byte-identical and in order; no deletion without replacement; growth cap; no secret-like added line' },
 });
 const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((q) => [q, x[q]])) : x));
 export const sha256 = (s) => createHash('sha256').update(s).digest('hex');
@@ -201,6 +212,37 @@ export function buildDocRefs(texts) {
   return { tokens: list, consumed: (p) => list.some((t) => p === t || p.startsWith(t.endsWith('/') ? t : `${t}/`)) };
 }
 
+/** Tag each line: edit=true for an EDITABLE line (claims-table data row, or dated section 12 log line), false for a protected line. */
+function handoffLineTags(text) {
+  let mode = 'none'; let tableLine = 0;
+  return String(text).split('\n').map((l) => {
+    if (/^#{1,6} /.test(l)) { mode = HANDOFF_LOG_HEADING.test(l) ? 'log' : 'none'; return { l, edit: false }; }
+    if (HANDOFF_CLAIMS_MARKER.test(l)) { mode = 'claims'; tableLine = 0; return { l, edit: false }; }
+    if (mode === 'claims' && /^\*\*[^*]/.test(l)) { mode = 'none'; return { l, edit: false }; }
+    if (mode === 'claims' && HANDOFF_ROW.test(l)) { tableLine += 1; return { l, edit: tableLine > 2 }; }
+    if (mode === 'log' && HANDOFF_LOG_LINE.test(l)) return { l, edit: true };
+    return { l, edit: false };
+  });
+}
+/** Pure. true only when newText differs from oldText solely by added or in-place changed EDITABLE lines (see HANDOFF_PATH). Every protected
+ * line (standing rules, headings, table header and separator, notes, requests, all other sections) must be byte-identical and in order. */
+export function handoffStructuralChange(oldText, newText) {
+  if (typeof oldText !== 'string' || typeof newText !== 'string' || oldText === newText) return false;
+  const grow = Buffer.byteLength(newText) - Buffer.byteLength(oldText);
+  if (Buffer.byteLength(newText) > HANDOFF_MAX_BYTES || grow > HANDOFF_MAX_GROWTH_BYTES) return false;
+  const o = handoffLineTags(oldText); const n = handoffLineTags(newText);
+  const po = o.filter((x) => !x.edit).map((x) => x.l); const pn = n.filter((x) => !x.edit).map((x) => x.l);
+  if (po.length !== pn.length || po.some((l, i) => l !== pn[i])) return false;
+  const tally = (a) => { const m = new Map(); for (const x of a) if (x.edit) m.set(x.l, (m.get(x.l) ?? 0) + 1); return m; };
+  const mo = tally(o); const mn = tally(n);
+  let removed = 0; const addedLines = [];
+  for (const [k, c] of mo) removed += Math.max(0, c - (mn.get(k) ?? 0));
+  for (const [k, c] of mn) for (let i = 0; i < Math.max(0, c - (mo.get(k) ?? 0)); i++) addedLines.push(k);
+  if (addedLines.length === 0 || removed > addedLines.length) return false; // nothing structural added, or a line deleted without a replacement
+  if (findInContent(HANDOFF_PATH, addedLines.join('\n')).length) return false;
+  return true;
+}
+
 /** One changed path. ch = { path, status: A|M|D|T, oldMode, newMode, content? (Buffer|string|null for the new blob) }, ctx = { docRefs? }. Returns { cls, rule, why, all }. */
 export function classifyChange(ch, ctx = {}) {
   const hits = [];
@@ -236,6 +278,8 @@ export function classifyChange(ch, ctx = {}) {
         else if (wired) hits.push(hit('B', 'B_WIRED_INTO_WORKFLOW', 'a workflow references this record'));
         else hits.push(hit('A', QUEUE_RE.test(path) ? 'A_AGENT_QUEUE_RECORD' : 'A_PROGRESS_REPORT', 'task-queue or progress record; consumers are advisory lint/index scripts that no workflow runs'));
       } else if (QUEUE_RE.test(path) || PROGRESS_RE.test(path)) hits.push(hit('B', 'B_QUEUE_DELETED', 'queue or progress record deleted or retyped'));
+      else if (path === HANDOFF_PATH && status === 'M' && ch.oldMode === '100644' && ch.newMode === '100644' && ch.oldContent != null && ch.content != null
+        && handoffStructuralChange(String(ch.oldContent), String(ch.content))) hits.push(hit('A', 'A_HANDOFF_STRUCTURAL', 'LLM_HANDOFF: only claims-table rows or dated section 12 log lines added or changed in place; standing rules untouched'));
       else hits.push(hit('B', GOVERNANCE_PREFIXES.some((p) => path.startsWith(p)) ? 'B_GOVERNANCE_DOC' : 'B_DOC_DEFAULT', 'documentation not on the explicit class A list'));
     }
   }
@@ -279,7 +323,7 @@ export function changesOf(git, commit) {
   for (let i = 0; i < t.length; i++) {
     const m = /^:(\d{6}) (\d{6}) ([0-9a-f]{40}) ([0-9a-f]{40}) ([A-Z])\d*$/.exec(t[i]);
     if (!m) continue;
-    out.push({ path: t[++i], status: m[5], oldMode: m[1], newMode: m[2], newBlob: m[4] });
+    out.push({ path: t[++i], status: m[5], oldMode: m[1], newMode: m[2], newBlob: m[4], oldBlob: m[3] });
   }
   return out;
 }
@@ -338,8 +382,8 @@ export function attachDirectClasses(commits, git, docRefs) {
     return { c, commit: { sha: c.sha, parents: toks.slice(1) } };
   });
   const changes = rows.map((r) => changesOf(git, r.commit));
-  const blobs = readBlobs(git, changes.flatMap((cs) => cs.filter((ch) => (ch.status === 'A' || ch.status === 'M') && (ch.path.startsWith(MAILBOX_DIR) || QUEUE_RE.test(ch.path) || PROGRESS_RE.test(ch.path))).map((ch) => ch.newBlob)));
-  rows.forEach((r, i) => { r.c.directClass = classifyCommit(changes[i].map((ch) => ({ ...ch, content: blobs.get(ch.newBlob) ?? null })), { docRefs }).cls; });
+  const blobs = readBlobs(git, changes.flatMap((cs) => cs.filter((ch) => (ch.status === 'A' || ch.status === 'M') && (ch.path.startsWith(MAILBOX_DIR) || QUEUE_RE.test(ch.path) || PROGRESS_RE.test(ch.path) || ch.path === HANDOFF_PATH)).flatMap((ch) => (ch.path === HANDOFF_PATH ? [ch.newBlob, ch.oldBlob] : [ch.newBlob]))));
+  rows.forEach((r, i) => { r.c.directClass = classifyCommit(changes[i].map((ch) => ({ ...ch, content: blobs.get(ch.newBlob) ?? null, oldContent: ch.path === HANDOFF_PATH ? (blobs.get(ch.oldBlob) ?? null) : undefined })), { docRefs }).cls; });
   return commits;
 }
 
@@ -355,7 +399,7 @@ export function analyzeRange({ repo, git, start, head, prAttribution, accepted =
     const row = { sha: c.sha, subject: c.subject, author: c.author, committer: c.committer, at: c.at, prNumbers, parents: c.parents.length, changes: [] };
     if (prNumbers.length === 0) {
       row.changes = changesOf(git, c);
-      for (const ch of row.changes) if ((ch.status === 'A' || ch.status === 'M') && (ch.path.startsWith(MAILBOX_DIR) || QUEUE_RE.test(ch.path) || PROGRESS_RE.test(ch.path))) needBlobs.push(ch.newBlob);
+      for (const ch of row.changes) if ((ch.status === 'A' || ch.status === 'M') && (ch.path.startsWith(MAILBOX_DIR) || QUEUE_RE.test(ch.path) || PROGRESS_RE.test(ch.path) || ch.path === HANDOFF_PATH)) needBlobs.push(ch.newBlob, ...(ch.path === HANDOFF_PATH ? [ch.oldBlob] : []));
     }
     rows.push(row);
   }
@@ -363,7 +407,7 @@ export function analyzeRange({ repo, git, start, head, prAttribution, accepted =
   for (const row of rows) {
     if (row.prNumbers.length > 0) { row.direct = false; row.originalCounted = false; row.cls = null; continue; }
     row.direct = true;
-    const res = classifyCommit(row.changes.map((ch) => ({ ...ch, content: blobs.get(ch.newBlob) ?? null })), { docRefs });
+    const res = classifyCommit(row.changes.map((ch) => ({ ...ch, content: blobs.get(ch.newBlob) ?? null, oldContent: ch.path === HANDOFF_PATH ? (blobs.get(ch.oldBlob) ?? null) : undefined })), { docRefs });
     row.originalCounted = originalCounted(row, acceptedShas);
     row.acceptedByDeclared = acceptedShas.has(row.sha);
     row.cls = res.cls; row.rules = res.rules; row.topRule = res.topRule ?? null; row.topPath = res.topPath ?? null;

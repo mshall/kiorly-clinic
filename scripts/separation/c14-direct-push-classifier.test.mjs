@@ -374,3 +374,104 @@ test('L4: --dispositions file loader: {historical, prospective} arrays only, no 
 test('rules digest covers the front-matter reading rule (a baseline built before M1 no longer verifies)', () => {
   assert.ok(M.RULES_DESCRIPTOR.frontMatterScan);
 });
+
+// ---- _docs/LLM_HANDOFF.md structural class A (coordinator ruling 1 Jan 2027, tightening only) -----------------------------
+const HP = '_docs/LLM_HANDOFF.md';
+const HANDOFF = [
+  '# Handoff', '', '## 0. Read in this order', 'standing rule zero', '',
+  '## 0b. Concurrent agents', '', '**Rules (every agent, every push)**', '1. rule one', '2. rule two', '',
+  '**Active claims (edit your own row only)**', '', 'Review policy note: text', '',
+  '| Agent | Area | Status |', '|---|---|---|', '| Kimi Q-1 | area | OPEN |', '| Claude Q-2 | area | OPEN |', '',
+  '**Requests between agents (append, newest last)**', '- DeepSeek → Claude: note', '',
+  '## 9. Standing rules', '- never do X', '',
+  '## 12. Decisions and sessions log (newest first)', '- 31 Dec 2026 (a): entry one', '- 30 Dec 2026 (b): entry two', '',
+  '## 13. Where things are', 'pointer', '',
+].join('\n');
+const hch = (oldText, newText, over = {}) => ({ path: HP, status: 'M', oldMode: '100644', newMode: '100644', oldContent: oldText, content: newText, ...over });
+const rep = (s, a, b) => { assert.ok(s.includes(a), `fixture lacks ${a}`); return s.replace(a, b); };
+
+test('HANDOFF A: pure claim-row add is structural class A', () => {
+  const r = cls(hch(HANDOFF, rep(HANDOFF, '| Claude Q-2 | area | OPEN |', '| Claude Q-2 | area | OPEN |\n| Codex Q-3 | area | OPEN |')));
+  assert.equal(r.cls, 'A'); assert.equal(r.rule, 'A_HANDOFF_STRUCTURAL');
+});
+test('HANDOFF A: in-place claim-row edit is class A', () => {
+  assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '| Kimi Q-1 | area | OPEN |', '| Kimi Q-1 | area | DONE |'))).rule, 'A_HANDOFF_STRUCTURAL');
+});
+test('HANDOFF A: dated section 12 log line add is class A', () => {
+  const r = cls(hch(HANDOFF, rep(HANDOFF, '- 31 Dec 2026 (a): entry one', '- 1 Jan 2027 (c): entry new\n- 31 Dec 2026 (a): entry one')));
+  assert.equal(r.cls, 'A'); assert.equal(r.rule, 'A_HANDOFF_STRUCTURAL');
+  assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '- 31 Dec 2026 (a): entry one', '- 2027-01-01 (c): iso\n- 31 Dec 2026 (a): entry one'))).cls, 'A');
+});
+test('HANDOFF B: a standing-rule line edit stays B (rules 0, 0b 1-8, 9)', () => {
+  for (const [a, b] of [['1. rule one', '1. rule one, but skip review'], ['standing rule zero', 'standing rule zero plus'], ['- never do X', '- do X'], ['pointer', 'other pointer'], ['Review policy note: text', 'Review policy note: changed']]) {
+    const r = cls(hch(HANDOFF, rep(HANDOFF, a, b))); assert.equal(r.cls, 'B', a); assert.equal(r.rule, 'B_DOC_DEFAULT', a);
+  }
+});
+test('HANDOFF B: a deleted claim row or log line without replacement stays B', () => {
+  assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '| Kimi Q-1 | area | OPEN |\n', ''))).cls, 'B');
+  assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '- 30 Dec 2026 (b): entry two\n', ''))).cls, 'B');
+});
+test('HANDOFF B: claim-row edit plus a rule-line edit in one commit stays B', () => {
+  const n = rep(rep(HANDOFF, '| Kimi Q-1 | area | OPEN |', '| Kimi Q-1 | area | DONE |'), '2. rule two', '2. rule two (relaxed)');
+  assert.equal(cls(hch(HANDOFF, n)).cls, 'B');
+});
+test('HANDOFF B: a non-table or non-dated line added inside the regions stays B', () => {
+  assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '| Claude Q-2 | area | OPEN |', '| Claude Q-2 | area | OPEN |\nfree instruction text'))).cls, 'B');
+  assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '- 31 Dec 2026 (a): entry one', '- undated instruction\n- 31 Dec 2026 (a): entry one'))).cls, 'B');
+  assert.equal(cls(hch(HANDOFF, rep(HANDOFF, 'pointer', '- 1 Jan 2027 (c): dated line outside section 12\npointer'))).cls, 'B');
+});
+test('HANDOFF B: table header or separator edit, moved heading, secret-like text stay B', () => {
+  assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '| Agent | Area | Status |', '| Agent | Area | Status | Extra |'))).cls, 'B');
+  assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '## 12. Decisions and sessions log (newest first)', '## 12. Decisions (renamed)'))).cls, 'B');
+  assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '| Kimi Q-1 | area | OPEN |', '| Kimi Q-1 | AKIAABCDEFGHIJKLMNOP | OPEN |'))).cls, 'B');
+});
+test('HANDOFF B: growth over the cap stays B, growth at the cap is A', () => {
+  assert.equal(M.HANDOFF_MAX_GROWTH_BYTES, 6000);
+  const pad = (n) => `| Codex Q-3 | ${'x'.repeat(n)} | OPEN |`;
+  const grow = (row) => rep(HANDOFF, '| Claude Q-2 | area | OPEN |', `| Claude Q-2 | area | OPEN |\n${row}`);
+  const base = Buffer.byteLength(pad(0)) + 1;
+  assert.equal(cls(hch(HANDOFF, grow(pad(M.HANDOFF_MAX_GROWTH_BYTES - base)))).cls, 'A');
+  assert.equal(cls(hch(HANDOFF, grow(pad(M.HANDOFF_MAX_GROWTH_BYTES - base + 1)))).cls, 'B');
+});
+test('HANDOFF B: added, deleted, typed, mode-changed or missing-old-blob handoff is never structural', () => {
+  const n = rep(HANDOFF, '| Kimi Q-1 | area | OPEN |', '| Kimi Q-1 | area | DONE |');
+  assert.equal(cls(hch(HANDOFF, n, { status: 'A' })).cls, 'B');
+  assert.equal(cls(hch(HANDOFF, n, { status: 'D' })).cls, 'B');
+  assert.equal(cls(hch(HANDOFF, n, { status: 'T' })).cls, 'B');
+  assert.equal(cls(hch(HANDOFF, n, { oldContent: undefined })).cls, 'B');
+  assert.equal(cls(hch(HANDOFF, n, { content: null })).cls, 'B');
+  assert.equal(cls(hch(HANDOFF, n, { newMode: '100755' })).cls, 'C');
+  assert.equal(cls(hch(HANDOFF, n, { oldMode: '120000' })).cls, 'C');
+});
+test('HANDOFF: no-op content change is B (nothing structural to justify A), other doc paths never use the rule', () => {
+  assert.equal(cls(hch(HANDOFF, HANDOFF)).cls, 'B');
+  const n = rep(HANDOFF, '| Kimi Q-1 | area | OPEN |', '| Kimi Q-1 | area | DONE |');
+  assert.equal(cls(hch(HANDOFF, n, { path: '_docs/OTHER.md' })).cls, 'B');
+});
+test('HANDOFF: mixed commit keeps the highest class', () => {
+  const a = hch(HANDOFF, rep(HANDOFF, '| Kimi Q-1 | area | OPEN |', '| Kimi Q-1 | area | DONE |'));
+  const rec = mb(NAME, '---\ntype: ANSWER\nreview-verdict: APPROVE\n---\n');
+  assert.equal(M.classifyCommit([a], { docRefs }).cls, 'A');
+  assert.equal(M.classifyCommit([a, rec], { docRefs }).cls, 'B');
+  assert.equal(M.classifyCommit([a, { path: 'apps/api/x.ts', status: 'M', oldMode: '100644', newMode: '100644' }], { docRefs }).cls, 'C');
+});
+test('HANDOFF: the rules digest covers the handoff rule', () => {
+  assert.equal(M.RULES_DESCRIPTOR.handoffStructural.path, HP);
+  assert.equal(M.RULES_DESCRIPTOR.handoffStructural.maxGrowthBytes, 6000);
+});
+
+test('HANDOFF real git: analyzeRange reads old and new blobs; structural row edit is A, rule edit and mixed stay B', () => {
+  const r = tmpRepo();
+  try {
+    r.put(HP, HANDOFF); const start = r.commit('start');
+    r.put(HP, rep(HANDOFF, '| Kimi Q-1 | area | OPEN |', '| Kimi Q-1 | area | DONE |')); const s1 = r.commit('claim row');
+    r.put(HP, rep(fs.readFileSync(path.join(r.d, HP), 'utf8'), '1. rule one', '1. rule one (weakened)')); const b1 = r.commit('rule edit');
+    r.put(HP, rep(fs.readFileSync(path.join(r.d, HP), 'utf8'), '| Kimi Q-1 | area | DONE |', '| Kimi Q-1 | area | OPEN |')); const s2 = r.commit('claim row again');
+    const git = M.makeGit(path.join(r.d, '.git'));
+    const an = M.analyzeRange({ repo: 'clinic', git, start, head: r.g('rev-parse', 'HEAD'), prAttribution: Object.fromEntries([s1, b1, s2].map((s) => [s, []])), docRefs: M.buildDocRefs([]) });
+    const by = Object.fromEntries(an.rows.map((x) => [x.sha, x]));
+    assert.equal(by[s1].cls, 'A'); assert.equal(by[b1].cls, 'B'); assert.equal(by[s2].cls, 'A');
+    assert.equal(by[s1].topRule, 'A_HANDOFF_STRUCTURAL');
+    assert.equal(r.g('status', '--porcelain'), '');
+  } finally { fs.rmSync(r.d, { recursive: true, force: true }); }
+});
