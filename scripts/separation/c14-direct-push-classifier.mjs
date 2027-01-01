@@ -373,6 +373,15 @@ export function scanDocRefs(git, rev) {
 }
 
 
+/** Attach blob contents to a change. LLM_HANDOFF blobs are megabytes each, so they are read per change (two blobs), never in the shared batch
+ * (one batch of every handoff revision of a range exceeds the 1 GiB buffer). Only a plain M of the handoff path ever needs them. */
+function withContent(git, ch, blobs) {
+  if (ch.path !== HANDOFF_PATH) return { ...ch, content: blobs.get(ch.newBlob) ?? null };
+  if (ch.status !== 'M' || ch.oldMode !== '100644' || ch.newMode !== '100644') return { ...ch, content: null };
+  const two = readBlobs(git, [ch.oldBlob, ch.newBlob]);
+  return { ...ch, content: two.get(ch.newBlob) ?? null, oldContent: two.get(ch.oldBlob) ?? null };
+}
+
 /** Integration hook (proposal for ci-gate-inventory.mjs collectRepo): sets `directClass` ('A'|'B'|'C'|'NONE') on every collected commit that has no merged PR,
  * from local git and the same rules. commits = [{ sha, prNumbers, paths }] as collectCommits returns them. Pure read; returns the same array. */
 export function attachDirectClasses(commits, git, docRefs) {
@@ -382,8 +391,8 @@ export function attachDirectClasses(commits, git, docRefs) {
     return { c, commit: { sha: c.sha, parents: toks.slice(1) } };
   });
   const changes = rows.map((r) => changesOf(git, r.commit));
-  const blobs = readBlobs(git, changes.flatMap((cs) => cs.filter((ch) => (ch.status === 'A' || ch.status === 'M') && (ch.path.startsWith(MAILBOX_DIR) || QUEUE_RE.test(ch.path) || PROGRESS_RE.test(ch.path) || ch.path === HANDOFF_PATH)).flatMap((ch) => (ch.path === HANDOFF_PATH ? [ch.newBlob, ch.oldBlob] : [ch.newBlob]))));
-  rows.forEach((r, i) => { r.c.directClass = classifyCommit(changes[i].map((ch) => ({ ...ch, content: blobs.get(ch.newBlob) ?? null, oldContent: ch.path === HANDOFF_PATH ? (blobs.get(ch.oldBlob) ?? null) : undefined })), { docRefs }).cls; });
+  const blobs = readBlobs(git, changes.flatMap((cs) => cs.filter((ch) => (ch.status === 'A' || ch.status === 'M') && (ch.path.startsWith(MAILBOX_DIR) || QUEUE_RE.test(ch.path) || PROGRESS_RE.test(ch.path))).map((ch) => ch.newBlob)));
+  rows.forEach((r, i) => { r.c.directClass = classifyCommit(changes[i].map((ch) => (withContent(git, ch, blobs))), { docRefs }).cls; });
   return commits;
 }
 
@@ -399,7 +408,7 @@ export function analyzeRange({ repo, git, start, head, prAttribution, accepted =
     const row = { sha: c.sha, subject: c.subject, author: c.author, committer: c.committer, at: c.at, prNumbers, parents: c.parents.length, changes: [] };
     if (prNumbers.length === 0) {
       row.changes = changesOf(git, c);
-      for (const ch of row.changes) if ((ch.status === 'A' || ch.status === 'M') && (ch.path.startsWith(MAILBOX_DIR) || QUEUE_RE.test(ch.path) || PROGRESS_RE.test(ch.path) || ch.path === HANDOFF_PATH)) needBlobs.push(ch.newBlob, ...(ch.path === HANDOFF_PATH ? [ch.oldBlob] : []));
+      for (const ch of row.changes) if ((ch.status === 'A' || ch.status === 'M') && (ch.path.startsWith(MAILBOX_DIR) || QUEUE_RE.test(ch.path) || PROGRESS_RE.test(ch.path))) needBlobs.push(ch.newBlob);
     }
     rows.push(row);
   }
@@ -407,7 +416,7 @@ export function analyzeRange({ repo, git, start, head, prAttribution, accepted =
   for (const row of rows) {
     if (row.prNumbers.length > 0) { row.direct = false; row.originalCounted = false; row.cls = null; continue; }
     row.direct = true;
-    const res = classifyCommit(row.changes.map((ch) => ({ ...ch, content: blobs.get(ch.newBlob) ?? null, oldContent: ch.path === HANDOFF_PATH ? (blobs.get(ch.oldBlob) ?? null) : undefined })), { docRefs });
+    const res = classifyCommit(row.changes.map((ch) => (withContent(git, ch, blobs))), { docRefs });
     row.originalCounted = originalCounted(row, acceptedShas);
     row.acceptedByDeclared = acceptedShas.has(row.sha);
     row.cls = res.cls; row.rules = res.rules; row.topRule = res.topRule ?? null; row.topPath = res.topPath ?? null;
