@@ -3,11 +3,13 @@ set -eu
 # Exit-code contract (A6, same as the platform and marketplace documents): 0 = RESULT PASS, 1 = RESULT FAIL (a failed assertion), 2 = could not check (refused input, a role secret missing from the bag). Note: `pwo` reads the OLD login key kiorly_provider_password, which the document needs in BOTH phases for the o01-o03 and x-old probes; it is a check-document read, not a switch-preflight path (providersplit-switch2-preflight.sh only reads the runtime and migrator keys).
 # Phase (A3): `bridge` (default, pre-switch) asserts the old login works (o01 to o03, x-old rows) and is a bridge member (c22); `retired` (after the founder-authorized N7 NOLOGIN) expects the old login NOT to authenticate (o01 to o03 and x-old rows deny with SQLSTATE 28000), adds c27 (rolcanlogin = f) and prints c22 as information only (membership is not revoked by N7).
 # Evidence wording (C03, coordinator ruling A7 item 4, threshold 123 unchanged): denials_checked is the sum of per-table catalog sweep cells (R1, same four sweeps as platformsplit-roles-check.sh) and refused statements. The 123 threshold is met by the per-table catalog sweep, NEVER by refused statements alone (the breakdown line prints both counts); the C3 record must say "per-table catalog sweep", not "negative tests". No existing row changed meaning.
-# OPT-IN strict mode (C03 review 349 Low 1; default OFF, so existing runs and output are unchanged): set REQUIRE_DENIAL_FLOOR=123 in the environment and the run exits non-zero (one extra failure, RESULT FAIL) when denials_checked is below the floor. Unset or empty = current behavior. The value must be a whole number, otherwise the run is refused (exit 2). The 123 floor itself is unchanged and is never lowered here. Counts such as "about 2594 / 2611" are CODE-READ estimates, UNVERIFIED until a measured TEST run.
+# OPT-IN strict mode (C03 review 349 Low 1; default OFF, so existing runs and output are unchanged): set REQUIRE_DENIAL_FLOOR=123 in the environment and the run exits non-zero (one extra failure, RESULT FAIL) when denials_checked is below the floor. Unset or empty = current behavior. The value must be a whole number of at most 100000 (longer than 9 digits or above 100000 is refused, exit 2), otherwise the run is refused (exit 2); the comparison fails closed. The 123 floor itself is unchanged and is never lowered here. Counts such as "about 2594 / 2611" are CODE-READ estimates, UNVERIFIED until a measured TEST run.
 V="{{view}}"
 case "$V" in catalog|negative|all) ;; *) echo "refused: unknown view"; exit 2;; esac
 FLOOR="$(printenv REQUIRE_DENIAL_FLOOR || true)"
 case "$FLOOR" in ""|*[!0-9]*) [ -z "$FLOOR" ] || { echo "refused: REQUIRE_DENIAL_FLOOR must be a whole number"; exit 2; };; esac
+case "$FLOOR" in ??????????*) echo "refused: REQUIRE_DENIAL_FLOOR must be a whole number of at most 100000"; exit 2;; esac
+if [ -n "$FLOOR" ] && [ "$FLOOR" -gt 100000 ]; then echo "refused: REQUIRE_DENIAL_FLOOR must be a whole number of at most 100000"; exit 2; fi
 PH="{{phase}}"
 case "$PH" in bridge|retired) ;; *) echo "refused: unknown phase"; exit 2;; esac
 . "${KX_LIB:-/usr/local/lib/kx/kx-lib.sh}"
@@ -161,7 +163,7 @@ if [ "$V" = negative ] || [ "$V" = all ]; then
   fi
 fi
 note "denials_breakdown per_table_catalog_sweep_cells=$SWC catalog_absence_checks=$CD refused_statements=$BD (the 123 threshold is met by the per-table catalog sweep, never by refused statements)"
-if [ -n "$FLOOR" ] && [ "$DN" -lt "$FLOOR" ]; then FAIL=$((FAIL+1)); note "strict FAIL denials_checked=$DN below REQUIRE_DENIAL_FLOOR=$FLOOR"; fi
+if [ -n "$FLOOR" ] && ! [ "$DN" -ge "$FLOOR" ] 2>/dev/null; then FAIL=$((FAIL+1)); note "strict FAIL denials_checked=$DN below REQUIRE_DENIAL_FLOOR=$FLOOR"; fi
 echo "SUMMARY view=$V grants_checked=$GR denials_checked=$DN failures=$FAIL catalog_checks=$CAT"
 # a failed assertion must fail the SSM document (non-zero), not only print RESULT FAIL (A6 fix: this document used to print RESULT FAIL and still exit 0)
 if [ "$FAIL" = 0 ]; then echo "RESULT PASS"; exit 0; else echo "RESULT FAIL"; exit 1; fi

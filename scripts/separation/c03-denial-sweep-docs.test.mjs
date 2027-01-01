@@ -178,7 +178,16 @@ for (const d of DOCS) {
   });
 
   test(`${d.key}: a non-numeric REQUIRE_DENIAL_FLOOR is refused (exit 2) before any query`, () => {
-    for (const v of ['abc', '12x', '-1', '1.5']) { const r = run({ REQUIRE_DENIAL_FLOOR: v }); assert.equal(r.status, 2, `${v}: ${r.out}`); assert.match(r.out, /refused: REQUIRE_DENIAL_FLOOR must be a whole number/); assert.equal(r.log, '', 'no docker call'); }
+    for (const v of ['abc', '12x', '123abc', '-1', '1e3', ' 123', '1.5', '0x10']) { const r = run({ REQUIRE_DENIAL_FLOOR: v }); assert.equal(r.status, 2, `${v}: ${r.out}`); assert.match(r.out, /refused: REQUIRE_DENIAL_FLOOR must be a whole number/); assert.equal(r.log, '', 'no docker call'); }
+  });
+
+  test(`${d.key}: an out-of-range REQUIRE_DENIAL_FLOOR is refused (exit 2, no query); 100000 accepted; a floor above the count still fails; 0 and empty stay no-ops`, () => {
+    for (const v of ['99999999999999999999999', '9223372036854775808', '1000000000', '100001', '0000000123']) { const r = run({ REQUIRE_DENIAL_FLOOR: v }); assert.equal(r.status, 2, `${v}: ${r.out}`); assert.match(r.out, /refused: REQUIRE_DENIAL_FLOOR must be a whole number of at most 100000/); assert.equal(r.log, '', 'no docker call'); }
+    const base = run(); const bs = sumOf(base.out); const dn = Number(bs.denials_checked);
+    let r = run({ REQUIRE_DENIAL_FLOOR: '100000' }); assert.notEqual(r.status, 2); assert.match(r.out, new RegExp(`^strict FAIL denials_checked=${dn} below REQUIRE_DENIAL_FLOOR=100000$`, 'm'));
+    r = run({ REQUIRE_DENIAL_FLOOR: String(dn + 1) }); assert.match(r.out, /^strict FAIL denials_checked=/m); assert.equal(r.status, 1);
+    r = run({ REQUIRE_DENIAL_FLOOR: '0' }); assert.doesNotMatch(r.out, /strict/); assert.equal(Number(sumOf(r.out).failures), Number(bs.failures));
+    assert.equal(run({ REQUIRE_DENIAL_FLOOR: '' }).out, base.out);
   });
 }
 
