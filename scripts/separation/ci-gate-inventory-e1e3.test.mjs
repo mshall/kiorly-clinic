@@ -396,9 +396,12 @@ test('A10: the moved-Clinic-head failure names --allow-docs-only-descendant; oth
 test('A10: --registrable-out writes the same evidence minus exactly inputs and findings, and the record check accepts it', async () => {
   const rec = await import('./ah-c2-evidence-record.mjs');
   const c = cli(); const out = path.join(c.t, 'full.json'); const reg = path.join(c.t, 'record.json');
-  const res = await mainWith(c, ['--out', out, '--registrable-out', reg], stubRun({ main: c.r.h0, shas: [c.r.h0], rest: () => ({ files: [{ f: '_docs/agent-mailbox/q.md' }], parents: 1 }) }));
+  const stub = () => stubRun({ main: c.r.h0, shas: [c.r.h0], rest: () => ({ files: [{ f: '_docs/agent-mailbox/q.md' }], parents: 1 }) });
+  // D7b: a registrable record without the classifier result is refused (exit 3, nothing written); the strip itself is checked on the full evidence
+  assert.equal((await mainWith(c, ['--out', out, '--registrable-out', reg], stub())).code, 3); assert.ok(!fs.existsSync(reg));
+  const res = await mainWith(c, ['--out', out], stub());
   assert.ok([0, 1].includes(res.code), res.stderr); // the stub has no check runs, so the metrics are real non-zero results
-  const full = JSON.parse(fs.readFileSync(out, 'utf8')); const record = JSON.parse(fs.readFileSync(reg, 'utf8'));
+  const full = JSON.parse(fs.readFileSync(out, 'utf8')); const record = M.toRegistrableRecord(full);
   assert.ok('inputs' in full && 'findings' in full); assert.ok(!('inputs' in record) && !('findings' in record));
   assert.deepEqual(record, Object.fromEntries(Object.entries(full).filter(([k]) => k !== 'inputs' && k !== 'findings')));
   assert.ok(rec.validateRecord(full).some((e) => /unknown key "inputs"/.test(e))); // the schema is not loosened

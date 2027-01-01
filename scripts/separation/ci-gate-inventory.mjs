@@ -88,6 +88,7 @@ import { pathToFileURL } from 'node:url';
 import { classify as classifyDocs } from '../ci/docs-only/allowlist.mjs';
 import { readNegativeControl } from './ci-negative-control-reader.mjs';
 import { buildChain, chainOk, scrubbedGitEnv } from './ah-c2-registration-chain.mjs';
+import { verifyBaseline, CLASSIFIER_VERSION } from './c14-direct-push-classifier.mjs';
 
 export const TOOL_VERSION = 'ci-gate-inventory/0.2.0';
 export const REPO_KEYS = ['clinic', 'marketplace', 'provider-services', 'backend-components'];
@@ -380,12 +381,44 @@ export function computeMetrics(declared, observed) {
   };
 }
 
+/** D7b: turn a c14-direct-push-classifier report into the part of the record that is bound to the candidate. Refuses (IncompleteData, no
+ * zero) when the report is malformed, its baseline does not verify, its heads or starts are not the candidate, or the collector's
+ * own starts are not the candidate. Only shas, classes and paths leave the report (never subjects or authors). */
+export function classifierSection(report, observed, { reportSha256 = null } = {}) {
+  const bad = (m) => { throw new IncompleteData([`classifier report: ${m}`]); };
+  if (!isObj(report) || typeof report.generatedBy !== 'string' || report.generatedBy.split('/')[0] !== CLASSIFIER_VERSION.split('/')[0]) bad('not a c14-direct-push-classifier report');
+  const b = report.baseline; const p = report.prospective; const refs = report.meta?.refs;
+  if (!isObj(b) || !isObj(p) || !isObj(refs) || !isObj(p.per) || !Array.isArray(p.violations) || !Array.isArray(p.dispositionedB ?? [])) bad('missing baseline, prospective or meta.refs');
+  if (!verifyBaseline(b) || p.baselineId !== b.baselineId) bad('baseline does not verify');
+  const counts = { direct: 0, A: 0, B: 0, C: 0 };
+  for (const k of REPO_KEYS) {
+    const sha = observed.repos[k].sha;
+    if (b.heads?.[k] !== sha || p.heads?.[k] !== sha || refs[k]?.candidate !== sha) bad(`${k}: heads are not the candidate ${sha.slice(0, 12)}`);
+    if (refs[k]?.start !== sha) bad(`${k}: classifier starts.json is not the candidate (prospective record needs start == candidate)`);
+    if (observed.repos[k].startCommit !== sha) bad(`${k}: collector starts.json is not the candidate`);
+    const per = p.per[k];
+    if (!isObj(per) || !['direct', 'A', 'B', 'C'].every((c) => Number.isInteger(per[c]) && per[c] >= 0)) bad(`${k}: per-class counts missing`);
+    for (const c of Object.keys(counts)) counts[c] += per[c];
+  }
+  if (p.prospective_unauthorized_direct_code_pushes !== p.violations.length) bad('violation count differs from the violation list');
+  const row = (v, disposition) => { if (!isObj(v) || !REPO_KEYS.includes(v.repo) || !HEX40.test(v.sha ?? '') || !['B', 'C'].includes(v.cls)) bad('malformed B/C entry'); return { repo: v.repo, sha: v.sha, cls: v.cls, path: String(v.topPath ?? ''), disposition }; };
+  return { baselineId: b.baselineId, rulesDigest: b.rulesDigest, reportSha256, counts, violations: p.violations.map((v) => row(v, false)), dispositioned: (p.dispositionedB ?? []).map((v) => row(v, true)) };
+}
+
 const ZERO = 'required_checks_failing 0, undeclared_exclusions 0, new_direct_code_pushes 0, negative_controls_not_red 0';
 const line = (m) => `required_checks_failing ${m.required_checks_failing}, undeclared_exclusions ${m.undeclared_exclusions}, new_direct_code_pushes ${m.new_direct_code_pushes}, negative_controls_not_red ${m.negative_controls_not_red}`;
 
 /** Build the criterion 14 evidence file. `now` only bounds the collection time (not future, not older than 72 h). */
-export function measure({ declared, observed, now = new Date(), environment = 'FIXTURE', command = 'node scripts/separation/ci-gate-inventory.mjs' }) {
+export function measure({ declared, observed, now = new Date(), environment = 'FIXTURE', command = 'node scripts/separation/ci-gate-inventory.mjs', classifier = null, requireClassifier = false }) {
+  if (requireClassifier && !classifier) throw new IncompleteData(['the direct-push classifier was not run (--classifier-report): a record without it would read zero by construction']);
   const { measured, details } = computeMetrics(declared, observed);
+  if (classifier) { // D7b: unauthorised B/C direct pushes (classifier) join the collector's own list, each sha once
+    const seen = new Set(details.newDirectCodePushes.map((x) => `${x.repo}:${x.sha}`));
+    for (const v of classifier.violations) if (!seen.has(`${v.repo}:${v.sha}`)) details.newDirectCodePushes.push({ repo: v.repo, sha: v.sha, why: `classifier class ${v.cls} direct push` });
+    measured.new_direct_code_pushes = details.newDirectCodePushes.length;
+  }
+  const gate = { ...measured }; // the four gated metrics; the class counts below are reported, never a pass condition
+  if (classifier) Object.assign(measured, { direct_push_class_a: classifier.counts.A, direct_push_class_b: classifier.counts.B, direct_push_class_c: classifier.counts.C });
   const t = new Date(now); const collected = new Date(observed.collectedAtUtc);
   if (Number.isNaN(t.getTime())) throw new IncompleteData(['now is not a valid timestamp']);
   if (collected.getTime() > t.getTime()) throw new IncompleteData(['observed.collectedAtUtc is in the future']);
@@ -393,7 +426,8 @@ export function measure({ declared, observed, now = new Date(), environment = 'F
   const shaSet = Object.fromEntries(REPO_KEYS.map((k) => [k, observed.repos[k].sha]));
   const evidence = {
     criterion: 14, kind: 'MEASURED', environment, mockOnly: false, skipped: 0,
-    command, expected: ZERO, actual: line(measured), measured, shaSet,
+    command, expected: ZERO, actual: line(gate), measured, shaSet,
+    ...(classifier ? { notes: `classifier baseline ${classifier.baselineId} rules ${classifier.rulesDigest} report ${classifier.reportSha256 ?? 'n/a'}; direct ${classifier.counts.direct}; B/C (repo:sha:class:path, dispositioned marked): ${[...classifier.violations, ...classifier.dispositioned].map((v) => `${v.repo}:${v.sha}:${v.cls}:${v.path}${v.disposition ? ':dispositioned' : ''}`).join(' ') || 'none'}` } : {}),
     executedAtUtc: iso(collected), validUntilUtc: iso(new Date(collected.getTime() + VALIDITY_HOURS * 3_600_000)),
     inputs: {
       tool: TOOL_VERSION, docsOnlyRule: DOCS_ONLY_RULE,
@@ -408,7 +442,7 @@ export function measure({ declared, observed, now = new Date(), environment = 'F
     },
     findings: details,
   };
-  return { evidence, ok: Object.values(measured).every((v) => v === 0) };
+  return { evidence, ok: Object.values(gate).every((v) => v === 0) };
 }
 
 /** The evidence record schema (ah-c2-evidence-record.mjs) refuses the collector-only keys `inputs` and `findings`. This returns the
@@ -746,6 +780,9 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
     const declaredPath = arg('--declared', argv);
     if (!declaredPath) { console.error('--declared is required'); return 2; }
     const declared = readJson(declaredPath);
+    const clsPath = arg('--classifier-report', argv);
+    if (argv.includes('--classifier-report') && !isStr(clsPath)) { console.error('--classifier-report needs a path'); return 2; }
+    if (argv.includes('--registrable-out') && clsPath === undefined) { console.error('--registrable-out needs --classifier-report: a record without the classifier result reads zero by construction'); return 3; }
     const nowGiven = argv.includes('--now');
     let now = new Date(arg('--now', argv) ?? Date.now());
     let observed; let environment; let listing = null;
@@ -801,7 +838,9 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
       observed = readJson(inp); environment = 'FIXTURE';
       if (observed?.mergedPrs !== undefined) listing = () => observed.mergedPrs;
     }
-    const { evidence, ok } = measure({ declared, observed, now, environment, command: `node scripts/separation/ci-gate-inventory.mjs ${argv.includes('--collect') ? '--collect ' : ''}--declared ${declaredPath}` });
+    let classifier = null;
+    if (clsPath !== undefined) { const text = readFileSync(clsPath, 'utf8'); classifier = classifierSection(JSON.parse(text), observed, { reportSha256: createHash('sha256').update(text).digest('hex') }); }
+    const { evidence, ok } = measure({ declared, observed, now, environment, classifier, requireClassifier: argv.includes('--registrable-out'), command: `node scripts/separation/ci-gate-inventory.mjs ${argv.includes('--collect') ? '--collect ' : ''}--declared ${declaredPath}${clsPath ? ' --classifier-report ' + clsPath : ''}` });
     const text = `${JSON.stringify(evidence, null, 2)}\n`;
     const out = arg('--out', argv);
     // Registrable copy: the record schema refuses `inputs` and `findings`; this is the same evidence without them (code, not a hand edit)
