@@ -352,13 +352,16 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
     assert.ok(!/clinic-live-pilot|tofu-prod|tofu-staging|live:/.test(w), "no LIVE target named");
     assert.ok(!/--resources "kiorly-clinics-management"/.test(w));
   });
-  it("the job stays disabled until the founder class D choice is recorded (repository variable), and says so", () => {
+  it("S-15 the job runs only for the founder's Option Q choice; the role comes from a repository VARIABLE NAME, no secret and no ARN literal in code", () => {
     const w = wf();
-    assert.match(w, /if: \$\{\{ vars\.G5_J2_CLASS_D_CHOICE == 'P' \|\| vars\.G5_J2_CLASS_D_CHOICE == 'Q' \}\}/);
-    assert.match(w, /TODO\(class D\)/);
-    assert.ok(!/AWS_ROLE|role-to-assume:\s*arn:/.test(w), "no literal role: only the existing secret");
-    assert.equal((w.match(/secrets\.[A-Z_]+/g) ?? []).filter((s, i, a) => a.indexOf(s) === i).join(","), "secrets.AWS_DEPLOY_ROLE_ARN");
-    assert.ok(!/^\s+environment:/m.test(w), "no GitHub Environment is claimed (option Q is the founder's, not made here)");
+    assert.match(w, /if: \$\{\{ vars\.G5_J2_CLASS_D_CHOICE == 'Q' \}\}/);
+    assert.ok(!/G5_J2_CLASS_D_CHOICE == 'P'/.test(w), "option P is not wired");
+    assert.match(w, /role-to-assume: \$\{\{ vars\.G5_J2_OPTION_Q_ROLE_ARN \}\}/);
+    assert.match(w, /role-duration-seconds: 1800/);
+    assert.ok(!/secrets\./.test(w), "no secret reference: the role ARN is a repository variable set by the founder or coordinator");
+    assert.ok(!/AWS_DEPLOY_ROLE_ARN|role-to-assume:\s*arn:|arn:aws|\b\d{12}\b/.test(w), "no ARN, account id or deploy-role secret literal");
+    assert.match(w, /^\s+environment: demo-direct-site\s*$/m, "Option Q OIDC subject is the environment subject (Q-880 design section 1)");
+    assert.ok(w.indexOf("environment: demo-direct-site") < w.indexOf("steps:"));
   });
   it("T19/T31 precheck first; run after it; retire and postcheck run after success, failure, timeout and cancellation but only when the precheck passed; no continue-on-error anywhere", () => {
     const w = wf();

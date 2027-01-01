@@ -4,10 +4,10 @@
 # The runner generates a one-run secret, masks it, sends ONLY its cost-12 hash to the Demo seed Lambda (action issue), probes the public Demo URL, then revokes
 # (action retire). The Lambda keeps no secret. Step order and outcomes are linted by scripts/demo-direct-site-run.test.mjs.
 #
-# DISABLED UNTIL THE FOUNDER CHOOSES (class D). TODO(class D): which role may run this in CI is the founder's pending choice, option P (widen the existing deploy
-# role trust) or option Q (a dedicated role behind a GitHub Environment, which also changes the OIDC subject). This file creates and changes no role, no trust
-# policy and no OIDC claim: it uses the same secret the Demo deploy workflow uses. The job below runs only when the repository variable
-# G5_J2_CLASS_D_CHOICE is set to P or Q, which the founder (or the coordinator on the founder's recorded decision) sets after the decision.
+# G5 Option Q (founder class D choice, Q-880 design section 1 and 6): the job runs only when the repository variable G5_J2_CLASS_D_CHOICE is Q, set by the
+# founder or the coordinator, never by an agent. The role comes from the repository variable G5_J2_OPTION_Q_ROLE_ARN (set after the SSO-1 sitting creates the
+# dedicated TEST role); no ARN, account id or secret is in this file. The GitHub Environment demo-direct-site (created by the founder or coordinator) gives the
+# OIDC subject the role trusts. This file creates and changes no role, trust policy or environment.
 # Not wired into any other workflow; the launch guard is the same call the Demo deploy makes and is never edited or bypassed here.
 name: Demo synthetic direct-site probe
 
@@ -35,7 +35,8 @@ env:
 
 jobs:
   direct-site-probe:
-    if: ${{ vars.G5_J2_CLASS_D_CHOICE == 'P' || vars.G5_J2_CLASS_D_CHOICE == 'Q' }}
+    if: ${{ vars.G5_J2_CLASS_D_CHOICE == 'Q' }}
+    environment: demo-direct-site
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -48,7 +49,8 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ vars.G5_J2_OPTION_Q_ROLE_ARN }}
+          role-duration-seconds: 1800
           aws-region: ${{ env.AWS_REGION }}
 
       # no DIRECT_SITE client may be active before we start: a foreign or stale one is never touched and never adopted
