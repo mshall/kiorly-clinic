@@ -46,3 +46,33 @@ test('dynamic ref or inherit gives exit 3 even with no names; foreign wins over 
   assert.throws(() => judgeWorkflowSecrets({ names: [], unknown: [] }, 'nobody', CFG));
   assert.throws(() => scanWorkflowSecrets(42));
 });
+
+test('C02 fix: bare secrets and toJSON(secrets) enumerate all secrets, exit 3', () => {
+  for (const e of ['${{ secrets }}', '${{ toJSON(secrets) }}']) {
+    const s = scanWorkflowSecrets(wf(`          A: ${e}`));
+    assert.ok(s.unknown.includes('ENUMERATE_SECRETS'));
+    assert.equal(judgeWorkflowSecrets(s, 'marketplace', CFG).exit, WF_EXIT.UNKNOWN);
+  }
+});
+
+test('C02 fix: secrets.X inside format() with braces is found', () => {
+  const s = scanWorkflowSecrets(wf("          A: ${{ format('{0}', secrets.PLAT_KEY) }}"));
+  assert.deepEqual(s.names, ['PLAT_KEY']);
+  assert.equal(judgeWorkflowSecrets(s, 'marketplace', CFG).exit, WF_EXIT.FOREIGN);
+  assert.deepEqual(scanWorkflowSecrets(wf("          A: ${{ format('secrets.NOPE {0}', 1) }}")).names, []);
+});
+
+test('C02 fix: secrets inherit in any quoting form is reported', () => {
+  for (const v of ['inherit', '"inherit"', "'inherit'", '&a inherit', '&a "inherit"']) {
+    assert.ok(scanWorkflowSecrets(`jobs:\n  a:\n    uses: ./x.yml\n    secrets: ${v}\n`).unknown.includes('SECRETS_INHERIT'), v);
+  }
+  assert.ok(scanWorkflowSecrets('jobs:\n  a:\n    "secrets": "inherit"\n').unknown.includes('SECRETS_INHERIT'));
+});
+
+test('C02 fix: unparseable input fails closed (exit 3)', () => {
+  for (const bad of ['', 'not: [yaml', 'jobs:\n  a: ${{ secrets.X ']) {
+    const s = scanWorkflowSecrets(bad);
+    assert.ok(s.unknown.length > 0, JSON.stringify(bad));
+    assert.notEqual(judgeWorkflowSecrets(s, 'marketplace', CFG).exit, WF_EXIT.OK);
+  }
+});
