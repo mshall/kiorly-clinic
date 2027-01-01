@@ -178,6 +178,19 @@
       ],
       "expiry_condition": "After SEPARATION_CLOSED and the closure process; a push voids it. A broker merge before H0 also ends it.",
       "owner": "claude-kiorly-master"
+    },
+    {
+      "repo": "marketplace",
+      "number": 757,
+      "head_at_record_time": "10d5cfc78029b0fa2b885c8f2e64cd575f815e16",
+      "outcome": "DEFER",
+      "subclass": "HOLD-AND-MERGE-LATER",
+      "reason": "Q-847 ops UI follow-up (apps/ops only); no AH-C2 criterion depends on it; safe-merge is blocked by an older record lacking the review-independence label (records are never edited); deferring avoids moving the Marketplace candidate head",
+      "review_record_refs": [
+        "-329"
+      ],
+      "expiry_condition": "Released only after the closure ANSWER is on Clinic main; a push voids it",
+      "owner": "deepseek"
     }
   ],
   "closed_as_superseded": [
@@ -200,7 +213,7 @@
   ],
   "undetermined_not_touched": [],
   "undetermined_not_touched_note": "SUPERSEDED by r5: marketplace#581 and backend-components#177 were listed here before r5 and are now deferral entries above; the list is intentionally empty.",
-  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d,marketplace#581@75b2a87256d19c5d0a707ac8442e9c6c174ff620,backend-components#177@5844b6812966a8e9b9ed6ab84eb3d2dd53e36930,clinic#1095@a66d0e55b313a031b52f5a4d8137e04b1b91a48b,clinic#1107@827e732f7d648a4680e3906633cf62cbd445b28c",
+  "deferred_argument": "clinic#995@46038b5a435d24ca3a2f793f2905b41a8de92c0e,clinic#996@55c31ce7512a02fd31db3d83378be4b83c9ef759,clinic#997@28bc65e89bebad069542386a1649d0a1395fc3b8,clinic#998@3132be7425fdb951a4464d63b6a97abb2b440952,marketplace#706@a72fc6b60f6829bf352f30eefa444476f3d8488a,backend-components#255@2a1818dff148a0f4313c19039e4f8a8994bfee9e,backend-components#240@3761bee950f9c907999882dc84dbc8567262d5cc,backend-components#141@b49ae2539517871fd8d840fb8f6b9159053b123d,marketplace#581@75b2a87256d19c5d0a707ac8442e9c6c174ff620,backend-components#177@5844b6812966a8e9b9ed6ab84eb3d2dd53e36930,clinic#1095@a66d0e55b313a031b52f5a4d8137e04b1b91a48b,clinic#1107@827e732f7d648a4680e3906633cf62cbd445b28c,marketplace#757@10d5cfc78029b0fa2b885c8f2e64cd575f815e16",
   "r3_review_requested": [
     "claude-independent-reviewer-234",
     "claude-independent-reviewer-235"

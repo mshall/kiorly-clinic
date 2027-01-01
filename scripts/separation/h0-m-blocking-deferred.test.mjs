@@ -143,6 +143,15 @@ test('the real register in the repo validates and every deferral is accounted fo
   const r = go(prs, ['--register', real.pathname]);
   assert.equal(r.code, 0); assert.match(r.text, new RegExp(`^DEFERRED totals: in_M=${d.length} valid=${d.length} voided=0 not_open=0 blocking=0$`, 'm'));
 });
+test('the real register defers Marketplace 757 (Q-847 ops follow-up) head-bound, HOLD-AND-MERGE-LATER, with the reviewer-329 record', () => {
+  const j = JSON.parse(readFileSync(new URL('../../_docs/separation/C04_DEFERRAL_REGISTER.json', import.meta.url), 'utf8'));
+  const e = j.deferrals.filter((x) => x.repo === 'marketplace' && x.number === 757);
+  assert.equal(e.length, 1);
+  assert.equal(e[0].head_at_record_time, '10d5cfc78029b0fa2b885c8f2e64cd575f815e16');
+  assert.equal(e[0].outcome, 'DEFER'); assert.equal(e[0].subclass, 'HOLD-AND-MERGE-LATER'); assert.equal(e[0].owner, 'deepseek');
+  assert.deepEqual(e[0].review_record_refs, ['-329']);
+  assert.ok(j.deferred_argument.split(',').includes('marketplace#757@10d5cfc78029b0fa2b885c8f2e64cd575f815e16'));
+});
 test('the doc describes the section, the flags and the fixed codes', () => {
   const doc = readFileSync(new URL('../../_docs/separation/Q383_C04_FREEZE_DECISION_AND_CANDIDATE_MANIFEST_2026-12-30.md', import.meta.url), 'utf8');
   for (const k of ['--register', '--json', 'DEFERRED totals', 'VOIDED', 'NOT_OPEN', 'REGISTER_ENTRY_INVALID', 'class=OTHER', 'mutually exclusive', 'plain text']) assert.ok(doc.includes(k), k);
