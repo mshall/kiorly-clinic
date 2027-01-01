@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { validateRecord } from './ah-c2-evidence-record.mjs';
-import { buildEvidence, rowContext, main, sha256Hex, JOURNEY_SCHEMA, MP_LOG_SCHEMA } from './c12-evidence.mjs';
+import { buildEvidence, rowContext, main, sha256Hex, JOURNEY_SCHEMA, MP_LOG_SCHEMA, MAX_FILE_BYTES } from './c12-evidence.mjs';
 
 const MANIFEST = JSON.parse(readFileSync(new URL('../../_docs/separation/ah-c2-manifest.json', import.meta.url), 'utf8'));
 const STEPS = JSON.parse(readFileSync(new URL('../business-only/journey/steps.json', import.meta.url), 'utf8')).steps.map((s) => s.id);
@@ -20,7 +20,7 @@ const journeyDoc = () => {
   return { schema: JOURNEY_SCHEMA, runId: 'r1', environment: 'TEST', startedAt: '2026-12-28T10:00:00.000Z', meta: {}, steps, notes: [], finishedAt: '2026-12-28T10:30:00.000Z', verdict: 'PASS', summary: { PASS: 20 } };
 };
 const mpLog = ({ header = {}, reqs = [], footer = {}, drop = false } = {}) => {
-  const h = { schema: MP_LOG_SCHEMA, environment: 'TEST', held: true, coverageFromUtc: '2026-12-28T09:50:00Z', coverageToUtc: '2026-12-28T10:40:00Z', ...header };
+  const h = { schema: MP_LOG_SCHEMA, environment: 'TEST', held: true, runId: 'R1', targetHost: 'mp-test.example.net', coverageFromUtc: '2026-12-28T09:50:00Z', coverageToUtc: '2026-12-28T10:40:00Z', ...header };
   const lines = [JSON.stringify(h), ...reqs.map((r) => JSON.stringify(r))];
   if (!drop) lines.push(JSON.stringify({ end: true, count: reqs.length, ...footer }));
   return `${lines.join('\n')}\n`;
@@ -106,6 +106,68 @@ for (const [name, opt, want] of LOG_REDS) {
   });
 }
 
+// --- pre-review fixes (1 Jan 2027): run binding, host binding, coverage bounds, aux status, size caps ---
+const NEW_LOG_REDS = [
+  ['header without runId', { log: mpLog({ header: { runId: undefined } }) }, ['MP_LOG_UNBOUND']],
+  ['header runId differs from the journey runId', { log: mpLog({ header: { runId: 'other-run' } }) }, ['MP_RUNID_MISMATCH']],
+  ['header without targetHost', { log: mpLog({ header: { targetHost: undefined } }) }, ['MP_LOG_UNBOUND']],
+  ['targetHost localhost', { log: mpLog({ header: { targetHost: 'localhost' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost 127.0.0.1', { log: mpLog({ header: { targetHost: '127.0.0.1:3000' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost [::1]', { log: mpLog({ header: { targetHost: '[::1]' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost x.local', { log: mpLog({ header: { targetHost: 'mp.local' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost a bare IP, not a named host', { log: mpLog({ header: { targetHost: '10.1.2.3' } }) }, ['MP_LOG_NOT_TEST']],
+  ['coverage starts more than 10 min before the journey', { log: mpLog({ header: { coverageFromUtc: '2026-12-28T09:00:00Z' } }) }, ['MP_COVERAGE_TOO_WIDE']],
+  ['coverage ends more than 10 min after the journey', { log: mpLog({ header: { coverageToUtc: '2026-12-28T11:30:00Z' } }) }, ['MP_COVERAGE_TOO_WIDE']],
+  ['coverage end in the future', { log: mpLog({ header: { coverageToUtc: '2026-12-28T12:30:00Z' } }) }, ['MP_COVERAGE_TOO_WIDE', 'MP_COVERAGE_FUTURE']],
+  ['trailer with an extra field is fine but a negative count is not', { log: mpLog({ footer: { count: -1 } }) }, ['MP_COUNT_MISMATCH']],
+];
+for (const [name, opt, want] of NEW_LOG_REDS) {
+  test(`refuses marketplace log: ${name}`, () => {
+    const r = build(null, { declaredCount: 0, ...opt });
+    assert.equal(r.ok, false);
+    for (const c of want) assert.ok(codes(r).includes(c), `${c} in ${codes(r)}`);
+  });
+}
+test('runId match is case-insensitive and the named TEST host is accepted', () => {
+  const r = build(null, { log: mpLog({ header: { runId: 'r1', targetHost: 'Mp-Test.Example.Net' } }) });
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+});
+test('refuses a journey file without a runId (nothing to bind the log to)', () => {
+  const r = build((d) => { delete d.runId; });
+  assert.equal(r.ok, false); assert.ok(codes(r).includes('JOURNEY_RUN_ID_MISSING'));
+});
+test('refuses a log whose window ended more than maxEvidenceAgeHours before now', () => {
+  const r = build((d) => { d.startedAt = '2026-12-25T09:00:00.000Z'; d.finishedAt = '2026-12-25T09:30:00.000Z'; }, { log: mpLog({ header: { coverageFromUtc: '2026-12-25T08:55:00Z', coverageToUtc: '2026-12-25T09:35:00Z' } }) });
+  assert.equal(r.ok, false); assert.ok(codes(r).includes('MP_COVERAGE_STALE'), codes(r).join());
+});
+test('a coverage window exactly 10 min around the journey is accepted', () => {
+  const r = build(null, { log: mpLog({ header: { coverageFromUtc: '2026-12-28T09:50:00Z', coverageToUtc: '2026-12-28T10:40:00Z' } }) });
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+});
+for (const st of ['SKIPPED', 'UNKNOWN', 'PASSED', 'NOT_RUN', 'PARTIAL']) {
+  test(`refuses an auxiliary step with status ${st} (only PASS counts)`, () => {
+    const r = build((d) => { d.steps.push({ id: 'CLEANUP-A', status: st, requests: [] }); d.summary = { PASS: 20, [st]: 1 }; d.verdict = 'PASS_WITH_NON_GREEN_STEPS'; });
+    assert.equal(r.ok, false); assert.ok(codes(r).includes('AUX_STEP_NOT_PASS'), codes(r).join());
+  });
+}
+test('an auxiliary step that PASSES is accepted', () => {
+  const r = build((d) => { d.steps.push({ id: 'PREFLIGHT', status: 'PASS', requests: [] }); d.summary = { PASS: 21 }; });
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+});
+test('refuses files above the size cap, without parsing them', () => {
+  const big = Buffer.alloc(MAX_FILE_BYTES + 1, 0x20);
+  const r1 = build(null, { input: (i) => { Object.assign(i.journey, put('big.json', big.toString())); } });
+  assert.equal(r1.ok, false); assert.ok(codes(r1).includes('JOURNEY_TOO_LARGE'), codes(r1).join());
+  const r2 = build(null, { input: (i) => { Object.assign(i.marketplaceLog, put('big.ndjson', big.toString())); i.marketplaceLog.declaredCount = 0; } });
+  assert.equal(r2.ok, false); assert.ok(codes(r2).includes('MP_LOG_TOO_LARGE'), codes(r2).join());
+});
+test('the record and the notes say the log is operator-attested and not signed by the TEST host', () => {
+  const r = build(null);
+  const d = JSON.parse(r.evidence.notes.split('c12-evidence/1 detail ')[1]);
+  assert.ok(d.limits.some((l) => /operator-attested/.test(l) && /not signed/.test(l)));
+  assert.equal(d.marketplaceLog.runId, 'R1'); assert.equal(d.marketplaceLog.targetHost, 'mp-test.example.net');
+});
+
 const BIND_REDS = [
   ['journey file missing', (i) => { i.journey.file = 'gone.json'; }, ['JOURNEY_MISSING']],
   ['journey sha not typed', (i) => { delete i.journey.sha256; }, ['JOURNEY_MISSING']],
@@ -167,7 +229,8 @@ test('CLI: writes once, refuses overwrite, missing files and refused input write
     process.env.KIORLY_C12_EVIDENCE_TEST = '1';
     const out = join(dir, 'c12.json');
     const a = ['--results', join(dir, 'r.json'), '--heads', join(dir, 'h.json'), '--out', out, '--now', NOW.toISOString()];
-    assert.equal(run(a).c, 0);
+    const first = run(a); assert.equal(first.c, 0);
+    assert.match(first.o, /LIMIT operator-attested/);
     assert.deepEqual(validateRecord(JSON.parse(readFileSync(out, 'utf8'))), []);
     assert.equal(run(a).c, 1);
     assert.equal(run(['--results', join(dir, 'none.json'), '--heads', join(dir, 'h.json'), '--out', join(dir, 'x.json')]).c, 2);

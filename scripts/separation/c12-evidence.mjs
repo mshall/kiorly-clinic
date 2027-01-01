@@ -8,7 +8,7 @@
 //   { journey: { file, sha256 }, marketplaceLog: { file, sha256, declaredCount },
 //     meta: { environment: "TEST", shaSet: { clinic, marketplace }, verifiers: [{agent, session} x2, one foreign family], command? } }
 // Marketplace access log (c12-mp-access/1, NDJSON, my definition, the collector owner must confirm it):
-//   line 1 header { schema, environment: "TEST", held: true, coverageFromUtc, coverageToUtc }; then one { at, method, route, status } per request
+//   line 1 header { schema, environment: "TEST", held: true, runId (= journey runId, case-insensitive), targetHost (named, non-local TEST host), coverageFromUtc, coverageToUtc }; then one { at, method, route, status } per request
 //   seen by the held Marketplace; last line { end: true, count }. No footer = truncated = refused.
 // Fail closed (exit 1, no file): UNKNOWN is never zero. A missing step, a duplicate step, a step log not finalised, a Marketplace log that does not
 // cover the whole journey window, a truncated log, a declared count that differs from the log, a non-TEST environment in either file, any step not PASS,
@@ -18,7 +18,7 @@
 // files were not changed after the operator recorded the hashes. This is operator-attested TEST, not forge-proof; the record says so.
 // Usage: node scripts/separation/c12-evidence.mjs --results r.json --heads heads.json --out evidence/c12.json [--manifest m.json]
 // Exit: 0 written, 1 refused (nothing written), 2 usage or unreadable input.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -27,6 +27,8 @@ import { validateRecord, checkAgainstRow } from './ah-c2-evidence-record.mjs';
 export const CRITERION = 12;
 export const JOURNEY_SCHEMA = 'kiorly-business-without-marketplace-evidence/1';
 export const MP_LOG_SCHEMA = 'c12-mp-access/1';
+export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+export const COVERAGE_MARGIN_MS = 10 * 60_000;
 export const DETAIL_TAG = 'c12-evidence/1 detail';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_MANIFEST = join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json');
@@ -67,6 +69,7 @@ function bindFile(ref, label, readFile) {
   if (!isObj(ref) || !isStr(ref.file) || !HEX64.test(ref.sha256 ?? '')) return { refusal: { code: `${label}_MISSING`, message: `${label.toLowerCase()} file and a 64-hex sha256 are required` } };
   let buf;
   try { buf = readFile(ref.file); } catch { return { refusal: { code: `${label}_MISSING`, message: `${ref.file} cannot be read` } }; }
+  if (buf.length > MAX_FILE_BYTES) return { refusal: { code: `${label}_TOO_LARGE`, message: `${ref.file} is larger than ${MAX_FILE_BYTES} bytes` } };
   if (sha256Hex(buf) !== ref.sha256) return { refusal: { code: `${label}_HASH_MISMATCH`, message: `sha256 of ${ref.file} differs from the recorded sha256` } };
   return { buf };
 }
@@ -82,6 +85,7 @@ function checkJourney(doc, stepIds, now, maxHours, refuse) {
   const bad = steps.filter((s) => !isStr(s.status));
   for (const s of bad) refuse('STEP_STATUS_INVALID', `step ${s.id} has no status`);
   if (bad.length) return null;
+  if (!isStr(doc.runId)) refuse('JOURNEY_RUN_ID_MISSING', 'journey file has no runId; the Marketplace log cannot be bound to this run');
   const finishedMs = Date.parse(doc.finishedAt); const startedMs = Date.parse(doc.startedAt);
   if (finishedMs > now.getTime()) refuse('FUTURE_TIMESTAMP', 'journey finishedAt is in the future');
   else if ((now.getTime() - finishedMs) / 3_600_000 > maxHours) refuse('STALE_TIMESTAMP', `journey finishedAt is older than ${maxHours} h`);
@@ -89,7 +93,7 @@ function checkJourney(doc, stepIds, now, maxHours, refuse) {
   const byId = new Map();
   for (const s of steps) if (ids.has(s.id)) { if (byId.has(s.id)) refuse('DUPLICATE_STEP', `step ${s.id} listed twice`); else byId.set(s.id, s); }
   for (const id of stepIds) if (!byId.has(id)) refuse('STEP_MISSING', `step ${id} is absent from the journey file (missing is UNKNOWN, never a pass)`);
-  for (const s of steps) if (!ids.has(s.id) && s.status === 'FAIL') refuse('AUX_STEP_FAILED', `auxiliary step ${s.id} FAILED`);
+  for (const s of steps) if (!ids.has(s.id)) { if (s.status === 'FAIL') refuse('AUX_STEP_FAILED', `auxiliary step ${s.id} FAILED`); else if (s.status !== 'PASS') refuse('AUX_STEP_NOT_PASS', `auxiliary step ${s.id} has status ${JSON.stringify(s.status)}; only PASS counts`); }
   // declared summary and verdict must match what the steps really say
   if (!isObj(doc.summary) || !sameCounts(doc.summary, BY_STATUS(steps))) refuse('SUMMARY_MISMATCH', 'journey summary is missing or does not match the counted step statuses');
   const anyFail = steps.some((s) => s.status === 'FAIL'); const anyNonPass = steps.some((s) => s.status !== 'PASS');
@@ -99,11 +103,13 @@ function checkJourney(doc, stepIds, now, maxHours, refuse) {
   const complete = stepIds.every((id) => byId.has(id)) && stepIds.length > 0;
   const pass = stepIds.filter((id) => byId.get(id)?.status === 'PASS').length;
   if (complete && pass !== stepIds.length) refuse('STEPS_NOT_ALL_PASS', `${pass} of ${stepIds.length} steps PASS; ${stepIds.length - pass} not PASS`);
-  return complete ? { pass, nonPass: stepIds.length - pass, startedMs, finishedMs } : null;
+  return complete ? { pass, nonPass: stepIds.length - pass, startedMs, finishedMs, runId: typeof doc.runId === 'string' ? doc.runId.trim() : '' } : null;
 }
 
 /** Parses the Marketplace-held access log. Returns { count } or null after pushing refusals. */
-function checkMpLog(text, declaredCount, jr, refuse) {
+const LOCAL_HOST = /^(localhost|127\.|\[?::1\]?(:\d+)?$|0\.0\.0\.0)|\.localhost(:\d+)?$|\.local(:\d+)?$|\.test(:\d+)?$/i;
+const BARE_IP = /^(\d{1,3}\.){3}\d{1,3}(:\d+)?$|^\[[0-9a-f:]+\](:\d+)?$/i;
+function checkMpLog(text, declaredCount, jr, now, maxHours, refuse) {
   const lines = text.split('\n'); if (lines[lines.length - 1] === '') lines.pop();
   const parsed = [];
   for (let i = 0; i < lines.length; i++) { try { const o = JSON.parse(lines[i]); if (!isObj(o)) throw new Error('x'); parsed.push(o); } catch { refuse('MP_LOG_MALFORMED', `marketplace log line ${i + 1} is not a JSON object`); return null; } }
@@ -111,10 +117,20 @@ function checkMpLog(text, declaredCount, jr, refuse) {
   const head = parsed[0];
   if (head.schema !== MP_LOG_SCHEMA) { refuse('MP_LOG_SCHEMA', `marketplace log header must be ${MP_LOG_SCHEMA}`); return null; }
   if (head.environment !== 'TEST') refuse('ENV_NOT_TEST', `marketplace log environment is "${head.environment}", need TEST`);
+  if (!isStr(head.runId) || !isStr(head.targetHost)) refuse('MP_LOG_UNBOUND', 'marketplace log header needs runId and targetHost (no binding to the journey run or to a TEST host otherwise)');
+  else {
+    if (jr && jr.runId && head.runId.trim().toLowerCase() !== jr.runId.toLowerCase()) refuse('MP_RUNID_MISMATCH', 'marketplace log runId differs from the journey runId');
+    const h = head.targetHost.trim();
+    if (LOCAL_HOST.test(h) || BARE_IP.test(h) || !/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d+)?$/i.test(h) || !h.includes('.')) refuse('MP_LOG_NOT_TEST', `marketplace log targetHost ${h} is not a named non-local TEST host`);
+  }
   if (head.held !== true) refuse('MP_NOT_HELD', 'marketplace log does not say the Marketplace was held');
   if (!strictIso(head.coverageFromUtc) || !strictIso(head.coverageToUtc)) { refuse('BAD_TIMESTAMP', 'marketplace log coverageFromUtc and coverageToUtc must be ISO UTC times ending in Z'); return null; }
   const from = Date.parse(head.coverageFromUtc); const to = Date.parse(head.coverageToUtc);
+  if (from > to) refuse('BAD_TIMESTAMP', 'marketplace log coverage ends before it starts');
   if (jr && (from > jr.startedMs || to < jr.finishedMs)) refuse('MP_COVERAGE_GAP', 'marketplace log does not cover the whole journey window, so "no requests" is UNKNOWN');
+  if (jr && (jr.startedMs - from > COVERAGE_MARGIN_MS || to - jr.finishedMs > COVERAGE_MARGIN_MS)) refuse('MP_COVERAGE_TOO_WIDE', `marketplace log coverage extends more than ${COVERAGE_MARGIN_MS / 60000} min beyond the journey window; a wide window does not vouch for this run`);
+  if (to > now.getTime()) refuse('MP_COVERAGE_FUTURE', 'marketplace log coverageToUtc is in the future');
+  else if ((now.getTime() - to) / 3_600_000 > maxHours) refuse('MP_COVERAGE_STALE', `marketplace log coverage ended more than ${maxHours} h ago`);
   const last = parsed[parsed.length - 1];
   if (parsed.length < 2 || last.end !== true) { refuse('MP_LOG_TRUNCATED', 'marketplace log has no footer line { end: true, count }'); return null; }
   const reqs = parsed.slice(1, -1); let bad = false;
@@ -125,7 +141,7 @@ function checkMpLog(text, declaredCount, jr, refuse) {
   if (!isCount(declaredCount)) { refuse('MP_COUNT_MISSING', 'marketplaceLog.declaredCount must be a non-negative integer'); return null; }
   if (last.count !== reqs.length || declaredCount !== reqs.length) { refuse('MP_COUNT_MISMATCH', `log has ${reqs.length} request line(s), footer says ${last.count}, declared ${declaredCount}`); return null; }
   if (reqs.length > 0) refuse('MP_REQUESTS_NONZERO', `${reqs.length} request(s) reached the held Marketplace`);
-  return { count: reqs.length };
+  return { count: reqs.length, runId: head.runId, targetHost: head.targetHost };
 }
 
 /** Returns { ok: true, evidence } or { ok: false, refusals: [{code, message}] }. Never throws on bad data. opts: { now, ctx, heads, readFile(path) -> Buffer, stepIds } */
@@ -151,7 +167,7 @@ export function buildEvidence(input, opts) {
     try { doc = JSON.parse(j.buf.toString('utf8')); } catch { refuse('JOURNEY_MALFORMED', 'journey file is not valid JSON'); }
     if (doc !== null && Array.isArray(stepIds) && stepIds.length) jr = checkJourney(doc, stepIds, now, ctx.maxHours, refuse);
   }
-  if (m.buf) mp = checkMpLog(m.buf.toString('utf8'), input.marketplaceLog.declaredCount, jr ?? (doc && strictIso(doc.startedAt) && strictIso(doc.finishedAt) ? { startedMs: Date.parse(doc.startedAt), finishedMs: Date.parse(doc.finishedAt) } : null), refuse);
+  if (m.buf) mp = checkMpLog(m.buf.toString('utf8'), input.marketplaceLog.declaredCount, jr ?? (doc && strictIso(doc.startedAt) && strictIso(doc.finishedAt) ? { startedMs: Date.parse(doc.startedAt), finishedMs: Date.parse(doc.finishedAt), runId: isStr(doc.runId) ? doc.runId.trim() : '' } : null), now, ctx.maxHours, refuse);
 
   if (meta) {
     if (meta.environment !== 'TEST') refuse('ENV_NOT_TEST', 'meta.environment must be exactly TEST (scratch, local and Demo runs are never criterion 12 evidence)');
@@ -192,10 +208,10 @@ export function buildEvidence(input, opts) {
     notes: `${DETAIL_TAG} ${JSON.stringify({
       tool: 'c12-evidence/1.0.0',
       journey: { file: input.journey.file, sha256: input.journey.sha256, startedAt: doc.startedAt, finishedAt: doc.finishedAt, verdict: doc.verdict },
-      marketplaceLog: { file: input.marketplaceLog.file, sha256: input.marketplaceLog.sha256, coverage: 'whole journey window' },
+      marketplaceLog: { file: input.marketplaceLog.file, sha256: input.marketplaceLog.sha256, coverage: 'whole journey window', runId: mp.runId, targetHost: mp.targetHost },
       verifiers: meta.verifiers.map((v) => ({ agent: v.agent, session: v.session })),
-      operatorAssertions: ['mockOnly false'],
-      limits: ['environment TEST is self-declared in both raw files; there is no verifiable host or database binding (operator-attested, not forge-proof)', 'the recomputed sha256 proves only that the files are unchanged since the operator recorded the hashes'],
+      operatorAssertions: ['mockOnly false', 'operator-attested: the Marketplace access log is an operator-supplied file; header, runId, targetHost and footer are self-declared, not signed by the TEST host'],
+      limits: ['operator-attested: the Marketplace access log is not signed by the TEST host; a reviewer must confirm the collector ran against the held TEST Marketplace', 'environment TEST is self-declared in both raw files; there is no verifiable host or database binding (operator-attested, not forge-proof)', 'the recomputed sha256 proves only that the files are unchanged since the operator recorded the hashes'],
       note: 'Emitted from recorded files; not a verdict. Criterion 12 is MET only when ah-c2-verify computes it with two independent verifiers.',
     })}`,
   };
@@ -222,11 +238,12 @@ export function main(argv = process.argv.slice(2), io = { out: (s) => process.st
   if (Number.isNaN(now.getTime())) { io.err('usage error: --now is not a valid timestamp\n'); return 2; }
   if (existsSync(resolve(outPath))) { io.err('refused: output file already exists, never overwritten\n'); return 1; }
   const baseDir = dirname(resolve(resultsPath));
-  const r = buildEvidence(input, { now, ctx, heads, stepIds, readFile: (p) => readFileSync(resolve(baseDir, p)) });
+  const readCapped = (p) => { const f = resolve(baseDir, p); if (statSync(f).size > MAX_FILE_BYTES) return Buffer.alloc(MAX_FILE_BYTES + 1); return readFileSync(f); };
+  const r = buildEvidence(input, { now, ctx, heads, stepIds, readFile: readCapped });
   if (!r.ok) { for (const x of r.refusals) io.err(`REFUSED ${x.code}: ${x.message}\n`); io.err('no evidence file written\n'); return 1; }
   const text = `${JSON.stringify(r.evidence, null, 2)}\n`;
   try { writeFileSync(resolve(outPath), text, { flag: 'wx' }); } catch (e) { io.err(`refused: cannot create output (${e.code ?? e.message})\n`); return 1; }
-  io.out(`wrote ${basename(outPath)}\nsha256 ${sha256Hex(text)}\nmeasured ${JSON.stringify(r.evidence.measured)}\nstatus FIXTURE_TESTED tool; this file is evidence input, not a MET verdict\n`);
+  io.out(`wrote ${basename(outPath)}\nsha256 ${sha256Hex(text)}\nmeasured ${JSON.stringify(r.evidence.measured)}\nLIMIT operator-attested: the Marketplace access log binding is a hash plus a self-declared header (runId, targetHost), not signed by the TEST host; a reviewer must confirm the collector ran against the held TEST Marketplace\nstatus FIXTURE_TESTED tool; this file is evidence input, not a MET verdict\n`);
   return 0;
 }
 
