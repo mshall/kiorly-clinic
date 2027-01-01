@@ -5,7 +5,7 @@
  *   SEED_SYNC_ENTRY  compiled provider sync (kiorly-marketplace only; step "sync" runs it between the Kiorly seeds and the Kiorly demo seed)
  *   SEED_MIGRATE      "true" -> `prisma migrate deploy` first (default true)
  * Event (W597, fail-closed; see ../db-seed/seed-contract.mjs): protocol 2 { protocol, operation, dryRun?, target, artifactVersion, args } with operations
- *   describe | demo.seed (args { steps: ["migrate"|"base"|"sync"|"demo", ...] REQUIRED, reset?, env? }) | fixture.kx-test-only-plan | fixture.kx-e2e-org
+ *   describe | demo.counts (R11: read-only counts, names and booleans; see counts-op.mjs) | demo.seed (args { steps: ["migrate"|"base"|"sync"|"demo", ...] REQUIRED, reset?, env? }) | fixture.kx-test-only-plan | fixture.kx-e2e-org
  *   | fixture.kx-s04-reviewer (Demo-only synthetic platform reviewer, args { action: ensure|retire|status, reviewerPassword (ensure only, >= 16 chars) }; the password is never logged or returned)
  *   | fixture.kx-s04-applicant (Q-786 Demo-only FRESH synthetic verification applicant, args { action: create, applicantPassword (>= 16 chars) }; creates ONE new
  *     applicant-<stamp>@kx-test-only.kiorly.test in the [TEST_ONLY] tenant; no reset, no delete; audit s04.applicant.created; password never logged or returned)
@@ -21,7 +21,9 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readdirSync } from "node:fs";
 import { redact } from "../db-seed/seed-exec.mjs";
+import { COUNTS_OPERATION, runCounts } from "./counts-op.mjs";
 import {
   DIRECT_SITE_SYNTH_OPERATION, DIRECT_SITE_SYNTH_OPERATIONS, FIXTURE_OPERATIONS, PROTOCOL, SeedContractError, arg, isProductionClass, assertDatabaseIdentity, assertDirectSiteSynthTestEnvironment,
   directSiteSynthLogLine, legacyFixtureMapping, parseDirectSiteSynthResult, publicPlan, rejection, sanitizeDirectSiteSynthResult, validateRequest,
@@ -86,6 +88,26 @@ async function runtimeSecrets(client) {
   return out;
 }
 
+/** Repo migration heads: the directory names under prisma/migrations in this image (the same tree `prisma migrate deploy` applies). */
+export function repoMigrationHeads(dir = path.join(root, "prisma", "migrations")) {
+  return readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && /^[0-9]{14}_/.test(d.name)).map((d) => d.name).sort();
+}
+
+/** Opens ONE connection in a READ ONLY transaction, hands `fn` a `query(sql) -> rows`, always rolls back. The `pg` driver ships with the image (adapter-pg). */
+async function withReadOnlyQuery(url, fn) {
+  const { default: pg } = await import("pg");
+  const u = new URL(url);
+  const client = new pg.Client({ user: decodeURIComponent(u.username), password: decodeURIComponent(u.password), host: u.hostname, port: Number(u.port || 5432), database: u.pathname.slice(1), ssl: { rejectUnauthorized: false }, statement_timeout: 30000 });
+  await client.connect();
+  try {
+    await client.query("BEGIN READ ONLY");
+    return await fn(async (sql) => (await client.query(sql)).rows);
+  } finally {
+    try { await client.query("ROLLBACK"); } catch { /* connection already unusable */ }
+    await client.end().catch(() => undefined);
+  }
+}
+
 /**
  * Child output is redacted (same `redact` as the db-seed handler) before it is logged; the raw stdout is kept only to read the DEMO_HANDOFF line.
  * `opts.echo: false` logs none of the child's output: for a child that holds a value `redact` cannot know (a secret it created itself, not one in its environment).
@@ -105,6 +127,8 @@ export const SPEC = {
   name: "demo-seed",
   operations: {
     describe: { kind: "read", writes: false, args: {}, steps: () => [] },
+    // R11: counts-only read (names, booleans and counts; never a row value or a secret). Read-only transaction, allowlisted SQL only (counts-op.mjs).
+    [COUNTS_OPERATION]: { kind: "read", writes: false, args: {}, steps: () => [] },
     "demo.seed": {
       kind: "seed",
       writes: true,
@@ -191,6 +215,20 @@ export async function handler(event, deps = {}) {
     return { ...r, plan: shown, steps: [] };
   }
   if (plan.dryRun) return { ok: true, dryRun: true, plan: shown, steps: [] };
+
+  // R11: counts-only read. No child process, no runtime secrets, no write: one read-only transaction with allowlisted statements.
+  if (plan.operation === COUNTS_OPERATION) {
+    let result;
+    try {
+      const heads = (deps.repoMigrations ?? repoMigrationHeads)();
+      result = await (deps.withReadOnlyQuery ?? withReadOnlyQuery)(db.url, (query) => runCounts({ query, repoHeads: heads, target: env0.SEED_TARGET_ENV ?? env0.KIORLY_ENV }));
+    } catch {
+      result = { ok: false, refusals: [{ code: "RUNNER_ERROR" }] };
+    }
+    if (!result.ok) console.error(`[demo-seed] demo.counts REFUSED ${result.refusals.map((r) => r.code).join(",")}`);
+    else console.log(`[demo-seed] demo.counts digest=${result.digest} pending=${result.migrations.pendingCount}`);
+    return { ok: result.ok, operation: COUNTS_OPERATION, plan: shown, steps: [], counts: result.ok ? result : undefined, refusals: result.ok ? undefined : result.refusals };
+  }
 
   const runStep = deps.run ?? run;
   const env = { ...env0, ...(await (deps.runtimeSecrets ?? runtimeSecrets)(client)) };

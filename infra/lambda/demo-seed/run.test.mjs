@@ -386,7 +386,7 @@ describe("demo seed Lambda: fixture.kx-s04-reviewer (W642 gate 3)", () => {
     const here = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
     const cdk = here("../../src/kiorly-clinics-management-stack.ts").match(/SEED_ALLOWED_OPERATIONS:\s*isDemoEnv\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/);
     assert.ok(cdk, "the CDK allow-list expression is found");
-    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", OP, "fixture.kx-s04-applicant", "fixture.direct-site-synth"], "Demo: existing entries unchanged, Q-786 applicant then the G5 operation appended after");
+    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", OP, "fixture.kx-s04-applicant", "fixture.direct-site-synth", "demo.counts"], "Demo: existing entries unchanged, Q-786 applicant then the G5 operation appended after");
     assert.deepEqual(cdk[2].split(","), ["migrate", "seed"], "pilot/prod branch unchanged and without the operation");
     assert.equal(here("../../src/kiorly-clinics-management-stack.ts").split(OP).length - 1, 1, "named exactly once in the CDK stack");
     assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP), "tofu staging demo seed list untouched");
@@ -571,7 +571,7 @@ describe("demo seed Lambda: fixture.direct-site-synth (Q-440 G5)", () => {
   it("A: only the TEST Demo list names the operation, once, appended; the pilot/LIVE branch and both tofu lists do not", () => {
     const here = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
     const { demo, pilot } = allowLists();
-    assert.deepEqual(demo.split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", "fixture.kx-s04-reviewer", "fixture.kx-s04-applicant", OP]);
+    assert.deepEqual(demo.split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", "fixture.kx-s04-reviewer", "fixture.kx-s04-applicant", OP, "demo.counts"]);
     assert.deepEqual(pilot.split(","), ["migrate", "seed"]);
     assert.equal(stackSrc().split(OP).length - 1, 1, "named exactly once in the CDK stack");
     assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP), "tofu staging demo list untouched");
@@ -776,7 +776,7 @@ describe("demo seed Lambda: fixture.kx-s04-applicant (Q-786 fresh synthetic appl
     const here = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
     const cdk = here("../../src/kiorly-clinics-management-stack.ts").match(/SEED_ALLOWED_OPERATIONS:\s*isDemoEnv\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/);
     assert.ok(cdk, "the CDK allow-list expression is found");
-    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", "fixture.kx-s04-reviewer", OP, "fixture.direct-site-synth"], "Demo: existing entries unchanged, the applicant operation appended");
+    assert.deepEqual(cdk[1].split(","), ["demo.seed", "fixture.kx-test-only-plan", "fixture.kx-e2e-org", "fixture.kx-s04-reviewer", OP, "fixture.direct-site-synth", "demo.counts"], "Demo: existing entries unchanged, the applicant operation appended");
     assert.deepEqual(cdk[2].split(","), ["migrate", "seed"], "pilot/prod branch unchanged and without the operation");
     assert.equal(here("../../src/kiorly-clinics-management-stack.ts").split(OP).length - 1, 1, "named exactly once in the CDK stack");
     assert.ok(!here("../../tofu/modules/product-stack/demo_seed.tf").includes(OP), "tofu staging demo seed list untouched (TEST Demo uses the CDK stack)");
