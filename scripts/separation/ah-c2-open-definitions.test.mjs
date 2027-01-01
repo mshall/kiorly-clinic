@@ -3,18 +3,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const manifest = JSON.parse(readFileSync(join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
 const row = (id) => manifest.rows.find((r) => r.id === id);
-// H1 (after the C07 registration 05711295d): row 7 may carry exactly ONE evidence pointer, the C07 H0 record with a 64-hex sha256; rows 11 and 13
-// stay empty in every state, and any other pointer on row 7 is still refused (the returned value then differs from []).
-const C07_FILE = 'evidence/c7-fresh-install-upgrade-20261231h0.json';
+// H1 (after the C07 registration 05711295d): row 7 may carry exactly ONE evidence pointer, a C07 record (any registration round, e.g. h0, h1, h2;
+// the name is not hardcoded so a re-registration does not break this test) with a 64-hex sha256 that equals the sha256 of that file on disk;
+// rows 11 and 13 stay empty in every state, and any other pointer on row 7 is still refused (the returned value then differs from []).
+const C07_FILE_RE = /^evidence\/c7-fresh-install-upgrade-\d{8}h\d+\.json$/;
+const sha256OfEvidence = (file) => createHash('sha256').update(readFileSync(join(HERE, '..', '..', '_docs', 'separation', file))).digest('hex');
 const evidenceOf = (id) => {
   const ev = row(id).evidence;
-  if (id === 7 && Array.isArray(ev) && ev.length === 1 && ev[0].file === C07_FILE && /^[0-9a-f]{64}$/.test(String(ev[0].sha256)) && Object.keys(ev[0]).length === 2) return [];
+  if (id === 7 && Array.isArray(ev) && ev.length === 1 && C07_FILE_RE.test(String(ev[0].file)) && /^[0-9a-f]{64}$/.test(String(ev[0].sha256)) && ev[0].sha256 === sha256OfEvidence(ev[0].file) && Object.keys(ev[0]).length === 2) return [];
   return ev;
 };
 

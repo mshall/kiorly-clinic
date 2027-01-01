@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as verifier from './ah-c2-verify.mjs';
@@ -14,6 +15,7 @@ import * as recordMod from './ah-c2-evidence-record.mjs';
 import { buildPositive, evaluateFixture, rewriteEvidence } from './ah-c2-verify.fixtures.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const evidenceSha256 = (file) => createHash('sha256').update(readFileSync(join(HERE, '..', '..', '_docs', 'separation', file))).digest('hex');
 const codes = (row) => row.reasons.map((r) => r.code);
 const rowOf = (rep, id) => rep.rows.find((r) => r.id === id);
 const SNAP = { snapshotId: 'dumps/test/platform/2026-12-27.sql.gz', snapshotSha256: 'e'.repeat(64) };
@@ -197,7 +199,7 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
     const r = m.rows.find((x) => x.id === id);
     const b = PRE_R7.rows.find((x) => x.id === id);
     // H1: row 7 may carry exactly the registered C07 pointer (file + 64-hex sha256), nothing else; row 11 stays empty.
-    const c07Pointer = id === 7 && r.evidence.length === 1 && r.evidence[0].file === 'evidence/c7-fresh-install-upgrade-20261231h0.json' && /^[0-9a-f]{64}$/.test(String(r.evidence[0].sha256)) && Object.keys(r.evidence[0]).length === 2;
+    const c07Pointer = id === 7 && r.evidence.length === 1 && /^evidence\/c7-fresh-install-upgrade-\d{8}h\d+\.json$/.test(String(r.evidence[0].file)) && /^[0-9a-f]{64}$/.test(String(r.evidence[0].sha256)) && r.evidence[0].sha256 === evidenceSha256(r.evidence[0].file) && Object.keys(r.evidence[0]).length === 2;
     assert.deepEqual(c07Pointer ? [] : r.evidence, b.evidence);
     assert.equal(new Set(r.verifiers.map((v) => v.agent)).size, 2); // named only (31 Dec), no review record
     assert.equal(r.blocker, null);
@@ -222,13 +224,20 @@ test('the committed manifest equals the pre-R7 rows, with the R7 text on rows 9 
   for (const v of Object.values(nulled.repos)) v.sha = null;
   assert.deepEqual(nulled, PRE_R7.candidate);
   if (registered) {
-    assert.deepEqual(r4.evidence, [{ file: 'evidence/c4-non-owned-accounted-20261231h0.json', sha256: 'ed65ee136c9a9b5d24909a605511253790d117a2bf3360d1bee5dbcb05b9ed2f' }]);
-    assert.deepEqual(Object.fromEntries(Object.entries(m.candidate.repos).map(([k, v]) => [k, v.sha])), {
-      clinic: '4dde6a6a854d92db32c19be366f86d7b1be87b83',
-      marketplace: '8e2efbf5ba3d97fc3619adfbde7d645e7a083f9c',
-      'provider-services': '53ea097997b05bac1aac82169b8345dfb0859286',
-      'backend-components': '4b58270a8de55e981faf9d7601237df44b67dea9',
-    });
+    // Pointer derived from the manifest (no hardcoded round/digest, so H2 re-registration does not break it); the digest is recomputed from the file on disk.
+    assert.equal(r4.evidence.length, 1);
+    assert.deepEqual(Object.keys(r4.evidence[0]).sort(), ['file', 'sha256']);
+    assert.match(r4.evidence[0].file, /^evidence\/c4-non-owned-accounted-\d{8}h\d+\.json$/);
+    assert.match(r4.evidence[0].sha256, /^[0-9a-f]{64}$/);
+    assert.equal(r4.evidence[0].sha256, evidenceSha256(r4.evidence[0].file));
+    // Frozen heads: four distinct repos, each a 40-hex head, equal to the `shaSet` inside the referenced C7 evidence record (four repos) and, for clinic, the C4 record (read from disk,
+    // not hardcoded, so a re-registration that moves heads and evidence together keeps this assertion, while a head/evidence mismatch fails).
+    const heads = Object.fromEntries(Object.entries(m.candidate.repos).map(([k, v]) => [k, v.sha]));
+    assert.deepEqual(Object.keys(heads).sort(), ['backend-components', 'clinic', 'marketplace', 'provider-services']);
+    for (const v of Object.values(heads)) assert.match(String(v), /^[0-9a-f]{40}$/);
+    const recordOf = (file) => JSON.parse(readFileSync(join(HERE, '..', '..', '_docs', 'separation', file), 'utf8'));
+    assert.deepEqual(recordOf(m.rows.find((x) => x.id === 7).evidence[0].file).shaSet, heads);
+    assert.deepEqual(recordOf(r4.evidence[0].file).shaSet, { clinic: heads.clinic });
   } else {
     assert.deepEqual(r4.evidence, [{ file: 'evidence/c4-non-owned-accounted-20261228.json', sha256: 'b723007a4c92b5650431ffeb59ff47f61da41ebf34b292d94a77fd6efdfeb4c7' }]);
   }
