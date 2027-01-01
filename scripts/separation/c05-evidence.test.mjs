@@ -1,4 +1,5 @@
 // Unit tests for c05-evidence.mjs (AH-C2 criterion 5 record emitter). FIXTURE_TESTED only: every name, SHA, host and count is invented.
+// Note: the manifest carries only the 8-hex prefix 2c91ba79 of the quarantine hash (the full value exists nowhere in repo docs), so the emitter can only pin the prefix.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync } from 'node:fs';
@@ -207,5 +208,55 @@ test('CLI output record passes `ah-c2-evidence-record.mjs check` (exit 0) and a 
     const run = (f) => spawnSync(process.execPath, [tool, 'check', join(dir, f), '--manifest', join(dir, 'manifest.json'), '--now', NOW.toISOString()], { encoding: 'utf8' });
     const ok = run('c05.json'); assert.equal(ok.status, 0, ok.stderr);
     const bad = run('c05-bad.json'); assert.notEqual(bad.status, 0); assert.match(bad.stderr, /REFUSED/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Pre-review R2 survivors (additions only): hash-regex and row-shape guards
+const hashRefused = (h) => { const r = build((d) => { d.quarantine.before.hash = h; d.quarantine.after.hash = h; }); return r.ok === false && codes(r).includes('QUARANTINE_INVALID'); };
+test('quarantine hash regex: min length 8, lowercase only, anchored both ends, max 64', () => {
+  assert.ok(hashRefused('2c91ba7'), '7 hex refused');
+  assert.ok(hashRefused('2C91BA79'), 'uppercase refused');
+  assert.ok(hashRefused('zz2c91ba79'), 'leading junk refused (start anchor)');
+  assert.ok(hashRefused('2c91ba79zz'), 'trailing junk refused (end anchor)');
+  assert.ok(hashRefused(`2c91ba79${'0'.repeat(57)}`), '65 hex refused');
+  assert.ok(!hashRefused('2c91ba79'), 'the 8-hex prefix itself is valid');
+});
+
+const mutRow5 = (fn) => { const m = JSON.parse(JSON.stringify(MANIFEST)); fn(m, m.rows.find((x) => x.id === 5)); return m; };
+test('rowContext shape guards: unusable row, policy hours, TEST and MEASURED, threshold shape, verifier requirement', () => {
+  assert.throws(() => rowContext(mutRow5((m, r) => { r.id = 999; })), /no usable row 5/);
+  assert.throws(() => rowContext(mutRow5((m, r) => { r.applicableRepos = []; })), /no usable row 5/);
+  assert.throws(() => rowContext(mutRow5((m, r) => { delete r.applicableRepos; })), /no usable row 5/);
+  assert.throws(() => rowContext(mutRow5((m) => { m.policy.maxEvidenceAgeHours = 0; })), /maxEvidenceAgeHours/);
+  assert.throws(() => rowContext(mutRow5((m) => { delete m.policy.maxEvidenceAgeHours; })), /maxEvidenceAgeHours/);
+  assert.throws(() => rowContext(mutRow5((m, r) => { r.allowedEnvironments = ['LIVE']; })), /MEASURED evidence in TEST/);
+  assert.throws(() => rowContext(mutRow5((m, r) => { r.requiredEvidenceKinds = ['FIXTURE']; })), /MEASURED evidence in TEST/);
+  assert.throws(() => rowContext(mutRow5((m, r) => { r.threshold.checks.pop(); })), /threshold changed shape/);
+  assert.throws(() => rowContext(mutRow5((m, r) => { r.threshold.checks[0].value = 1; })), /threshold changed shape/);
+  assert.throws(() => rowContext(mutRow5((m, r) => { r.threshold.checks[0].op = '<='; })), /threshold changed shape/);
+  assert.throws(() => rowContext(mutRow5((m, r) => { r.threshold.checks[0].metric = 'other'; })), /threshold changed shape/);
+  assert.throws(() => rowContext(mutRow5((m, r) => { delete r.verifierRequirement.minVerifiers; })), /verifierRequirement missing/);
+  assert.throws(() => rowContext(mutRow5((m, r) => { r.verifierRequirement.minForeignFamily = 'x'; })), /verifierRequirement missing/);
+});
+
+test('rowContext pinned-hash regex: min 8 hex, lowercase, word-bounded, max 64', () => {
+  const txt = (t) => mutRow5((m, r) => { r.threshold.text = t; });
+  assert.throws(() => rowContext(txt('quarantined rows 9,663 and hash 2c91ba7 equal')), /pinned quarantine hash/);
+  assert.throws(() => rowContext(txt('quarantined rows 9,663 and hash 2C91BA79 equal')), /pinned quarantine hash/);
+  assert.throws(() => rowContext(txt('quarantined rows 9,663 and hash 2c91ba79zz equal')), /pinned quarantine hash/);
+  assert.throws(() => rowContext(txt(`and hash ${'a'.repeat(65)} equal`)), /pinned quarantine hash/);
+  assert.equal(rowContext(txt('and hash 2c91ba79 equal')).pinHash, '2c91ba79');
+  assert.throws(() => rowContext(mutRow5((m, r) => { r.threshold.text = 42; })), /pinned quarantine hash/);
+});
+
+test('CLI tamper is refused for the right reason (quarantine_rows 9000 fails == 9663)', () => {
+  const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'c05rsn-'));
+  try {
+    const r = build(); assert.equal(r.ok, true, JSON.stringify(r.refusals));
+    const t = JSON.parse(JSON.stringify(r.evidence)); t.measured.quarantine_rows = 9000;
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify(MANIFEST)); writeFileSync(join(dir, 'bad.json'), JSON.stringify(t));
+    const tool = fileURLToPath(new URL('./ah-c2-evidence-record.mjs', import.meta.url));
+    const bad = spawnSync(process.execPath, [tool, 'check', join(dir, 'bad.json'), '--manifest', join(dir, 'manifest.json'), '--now', NOW.toISOString()], { encoding: 'utf8' });
+    assert.notEqual(bad.status, 0); assert.match(bad.stderr, /quarantine_rows 9000 fails/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
