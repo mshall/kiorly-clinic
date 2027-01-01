@@ -52,4 +52,6 @@ test('L2 low follow-up: the control label says runtime skipped (not "runtime inc
   assert.equal(controlLabel(false, { skipped: 0 }), 'runtime included');
   assert.equal(controlLabel(true, { skipped: 0 }), 'static-only');
   assert.equal(controlLabel(true, { skipped: 5 }), 'static-only');
+  assert.equal(controlLabel(false, { stdout: 'ℹ tests 2\nℹ pass 1\nℹ skipped 5\n' }), 'runtime skipped: 5; static tests only', 'parseSummary reads the skipped count from the control output');
+  assert.equal(controlLabel(false, { stdout: 'ℹ tests 1\nℹ pass 1\nℹ skipped 0\n' }), 'runtime included');
 });
