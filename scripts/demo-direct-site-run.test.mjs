@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it, beforeEach, afterEach } from "node:test";
+import { spawnSync } from "node:child_process";
 import { DEMO_STACK, FUNCTION_NAME_RE, makeScrubber, runMode } from "./demo-direct-site-run.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -352,16 +353,66 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
     assert.ok(!/clinic-live-pilot|tofu-prod|tofu-staging|live:/.test(w), "no LIVE target named");
     assert.ok(!/--resources "kiorly-clinics-management"/.test(w));
   });
-  it("S-15 the job runs only for the founder's Option Q choice; the role comes from a repository VARIABLE NAME, no secret and no ARN literal in code", () => {
+  it("S-15 job shape: Option Q only, environment demo-direct-site, role from the variable name, no secret, no ARN literal, OIDC role-to-assume only, no static keys, no fallback", () => {
     const w = wf();
     assert.match(w, /if: \$\{\{ vars\.G5_J2_CLASS_D_CHOICE == 'Q' \}\}/);
     assert.ok(!/G5_J2_CLASS_D_CHOICE == 'P'/.test(w), "option P is not wired");
+    assert.match(w, /^\s+environment: demo-direct-site\s*$/m);
+    assert.ok(w.indexOf("environment: demo-direct-site") < w.indexOf("steps:"));
     assert.match(w, /role-to-assume: \$\{\{ vars\.G5_J2_OPTION_Q_ROLE_ARN \}\}/);
     assert.match(w, /role-duration-seconds: 1800/);
-    assert.ok(!/secrets\./.test(w), "no secret reference: the role ARN is a repository variable set by the founder or coordinator");
-    assert.ok(!/AWS_DEPLOY_ROLE_ARN|role-to-assume:\s*arn:|arn:aws|\b\d{12}\b/.test(w), "no ARN, account id or deploy-role secret literal");
-    assert.match(w, /^\s+environment: demo-direct-site\s*$/m, "Option Q OIDC subject is the environment subject (Q-880 design section 1)");
-    assert.ok(w.indexOf("environment: demo-direct-site") < w.indexOf("steps:"));
+    assert.match(w, /permissions:\s*\n\s+id-token: write/);
+    assert.ok(!/secrets\./.test(w) && !/AWS_DEPLOY_ROLE_ARN|role-to-assume:\s*arn:|arn:aws:iam::\d|\b\d{12}\b/.test(w));
+    assert.ok(!/aws-access-key-id|aws-secret-access-key|aws-session-token|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY/i.test(w), "no static keys");
+    assert.ok(!/role-to-assume:[^\n]*\|\|/.test(w) && !/ROLE_VALUE:[^\n]*\|\|/.test(w), "no fallback to another role or secret");
+    const vars = [...new Set([...w.matchAll(/vars\.([A-Z0-9_]+)/g)].map((m) => m[1]))].sort();
+    assert.deepEqual(vars, ["G5_J2_CLASS_D_CHOICE", "G5_J2_OPTION_Q_ROLE_ARN"], "no other (repo-level) role variable is read");
+    assert.ok(w.indexOf("Validate the Option Q role") < w.indexOf("configure-aws-credentials"), "validation before credentials");
+  });
+  describe("S-15 negative permission tests (the validation step is run offline with bash)", () => {
+    const ROLE = "kiorly-test-g5-j2-verification";
+    const good = `arn:aws:iam::123456789012:role/${ROLE}`;
+    const runStep = (env) => {
+      const w = wf();
+      const blk = w.slice(w.indexOf("- name: Validate the Option Q role"), w.indexOf("- name: Configure AWS credentials"));
+      const script = blk.slice(blk.indexOf("run: |\n") + 8).split("\n").map((l) => l.replace(/^ {10}/, "")).join("\n");
+      return spawnSync("bash", ["-c", script], { env: { PATH: process.env.PATH, CHOICE: "Q", ROLE_VALUE: good, GH_ENVIRONMENT: "demo-direct-site", TARGET: "clinic-demo-test", ...env }, encoding: "utf8" });
+    };
+    it("accepts exactly the designated role in TEST path form", () => assert.equal(runStep({}).status, 0));
+    const bad = {
+      empty: { ROLE_VALUE: "" },
+      "wrong role name": { ROLE_VALUE: "arn:aws:iam::123456789012:role/kiorly-test-other" },
+      "admin-looking name": { ROLE_VALUE: "arn:aws:iam::123456789012:role/AdministratorAccess" },
+      "deploy role name": { ROLE_VALUE: "arn:aws:iam::123456789012:role/kiorly-deploy" },
+      "apply role name": { ROLE_VALUE: "arn:aws:iam::123456789012:role/kiorly-tofu-apply" },
+      wildcard: { ROLE_VALUE: "arn:aws:iam::123456789012:role/*" },
+      "wildcard account": { ROLE_VALUE: `arn:aws:iam::*:role/${ROLE}` },
+      "path variation": { ROLE_VALUE: `arn:aws:iam::123456789012:role/admin/${ROLE}` },
+      "suffix variation": { ROLE_VALUE: `${good}-admin` },
+      "newline smuggling": { ROLE_VALUE: `${good}\narn:aws:iam::123456789012:role/admin` },
+      "not a 12-digit account": { ROLE_VALUE: `arn:aws:iam::12345:role/${ROLE}` },
+      "LIVE-like role marker": { ROLE_VALUE: `arn:aws:iam::123456789012:role/${ROLE}-live` },
+      "LIVE environment": { GH_ENVIRONMENT: "live-pilot" },
+      "LIVE target": { TARGET: "clinic-live-pilot" },
+      "choice missing": { CHOICE: "" },
+      "choice P": { CHOICE: "P" },
+    };
+    for (const [name, env] of Object.entries(bad)) {
+      it(`refuses: ${name}; never echoes the value`, () => {
+        const r = runStep(env);
+        assert.notEqual(r.status, 0);
+        const out = r.stdout + r.stderr;
+        assert.match(out, /refused/);
+        if (env.ROLE_VALUE) assert.ok(!out.includes(env.ROLE_VALUE.split("\n")[0]) || env.ROLE_VALUE === "", "value not echoed");
+      });
+    }
+    it("a repo-level fallback, a secret literal or a second role reference in the workflow is detected", () => {
+      const w = wf();
+      for (const mutated of [w.replace("vars.G5_J2_OPTION_Q_ROLE_ARN }}\n          role-duration", "vars.G5_J2_OPTION_Q_ROLE_ARN || vars.REPO_ROLE }}\n          role-duration"), w + "      # secrets.AWS_DEPLOY_ROLE_ARN\n", w.replace("role-to-assume: ${{ vars.G5_J2_OPTION_Q_ROLE_ARN }}", "role-to-assume: arn:aws:iam::123456789012:role/x")]) {
+        assert.notEqual(mutated, w);
+        assert.ok(/\|\| vars\.REPO_ROLE/.test(mutated) || /secrets\./.test(mutated) || /role-to-assume:\s*arn:/.test(mutated));
+      }
+    });
   });
   it("T19/T31 precheck first; run after it; retire and postcheck run after success, failure, timeout and cancellation but only when the precheck passed; no continue-on-error anywhere", () => {
     const w = wf();
