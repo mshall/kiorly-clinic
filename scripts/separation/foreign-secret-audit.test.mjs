@@ -328,3 +328,41 @@ describe('cli', () => {
     assert.throws(() => readFileSync(out), /ENOENT/);
   });
 });
+
+describe('GitHub workflow secret references (C02 task 5 wiring)', () => {
+  const WF = (env) => `name: x\non: push\njobs:\n  j:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo\n        env:\n${env}\n`;
+  const cfgWf = (extra) => withSet({ 'svc-a': 'a', 'svc-b': 'b' }, null, { workflows: [{ id: 'wf-a', owner: 'a', root: 'r', path: '.github/workflows/a.yml' }], ...extra });
+  const rootWf = (env) => mkRoot({ 'docker-compose.yml': COMPOSE_CLEAN, '.github/workflows/a.yml': WF(env) });
+  test('own secret only: COMPLETE, 0 foreign, exit 0', () => {
+    const r = run(cfgWf(), { r: rootWf('          K: ${{ secrets.PW_A }}'), s: mkRoot({}) });
+    assert.equal(r.coverageStatus, 'COMPLETE'); assert.equal(r.metric.foreign_secrets, 0); assert.equal(r.exit, EXIT.OK);
+    assert.ok(r.coverage.services.some((s) => s.service === 'wf-a' && s.status === 'PARSED'));
+  });
+  test('foreign workflow secret is counted, exit 1, names only', () => {
+    const r = run(cfgWf(), { r: rootWf('          K: ${{ SECRETS.PW_B }}'), s: mkRoot({}) });
+    assert.equal(r.summary.foreign_secrets, 1); assert.equal(r.exit, EXIT.FOREIGN); assert.equal(r.metric.foreign_secrets, 1);
+    assert.ok(r.findings.some((f) => f.service === 'wf-a' && f.name === 'PW_B'));
+  });
+  test('unclassified, inherit, enumeration and unparseable workflows are UNKNOWN, never a zero', () => {
+    for (const env of ['          K: ${{ secrets.NOT_LISTED }}', '          K: ${{ toJSON(secrets) }}', '          K: ${{ secrets[env.X] }}']) {
+      const r = run(cfgWf(), { r: rootWf(env), s: mkRoot({}) });
+      assert.equal(r.coverageStatus, 'UNKNOWN coverage', env); assert.equal(r.metric.foreign_secrets, null, env); assert.equal(r.exit, EXIT.UNKNOWN_COVERAGE, env);
+    }
+    const inh = run(cfgWf(), { r: mkRoot({ 'docker-compose.yml': COMPOSE_CLEAN, '.github/workflows/a.yml': 'jobs:\n  c:\n    uses: o/r/.github/workflows/w.yml@v1\n    secrets: inherit\n' }), s: mkRoot({}) });
+    assert.equal(inh.exit, EXIT.UNKNOWN_COVERAGE);
+    const bad = run(cfgWf(), { r: mkRoot({ 'docker-compose.yml': COMPOSE_CLEAN, '.github/workflows/a.yml': 'on: push\n' }), s: mkRoot({}) });
+    assert.equal(bad.exit, EXIT.UNKNOWN_COVERAGE); assert.equal(bad.metric.foreign_secrets, null);
+  });
+  test('missing workflow file or missing root is UNKNOWN, notParsed still declared', () => {
+    const r = run(cfgWf(), { r: mkRoot({ 'docker-compose.yml': COMPOSE_CLEAN }), s: mkRoot({}) });
+    assert.equal(r.exit, EXIT.UNKNOWN_COVERAGE); assert.equal(r.metric.foreign_secrets, null);
+    assert.ok(r.coverage.services.find((s) => s.service === 'wf-a').reasons.some((x) => x.startsWith('SOURCE_MISSING')));
+    assert.ok(r.notParsed.includes('GitHub workflow secrets'));
+  });
+  test('invalid workflows configuration is rejected; without the key behaviour is unchanged', () => {
+    assert.throws(() => validateConfig({ ...cfgWf(), workflows: [{ id: 'w', owner: 'zz', root: 'r', path: 'x.yml' }] }), AuditError);
+    assert.throws(() => validateConfig({ ...cfgWf(), workflows: 'x' }), AuditError);
+    const r = run(withSet({ 'svc-a': 'a', 'svc-b': 'b' }), { r: mkRoot({ 'docker-compose.yml': COMPOSE_CLEAN }), s: mkRoot({}) });
+    assert.equal(r.exit, EXIT.OK);
+  });
+});
