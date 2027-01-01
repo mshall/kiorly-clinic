@@ -54,3 +54,21 @@ test('ANC-4 recheck positive path with a real pin: honest record rechecks clean;
   assert.ok(c14RecheckErrors(ev, bad, undefined, { ...bind, historicalStart: w.side }).length > 0);
   assert.ok(c14RecheckErrors(ev, i, undefined, { ...bind, historicalStart: w.heads }).length > 0);
 });
+
+import { makeRecheck } from './c14-recheck.mjs';
+test('ANC-5 caller wiring: the verifier recheck derives bind.historicalStart from inputs.declared; dropping it fails this test', () => {
+  const w = world(); const out = path.join(w.root, 'r.json'); const i = w.inputs(w.roots);
+  assert.equal(run(i, out), 0);
+  const text = fs.readFileSync(out, 'utf8'); const j = JSON.parse(text);
+  const ev = { measured: { direct_push_class_a: 0, direct_push_class_b: 0, direct_push_class_c: 0 }, notes: `classifier baseline ${j.baseline.baselineId} rules ${j.baseline.rulesDigest} report ${createHash('sha256').update(text).digest('hex')}; direct 0; B/C (repo:sha:class:path, dispositioned marked): none` };
+  const put = (n, v) => fs.writeFileSync(path.join(w.root, n), JSON.stringify(v));
+  const decl = (pins) => put('declared.json', { repos: Object.fromEntries(REPO_KEYS.map((k) => [k, { acceptedDirectPushes: [], ...(pins[k] ? { historicalStart: pins[k] } : {}) }])) });
+  const inp = (starts) => { put('starts-x.json', starts); put('heads.json', w.heads); put('cur.json', w.heads); const gd = JSON.parse(fs.readFileSync(i.gitDirs, 'utf8')); put('gd.json', gd); put('inputs.json', { heads: 'heads.json', starts: 'starts-x.json', gitDirs: 'gd.json', current: 'cur.json', attrCache: 'cache', declared: 'declared.json' }); return path.join(w.root, 'inputs.json'); };
+  const bind = { candidate: { repos: Object.fromEntries(REPO_KEYS.map((k) => [k, { sha: w.heads[k] }])) }, remoteHeads: w.heads }; // no historicalStart from the caller
+  decl(w.roots);
+  assert.deepEqual(makeRecheck(inp(w.roots))(ev, bind), []); // pins come from the declared file through the recheck
+  assert.ok(makeRecheck(inp(w.heads))(ev, bind).length > 0); // starts == candidate while declared pins exist
+  assert.ok(makeRecheck(inp({ ...w.roots, clinic: w.side.clinic }))(ev, bind).length > 0); // starts != pin
+  decl({ ...w.roots, clinic: undefined });
+  assert.ok(makeRecheck(inp(w.roots))(ev, bind).length > 0); // a repo without a pin while others have one: refused
+});

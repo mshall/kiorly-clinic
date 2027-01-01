@@ -19,6 +19,12 @@ export function c14RecheckErrors(ev, inputs, run = classify, bind = null) {
   const need = ['heads', 'starts', 'gitDirs', 'current'];
   if (!inputs || typeof inputs !== 'object') return fail('no recheck inputs (heads, starts, git-dirs, current) were given');
   for (const k of need) if (typeof inputs[k] !== 'string' || !existsSync(inputs[k])) return fail(`input ${k} is missing or unreadable (a starts.json and pinned --current are required)`);
+  // the pins come from the declared file the inputs name (the caller, ah-c2-verify, passes only candidate and remote heads): when any repo
+  // declares a historicalStart, starts are bound to the declared pins (a repo without one is refused), never to the candidate
+  if (bind && typeof bind === 'object' && bind.historicalStart === undefined && typeof inputs.declared === 'string' && existsSync(inputs.declared)) {
+    let d; try { d = JSON.parse(readFileSync(inputs.declared, 'utf8')); } catch { return fail('declared file is not readable JSON'); }
+    if (REPO_KEYS.some((r) => d?.repos?.[r]?.historicalStart !== undefined)) bind = { ...bind, historicalStart: Object.fromEntries(REPO_KEYS.map((r) => [r, d?.repos?.[r]?.historicalStart])) };
+  }
   const cand = bind?.candidate?.repos; const rh = bind?.remoteHeads;
   if (!cand || typeof cand !== 'object' || !rh || typeof rh !== 'object') return fail('no manifest candidate or remote heads to bind the inputs to');
   const bound = [];

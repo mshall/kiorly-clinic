@@ -767,8 +767,32 @@ export function collectDeclaredControlRuns(declared, heads, run) {
   return { runs, reads };
 }
 
-export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false, gitPaths = {}, stats = null, acceptDescendant = {} }, run) {
+/** Verifier of the DECLARED historical start (never a source of one): `start` must be a commit of the repo, an ancestor of `sha` (git
+ * merge-base --is-ancestor, fail closed) and the LAST commit on the first-parent history of `sha` whose committer time is strictly
+ * before `cutoff` (2026-12-26T00:00:00Z, the coordinator ruling). Any git failure, unknown object or mismatch is IncompleteData. */
+export const HISTORICAL_CUTOFF = '2026-12-26T00:00:00Z';
+export function verifyHistoricalStart({ git, sha, start, cutoff = HISTORICAL_CUTOFF }) {
+  const bad = (m) => { throw new IncompleteData([`historicalStart ${String(start).slice(0, 12)}: ${m}`]); };
+  if (!HEX40.test(start ?? '') || !HEX40.test(sha ?? '')) bad('start and candidate must be 40 hex');
+  const t = (x) => (Buffer.isBuffer(x) ? x.toString('utf8') : String(x));
+  try { git(['cat-file', '-e', `${start}^{commit}`]); } catch { bad('not a commit of this repository'); }
+  try { git(['merge-base', '--is-ancestor', start, sha]); } catch { bad('not an ancestor of the candidate head'); }
+  const limit = Date.parse(cutoff) / 1000; let want = null;
+  try { for (const line of t(git(['log', '--first-parent', '--format=%H %ct', sha])).split('\n')) { const [h, ct] = line.trim().split(' '); if (h && Number(ct) < limit) { want = h; break; } } } catch { bad('first-parent history unreadable'); }
+  if (want === null) bad(`no first-parent commit before ${cutoff}`);
+  if (want !== start) bad(`is not the last first-parent commit before ${cutoff} (that is ${want.slice(0, 12)})`);
+}
+
+export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false, gitPaths = {}, gitRuns = {}, stats = null, acceptDescendant = {} }, run) {
   const repos = {};
+  // every declared pin is verified against the clone BEFORE any API call; a pin with no local clone, or a starts.json that differs from it, is refused
+  for (const k of REPO_KEYS) {
+    const pin = declared?.repos?.[k]?.historicalStart;
+    if (pin === undefined) continue;
+    if (typeof gitRuns[k] !== 'function') throw new IncompleteData([`${k}: declared historicalStart needs a local clone (--git-dirs entry) to be verified`]);
+    if (starts[k] !== pin) throw new IncompleteData([`${k}: starts.json differs from the declared historicalStart`]);
+    verifyHistoricalStart({ git: gitRuns[k], sha: heads[k], start: pin });
+  }
   for (const k of REPO_KEYS) {
     const counters = { local: 0, rest: 0 }; if (stats) stats[k] = counters;
     repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], reviewed: declared?.repos?.[k]?.reviewedWorkflows ?? [], gitPaths: gitPaths[k], counters, acceptDescendant: acceptDescendant[k] }, run);
@@ -830,7 +854,8 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
       const stats = {};
       try {
         const gitPaths = Object.fromEntries(Object.entries(gitDirs).map(([k, d]) => [k, localGitPaths(d, io.git ? (a) => io.git(d, a) : defaultGit(d, io.gitOpts ?? {}), { expectedSlug: GITHUB_REPOS[k] })]));
-        observed = collect({ heads, starts, controls, declared, now: new Date(), gitPaths, stats, acceptDescendant: allowDesc ? { clinic: descendantAcceptor(gitDirs.clinic) } : {} }, brun);
+        const gitRuns = Object.fromEntries(Object.entries(gitDirs).map(([k, d]) => [k, io.git ? (a) => io.git(d, a) : defaultGit(d, io.gitOpts ?? {})]));
+        observed = collect({ heads, starts, controls, declared, now: new Date(), gitPaths, gitRuns, stats, acceptDescendant: allowDesc ? { clinic: descendantAcceptor(gitDirs.clinic) } : {} }, brun);
       } catch (e) {
         if (e instanceof RequestBudgetExceeded) { console.error(`${e.message}; no evidence emitted`); return 2; }
         console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3;
