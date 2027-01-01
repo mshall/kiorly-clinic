@@ -294,7 +294,29 @@ test('Q-736 IR follow-up: provider-edge-apply.sh stops before apply — checker 
     const sep = join(root, 'scripts', 'separation'); mkdirSync(sep, { recursive: true });
     writeFileSync(join(sep, 'provider-edge-apply.sh'), readFileSync(join(D, 'provider-edge-apply.sh'), 'utf8'));
     writeFileSync(join(sep, 'provider-edge-plan-check.mjs'), readFileSync(SCRIPT, 'utf8'));
-    mkdirSync(join(root, 'infra', 'tofu', 'live', 'staging', 'frankfurt', 'provider-sites', '.terraform'), { recursive: true });
+    // Q-879 M6 (Q-291): the wrapper now requires the FINAL state-encryption shape before it proceeds, via scripts/separation/q879-final-shape.mjs.
+    // This fixture is a temp repo root, so it must carry both the helper and a final-shaped versions.tf (the committed file is still migration-shaped).
+    writeFileSync(join(sep, 'q879-final-shape.mjs'), readFileSync(join(D, 'q879-final-shape.mjs'), 'utf8'));
+    const FINAL_VERSIONS = [
+      'terraform {', '  encryption {',
+      '    key_provider "aws_kms" "state" {', '      kms_key_id = var.state_kms_key_id', '      region     = var.state_kms_region', '      key_spec   = "AES_256"', '    }',
+      '    method "aes_gcm" "default" {', '      keys = key_provider.aws_kms.state', '    }',
+      '    state {', '      method   = method.aes_gcm.default', '      enforced = true', '    }',
+      '    plan {', '      method   = method.aes_gcm.default', '      enforced = true', '    }',
+      '  }', '}', '',
+    ].join('\n');
+    const MIGRATION_VERSIONS = [
+      'terraform {', '  encryption {',
+      '    key_provider "aws_kms" "state" {', '      kms_key_id = var.state_kms_key_id', '      region     = var.state_kms_region', '      key_spec   = "AES_256"', '    }',
+      '    method "unencrypted" "migrate" {}',
+      '    method "aes_gcm" "default" {', '      keys = key_provider.aws_kms.state', '    }',
+      '    state {', '      method = method.aes_gcm.default', '      fallback {', '        method = method.unencrypted.migrate', '      }', '    }',
+      '    plan {', '      method   = method.aes_gcm.default', '      enforced = true', '    }',
+      '  }', '}', '',
+    ].join('\n');
+    const stackDir = join(root, 'infra', 'tofu', 'live', 'staging', 'frankfurt', 'provider-sites');
+    mkdirSync(join(stackDir, '.terraform'), { recursive: true });
+    writeFileSync(join(stackDir, 'versions.tf'), FINAL_VERSIONS);
     const bin = join(root, 'bin'); mkdirSync(bin);
     const applyLog = join(root, 'apply.log');
     writeFileSync(join(bin, 'tofu'), [
@@ -398,6 +420,17 @@ test('Q-736 IR follow-up: provider-edge-apply.sh stops before apply — checker 
     assert.match(r.stderr, /tofu init has not been run/);
     assert.equal(applied(), '');
     assert.equal(existsSync(join(root, 'scripts', 'separation', 'provider-edge-apply.sh')), true);
+
+    // 7) Q-879 M6: a migration-shaped versions.tf (unencrypted fallback, no state.enforced) is refused BEFORE anything else runs — even with the exact confirmation,
+    //    nothing is applied (exit 2, the guard names the migration shape). Restores the final shape afterwards.
+    mkdirSync(join(stackDir, '.terraform'), { recursive: true });
+    writeFileSync(join(stackDir, 'versions.tf'), MIGRATION_VERSIONS);
+    writeFileSync(applyLog, '');
+    r = run({}, `RECORDED-F9-AND-CHECKS:${hash.slice(0, 12)}\n`);
+    assert.equal(r.status, 2, r.stderr + r.stdout);
+    assert.match(r.stderr, /versions\.tf is not in the FINAL state-encryption shape \(Q-879: migration\)/);
+    assert.equal(applied(), '');
+    writeFileSync(join(stackDir, 'versions.tf'), FINAL_VERSIONS);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
