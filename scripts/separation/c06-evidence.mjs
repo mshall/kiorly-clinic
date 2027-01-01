@@ -202,7 +202,7 @@ export function buildEvidence(input, opts) {
   }
   if (!opts.heads) refuse('HEADS_MISSING', 'a heads file is required');
   const vs = Array.isArray(meta?.verifiers) ? meta.verifiers : [];
-  const fam = vs.map((v) => (isObj(v) && isStr(v.agent) && isStr(v.session) ? familyOf(v.agent, ctx.families) : null)); // equivalent mutant: isStr(v.agent) also covered by familyOf(String(agent)) returning null (:207 fam null guard)
+  const fam = vs.map((v) => (isObj(v) && isStr(v.agent) && isStr(v.session) ? familyOf(v.agent, ctx.families) : null)); // isStr(v.agent) is load-bearing: without it agent=['deepseek'] passes via String() coercion in familyOf (test F1)
   const foreign = fam.filter((f) => f && !ctx.authorFamilies.has(f)).length;
   if (vs.length < ctx.minVerifiers || fam.some((f) => f === null) || new Set(vs.map((v) => v?.session)).size !== vs.length || foreign < ctx.minForeign) refuse('VERIFIERS_INVALID', `need ${ctx.minVerifiers} named verifiers with distinct sessions, at least ${ctx.minForeign} of a family that did not author the row`);
   if (refusals.length || !measured || executedMs === null) return { ok: false, refusals: refusals.length ? refusals : [{ code: 'INCOMPLETE', message: 'raw file could not be evaluated' }] };

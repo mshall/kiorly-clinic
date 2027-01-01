@@ -267,3 +267,24 @@ test('P9 reserved TLD names, port range, overlong name', () => {
 test('P10 non-string targetHost is refused, not thrown', () => {
   for (const h of [5, ['a.b'], {}]) assert.ok(codes(build((d) => { d.targetHost = h; })).includes('HOST_NOT_TEST'));
 });
+test('F1 non-string verifier agent (array, object, number) is refused', () => {
+  for (const a of [['deepseek'], { toString: () => 'deepseek' }, 7]) {
+    const r = build(null, (i) => { i.meta.verifiers[0].agent = a; });
+    assert.equal(r.ok, false); assert.ok(codes(r).includes('VERIFIERS_INVALID'), JSON.stringify(a));
+  }
+});
+test('F2 null or non-object verifier entry is refused, not thrown', () => {
+  for (const v of [null, 'deepseek', 5]) assert.ok(codes(build(null, (i) => { i.meta.verifiers.push(v); })).includes('VERIFIERS_INVALID'));
+});
+test('F2 rowContext refuses Infinity hours and non-integer verifier counts', () => {
+  const clone = () => JSON.parse(JSON.stringify(MANIFEST));
+  const m1 = clone(); m1.policy.maxEvidenceAgeHours = Infinity;
+  assert.throws(() => rowContext({ ...m1, policy: { ...m1.policy, maxEvidenceAgeHours: Infinity } }), /maxEvidenceAgeHours/);
+  const row = (m) => m.rows.find((r) => r.id === 6);
+  const m2 = clone(); row(m2).verifierRequirement.minVerifiers = 1.5;
+  assert.throws(() => rowContext(m2), /verifierRequirement/);
+  const m3 = clone(); row(m3).verifierRequirement.minForeignFamily = 0.5;
+  assert.throws(() => rowContext(m3), /verifierRequirement/);
+  const m4 = clone(); row(m4).verifierRequirement.minVerifiers = 'two';
+  assert.throws(() => rowContext(m4), /verifierRequirement/);
+});
