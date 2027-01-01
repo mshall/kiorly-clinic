@@ -23,25 +23,13 @@ jobs:
     name: Business-only journey
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:18-alpine
-        env:
-          POSTGRES_USER: cms
-          POSTGRES_PASSWORD: cms
-          POSTGRES_DB: cms
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U cms -d cms"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     env:
       JOURNEY_PG_URL: postgresql://cms:cms@localhost:5432/cms
       DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Start Postgres (Actions cache, then mirror fallback; no bare services pull)
+        uses: ./.github/actions/ci-postgres
       - uses: ./.github/actions/setup-node-deps
       - name: Static gate and harness tests
         run: |
