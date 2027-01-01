@@ -108,3 +108,14 @@ test('B-4 (L1): a recorded baseline id or rules digest that differs from the re-
   const b = rec(text); b.notes = b.notes.replace(/rules [0-9a-f]{64}/, `rules ${'2'.repeat(64)}`);
   assert.ok(c14RecheckErrors(b, w.inputs, undefined, w.bind).some((m) => /rules digest/.test(m)));
 });
+test('TW-R: two-window bind: starts must equal the declared pinned historicalStart, never the candidate, a late commit or a swapped repo', () => {
+  const w = world(); const ev = rec(realReport(w));
+  const HS = Object.fromEntries(REPO_KEYS.map((k, i) => [k, String(i + 1).repeat(40)]));
+  const mk = (n, s) => ({ ...w.inputs, starts: wr(w, n, s) });
+  const bindHS = { ...w.bind, historicalStart: HS };
+  assert.ok(c14RecheckErrors(ev, w.inputs, undefined, bindHS).some((m) => /starts for clinic/.test(m))); // starts == candidate while a pin exists: refused
+  assert.ok(c14RecheckErrors(ev, mk('late.json', { ...HS, clinic: 'f'.repeat(40) }), undefined, bindHS).some((m) => /starts for clinic/.test(m))); // late / non-declared start
+  assert.ok(c14RecheckErrors(ev, mk('swap.json', { ...HS, clinic: HS.marketplace, marketplace: HS.clinic }), undefined, bindHS).some((m) => /starts for (clinic|marketplace)/.test(m))); // swapped
+  assert.ok(c14RecheckErrors(ev, w.inputs, undefined, { ...w.bind, historicalStart: { ...HS, clinic: undefined } }).some((m) => /historicalStart for clinic/.test(m))); // pin missing
+  assert.ok(c14RecheckErrors(ev, w.inputs, undefined, { ...w.bind, historicalStart: { ...HS, clinic: w.heads.clinic } }).some((m) => /historicalStart for clinic/.test(m))); // pin == candidate
+});

@@ -9,24 +9,28 @@ import { c14ClassifierErrors } from './c14-classifier-evidence.mjs';
 
 const SHA = (c) => c.repeat(40);
 const HEAD = { clinic: SHA('a'), marketplace: SHA('b'), 'provider-services': SHA('c'), 'backend-components': SHA('d') };
+const HS = { clinic: SHA('7'), marketplace: SHA('8'), 'provider-services': SHA('9'), 'backend-components': SHA('6') };
+const DECL_HS = { repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { historicalStart: HS[k] }])) };
+const CS = (r, o, opt = {}) => M.classifierSection(r, o, { declared: DECL_HS, ...opt });
+const HIST = { original: { count: 0, byRepo: Object.fromEntries(M.REPO_KEYS.map((k) => [k, 0])) }, classes: { byRepo: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { A: 0, B: 0, C: 0, NONE: 0 }])) }, reconciled: { direct_push_B_plus_C: 0, B_or_C_unverified: 0, met: true }, verify: [] };
 const APP = 15368;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 function world() {
   const declared = { repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { requiredChecks: ['ci-required'], checkAppId: APP, exclusions: [], acceptedDirectPushes: [] }])),
     negativeControls: M.REPO_KEYS.map((k) => ({ id: `nc-${k}`, repo: k, command: `d ${k}`, workflow: 'nc.yml', event: 'workflow_dispatch', failingJob: 'ci-required' })) };
   const observed = { collectedAtUtc: '2026-12-27T19:00:00Z', source: 'collect',
-    repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { sha: HEAD[k], startCommit: HEAD[k], complete: true, checkRuns: [{ name: 'ci-required', conclusion: 'success', headSha: HEAD[k], appId: APP }], exclusions: [], commits: [] }])),
+    repos: Object.fromEntries(M.REPO_KEYS.map((k) => [k, { sha: HEAD[k], startCommit: HS[k], complete: true, checkRuns: [{ name: 'ci-required', conclusion: 'success', headSha: HEAD[k], appId: APP }], exclusions: [], commits: [] }])),
     negativeControlRuns: M.REPO_KEYS.map((k, i) => ({ id: `nc-${k}`, repo: k, runId: 100 + i, headSha: HEAD[k], conclusion: 'failure', workflow: 'nc.yml', event: 'workflow_dispatch', failedJobs: ['ci-required'] })) };
   return { declared, observed };
 }
 function report({ violations = [], dispositionedB = [], per = {} } = {}) {
   const baseline = buildBaseline(HEAD);
-  const refs = Object.fromEntries(M.REPO_KEYS.map((k) => [k, { candidate: HEAD[k], start: HEAD[k], current: HEAD[k] }]));
+  const refs = Object.fromEntries(M.REPO_KEYS.map((k) => [k, { candidate: HEAD[k], start: HS[k], current: HEAD[k] }]));
   const p = Object.fromEntries(M.REPO_KEYS.map((k) => [k, { commits: 0, direct: 0, A: 0, B: 0, C: 0, NONE: 0, originalRuleCount: 0, ...(per[k] ?? {}) }]));
-  return clone({ generatedBy: 'c14-direct-push-classifier/0.1.0', baseline, meta: { refs }, prospective: { baselineId: baseline.baselineId, heads: HEAD, per: p, prospective_unauthorized_direct_code_pushes: violations.length, threshold: 0, met: violations.length === 0, violations, dispositionedB, classA_visible: 0, classA: [] } });
+  return clone({ generatedBy: 'c14-direct-push-classifier/0.1.0', baseline, meta: { refs }, historical: HIST, prospective: { baselineId: baseline.baselineId, heads: HEAD, per: p, prospective_unauthorized_direct_code_pushes: violations.length, threshold: 0, met: violations.length === 0, violations, dispositionedB, classA_visible: 0, classA: [] } });
 }
 const viol = (repo, sha, cls, topPath) => ({ repo, sha, cls, topRule: 'B_X', topPath, subject: 's' });
-const rec = (w, rep, hash = 'f'.repeat(64)) => M.toRegistrableRecord(M.measure({ declared: w.declared, observed: w.observed, now: new Date('2026-12-27T20:00:00Z'), environment: 'LOCAL', classifier: M.classifierSection(rep, w.observed, { reportSha256: hash }), requireClassifier: true }).evidence);
+const rec = (w, rep, hash = 'f'.repeat(64)) => M.toRegistrableRecord(M.measure({ declared: w.declared, observed: w.observed, now: new Date('2026-12-27T20:00:00Z'), environment: 'LOCAL', classifier: CS(rep, w.observed, { reportSha256: hash }), requireClassifier: true }).evidence);
 
 test('V-1 (a): a C14 record with no classifier fields is refused by validateRecord', () => {
   const w = world();
@@ -54,17 +58,17 @@ test('V-3 (a): non-zero B/C count with no listed shas, or counts not equal to li
 });
 test('V-4 (b): per.B=5 with an empty violation list is refused, not ok=true', () => {
   const w = world();
-  assert.throws(() => M.classifierSection(report({ per: { clinic: { direct: 5, B: 5 } } }), w.observed), /count|list/i);
-  assert.throws(() => M.classifierSection(report({ per: { clinic: { direct: 1, C: 1 } } }), w.observed), M.IncompleteData);
-  assert.throws(() => M.classifierSection(report({ violations: [viol('clinic', SHA('1'), 'B', 'a')], per: { clinic: { direct: 1 } } }), w.observed), M.IncompleteData); // list longer than counts
+  assert.throws(() => CS(report({ per: { clinic: { direct: 5, B: 5 } } }), w.observed), /count|list/i);
+  assert.throws(() => CS(report({ per: { clinic: { direct: 1, C: 1 } } }), w.observed), M.IncompleteData);
+  assert.throws(() => CS(report({ violations: [viol('clinic', SHA('1'), 'B', 'a')], per: { clinic: { direct: 1 } } }), w.observed), M.IncompleteData); // list longer than counts
 });
 test('V-5 (b): dispositioned B counts toward per.B; cross-repo mismatch refused; ok follows the counts', () => {
   const w = world();
   const okRep = report({ dispositionedB: [viol('clinic', SHA('3'), 'B', 'c')], per: { clinic: { direct: 1, B: 1 } } });
-  const s = M.classifierSection(okRep, w.observed); assert.equal(s.counts.B, 1);
+  const s = CS(okRep, w.observed); assert.equal(s.counts.B, 1);
   const r = M.measure({ declared: w.declared, observed: w.observed, now: new Date('2026-12-27T20:00:00Z'), environment: 'LOCAL', classifier: s });
   assert.equal(r.ok, true); assert.equal(r.evidence.measured.new_direct_code_pushes, 0);
   const swapped = report({ violations: [viol('marketplace', SHA('1'), 'B', 'a')], per: { clinic: { direct: 1, B: 1 } } });
-  assert.throws(() => M.classifierSection(swapped, w.observed), M.IncompleteData);
+  assert.throws(() => CS(swapped, w.observed), M.IncompleteData);
 });
 test('V-6: tool version bumped (evidence shape changed)', () => { assert.equal(M.TOOL_VERSION, 'ci-gate-inventory/0.3.0'); });

@@ -9,8 +9,10 @@ import { join, resolve } from 'node:path';
 import { main as classify, REPO_KEYS } from './c14-direct-push-classifier.mjs';
 
 // inputs: file paths {heads, starts, gitDirs, current, declared?, dispositions?, attrCache?}; attrCache => offline (--no-gh)
-// bind: { candidate: manifest.candidate, remoteHeads }. By design the prospective window starts AT the candidate (classifierSection requires
-// start == candidate), so heads and starts must equal the manifest candidate SHA of every repo, and `current` must equal the remote head
+// bind: { candidate: manifest.candidate, remoteHeads, historicalStart? }. Two windows: the prospective window starts AT the candidate, so
+// heads must equal the manifest candidate SHA of every repo; the historical window starts at the declared pinned historicalStart
+// (bind.historicalStart = { repo: 40-hex }, from declared.repos.<k>.historicalStart), so starts must equal that exact pin and never the
+// candidate. Without bind.historicalStart the legacy binding (starts == candidate) applies, which refuses a two-window record. `current` must equal the remote head
 // the verifier is judging (which the head rows then require to be the candidate or the chain-proved Clinic descendant).
 export function c14RecheckErrors(ev, inputs, run = classify, bind = null) {
   const fail = (m) => [`recheck: ${m}`];
@@ -25,8 +27,10 @@ export function c14RecheckErrors(ev, inputs, run = classify, bind = null) {
     for (const r of REPO_KEYS) {
       const want = cand[r]?.sha; const have = j?.[r];
       if (typeof want !== 'string' || !want) return fail(`manifest candidate has no sha for ${r}`);
-      const expect = k === 'current' ? rh[r] : want;
-      if (typeof expect !== 'string' || have !== expect) bound.push(`recheck: ${k} for ${r} is ${String(have).slice(0, 12)}, not the ${k === 'current' ? 'remote head' : 'manifest candidate'} ${String(expect).slice(0, 12)}`);
+      const pinned = k === 'starts' && bind.historicalStart !== undefined;
+      const expect = k === 'current' ? rh[r] : pinned ? bind.historicalStart?.[r] : want;
+      if (pinned && (!/^[0-9a-f]{40}$/.test(expect ?? '') || expect === want)) { bound.push(`recheck: declared historicalStart for ${r} is missing, not 40 hex, or equals the candidate`); continue; }
+      if (typeof expect !== 'string' || have !== expect) bound.push(`recheck: ${k} for ${r} is ${String(have).slice(0, 12)}, not the ${k === 'current' ? 'remote head' : pinned ? 'declared historical start' : 'manifest candidate'} ${String(expect).slice(0, 12)}`);
     }
   }
   if (bound.length) return bound;
