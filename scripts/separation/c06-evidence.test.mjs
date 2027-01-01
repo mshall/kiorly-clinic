@@ -151,3 +151,60 @@ test('cli: writes a record that passes ah-c2-evidence-record.mjs check; refuses 
     const out2 = []; assert.equal(main([], { out: (s) => out2.push(s), err: (s) => out2.push(s) }), 2);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// Added after the independent mutation run (each guard below survived removal before these tests).
+test('red: targetHost guards (dotless, public IP, numeric forms, bracketed and bare IPv6, multi-colon)', () => {
+  for (const h of ['dbhost', '8.8.8.8', '8.8.8.8:5432', '0x7f.1', '2130706433', '[2001:db8::1]', '[2001:db8::1]:5432', '2001:db8::1', 'a.b:1:2']) {
+    const r = build((d) => { d.targetHost = h; });
+    assert.equal(r.ok, false, `${h} must be refused`);
+    assert.ok(codes(r).includes('HOST_NOT_TEST'), `${h}: ${codes(r)}`);
+  }
+  assert.equal(build((d) => { d.targetHost = 'test-db.example.net:5432'; }).ok, true);
+});
+
+test('red: unknown nested fields are refused with their path (claimed, raw ref, verifier)', () => {
+  const msgs = (r) => r.refusals.map((x) => x.message).join('|');
+  let r = build(null, (i) => { i.meta.claimed.extra = 1; });
+  assert.equal(r.ok, false); assert.match(msgs(r), /input\.meta\.claimed\.extra/);
+  r = build(null, (i) => { i.raw.extra = 1; });
+  assert.equal(r.ok, false); assert.match(msgs(r), /input\.raw\.extra/);
+  r = build(null, (i) => { i.meta.verifiers[0].extra = 1; });
+  assert.equal(r.ok, false); assert.match(msgs(r), /input\.meta\.verifiers\[0\]\.extra/);
+  r = build(null, (i) => { i.kind = 'local_fixture_aggregate'; });
+  assert.equal(r.ok, false); assert.match(msgs(r), /input\.kind/);
+  r = build((d) => { d.kind = 'local_fixture_aggregate'; });
+  assert.equal(r.ok, false); assert.match(msgs(r), /raw\.kind/);
+});
+
+test('cli: --now is honoured ONLY under KIORLY_C06_EVIDENCE_TEST=1; a real run uses the wall clock', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'c06n-'));
+  try {
+    writeFileSync(join(dir, 'raw.json'), JSON.stringify(rawDoc()));
+    const rawSha = sha256Hex(readFileSync(join(dir, 'raw.json')));
+    writeFileSync(join(dir, 'in.json'), JSON.stringify({ raw: { file: 'raw.json', sha256: rawSha }, meta: meta() }));
+    writeFileSync(join(dir, 'heads.json'), JSON.stringify(heads()));
+    const here = fileURLToPath(new URL('.', import.meta.url));
+    const run = (env, out) => spawnSync(process.execPath, [join(here, 'c06-evidence.mjs'), '--results', join(dir, 'in.json'), '--heads', join(dir, 'heads.json'), '--out', out, '--now', NOW.toISOString()], { env, encoding: 'utf8' });
+    const base = { ...process.env }; delete base.KIORLY_C06_EVIDENCE_TEST;
+    const outA = join(dir, 'a.json');
+    const a = run(base, outA); // raw run time 2026-12-28, wall clock is later than 72 h after it
+    assert.equal(a.status, 1, a.stdout + a.stderr);
+    assert.match(a.stderr, /--now ignored outside tests/); assert.match(a.stderr, /RUN_STALE/);
+    assert.equal(existsSync(outA), false);
+    const outB = join(dir, 'b.json');
+    const b = run({ ...base, KIORLY_C06_EVIDENCE_TEST: '0' }, outB); // only the exact value 1 enables it
+    assert.equal(b.status, 1); assert.match(b.stderr, /RUN_STALE/); assert.equal(existsSync(outB), false);
+    const outC = join(dir, 'c.json');
+    assert.equal(run({ ...base, KIORLY_C06_EVIDENCE_TEST: '1' }, outC).status, 0);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('cli: existing output file is refused with the overwrite message before any evaluation', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'c06o-'));
+  try {
+    writeFileSync(join(dir, 'in.json'), '{}'); writeFileSync(join(dir, 'heads.json'), '{}'); writeFileSync(join(dir, 'out.json'), 'keep');
+    const err = []; const code = main(['--results', join(dir, 'in.json'), '--heads', join(dir, 'heads.json'), '--out', join(dir, 'out.json')], { out: () => {}, err: (s) => err.push(s) });
+    assert.equal(code, 1); assert.match(err.join(''), /already exists/);
+    assert.equal(readFileSync(join(dir, 'out.json'), 'utf8'), 'keep');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
