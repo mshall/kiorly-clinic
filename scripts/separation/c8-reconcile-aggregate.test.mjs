@@ -126,3 +126,22 @@ test('orphan_rows needs a word boundary; a missing --in exits 2 without reading 
   assert.equal(aggregate(l).refusals.some((x) => x.code === 'TEXT_UNPARSABLE'), true);
   assert.equal(main([], () => {}), 2);
 });
+
+test('output states it is a local fixture aggregate, NOT TEST evidence, and cannot satisfy an AH-C2 row', () => {
+  for (const lines of [good(), []]) {
+    const r = aggregate(lines);
+    assert.equal(r.kind, 'local_fixture_aggregate');
+    assert.equal(r.notEvidence, true);
+    assert.match(r.summary, /not TEST evidence/);
+  }
+  const out = [];
+  main(['--in', '/nonexistent'], (s) => out.push(s));
+  const dir = mkdtempSync(join(tmpdir(), 'c8-ne-'));
+  try {
+    const f = join(dir, 'r.json');
+    writeFileSync(f, JSON.stringify({ lines: good() }));
+    const o2 = [];
+    main(['--in', f], (s) => o2.push(s));
+    assert.ok(o2.some((s) => /NOT TEST evidence/.test(s) && /AH-C2/.test(s)));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

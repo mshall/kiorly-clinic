@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// NOT TEST EVIDENCE: this is a local fixture aggregate of operator-recorded results. It cannot satisfy an AH-C2 row; only the runbook window run on TEST and recorded can.
 // AH-C2 criterion 8 aggregator (class A, risk 3). Pure and offline: reads ONE local JSON file holding the recorded results of the 7 window
 // commands of `_docs/separation/C8_WINDOW_RUNBOOK_2026-12-28.md` (4 `verify` + 3 `orphans` of provider-group-sync.mjs) and derives the two
 // metrics no tool emits (runbook section 5): databases_checked and bad_tables. No database, no network, no AWS. It never edits the manifest and
@@ -72,8 +73,8 @@ export function aggregate(lines) {
   const metrics = { databases_checked: [...okDbs.values()].filter(Boolean).length, bad_tables: bad.size };
   if (byId.size === 0) metrics.databases_checked = 0;
   const ok = refusals.length === 0 && metrics.databases_checked === 3 && metrics.bad_tables === 0;
-  const summary = `${EXPECTED_LINES.map((e) => `${e.id}:${byId.get(e.id)?.exit ?? 'NA'}`).join(' ')} databases_checked=${metrics.databases_checked} bad_tables=${metrics.bad_tables}`;
-  return { ok, metrics, refusals, summary };
+  const summary = `${EXPECTED_LINES.map((e) => `${e.id}:${byId.get(e.id)?.exit ?? 'NA'}`).join(' ')} databases_checked=${metrics.databases_checked} bad_tables=${metrics.bad_tables} (local aggregate of operator-recorded results; not TEST evidence until the runbook window is run and recorded)`;
+  return { ok, metrics, refusals, summary, kind: 'local_fixture_aggregate', notEvidence: true };
 }
 
 export function main(argv, print = console.log) {
@@ -82,6 +83,7 @@ export function main(argv, print = console.log) {
   try { if (i < 0) throw new Error('no --in'); input = JSON.parse(readFileSync(argv[i + 1], 'utf8')); } catch { print('usage: c8-reconcile-aggregate.mjs --in results.json (unreadable input)'); return 2; }
   const r = aggregate(input?.lines);
   print(r.summary);
+  print('NOTE: local fixture aggregate, NOT TEST evidence; it cannot satisfy an AH-C2 row.');
   r.refusals.forEach((x) => print(`REFUSED ${x.code}: ${x.message}`));
   return r.ok ? 0 : 1;
 }
