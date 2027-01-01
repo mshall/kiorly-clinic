@@ -48,10 +48,17 @@ test('L1 low follow-up: a throwing before/beforeEach hook is not a kill even tho
 });
 
 test('L2 low follow-up: the control label says runtime skipped (not "runtime included") when runtime tests were skipped without Docker', () => {
-  assert.equal(controlLabel(false, { skipped: 5 }), 'runtime skipped: 5; static tests only');
+  assert.equal(controlLabel(false, { skipped: 5 }), 'skipped tests: 5; all tests not run');
   assert.equal(controlLabel(false, { skipped: 0 }), 'runtime included');
   assert.equal(controlLabel(true, { skipped: 0 }), 'static-only');
   assert.equal(controlLabel(true, { skipped: 5 }), 'static-only');
-  assert.equal(controlLabel(false, { stdout: 'ℹ tests 2\nℹ pass 1\nℹ skipped 5\n' }), 'runtime skipped: 5; static tests only', 'parseSummary reads the skipped count from the control output');
+  assert.equal(controlLabel(false, { stdout: 'ℹ tests 2\nℹ pass 1\nℹ skipped 5\n' }), 'skipped tests: 5; all tests not run', 'parseSummary reads the skipped count from the control output');
   assert.equal(controlLabel(false, { stdout: 'ℹ tests 1\nℹ pass 1\nℹ skipped 0\n' }), 'runtime included');
+});
+
+test('L1 low follow-up: assertion text outside the named failing test block does not make a hook failure a kill', () => {
+  const mixed = 'stray log line: AssertionError [ERR_ASSERTION]: not from the failing test\n✖ named test after before hook (0.28ms)\nℹ tests 1\nℹ pass 0\nℹ fail 1\nℹ skipped 0\n\n✖ failing tests:\n\ntest at x.test.mjs:3:1\n✖ named test after before hook (0.28ms)\n  Error: docker boom\n';
+  assert.equal(killVerdict({ status: 1, stdout: mixed }).killed, false, 'an assertion string outside the failing test block is not a kill');
+  const assertedBlock = '✖ named assertion case (0.65ms)\nℹ tests 1\nℹ fail 1\n\n✖ failing tests:\n\ntest at x.test.mjs:2:1\n✖ named assertion case (0.65ms)\n  AssertionError [ERR_ASSERTION]: boom\n  code: \'ERR_ASSERTION\'\n';
+  assert.equal(killVerdict({ status: 1, stdout: assertedBlock }).killed, true, 'an assertion inside the named failing test block is a kill');
 });
