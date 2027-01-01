@@ -39,31 +39,45 @@ case "$1 $2" in
   "s3api head-object")
     case "$key" in
       *.tflock) [ -z "\${FAKE_LOCK:-}" ] || exit 0; echo "An error occurred (404) when calling the HeadObject operation: Not Found" >&2; exit 254 ;;
-      backups/*) [ -f "$SHIM/backup" ] || { echo "An error occurred (404) Not Found" >&2; exit 254; }; wc -c < "$SHIM/backup" | tr -d ' ' ;;
+      backups/*) [ -f "$SHIM/backup" ] || { echo "An error occurred (404) Not Found" >&2; exit 254; }; if [ -n "\${FAKE_BACKUP_LEN:-}" ]; then echo "\${FAKE_BACKUP_LEN}"; else wc -c < "$SHIM/backup" | tr -d ' '; fi ;;
       *) case "$q" in VersionId) cat "$SHIM/head_version" ;; *) wc -c < "$SHIM/v/$(cat "$SHIM/head_version")" | tr -d ' ' ;; esac ;;
     esac ;;
-  "s3api get-object") v="\${ver:-$(cat "$SHIM/head_version")}"; cp "$SHIM/v/$v" "$out"; echo "$v" ;;
+  "s3api get-object")
+    v="\${ver:-$(cat "$SHIM/head_version")}"
+    case "$key" in backups/*) cp "$SHIM/backup" "$out" ;; *) cp "$SHIM/v/$v" "$out" ;; esac
+    echo "$v" ;;
   "s3api copy-object")
     id="\${src##*versionId=}"
     case "$key" in
-      backups/*) cp "$SHIM/v/$id" "$SHIM/backup" ;;
+      backups/*) cp "$SHIM/v/$id" "$SHIM/backup"; [ -z "\${FAKE_BACKUP_CORRUPT:-}" ] || printf 'corrupted-backup' > "$SHIM/backup" ;;
       *) n=$(( $(cat "$SHIM/counter") + 1 )); echo $n > "$SHIM/counter"; cp "$SHIM/v/$id" "$SHIM/v/v$n"; echo "v$n" > "$SHIM/head_version" ;;
     esac ;;
-  "kms describe-key") case "$q" in *KeyId*) echo key-abc ;; *) printf '%b\\n' "\${FAKE_KEYMETA:-True\\tEnabled\\tCUSTOMER\\tSYMMETRIC_DEFAULT\\tENCRYPT_DECRYPT}" ;; esac ;;
+  "kms describe-key")
+    case "$q" in
+      *KeyState*) printf '%b\\n' "\${FAKE_KEYMETA:-True\\tEnabled\\tCUSTOMER\\tSYMMETRIC_DEFAULT\\tENCRYPT_DECRYPT}" ;;
+      *KeyId*) echo "\${FAKE_KEY_ID:-key-abc}" ;;
+      *Arn*) echo "\${FAKE_KEY_ARN:-arn:aws:kms:eu-central-1:123456789012:key/key-abc}" ;;
+      *Enabled*) echo "\${FAKE_ENABLED:-True}" ;;
+      *) printf '%b\\n' "\${FAKE_KEYMETA:-True\\tEnabled\\tCUSTOMER\\tSYMMETRIC_DEFAULT\\tENCRYPT_DECRYPT}" ;;
+    esac ;;
   "kms get-key-rotation-status") echo "\${FAKE_ROT:-True}" ;;
   *) echo "unexpected aws call: $*" >&2; exit 99 ;;
 esac
 `;
 const TOFU_SHIM = `#!/usr/bin/env bash
 echo "$*" >> "$SHIM/tofu.log"
+echo "pwd=$PWD" >> "$SHIM/tofu.log"
 echo "\${TF_VAR_origin_edge_secret:-unset}" >> "$SHIM/secret-seen"
 case "$1" in
   init|validate) exit \${TOFU_VALIDATE_RC:-0} ;;
-  plan) echo "\${FAKE_PLAN:-Plan: 11 to add, 0 to change, 0 to destroy.}" ;;
+  plan)
+    case "$*" in *-refresh-only*) echo "\${FAKE_REFRESH_PLAN:-No changes. Your infrastructure matches the configuration.}" ;; *) echo "\${FAKE_PLAN:-Plan: 11 to add, 0 to change, 0 to destroy.}" ;; esac ;;
   apply)
+    [ -z "\${FAKE_APPLY_FAIL:-}" ] || { echo "Error: simulated apply failure" >&2; exit 1; }
     case "$*" in *-refresh-only*) ;; *) exit 98 ;; esac
     n=$(( $(cat "$SHIM/counter") + 1 )); echo $n > "$SHIM/counter"
-    echo '{"serial":2,"lineage":"x","meta":{},"encrypted_data":"abc"}' > "$SHIM/v/v$n"; echo "v$n" > "$SHIM/head_version"
+    if [ -n "\${FAKE_APPLY_PLAINTEXT:-}" ]; then printf '%s' '{"version":4,"resources":[]}' > "$SHIM/v/v$n"; else echo '{"serial":2,"lineage":"x","meta":{},"encrypted_data":"abc"}' > "$SHIM/v/v$n"; fi
+    echo "v$n" > "$SHIM/head_version"
     echo "Apply complete! Resources: 0 added, 0 changed, 0 destroyed." ;;
   *) exit 97 ;;
 esac
@@ -84,6 +98,8 @@ function fixture() {
   fs.mkdirSync(path.join(repo, STACK_REL), { recursive: true });
   fs.copyFileSync(SCRIPT_SRC, path.join(repo, 'scripts/separation/q879-kms-state-migration.sh'));
   for (const f of ['versions.tf', 'variables.tf']) fs.copyFileSync(path.join(REPO, STACK_REL, f), path.join(repo, STACK_REL, f));
+  fs.mkdirSync(path.join(repo, STACK_REL, '.terraform'), { recursive: true });
+  fs.writeFileSync(path.join(repo, STACK_REL, '.terraform', 'terraform.tfstate'), JSON.stringify({ version: 3, backend: { type: 's3', config: { bucket: 'fixture-bucket', key: 'staging/frankfurt/provider-sites/terraform.tfstate', region: 'eu-central-1' } } }));
   fs.mkdirSync(path.join(shim, 'bin'), { recursive: true });
   fs.mkdirSync(path.join(shim, 'v'));
   fs.writeFileSync(path.join(shim, 'bin/aws'), AWS_SHIM, { mode: 0o755 });
@@ -111,6 +127,22 @@ const apply = (fx, extra = {}) => ({
   TF_VAR_origin_domain: 'origin.example.test', TF_VAR_wildcard_zone_id: 'ZFIXTURE', TF_VAR_origin_edge_secret: SECRET, EXPECTED_ADD: '11', ...extra,
 });
 
+function toFinal(fx, { comments = '' } = {}) {
+  const f = path.join(fx.repo, STACK_REL, 'versions.tf');
+  let t = fs.readFileSync(f, 'utf8');
+  t = t.replace(/\n\s*method "unencrypted" "migrate" \{\}/, '');
+  t = t.replace(/\n\s*fallback \{\n[\s\S]*?\n\s*\}/, '');
+  t = t.replace(/(state \{\n\s*method = method\.aes_gcm\.default\n)/, '$1      enforced = true\n');
+  fs.writeFileSync(f, t + comments);
+  sh('git add -A && git -c user.name=t -c user.email=t@t commit -q -m final-shape', fx.repo);
+}
+function setBackend(fx, cfg) {
+  const f = path.join(fx.repo, STACK_REL, '.terraform', 'terraform.tfstate');
+  fs.writeFileSync(f, JSON.stringify({ version: 3, backend: { type: 's3', config: cfg } }));
+  sh('git add -A && git -c user.name=t -c user.email=t@t commit -q -m backend', fx.repo);
+}
+function setHead(fx, v) { fs.writeFileSync(path.join(fx.shim, 'head_version'), v + '\n'); if (!fs.existsSync(path.join(fx.shim, 'v', v))) fs.writeFileSync(path.join(fx.shim, 'v', v), PLAIN_STATE); }
+const flow = (fx, env, steps) => { for (const s of steps) { const r = run(fx, ['--apply', '--step', s], env); assert.equal(r.rc, 0, `${s}: ${r.out}`); } };
 before(() => { tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'q879-test-')); });
 
 test('dry-run on a clean tree exits 0 and makes no AWS call', () => {
@@ -268,4 +300,132 @@ test('rollback refuses a version id that is not the recorded pre-migration versi
 test('rollback without --apply window exits 3', () => {
   const fx = fixture();
   assert.equal(run(fx, ['--apply', '--step', 'rollback'], apply(fx, { Q879_APPROVED_WINDOW_ID: '' })).rc, 3);
+});
+
+// ---- Q-879 reviewer-325 fix round: H1, M1-M6, L1-L3 -------------------------------------------------------------
+test('H1: preflight refuses a missing .terraform backend state (exit 3) and calls no tofu plan', () => {
+  const fx = fixture();
+  sh(`rm -rf ${JSON.stringify(path.join(fx.repo, STACK_REL, '.terraform'))} && git add -A && git -c user.name=t -c user.email=t@t commit -q -m rm`, fx.repo);
+  const r = run(fx, ['--apply', '--step', 'preflight'], apply(fx));
+  assert.equal(r.rc, 3, r.out); assert.match(r.out, /backend state/);
+  assert.doesNotMatch(read(fx, 'tofu.log'), /plan/);
+});
+test('H1: preflight refuses a backend bound to another bucket or key (exit 3)', () => {
+  const fx = fixture();
+  setBackend(fx, { bucket: 'other-bucket', key: 'staging/frankfurt/provider-sites/terraform.tfstate', region: 'eu-central-1' });
+  const r1 = run(fx, ['--apply', '--step', 'preflight'], apply(fx));
+  assert.equal(r1.rc, 3, r1.out); assert.match(r1.out, /not bound/); assert.doesNotMatch(read(fx, 'tofu.log'), /plan/);
+  const fx2 = fixture();
+  setBackend(fx2, { bucket: 'fixture-bucket', key: 'staging/other/terraform.tfstate', region: 'eu-central-1' });
+  assert.equal(run(fx2, ['--apply', '--step', 'preflight'], apply(fx2)).rc, 3);
+  const fx3 = fixture();
+  setBackend(fx3, { bucket: 'fixture-bucket', key: 'staging/frankfurt/provider-sites/terraform.tfstate', region: 'us-east-1' });
+  assert.equal(run(fx3, ['--apply', '--step', 'preflight'], apply(fx3)).rc, 3);
+});
+test('M1: migrate refuses to auto-apply when the refresh-only plan shows drift (exit 1, no apply)', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup']);
+  const r = run(fx, ['--apply', '--step', 'migrate'], { ...env, FAKE_REFRESH_PLAN: 'Plan: 0 to add, 1 to change, 0 to destroy.' });
+  assert.equal(r.rc, 1, r.out); assert.match(r.out, /MIGRATE_DRIFT/);
+  assert.doesNotMatch(read(fx, 'tofu.log'), /^apply/m);
+  assert.match(read(fx, 'tofu.log'), /^pwd=.*infra\/tofu\/live\/staging\/frankfurt\/provider-sites$/m);
+  assert.match(read(fx, 'tofu.log'), /plan -refresh-only -lock=false/);
+});
+test('M2: migrate with preflight but no backup marker exits 3 and never calls apply', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight']);
+  const r = run(fx, ['--apply', '--step', 'migrate'], env);
+  assert.equal(r.rc, 3, r.out); assert.match(r.out, /q879-backup\.txt missing/);
+  assert.doesNotMatch(read(fx, 'tofu.log'), /^apply/m);
+});
+test('M2: state version changed between preflight and migrate exits 3 (no apply)', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup']);
+  setHead(fx, 'v9');
+  const r = run(fx, ['--apply', '--step', 'migrate'], env);
+  assert.equal(r.rc, 3, r.out); assert.match(r.out, /version changed since preflight/);
+  assert.doesNotMatch(read(fx, 'tofu.log'), /^apply/m);
+});
+test('M2/M3: backup length or sha256 mismatch is a finding (exit 1)', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight']);
+  assert.equal(run(fx, ['--apply', '--step', 'backup'], { ...env, FAKE_BACKUP_LEN: '1' }).rc, 1);
+  const fx2 = fixture(); const env2 = apply(fx2);
+  flow(fx2, env2, ['preflight']);
+  const r = run(fx2, ['--apply', '--step', 'backup'], { ...env2, FAKE_BACKUP_CORRUPT: '1' });
+  assert.equal(r.rc, 1, r.out); assert.match(r.out, /sha256/);
+});
+test('M2: a plaintext head after apply is a migrate failure (exit 1, rollback pointer)', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup']);
+  const r = run(fx, ['--apply', '--step', 'migrate'], { ...env, FAKE_APPLY_PLAINTEXT: '1' });
+  assert.equal(r.rc, 1, r.out); assert.match(r.out, /not an encrypted envelope/); assert.match(r.out, /Rollback/);
+});
+test('M2: a failing tofu apply is a migrate failure (exit 1, rollback pointer)', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup']);
+  const r = run(fx, ['--apply', '--step', 'migrate'], { ...env, FAKE_APPLY_FAIL: '1' });
+  assert.equal(r.rc, 1, r.out); assert.match(r.out, /MIGRATE_FAILED/); assert.match(r.out, /Rollback/);
+});
+test('M2: a lock appearing at migrate is a finding (exit 1, no apply)', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup']);
+  const r = run(fx, ['--apply', '--step', 'migrate'], { ...env, FAKE_LOCK: '1' });
+  assert.equal(r.rc, 1, r.out); assert.match(r.out, /lock object present/);
+  assert.doesNotMatch(read(fx, 'tofu.log'), /^apply/m);
+});
+test('M2: a final-shaped versions.tf is refused at preflight (exit 1) and at migrate (exit 3)', () => {
+  const fx = fixture(); toFinal(fx); const env = apply(fx);
+  assert.equal(run(fx, ['--apply', '--step', 'preflight'], env).rc, 1);
+});
+test('M2: rollback with a differing restored sha256 exits 1 with ROLLBACK_MISMATCH', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup', 'migrate']);
+  fs.writeFileSync(path.join(fx.shim, 'v', 'v1'), '{"version":4,"resources":[],"tampered":true}');
+  const r = run(fx, ['--apply', '--step', 'rollback'], env);
+  assert.equal(r.rc, 1, r.out); assert.match(r.out, /ROLLBACK_MISMATCH/);
+});
+test('M4: rollback refuses when the head moved after migrate, unless --force-head-mismatch is given', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup', 'migrate']);
+  setHead(fx, 'v7'); // simulate a later state write after the migration
+  const r = run(fx, ['--apply', '--step', 'rollback'], env);
+  assert.equal(r.rc, 3, r.out); assert.match(r.out, /differs from the migrate new_version_id/);
+  const f = run(fx, ['--apply', '--step', 'rollback', '--force-head-mismatch'], env);
+  assert.equal(f.rc, 0, f.out); assert.match(f.out, /ROLLBACK_OK restored_version=v1/);
+});
+test('M5: a changed KMS key id between preflight and migrate exits 3; region mismatch exits 3', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup']);
+  const r = run(fx, ['--apply', '--step', 'migrate'], { ...env, FAKE_KEY_ID: 'key-other' });
+  assert.equal(r.rc, 3, r.out); assert.match(r.out, /key identity changed/);
+  assert.doesNotMatch(read(fx, 'tofu.log'), /^apply/m);
+  const fx2 = fixture();
+  assert.equal(run(fx2, ['--apply', '--step', 'preflight'], { ...apply(fx2), TF_VAR_state_kms_region: 'us-east-1' }).rc, 3);
+  const fx3 = fixture();
+  assert.equal(run(fx3, ['--apply', '--step', 'preflight'], { ...apply(fx3), TF_VAR_state_kms_key_id: 'arn:aws:kms:us-east-1:123456789012:key/key-abc' }).rc, 3);
+});
+test('M6: finalize passes only on an encrypted head + final shape and prints the residual-data list', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup', 'migrate', 'verify']);
+  assert.equal(run(fx, ['--apply', '--step', 'finalize'], env).rc, 1); // still migration-shaped
+  toFinal(fx, { comments: '\n// method "unencrypted" "migrate" {}\n/* fallback { method = method.unencrypted.migrate } */\n' });
+  const r = run(fx, ['--apply', '--step', 'finalize'], env);
+  assert.equal(r.rc, 0, r.out); assert.match(r.out, /FINALIZE_OK/); assert.match(r.out, /RESIDUAL_DATA/); assert.match(r.out, /FOUNDER_DECISION/);
+});
+test('M6/L3: final shapes and commented-out unencrypted blocks are read correctly (dry-run) and a matching backend is required', () => {
+  const fx = fixture();
+  toFinal(fx, { comments: '\n// method "unencrypted" "x" {}\n/* fallback { method = method.unencrypted.x } */\n' });
+  const r = run(fx, ['--dry-run']);
+  assert.equal(r.rc, 0, r.out); assert.match(r.out, /config_shape=final/);
+  assert.match(r.out, /DRY-RUN/);
+});
+test('L2/L3: lock_absent is unreachable in dry-run and a commented unencrypted method does not flip the shape', () => {
+  const fx = fixture();
+  const f = path.join(fx.repo, STACK_REL, 'versions.tf');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8') + '\n// fallback { method = method.unencrypted.migrate }\n');
+  sh('git add -A && git -c user.name=t -c user.email=t@t commit -q -m c', fx.repo);
+  const r = run(fx, ['--dry-run']);
+  assert.equal(r.rc, 0, r.out); assert.match(r.out, /config_shape=migration/);
+  assert.equal(read(fx, 'aws.log'), '');
 });

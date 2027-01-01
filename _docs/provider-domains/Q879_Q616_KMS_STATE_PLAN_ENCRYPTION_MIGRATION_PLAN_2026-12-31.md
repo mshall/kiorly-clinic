@@ -730,3 +730,8 @@ const vs=d.Versions||[];const del=vs.filter(v=>v.Key===key&&v.VersionId!==pv&&St
 *) stop "usage: $0 preflight|baseline|backup|migrate|verify|rollback|cleanup [--confirm-delete-plaintext]" ;;
 esac
 ```
+
+## Addendum (M6, reviewer-325 fix round, 2027-01-01): finalize gate, wrapper guard and residual plaintext
+After `verify`, the order is: commit the FINAL versions.tf shape (no `method "unencrypted"`, no `fallback`, `state.enforced = true`), run `q879-kms-state-migration.sh --apply --step finalize` (it must print `FINALIZE_OK`: encrypted head + final shape), then the edge apply. `scripts/separation/provider-edge-apply.sh` now refuses to run unless versions.tf is in the final shape (comment-stripped check); an apply must never write the ingress signing key while the fallback is still configured.
+
+**Residual plaintext copies (founder decision; removal is a deletion and is NOT scripted):** the old S3 version of the state object (pre-migration version recorded in `q879-preflight.txt`), the backups under `backups/provider-sites/pre-kms-*/`, and the PRIVATE_DIR files (pre-kms.tfstate, preflight plan, migrate-drift plan, verify plan, migrate-apply output, aws.err, audit log). `finalize` prints this list and the founder decision line; the earlier `cleanup --confirm-delete-plaintext` block remains the only deletion path.
