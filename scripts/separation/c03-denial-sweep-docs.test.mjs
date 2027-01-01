@@ -146,3 +146,57 @@ test('no secret, account id, tracing or terraform interpolation introduced by th
     assert.match(s, /PGOPTIONS='-c default_transaction_read_only=on/);
   }
 });
+
+// ---- OPT-IN strict mode (review 349 Low 1): REQUIRE_DENIAL_FLOOR, default OFF, output unchanged when unset ----
+const sumOf = (out) => Object.fromEntries(row(out, /^SUMMARY /)[0].split(' ').slice(1).map((kv) => kv.split('=')));
+for (const d of DOCS) {
+  const src = rd(d.file);
+  const cfg = CONFIGS.find((c) => c.key === d.key); const foreign = foreignLoginRoles(cfg);
+  const bag = JSON.stringify(Object.fromEntries(d.bagKeys.map((k) => [k, 'x'])));
+  const dockerBody = 'last="${@: -1}"\ncase "$*" in *" -h postgres "*) cat >/dev/null; case "$STUB_LOGIN" in ok) ;; *) echo "ERROR:  $STUB_LOGIN" >&2;; esac; exit 0;; esac\n'
+    + `case "$last" in "select 1") echo 1;; *"count(*) from pg_database where datname"*) echo 1;; *"count(*), count(*) filter"*) echo "\${STUB_SWEEP:-5|0}";; *"rolname in ('${foreign[0]}'"*) echo "\${STUB_FOREIGN:-6}";; `
+    + '*"string_agg(datname"*) echo "other_db";; "show server_version") echo 18;; *"information_schema.tables"*) echo "${STUB_UT:-3}";; *"to_regclass"*) echo "${STUB_HAS:-t}";; *) echo MISMATCH;; esac';
+  const run = (env = {}) => harness(src, { view: 'all', phase: 'bridge' }, { dockerBody, bag, extraEnv: { STUB_LOGIN: 'ok', ...env } });
+
+  test(`${d.key}: strict mode is documented in the header and off by default (no REQUIRE_DENIAL_FLOOR output change)`, () => {
+    assert.match(src, /OPT-IN strict mode[^\n]*default OFF[^\n]*REQUIRE_DENIAL_FLOOR=123/);
+    assert.match(src, /UNVERIFIED until a measured TEST run/);
+    const a = run(); const b = run({ REQUIRE_DENIAL_FLOOR: '' });
+    assert.equal(a.out, b.out, 'empty value = unset = identical output'); assert.doesNotMatch(a.out, /strict/);
+  });
+
+  // The stub answers only the sweep and a few catalog reads (other catalog rows print MISMATCH), so the baseline run already carries failures; strict mode is measured as a DELTA on top of that baseline.
+  test(`${d.key}: strict mode adds exactly one finding below the floor and none at or above it (floor taken from a measured stub run)`, () => {
+    const base = run(); const bs = sumOf(base.out); const dn = Number(bs.denials_checked); const f0 = Number(bs.failures);
+    let r = run({ REQUIRE_DENIAL_FLOOR: String(dn + 1) });
+    assert.match(r.out, new RegExp(`^strict FAIL denials_checked=${dn} below REQUIRE_DENIAL_FLOOR=${dn + 1}$`, 'm')); assert.equal(Number(sumOf(r.out).failures), f0 + 1); assert.equal(r.status, 1); assert.match(r.out, /RESULT FAIL/);
+    r = run({ REQUIRE_DENIAL_FLOOR: String(dn) }); assert.doesNotMatch(r.out, /strict/); assert.equal(Number(sumOf(r.out).failures), f0, 'at the floor: no extra finding');
+    // a big database (about 2594 denials, an estimate): the real floor 123 adds nothing; below-floor logic does not fire
+    const big = run({ STUB_SWEEP: '650|0' }); const bigDn = Number(sumOf(big.out).denials_checked); assert.ok(bigDn >= 2594, big.out);
+    r = run({ STUB_SWEEP: '650|0', REQUIRE_DENIAL_FLOOR: '123' }); assert.doesNotMatch(r.out, /strict/); assert.equal(Number(sumOf(r.out).failures), Number(sumOf(big.out).failures));
+    r = run({ STUB_SWEEP: '650|0', REQUIRE_DENIAL_FLOOR: String(bigDn + 1) }); assert.match(r.out, /^strict FAIL denials_checked=/m);
+  });
+
+  test(`${d.key}: a non-numeric REQUIRE_DENIAL_FLOOR is refused (exit 2) before any query`, () => {
+    for (const v of ['abc', '12x', '-1', '1.5']) { const r = run({ REQUIRE_DENIAL_FLOOR: v }); assert.equal(r.status, 2, `${v}: ${r.out}`); assert.match(r.out, /refused: REQUIRE_DENIAL_FLOOR must be a whole number/); assert.equal(r.log, '', 'no docker call'); }
+  });
+}
+
+test('marketplace strict mode: the empty B1 database (denials_checked below 123, skipped_table_absent above 0) gets no strict line by default, and FAILS strict (below the floor and skipped_table_absent above 0)', () => {
+  const src = rd('marketplacesplit-roles-check.sh');
+  const cfg = CONFIGS.find((c) => c.key === 'marketplace'); const foreign = foreignLoginRoles(cfg);
+  const bag = JSON.stringify({ kiorly_marketplace_migrator_password: 'a', kiorly_marketplace_runtime_password: 'b', kiorly_marketplace_jobs_password: 'c' });
+  const dockerBody = 'last="${@: -1}"\ncase "$*" in *" -h postgres "*) cat >/dev/null; exit 0;; esac\n'
+    + `case "$last" in *"count(*) from pg_database where datname"*) echo 1;; *"count(*), count(*) filter"*) echo "0|0";; *"rolname in ('${foreign[0]}'"*) echo 6;; *"string_agg(datname"*) echo other_db;; "show server_version") echo 18;; *"information_schema.tables"*) echo 0;; *"to_regclass"*) echo f;; *) echo MISMATCH;; esac`;
+  const run = (env = {}) => harness(src, { view: 'all', phase: 'bridge' }, { dockerBody, bag, extraEnv: env });
+  // the stubbed login probes are not part of this test, so the baseline carries their failures; strict mode must add exactly the two strict findings on top
+  const base = run(); const bs = sumOf(base.out); const dn = Number(bs.denials_checked); const sk = Number(bs.skipped_table_absent);
+  assert.ok(dn < 123 && sk >= 4, `empty DB: denials_checked=${dn} skipped=${sk}`); assert.doesNotMatch(base.out, /strict/, 'default output has no strict line');
+  let r = run({ REQUIRE_DENIAL_FLOOR: '123' });
+  assert.match(r.out, new RegExp(`^strict FAIL denials_checked=${dn} below REQUIRE_DENIAL_FLOOR=123$`, 'm')); assert.match(r.out, new RegExp(`^strict FAIL skipped_table_absent=${sk} above 0$`, 'm'));
+  assert.equal(Number(sumOf(r.out).failures), Number(bs.failures) + 2); assert.equal(r.status, 1); assert.match(r.out, /RESULT FAIL/);
+  // skipped alone fails strict even when the floor is met (floor 1)
+  r = run({ REQUIRE_DENIAL_FLOOR: '1' }); assert.equal(Number(sumOf(r.out).failures), Number(bs.failures) + 1); assert.doesNotMatch(r.out, /below REQUIRE_DENIAL_FLOOR/); assert.match(r.out, /^strict FAIL skipped_table_absent=/m);
+  // HAS note (Low 2) is documented next to the helper
+  assert.match(src, /# HAS note[^\n]*failed P[^\n]*table absent[^\n]*SKIPPED, never passed/);
+});
