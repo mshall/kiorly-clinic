@@ -70,3 +70,36 @@ test('CLI: exit 0 writes summary for good input, exit 1 for bad, exit 2 for unre
     assert.equal(main(['--in', join(d, 'nope.json')], () => {}), 2);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
+
+test('real provider-services shape: counts[{child,parent,columns,count}] feeds bad_tables (distinct children, count > 0)', () => {
+  const l = good(); l[4].exit = 5;
+  l[4].json = { status: 'ORPHANS', command: 'orphans', orphans: 3, counts: [{ child: 'C', parent: 'P', columns: ['pid'], count: 2 }, { child: 'C', parent: 'Q', columns: ['qid'], count: 1 }, { child: 'D', parent: 'P', columns: ['pid'], count: 0 }] };
+  const r = aggregate(l);
+  assert.equal(r.ok, false);
+  assert.equal(r.metrics.bad_tables, 1); // only C, named, not <unknown:...>
+  const clean = good(); clean[1].json = { status: 'CLEAN', command: 'orphans', orphans: 0, counts: [{ child: 'C', parent: 'P', columns: ['pid'], count: 0 }] };
+  assert.equal(aggregate(clean).ok, true);
+});
+test('REFUSED status or exit 4 is a hard failure, never zero orphans', () => {
+  const l = good(); l[1].exit = 4; l[1].json = { status: 'REFUSED', reason: 'TARGET_TABLE_MISSING', tables: ['Typo'] };
+  const r = aggregate(l);
+  assert.equal(r.ok, false);
+  assert.ok(r.refusals.some((x) => x.code === 'HARD_REFUSED'));
+  assert.equal(r.metrics.databases_checked, 2);
+  const e = good(); e[3].exit = 4; e[3].json = { status: 'CLEAN', orphans: 0, counts: [] }; // exit 4 with a CLEAN-looking body is still refused
+  assert.ok(aggregate(e).refusals.some((x) => x.code === 'HARD_REFUSED'));
+  const v = good(); v[0].exit = 4; v[0].json = { status: 'REFUSED' };
+  assert.ok(aggregate(v).refusals.some((x) => x.code === 'HARD_REFUSED'));
+});
+test('marketplace text form orphan_rows=N is accepted: 0 is clean, N > 0 is bad (unknown), garbage is refused', () => {
+  const l = good(); l[3] = { id: 'm-orphans', db: 'kiorly_marketplace', cmd: 'orphans', exit: 0, text: 'checking...\norphan_rows=0\n' };
+  const r = aggregate(l);
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+  const b = good(); b[3] = { id: 'm-orphans', db: 'kiorly_marketplace', cmd: 'orphans', exit: 5, text: 'orphan_rows=4' };
+  const rb = aggregate(b);
+  assert.equal(rb.ok, false); assert.ok(rb.metrics.bad_tables >= 1); assert.equal(rb.metrics.databases_checked, 2);
+  const z = good(); z[3] = { id: 'm-orphans', db: 'kiorly_marketplace', cmd: 'orphans', exit: 0, text: 'all fine' };
+  assert.equal(aggregate(z).ok, false);
+  const zz = good(); zz[3] = { id: 'm-orphans', db: 'kiorly_marketplace', cmd: 'orphans', exit: 0, text: 'orphan_rows=0\norphan_rows=2' };
+  assert.equal(aggregate(zz).ok, false);
+});

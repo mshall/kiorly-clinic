@@ -4,7 +4,8 @@
 // metrics no tool emits (runbook section 5): databases_checked and bad_tables. No database, no network, no AWS. It never edits the manifest and
 // never says MET (only the verifier does). Fail closed: a missing, duplicate, unknown or inconsistent line is a refusal.
 // Input: { lines: [{ id, db, cmd: 'verify'|'orphans', exit, json: { status, bad?: string[], orphans?: number, fks?: [{ child, count }] } }] }
-// ASSUMPTION (UNVERIFIED): the `orphans` JSON carries `orphans` (total) and `fks` [{child,count}]; confirm against provider-services main.
+// Real `orphans` JSON (provider-services provider-group-sync.mjs): { status: CLEAN|ORPHANS, orphans, counts: [{ child, parent, columns, count }] }; legacy `fks` [{child,count}] still read.
+// `REFUSED` status or exit 4 is a hard failure (HARD_REFUSED), never zero orphans. Marketplace `b2-verify.sh` prints text: a line may carry `text` with exactly one `orphan_rows=N` instead of `json`.
 // Usage: node scripts/separation/c8-reconcile-aggregate.mjs --in results.json      Exit: 0 all clean, 1 refused or not clean, 2 unreadable input.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -43,17 +44,26 @@ export function aggregate(lines) {
     if (l.db !== e.db || l.cmd !== e.cmd) { refuse('DB_MISMATCH', `${e.id} must be ${e.cmd} on ${e.db}`); clean = false; }
     const j = isObj(l.json) ? l.json : {};
     if (l.exit !== 0) clean = false;
+    if (l.exit === 4 || j.status === 'REFUSED') { refuse('HARD_REFUSED', `${e.id} was refused by the tool (exit ${l.exit}); nothing was counted`); okDbs.set(e.db, false); continue; }
     if (e.cmd === 'verify') {
       const b = Array.isArray(j.bad) ? j.bad.filter((x) => typeof x === 'string') : null;
       if (b === null) { refuse('BAD_MISSING', `${e.id} has no bad[]`); clean = false; }
       else { b.forEach((t) => bad.add(t)); if (b.length) { refuse('BAD_NOT_EMPTY', `${e.id} bad[] has ${b.length} table(s)`); clean = false; } }
     } else {
-      const children = Array.isArray(j.fks) ? j.fks.filter((f) => isObj(f) && f.count > 0) : [];
-      children.forEach((f) => bad.add(String(f.child)));
-      if (!(j.orphans === 0) && children.length === 0) bad.add(`<unknown:${e.id}>`); // orphans reported without a child list: never zero
-      if (j.orphans !== 0 || children.length) clean = false;
+      const hasText = typeof l.text === 'string' && !isObj(l.json);
+      if (hasText) {
+        const m = [...l.text.matchAll(/orphan_rows=(\d+)/g)];
+        if (m.length !== 1) { refuse('TEXT_UNPARSABLE', `${e.id} text needs exactly one orphan_rows=N`); clean = false; }
+        else if (Number(m[0][1]) > 0) { bad.add(`<unknown:${e.id}>`); clean = false; }
+      } else {
+        const rows = Array.isArray(j.counts) ? j.counts : Array.isArray(j.fks) ? j.fks : [];
+        const children = rows.filter((f) => isObj(f) && f.count > 0);
+        children.forEach((f) => bad.add(String(f.child)));
+        if (!(j.orphans === 0) && children.length === 0) bad.add(`<unknown:${e.id}>`); // orphans reported without a child list: never zero
+        if (j.orphans !== 0 || children.length) clean = false;
+      }
     }
-    if (l.exit === 0 && j.status !== e.status) { refuse('STATUS_MISMATCH', `${e.id} status ${j.status} is not ${e.status}`); clean = false; }
+    if (l.exit === 0 && !(e.cmd === 'orphans' && typeof l.text === 'string' && !isObj(l.json)) && j.status !== e.status) { refuse('STATUS_MISMATCH', `${e.id} status ${j.status} is not ${e.status}`); clean = false; }
     if (!clean) okDbs.set(e.db, false);
   }
   const metrics = { databases_checked: [...okDbs.values()].filter(Boolean).length, bad_tables: bad.size };
