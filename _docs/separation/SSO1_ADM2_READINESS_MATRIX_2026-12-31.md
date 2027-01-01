@@ -17,7 +17,7 @@ ADM-2 cannot open before SSO-1 evidence exists (F-c host shell, section 3 rule) 
 
 | ID | Prerequisite (what it needs) | Evidence file / PR | State at origin/main now | Label | Owner | Verdict |
 |---|---|---|---|---|---|---|
-| S-01 | G-2 Option B procedure reviewed and merged | Clinic PR 1051 merged `8d78c044` at head `de8c250e`; APPROVE records 218, 219 and deepseek rev7 ANSWER, all at `de8c250e` | Merged. Section 9 was stale ("Q-816 review PENDING"); **refreshed in this PR (status rows only)** | CODE-READ | done (claude) | READY | ; 2027-01-01: current text is the Q-919 fix (Q-1093 APPROVE at `25214f3ea`) plus r2 L1-L6 follow-up, fresh review pending at the pushed head
+| S-01 | G-2 Option B procedure reviewed and merged | Clinic PR 1051 merged `8d78c044` at head `de8c250e`; APPROVE records 218, 219 and deepseek rev7 ANSWER, all at `de8c250e` | Merged. Section 9 was stale ("Q-816 review PENDING"); **refreshed in this PR (status rows only)** | CODE-READ | done (claude) | READY | ; 2027-01-01: current text is the Q-919 fix (Q-1093 APPROVE at `25214f3ea`; r2 L1-L6 APPROVE by q1099 at `7b36edc2c`) plus r3 R1-R3 follow-up, fresh review pending at the pushed head
 | S-02 | S1 plan checker, S2 authz probe, S4 policy builder, 30-name update | PRs 1037, 1044, 1065, 1041, 1099 merged; `5db513d7...1305`; probe 68/68 (MEASURED offline) (30-name values at PR 1065; superseded by PR 1117/A7: 36 names, `94cf17fd…419aa2`, probe 76/76) | Merged; the policy is not applied anywhere | CODE-READ, FIXTURE_TESTED (offline) | done | READY (text) |
 | S-03 | Q-788 pre-apply authz block written and FIXTURE_TESTED offline (not verified against AWS) | `Q788_CP23_G4_G5_AUTHZ_TEST_COMMANDS_PRE_APPLY_2026-12-31.md`; queue row "PRE-APPLY HALF DONE", 20/20 offline | Pre-apply half done; post-apply half OPEN by design (needs the apply) | FIXTURE_TESTED (offline) | done | READY (pre-apply) |
 | S-04 | CP-23 step 2 T-11 prefix check text | PR 1041, CP-23 doc section 2 | Text ready; runs only inside the sitting | CODE-READ | founder reads, coordinator records | READY (text) |
@@ -39,7 +39,7 @@ ADM-2 cannot open before SSO-1 evidence exists (F-c host shell, section 3 rule) 
 
 SSO-1 total: 11 NOT READY rows (S-08 to S-18; S-13 only for step 4), plus queue-row bookkeeping for S-06 and S-07. Closed since the reconciliation: P2 (S-05), P5 (S-06), P6 (S-03), P3/P4 rulings (S-07), Q-880 design (S-14 design half), Q-882 (S-16).
 
-S-18 preparation (capability checks, readback, fallback rule; Q-919; PR 1093 APPROVE at `26573d7c`; procedure review reviewer-336 `20270101T0113Z` CHANGES_REQUESTED at the previous revision; fix round APPROVE by claude-review-worker-q1093 at `25214f3ea` (0H/0M/6L); r2 L1-L6 fixes prepared locally at `deepseek/q919-fix-r2`, fresh review pending): [`Q919_IDENTITY_CENTER_PERMISSION_SET_PREPARATION_2026-12-31.md`](Q919_IDENTITY_CENTER_PERMISSION_SET_PREPARATION_2026-12-31.md).
+S-18 preparation (capability checks, readback, fallback rule; Q-919; PR 1093 APPROVE at `26573d7c`; procedure review reviewer-336 `20270101T0113Z` CHANGES_REQUESTED at the previous revision; fix round APPROVE by claude-review-worker-q1093 at `25214f3ea` (0H/0M/6L); r2 L1-L6 APPROVE by claude-review-worker-q1099 at `7b36edc2c` (0H/0M/3L); r3 R1-R3 follow-up, fresh review pending): [`Q919_IDENTITY_CENTER_PERMISSION_SET_PREPARATION_2026-12-31.md`](Q919_IDENTITY_CENTER_PERMISSION_SET_PREPARATION_2026-12-31.md).
 
 ## 2. ADM-2 matrix
 
