@@ -177,7 +177,12 @@ const TABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,62}$/;
 
 /** Row 5 and policy from the manifest, or throws (fail closed). */
 export function rowContext(manifest) {
-  return rowContextFor(manifest, CRITERION, { nonowned_tables_undocumented: 0, quarantine_rows: 9663, quarantine_hash_equal: 1 }, 'the three row 5 metrics');
+  const ctx = rowContextFor(manifest, CRITERION, { nonowned_tables_undocumented: 0, quarantine_rows: 9663, quarantine_hash_equal: 1 }, 'the three row 5 metrics');
+  // the row pins the quarantine hash only in its threshold text ("hash 2c91ba79 equal before and after"); fail closed if it is gone
+  const row = manifest.rows.find((r) => r.id === CRITERION);
+  const m = /\bhash ([0-9a-f]{8,64})\b/.exec(typeof row?.threshold?.text === 'string' ? row.threshold.text : '');
+  if (!m) throw new Error('row 5 threshold text carries no pinned quarantine hash');
+  return { ...ctx, pinHash: m[1] };
 }
 
 /** Undocumented non-owned table count of one catalog-ownership-diff report, or null with refusals. */
@@ -224,6 +229,7 @@ export function buildEvidence(input, opts) {
       if (!(typeof q.table === 'string' && TABLE_NAME.test(q.table))) refuse('QUARANTINE_INVALID', 'raw.quarantine.table must be an exact table name');
       const sides = ['before', 'after'].map((k) => { const x = q[k]; unknownKeys(x, ['rows', 'hash'], `raw.quarantine.${k}`, refuse); return isObj(x) && isCount(x.rows) && typeof x.hash === 'string' && HASH.test(x.hash) ? x : null; });
       if (sides.some((x) => x === null)) refuse('QUARANTINE_INVALID', 'raw.quarantine before and after each need an integer rows and a lowercase hex hash (8 to 64 chars)');
+      else if (sides[0].hash === sides[1].hash && !(sides[1].hash.startsWith(ctx.pinHash) || ctx.pinHash.startsWith(sides[1].hash))) refuse('QUARANTINE_HASH_PIN', `raw.quarantine hash differs from the manifest-pinned value ${ctx.pinHash} (equal before and after is not enough; a before/after drift is refused by the record check)`);
       else { qRows = sides[1].rows; qEqual = sides[0].rows === sides[1].rows && sides[0].hash === sides[1].hash ? 1 : 0; }
     }
     const list = Array.isArray(input.reports) ? input.reports : [];

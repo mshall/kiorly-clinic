@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { validateRecord, checkAgainstRow } from './ah-c2-evidence-record.mjs';
 import { buildEvidence, rowContext, main, sha256Hex, MAX_FILE_BYTES } from './c05-evidence.mjs';
 
@@ -168,4 +170,42 @@ test('CLI: writes one valid record, never overwrites, refuses bad input with exi
     assert.equal(main(['--results', join(dir, 'results2.json'), '--heads', join(dir, 'heads.json'), '--out', join(dir, 'o2.json'), '--now', '2026-12-28T12:00:00Z'], io), 1);
     assert.equal(existsSync(join(dir, 'o2.json')), false);
   } finally { delete process.env.KIORLY_C05_EVIDENCE_TEST; rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Pre-review notes 1 and 2 (additions only)
+test('manifest-pinned quarantine hash: a hash equal before and after but different from the row value is refused', () => {
+  const other = { quarantine: { table: 'VerticalBooking_p5_retired', before: { rows: 9663, hash: 'deadbeef' }, after: { rows: 9663, hash: 'deadbeef' } } };
+  const r = build((d) => { Object.assign(d, other); });
+  assert.equal(r.ok, false);
+  assert.ok(codes(r).includes('QUARANTINE_HASH_PIN'), JSON.stringify(r.refusals));
+  const one = build((d) => { d.quarantine.before.hash = 'deadbeef'; });
+  assert.equal(one.ok, false); // drift: refused by the record check (hash_equal 0), not by the pin
+});
+
+test('manifest-pinned quarantine hash: the full 64-hex value starting with the pinned prefix is accepted', () => {
+  const full = `2c91ba79${'0'.repeat(56)}`;
+  const r = build((d) => { d.quarantine.before.hash = full; d.quarantine.after.hash = full; });
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+});
+
+test('rowContext fails closed when the row text carries no pinned hash', () => {
+  const m = JSON.parse(JSON.stringify(MANIFEST));
+  m.rows.find((x) => x.id === 5).threshold.text = 'non-owned tables 0; quarantined rows 9,663';
+  assert.throws(() => rowContext(m), /pinned quarantine hash/);
+});
+
+test('CLI output record passes `ah-c2-evidence-record.mjs check` (exit 0) and a tampered copy fails (non-zero)', () => {
+  const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'c05chk-'));
+  try {
+    const r = build();
+    assert.equal(r.ok, true, JSON.stringify(r.refusals));
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify(MANIFEST));
+    writeFileSync(join(dir, 'c05.json'), `${JSON.stringify(r.evidence, null, 2)}\n`);
+    const tampered = JSON.parse(JSON.stringify(r.evidence)); tampered.measured.quarantine_rows = 9000;
+    writeFileSync(join(dir, 'c05-bad.json'), `${JSON.stringify(tampered, null, 2)}\n`);
+    const tool = fileURLToPath(new URL('./ah-c2-evidence-record.mjs', import.meta.url));
+    const run = (f) => spawnSync(process.execPath, [tool, 'check', join(dir, f), '--manifest', join(dir, 'manifest.json'), '--now', NOW.toISOString()], { encoding: 'utf8' });
+    const ok = run('c05.json'); assert.equal(ok.status, 0, ok.stderr);
+    const bad = run('c05-bad.json'); assert.notEqual(bad.status, 0); assert.match(bad.stderr, /REFUSED/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
