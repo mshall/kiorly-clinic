@@ -14,6 +14,7 @@
 #     and `unset TF_ENCRYPTION` (runbook Plan section);
 #   - `tofu init` was already run ONCE in infra/tofu/live/staging/frankfurt/provider-sites with the TEST state backend (this script does NOT run init);
 #   - the pre-apply records below can be written (F9 state protection, PASS line + hash, wildcard/distribution checks, Q-613/Q-615 decisions).
+#   - Q-879 M6: versions.tf must be in the FINAL encryption shape (no unencrypted fallback, state.enforced = true) and the migration script's `finalize` step must have passed (head encrypted) before this edge apply.
 #
 # Exit: 0 = the checked plan file was applied; 1 = checker STOP / re-hash mismatch / apply failed; 2 = prerequisites or environment invalid;
 #       3 = confirmation not given (NOTHING WAS APPLIED).
@@ -33,6 +34,10 @@ command -v tofu >/dev/null 2>&1 || fail "tofu is not on PATH"
 command -v aws >/dev/null 2>&1 || fail "aws CLI is not on PATH (needed for the read-only pre-apply checks)"
 [ -f "$CHECKER" ] || fail "checker not found: $CHECKER"
 [ -d "$STACK/.terraform" ] || fail "tofu init has not been run in $STACK with the TEST state backend; run it once first (this script does not run init)"
+# Q-879 M6: the edge apply must not run while the stack is still in the unencrypted-fallback (migration) shape.
+# Order: q879-kms-state-migration.sh --apply --step finalize (head encrypted, versions.tf final) -> then this wrapper.
+FINAL_STATE="$(node "$ROOT/scripts/separation/q879-final-shape.mjs" "$STACK/versions.tf" 2>/dev/null || echo unreadable)"
+[ "$FINAL_STATE" = "ok" ] || fail "versions.tf is not in the FINAL state-encryption shape (Q-879: $FINAL_STATE): remove the unencrypted fallback and set state.enforced = true, and run q879-kms-state-migration.sh --apply --step finalize before the edge apply"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
