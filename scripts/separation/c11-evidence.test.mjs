@@ -259,7 +259,7 @@ for (const h of HOSTS_REFUSED_SYNTAX) test(`R4 MED: target host ${JSON.stringify
   const r = build(provRun(`hs-${Buffer.from(h).toString('hex')}.log`, { header: { targetHost: h } }));
   assert.equal(r.ok, false); assert.ok(codes(r).includes('LOG_NOT_TEST'), codes(r).join());
 });
-for (const h of ['TEST.KIORLY.EXAMPLE', ' test.kiorly.example ', 'xn--test-kiorly.example', 'test.kiorly.example:8443']) test(`R4 MED: bare hostname ${JSON.stringify(h)} is still accepted`, () => {
+for (const h of ['TEST.KIORLY.EXAMPLE', 'xn--test-kiorly.example', 'test.kiorly.example:8443']) test(`R4 MED: bare hostname ${JSON.stringify(h)} is still accepted`, () => {
   const r = build(provRun(`hok-${Buffer.from(h).toString('hex')}.log`, { header: { targetHost: h } }));
   assert.equal(r.ok, true, JSON.stringify(r.refusals));
 });
@@ -267,4 +267,16 @@ test('R2 LOW: runId comparison ignores case and surrounding spaces', () => {
   const x = good(); Object.assign(x.runs[0], put('pc.log', log({ released: 'provider-services', other: 'marketplace', down: [20, 27.5], runId: 'RUN-X' })));
   Object.assign(x.runs[1], put('mc.log', log({ released: 'marketplace', other: 'provider-services', down: [10, 14], runId: ' run-x ' })));
   assert.ok(codes(build(x)).includes('RUNID_DUPLICATE'));
+});
+
+// ---- R5 LOW: one strict host rule, no trimming (whitespace anywhere refuses), RFC 1123 labels, optional port 1-65535 ----
+const L63 = 'a'.repeat(63); const L64 = 'a'.repeat(64); const LONG = `${L63}.`.repeat(4) + 'example.com';
+const R5_REFUSED = [' test.kiorly.example ', 'a.com\n', '\ta.com', 'a.com ', 'a.com\r', 'a..b.example.com', 'a.-b.example.com', 'a-.b.example.com', 'a.b-.example.com', '-a.example.com', '.a.example.com', 'test.kiorly.example:0', 'test.kiorly.example:99999', 'test.kiorly.example:65536', 'test.kiorly.example:', 'test.kiorly.example:80:80', 'test.kiorly.example:+80', `${L64}.example.com`, LONG, '[2001:db8::1]:0', '[2001:db8::1]:70000'];
+for (const h of R5_REFUSED) test(`R5 LOW: host ${JSON.stringify(h.length > 40 ? h.slice(0, 20) + '...' : h)} is refused by the strict host rule`, () => {
+  const r = build(provRun(`r5-${Buffer.from(h).toString('hex').slice(0, 60)}.log`, { header: { targetHost: h } }));
+  assert.equal(r.ok, false); assert.ok(codes(r).includes('LOG_NOT_TEST'), codes(r).join());
+});
+for (const h of ['test.kiorly.example:1', 'test.kiorly.example:65535', `${L63}.example.com`, 'a-b.c--d.example.com', '8.8.8.8:80', '[2001:db8::1]:443']) test(`R5 LOW: host ${JSON.stringify(h.length > 40 ? h.slice(0, 20) + '...' : h)} is accepted by the strict host rule`, () => {
+  const r = build(provRun(`r5ok-${Buffer.from(h).toString('hex').slice(0, 60)}.log`, { header: { targetHost: h } }));
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
 });

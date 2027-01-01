@@ -107,11 +107,20 @@ export function isNonTestHost(raw) {
   return /\.(localhost|local|internal|lan|home\.arpa)$/.test(h);
 }
 
-/** True when a header targetHost is a bare hostname or IP literal with an optional port: no userinfo, whitespace, slash, backslash, ?, #, scheme, trailing dot or non-ASCII character, and no .test name (same syntax gate as C12). */
+/** Strict RFC 1123 host[:port] rule, shared textually by C11 and C12: no trimming (whitespace anywhere fails), 1-63 char alnum labels with inner hyphens only, no empty label, name <= 253, optional numeric port 1-65535. */
+function isRfc1123HostPort(h) {
+  const m = /^([^:]*)(?::([0-9]{1,5}))?$/.exec(h);
+  if (!m || (m[2] !== undefined && !(Number(m[2]) >= 1 && Number(m[2]) <= 65535))) return false;
+  return m[1].length >= 1 && m[1].length <= 253 && m[1].split('.').every((l) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i.test(l));
+}
+
+/** True when a header targetHost is a bare hostname or IP literal with an optional port, no trimming: no userinfo, whitespace, slash, backslash, ?, #, scheme, trailing dot, empty or hyphen-edged label, non-ASCII character or out-of-range port, and no .test name (same named-host rule as C12; C11 still accepts public IP literals, C12 refuses every IP literal). */
 export function isBareHostSyntax(raw) {
-  const h = String(raw).trim();
-  if (/^\[[0-9a-f:.]+\](:\d+)?$/i.test(h) || (/^[0-9a-f:.]+$/i.test(h) && (h.match(/:/g) ?? []).length >= 2)) return true; // IPv6 literal
-  return /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d+)?$/i.test(h) && !/\.test(:\d+)?$/i.test(h);
+  const h = String(raw);
+  const v6 = /^\[([0-9a-f:.]+)\](?::([0-9]{1,5}))?$/i.exec(h);
+  if (v6) return v6[2] === undefined || (Number(v6[2]) >= 1 && Number(v6[2]) <= 65535); // IPv6 literal, bracketed
+  if (/^[0-9a-f:.]+$/i.test(h) && (h.match(/:/g) ?? []).length >= 2) return true; // IPv6 literal, bare
+  return isRfc1123HostPort(h) && !/\.test(:\d+)?$/i.test(h);
 }
 
 /** Parses and measures one probe log. Returns { err: {code,message} } or { other200Bad, outage, otherSamples, runId, endMs }. */
