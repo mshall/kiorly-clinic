@@ -355,7 +355,7 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
   });
   it("S-15 job shape: Option Q only, environment demo-direct-site, role from the variable name, no secret, no ARN literal, OIDC role-to-assume only, no static keys, no fallback", () => {
     const w = wf();
-    assert.match(w, /if: \$\{\{ vars\.G5_J2_CLASS_D_CHOICE == 'Q' \}\}/);
+    assert.match(w, /^    if: \$\{\{ github\.event_name == 'workflow_dispatch' && github\.repository == 'mshall\/kiorly-clinic' && github\.ref == 'refs\/heads\/main' \}\}$/m);
     assert.ok(!/G5_J2_CLASS_D_CHOICE == 'P'/.test(w), "option P is not wired");
     assert.match(w, /^\s+environment: demo-direct-site\s*$/m);
     assert.ok(w.indexOf("environment: demo-direct-site") < w.indexOf("steps:"));
@@ -372,15 +372,34 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
     assert.equal((w.match(/^  [a-z0-9-]+:\s*$/gm) ?? []).filter((l) => !/concurrency|env|jobs|on|permissions/.test(l)).length, 1, "a single job, so no step outside the environment job reads the role variable");
     assert.ok(w.indexOf("Validate the Option Q role") < w.indexOf("configure-aws-credentials"), "validation before credentials");
   });
+  it("S-15 the job-level if reads no variable (GitHub hides Environment variables from it): only event, repository and ref; a repo-level marker or choice can never authorise alone", () => {
+    const w = wf();
+    const jobIf = /^    if: (.*)$/m.exec(w)?.[1] ?? "";
+    assert.ok(jobIf.length > 0, "a job-level if exists");
+    assert.ok(!/vars\.|secrets\.|inputs\./.test(jobIf), "no variable in the job-level if");
+    assert.ok(/github\.event_name == 'workflow_dispatch'/.test(jobIf) && /github\.repository == 'mshall\/kiorly-clinic'/.test(jobIf) && /github\.ref == 'refs\/heads\/main'/.test(jobIf));
+    assert.equal((w.match(/vars\.G5_J2_CLASS_D_CHOICE/g) ?? []).length, 1, "the class D choice is read once, by the in-job validation step");
+    const mutated = w.replace(/^    if: .*$/m, "    if: ${{ vars.G5_J2_CLASS_D_CHOICE == 'Q' }}");
+    assert.ok(/vars\./.test(/^    if: (.*)$/m.exec(mutated)[1]), "the lint does detect a variable in the job-level if");
+  });
+  it("S-15 role-selection wording: never says the role or the choice comes from a repository-level variable (ruling 1130Z: Environment-scoped only)", () => {
+    const w = wf();
+    const wrong = /repo(sitory)?[\s-]*(level|scoped)?[\s-]*var(iable)?s?\b|repo[\s-]*var/i;
+    for (const line of w.split("\n")) assert.ok(!wrong.test(line), `wording: ${line}`);
+    assert.match(w, /ENVIRONMENT-scoped variable/);
+    assert.match(w, /Environment\s+demo-direct-site/);
+    for (const bad of ["a repository variable", "Repository variable", "repo variable", "repo-level variable"]) assert.ok(!wrong.test(bad) === false, `the lint regex detects: ${bad}`);
+  });
   it("S-15 the validation step cannot be skipped: no if, continue-on-error, shell override or timeout trick; directly after the launch guard; credentials directly after it", () => {
     const w = wf();
     const steps = w.slice(w.indexOf("    steps:")).split(/\n(?=      - )/);
     const i = steps.findIndex((b) => b.includes("Validate the Option Q role"));
-    assert.ok(i > 0);
-    assert.match(steps[i - 1], /launch-guard\.mjs/, "directly after the launch guard");
-    assert.match(steps[i + 1], /configure-aws-credentials/, "credentials directly after the validation");
+    assert.equal(i, 1, "(steps[0] is the steps: header) the validation is the FIRST step of the environment-bound job (before checkout, setup, guard and credentials)");
+    const c = steps.findIndex((b) => /configure-aws-credentials/.test(b));
+    assert.match(steps[c - 1], /launch-guard\.mjs/, "credentials directly after the launch guard");
+    assert.ok(c > i);
     for (const bad of [/^\s+if:/m, /continue-on-error/, /^\s+shell:/m, /^\s+uses:/m, /\|\| true|set \+e/]) assert.ok(!bad.test(steps[i]), String(bad));
-    assert.ok(!/^\s+if:/m.test(steps[i + 1]), "the credentials step has no if either");
+    assert.ok(!/^\s+if:/m.test(steps[c]), "the credentials step has no if either");
     for (const b of steps.slice(0, i)) assert.ok(!/configure-aws-credentials/.test(b));
     const mutated = w.replace("- name: Validate the Option Q role (fail closed, value never printed)\n", "- name: Validate the Option Q role (fail closed, value never printed)\n        if: ${{ false }}\n");
     assert.notEqual(mutated, w);
@@ -392,8 +411,10 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
     const good = `arn:aws:iam::123456789012:role/${ROLE}`;
     const runStep = (env) => {
       const w = wf();
-      const blk = w.slice(w.indexOf("- name: Validate the Option Q role"), w.indexOf("- name: Configure AWS credentials"));
-      const script = blk.slice(blk.indexOf("run: |\n") + 8).split("\n").map((l) => l.replace(/^ {10}/, "")).join("\n");
+      const blk = w.slice(w.indexOf("- name: Validate the Option Q role"), w.indexOf("- uses: actions/checkout"));
+      let script = blk.slice(blk.indexOf("run: |\n") + 8).split("\n").map((l) => l.replace(/^ {10}/, "")).join("\n");
+      if (!env.KEEP_PLACEHOLDER) script = script.replace("UNSET-PLACEHOLDER-FAILS-CLOSED", "123456789012"); // the repo holds a fail-closed placeholder until the coordinator records the TEST account id
+      delete env.KEEP_PLACEHOLDER;
       return spawnSync("bash", ["-eo", "pipefail", "-c", script], { env: { PATH: process.env.PATH, CHOICE: "Q", ROLE_VALUE: good, ENV_MARKER: "demo-direct-site", RUN_REPO: "mshall/kiorly-clinic", RUN_REF: "refs/heads/main", RUN_JOB: "direct-site-probe", ...env }, encoding: "utf8" });
     };
     it("accepts exactly the designated role in TEST path form", () => assert.equal(runStep({}).status, 0));
@@ -408,6 +429,7 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
       "path variation": { ROLE_VALUE: `arn:aws:iam::123456789012:role/admin/${ROLE}` },
       "suffix variation": { ROLE_VALUE: `${good}-admin` },
       "newline smuggling": { ROLE_VALUE: `${good}\narn:aws:iam::123456789012:role/admin` },
+      "other 12-digit account (not the pinned TEST account)": { ROLE_VALUE: `arn:aws:iam::210987654321:role/${ROLE}` },
       "not a 12-digit account": { ROLE_VALUE: `arn:aws:iam::12345:role/${ROLE}` },
       "LIVE-like role marker": { ROLE_VALUE: `arn:aws:iam::123456789012:role/${ROLE}-live` },
       "marker missing (no environment-scoped value)": { ENV_MARKER: "" },
@@ -427,6 +449,18 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
         if (env.ROLE_VALUE) assert.ok(!out.includes(env.ROLE_VALUE.split("\n")[0]) || env.ROLE_VALUE === "", "value not echoed");
       });
     }
+    it("TEST account id placeholder (not yet recorded) refuses even a perfect-looking role and choice", () => {
+      const r = runStep({ KEEP_PLACEHOLDER: "1" });
+      assert.notEqual(r.status, 0);
+      assert.match(r.stdout + r.stderr, /refused: the TEST account id is not recorded yet/);
+    });
+    it("repo-level choice and role present but the environment variable absent (no marker): the job fails in the first step, before any credentials step", () => {
+      const r = runStep({ CHOICE: "Q", ROLE_VALUE: good, ENV_MARKER: "" });
+      assert.notEqual(r.status, 0);
+      assert.match(r.stdout + r.stderr, /environment scope marker missing or wrong/);
+      const w = wf();
+      assert.ok(w.indexOf("Validate the Option Q role") < w.indexOf("actions/checkout") && w.indexOf("Validate the Option Q role") < w.indexOf("configure-aws-credentials"));
+    });
     it("a repo-level fallback, a secret literal or a second role reference in the workflow is detected", () => {
       const w = wf();
       for (const mutated of [w.replace("vars.G5_J2_OPTION_Q_ROLE_ARN }}\n          role-duration", "vars.G5_J2_OPTION_Q_ROLE_ARN || vars.REPO_ROLE }}\n          role-duration"), w + "      # secrets.AWS_DEPLOY_ROLE_ARN\n", w.replace("role-to-assume: ${{ vars.G5_J2_OPTION_Q_ROLE_ARN }}", "role-to-assume: arn:aws:iam::123456789012:role/x")]) {

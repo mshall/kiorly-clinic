@@ -4,10 +4,13 @@
 # The runner generates a one-run secret, masks it, sends ONLY its cost-12 hash to the Demo seed Lambda (action issue), probes the public Demo URL, then revokes
 # (action retire). The Lambda keeps no secret. Step order and outcomes are linted by scripts/demo-direct-site-run.test.mjs.
 #
-# G5 Option Q (founder class D choice, Q-880 design section 1 and 6): the job runs only when the repository variable G5_J2_CLASS_D_CHOICE is Q, set by the
-# founder or the coordinator, never by an agent. The role comes from the repository variable G5_J2_OPTION_Q_ROLE_ARN (set after the SSO-1 sitting creates the
-# dedicated TEST role); no ARN, account id or secret is in this file. The GitHub Environment demo-direct-site (created by the founder or coordinator) gives the
-# OIDC subject the role trusts. This file creates and changes no role, trust policy or environment.
+# G5 Option Q (founder class D choice, Q-880 design section 1 and 6; ruling 20270101T1130Z): the job-level `if:` reads NO variable (GitHub does not expose Environment
+# variables to it); it only checks a manual dispatch on the TEST repo and main. ALL authorisation lives in the first step, inside the environment-bound job and before any
+# checkout or credentials step: G5_J2_CLASS_D_CHOICE is Q, the environment scope marker G5_J2_ENV_SCOPE_MARKER is present (it exists only as an ENVIRONMENT-scoped variable of the
+# Environment demo-direct-site, so a stray variable set at a broader scope can never select the role), the job is the TEST probe, and the role value equals exactly
+# arn:aws:iam::<TEST account>:role/kiorly-test-g5-j2-verification. The role comes from the ENVIRONMENT-scoped variable G5_J2_OPTION_Q_ROLE_ARN of the Environment
+# demo-direct-site (set after the SSO-1 sitting creates the dedicated TEST role); no ARN or secret is in this file. The TEST account id is a fail-closed placeholder until the
+# coordinator records it (it is not stored in this public repo). This file creates and changes no role, trust policy or environment.
 # Not wired into any other workflow; the launch guard is the same call the Demo deploy makes and is never edited or bypassed here.
 name: Demo synthetic direct-site probe
 
@@ -35,17 +38,11 @@ env:
 
 jobs:
   direct-site-probe:
-    if: ${{ vars.G5_J2_CLASS_D_CHOICE == 'Q' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'mshall/kiorly-clinic' && github.ref == 'refs/heads/main' }}
     environment: demo-direct-site
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - name: Setup Node.js dependencies
-        uses: ./.github/actions/setup-node-deps
-      - name: Launch block (fail closed, V20 G19/G20)
-        run: node launch-gates/launch-guard.mjs --target clinic-demo-test --repo kiorly-clinic --sha "$(git rev-parse HEAD 2>/dev/null || echo unknown)" --resources "kiorly-clinics-management-demo"
-
       - name: Validate the Option Q role (fail closed, value never printed)
         env:
           CHOICE: ${{ vars.G5_J2_CLASS_D_CHOICE }}
@@ -55,10 +52,18 @@ jobs:
           RUN_REF: ${{ github.ref }}
           RUN_JOB: ${{ github.job }}
         run: |
+          TEST_ACCOUNT_ID="UNSET-PLACEHOLDER-FAILS-CLOSED"
+          [[ "$TEST_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || { echo "refused: the TEST account id is not recorded yet"; exit 1; }
           [ "$CHOICE" = "Q" ] || { echo "refused: class D choice is not Q"; exit 1; }
           [ "$RUN_REPO" = "mshall/kiorly-clinic" ] && [ "$RUN_REF" = "refs/heads/main" ] && [ "$RUN_JOB" = "direct-site-probe" ] || { echo "refused: not the TEST probe job on main"; exit 1; }
           [ "$ENV_MARKER" = "demo-direct-site" ] || { echo "refused: environment scope marker missing or wrong"; exit 1; }
-          [[ "$ROLE_VALUE" =~ ^arn:aws:iam::[0-9]{12}:role/kiorly-test-g5-j2-verification$ ]] || { echo "refused: role value is not the designated verification role"; exit 1; }
+          [ "$ROLE_VALUE" = "arn:aws:iam::${TEST_ACCOUNT_ID}:role/kiorly-test-g5-j2-verification" ] || { echo "refused: role value is not the designated verification role"; exit 1; }
+
+      - uses: actions/checkout@v7
+      - name: Setup Node.js dependencies
+        uses: ./.github/actions/setup-node-deps
+      - name: Launch block (fail closed, V20 G19/G20)
+        run: node launch-gates/launch-guard.mjs --target clinic-demo-test --repo kiorly-clinic --sha "$(git rev-parse HEAD 2>/dev/null || echo unknown)" --resources "kiorly-clinics-management-demo"
 
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v6
