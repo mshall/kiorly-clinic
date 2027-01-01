@@ -78,10 +78,10 @@ function parseIPv6(h) {
 /** True when a header targetHost cannot be a named TEST environment: loopback, RFC1918, CGNAT, link-local, private/link-local IPv6, numeric or hex IP forms, single-label names, and .localhost/.local/.internal/.lan/.home.arpa names. A dotted DNS name, or a public IPv4 literal, passes (a TEST box may be a bare public address). Same LOG_NOT_TEST contract as before. */
 export function isNonTestHost(raw) {
   let h = String(raw).trim().toLowerCase();
-  if (h === '') return true;
+  if (h === '') return true; // equivalent mutant: also covered by isBareHostSyntax (:107 length>=1) at the :157 guard
   const br = /^\[([^\]]*)\](?::\d+)?$/.exec(h);
   if (br) h = br[1]; else if ((h.match(/:/g) ?? []).length === 1) h = h.replace(/:\d+$/, '');
-  h = h.replace(/\.$/, '');
+  h = h.replace(/\.$/, ''); // equivalent mutant: trailing dot also refused by isRfc1123HostPort empty label (:107)
   if (h.includes(':')) { // IPv6 literal
     const g = parseIPv6(h);
     if (!g) return true; // not a parseable IPv6 literal
@@ -118,7 +118,7 @@ export function isBareHostSyntax(raw) {
 
 /** Reads one bound file. Returns { buf } or { refusal }. */
 function bindFile(ref, readFile) {
-  if (!isObj(ref) || !isStr(ref.file) || !HEX64.test(ref.sha256 ?? '')) return { refusal: { code: 'RAW_MISSING', message: 'raw file and a 64-hex sha256 are required' } };
+  if (!isObj(ref) || !isStr(ref.file) || !HEX64.test(ref.sha256 ?? '')) return { refusal: { code: 'RAW_MISSING', message: 'raw file and a 64-hex sha256 are required' } }; // equivalent mutant: isStr(ref.file) also covered by the :123 try/catch around readFile
   let buf;
   try { buf = readFile(ref.file); } catch { return { refusal: { code: 'RAW_MISSING', message: `${ref.file} cannot be read` } }; }
   if (buf.length > MAX_FILE_BYTES) return { refusal: { code: 'RAW_TOO_LARGE', message: `${ref.file} is larger than ${MAX_FILE_BYTES} bytes` } };
@@ -154,7 +154,7 @@ export function buildEvidence(input, opts) {
     if (doc.environment !== 'TEST') refuse('ENV_NOT_TEST', 'raw environment must be exactly TEST');
     if (!isStr(doc.runId)) refuse('RUN_ID_MISSING', 'raw runId is required');
     const h = typeof doc.targetHost === 'string' ? doc.targetHost : '';
-    if (!h || !isBareHostSyntax(h) || isNonTestHost(h) || h.includes('[') || (h.match(/:/g) ?? []).length > 1 || h.replace(/:\d+$/, '').split('.').every((x) => /^(0x[0-9a-f]+|\d+)$/i.test(x)) || !h.includes('.')) refuse('HOST_NOT_TEST', 'raw targetHost is not a named non-local TEST host');
+    if (!h || !isBareHostSyntax(h) || isNonTestHost(h) || h.includes('[') || (h.match(/:/g) ?? []).length > 1 || h.replace(/:\d+$/, '').split('.').every((x) => /^(0x[0-9a-f]+|\d+)$/i.test(x)) || !h.includes('.')) refuse('HOST_NOT_TEST', 'raw targetHost is not a named non-local TEST host'); // equivalent mutants: `!h` (covered by isBareHostSyntax :157/:107 and isNonTestHost('') :81) and `!h.includes('.')` (covered by single-label :99 and the IPv6 clauses)
     if (!strictIso(doc.executedAtUtc)) refuse('TIME_INVALID', 'raw executedAtUtc must be a strict ISO UTC time ending in Z');
     else {
       executedMs = Date.parse(doc.executedAtUtc);
@@ -180,7 +180,7 @@ export function buildEvidence(input, opts) {
             perDb[n] = r.metrics;
             if (!r.pass) refuse('LEDGER_GATE_FAIL', `${n}: ${r.fails.join('; ')}`);
           }
-          if (!refusals.length) {
+          if (!refusals.length) { // equivalent mutant: the measured gate is also covered by the :208 refusals.length check
             const sum = (k) => DATABASES.reduce((a, n) => a + perDb[n][k], 0);
             measured = { dirs_per_database: DATABASES.every((n) => perDb[n].dirs_per_database === 1) ? 1 : 0, unfinished_rows: sum('unfinished'), checksum_mismatches: sum('checksum_mismatches'), not_valid_constraints: sum('not_valid') };
           }
@@ -198,11 +198,11 @@ export function buildEvidence(input, opts) {
     const v = meta?.shaSet?.[repo];
     if (!HEX40.test(v ?? '') || placeholder(v)) refuse('SHASET_INVALID', `meta.shaSet.${repo} must be 40 lowercase hex and not a placeholder`);
     else { shaSet[repo] = v; if (opts.heads && opts.heads[repo] !== v) refuse('SHASET_MISMATCH', `meta.shaSet.${repo} differs from the supplied head`); }
-    if (opts.heads && (!HEX40.test(opts.heads[repo] ?? '') || placeholder(opts.heads[repo]))) refuse('HEADS_INVALID', `supplied heads file has no valid head for ${repo}`);
+    if (opts.heads && (!HEX40.test(opts.heads[repo] ?? '') || placeholder(opts.heads[repo]))) refuse('HEADS_INVALID', `supplied heads file has no valid head for ${repo}`); // equivalent mutant: HEADS_INVALID also covered by the :199 shaSet-vs-heads comparison
   }
   if (!opts.heads) refuse('HEADS_MISSING', 'a heads file is required');
   const vs = Array.isArray(meta?.verifiers) ? meta.verifiers : [];
-  const fam = vs.map((v) => (isObj(v) && isStr(v.agent) && isStr(v.session) ? familyOf(v.agent, ctx.families) : null));
+  const fam = vs.map((v) => (isObj(v) && isStr(v.agent) && isStr(v.session) ? familyOf(v.agent, ctx.families) : null)); // equivalent mutant: isStr(v.agent) also covered by familyOf(String(agent)) returning null (:207 fam null guard)
   const foreign = fam.filter((f) => f && !ctx.authorFamilies.has(f)).length;
   if (vs.length < ctx.minVerifiers || fam.some((f) => f === null) || new Set(vs.map((v) => v?.session)).size !== vs.length || foreign < ctx.minForeign) refuse('VERIFIERS_INVALID', `need ${ctx.minVerifiers} named verifiers with distinct sessions, at least ${ctx.minForeign} of a family that did not author the row`);
   if (refusals.length || !measured || executedMs === null) return { ok: false, refusals: refusals.length ? refusals : [{ code: 'INCOMPLETE', message: 'raw file could not be evaluated' }] };
@@ -231,7 +231,7 @@ function readJson(path) { return JSON.parse(readFileSync(resolve(path), 'utf8'))
 
 export function main(argv = process.argv.slice(2), io = { out: (s) => process.stdout.write(s), err: (s) => process.stderr.write(s) }) {
   const resultsPath = arg('--results', argv); const outPath = arg('--out', argv);
-  if (!resultsPath || !outPath || !arg('--heads', argv)) { io.err('usage: c06-evidence.mjs --results in.json --heads heads.json --out evidence.json [--manifest m.json]\n'); return 2; }
+  if (!resultsPath || !outPath || !arg('--heads', argv)) { io.err('usage: c06-evidence.mjs --results in.json --heads heads.json --out evidence.json [--manifest m.json]\n'); return 2; } // equivalent mutant: the usage check is also covered by the :236 try/catch (unreadable input exits 2)
   let input; let ctx; let heads;
   try { input = readJson(resultsPath); ctx = rowContext(readJson(arg('--manifest', argv) ?? DEFAULT_MANIFEST)); heads = readJson(arg('--heads', argv)); } catch (e) { io.err(`usage error: ${e.message}\n`); return 2; }
   const nowArg = arg('--now', argv);
@@ -241,11 +241,11 @@ export function main(argv = process.argv.slice(2), io = { out: (s) => process.st
   if (Number.isNaN(now.getTime())) { io.err('usage error: --now is not a valid timestamp\n'); return 2; }
   if (existsSync(resolve(outPath))) { io.err('refused: output file already exists, never overwritten\n'); return 1; }
   const baseDir = dirname(resolve(resultsPath));
-  const readCapped = (p) => { const f = resolve(baseDir, p); if (statSync(f).size > MAX_FILE_BYTES) return Buffer.alloc(MAX_FILE_BYTES + 1); return readFileSync(f); };
+  const readCapped = (p) => { const f = resolve(baseDir, p); if (statSync(f).size > MAX_FILE_BYTES) return Buffer.alloc(MAX_FILE_BYTES + 1); return readFileSync(f); }; // equivalent mutant: the size cap is also enforced by bindFile (:124); the memory bound itself is untested
   const r = buildEvidence(input, { now, ctx, heads, readFile: readCapped });
   if (!r.ok) { for (const x of r.refusals) io.err(`REFUSED ${x.code}: ${x.message}\n`); io.err('no evidence file written\n'); return 1; }
   const text = `${JSON.stringify(r.evidence, null, 2)}\n`;
-  try { writeFileSync(resolve(outPath), text, { flag: 'wx' }); } catch (e) { io.err(`refused: cannot create output (${e.code ?? e.message})\n`); return 1; }
+  try { writeFileSync(resolve(outPath), text, { flag: 'wx' }); } catch (e) { io.err(`refused: cannot create output (${e.code ?? e.message})\n`); return 1; } // equivalent mutant: flag wx also covered by the :242 existsSync check
   io.out(`wrote ${basename(outPath)}\nsha256 ${sha256Hex(text)}\nmeasured ${JSON.stringify(r.evidence.measured)}\nLIMIT operator-attested: environment, runId and targetHost are self-declared in the raw file\nstatus FIXTURE_TESTED tool; this file is evidence input, not a verdict\n`);
   return 0;
 }

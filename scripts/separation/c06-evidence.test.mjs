@@ -208,3 +208,62 @@ test('cli: existing output file is refused with the overwrite message before any
     assert.equal(readFileSync(join(dir, 'out.json'), 'utf8'), 'keep');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+const mf = (mut) => { const m = JSON.parse(JSON.stringify(MANIFEST)); mut(m.rows.find((r) => r.id === 6), m); return m; };
+test('P1 rowContext fails closed on a drifted manifest row 6', () => {
+  const cases = {
+    noRepos: (r) => { r.applicableRepos = []; }, noHours: (r, m) => { m.policy.maxEvidenceAgeHours = 0; }, nanHours: (r, m) => { delete m.policy.maxEvidenceAgeHours; },
+    noTestEnv: (r) => { r.allowedEnvironments = ['LIVE']; }, noMeasured: (r) => { r.requiredEvidenceKinds = ['FIXTURE']; },
+    threeChecks: (r) => { r.threshold.checks.pop(); }, fiveChecks: (r) => { r.threshold.checks.push({ metric: 'x', op: '==', value: 0 }); },
+    badOp: (r) => { r.threshold.checks[0].op = '<='; }, badValue: (r) => { r.threshold.checks[1].value = 1; },
+    noVerReq: (r) => { delete r.verifierRequirement; }, noMinForeign: (r) => { r.verifierRequirement.minForeignFamily = 'x'; },
+  };
+  for (const [n, f] of Object.entries(cases)) assert.throws(() => rowContext(mf(f)), undefined, n);
+});
+test('P2 BAD_INPUT for null and string', () => {
+  for (const v of [null, 'x']) assert.ok(codes(buildEvidence(v, { now: NOW, ctx, heads: heads(), readFile })).includes('BAD_INPUT'));
+});
+test('P3 non-object database', () => {
+  for (const bad of [5, null]) assert.ok(codes(build((d) => { d.databases.platform = bad; })).includes('DATABASE_MALFORMED'));
+});
+test('P4 dotted IPv6 hosts', () => {
+  for (const h of ['[::ffff:8.8.8.8]', '64:ff9b::8.8.8.8', '[64:ff9b::8.8.8.8]:5432']) assert.ok(codes(build((d) => { d.targetHost = h; })).includes('HOST_NOT_TEST'), h);
+});
+test('P5 verifiers: empty session, extra unknown family', () => {
+  assert.ok(codes(build(null, (i) => { i.meta.verifiers[0].session = ''; })).includes('VERIFIERS_INVALID'));
+  assert.ok(codes(build(null, (i) => { i.meta.verifiers.push({ agent: 'nobody', session: 'x3' }); })).includes('VERIFIERS_INVALID'));
+  assert.ok(codes(build(null, (i) => { i.meta.verifiers[0].agent = 7; })).includes('VERIFIERS_INVALID'));
+});
+test('P6 final record self-validation', () => {
+  const h2 = { ...heads(), clinic: 'ab12'.repeat(10) };
+  assert.ok(codes(build(null, (i) => { i.meta.shaSet = h2; }, { heads: h2 })).includes('RECORD_INVALID'));
+  assert.ok(codes(build((d) => { d.executedAtUtc = '2026-12-25T12:00:00Z'; })).includes('RECORD_INVALID'));
+});
+test('P7 CLI exit 2 for invalid --now and unreadable results', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'c06p-'));
+  try {
+    const here = fileURLToPath(new URL('.', import.meta.url));
+    writeFileSync(join(dir, 'in.json'), '{}'); writeFileSync(join(dir, 'heads.json'), '{}');
+    const env = { ...process.env, KIORLY_C06_EVIDENCE_TEST: '1' };
+    const r1 = spawnSync(process.execPath, [join(here, 'c06-evidence.mjs'), '--results', join(dir, 'in.json'), '--heads', join(dir, 'heads.json'), '--out', join(dir, 'o.json'), '--now', 'garbage'], { env, encoding: 'utf8' });
+    assert.equal(r1.status, 2);
+    const r2 = spawnSync(process.execPath, [join(here, 'c06-evidence.mjs'), '--results', join(dir, 'nope.json'), '--heads', join(dir, 'heads.json'), '--out', join(dir, 'o.json')], { env, encoding: 'utf8' });
+    assert.equal(r2.status, 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test('P4b bracketed IPv4 and one-colon forms', () => {
+  for (const h of ['[8.8.8.8]', '[8.8.8.8]:5432', '[dead.beef]']) assert.ok(codes(build((d) => { d.targetHost = h; })).includes('HOST_NOT_TEST'), h);
+});
+test('P6b secret-looking value in a record field (validateRecord)', () => {
+  const r = build((d) => { d.runId = 'AKIAIOSFODNN7EXAMPLE'; });
+  assert.equal(r.ok, false); assert.ok(codes(r).includes('RECORD_INVALID'), JSON.stringify(r.refusals));
+  const r2 = build(null, (i) => { i.meta.command = 'password=hunter2hunter2'; });
+  assert.equal(r2.ok, false);
+});
+test('P9 reserved TLD names, port range, overlong name', () => {
+  for (const h of ['db.example.localhost', 'db.example.local', 'db.example.lan', 'db.example.home.arpa', 'test-db.example.net:0', 'test-db.example.net:65536', 'test-db.example.net:99999', `${'a.'.repeat(130)}com`]) assert.ok(codes(build((d) => { d.targetHost = h; })).includes('HOST_NOT_TEST'), h);
+  assert.equal(build((d) => { d.targetHost = 'test-db.example.net:65535'; }).ok, true);
+});
+test('P10 non-string targetHost is refused, not thrown', () => {
+  for (const h of [5, ['a.b'], {}]) assert.ok(codes(build((d) => { d.targetHost = h; })).includes('HOST_NOT_TEST'));
+});
