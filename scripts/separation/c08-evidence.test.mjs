@@ -177,3 +177,48 @@ test('accepts the real emitter key sets and the marketplace b2-verify line shape
   });
   assert.equal(r.ok, true, JSON.stringify(r.refusals));
 });
+
+// Real marketplacesplit-b2-verify.sh view=fk output (b2-lib.sh g/gv guard format), synthetic values.
+const FK_FULL = [
+  'view=fk target_db=kiorly_marketplace source_db=kiorly_shared listed_tables=40',
+  'foreign_keys=44 foreign_keys_with_orphans=0 orphan_rows=0',
+  'guard orphan_rows value=0 expected=0',
+  'guard foreign_keys_checked_nonzero value=yes expected=yes',
+  'b2_verify_fk=PASS',
+  'b2_verify=PASS',
+].join('\n') + '\n';
+const fkText = (t) => (d) => { d.lines[3].text = t; };
+test('accepts a whole pasted real b2-verify.sh fk output (success path)', () => {
+  const r = build(fkText(FK_FULL));
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+  assert.deepEqual(r.evidence.measured, { databases_checked: 3, bad_tables: 0 });
+});
+const FK_LINES = FK_FULL.trimEnd().split('\n');
+const without = (i) => FK_LINES.filter((_, n) => n !== i).join('\n');
+const swap = (i, s) => FK_LINES.map((x, n) => (n === i ? s : x)).join('\n');
+const FK_REDS = [
+  ['fk full output missing the count line', without(1)],
+  ['fk full output PASS marker only', 'b2_verify_fk=PASS\nb2_verify=PASS'],
+  ['fk guard orphan_rows value=3', swap(2, 'guard orphan_rows value=3 expected=0')],
+  ['fk guard orphan_rows expected=1', swap(2, 'guard orphan_rows value=0 expected=1')],
+  ['fk guard nonzero no', swap(3, 'guard foreign_keys_checked_nonzero value=no expected=yes')],
+  ['fk guard probe failed', swap(2, 'guard orphan_rows value=PROBE_FAILED expected=0')],
+  ['fk marker FAIL', swap(4, 'b2_verify_fk=FAIL')],
+  ['fk marker PROBE_FAILED', swap(4, 'b2_verify_fk=PROBE_FAILED')],
+  ['fk final FAIL', swap(5, 'b2_verify=FAIL')],
+  ['fk final DRIFT', swap(5, 'b2_verify=DRIFT (the shared copy is ahead of the target: replay or re-copy under the freeze before the switch)')],
+  ['fk refused line', `${FK_FULL}refused: the foreign-key orphan query failed`],
+  ['fk refused unexpected value', `${FK_FULL}refused: the foreign-key orphan query returned an unexpected value`],
+  ['fk unknown guard', `${FK_FULL}guard something_else value=0 expected=0`],
+  ['fk view line with trailing junk', swap(0, `${FK_LINES[0]} extra`)],
+  ['fk view line wrong view', swap(0, FK_LINES[0].replace('view=fk', 'view=counts'))],
+  ['fk orphans nonzero in count line', swap(1, 'foreign_keys=44 foreign_keys_with_orphans=2 orphan_rows=5')],
+  ['fk info line', `${FK_FULL}info not_valid_constraints=2 (x)`],
+];
+for (const [name, text] of FK_REDS) {
+  test(`refuses: ${name}`, () => {
+    const r = build(fkText(text));
+    assert.equal(r.ok, false);
+    assert.ok(codes(r).includes('LINE_NOT_CLEAN'), JSON.stringify(r.refusals));
+  });
+}

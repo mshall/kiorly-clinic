@@ -140,7 +140,8 @@ function bindFile(ref, readFile) {
 }
 
 const ORPHAN_OK_LINE = /^(?:checked;\s*|foreign_keys=\d+ foreign_keys_with_orphans=0 )?orphan_rows=0$/; // harness fixture shapes and marketplace b2-verify.sh output
-const ORPHAN_NEUTRAL_LINE = /^(?:checking\.\.\.|checked)$/;
+// Benign success-path shapes of marketplacesplit-b2-verify.sh view=fk (echo lines of v_fk/fin plus b2-lib.sh g/gv guard lines). Every failure shape (guard value<>expected, PROBE_FAILED, b2_verify_fk=FAIL|PROBE_FAILED, b2_verify=FAIL|DRIFT, refused:, info) stays unlisted and is refused.
+const ORPHAN_NEUTRAL_LINE = /^(?:checking\.\.\.|checked|view=fk target_db=[A-Za-z0-9_]+ source_db=[A-Za-z0-9_]+ listed_tables=\d+|guard orphan_rows value=0 expected=0|guard foreign_keys_checked_nonzero value=yes expected=yes|b2_verify_fk=PASS|b2_verify=PASS)$/;
 const JSON_KEYS = {
   verify: ['status', 'mode', 'tables', 'sourceAbsent', 'excluded', 'asOf', 'since', 'rows', 'tablesDigest', 'bad'], // provider-group-sync.mjs verify
   orphans: ['status', 'command', 'tables', 'foreignKeys', 'orphans', 'counts'], // provider-group-sync.mjs orphans
