@@ -296,3 +296,81 @@ test('drift guard: no workflow runs the advisory queue consumers, and the consum
   for (const k of ['review-pr', 'review-independence', 'review-risk']) assert.ok(sm.includes(k), k);
   for (const k of M.GRANT_KEYS) assert.ok(rev.includes(k) || sm.includes(k), `GRANT_KEYS entry ${k} is read by no consumer`);
 });
+
+// ---- review round 1 (REQUEST_CHANGES at 693a7eda6): M1, L1-L4 --------------------------------------------------------
+const pad = (n) => Array.from({ length: n }, (_, i) => `x-pad-${i}: v`).join('\n');
+const REVIEW_KEYS = `type: ANSWER\nreview-verdict: APPROVE\nbound-head: ${H('a')}\nreview-reviewer: r\nreview-session: s\ncriterion: 4\nreview-repo: mshall/kiorly-clinic`;
+test('M1: consumed review keys after line 60 of a long front matter are still read (B, never A)', () => {
+  for (const n of [59, 60, 61, 200, 5000]) {
+    const r = cls(mb(NAME, `---\n${pad(n)}\n${REVIEW_KEYS}\n---\nbody`));
+    assert.equal(r.cls, 'B', `padding ${n}`); assert.equal(r.rule, 'B_MAILBOX_REVIEW_RECORD', `padding ${n}`);
+  }
+});
+test('M1: a command key after line 60 is B_MAILBOX_MACHINE_FIELD', () => {
+  const r = cls(mb(NAME, `---\n${pad(80)}\ncommand: run-something\n---\nbody`));
+  assert.equal(r.cls, 'B'); assert.equal(r.rule, 'B_MAILBOX_MACHINE_FIELD');
+});
+test('M1: a long closed routing-only front matter stays A (no over-escalation)', () => {
+  assert.equal(cls(mb(NAME, `---\n${pad(300)}\n---\nbody`)).cls, 'A');
+});
+test('M1: an unclosed front matter with no visible key is B_MAILBOX_FRONTMATTER_UNREADABLE, not A', () => {
+  const r = cls(mb(NAME, `---\nfrom: a\nto: b\nsubject: no closing marker\nbody`));
+  assert.equal(r.cls, 'B'); assert.equal(r.rule, 'B_MAILBOX_FRONTMATTER_UNREADABLE');
+  assert.equal(cls(mb(NAME, `---\n${pad(100)}\nreview-verdict: APPROVE\nbody`)).cls, 'B'); // key past line 60, unclosed
+});
+test('M1: the same parser view as the consumer: keys after the closing marker are body, not front matter', () => {
+  assert.equal(cls(mb(NAME, `---\nfrom: a\n---\nreview-verdict: APPROVE\ncommand: x`)).cls, 'A');
+});
+test('L1: quoted values are read like the verifier reads them (exact rule label)', () => {
+  assert.equal(cls(mb(NAME, '---\ntype: "ANSWER"\nreview-verdict: "APPROVE"\n---\n')).rule, 'B_MAILBOX_REVIEW_RECORD');
+  assert.equal(cls(mb(NAME, "---\ntype: 'ANSWER'\nreview-verdict: `APPROVE`\n---\n")).rule, 'B_MAILBOX_REVIEW_RECORD');
+  assert.equal(M.frontMatter('---\ntype: "ANSWER"\n---\n').values.type, 'ANSWER');
+});
+function gitRepo(setup) {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'c14-l2-'));
+  const g = (...a) => execFileSync('git', ['-C', d, '-c', 'user.name=t', '-c', 'user.email=t@e', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' }).trim();
+  g('init', '-q', '-b', 'main'); fs.writeFileSync(path.join(d, 'a'), '1'); g('add', '.'); g('commit', '-q', '-m', 'one');
+  fs.writeFileSync(path.join(d, 'a'), '2'); g('add', '.'); g('commit', '-q', '-m', 'two');
+  return { d, g, gitDir: path.join(d, '.git') };
+}
+test('L2: a clean clone is accepted; shallow, grafts and replace refs are refused like the collector does', () => {
+  const r = gitRepo();
+  const shallowDir = fs.mkdtempSync(path.join(os.tmpdir(), 'c14-l2s-'));
+  try {
+    assert.doesNotThrow(() => M.refuseUnsafeClone(M.makeGit(r.gitDir), r.gitDir));
+    // shallow
+    execFileSync('git', ['clone', '-q', '--depth', '1', `file://${r.d}`, path.join(shallowDir, 'c')]);
+    const sg = path.join(shallowDir, 'c', '.git');
+    assert.throws(() => M.refuseUnsafeClone(M.makeGit(sg), sg), (e) => e instanceof M.ClassifierRefusal && /shallow/.test(e.message));
+    // replace ref
+    const head = r.g('rev-parse', 'HEAD'), first = r.g('rev-parse', 'HEAD~1');
+    r.g('update-ref', `refs/replace/${first}`, head);
+    assert.throws(() => M.refuseUnsafeClone(M.makeGit(r.gitDir), r.gitDir), (e) => e instanceof M.ClassifierRefusal && /replace/.test(e.message));
+    r.g('update-ref', '-d', `refs/replace/${first}`);
+    assert.doesNotThrow(() => M.refuseUnsafeClone(M.makeGit(r.gitDir), r.gitDir));
+    // grafts
+    fs.mkdirSync(path.join(r.gitDir, 'info'), { recursive: true }); fs.writeFileSync(path.join(r.gitDir, 'info', 'grafts'), `${head}\n`);
+    assert.throws(() => M.refuseUnsafeClone(M.makeGit(r.gitDir), r.gitDir), (e) => e instanceof M.ClassifierRefusal && /grafts/.test(e.message));
+  } finally { fs.rmSync(r.d, { recursive: true, force: true }); fs.rmSync(shallowDir, { recursive: true, force: true }); }
+});
+test('L3: the inert declaredAccepted option is gone; accepted commits come only from the rows', () => {
+  const a = analysis([row({ sha: H('1'), cls: 'B' })]);
+  assert.throws(() => M.reconcileHistorical(a, { declaredAccepted: [H('1')] }), M.ClassifierRefusal);
+  assert.doesNotThrow(() => M.reconcileHistorical(a, { dispositions: [] }));
+});
+test('L4: --dispositions file loader: {historical, prospective} arrays only, no other keys', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'c14-l4-'));
+  try {
+    const ok = path.join(d, 'ok.json'); fs.writeFileSync(ok, JSON.stringify({ prospective: [{ sha: H('1'), verifier: 'bob', evidence: 'e', ruling: 'r' }] }));
+    const l = M.loadDispositions(ok);
+    assert.equal(l.prospective.length, 1); assert.deepEqual(l.historical, []);
+    for (const bad of [[], { prospective: {} }, { prospective: [], threshold: 1 }, { historical: 'x' }]) {
+      const p = path.join(d, 'bad.json'); fs.writeFileSync(p, JSON.stringify(bad));
+      assert.throws(() => M.loadDispositions(p), M.ClassifierRefusal, JSON.stringify(bad));
+    }
+    assert.deepEqual(M.loadDispositions(undefined), { historical: [], prospective: [] });
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+});
+test('rules digest covers the front-matter reading rule (a baseline built before M1 no longer verifies)', () => {
+  assert.ok(M.RULES_DESCRIPTOR.frontMatterScan);
+});

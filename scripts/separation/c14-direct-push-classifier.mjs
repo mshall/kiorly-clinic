@@ -28,7 +28,9 @@
 //
 // Usage:
 //   node c14-direct-push-classifier.mjs --heads heads.json --starts starts.json --git-dirs gitdirs.json
-//        [--declared _docs/separation/ah-c2-c14-declared.json] [--current current.json] [--attr-cache dir] [--no-gh] --out report.json
+//        [--declared _docs/separation/ah-c2-c14-declared.json] [--current current.json] [--attr-cache dir] [--no-gh]
+//        [--dispositions d.json] --out report.json
+//   d.json = { "historical": [...], "prospective": [...] } exact-sha dispositions {sha, verifier, evidence, ruling}; a prospective class C is never dispositionable. Absent = every B/C stays UNVERIFIED.
 //   heads.json  = the candidate SHAs {clinic, marketplace, provider-services, backend-components} (the prospective baseline binds to them)
 //   starts.json = the historical start commits (last commit before 2026-12-26T00:00Z per repo)
 //   current.json (optional) = SHAs or refs to evaluate the prospective window up to; default `refs/heads/main` of each git dir.
@@ -85,6 +87,7 @@ export const RULES_DESCRIPTOR = Object.freeze({
   codeExtInDocs: CODE_EXT_IN_DOCS.source, alwaysCode: ALWAYS_CODE_RE.source,
   verifierInputPrefixes: INPUT_PREFIXES, verifierInputExact: INPUT_EXACT,
   precedence: 'C > B > A; A is a narrow allowlist, docs default to B, non-docs default to C, root *.md is B',
+  frontMatterScan: 'to closing --- with no line cap; unclosed block stays B (B_MAILBOX_FRONTMATTER_UNREADABLE); one pair of surrounding quotes stripped from values',
   thresholds: THRESHOLDS,
 });
 const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((q) => [q, x[q]])) : x));
@@ -105,6 +108,21 @@ export function makeGit(gitDir, exec = execFileSync) {
     return exec('git', ['--no-pager', '-c', 'core.quotepath=off', `--git-dir=${gitDir}`, ...args], { maxBuffer: 1 << 30, input, env: { PATH: process.env.PATH, HOME: process.env.HOME, GIT_NO_REPLACE_OBJECTS: '1', GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0' }, timeout: 120000 });
   };
 }
+/** Refuse a clone the collector (ci-gate-inventory.mjs localGitPaths) also refuses: shallow, info/grafts, refs/replace/*. A graft or a cut
+ * parent would silently rewrite first-parent diffs. Throws ClassifierRefusal. */
+export function refuseUnsafeClone(git, gitDir) {
+  const txt = (x) => (Buffer.isBuffer(x) ? x.toString('utf8') : String(x));
+  let shallow;
+  try { shallow = txt(git(['rev-parse', '--is-shallow-repository'])).trim(); } catch (e) { throw new ClassifierRefusal(`${gitDir}: not a usable git repository (${String(e.message).split('\n')[0]})`); }
+  if (shallow !== 'false') throw new ClassifierRefusal(`${gitDir}: shallow or unreadable clone refused (a cut parent would read as a root commit)`);
+  let replaced;
+  try { replaced = txt(git(['for-each-ref', '--count=1', '--format=%(refname)', 'refs/replace/'])).trim(); } catch (e) { throw new ClassifierRefusal(`${gitDir}: could not check replace refs (${String(e.message).split('\n')[0]})`); }
+  if (replaced !== '') throw new ClassifierRefusal(`${gitDir}: refs/replace/* present, refused (it rewrites objects)`);
+  let grafts;
+  try { grafts = txt(git(['rev-parse', '--git-path', 'info/grafts'])).trim(); } catch (e) { throw new ClassifierRefusal(`${gitDir}: could not check info/grafts (${String(e.message).split('\n')[0]})`); }
+  if (grafts && (existsSync(resolve(gitDir, grafts)) || existsSync(resolve(grafts)))) throw new ClassifierRefusal(`${gitDir}: info/grafts present, refused (it rewrites parents)`);
+}
+
 /** gh: REST GET of repos/... or a read-only GraphQL `query`. Everything else is refused. */
 export function makeGh(exec = execFileSync) {
   return (args) => {
@@ -122,16 +140,18 @@ export function makeGh(exec = execFileSync) {
 }
 
 // ---------------------------------------------------------------- content-aware classification
-/** Keys of the FIRST front-matter block, lowercased, plus a conservative read of an unterminated block (first 60 lines). */
+/** Keys of the FIRST front-matter block, lowercased, read to its closing `---` with NO line cap (every consumer reads the whole block; the
+ * caller bounds the size with MAX_RECORD_BYTES). An unterminated block is read to the end of the text (conservative); the consumers do not
+ * treat it as a record, but the caller keeps it B. Values have one pair of surrounding quotes stripped, as ah-c2-reviews-from-mailbox does. */
 export function frontMatter(text) {
   const lines = String(text).split(/\r?\n/);
   if (lines[0]?.trim() !== '---') return { present: false, keys: new Set(), values: {} };
   const keys = new Set(); const values = {};
   let closed = false;
-  for (let i = 1; i < Math.min(lines.length, 61); i++) {
+  for (let i = 1; i < lines.length; i++) {
     if (lines[i].trim() === '---') { closed = true; break; }
     const m = /^([A-Za-z][A-Za-z0-9_-]*):\s*(.*?)\s*$/.exec(lines[i]);
-    if (m) { keys.add(m[1].toLowerCase()); values[m[1].toLowerCase()] = m[2]; }
+    if (m) { keys.add(m[1].toLowerCase()); values[m[1].toLowerCase()] = m[2].replace(/^(["'`])(.*)\1$/, '$2').trim(); }
   }
   return { present: true, closed, keys, values };
 }
@@ -164,6 +184,7 @@ function classifyMailboxAdd(path, content) {
   if (grant.length || fm.keys.has('review-repo')) return hit('B', 'B_MAILBOX_REVIEW_KEYS_UNCONSUMED', `carries review-record key(s) ${[...grant, ...(fm.keys.has('review-repo') ? ['review-repo'] : [])].join(',')} but is not a consumed record today (not ANSWER with review-verdict); kept B so a consumer change cannot turn it into a grant unnoticed`);
   const sec = findInContent(path, t.text);
   if (sec.length) return hit('B', 'B_MAILBOX_SECRET_LIKE', `secret-like content (${sec.map((h) => h.rule).join(',')}); security-sensitive until reviewed`);
+  if (fm.present && !fm.closed) return hit('B', 'B_MAILBOX_FRONTMATTER_UNREADABLE', 'front matter opens with --- but is never closed, so no consumer can be shown to ignore it (fail closed)');
   return hit('A', 'A_MAILBOX_ROUTING_ONLY', 'new mailbox record, no consumed grant or machine field');
 }
 
@@ -353,7 +374,7 @@ export function analyzeRange({ repo, git, start, head, prAttribution, accepted =
 }
 
 // ---------------------------------------------------------------- reconciliation (historical) with the original count ALWAYS present
-const ALLOWED_RECONCILE_OPTS = new Set(['declaredAccepted', 'dispositions']);
+const ALLOWED_RECONCILE_OPTS = new Set(['dispositions']);
 const WILD = /[*?\[\]{}]/;
 /** Dispositions of class B/C commits: exact 40-hex sha, a verifier that is not the commit author, evidence text. Never a wildcard, never a prefix. */
 export function validateDispositions(list, rows) {
@@ -457,6 +478,15 @@ export function evaluateProspective(baseline, observed, opts = {}) {
 }
 
 // ---------------------------------------------------------------- CLI
+/** `--dispositions file`: { historical: [...], prospective: [...] }, each entry an exact-sha disposition (validated later by validateDispositions). */
+export function loadDispositions(file) {
+  if (!file) return { historical: [], prospective: [] };
+  const j = JSON.parse(readFileSync(file, 'utf8'));
+  if (!j || typeof j !== 'object' || Array.isArray(j)) throw new ClassifierRefusal('dispositions file must be an object { historical, prospective }');
+  for (const k of Object.keys(j)) if (k !== 'historical' && k !== 'prospective') throw new ClassifierRefusal(`dispositions file: unknown key ${k}`);
+  for (const k of ['historical', 'prospective']) if (j[k] !== undefined && !Array.isArray(j[k])) throw new ClassifierRefusal(`dispositions file: ${k} must be an array`);
+  return { historical: j.historical ?? [], prospective: j.prospective ?? [] };
+}
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const arg = (n, argv) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
 export function main(argv) {
@@ -469,6 +499,7 @@ export function main(argv) {
   const hist = { repos: {} }; const prosp = { repos: {} }; const meta = { refs: {} };
   for (const k of REPO_KEYS) {
     const git = makeGit(gitDirs[k]);
+    refuseUnsafeClone(git, gitDirs[k]);
     const docRefs = scanDocRefs(git, heads[k]);
     const accepted = (declared?.repos?.[k]?.acceptedDirectPushes ?? []).map((e) => e.sha);
     const cur = (arg('--current', argv) ? readJson(arg('--current', argv))[k] : null) ?? 'refs/heads/main';
@@ -488,8 +519,9 @@ export function main(argv) {
   }
   const rowsOut = arg('--rows-out', argv);
   if (rowsOut) writeFileSync(rowsOut, JSON.stringify(Object.fromEntries(REPO_KEYS.map((k) => [k, { historical: hist.repos[k].rows.map((r) => ({ sha: r.sha, at: r.at, direct: r.direct, oc: r.originalCounted, cls: r.cls, rule: r.topRule ?? null, pr: r.prNumbers })), prospective: prosp.repos[k].rows.map((r) => ({ sha: r.sha, at: r.at, direct: r.direct, cls: r.cls, rule: r.topRule ?? null })) }]))));
-  const historical = reconcileHistorical(hist);
-  const prospective = evaluateProspective(baseline, prosp);
+  const disp = loadDispositions(arg('--dispositions', argv));
+  const historical = reconcileHistorical(hist, { dispositions: disp.historical });
+  const prospective = evaluateProspective(baseline, prosp, { dispositions: disp.prospective });
   const report = { generatedBy: CLASSIFIER_VERSION, note: 'LOCAL read-only measurement, not C14 evidence, not an acceptance of any commit', baseline, meta, historical, prospective };
   writeFileSync(out, JSON.stringify(report, null, 1));
   console.error(`original ${historical.original.count} ${JSON.stringify(historical.original.byRepo)}; classes ${JSON.stringify(historical.classes.total)}; reconciled B+C ${historical.reconciled.direct_push_B_plus_C}; prospective ${prospective.prospective_unauthorized_direct_code_pushes}`);
