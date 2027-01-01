@@ -139,6 +139,14 @@ function bindFile(ref, readFile) {
   return { buf };
 }
 
+const ORPHAN_OK_LINE = /^(?:checked;\s*|foreign_keys=\d+ foreign_keys_with_orphans=0 )?orphan_rows=0$/; // harness fixture shapes and marketplace b2-verify.sh output
+const ORPHAN_NEUTRAL_LINE = /^(?:checking\.\.\.|checked)$/;
+const JSON_KEYS = {
+  verify: ['status', 'mode', 'tables', 'sourceAbsent', 'excluded', 'asOf', 'since', 'rows', 'tablesDigest', 'bad'], // provider-group-sync.mjs verify
+  orphans: ['status', 'command', 'tables', 'foreignKeys', 'orphans', 'counts'], // provider-group-sync.mjs orphans
+};
+const COUNT_KEYS = ['child', 'parent', 'columns', 'count'];
+
 /** Why one line is not a clean, finished check (or null when clean). Only exit 0 with the expected status and zero bad/orphans counts. */
 function lineProblem(e, l) {
   if (l.db !== e.db || l.cmd !== e.cmd) return `must be ${e.cmd} on ${e.db}`;
@@ -146,9 +154,9 @@ function lineProblem(e, l) {
   const hasText = typeof l.text === 'string' && !isObj(l.json);
   if (e.cmd === 'orphans' && hasText) {
     const tl = l.text.split(/\r?\n/).map((x) => x.trim()).filter((x) => x.length > 0);
-    const okLine = tl.filter((x) => /^(?:checked;\s*)?orphan_rows=0$/.test(x));
-    const marker = tl.some((x) => /error|fatal|unknown|fail|refus|exception|timeout|warn/i.test(x));
-    return okLine.length === 1 && !marker && tl.every((x) => okLine[0] === x || !/orphan_rows/.test(x)) ? null : 'text needs exactly one anchored orphan_rows=0 line and no error or unknown marker';
+    const okLine = tl.filter((x) => ORPHAN_OK_LINE.test(x));
+    // strict allowlist: every line must be one of the known shapes, exactly one carries orphan_rows=0
+    return okLine.length === 1 && tl.every((x) => ORPHAN_OK_LINE.test(x) || ORPHAN_NEUTRAL_LINE.test(x)) ? null : 'text needs exactly one anchored orphan_rows=0 line and only known line shapes (anything else is refused)';
   }
   const j = isObj(l.json) ? l.json : null;
   if (!j) return 'no json result';
@@ -201,6 +209,11 @@ export function buildEvidence(input, opts) {
     for (const l of list) {
       if (!isObj(l) || typeof l.id !== 'string' || !EXPECTED_LINES.some((e) => e.id === l.id)) { refuse('LINE_UNKNOWN', `unknown or malformed line ${isObj(l) ? String(l.id) : ''}`); continue; }
       unknown(l, ['id', 'db', 'cmd', 'exit', 'json', 'text'], `line ${l.id}`);
+      const ex = EXPECTED_LINES.find((e) => e.id === l.id);
+      if (isObj(l.json)) {
+        unknown(l.json, JSON_KEYS[ex.cmd], `line ${l.id}.json`);
+        if (Array.isArray(l.json.counts)) l.json.counts.forEach((c, n) => unknown(c, COUNT_KEYS, `line ${l.id}.json.counts[${n}]`));
+      }
       if (byId.has(l.id)) { refuse('LINE_DUPLICATE', `duplicate line ${l.id}`); continue; }
       byId.set(l.id, l);
     }

@@ -88,6 +88,12 @@ const REDS = [
   ['text unknown status with orphan_rows=0', (d) => { d.lines[3].text = 'status=UNKNOWN orphan_rows=0'; }, ['LINE_NOT_CLEAN']],
   ['text orphan_rows=00', (d) => { d.lines[3].text = 'orphan_rows=00'; }, ['LINE_NOT_CLEAN']],
   ['text extra line with error', (d) => { d.lines[3].text = 'orphan_rows=0\nfatal: timeout'; }, ['LINE_NOT_CLEAN']],
+  ['nested json unknown key (verify)', (d) => { d.lines[0].json.extra = 1; }, ['UNKNOWN_FIELD']],
+  ['nested json unknown key (orphans)', (d) => { d.lines[1].json.note = 'x'; }, ['UNKNOWN_FIELD']],
+  ['nested counts row unknown key', (d) => { d.lines[1].json.counts[0].extra = 1; }, ['UNKNOWN_FIELD']],
+  ['text orphan line all good', (d) => { d.lines[3].text = 'all good\norphan_rows=0'; }, ['LINE_NOT_CLEAN']],
+  ['text orphan line unlisted word', (d) => { d.lines[3].text = 'orphan_rows=0\nconnection dropped, retrying'; }, ['LINE_NOT_CLEAN']],
+  ['text orphan line trailing junk', (d) => { d.lines[3].text = 'orphan_rows=0 ok'; }, ['LINE_NOT_CLEAN']],
   ['unknown raw field', (d) => { d.trailer = { counts: [] }; }, ['UNKNOWN_FIELD']],
   ['unknown line field', (d) => { d.lines[0].extra = 1; }, ['UNKNOWN_FIELD']],
   ['host missing', (d) => { delete d.targetHost; }, ['HOST_NOT_TEST']],
@@ -161,4 +167,13 @@ test('CLI: writes once, never overwrites, refuses nonzero and writes nothing', (
     assert.equal(existsSync(join(dir, 'ev2.json')), false);
     assert.equal(main([], io), 2);
   } finally { delete process.env.KIORLY_C08_EVIDENCE_TEST; rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('accepts the real emitter key sets and the marketplace b2-verify line shape', () => {
+  const r = build((d) => {
+    d.lines[0].json = { status: 'VERIFIED', mode: 'equal', tables: 3, sourceAbsent: 0, excluded: 1, asOf: 'x', since: 'y', rows: 9, tablesDigest: 'ab', bad: [] };
+    d.lines[1].json = { status: 'CLEAN', command: 'orphans', tables: 3, foreignKeys: 1, orphans: 0, counts: [{ child: 'a', parent: 'b', columns: ['x'], count: 0 }] };
+    d.lines[3].text = 'checking...\nforeign_keys=44 foreign_keys_with_orphans=0 orphan_rows=0\n';
+  });
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
 });
