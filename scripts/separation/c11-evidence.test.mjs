@@ -13,13 +13,18 @@ const NOW = new Date('2026-12-28T12:00:00Z');
 const T0 = Date.parse('2026-12-28T08:00:00Z');
 const iso = (ms) => new Date(ms).toISOString().replace('.000Z', 'Z');
 // probe log (NDJSON): header + 0.5 s samples of both services. `down` = [fromSec, toSec) the released service answers 503; `badOther` = seconds at which the OTHER service answers 500.
-function log({ released, other, seconds = 60, down = null, badOther = [], header = {}, skip = [] } = {}) {
-  const lines = [JSON.stringify({ kind: 'header', format: 'c11-probe/1', environment: 'TEST', intervalMs: 500, releasedService: released, ...header })];
+const SHAS = Object.fromEntries(['marketplace', 'provider-services'].map((r) => [r, MANIFEST.candidate.repos[r].sha]));
+function log({ released, other, seconds = 60, down = null, badOther = [], header = {}, skip = [], skipReleased = [], stopReleasedAt = null, markers = [8, 50], trailer = true, trailerFix = {}, runId = null } = {}) {
+  const lines = [JSON.stringify({ kind: 'header', format: 'c11-probe/1', environment: 'TEST', intervalMs: 500, releasedService: released, runId: runId ?? `run-${released}`, targetHost: 'test.kiorly.example', shas: SHAS, ...header })];
+  const n = { [released]: 0, [other]: 0 }; const bad = { [released]: 0, [other]: 0 };
   for (let i = 0; i < seconds * 2; i++) {
     const s = i / 2; const t = iso(T0 + s * 1000);
-    if (!skip.includes(s)) lines.push(JSON.stringify({ t, service: other, status: badOther.includes(s) ? 500 : 200 }));
-    lines.push(JSON.stringify({ t, service: released, status: down && s >= down[0] && s < down[1] ? 503 : 200 }));
+    if (markers && s === markers[0]) lines.push(JSON.stringify({ kind: 'marker', event: 'release-start', t }));
+    if (markers && s === markers[1]) lines.push(JSON.stringify({ kind: 'marker', event: 'release-end', t }));
+    if (!skip.includes(s)) { const st = badOther.includes(s) ? 500 : 200; lines.push(JSON.stringify({ t, service: other, status: st })); n[other]++; if (st !== 200) bad[other]++; }
+    if (!skipReleased.includes(s) && !(stopReleasedAt !== null && s >= stopReleasedAt)) { const st = down && s >= down[0] && s < down[1] ? 503 : 200; lines.push(JSON.stringify({ t, service: released, status: st })); n[released]++; if (st !== 200) bad[released]++; }
   }
+  if (trailer) lines.push(JSON.stringify({ kind: 'summary', samples: n, non200: bad, ...trailerFix }));
   return `${lines.join('\n')}\n`;
 }
 const FILES = new Map();
@@ -63,9 +68,10 @@ test('outage exactly 10.0 s passes, 10.5 s fails', () => {
   assert.equal(r.ok, false); assert.ok(codes(r).includes('OUTAGE_ABOVE_THRESHOLD'));
 });
 test('outage is the max over several windows, not the sum or the first', () => {
-  const x = good(); const text = log({ released: 'provider-services', other: 'marketplace', seconds: 90, down: [20, 24] }).split('\n');
+  const x = good(); const text = log({ released: 'provider-services', other: 'marketplace', seconds: 90, down: [20, 24], markers: [8, 70] }).split('\n');
   // second, longer outage 50..57.5 added by rewriting statuses
-  const lines = text.filter(Boolean).map((l, i) => { if (i === 0) return l; const o = JSON.parse(l); const s = (Date.parse(o.t) - T0) / 1000; if (o.service === 'provider-services' && s >= 50 && s < 57.5) o.status = 503; return JSON.stringify(o); });
+  let nb = 0; const lines = text.filter(Boolean).map((l, i) => { if (i === 0) return l; const o = JSON.parse(l); if (o.kind) return l; const s = (Date.parse(o.t) - T0) / 1000; if (o.service === 'provider-services' && s >= 50 && s < 57.5) { o.status = 503; nb++; } return JSON.stringify(o); });
+  const sm = JSON.parse(lines.pop()); sm.non200['provider-services'] += nb; lines.push(JSON.stringify(sm));
   x.runs[0] = { ...x.runs[0], ...put('pm.log', `${lines.join('\n')}\n`) };
   assert.equal(build(x).evidence.measured.provider_outage_seconds_max, 8);
 });
@@ -111,6 +117,68 @@ for (const [name, mutate, want] of REDS) {
   });
 }
 
+
+// ---- pre-review fixes (1 Jan 2027): findings 1-7, recorded contract change: header needs runId/targetHost/shas, log needs markers + summary trailer ----
+const provRun = (name, l) => { const x = good(); Object.assign(x.runs[0], put(name, log({ released: 'provider-services', other: 'marketplace', down: [20, 24], ...l }))); return x; };
+const NEWREDS = [
+  ['HIGH1: 30 s hole in the RELEASED service samples is a gap, never outage 0', { skipReleased: Array.from({ length: 60 }, (_, i) => 15 + i / 2) }, 'PROBE_GAP'],
+  ['HIGH1: released service samples stop early (log end not covered)', { stopReleasedAt: 40 }, 'PROBE_GAP'],
+  ['HIGH2: header without runId', { header: { runId: undefined } }, 'LOG_UNBOUND'],
+  ['HIGH2: header without target host', { header: { targetHost: undefined } }, 'LOG_UNBOUND'],
+  ['HIGH2: local target host is not TEST', { header: { targetHost: 'localhost' } }, 'LOG_NOT_TEST'],
+  ['HIGH2: header shas differ from meta.shaSet', { header: { shas: { ...SHAS, marketplace: 'd'.repeat(39) + '1' } } }, 'LOG_SHA_MISMATCH'],
+  ['HIGH2: header without shas', { header: { shas: undefined } }, 'LOG_UNBOUND'],
+  ['HIGH2: no summary trailer', { trailer: false }, 'LOG_SUMMARY_MISSING'],
+  ['HIGH2: trailer declares wrong sample count', { trailerFix: { samples: { marketplace: 120, 'provider-services': 999 } } }, 'LOG_COUNT_MISMATCH'],
+  ['HIGH2: trailer declares wrong non-200 count', { trailerFix: { non200: { marketplace: 0, 'provider-services': 0 } } }, 'LOG_COUNT_MISMATCH'],
+  ['MED3: no release markers', { markers: null }, 'MARKERS_MISSING'],
+  ['MED3: release-start without margin before it', { markers: [1, 50] }, 'RELEASE_NOT_COVERED'],
+  ['MED3: release-end without margin after it', { markers: [8, 58] }, 'RELEASE_NOT_COVERED'],
+  ['MED3: outage outside the release window is not a release proof', { markers: [30, 50] }, 'OUTAGE_OUTSIDE_RELEASE'],
+];
+for (const [name, l, code] of NEWREDS) test(`refuses: ${name}`, () => {
+  const r = build(provRun(`n-${code}-${name.length}.log`, l));
+  assert.equal(r.ok, false); assert.ok(codes(r).includes(code), `${code} in ${codes(r)}`);
+});
+test('MED3: a 10 s all-200 log with no release is refused', () => {
+  const r = build(provRun('short.log', { seconds: 12, down: null, markers: null }));
+  assert.equal(r.ok, false);
+});
+test('HIGH2: same runId in both directions is refused', () => {
+  const x = good(); Object.assign(x.runs[0], put('pr.log', log({ released: 'provider-services', other: 'marketplace', down: [20, 27.5], runId: 'same' })));
+  Object.assign(x.runs[1], put('mr.log', log({ released: 'marketplace', other: 'provider-services', down: [10, 14], runId: 'same' })));
+  assert.ok(codes(build(x)).includes('RUNID_DUPLICATE'));
+});
+test('MED: measuredAtUtc earlier than the end of the log is refused', () => {
+  const x = good(); x.runs[0].measuredAtUtc = '2026-12-28T07:00:00Z';
+  assert.ok(codes(build(x)).includes('MEASURED_BEFORE_LOG'));
+});
+test('MED4: flapping 503/200/503 is merged into one outage (7+7 s bursts 2 s apart = 14.5 s) and fails', () => {
+  const x = provRun('flap.log', {});
+  const lines = log({ released: 'provider-services', other: 'marketplace', down: [20, 26] }).split('\n').filter(Boolean).map((l, i) => { if (i === 0) return l; const o = JSON.parse(l); if (o.kind) return l; const s = (Date.parse(o.t) - T0) / 1000; if (o.service === 'provider-services' && s >= 28 && s < 34) o.status = 503; return JSON.stringify(o); });
+  // recompute trailer non200 so only the outage rule is under test
+  const sm = lines.pop(); const o = JSON.parse(sm); o.non200['provider-services'] += 12; lines.push(JSON.stringify(o));
+  Object.assign(x.runs[0], put('flap2.log', `${lines.join('\n')}\n`));
+  const r = build(x);
+  assert.equal(r.ok, false); assert.ok(codes(r).includes('OUTAGE_ABOVE_THRESHOLD'), codes(r).join());
+});
+test('LOW5: status 0 (timeout or connection error) is a valid non-200 sample, not malformed', () => {
+  const x = provRun('zero.log', {});
+  const text = log({ released: 'provider-services', other: 'marketplace', down: [20, 24] }).replace(/"status":503/, '"status":0');
+  Object.assign(x.runs[0], put('zero2.log', text));
+  assert.equal(build(x).ok, true);
+});
+test('LOW7 (left as is, recorded): shared record validator demands actual == expected; measured holds the real numbers', () => {
+  const r = build(good());
+  assert.equal(r.evidence.actual, r.evidence.expected);
+  assert.deepEqual(r.evidence.measured, { other_service_non200_samples: 0, provider_outage_seconds_max: 8 });
+});
+test('HIGH2: notes state the binding limit (operator-attested, no host signature)', () => {
+  const d = JSON.parse(build(good()).evidence.notes.split('c11-evidence/1 detail ')[1]);
+  assert.ok(d.operatorAssertions.some((a) => /operator-attested/.test(a)));
+  assert.match(d.note, /not signed by the TEST host/);
+});
+
 test('refuses without heads and on non-object input', () => {
   assert.ok(codes(buildEvidence(good(), { now: NOW, ctx, readOutput })).includes('HEADS_REQUIRED'));
   assert.equal(buildEvidence(null, { now: NOW, ctx }).ok, false);
@@ -127,7 +195,7 @@ test('CLI: writes once, refuses overwrite, tampered log and missing files; nothi
     process.env.KIORLY_C11_EVIDENCE_TEST = '1';
     const out = join(dir, 'c11.json');
     const a = ['--results', join(dir, 'r.json'), '--heads', join(dir, 'h.json'), '--out', out, '--now', NOW.toISOString()];
-    assert.equal(run(a).c, 0);
+    const first = run(a); assert.equal(first.c, 0); assert.match(first.o, /LIMIT .*operator-attested/);
     assert.deepEqual(validateRecord(JSON.parse(readFileSync(out, 'utf8'))), []);
     assert.equal(run(a).c, 1);
     assert.equal(run(['--results', join(dir, 'none.json'), '--heads', join(dir, 'h.json'), '--out', join(dir, 'x.json')]).c, 2);

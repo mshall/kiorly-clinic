@@ -29,6 +29,8 @@ export const DETAIL_TAG = 'c11-evidence/1 detail';
 export const MAX_INTERVAL_MS = 500;
 export const MAX_GAP_MS = 1000;
 export const MIN_SAMPLES = 20;
+export const RELEASE_MARGIN_MS = 5000; // log must span release-start/end plus this margin
+export const MERGE_TOLERANCE_MS = 5000; // non-200 bursts this close are one disruption (flapping), not several short ones
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_MANIFEST = join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json');
 const HEX40 = /^[0-9a-f]{40}$/;
@@ -58,8 +60,8 @@ export function rowContext(manifest) {
   return { repos: row.applicableRepos, maxHours: hours, maxOutage: outage.value, minVerifiers, minForeign, authorFamilies: new Set(authorFamilies), families: manifest.policy.families ?? [], manifest };
 }
 
-/** Parses and measures one probe log. Returns { err: {code,message} } or { other200Bad, outage, otherSamples }. */
-function measureLog(buf, direction, maxOutage) {
+/** Parses and measures one probe log. Returns { err: {code,message} } or { other200Bad, outage, otherSamples, runId, endMs }. */
+function measureLog(buf, direction, shaSet) {
   const bad = (code, message) => ({ err: { code, message } });
   const lines = buf.toString('utf8').split('\n').filter((l) => l.length > 0);
   let head; try { head = JSON.parse(lines[0] ?? ''); } catch { return bad('LOG_MALFORMED', 'first line is not a JSON header'); }
@@ -67,26 +69,51 @@ function measureLog(buf, direction, maxOutage) {
   if (head.environment !== 'TEST' || (head.mockOnly !== undefined && head.mockOnly !== false)) return bad('LOG_NOT_TEST', 'log header must declare environment TEST and no mock');
   if (head.releasedService !== RELEASED[direction]) return bad('LOG_DIRECTION_MISMATCH', `header releasedService ${head.releasedService} does not match ${direction}`);
   if (!(Number.isFinite(head.intervalMs) && head.intervalMs > 0 && head.intervalMs <= MAX_INTERVAL_MS)) return bad('PROBE_TOO_COARSE', `header intervalMs must be a number at most ${MAX_INTERVAL_MS}`);
-  const released = []; const other = []; let last = -Infinity;
+  if (!isStr(head.runId) || !isStr(head.targetHost) || !isObj(head.shas)) return bad('LOG_UNBOUND', 'header needs runId, targetHost and shas (released SHA per service)');
+  if (/^(localhost|127\.|\[?::1\]?$|0\.0\.0\.0)|\.localhost$|\.local$/i.test(head.targetHost.trim())) return bad('LOG_NOT_TEST', `header targetHost ${head.targetHost} is a local host, not the TEST environment`);
+  for (const svc of ['marketplace', 'provider-services']) if (!HEX40.test(head.shas[svc] ?? '') || head.shas[svc] !== shaSet?.[svc]) return bad('LOG_SHA_MISMATCH', `header shas.${svc} is missing or differs from meta.shaSet.${svc}`);
+  const released = []; const other = []; const markers = []; let last = -Infinity; let summary = null; let first = Infinity;
   for (const l of lines.slice(1)) {
-    let o; try { o = JSON.parse(l); } catch { return bad('LOG_MALFORMED', 'a sample line is not JSON'); }
-    if (!isObj(o) || !strictIso(o.t) || !Number.isInteger(o.status) || ![RELEASED[direction], OTHER[direction]].includes(o.service)) return bad('LOG_MALFORMED', 'a sample needs ISO t, known service and integer status');
+    let o; try { o = JSON.parse(l); } catch { return bad('LOG_MALFORMED', 'a line is not JSON'); }
+    if (summary) return bad('LOG_MALFORMED', 'lines after the summary trailer');
+    if (isObj(o) && o.kind === 'summary') { summary = o; continue; }
+    if (isObj(o) && o.kind === 'marker') {
+      if (!['release-start', 'release-end'].includes(o.event) || !strictIso(o.t)) return bad('LOG_MALFORMED', 'a marker needs event release-start|release-end and ISO t');
+      const t = Date.parse(o.t); if (t < last) return bad('LOG_MALFORMED', 'times go backwards');
+      last = t; markers.push({ event: o.event, t }); continue;
+    }
+    if (!isObj(o) || !strictIso(o.t) || !Number.isInteger(o.status) || ![RELEASED[direction], OTHER[direction]].includes(o.service)) return bad('LOG_MALFORMED', 'a sample needs ISO t, known service and integer status (status 0 = timeout or connection error)');
     const t = Date.parse(o.t);
     if (t < last) return bad('LOG_MALFORMED', 'sample times go backwards');
-    last = t;
+    last = t; first = Math.min(first, t);
     (o.service === OTHER[direction] ? other : released).push({ t, ok: o.status === 200 });
   }
   if (other.length < MIN_SAMPLES || released.length < MIN_SAMPLES) return bad('TOO_FEW_SAMPLES', `need at least ${MIN_SAMPLES} samples of each service`);
-  for (let i = 1; i < other.length; i++) if (other[i].t - other[i - 1].t > MAX_GAP_MS) return bad('PROBE_GAP', `gap above ${MAX_GAP_MS} ms in the other service samples; failures could hide in it`);
-  let outage = 0;
-  for (let i = 0; i < released.length; i++) {
-    if (released[i].ok) continue;
-    const before = (() => { for (let j = i - 1; j >= 0; j--) if (released[j].ok) return released[j].t; return null; })();
-    let k = i; while (k < released.length && !released[k].ok) k++;
-    if (before === null || k >= released.length) return bad('OUTAGE_NOT_BOUNDED', 'a non-200 stretch of the released service has no 200 sample before or after it');
-    outage = Math.max(outage, (released[k].t - before) / 1000); i = k;
+  if (!summary) return bad('LOG_SUMMARY_MISSING', 'log has no summary trailer (declared sample and non-200 counts per service)');
+  const actual = { samples: { [OTHER[direction]]: other.length, [RELEASED[direction]]: released.length }, non200: { [OTHER[direction]]: other.filter((x) => !x.ok).length, [RELEASED[direction]]: released.filter((x) => !x.ok).length } };
+  if (JSON.stringify(summary.samples ?? null) !== JSON.stringify(actual.samples) && !['marketplace', 'provider-services'].every((k) => summary.samples?.[k] === actual.samples[k]) || !['marketplace', 'provider-services'].every((k) => summary.non200?.[k] === actual.non200[k])) return bad('LOG_COUNT_MISMATCH', `trailer counts ${JSON.stringify({ samples: summary.samples, non200: summary.non200 })} differ from the file content ${JSON.stringify(actual)}`);
+  // gaps: both services, and the log start/end (an unknown is never zero)
+  for (const [name, arr] of [[OTHER[direction], other], [RELEASED[direction], released]]) {
+    if (arr[0].t - first > MAX_GAP_MS || last - arr[arr.length - 1].t > MAX_GAP_MS) return bad('PROBE_GAP', `${name} samples do not cover the log start and end within ${MAX_GAP_MS} ms`);
+    for (let i = 1; i < arr.length; i++) if (arr[i].t - arr[i - 1].t > MAX_GAP_MS) return bad('PROBE_GAP', `gap above ${MAX_GAP_MS} ms in the ${name} samples; failures could hide in it (unknown is never zero)`);
   }
-  return { other200Bad: other.filter((s) => !s.ok).length, outage, otherSamples: other.length };
+  const ms = markers.filter((m) => m.event === 'release-start'); const me = markers.filter((m) => m.event === 'release-end');
+  if (ms.length !== 1 || me.length !== 1) return bad('MARKERS_MISSING', 'log needs exactly one release-start and one release-end marker');
+  if (me[0].t < ms[0].t) return bad('MARKERS_MISSING', 'release-end is before release-start');
+  if (ms[0].t - first < RELEASE_MARGIN_MS || last - me[0].t < RELEASE_MARGIN_MS) return bad('RELEASE_NOT_COVERED', `log must start at least ${RELEASE_MARGIN_MS / 1000} s before release-start and run at least ${RELEASE_MARGIN_MS / 1000} s after release-end`);
+  // non-200 stretches of the released service; bursts closer than MERGE_TOLERANCE_MS are one disruption (flapping)
+  const fails = released.map((x, i) => (x.ok ? -1 : i)).filter((i) => i >= 0);
+  const groups = [];
+  for (const i of fails) { const g = groups[groups.length - 1]; if (g && released[i].t - released[g.to].t <= MERGE_TOLERANCE_MS) g.to = i; else groups.push({ from: i, to: i }); }
+  let outage = 0;
+  for (const g of groups) {
+    let before = null; for (let j = g.from - 1; j >= 0; j--) if (released[j].ok) { before = released[j].t; break; }
+    let k = g.to + 1; while (k < released.length && !released[k].ok) k++;
+    if (before === null || k >= released.length) return bad('OUTAGE_NOT_BOUNDED', 'a non-200 stretch of the released service has no 200 sample before or after it');
+    if (released[g.from].t < ms[0].t - MAX_GAP_MS || released[g.to].t > me[0].t + MAX_GAP_MS) return bad('OUTAGE_OUTSIDE_RELEASE', 'a non-200 stretch of the released service lies outside the release-start..release-end window');
+    outage = Math.max(outage, (released[k].t - before) / 1000);
+  }
+  return { other200Bad: actual.non200[OTHER[direction]], outage, otherSamples: other.length, runId: head.runId, endMs: last };
 }
 
 /** Returns { ok: true, evidence } or { ok: false, refusals: [{code, message}] }. opts: { now, ctx, heads, readOutput(path) -> Buffer } */
@@ -109,6 +136,7 @@ export function buildEvidence(input, opts) {
   }
   for (const d of DIRECTIONS) if (!seen.has(d)) refuse('DIRECTION_MISSING', `no run for ${d}`);
 
+  const runIds = new Set(); let logEnd = null;
   let executed = Number.POSITIVE_INFINITY; let non200 = 0; let outageMax = 0; const detail = [];
   for (const r of runs) {
     if ('outageSeconds' in r || 'non200' in r || 'measured' in r) refuse('TYPED_MEASURED', `${r.direction}: outage and non-200 numbers are computed from the log, never typed`);
@@ -118,9 +146,11 @@ export function buildEvidence(input, opts) {
       if (!buf) refuse('LOG_MISSING', `${r.direction}: probe log ${r.logFile} cannot be read`);
       else if (sha256Hex(buf) !== r.logSha256) refuse('LOG_HASH_MISMATCH', `${r.direction}: sha256 of ${r.logFile} differs from logSha256`);
       else {
-        const m = measureLog(buf, r.direction, ctx.maxOutage);
+        const m = measureLog(buf, r.direction, isObj(meta?.shaSet) ? meta.shaSet : null);
         if (m.err) refuse(m.err.code, `${r.direction}: ${m.err.message}`);
         else {
+          if (runIds.has(m.runId)) refuse('RUNID_DUPLICATE', `${r.direction}: runId ${m.runId} already used by the other direction`);
+          runIds.add(m.runId); logEnd = m.endMs;
           if (m.other200Bad > 0) refuse('OTHER_NON200', `${r.direction}: ${m.other200Bad} non-200 sample(s) of the other service`);
           non200 += m.other200Bad;
           if (r.direction === 'provider-release') { outageMax = Math.max(outageMax, m.outage); if (m.outage > ctx.maxOutage) refuse('OUTAGE_ABOVE_THRESHOLD', `Provider outage ${m.outage} s, need at most ${ctx.maxOutage}`); }
@@ -132,7 +162,8 @@ export function buildEvidence(input, opts) {
     if (!strictIso(r.measuredAtUtc)) refuse('BAD_TIMESTAMP', `${r.direction}.measuredAtUtc must be an ISO UTC time ending in Z`);
     else if (ts > now.getTime()) refuse('FUTURE_TIMESTAMP', `${r.direction}.measuredAtUtc is in the future`);
     else if ((now.getTime() - ts) / 3_600_000 > ctx.maxHours) refuse('STALE_TIMESTAMP', `${r.direction}.measuredAtUtc is older than ${ctx.maxHours} h`);
-    else executed = Math.min(executed, ts);
+    else { executed = Math.min(executed, ts); if (logEnd !== null && ts < logEnd) refuse('MEASURED_BEFORE_LOG', `${r.direction}.measuredAtUtc is earlier than the last sample of its log`); }
+    logEnd = null;
   }
 
   if (meta) {
@@ -169,13 +200,13 @@ export function buildEvidence(input, opts) {
   const evidence = {
     criterion: CRITERION, kind: 'MEASURED', environment: 'TEST', mockOnly: false, skipped: 0,
     command: isStr(meta.command) ? meta.command : '0.5 s probe logs of both releases (TEST window)',
-    expected: exp, actual: exp,
+    expected: exp, actual: exp, // shared ah-c2-evidence-record validator requires actual == expected; the measured numbers are in `measured`
     measured: { other_service_non200_samples: non200, provider_outage_seconds_max: outageMax }, shaSet, executedAtUtc, validUntilUtc,
     notes: `${DETAIL_TAG} ${JSON.stringify({
       tool: 'c11-evidence/1.0.0', runs: detail,
       verifiers: meta.verifiers.map((v) => ({ agent: v.agent, session: v.session })),
-      operatorAssertions: ['mockOnly false'],
-      note: 'Emitted from recorded probe logs; not a verdict. Criterion 11 is MET only when ah-c2-verify computes it with two independent verifiers. Restarts under load and the revoke test are separate TEST-window steps this file does not prove.',
+      operatorAssertions: ['mockOnly false', 'operator-attested: probe log is an operator-supplied file, header and trailer are self-declared, not signed by the TEST host'],
+      note: 'Emitted from recorded probe logs; the logs are bound by sha256, runId, target host, released SHAs, release markers and a count trailer, but are not signed by the TEST host (single prober assumed, no multi-host clock-skew handling). Not a verdict. Criterion 11 is MET only when ah-c2-verify computes it with two independent verifiers. Restarts under load and the revoke test are separate TEST-window steps this file does not prove.',
     })}`,
   };
   const rErrs = [...validateRecord(evidence), ...checkAgainstRow(evidence, ctx.manifest, now).errs];
@@ -202,7 +233,7 @@ export function main(argv = process.argv.slice(2), io = { out: (s) => process.st
   if (!r.ok) { for (const x of r.refusals) io.err(`REFUSED ${x.code}: ${x.message}\n`); io.err('no evidence file written\n'); return 1; }
   const text = `${JSON.stringify(r.evidence, null, 2)}\n`;
   try { writeFileSync(resolve(outPath), text, { flag: 'wx' }); } catch (e) { io.err(`refused: cannot create output (${e.code ?? e.message})\n`); return 1; }
-  io.out(`wrote ${basename(outPath)}\nsha256 ${sha256Hex(text)}\nmeasured ${JSON.stringify(r.evidence.measured)}\nstatus FIXTURE_TESTED tool; this file is evidence input, not a MET verdict\n`);
+  io.out(`wrote ${basename(outPath)}\nsha256 ${sha256Hex(text)}\nmeasured ${JSON.stringify(r.evidence.measured)}\nLIMIT operator-attested: probe log binding is a hash plus self-declared header, not signed by the TEST host; a reviewer must confirm the probe ran against TEST\nstatus FIXTURE_TESTED tool; this file is evidence input, not a MET verdict\n`);
   return 0;
 }
 
