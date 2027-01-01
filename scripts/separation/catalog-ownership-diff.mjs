@@ -227,7 +227,7 @@ export function parseSqlCatalog(sqlText) {
   return [...names].sort();
 }
 
-function parseSchemaModels(schemaText) {
+export function parseSchemaModels(schemaText) {
   const s = String(schemaText ?? '').replace(/\/\/[^\n]*/g, '');
   const out = [];
   const re = /^model\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{([\s\S]*?)^\}/gm;
