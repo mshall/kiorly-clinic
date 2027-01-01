@@ -25,7 +25,8 @@ function world() {
   fs.writeFileSync(path.join(cache, `attr-clinic-${heads.clinic.slice(0, 12)}-${bSha.slice(0, 12)}.json`), JSON.stringify({ [bSha]: [] }));
   const f = (n, v) => { const p = path.join(root, n); fs.writeFileSync(p, JSON.stringify(v)); return p; };
   const inputs = { heads: f('heads.json', heads), starts: f('starts.json', heads), gitDirs: f('gitdirs.json', gitDirs), current: f('current.json', current), attrCache: cache };
-  return { root, heads, inputs, bSha };
+  const bind = { candidate: { repos: Object.fromEntries(REPO_KEYS.map((k) => [k, { sha: heads[k] }])) }, remoteHeads: current };
+  return { root, heads, current, inputs, bSha, bind };
 }
 function realReport(w) {
   const out = path.join(w.root, 'real.json'); const q = console.error; console.error = () => {};
@@ -34,45 +35,76 @@ function realReport(w) {
 }
 const rec = (text, over = {}) => {
   const p = JSON.parse(text).prospective.per; const s = (c) => REPO_KEYS.reduce((n, k) => n + p[k][c], 0);
-  return { measured: { direct_push_class_a: s('A'), direct_push_class_b: s('B'), direct_push_class_c: s('C') }, notes: `classifier baseline ${'1'.repeat(64)} rules ${'2'.repeat(64)} report ${sha256(text)}; direct 1; B/C (repo:sha:class:path, dispositioned marked): none`, ...over };
+  return { measured: { direct_push_class_a: s('A'), direct_push_class_b: s('B'), direct_push_class_c: s('C') }, notes: `classifier baseline ${JSON.parse(text).baseline.baselineId} rules ${JSON.parse(text).baseline.rulesDigest} report ${sha256(text)}; direct 1; B/C (repo:sha:class:path, dispositioned marked): none`, ...over };
 };
 const forge = (text) => { const j = JSON.parse(text); for (const k of REPO_KEYS) for (const c of ['direct', 'A', 'B', 'C']) j.prospective.per[k][c] = 0; j.prospective.violations = []; j.prospective.prospective_unauthorized_direct_code_pushes = 0; j.prospective.met = true; return JSON.stringify(j, null, 1); };
 
 test('R-0 control: the honest record (real report hash and counts, class B = 1) rechecks clean', () => {
   const w = world(); const text = realReport(w); const ev = rec(text);
   assert.equal(ev.measured.direct_push_class_b, 1, 'fixture must contain a real class-B push');
-  assert.deepEqual(c14RecheckErrors(ev, w.inputs), []);
+  assert.deepEqual(c14RecheckErrors(ev, w.inputs, undefined, w.bind), []);
 });
 test('R-1: a forged, internally consistent ALL-ZERO report (real starts.json has a class-B push) is refused', () => {
   const w = world(); const z = forge(realReport(w)); const ev = rec(z);
   assert.deepEqual(ev.measured, { direct_push_class_a: 0, direct_push_class_b: 0, direct_push_class_c: 0 });
-  const e = c14RecheckErrors(ev, w.inputs);
+  const e = c14RecheckErrors(ev, w.inputs, undefined, w.bind);
   assert.ok(e.some((m) => /report hash/.test(m)) && e.some((m) => /class B/.test(m)), e.join(';'));
 });
 test('R-2: tampered counts (report hash right) are refused', () => {
   const w = world(); const ev = rec(realReport(w)); ev.measured.direct_push_class_b = 0;
-  assert.ok(c14RecheckErrors(ev, w.inputs).some((m) => /class B recomputed 1 differs/.test(m)));
+  assert.ok(c14RecheckErrors(ev, w.inputs, undefined, w.bind).some((m) => /class B recomputed 1 differs/.test(m)));
 });
 test('R-3: tampered report hash (counts right) is refused', () => {
   const w = world(); const ev = rec(realReport(w)); ev.notes = ev.notes.replace(/report [0-9a-f]{64}/, `report ${'9'.repeat(64)}`);
-  assert.ok(c14RecheckErrors(ev, w.inputs).some((m) => /report hash/.test(m)));
+  assert.ok(c14RecheckErrors(ev, w.inputs, undefined, w.bind).some((m) => /report hash/.test(m)));
 });
 test('R-4: missing starts.json (or any input, or no inputs) fails closed', () => {
   const w = world(); const ev = rec(realReport(w));
-  assert.ok(c14RecheckErrors(ev, { ...w.inputs, starts: path.join(w.root, 'nope.json') }).some((m) => /starts/.test(m)));
-  assert.ok(c14RecheckErrors(ev, { ...w.inputs, current: undefined }).length > 0);
-  assert.ok(c14RecheckErrors(ev, null).length > 0);
+  assert.ok(c14RecheckErrors(ev, { ...w.inputs, starts: path.join(w.root, 'nope.json') }, undefined, w.bind).some((m) => /starts/.test(m)));
+  assert.ok(c14RecheckErrors(ev, { ...w.inputs, current: undefined }, undefined, w.bind).length > 0);
+  assert.ok(c14RecheckErrors(ev, null, undefined, w.bind).length > 0);
 });
 test('R-5: unreadable repo (bad git dir) is an error, not a pass', () => {
   const w = world(); const ev = rec(realReport(w));
   const gd = JSON.parse(fs.readFileSync(w.inputs.gitDirs, 'utf8')); gd.clinic = path.join(w.root, 'missing', '.git'); fs.writeFileSync(w.inputs.gitDirs, JSON.stringify(gd));
-  assert.ok(c14RecheckErrors(ev, w.inputs).some((m) => /recheck:/.test(m)));
+  assert.ok(c14RecheckErrors(ev, w.inputs, undefined, w.bind).some((m) => /recheck:/.test(m)));
 });
 test('R-6: classifier throws, or exits non-zero, is an error', () => {
   const w = world(); const ev = rec(realReport(w));
-  assert.ok(c14RecheckErrors(ev, w.inputs, () => { throw new Error('boom'); }).some((m) => /boom/.test(m)));
-  assert.ok(c14RecheckErrors(ev, w.inputs, () => 2).some((m) => /exited 2/.test(m)));
+  assert.ok(c14RecheckErrors(ev, w.inputs, () => { throw new Error('boom'); }, w.bind).some((m) => /boom/.test(m)));
+  assert.ok(c14RecheckErrors(ev, w.inputs, () => 2, w.bind).some((m) => /exited 2/.test(m)));
 });
 test('R-7: a record with no report hash in its notes is refused', () => {
-  const w = world(); assert.ok(c14RecheckErrors({ measured: {}, notes: 'x' }, w.inputs).length > 0);
+  const w = world(); assert.ok(c14RecheckErrors({ measured: {}, notes: 'x' }, w.inputs, undefined, w.bind).length > 0);
+});
+
+// ---- binding of the inputs to the manifest candidate (reviewer 346 M1/L1)
+const wr = (w, n, v) => { const p = path.join(w.root, n); fs.writeFileSync(p, JSON.stringify(v)); return p; };
+test('B-1 (M1): forged, internally consistent record with heads=starts=current=candidate while the remote head moved (class-B push) is refused', () => {
+  const w = world(); const honest = realReport(w);
+  const forgedInputs = { ...w.inputs, current: wr(w, 'cur-forged.json', w.heads) }; // window emptied: the class-B push is outside the range
+  const out = path.join(w.root, 'empty.json'); const q = console.error; console.error = () => {};
+  try { assert.equal(classify(['--heads', forgedInputs.heads, '--starts', forgedInputs.starts, '--git-dirs', forgedInputs.gitDirs, '--current', forgedInputs.current, '--attr-cache', w.inputs.attrCache, '--no-gh', '--out', out]), 0); } finally { console.error = q; }
+  const ev = rec(fs.readFileSync(out, 'utf8')); assert.equal(ev.measured.direct_push_class_b, 0);
+  const e = c14RecheckErrors(ev, forgedInputs, undefined, w.bind); // w.bind.remoteHeads = the real moved head
+  assert.ok(e.some((m) => /current for clinic/.test(m)), e.join(';'));
+  assert.notEqual(honest, null);
+});
+test('B-2: heads that differ from the manifest candidate are refused', () => {
+  const w = world(); const ev = rec(realReport(w)); const other = { ...w.heads, clinic: 'a'.repeat(40) };
+  assert.ok(c14RecheckErrors(ev, w.inputs, undefined, { ...w.bind, candidate: { repos: { ...w.bind.candidate.repos, clinic: { sha: other.clinic } } } }).some((m) => /heads for clinic/.test(m)));
+});
+test('B-3: starts that differ from the manifest candidate (or remote heads absent, or no bind) are refused', () => {
+  const w = world(); const ev = rec(realReport(w));
+  const bad = { ...w.inputs, starts: wr(w, 's2.json', { ...w.heads, marketplace: 'b'.repeat(40) }) };
+  assert.ok(c14RecheckErrors(ev, bad, undefined, w.bind).some((m) => /starts for marketplace/.test(m)));
+  assert.ok(c14RecheckErrors(ev, w.inputs, undefined, { candidate: w.bind.candidate }).length > 0);
+  assert.ok(c14RecheckErrors(ev, w.inputs).length > 0);
+});
+test('B-4 (L1): a recorded baseline id or rules digest that differs from the re-run report is refused', () => {
+  const w = world(); const text = realReport(w);
+  const a = rec(text); a.notes = a.notes.replace(/baseline [0-9a-f]{64}/, `baseline ${'1'.repeat(64)}`);
+  assert.ok(c14RecheckErrors(a, w.inputs, undefined, w.bind).some((m) => /baseline id/.test(m)));
+  const b = rec(text); b.notes = b.notes.replace(/rules [0-9a-f]{64}/, `rules ${'2'.repeat(64)}`);
+  assert.ok(c14RecheckErrors(b, w.inputs, undefined, w.bind).some((m) => /rules digest/.test(m)));
 });

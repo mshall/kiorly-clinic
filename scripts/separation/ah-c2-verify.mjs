@@ -263,7 +263,7 @@ export function evaluateRow(row, ctx) {
 
     if (row.id === 14) for (const m of c14ClassifierErrors(ev)) add('NOT_MET', 'C14_CLASSIFIER_INCOMPLETE', m); // D7b: the classifier result must be in the record, consistent
     if (row.id === 14) { // H3: the classifier is re-run at verify time; no recheck function, a throw or any mismatch is NOT_MET (never skipped)
-      let errs; try { errs = typeof ctx.c14Recheck === 'function' ? ctx.c14Recheck(ev) : ['recheck: not configured (pass --c14-recheck)']; } catch { errs = ['recheck: threw']; }
+      let errs; try { errs = typeof ctx.c14Recheck === 'function' ? ctx.c14Recheck(ev, { candidate, remoteHeads: ctx.remoteHeads }) : ['recheck: not configured (pass --c14-recheck)']; } catch { errs = ['recheck: threw']; }
       if (!Array.isArray(errs)) errs = ['recheck: returned no result'];
       for (const m of errs) add('NOT_MET', 'C14_RECHECK_MISMATCH', m);
     }
