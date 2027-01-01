@@ -384,7 +384,7 @@ export function computeMetrics(declared, observed) {
 /** D7b: turn a c14-direct-push-classifier report into the part of the record that is bound to the candidate. Refuses (IncompleteData, no
  * zero) when the report is malformed, its baseline does not verify, its heads or starts are not the candidate, or the collector's
  * own starts are not the candidate. Only shas, classes and paths leave the report (never subjects or authors). */
-export function classifierSection(report, observed, { reportSha256 = null } = {}) {
+export function classifierSection(report, observed, { reportSha256 = null, declared = null } = {}) {
   const bad = (m) => { throw new IncompleteData([`classifier report: ${m}`]); };
   if (!isObj(report) || typeof report.generatedBy !== 'string' || report.generatedBy.split('/')[0] !== CLASSIFIER_VERSION.split('/')[0]) bad('not a c14-direct-push-classifier report');
   const b = report.baseline; const p = report.prospective; const refs = report.meta?.refs;
@@ -394,8 +394,13 @@ export function classifierSection(report, observed, { reportSha256 = null } = {}
   for (const k of REPO_KEYS) {
     const sha = observed.repos[k].sha;
     if (b.heads?.[k] !== sha || p.heads?.[k] !== sha || refs[k]?.candidate !== sha) bad(`${k}: heads are not the candidate ${sha.slice(0, 12)}`);
-    if (refs[k]?.start !== sha) bad(`${k}: classifier starts.json is not the candidate (prospective record needs start == candidate)`);
-    if (observed.repos[k].startCommit !== sha) bad(`${k}: collector starts.json is not the candidate`);
+    // two windows (C14 two-window strengthening): the historical start is EXACTLY the declared, pinned ruling start (never the candidate,
+    // never a late or run-time chosen commit, never "any ancestor"); the prospective window stays bound to the candidate by the heads above
+    const hs = declared?.repos?.[k]?.historicalStart;
+    if (!HEX40.test(hs ?? '')) bad(`${k}: declared.repos.${k}.historicalStart (40 hex ruling start commit) is missing`);
+    if (hs === sha) bad(`${k}: historical start equals the candidate (an empty historical window reads zero by construction)`);
+    if (refs[k]?.start !== hs) bad(`${k}: classifier historical start is not the declared pinned historicalStart`);
+    if (observed.repos[k].startCommit !== hs) bad(`${k}: collector historical start is not the declared pinned historicalStart`);
     const per = p.per[k];
     if (!isObj(per) || !['direct', 'A', 'B', 'C'].every((c) => Number.isInteger(per[c]) && per[c] >= 0)) bad(`${k}: per-class counts missing`);
     for (const c of Object.keys(counts)) counts[c] += per[c];
@@ -404,8 +409,18 @@ export function classifierSection(report, observed, { reportSha256 = null } = {}
     if (per.B + per.C !== listed) bad(`${k}: per-class B+C count ${per.B + per.C} differs from ${listed} listed violation/dispositioned entries`);
   }
   if (p.prospective_unauthorized_direct_code_pushes !== p.violations.length) bad('violation count differs from the violation list');
+  // the historical section must be present and self-consistent in the same record; the original count stays visible
+  const h = report.historical;
+  const nn = (x) => Number.isInteger(x) && x >= 0;
+  if (!isObj(h) || !isObj(h.original) || !isObj(h.original.byRepo) || !isObj(h.classes?.byRepo) || !isObj(h.reconciled) || !Array.isArray(h.verify)) bad('historical section missing or malformed (both windows are required in one record)');
+  if (!nn(h.original.count) || !REPO_KEYS.every((k) => nn(h.original.byRepo[k]) && isObj(h.classes.byRepo[k]) && nn(h.classes.byRepo[k].B) && nn(h.classes.byRepo[k].C))) bad('historical section: counts missing');
+  if (REPO_KEYS.reduce((n, k) => n + h.original.byRepo[k], 0) !== h.original.count) bad('historical section: per-repo original counts differ from the original count');
+  const unv = h.verify.filter((v) => isObj(v) && v.disposition?.status === 'UNVERIFIED');
+  if (!h.verify.every((v) => isObj(v) && REPO_KEYS.includes(v.repo) && HEX40.test(v.sha ?? '') && ['B', 'C'].includes(v.cls))) bad('historical section: malformed verify entry');
+  if (!nn(h.reconciled.B_or_C_unverified) || h.reconciled.B_or_C_unverified !== unv.length || h.reconciled.direct_push_B_plus_C !== h.verify.length) bad('historical section: unverified or B+C count differs from the verify list');
+  const historical = { windowStart: Object.fromEntries(REPO_KEYS.map((k) => [k, declared.repos[k].historicalStart])), originalCount: h.original.count, originalByRepo: h.original.byRepo, bPlusC: h.verify.length, unverified: unv.map((v) => ({ repo: v.repo, sha: v.sha, cls: v.cls })), thresholdMet: unv.length === 0 };
   const row = (v, disposition) => { if (!isObj(v) || !REPO_KEYS.includes(v.repo) || !HEX40.test(v.sha ?? '') || !['B', 'C'].includes(v.cls)) bad('malformed B/C entry'); return { repo: v.repo, sha: v.sha, cls: v.cls, path: String(v.topPath ?? ''), disposition }; };
-  return { baselineId: b.baselineId, rulesDigest: b.rulesDigest, reportSha256, counts, violations: p.violations.map((v) => row(v, false)), dispositioned: (p.dispositionedB ?? []).map((v) => row(v, true)) };
+  return { baselineId: b.baselineId, rulesDigest: b.rulesDigest, reportSha256, counts, historical, violations: p.violations.map((v) => row(v, false)), dispositioned: (p.dispositionedB ?? []).map((v) => row(v, true)) };
 }
 
 const ZERO = 'required_checks_failing 0, undeclared_exclusions 0, new_direct_code_pushes 0, negative_controls_not_red 0';
@@ -418,6 +433,7 @@ export function measure({ declared, observed, now = new Date(), environment = 'F
   if (classifier) { // D7b: unauthorised B/C direct pushes (classifier) join the collector's own list, each sha once
     const seen = new Set(details.newDirectCodePushes.map((x) => `${x.repo}:${x.sha}`));
     for (const v of classifier.violations) if (!seen.has(`${v.repo}:${v.sha}`)) details.newDirectCodePushes.push({ repo: v.repo, sha: v.sha, why: `classifier class ${v.cls} direct push` });
+    for (const v of classifier.historical?.unverified ?? []) if (!seen.has(`${v.repo}:${v.sha}`)) { seen.add(`${v.repo}:${v.sha}`); details.newDirectCodePushes.push({ repo: v.repo, sha: v.sha, why: `classifier historical class ${v.cls} direct push, no disposition` }); }
     measured.new_direct_code_pushes = details.newDirectCodePushes.length;
   }
   const gate = { ...measured }; // the four gated metrics; the class counts below are reported, never a pass condition
@@ -751,8 +767,32 @@ export function collectDeclaredControlRuns(declared, heads, run) {
   return { runs, reads };
 }
 
-export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false, gitPaths = {}, stats = null, acceptDescendant = {} }, run) {
+/** Verifier of the DECLARED historical start (never a source of one): `start` must be a commit of the repo, an ancestor of `sha` (git
+ * merge-base --is-ancestor, fail closed) and the LAST commit on the first-parent history of `sha` whose committer time is strictly
+ * before `cutoff` (2026-12-26T00:00:00Z, the coordinator ruling). Any git failure, unknown object or mismatch is IncompleteData. */
+export const HISTORICAL_CUTOFF = '2026-12-26T00:00:00Z';
+export function verifyHistoricalStart({ git, sha, start, cutoff = HISTORICAL_CUTOFF }) {
+  const bad = (m) => { throw new IncompleteData([`historicalStart ${String(start).slice(0, 12)}: ${m}`]); };
+  if (!HEX40.test(start ?? '') || !HEX40.test(sha ?? '')) bad('start and candidate must be 40 hex');
+  const t = (x) => (Buffer.isBuffer(x) ? x.toString('utf8') : String(x));
+  try { git(['cat-file', '-e', `${start}^{commit}`]); } catch { bad('not a commit of this repository'); }
+  try { git(['merge-base', '--is-ancestor', start, sha]); } catch { bad('not an ancestor of the candidate head'); }
+  const limit = Date.parse(cutoff) / 1000; let want = null;
+  try { for (const line of t(git(['log', '--first-parent', '--format=%H %ct', sha])).split('\n')) { const [h, ct] = line.trim().split(' '); if (h && Number(ct) < limit) { want = h; break; } } } catch { bad('first-parent history unreadable'); }
+  if (want === null) bad(`no first-parent commit before ${cutoff}`);
+  if (want !== start) bad(`is not the last first-parent commit before ${cutoff} (that is ${want.slice(0, 12)})`);
+}
+
+export function collect({ heads, starts, controls, declared = null, now = new Date(), mergedPrs = false, gitPaths = {}, gitRuns = {}, stats = null, acceptDescendant = {} }, run) {
   const repos = {};
+  // every declared pin is verified against the clone BEFORE any API call; a pin with no local clone, or a starts.json that differs from it, is refused
+  for (const k of REPO_KEYS) {
+    const pin = declared?.repos?.[k]?.historicalStart;
+    if (pin === undefined) continue;
+    if (typeof gitRuns[k] !== 'function') throw new IncompleteData([`${k}: declared historicalStart needs a local clone (--git-dirs entry) to be verified`]);
+    if (starts[k] !== pin) throw new IncompleteData([`${k}: starts.json differs from the declared historicalStart`]);
+    verifyHistoricalStart({ git: gitRuns[k], sha: heads[k], start: pin });
+  }
   for (const k of REPO_KEYS) {
     const counters = { local: 0, rest: 0 }; if (stats) stats[k] = counters;
     repos[k] = collectRepo({ repo: k, sha: heads[k], startCommit: starts[k], reviewed: declared?.repos?.[k]?.reviewedWorkflows ?? [], gitPaths: gitPaths[k], counters, acceptDescendant: acceptDescendant[k] }, run);
@@ -814,7 +854,8 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
       const stats = {};
       try {
         const gitPaths = Object.fromEntries(Object.entries(gitDirs).map(([k, d]) => [k, localGitPaths(d, io.git ? (a) => io.git(d, a) : defaultGit(d, io.gitOpts ?? {}), { expectedSlug: GITHUB_REPOS[k] })]));
-        observed = collect({ heads, starts, controls, declared, now: new Date(), gitPaths, stats, acceptDescendant: allowDesc ? { clinic: descendantAcceptor(gitDirs.clinic) } : {} }, brun);
+        const gitRuns = Object.fromEntries(Object.entries(gitDirs).map(([k, d]) => [k, io.git ? (a) => io.git(d, a) : defaultGit(d, io.gitOpts ?? {})]));
+        observed = collect({ heads, starts, controls, declared, now: new Date(), gitPaths, gitRuns, stats, acceptDescendant: allowDesc ? { clinic: descendantAcceptor(gitDirs.clinic) } : {} }, brun);
       } catch (e) {
         if (e instanceof RequestBudgetExceeded) { console.error(`${e.message}; no evidence emitted`); return 2; }
         console.error(`collection failed, no evidence emitted: ${String(e.message).split('\n')[0]}`); return 3;
@@ -842,7 +883,7 @@ export async function main(argv = process.argv.slice(2), io = { run: (c, a) => e
       if (observed?.mergedPrs !== undefined) listing = () => observed.mergedPrs;
     }
     let classifier = null;
-    if (clsPath !== undefined) { const text = readFileSync(clsPath, 'utf8'); classifier = classifierSection(JSON.parse(text), observed, { reportSha256: createHash('sha256').update(text).digest('hex') }); }
+    if (clsPath !== undefined) { const text = readFileSync(clsPath, 'utf8'); classifier = classifierSection(JSON.parse(text), observed, { reportSha256: createHash('sha256').update(text).digest('hex'), declared }); }
     const { evidence, ok } = measure({ declared, observed, now, environment, classifier, requireClassifier: argv.includes('--registrable-out'), command: `node scripts/separation/ci-gate-inventory.mjs ${argv.includes('--collect') ? '--collect ' : ''}--declared ${declaredPath}${clsPath ? ' --classifier-report ' + clsPath : ''}` });
     const text = `${JSON.stringify(evidence, null, 2)}\n`;
     const out = arg('--out', argv);
