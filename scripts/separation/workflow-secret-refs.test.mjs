@@ -1,0 +1,48 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scanWorkflowSecrets, judgeWorkflowSecrets, WF_EXIT } from './workflow-secret-refs.mjs';
+
+// Synthetic names only. Closes the "GitHub workflow secrets" part of foreign-secret-audit NOT_PARSED (C02 task 5), additive, offline.
+const CFG = {
+  owners: ['clinic', 'marketplace', 'platform'],
+  secretOwners: { MP_OWN_KEY: 'marketplace', PLAT_KEY: 'platform', CLINIC_KEY: 'clinic' },
+  sharedSecrets: [{ name: 'PORT_PAIR', owners: ['platform', 'marketplace'], reason: 'fixture' }],
+};
+const wf = (body) => `name: x\non: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo\n        env:\n${body}\n`;
+
+test('scan finds dot and bracket refs, ignores GITHUB_TOKEN, flags dynamic and inherit', () => {
+  const r = scanWorkflowSecrets(wf('          A: ${{ secrets.MP_OWN_KEY }}\n          B: ${{ secrets[\'PLAT_KEY\'] }}\n          C: ${{ secrets.GITHUB_TOKEN }}'));
+  assert.deepEqual(r.names, ['MP_OWN_KEY', 'PLAT_KEY']);
+  assert.equal(r.unknown.length, 0);
+  assert.ok(scanWorkflowSecrets(wf('          A: ${{ secrets[matrix.k] }}')).unknown.length > 0);
+  assert.ok(scanWorkflowSecrets('jobs:\n  a:\n    uses: ./x.yml\n    secrets: inherit\n').unknown.length > 0);
+});
+
+test('own secret passes (exit 0)', () => {
+  const r = judgeWorkflowSecrets(scanWorkflowSecrets(wf('          A: ${{ secrets.MP_OWN_KEY }}')), 'marketplace', CFG);
+  assert.equal(r.exit, WF_EXIT.OK); assert.equal(r.foreign.length, 0);
+});
+
+test('foreign secret in a workflow exits 1 (negative control)', () => {
+  const r = judgeWorkflowSecrets(scanWorkflowSecrets(wf('          A: ${{ secrets.PLAT_KEY }}')), 'marketplace', CFG);
+  assert.equal(r.exit, WF_EXIT.FOREIGN); assert.deepEqual(r.foreign, ['PLAT_KEY']);
+});
+
+test('unmapped name is unclassified, exit 3 (fail closed), never 0', () => {
+  const r = judgeWorkflowSecrets(scanWorkflowSecrets(wf('          A: ${{ secrets.MYSTERY }}')), 'marketplace', CFG);
+  assert.equal(r.exit, WF_EXIT.UNKNOWN); assert.deepEqual(r.unclassified, ['MYSTERY']);
+});
+
+test('shared secret allowed only for listed owners', () => {
+  const s = scanWorkflowSecrets(wf('          A: ${{ secrets.PORT_PAIR }}'));
+  assert.equal(judgeWorkflowSecrets(s, 'marketplace', CFG).exit, WF_EXIT.OK);
+  assert.equal(judgeWorkflowSecrets(s, 'clinic', CFG).exit, WF_EXIT.FOREIGN);
+});
+
+test('dynamic ref or inherit gives exit 3 even with no names; foreign wins over unknown; bad owner throws', () => {
+  assert.equal(judgeWorkflowSecrets(scanWorkflowSecrets(wf('          A: ${{ secrets[x] }}')), 'marketplace', CFG).exit, WF_EXIT.UNKNOWN);
+  const mixed = scanWorkflowSecrets(wf('          A: ${{ secrets.PLAT_KEY }}\n          B: ${{ secrets[x] }}'));
+  assert.equal(judgeWorkflowSecrets(mixed, 'marketplace', CFG).exit, WF_EXIT.FOREIGN);
+  assert.throws(() => judgeWorkflowSecrets({ names: [], unknown: [] }, 'nobody', CFG));
+  assert.throws(() => scanWorkflowSecrets(42));
+});
