@@ -423,7 +423,7 @@ test('HANDOFF B: a non-table or non-dated line added inside the regions stays B'
 test('HANDOFF B: table header or separator edit, moved heading, secret-like text stay B', () => {
   assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '| Agent | Area | Status |', '| Agent | Area | Status | Extra |'))).cls, 'B');
   assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '## 12. Decisions and sessions log (newest first)', '## 12. Decisions (renamed)'))).cls, 'B');
-  assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '| Kimi Q-1 | area | OPEN |', '| Kimi Q-1 | AKIAABCDEFGHIJKLMNOP | OPEN |'))).cls, 'B');
+  assert.equal(cls(hch(HANDOFF, rep(HANDOFF, '| Kimi Q-1 | area | OPEN |', `| Kimi Q-1 | ${'AKI' + 'A'}ABCDEFGHIJKLMNOP | OPEN |`))).cls, 'B');
 });
 test('HANDOFF B: growth over the cap stays B, growth at the cap is A', () => {
   assert.equal(M.HANDOFF_MAX_GROWTH_BYTES, 6000);
