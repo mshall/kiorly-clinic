@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const L = (id, db, cmd, extra = {}) => ({ id, db, cmd, exit: 0, json: cmd === 'orphans' ? { status: 'CLEAN', orphans: 0, fks: [] } : { status: 'VERIFIED', bad: [] }, ...extra });
+const L = (id, db, cmd, extra = {}) => ({ id, db, cmd, exit: 0, json: cmd === 'orphans' ? { status: 'CLEAN', orphans: 0, counts: [{ child: 'T', parent: 'U', columns: ['uId'], count: 0 }] } : { status: 'VERIFIED', bad: [] }, ...extra });
 const good = () => [
   L('p-verify', 'kiorly_provider', 'verify'), L('p-orphans', 'kiorly_provider', 'orphans'),
   L('m-verify', 'kiorly_marketplace', 'verify'), L('m-orphans', 'kiorly_marketplace', 'orphans'),
@@ -102,4 +102,27 @@ test('marketplace text form orphan_rows=N is accepted: 0 is clean, N > 0 is bad 
   assert.equal(aggregate(z).ok, false);
   const zz = good(); zz[3] = { id: 'm-orphans', db: 'kiorly_marketplace', cmd: 'orphans', exit: 0, text: 'orphan_rows=0\norphan_rows=2' };
   assert.equal(aggregate(zz).ok, false);
+});
+
+test('CLEAN orphans line with no counts or empty counts fails closed (vacuous scan)', () => {
+  for (const json of [{ status: 'CLEAN', orphans: 0 }, { status: 'CLEAN', orphans: 0, counts: [] }, { status: 'CLEAN', orphans: 0, fks: [] }]) {
+    const l = good(); l[1].json = json;
+    const r = aggregate(l);
+    assert.equal(r.ok, false);
+    assert.ok(r.refusals.some((x) => x.code === 'COUNTS_MISSING'));
+    assert.equal(r.metrics.databases_checked, 2);
+  }
+});
+test('non-integer or negative counts are refused, string counts never coerce', () => {
+  for (const count of ['2', undefined, NaN, -1, 1.5]) {
+    const l = good(); l[1].json = { status: 'CLEAN', orphans: 0, counts: [{ child: 'T', parent: 'U', columns: ['uId'], count }] };
+    const r = aggregate(l);
+    assert.equal(r.ok, false, String(count));
+    assert.ok(r.refusals.some((x) => x.code === 'COUNT_INVALID'));
+  }
+});
+test('orphan_rows needs a word boundary; a missing --in exits 2 without reading argv[0]', () => {
+  const l = good(); l[1] = { id: 'p-orphans', db: 'kiorly_provider', cmd: 'orphans', exit: 0, text: 'xorphan_rows=0' };
+  assert.equal(aggregate(l).refusals.some((x) => x.code === 'TEXT_UNPARSABLE'), true);
+  assert.equal(main([], () => {}), 2);
 });

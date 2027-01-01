@@ -52,12 +52,15 @@ export function aggregate(lines) {
     } else {
       const hasText = typeof l.text === 'string' && !isObj(l.json);
       if (hasText) {
-        const m = [...l.text.matchAll(/orphan_rows=(\d+)/g)];
+        const m = [...l.text.matchAll(/(?:^|[\s(])orphan_rows=(\d+)\b/g)];
         if (m.length !== 1) { refuse('TEXT_UNPARSABLE', `${e.id} text needs exactly one orphan_rows=N`); clean = false; }
         else if (Number(m[0][1]) > 0) { bad.add(`<unknown:${e.id}>`); clean = false; }
       } else {
         const rows = Array.isArray(j.counts) ? j.counts : Array.isArray(j.fks) ? j.fks : [];
-        const children = rows.filter((f) => isObj(f) && f.count > 0);
+        // Fail closed: the real tool emits one counts[] row per foreign key; a CLEAN line with none is a vacuous scan (wrong --tables), never clean.
+        if (rows.length === 0) { refuse('COUNTS_MISSING', `${e.id} has no counts[] rows (vacuous scan is not a clean scan)`); clean = false; }
+        if (rows.some((f) => !isObj(f) || !Number.isInteger(f.count) || f.count < 0)) { refuse('COUNT_INVALID', `${e.id} has a counts[] row without a non-negative integer count`); clean = false; }
+        const children = rows.filter((f) => isObj(f) && Number.isInteger(f.count) && f.count > 0);
         children.forEach((f) => bad.add(String(f.child)));
         if (!(j.orphans === 0) && children.length === 0) bad.add(`<unknown:${e.id}>`); // orphans reported without a child list: never zero
         if (j.orphans !== 0 || children.length) clean = false;
@@ -76,7 +79,7 @@ export function aggregate(lines) {
 export function main(argv, print = console.log) {
   const i = argv.indexOf('--in');
   let input;
-  try { input = JSON.parse(readFileSync(argv[i + 1], 'utf8')); } catch { print('usage: c8-reconcile-aggregate.mjs --in results.json (unreadable input)'); return 2; }
+  try { if (i < 0) throw new Error('no --in'); input = JSON.parse(readFileSync(argv[i + 1], 'utf8')); } catch { print('usage: c8-reconcile-aggregate.mjs --in results.json (unreadable input)'); return 2; }
   const r = aggregate(input?.lines);
   print(r.summary);
   r.refusals.forEach((x) => print(`REFUSED ${x.code}: ${x.message}`));
