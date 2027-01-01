@@ -9,14 +9,18 @@
 // any failure count above 0, skipped steps, a non-TEST environment, mock flag, typed time or typed measured values, stale or
 // future measurement, missing heads, placeholder SHAs, or verifiers that are missing or not of a family foreign to the row authors.
 // `rolecheck_failures` = SUM of failures; `denials_per_database_min` = MIN of denials; both computed, never typed.
-// OPERATOR ASSERTION (not proof): `environment: TEST` is asserted by the operator; the two verifiers re-run the TEST window.
+// RAW OUTPUT BINDING: each database entry carries `outputFile` (raw rolecheck output saved from the SSM run, path relative to the results file) and
+// `outputSha256` (recorded by the operator). The converter reads the file, recomputes the sha256 and requires a match, then parses the file itself:
+// the *-roles-check.sh documents refuse to run off the TEST host (`refused: not the TEST host`, exit 2, no SUMMARY line), so a file that carries
+// `SUMMARY view=all grants_checked=.. denials_checked=.. failures=..`, `RESULT PASS` and the `server_version=` note is the declared TEST run; the typed
+// counts must equal the SUMMARY counts. The scripts print no explicit environment word; that is all the file can declare (not invented here).
 // Usage: node scripts/separation/c03-evidence.mjs --results r.json --heads heads.json --out evidence/c03.json [--manifest m.json]
 // Exit: 0 written, 1 refused (nothing written), 2 usage or unreadable input.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
-import { validateRecord } from './ah-c2-evidence-record.mjs';
+import { validateRecord, checkAgainstRow } from './ah-c2-evidence-record.mjs';
 
 export const CRITERION = 3;
 export const DATABASES = Object.freeze(['provider', 'marketplace', 'platform']);
@@ -24,7 +28,8 @@ export const DETAIL_TAG = 'c03-evidence/1 detail';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_MANIFEST = join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json');
 const HEX40 = /^[0-9a-f]{40}$/;
-const ISO = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+const strictIso = (v) => { const m = typeof v === 'string' ? ISO.exec(v) : null; if (!m) return false; const [y, mo, d] = v.slice(0, 10).split('-').map(Number); const dt = new Date(Date.UTC(y, mo - 1, d)); return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d && !Number.isNaN(Date.parse(v)); };
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const isCount = (v) => Number.isInteger(v) && v >= 0;
@@ -47,10 +52,27 @@ export function rowContext(manifest) {
   const minForeign = row.verifierRequirement?.minForeignFamily;
   if (!(Number.isInteger(minVerifiers) && Number.isInteger(minForeign))) throw new Error('row 3 verifierRequirement missing');
   const authorFamilies = (row.authors ?? []).map((a) => familyOf(a.agent, manifest.policy.families ?? []));
-  return { repos: row.applicableRepos, maxHours: hours, minDenials: denial.value, minVerifiers, minForeign, authorFamilies: new Set(authorFamilies), families: manifest.policy.families ?? [] };
+  return { repos: row.applicableRepos, maxHours: hours, minDenials: denial.value, minVerifiers, minForeign, authorFamilies: new Set(authorFamilies), families: manifest.policy.families ?? [], manifest };
 }
 
-/** Returns { ok: true, evidence } or { ok: false, refusals: [{code, message}] }. Never throws on bad data. opts: { now, ctx, heads } */
+const SUMMARY_RE = /^SUMMARY view=(\S+) grants_checked=(\d+) denials_checked=(\d+) failures=(\d+) catalog_checks=(\d+)(?: skipped_table_absent=(\d+))?\s*$/m;
+/** Binds one database entry to its raw rolecheck output file. Returns null when bound, else { code, message }. */
+function bindOutput(d, opts) {
+  if (!isStr(d.outputFile) || !/^[0-9a-f]{64}$/.test(d.outputSha256 ?? '')) return { code: 'OUTPUT_MISSING', message: 'outputFile and a 64-hex outputSha256 of the raw rolecheck output are required' };
+  let buf;
+  try { buf = opts.readOutput(d.outputFile); } catch { return { code: 'OUTPUT_MISSING', message: `raw rolecheck output ${d.outputFile} cannot be read` }; }
+  if (sha256Hex(buf) !== d.outputSha256) return { code: 'OUTPUT_HASH_MISMATCH', message: `sha256 of ${d.outputFile} differs from outputSha256` };
+  const text = buf.toString('utf8');
+  if (/refused: not the TEST host/.test(text)) return { code: 'OUTPUT_NOT_TEST', message: 'output says the document refused the host (not TEST)' };
+  const m = SUMMARY_RE.exec(text);
+  if (!m || !/^RESULT PASS\s*$/m.test(text) || /^RESULT FAIL/m.test(text) || !/^server_version=/m.test(text)) return { code: 'OUTPUT_NOT_TEST', message: 'output lacks SUMMARY line, server_version note or RESULT PASS, so it is not a completed TEST rolecheck run' };
+  if (m[1] !== 'all') return { code: 'OUTPUT_MISMATCH', message: `output SUMMARY view=${m[1]}, need all` };
+  if (d.grants !== Number(m[2]) || d.denials !== Number(m[3]) || d.failures !== Number(m[4])) return { code: 'OUTPUT_MISMATCH', message: 'typed grants, denials or failures differ from the output SUMMARY line' };
+  if (m[6] !== undefined && Number(m[6]) !== 0) return { code: 'OUTPUT_MISMATCH', message: `output skipped_table_absent=${m[6]}, need 0` };
+  return null;
+}
+
+/** Returns { ok: true, evidence } or { ok: false, refusals: [{code, message}] }. Never throws on bad data. opts: { now, ctx, heads, readOutput(path) -> Buffer } */
 export function buildEvidence(input, opts) {
   const refusals = [];
   const refuse = (code, message) => refusals.push({ code, message });
@@ -76,10 +98,12 @@ export function buildEvidence(input, opts) {
     if (!isCount(d.grants) || !isCount(d.denials) || !isCount(d.failures)) { refuse('BAD_COUNT', `${d.name}: grants, denials and failures must be non-negative integers`); continue; }
     if (d.skipped !== 0) refuse('SKIPPED', `${d.name}.skipped must be the integer 0`);
     if (d.failures > 0) refuse('FAILURES_NONZERO', `${d.name}: ${d.failures} rolecheck failure(s)`);
+    const bound = bindOutput(d, opts);
+    if (bound) refuse(bound.code, `${d.name}: ${bound.message}`);
     if (d.denials < ctx.minDenials) refuse('DENIALS_BELOW_THRESHOLD', `${d.name}: ${d.denials} denials, need at least ${ctx.minDenials}`);
     failures += d.failures; minDenials = Math.min(minDenials, d.denials);
     const ts = Date.parse(d.measuredAtUtc);
-    if (!ISO.test(String(d.measuredAtUtc)) || Number.isNaN(ts)) refuse('BAD_TIMESTAMP', `${d.name}.measuredAtUtc must be an ISO UTC time ending in Z`);
+    if (!strictIso(d.measuredAtUtc)) refuse('BAD_TIMESTAMP', `${d.name}.measuredAtUtc must be an ISO UTC time ending in Z`);
     else if (ts > now.getTime()) refuse('FUTURE_TIMESTAMP', `${d.name}.measuredAtUtc is in the future`);
     else if ((now.getTime() - ts) / 3_600_000 > ctx.maxHours) refuse('STALE_TIMESTAMP', `${d.name}.measuredAtUtc is older than ${ctx.maxHours} h`);
     else executed = Math.min(executed, ts);
@@ -122,13 +146,13 @@ export function buildEvidence(input, opts) {
     measured: { rolecheck_failures: failures, denials_per_database_min: minDenials }, shaSet, executedAtUtc, validUntilUtc,
     notes: `${DETAIL_TAG} ${JSON.stringify({
       tool: 'c03-evidence/1.0.0',
-      databases: dbs.map((d) => ({ name: d.name, grants: d.grants, denials: d.denials, failures: d.failures, measuredAtUtc: d.measuredAtUtc })),
+      databases: dbs.map((d) => ({ name: d.name, grants: d.grants, denials: d.denials, failures: d.failures, measuredAtUtc: d.measuredAtUtc, outputFile: d.outputFile, outputSha256: d.outputSha256 })),
       verifiers: meta.verifiers.map((v) => ({ agent: v.agent, session: v.session })),
-      operatorAssertions: ['environment TEST', 'mockOnly false', 'view all'],
+      operatorAssertions: ['mockOnly false'],
       note: 'Emitted from recorded results; not a verdict. Criterion 3 is MET only when ah-c2-verify computes it with two independent verifiers.',
     })}`,
   };
-  const rErrs = validateRecord(evidence);
+  const rErrs = [...validateRecord(evidence), ...checkAgainstRow(evidence, ctx.manifest, now).errs];
   if (rErrs.length) return { ok: false, refusals: rErrs.map((e) => ({ code: 'RECORD_INVALID', message: e })) };
   return { ok: true, evidence };
 }
@@ -147,7 +171,8 @@ export function main(argv = process.argv.slice(2), io = { out: (s) => process.st
   const now = new Date(testClock && nowArg !== undefined ? nowArg : Date.now());
   if (Number.isNaN(now.getTime())) { io.err('usage error: --now is not a valid timestamp\n'); return 2; }
   if (existsSync(resolve(outPath))) { io.err('refused: output file already exists, never overwritten\n'); return 1; }
-  const r = buildEvidence(input, { now, ctx, heads });
+  const baseDir = dirname(resolve(resultsPath));
+  const r = buildEvidence(input, { now, ctx, heads, readOutput: (p) => readFileSync(resolve(baseDir, p)) });
   if (!r.ok) { for (const x of r.refusals) io.err(`REFUSED ${x.code}: ${x.message}\n`); io.err('no evidence file written\n'); return 1; }
   const text = `${JSON.stringify(r.evidence, null, 2)}\n`;
   try { writeFileSync(resolve(outPath), text, { flag: 'wx' }); } catch (e) { io.err(`refused: cannot create output (${e.code ?? e.message})\n`); return 1; }
