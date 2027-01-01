@@ -154,6 +154,13 @@ export function isNonTestHost(raw) {
 }
 
 /** Parses the Marketplace-held access log. Returns { count } or null after pushing refusals. */
+/** Strict RFC 1123 host[:port] rule, shared textually by C11 and C12: no trimming (whitespace anywhere fails), 1-63 char alnum labels with inner hyphens only, no empty label, name <= 253, optional numeric port 1-65535. */
+function isRfc1123HostPort(h) {
+  const m = /^([^:]*)(?::([0-9]{1,5}))?$/.exec(h);
+  if (!m || (m[2] !== undefined && !(Number(m[2]) >= 1 && Number(m[2]) <= 65535))) return false;
+  return m[1].length >= 1 && m[1].length <= 253 && m[1].split('.').every((l) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i.test(l));
+}
+
 const LOCAL_HOST = /^(localhost|127\.|\[?::1\]?(:\d+)?$|0\.0\.0\.0)|\.localhost(:\d+)?$|\.local(:\d+)?$|\.test(:\d+)?$/i;
 const BARE_IP = /^(\d{1,3}\.){3}\d{1,3}(:\d+)?$|^\[[0-9a-f:]+\](:\d+)?$/i;
 function checkMpLog(text, declaredCount, jr, now, maxHours, refuse) {
@@ -167,8 +174,8 @@ function checkMpLog(text, declaredCount, jr, now, maxHours, refuse) {
   if (!isStr(head.runId) || !isStr(head.targetHost)) refuse('MP_LOG_UNBOUND', 'marketplace log header needs runId and targetHost (no binding to the journey run or to a TEST host otherwise)');
   else {
     if (jr && jr.runId && head.runId.trim().toLowerCase() !== jr.runId.toLowerCase()) refuse('MP_RUNID_MISMATCH', 'marketplace log runId differs from the journey runId');
-    const h = head.targetHost.trim();
-    if (isNonTestHost(h) || LOCAL_HOST.test(h) || BARE_IP.test(h) || !/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d+)?$/i.test(h) || !h.includes('.')) refuse('MP_LOG_NOT_TEST', `marketplace log targetHost ${h} is not a named non-local TEST host`);
+    const h = head.targetHost;
+    if (isNonTestHost(h) || LOCAL_HOST.test(h) || BARE_IP.test(h) || !isRfc1123HostPort(h) || !h.includes('.')) refuse('MP_LOG_NOT_TEST', `marketplace log targetHost ${h} is not a named non-local TEST host`);
   }
   if (head.held !== true) refuse('MP_NOT_HELD', 'marketplace log does not say the Marketplace was held');
   if (!strictIso(head.coverageFromUtc) || !strictIso(head.coverageToUtc)) { refuse('BAD_TIMESTAMP', 'marketplace log coverageFromUtc and coverageToUtc must be ISO UTC times ending in Z'); return null; }

@@ -261,3 +261,14 @@ test('CLI: writes once, refuses overwrite, missing files and refused input write
     assert.equal(run([]).c, 2);
   } finally { delete process.env.KIORLY_C12_EVIDENCE_TEST; rmSync(dir, { recursive: true, force: true }); }
 });
+
+// ---- R5 LOW: one strict host rule, no trimming (whitespace anywhere refuses), RFC 1123 labels, optional port 1-65535 ----
+const L63 = 'a'.repeat(63); const L64 = 'a'.repeat(64); const LONG = `${L63}.`.repeat(4) + 'example.com';
+const R5_REFUSED = [' mp-test.example.net', 'mp-test.example.net ', 'mp-test.example.net\n', '\tmp-test.example.net', 'mp-test..example.net', 'mp.-test.example.net', 'mp-.test.example.net', 'mp.test-.example.net', '-mp.example.net', '.mp.example.net', 'mp-test.example.net:0', 'mp-test.example.net:99999', 'mp-test.example.net:65536', 'mp-test.example.net:', 'mp-test.example.net:80:80', `${L64}.example.com`, LONG, '8.8.8.8', '8.8.8.8:80', '[2001:db8::1]'];
+for (const h of R5_REFUSED) test(`R5 LOW: targetHost ${JSON.stringify(h.length > 40 ? h.slice(0, 20) + '...' : h)} is refused by the strict host rule`, () => {
+  const r = build(null, { log: mpLog({ header: { targetHost: h } }) });
+  assert.equal(r.ok, false); assert.ok(r.refusals.some((x) => x.code === 'MP_LOG_NOT_TEST'), JSON.stringify(r.refusals));
+});
+test('R5 LOW: ports 1 and 65535 and a 63-char label are accepted', () => {
+  for (const h of ['mp-test.example.net:1', 'mp-test.example.net:65535', `${L63}.example.com`]) { const r = build(null, { log: mpLog({ header: { targetHost: h } }) }); assert.equal(r.ok, true, h + JSON.stringify(r.refusals)); }
+});
