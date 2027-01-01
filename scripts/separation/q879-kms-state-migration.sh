@@ -73,10 +73,14 @@ while [ $# -gt 0 ]; do
 done
 case "$STEP" in preflight|backup|migrate|verify|rollback|finalize) ;; *) pre "unknown step: $STEP" ;; esac
 
+# ---- portable octal mode (feature probe, not OS name): GNU `stat -f` means filesystem status and prints junk on stdout, so probe `-c` once ----
+if stat -c '%a' / >/dev/null 2>&1; then _mode_of() { stat -c '%a' "$1" 2>/dev/null || true; }
+else _mode_of() { stat -f '%Lp' "$1" 2>/dev/null || true; }; fi
+
 # ---- L1/L2 (Q-1100): a verify attempt clears any earlier pass BEFORE the early gates, and a failed removal stops ----
 if [ "$APPLY" = 1 ] && [ "$STEP" = "verify" ]; then
   _pd="${PRIVATE_DIR:-}"; _pm=""
-  case "$_pd" in /*) [ -d "$_pd" ] && [ ! -L "$_pd" ] && _pm="$(stat -f '%Lp' "$_pd" 2>/dev/null || stat -c '%a' "$_pd" 2>/dev/null || true)";; esac
+  case "$_pd" in /*) [ -d "$_pd" ] && [ ! -L "$_pd" ] && _pm="$(_mode_of "$_pd")";; esac
   if [ "$_pm" = "700" ] && [ -e "${_pd%/}/q879-verify.txt" ]; then
     rm -f "${_pd%/}/q879-verify.txt" 2>/dev/null || true
     [ ! -e "${_pd%/}/q879-verify.txt" ] || pre "cannot clear the earlier q879-verify.txt; refusing to continue with a stale pass"
@@ -102,7 +106,7 @@ if [ "$APPLY" = 1 ]; then
   case "$PRIVATE_DIR" in /*) ;; *) pre "PRIVATE_DIR must be an absolute path" ;; esac
   [ -d "$PRIVATE_DIR" ] || pre "PRIVATE_DIR does not exist (create it with mktemp -d under \$HOME)"
   P="${PRIVATE_DIR%/}"
-  MODE="$(stat -f '%Lp' "$P" 2>/dev/null || stat -c '%a' "$P" 2>/dev/null || true)"
+  MODE="$(_mode_of "$P")"
   [ "$MODE" = "700" ] || pre "PRIVATE_DIR must be mode 700 (got ${MODE:-unknown})"
   P_REAL="$(cd "$P" && pwd -P)"; ROOT_REAL="$(cd "$ROOT" && pwd -P)"
   case "$P_REAL" in "$ROOT_REAL"|"$ROOT_REAL"/*) pre "PRIVATE_DIR must be outside the repo" ;; esac

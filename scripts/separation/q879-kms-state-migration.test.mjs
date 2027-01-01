@@ -284,6 +284,25 @@ test('full flow preflight, backup, migrate, verify; the only state write is refr
   assert.doesNotMatch(m.out + v.out + b.out, new RegExp(SECRET));
   assert.equal(run(fx, ['--apply', '--step', 'migrate'], env).rc, 3); // second migrate refused
 });
+// H3: stat portability. GNU `stat -f` is filesystem status: it prints junk on stdout (and exits non-zero for a bad format),
+// so a `stat -f ... || stat -c ...` fallback yields junk+mode and PRIVATE_DIR looks like a non-700 dir on Linux.
+const PERL_MODE = `perl -e 'printf "%o\\n", (stat $ARGV[0])[2] & 07777' "$2"`;
+const STAT_STUBS = {
+  gnu: `#!/bin/sh\ncase "$1" in -c) ${PERL_MODE.replace('$2', '$3')} ;; -f) printf '  File: "%s"\\n    ID: 0 Namelen: 255 Type: ext2/ext3\\n' "$3"; echo "stat: cannot read file system information for '$2': No such file or directory" >&2; exit 1 ;; *) exit 2 ;; esac\n`,
+  bsd: `#!/bin/sh\ncase "$1" in -f) ${PERL_MODE.replace('$2', '$3')} ;; *) echo "stat: illegal option -- $1" >&2; exit 1 ;; esac\n`,
+};
+for (const [flavour, body] of Object.entries(STAT_STUBS)) {
+  test(`PRIVATE_DIR mode 700 is detected with a ${flavour.toUpperCase()}-style stat (preflight and verify clear path)`, () => {
+    const fx = fixture(); const env = apply(fx);
+    fs.writeFileSync(path.join(fx.shim, 'bin/stat'), body, { mode: 0o755 });
+    const r = run(fx, ['--apply', '--step', 'preflight'], env);
+    assert.equal(r.rc, 0, r.out);
+    assert.doesNotMatch(r.out, /must be mode 700/);
+    fs.chmodSync(fx.priv, 0o755);
+    const bad = run(fx, ['--apply', '--step', 'preflight'], env);
+    assert.equal(bad.rc, 3); assert.match(bad.out, /must be mode 700 \(got 755\)/);
+  });
+}
 test('rollback restores the exact plaintext version and checks its sha256', () => {
   const fx = fixture(); const env = apply(fx);
   for (const s of ['preflight', 'backup', 'migrate']) assert.equal(run(fx, ['--apply', '--step', s], env).rc, 0);
