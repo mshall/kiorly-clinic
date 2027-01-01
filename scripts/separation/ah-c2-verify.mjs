@@ -13,7 +13,7 @@
 // Row state is COMPUTED (MET | NOT_MET | BLOCKED | STALE | NOT_RUN); a typed status key in the manifest is invalid.
 // Criterion 15 can never be MET: its best result is ELIGIBLE_FOR_FOUNDER_SIGNATURE and only the founder signs.
 //
-// Usage: node ah-c2-verify.mjs [--manifest path] [--reviews file.json] [--remote-heads file.json] [--registration-chain file.json] [--now ISO]
+// Usage: node ah-c2-verify.mjs [--manifest path] [--reviews file.json] [--remote-heads file.json] [--registration-chain file.json] [--c14-recheck inputs.json] [--now ISO]
 //                              [--json | --quiet] | --self-test
 // Exit: 0 ELIGIBLE_FOR_FOUNDER_SIGNATURE, 1 NO_GO, 2 INVALID_MANIFEST or bad input.
 import { readFileSync, existsSync } from 'node:fs';
@@ -23,6 +23,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { EVIDENCE_CLASSES, validateEvidenceClass } from './ah-c2-evidence-class.mjs';
 import { clinicDescendantAccepted } from './ah-c2-registration-chain.mjs';
 import { checkProvenance } from './ah-c2-record-provenance.mjs';
+import { c14ClassifierErrors } from './c14-classifier-evidence.mjs';
+import { makeRecheck } from './c14-recheck.mjs';
 
 export { validateEvidenceClass };
 
@@ -259,6 +261,13 @@ export function evaluateRow(row, ctx) {
       else if (!OPS[c.op](v, c.value)) add('NOT_MET', 'THRESHOLD_NOT_MET', `${c.metric} ${v} fails ${c.op} ${c.value}`);
     }
 
+    if (row.id === 14) for (const m of c14ClassifierErrors(ev)) add('NOT_MET', 'C14_CLASSIFIER_INCOMPLETE', m); // D7b: the classifier result must be in the record, consistent
+    if (row.id === 14) { // H3: the classifier is re-run at verify time; no recheck function, a throw or any mismatch is NOT_MET (never skipped)
+      let errs; try { errs = typeof ctx.c14Recheck === 'function' ? ctx.c14Recheck(ev, { candidate, remoteHeads: ctx.remoteHeads }) : ['recheck: not configured (pass --c14-recheck)']; } catch { errs = ['recheck: threw']; }
+      if (!Array.isArray(errs)) errs = ['recheck: returned no result'];
+      for (const m of errs) add('NOT_MET', 'C14_RECHECK_MISMATCH', m);
+    }
+
     // heads: evidence against candidate, then candidate against the current remote heads
     for (const repo of row.applicableRepos) {
       const want = candidate.repos[repo]?.sha ?? null;
@@ -424,7 +433,7 @@ export function evaluate(manifest, opts = {}) {
   const ctx = {
     manifest, candidate: manifest.candidate, policy: manifest.policy, now, registrationChain: opts.registrationChain ?? null,
     readEvidence: opts.readEvidence ?? (() => null),
-    reviews: opts.reviews ?? [], remoteHeads: opts.remoteHeads ?? null,
+    reviews: opts.reviews ?? [], remoteHeads: opts.remoteHeads ?? null, c14Recheck: opts.c14Recheck ?? null,
   };
   const rows = [...manifest.rows].sort((a, b) => a.id - b.id).map((r) => evaluateRow(r, ctx));
   const first14 = rows.filter((r) => r.id <= 14);
@@ -475,7 +484,7 @@ export async function main(argv = process.argv.slice(2)) {
     return bad.length === 0 ? 0 : 1;
   }
   const manifestPath = resolve(arg('--manifest', argv) ?? DEFAULT_MANIFEST);
-  let manifest, manifestBytes, reviews = [], remoteHeads = null, registrationChain = null;
+  let manifest, manifestBytes, reviews = [], remoteHeads = null, registrationChain = null, c14Recheck = null;
   try {
     manifestBytes = readFileSync(manifestPath);
     manifest = JSON.parse(String(manifestBytes));
@@ -487,6 +496,8 @@ export async function main(argv = process.argv.slice(2)) {
     }
     const hf = arg('--remote-heads', argv);
     if (hf) remoteHeads = readJson(resolve(hf), 'remote heads file');
+    const rk = arg('--c14-recheck', argv);
+    if (rk) c14Recheck = makeRecheck(resolve(rk));
     const cf = arg('--registration-chain', argv);
     if (cf) registrationChain = readJson(resolve(cf), 'registration chain file');
   } catch (e) {
@@ -501,7 +512,7 @@ export async function main(argv = process.argv.slice(2)) {
   };
   let report;
   try {
-    report = evaluate(manifest, { now: arg('--now', argv), readEvidence, reviews, remoteHeads, registrationChain, manifestSha256: sha256Hex(manifestBytes) });
+    report = evaluate(manifest, { now: arg('--now', argv), readEvidence, reviews, remoteHeads, registrationChain, c14Recheck, manifestSha256: sha256Hex(manifestBytes) });
   } catch {
     console.error('COULD_NOT_CHECK: evaluation failed (no verdict)'); // fixed text: nothing from the input, no stack trace
     return 2;

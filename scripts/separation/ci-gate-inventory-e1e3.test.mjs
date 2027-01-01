@@ -396,9 +396,12 @@ test('A10: the moved-Clinic-head failure names --allow-docs-only-descendant; oth
 test('A10: --registrable-out writes the same evidence minus exactly inputs and findings, and the record check accepts it', async () => {
   const rec = await import('./ah-c2-evidence-record.mjs');
   const c = cli(); const out = path.join(c.t, 'full.json'); const reg = path.join(c.t, 'record.json');
-  const res = await mainWith(c, ['--out', out, '--registrable-out', reg], stubRun({ main: c.r.h0, shas: [c.r.h0], rest: () => ({ files: [{ f: '_docs/agent-mailbox/q.md' }], parents: 1 }) }));
+  const stub = () => stubRun({ main: c.r.h0, shas: [c.r.h0], rest: () => ({ files: [{ f: '_docs/agent-mailbox/q.md' }], parents: 1 }) });
+  // D7b: a registrable record without the classifier result is refused (exit 3, nothing written); the strip itself is checked on the full evidence
+  assert.equal((await mainWith(c, ['--out', out, '--registrable-out', reg], stub())).code, 3); assert.ok(!fs.existsSync(reg));
+  const res = await mainWith(c, ['--out', out], stub());
   assert.ok([0, 1].includes(res.code), res.stderr); // the stub has no check runs, so the metrics are real non-zero results
-  const full = JSON.parse(fs.readFileSync(out, 'utf8')); const record = JSON.parse(fs.readFileSync(reg, 'utf8'));
+  const full = JSON.parse(fs.readFileSync(out, 'utf8')); const record = M.toRegistrableRecord(full);
   assert.ok('inputs' in full && 'findings' in full); assert.ok(!('inputs' in record) && !('findings' in record));
   assert.deepEqual(record, Object.fromEntries(Object.entries(full).filter(([k]) => k !== 'inputs' && k !== 'findings')));
   assert.ok(rec.validateRecord(full).some((e) => /unknown key "inputs"/.test(e))); // the schema is not loosened
@@ -409,7 +412,10 @@ test('A10: zero-metric collector evidence, stripped by toRegistrableRecord, pass
   const rec = await import('./ah-c2-evidence-record.mjs');
   const [d, o] = okInput(); const ev = M.measure({ declared: d, observed: o, now: new Date('2026-12-31T11:00:00Z'), environment: 'LOCAL' }).evidence;
   assert.ok(rec.validateRecord(ev).some((e) => /unknown key "findings"/.test(e)));
-  assert.deepEqual(rec.validateRecord(M.toRegistrableRecord(ev)), []);
+  const reg = M.toRegistrableRecord(ev);
+  assert.ok(rec.validateRecord(reg).every((e) => /classifier/.test(e))); // D7b: the only refusal is the missing classifier result, not the shape
+  const withCls = { ...reg, measured: { ...reg.measured, direct_push_class_a: 0, direct_push_class_b: 0, direct_push_class_c: 0 }, notes: `classifier baseline ${'1'.repeat(64)} rules ${'2'.repeat(64)} report ${'3'.repeat(64)}; direct 0; B/C (repo:sha:class:path, dispositioned marked): none` };
+  assert.deepEqual(rec.validateRecord(withCls), []);
 });
 test('A10: a record with non-zero metrics stays refused after stripping (real result, not a format defect)', async () => {
   const rec = await import('./ah-c2-evidence-record.mjs');
