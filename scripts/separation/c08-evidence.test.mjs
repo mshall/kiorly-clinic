@@ -1,0 +1,134 @@
+// Unit tests for c08-evidence.mjs (AH-C2 criterion 8 converter). FIXTURE_TESTED only: every name, SHA, host and count is invented.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { validateRecord, checkAgainstRow } from './ah-c2-evidence-record.mjs';
+import { buildEvidence, rowContext, main, sha256Hex, MAX_FILE_BYTES } from './c08-evidence.mjs';
+
+const MANIFEST = JSON.parse(readFileSync(new URL('../../_docs/separation/ah-c2-manifest.json', import.meta.url), 'utf8'));
+const ctx = rowContext(MANIFEST);
+const NOW = new Date('2026-12-28T12:00:00Z');
+const FILES = new Map();
+const put = (name, text) => { FILES.set(name, Buffer.from(text)); return { file: name, sha256: sha256Hex(Buffer.from(text)) }; };
+const readFile = (p) => { if (!FILES.has(p)) throw new Error('ENOENT'); return FILES.get(p); };
+
+const orph = (children = [{ child: 'a', parent: 'b', columns: ['x'], count: 0 }]) => ({ status: 'CLEAN', orphans: 0, counts: children });
+const lines = () => [
+  { id: 'p-verify', db: 'kiorly_provider', cmd: 'verify', exit: 0, json: { status: 'VERIFIED', bad: [] } },
+  { id: 'p-orphans', db: 'kiorly_provider', cmd: 'orphans', exit: 0, json: orph() },
+  { id: 'm-verify', db: 'kiorly_marketplace', cmd: 'verify', exit: 0, json: { status: 'VERIFIED', bad: [] } },
+  { id: 'm-orphans', db: 'kiorly_marketplace', cmd: 'orphans', exit: 0, text: 'checked; orphan_rows=0' },
+  { id: 'k-orphans', db: 'platform', cmd: 'orphans', exit: 0, json: orph() },
+  { id: 'k-covered-p', db: 'platform', cmd: 'verify', exit: 0, json: { status: 'VERIFIED', bad: [] } },
+  { id: 'k-covered-m', db: 'platform', cmd: 'verify', exit: 0, json: { status: 'VERIFIED', bad: [] } },
+];
+const rawDoc = () => ({ schema: 'c08-window-results/1', environment: 'TEST', runId: 'run-c8-1', targetHost: 'test-db.example.net', executedAtUtc: '2026-12-28T10:30:00Z', lines: lines() });
+const meta = () => ({ shaSet: Object.fromEntries(ctx.repos.map((r) => [r, MANIFEST.candidate.repos[r].sha])), verifiers: [{ agent: 'deepseek', session: 'd-c08' }, { agent: 'claude-independent-reviewer', session: 'c-c08' }], claimed: { databases_checked: 3, bad_tables: 0 } });
+const build = (mutRaw, mutIn, o = {}) => {
+  const doc = rawDoc(); if (mutRaw) mutRaw(doc);
+  const input = { raw: put('raw.json', o.rawText ?? JSON.stringify(doc)), meta: meta() };
+  if (mutIn) mutIn(input);
+  return buildEvidence(input, { now: o.now ?? NOW, ctx, heads: meta().shaSet, readFile });
+};
+const codes = (r) => r.refusals.map((x) => x.code);
+
+test('positive: counts computed from the raw file, record valid against row 8', () => {
+  const r = build();
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+  assert.deepEqual(r.evidence.measured, { databases_checked: 3, bad_tables: 0 });
+  assert.equal(r.evidence.criterion, 8); assert.equal(r.evidence.environment, 'TEST'); assert.equal(r.evidence.kind, 'MEASURED');
+  assert.equal(r.evidence.runId, 'run-c8-1');
+  assert.deepEqual(validateRecord(r.evidence), []);
+  assert.deepEqual(checkAgainstRow(r.evidence, MANIFEST, NOW).errs, []);
+  assert.match(r.evidence.notes, /operator-attested/);
+});
+
+const REDS = [
+  ['fixture marker notEvidence', (d) => { d.notEvidence = true; }, ['FIXTURE_AGGREGATE']],
+  ['fixture kind marker', (d) => { d.kind = 'local_fixture_aggregate'; }, ['FIXTURE_AGGREGATE']],
+  ['typed measured in raw', (d) => { d.measured = { databases_checked: 3, bad_tables: 0 }; }, ['TYPED_MEASURED']],
+  ['missing line is UNKNOWN not zero', (d) => { d.lines.pop(); }, ['LINE_MISSING']],
+  ['duplicate line', (d) => { d.lines.push({ ...d.lines[0] }); }, ['LINE_DUPLICATE']],
+  ['unknown line', (d) => { d.lines.push({ id: 'zz', db: 'x', cmd: 'verify', exit: 0, json: {} }); }, ['LINE_UNKNOWN']],
+  ['exit 5 not finished', (d) => { d.lines[0].exit = 5; }, ['LINE_NOT_CLEAN']],
+  ['exit 4 hard refused', (d) => { d.lines[1].exit = 4; }, ['LINE_NOT_CLEAN']],
+  ['bad[] non empty', (d) => { d.lines[0].json.bad = ['t1']; }, ['LINE_NOT_CLEAN']],
+  ['bad[] missing', (d) => { delete d.lines[0].json.bad; }, ['LINE_NOT_CLEAN']],
+  ['orphan count > 0', (d) => { d.lines[1].json.counts[0].count = 2; }, ['LINE_NOT_CLEAN']],
+  ['counts empty (vacuous scan)', (d) => { d.lines[1].json.counts = []; }, ['LINE_NOT_CLEAN']],
+  ['count string', (d) => { d.lines[1].json.counts[0].count = '0'; }, ['LINE_NOT_CLEAN']],
+  ['orphan_rows=3 text', (d) => { d.lines[3].text = 'orphan_rows=3'; }, ['LINE_NOT_CLEAN']],
+  ['wrong db for line', (d) => { d.lines[0].db = 'platform'; }, ['LINE_NOT_CLEAN']],
+  ['status mismatch', (d) => { d.lines[0].json.status = 'MISMATCH'; }, ['LINE_NOT_CLEAN']],
+  ['connection string', (d) => { d.lines[0].json.note = 'postgresql://u@h/db'; }, ['CONNECTION_STRING']],
+  ['env DEMO', (d) => { d.environment = 'DEMO'; }, ['ENV_NOT_TEST']],
+  ['env missing', (d) => { delete d.environment; }, ['ENV_NOT_TEST']],
+  ['runId missing', (d) => { delete d.runId; }, ['RUN_ID_MISSING']],
+  ['localhost host', (d) => { d.targetHost = 'localhost'; }, ['HOST_NOT_TEST']],
+  ['private ip host', (d) => { d.targetHost = '10.0.0.5'; }, ['HOST_NOT_TEST']],
+  ['hex ip host', (d) => { d.targetHost = '0x7f.0.0.1'; }, ['HOST_NOT_TEST']],
+  ['.internal host', (d) => { d.targetHost = 'db.internal'; }, ['HOST_NOT_TEST']],
+  ['.test host', (d) => { d.targetHost = 'db.test'; }, ['HOST_NOT_TEST']],
+  ['ipv6 ULA host', (d) => { d.targetHost = '[fd00::1]'; }, ['HOST_NOT_TEST']],
+  ['host missing', (d) => { delete d.targetHost; }, ['HOST_NOT_TEST']],
+  ['time not strict ISO', (d) => { d.executedAtUtc = '2026-12-28 10:30'; }, ['TIME_INVALID']],
+  ['impossible date', (d) => { d.executedAtUtc = '2026-02-31T10:30:00Z'; }, ['TIME_INVALID']],
+  ['future run', (d) => { d.executedAtUtc = '2026-12-28T13:00:00Z'; }, ['RUN_FUTURE']],
+  ['stale run', (d) => { d.executedAtUtc = '2026-12-20T10:00:00Z'; }, ['RUN_STALE']],
+];
+for (const [name, mut, want] of REDS) test(`refuses: ${name}`, () => {
+  const r = build(mut);
+  assert.equal(r.ok, false);
+  for (const c of want) assert.ok(codes(r).includes(c), `${codes(r)} should include ${c}`);
+});
+
+test('refuses: hash mismatch, missing file, oversize, non JSON, typed metrics in input', () => {
+  assert.ok(codes(build(null, (i) => { i.raw.sha256 = 'a'.repeat(64); })).includes('RAW_HASH_MISMATCH'));
+  assert.ok(codes(build(null, (i) => { i.raw.file = 'nope.json'; })).includes('RAW_MISSING'));
+  assert.ok(codes(build(null, (i) => { i.raw.sha256 = 'zz'; })).includes('RAW_MISSING'));
+  assert.ok(codes(build(null, null, { rawText: 'not json' })).includes('RAW_MALFORMED'));
+  const big = 'x'.repeat(MAX_FILE_BYTES + 1);
+  assert.ok(codes(build(null, null, { rawText: big })).includes('RAW_TOO_LARGE'));
+  assert.ok(codes(build(null, (i) => { i.measured = { databases_checked: 3, bad_tables: 0 }; })).includes('TYPED_MEASURED'));
+});
+
+test('claimed aggregate counts must equal the recomputation; claims never replace it', () => {
+  assert.ok(codes(build(null, (i) => { i.meta.claimed = { databases_checked: 2, bad_tables: 0 }; })).includes('CLAIM_MISMATCH'));
+  assert.ok(codes(build(null, (i) => { delete i.meta.claimed; })).includes('CLAIM_MISSING'));
+  assert.ok(codes(build(null, (i) => { i.meta.claimed = { databases_checked: 3, bad_tables: 1 }; })).includes('CLAIM_MISMATCH'));
+});
+
+test('refuses: shaSet missing, wrong head, placeholder; verifiers missing or same family', () => {
+  assert.ok(codes(build(null, (i) => { delete i.meta.shaSet.clinic; })).includes('SHASET_INVALID'));
+  assert.ok(codes(build(null, (i) => { i.meta.shaSet.clinic = '0123456789abcdef0123456789abcdef01234567'; })).includes('SHASET_MISMATCH'));
+  assert.ok(codes(build(null, (i) => { i.meta.verifiers = [i.meta.verifiers[0]]; })).includes('VERIFIERS_INVALID'));
+  assert.ok(codes(build(null, (i) => { i.meta.verifiers = [{ agent: 'claude-a', session: 's1' }, { agent: 'claude-b', session: 's2' }]; })).includes('VERIFIERS_INVALID'));
+});
+
+test('rowContext fails closed when row 8 changes shape', () => {
+  const m = JSON.parse(JSON.stringify(MANIFEST)); m.rows.find((r) => r.id === 8).threshold.checks[0].value = 4;
+  assert.throws(() => rowContext(m), /row 8/);
+});
+
+test('CLI: writes once, never overwrites, refuses nonzero and writes nothing', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'c08e-'));
+  try {
+    const raw = JSON.stringify(rawDoc()); writeFileSync(join(dir, 'raw.json'), raw);
+    const input = { raw: { file: 'raw.json', sha256: sha256Hex(Buffer.from(raw)) }, meta: meta() };
+    writeFileSync(join(dir, 'in.json'), JSON.stringify(input)); writeFileSync(join(dir, 'heads.json'), JSON.stringify(meta().shaSet));
+    const io = { out: () => {}, err: () => {} };
+    const argv = ['--results', join(dir, 'in.json'), '--heads', join(dir, 'heads.json'), '--out', join(dir, 'ev.json')];
+    process.env.KIORLY_C08_EVIDENCE_TEST = '1';
+    assert.equal(main([...argv, '--now', NOW.toISOString()], io), 0);
+    assert.deepEqual(validateRecord(JSON.parse(readFileSync(join(dir, 'ev.json'), 'utf8'))), []);
+    assert.equal(main([...argv, '--now', NOW.toISOString()], io), 1);
+    const bad = JSON.parse(raw); bad.notEvidence = true; const bt = JSON.stringify(bad); writeFileSync(join(dir, 'raw.json'), bt);
+    writeFileSync(join(dir, 'in.json'), JSON.stringify({ ...input, raw: { file: 'raw.json', sha256: sha256Hex(Buffer.from(bt)) } }));
+    const a2 = [...argv]; a2[5] = join(dir, 'ev2.json');
+    assert.equal(main([...a2, '--now', NOW.toISOString()], io), 1);
+    assert.equal(existsSync(join(dir, 'ev2.json')), false);
+    assert.equal(main([], io), 2);
+  } finally { delete process.env.KIORLY_C08_EVIDENCE_TEST; rmSync(dir, { recursive: true, force: true }); }
+});
