@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+// AH-C2 criterion 8 aggregator (class A, risk 3). Pure and offline: reads ONE local JSON file holding the recorded results of the 7 window
+// commands of `_docs/separation/C8_WINDOW_RUNBOOK_2026-12-28.md` (4 `verify` + 3 `orphans` of provider-group-sync.mjs) and derives the two
+// metrics no tool emits (runbook section 5): databases_checked and bad_tables. No database, no network, no AWS. It never edits the manifest and
+// never says MET (only the verifier does). Fail closed: a missing, duplicate, unknown or inconsistent line is a refusal.
+// Input: { lines: [{ id, db, cmd: 'verify'|'orphans', exit, json: { status, bad?: string[], orphans?: number, fks?: [{ child, count }] } }] }
+// ASSUMPTION (UNVERIFIED): the `orphans` JSON carries `orphans` (total) and `fks` [{child,count}]; confirm against provider-services main.
+// Usage: node scripts/separation/c8-reconcile-aggregate.mjs --in results.json      Exit: 0 all clean, 1 refused or not clean, 2 unreadable input.
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+export const DATABASES = ['kiorly_provider', 'kiorly_marketplace', 'platform'];
+export const EXPECTED_LINES = [
+  { id: 'p-verify', db: 'kiorly_provider', cmd: 'verify', status: 'VERIFIED' },
+  { id: 'p-orphans', db: 'kiorly_provider', cmd: 'orphans', status: 'CLEAN' },
+  { id: 'm-verify', db: 'kiorly_marketplace', cmd: 'verify', status: 'VERIFIED' },
+  { id: 'm-orphans', db: 'kiorly_marketplace', cmd: 'orphans', status: 'CLEAN' },
+  { id: 'k-orphans', db: 'platform', cmd: 'orphans', status: 'CLEAN' },
+  { id: 'k-covered-p', db: 'platform', cmd: 'verify', status: 'VERIFIED' },
+  { id: 'k-covered-m', db: 'platform', cmd: 'verify', status: 'VERIFIED' },
+];
+const CONN = /postgres(ql)?:\/\//i;
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+export function aggregate(lines) {
+  const refusals = [];
+  const refuse = (code, message) => refusals.push({ code, message });
+  const list = Array.isArray(lines) ? lines : [];
+  if (CONN.test(JSON.stringify(list))) refuse('CONNECTION_STRING', 'input contains a connection string; remove it, never record URLs');
+  const byId = new Map();
+  for (const l of list) {
+    if (!isObj(l) || typeof l.id !== 'string') { refuse('LINE_UNKNOWN', 'line without id'); continue; }
+    if (!EXPECTED_LINES.some((e) => e.id === l.id)) { refuse('LINE_UNKNOWN', `unknown line ${l.id}`); continue; }
+    if (byId.has(l.id)) { refuse('LINE_DUPLICATE', `duplicate line ${l.id}`); continue; }
+    byId.set(l.id, l);
+  }
+  const bad = new Set();
+  const okDbs = new Map(DATABASES.map((d) => [d, true]));
+  for (const e of EXPECTED_LINES) {
+    const l = byId.get(e.id);
+    if (!l) { refuse('LINE_MISSING', `missing line ${e.id}`); okDbs.set(e.db, false); continue; }
+    let clean = true;
+    if (l.db !== e.db || l.cmd !== e.cmd) { refuse('DB_MISMATCH', `${e.id} must be ${e.cmd} on ${e.db}`); clean = false; }
+    const j = isObj(l.json) ? l.json : {};
+    if (l.exit !== 0) clean = false;
+    if (e.cmd === 'verify') {
+      const b = Array.isArray(j.bad) ? j.bad.filter((x) => typeof x === 'string') : null;
+      if (b === null) { refuse('BAD_MISSING', `${e.id} has no bad[]`); clean = false; }
+      else { b.forEach((t) => bad.add(t)); if (b.length) { refuse('BAD_NOT_EMPTY', `${e.id} bad[] has ${b.length} table(s)`); clean = false; } }
+    } else {
+      const children = Array.isArray(j.fks) ? j.fks.filter((f) => isObj(f) && f.count > 0) : [];
+      children.forEach((f) => bad.add(String(f.child)));
+      if (!(j.orphans === 0) && children.length === 0) bad.add(`<unknown:${e.id}>`); // orphans reported without a child list: never zero
+      if (j.orphans !== 0 || children.length) clean = false;
+    }
+    if (l.exit === 0 && j.status !== e.status) { refuse('STATUS_MISMATCH', `${e.id} status ${j.status} is not ${e.status}`); clean = false; }
+    if (!clean) okDbs.set(e.db, false);
+  }
+  const metrics = { databases_checked: [...okDbs.values()].filter(Boolean).length, bad_tables: bad.size };
+  if (byId.size === 0) metrics.databases_checked = 0;
+  const ok = refusals.length === 0 && metrics.databases_checked === 3 && metrics.bad_tables === 0;
+  const summary = `${EXPECTED_LINES.map((e) => `${e.id}:${byId.get(e.id)?.exit ?? 'NA'}`).join(' ')} databases_checked=${metrics.databases_checked} bad_tables=${metrics.bad_tables}`;
+  return { ok, metrics, refusals, summary };
+}
+
+export function main(argv, print = console.log) {
+  const i = argv.indexOf('--in');
+  let input;
+  try { input = JSON.parse(readFileSync(argv[i + 1], 'utf8')); } catch { print('usage: c8-reconcile-aggregate.mjs --in results.json (unreadable input)'); return 2; }
+  const r = aggregate(input?.lines);
+  print(r.summary);
+  r.refusals.forEach((x) => print(`REFUSED ${x.code}: ${x.message}`));
+  return r.ok ? 0 : 1;
+}
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) process.exit(main(process.argv.slice(2)));

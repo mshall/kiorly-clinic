@@ -1,0 +1,72 @@
+// Unit tests for c8-reconcile-aggregate.mjs (AH-C2 criterion 8 aggregator). FIXTURE_TESTED only: every name and number is invented, synthetic.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { aggregate, EXPECTED_LINES, main } from './c8-reconcile-aggregate.mjs';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const L = (id, db, cmd, extra = {}) => ({ id, db, cmd, exit: 0, json: cmd === 'orphans' ? { status: 'CLEAN', orphans: 0, fks: [] } : { status: 'VERIFIED', bad: [] }, ...extra });
+const good = () => [
+  L('p-verify', 'kiorly_provider', 'verify'), L('p-orphans', 'kiorly_provider', 'orphans'),
+  L('m-verify', 'kiorly_marketplace', 'verify'), L('m-orphans', 'kiorly_marketplace', 'orphans'),
+  L('k-orphans', 'platform', 'orphans'), L('k-covered-p', 'platform', 'verify'), L('k-covered-m', 'platform', 'verify'),
+];
+
+test('the runbook lists exactly 7 command lines: 4 verify and 3 orphans', () => {
+  assert.equal(EXPECTED_LINES.length, 7);
+  assert.equal(EXPECTED_LINES.filter((l) => l.cmd === 'verify').length, 4);
+  assert.equal(EXPECTED_LINES.filter((l) => l.cmd === 'orphans').length, 3);
+});
+test('positive: databases_checked 3, bad_tables 0, expected string stable', () => {
+  const r = aggregate(good());
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+  assert.deepEqual(r.metrics, { databases_checked: 3, bad_tables: 0 });
+  assert.equal(aggregate(good()).summary, r.summary);
+});
+test('a nonzero exit drops that database from databases_checked', () => {
+  const l = good(); l[2].exit = 5; l[2].json = { status: 'MISMATCH', bad: ['BookingIntent'] };
+  const r = aggregate(l);
+  assert.equal(r.ok, false);
+  assert.equal(r.metrics.databases_checked, 2);
+  assert.equal(r.metrics.bad_tables, 1);
+});
+test('bad_tables counts distinct names across bad[] and orphan FK children with count > 0', () => {
+  const l = good();
+  l[0].json = { status: 'MISMATCH', bad: ['A', 'B'] }; l[0].exit = 5;
+  l[2].json = { status: 'MISMATCH', bad: ['B'] }; l[2].exit = 5;
+  l[4].json = { status: 'ORPHANS', orphans: 3, fks: [{ child: 'C', count: 2 }, { child: 'A', count: 1 }, { child: 'D', count: 0 }] }; l[4].exit = 5;
+  assert.equal(aggregate(l).metrics.bad_tables, 3); // A, B, C
+});
+test('exit 0 with a wrong status or a non-empty bad[] is refused (no silent pass)', () => {
+  const l = good(); l[1].json = { status: 'ORPHANS', orphans: 0, fks: [] };
+  assert.ok(aggregate(l).refusals.some((x) => x.code === 'STATUS_MISMATCH'));
+  const m = good(); m[0].json = { status: 'VERIFIED', bad: ['X'] };
+  assert.ok(aggregate(m).refusals.some((x) => x.code === 'BAD_NOT_EMPTY'));
+});
+test('orphans > 0 without a child list is bad (unknown), never zero', () => {
+  const l = good(); l[3].exit = 5; l[3].json = { status: 'ORPHANS', orphans: 2 };
+  assert.ok(aggregate(l).metrics.bad_tables >= 1);
+});
+test('missing, duplicate, unknown or wrong-database lines are refused; databases_checked never exceeds 3', () => {
+  assert.ok(aggregate(good().slice(1)).refusals.some((x) => x.code === 'LINE_MISSING'));
+  assert.ok(aggregate([...good(), L('p-verify', 'kiorly_provider', 'verify')]).refusals.some((x) => x.code === 'LINE_DUPLICATE'));
+  assert.ok(aggregate([...good(), L('zz', 'kiorly_provider', 'verify')]).refusals.some((x) => x.code === 'LINE_UNKNOWN'));
+  const w = good(); w[0].db = 'platform';
+  assert.ok(aggregate(w).refusals.some((x) => x.code === 'DB_MISMATCH'));
+  assert.equal(aggregate([]).metrics.databases_checked, 0);
+});
+test('secrets guard: a connection string anywhere in the input is refused', () => {
+  const l = good(); l[0].json.note = 'postgres://user:pw@host/db';
+  assert.ok(aggregate(l).refusals.some((x) => x.code === 'CONNECTION_STRING'));
+});
+test('CLI: exit 0 writes summary for good input, exit 1 for bad, exit 2 for unreadable', () => {
+  const d = mkdtempSync(join(tmpdir(), 'c8agg-'));
+  try {
+    const f = join(d, 'in.json'); writeFileSync(f, JSON.stringify({ lines: good() }));
+    const out = []; assert.equal(main(['--in', f], (s) => out.push(s)), 0); assert.match(out.join('\n'), /databases_checked=3 bad_tables=0/);
+    const b = good(); b[0].exit = 5; writeFileSync(f, JSON.stringify({ lines: b }));
+    assert.equal(main(['--in', f], () => {}), 1);
+    assert.equal(main(['--in', join(d, 'nope.json')], () => {}), 2);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
