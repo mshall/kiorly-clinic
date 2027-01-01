@@ -20,6 +20,8 @@ import { pathToFileURL } from 'node:url';
 export class InputError extends Error {}
 const HEX64 = /^[0-9a-f]{64}$/;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+// finished_at must look like a date-time (ledger.read ISO, or a psql timestamptz paste); anything else is unfinished.
+const TIMESTAMP = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])[T ]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]\d{2}(:?\d{2})?)?$/;
 const isCount = (v) => Number.isInteger(v) && v >= 0;
 export const sha256Hex = (buf) => createHash('sha256').update(buf).digest('hex');
 
@@ -54,10 +56,11 @@ export function readTree(dir) {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new InputError(`tree is not a directory: ${dir}`);
   const map = new Map();
   for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.isSymbolicLink()) throw new InputError(`symlink in migration tree: ${e.name}`);
     if (!e.isDirectory()) continue;
     const f = join(dir, e.name, 'migration.sql');
     if (!existsSync(f)) throw new InputError(`migration directory without migration.sql: ${e.name}`);
-    map.set(e.name, sha256Hex(readFileSync(f)));
+    try { map.set(e.name, sha256Hex(readFileSync(f))); } catch (x) { throw new InputError(`cannot read ${e.name}/migration.sql: ${x.code ?? x.name}`); }
   }
   return map;
 }
@@ -70,7 +73,7 @@ export function checkDatabase({ rows, expected, expectRows, notValid }) {
   for (const r of rows) {
     if (seen.has(r.name)) { duplicates++; continue; }
     seen.add(r.name);
-    if (r.finishedAt === '' || r.rolledBackAt !== '') unfinished++;
+    if (!TIMESTAMP.test(r.finishedAt) || r.rolledBackAt !== '') unfinished++;
     const want = expected.get(r.name);
     if (want === undefined) { unknown++; continue; }
     if (!HEX64.test(r.checksum) || r.checksum !== want) mismatches++;

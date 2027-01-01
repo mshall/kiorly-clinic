@@ -1,7 +1,7 @@
 // Tests for the offline C6 ledger checker. FIXTURE_TESTED, synthetic data only (temp dirs, no database, no network).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -130,4 +130,36 @@ test('CLI: exit codes 0, 1 and 2, and no secret-like output', () => {
 });
 test('main returns 2 for a missing file', () => {
   assert.equal(main(['/nonexistent/c6.json'], () => {}, () => {}), 2);
+});
+// M1 (review 363): finished_at must be timestamp-shaped, not merely non-empty.
+for (const junk of ['NULL', '(null)', 'null', '\\N', 'x', '-', '2027-01-01', '2027-01-01 ', 'yesterday', '2027-13-01 10:00:00+00x']) {
+  test(`finished_at ${JSON.stringify(junk)} counts as unfinished`, () => {
+    const t = tree(3);
+    const rows = [...t.rows]; rows[0] = rows[0].replace(`|${TS}|`, `|${junk}|`);
+    const r = run(input(t, {}, rows));
+    assert.equal(r.pass, false); assert.equal(r.databases.db.metrics.unfinished, 1);
+  });
+}
+for (const ok of ['2026-12-01 10:22:33.123+00', '2026-12-01T10:22:33Z', '2026-12-01T10:22:33.123456Z', '2026-12-01 10:22:33+02:00', '2026-12-01 10:22:33.5-0530', '2026-12-01 10:22:33']) {
+  test(`finished_at ${JSON.stringify(ok)} counts as finished`, () => {
+    const t = tree(3);
+    const rows = [...t.rows]; rows[0] = rows[0].replace(`|${TS}|`, `|${ok}|`);
+    const r = run(input(t, {}, rows));
+    assert.equal(r.pass, true); assert.equal(r.databases.db.metrics.unfinished, 0);
+  });
+}
+// L1 (review 363): an unreadable migration.sql is malformed input (exit 2), not a stack trace.
+test('migration.sql that is a directory throws InputError', () => {
+  const t = tree(2);
+  rmSync(join(t.dir, t.names[0], 'migration.sql'));
+  mkdirSync(join(t.dir, t.names[0], 'migration.sql'));
+  assert.throws(() => run(input(t)), InputError);
+});
+// L2 (review 363): a symlinked migration directory must not be silently skipped.
+test('symlinked migration directory throws InputError', () => {
+  const t = tree(2);
+  const other = mkdtempSync(join(tmpdir(), 'c6-link-')); made.push(other);
+  mkdirSync(join(other, 'real')); writeFileSync(join(other, 'real', 'migration.sql'), 'SELECT 9;\n');
+  symlinkSync(join(other, 'real'), join(t.dir, '20270101009999_link'));
+  assert.throws(() => run(input(t)), InputError);
 });
