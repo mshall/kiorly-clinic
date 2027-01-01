@@ -241,6 +241,15 @@ for (const h of HOSTS_REFUSED) test(`R2 LOW: target host ${JSON.stringify(h)} is
   const r = build(provRun(`h-${Buffer.from(h).toString('hex')}.log`, { header: { targetHost: h } }));
   assert.equal(r.ok, false); assert.ok(codes(r).includes('LOG_NOT_TEST'), codes(r).join());
 });
+const HOSTS_REFUSED_V6 = ['[::ffff:7f00:1]', '::ffff:7f00:1', '::ffff:a00:1', '::ffff:c0a8:1', '::ffff:127.0.0.1', '[::ffff:127.0.0.1]', '::ffff:ac10:1', '::ffff:a9fe:a9fe', '::ffff:6440:1', '::ffff:0:1', '::FFFF:7F00:1', '0:0:0:0:0:ffff:7f00:1', '::', '[::]', 'fc00::1', 'fdff::1', 'fe80::1', 'febf::1', '[fc00::1]:443'];
+for (const h of HOSTS_REFUSED_V6) test(`R3 LOW: IPv6 target host ${JSON.stringify(h)} is refused as a TEST target`, () => {
+  const r = build(provRun(`h6-${Buffer.from(h).toString('hex')}.log`, { header: { targetHost: h } }));
+  assert.equal(r.ok, false); assert.ok(codes(r).includes('LOG_NOT_TEST'), codes(r).join());
+});
+for (const h of ['::ffff:808:808', '::ffff:b00:1', '::ffff:ac20:1', '2001:db8::1', 'fec0::1']) test(`R3 LOW: public-mapped or global IPv6 host ${JSON.stringify(h)} is accepted`, () => {
+  const r = build(provRun(`ok6-${Buffer.from(h).toString('hex')}.log`, { header: { targetHost: h } }));
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+});
 for (const h of ['test.kiorly.example', 'test-api.kiorly.com', 'localhost-test.kiorly.com', 'test.kiorly.com:8443', '172.32.0.1', '11.0.0.1']) test(`R2 LOW: named or public target host ${JSON.stringify(h)} is accepted`, () => {
   const r = build(provRun(`ok-${Buffer.from(h).toString('hex')}.log`, { header: { targetHost: h } }));
   assert.equal(r.ok, true, JSON.stringify(r.refusals));
