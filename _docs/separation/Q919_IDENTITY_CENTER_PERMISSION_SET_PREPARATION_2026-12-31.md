@@ -5,7 +5,7 @@ Docs only. Nothing here was executed against AWS: no account read or change, no 
 - Procedure (Q-816): [`G2_OPTION_B_PERMISSION_SET_PROCEDURE_2026-12-31.md`](G2_OPTION_B_PERMISSION_SET_PROCEDURE_2026-12-31.md), below "Q-816 §n".
 - Decision card (Q-789): [`Q789_PERMISSION_SET_DECISION_CARD_2026-12-31.md`](Q789_PERMISSION_SET_DECISION_CARD_2026-12-31.md).
 
-Status: BUILT (text). Independent review: PR 1093 APPROVE at `26573d7c`; procedure review: reviewer-336 `20270101T0113Z` CHANGES_REQUESTED (0 High, 7 Medium, 9 Low) at the previous revision; fix round APPROVE by claude-review-worker-q1093 at `25214f3ea` (0 High, 0 Medium, 6 Low); r2 follow-up L1-L6 APPROVE by claude-review-worker-q1099 at `7b36edc2c` (0 High, 0 Medium, 3 Low, wording only); r3 clears R1-R3 in this revision (fresh review requested at this head). Every live result below is UNVERIFIED until the founder runs the check.
+Status: BUILT (text). Independent review: PR 1093 APPROVE at `26573d7c`; procedure review: reviewer-336 `20270101T0113Z` CHANGES_REQUESTED (0 High, 7 Medium, 9 Low) at the previous revision; fix round APPROVE by claude-review-worker-q1093 at `25214f3ea` (0 High, 0 Medium, 6 Low); r2 follow-up L1-L6 APPROVE by claude-review-worker-q1099 at `7b36edc2c` (0 High, 0 Medium, 3 Low, wording only); r3 R1-R3 APPROVE by claude-review-worker-q1101 at `3b3ac238d` (0 High, 0 Medium, 3 Low, wording only); r4 clears those Lows in this revision (fresh review requested at this head). Every live result below is UNVERIFIED until the founder runs the check.
 
 ## 0. Rules
 
