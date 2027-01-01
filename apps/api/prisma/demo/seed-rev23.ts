@@ -26,6 +26,7 @@ import { NURSE_SERVICE_CATALOGUE } from "../../src/nurse/nurse-services";
 import { PERSONAS } from "./demo-data";
 import { assertDemoSeedAllowed } from "../../src/common/demo-seed-guard";
 import { createPrismaClient } from "../../src/prisma/create-prisma-client";
+import { nurseDemoPasswordResetAllowed } from "./nurse-demo-password-reset";
 
 const DAY = 86_400_000;
 const MIN = 60_000;
@@ -82,8 +83,8 @@ export async function seedRev23(prisma: PrismaClient, opts: { at: (off: number, 
   for (const k of ["nsolo", "nagy"]) clinicOf[k] = (await prisma.clinic.findFirstOrThrow({ where: { tenantId: T[k] }, orderBy: { createdAt: "asc" } })).id;
   clinicOf.na = "demo_c_na_maadi"; clinicOf.df = "demo_c_df_mansoura";
 
-  // one password for every demo login (older runs used "demo")
-  await prisma.user.updateMany({ where: { email: { endsWith: "@nurse-demo.kiorly.test" } }, data: { passwordHash } });
+  // one password for every demo login (older runs used "demo"); I9: opt-in only (PRISMA_SEED_ENSURE_DEMO_PASSWORDS=true), never on a demo-marked environment
+  if (nurseDemoPasswordResetAllowed()) await prisma.user.updateMany({ where: { email: { endsWith: "@nurse-demo.kiorly.test" } }, data: { passwordHash } });
   const nurseUsers = await prisma.user.findMany({ where: { tenantId: { in: [T.nsolo, T.nagy] } } });
   const uByEmail = new Map(nurseUsers.map((u) => [u.email, u]));
   const nu = (local: string) => uByEmail.get(`${local}@nurse-demo.kiorly.test`)!;
