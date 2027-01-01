@@ -505,3 +505,72 @@ Nothing to workflows.
 2. Fix the shadow dispatch 403.
 3. Cut concurrent jobs per marketplace run (benchmark 8 two-service shards against 10): possibly 3 to 8 min, more when several PRs run together.
 4. Rebalance two-service shards by duration: about 1 to 3 min.
+
+## 2027-01-01T00:35Z - daily review 10 - Phase A (formal), Phase C recorder collecting
+
+No mailbox line starting `SEPARATION VERIFIED on TEST |` was found, so the formal phase stays A. No workflow changed. MEASURED with gh unless marked ESTIMATE or INFERRED. "Before" = review 9. Window for "new": since 2026-12-31T00:30Z. `[creative-tools]` not applicable: no UI/UX or design work.
+
+### Needs attention: marketplace main is red
+- Run 53059835060 (head 3e1c8062), both attempts: `passport-finance.int.spec.ts` and `commission-settlement.int.spec.ts` fail (api-integration shards 7 and 10).
+- Attempt 2 ran after 00:07Z on 1 Jan, so it was already past the UTC and Cairo midnight. INFERRED: a month or year rollover date bug, not a window that clears by waiting. Root cause UNVERIFIED.
+
+### CI wall minutes, primary workflow (success + failure; main = push up to 20, PR up to 10; before > now)
+| Repo | main P50 | main P95 | PR P50 | PR P95 | new main/PR | new fails main/PR |
+|---|---|---|---|---|---|---|
+| marketplace | 15.5 > 14.3 | 31.5 > 31.5 | 11.5 > 6.9 | 33.0 > 14.0 | 2/4 | 1/0 |
+| provider-services | 13.1 > 13.1 | 22.7 > 24.3 | 11.0 > 11.0 | 13.6 > 13.6 | 1/1 | 0/0 |
+| clinic (CI test) | no push runs | n/a | 9.8 > 16.0 | 11.7 > 18.6 | 0/10 | n/a/4 |
+| account | 11.4 > 11.4 | 27.0 > 27.0 | 10.3 > 10.2 | 13.9 > 13.9 | 0/0 | 0/0 |
+| pharmacy | 13.0 > 13.0 | 20.0 > 20.0 | 11.0 > 11.0 | 17.6 > 17.6 | 0/1 | 0/0 |
+| lab | 13.6 > 13.6 | 29.4 > 29.4 | 12.1 > 12.1 | 19.0 > 19.0 | 0/0 | 0/0 |
+| radiology | 10.2 > 10.2 | 19.9 > 19.9 | 11.3 > 11.3 | 13.1 > 13.1 | 0/0 | 0/0 |
+| dental | 9.5 > 9.5 | 23.1 > 23.1 | 9.2 > 9.2 | 12.3 > 12.3 | 0/0 | 0/0 |
+| workspace (architecture) | 1.7 > 1.7 | 3.8 > 5.4 | 1.8 > 1.8 | 2.1 > 2.1 | 1/1 | 0/0 |
+| backend-components | 6.6 > 6.6 | 10.0 > 10.0 | 6.7 > 6.7 | 10.7 > 10.7 | 0/0 | 0/0 |
+| ui-components | 7.4 > 7.4 | 17.6 > 17.6 | 4.7 > 4.7 | 10.0 > 10.0 | 0/0 | 0/0 |
+
+- Percentiles are nearest-rank (P95 of 10 = max). Runner minutes per run were not recomputed, except the collector's one marketplace main sample (137.7).
+- Clinic PR slowdown: in the 10 new runs the longest job queue was 6 to 11 min in 8 of them; the two with under 2 min queue took 10.9 and 11.2 min. INFERRED: account 20-job cap when several PRs run together (R1). Static is the longest job (P50 7.5 min), then integration shard 1/4 (6.2).
+- Marketplace PR improvement rests on 4 new runs; not attributed to any change.
+- Target "normal PR P95 <= 8 min" NOT met (not segmented by risk): clinic 18.6, marketplace 14.0, provider 13.6, backend-components 10.7.
+- PR created-to-merged since review 9, P50 / P95 minutes (n), includes review waiting: clinic 23 / 228 (36), marketplace 34 / 86 (2), provider 16 (1), workspace 3 (1).
+- Open PRs: clinic 7, backend-components 4, marketplace 3, pharmacy 1. No repo at the 10 PR rule.
+
+### Two-service watch (marketplace)
+- Ran on 19 of 20 main and 6 of 10 PR sample runs. Shard max P50 / P95: main 6.3 / 6.8, PR 6.3 / 6.6. Imbalance P50 main 2.9, PR 3.0.
+- Job queue P50 / P95: main 0.3 / 8.1 min, PR 0.1 / 3.2; 41 jobs per main run.
+- Prepare and aggregate step times not re-measured.
+
+### Failures
+- Clinic PR runs 53052260354, 53052248765, 53052093615, 53052084272: same static step (repo tooling tests, stale base after H0); all four branches passed on the 23:33Z reruns.
+- Marketplace main 53059835060: see above.
+
+### Phase C (stats.mjs from marketplace main 3e1c8062, ledger from phase-c-ledger)
+6.72 of 7 days; 157 PRs recorded, 96 narrowed, 81 of 30 compared (8 shadow, 73 main reused), 12 waiting; missed 0 confirmed, 5 open candidates; false-positive selections 2; accuracy 0.938 (was 0.936); not ready. Day 7 is 07:17Z today.
+
+The 5 candidates, read-only evidence for the recorder owner (no verdict written; every "likely" is INFERRED):
+| PR | Skipped or partial | Full run | What failed there |
+|---|---|---|---|
+| 593 | two-service | 52015518053 | shard 10 `lab-correction-wallet.int.spec.ts` "suite failed to run" (also `secrets`) |
+| 594 | two-service | 51951394982 | no failing leaf job found in the latest attempt |
+| 648 | api-integration partial | 52084152769 | `growth-performance.int.spec.ts` p95 budget; likely timing flake |
+| 673 | api-integration partial | 52128023756 | same performance budget test; likely timing flake |
+| 697 | api-integration partial | 52201111981 | `audit-outbox-replay-chain.int.spec.ts`; not classified |
+
+- Shadow dispatch: `gh api POST .../git/refs` returns 403 "Resource not accessible by integration" (28 failed events in the ledger in total, 3 since review 9). The job token cannot create refs. Changing that permission is the recorder owner's work with review.
+- PR run mean 83.15 runner-min.
+
+### Item 12
+- Full-suite execution: two-service 19/20 main, 6/10 PR samples. Legitimately skipped: 96 of 157 recorded PRs narrowed something.
+- Missed regressions: 0 confirmed. Contract failures: none seen (no consumer contract suite).
+- Not measured: cache hit rate, provider preparation, dependency install, Prisma, DB init, provider restarts, jest time per suite, artifact handling, agent waiting and blocked time, flaky rate. R2 to R6 not re-checked.
+- Collector: 17 rows added, dashboard updated, no error seen.
+
+### Applied this run
+Nothing to workflows. Disk free was 130 GiB (below the 150 floor); no install or build was run.
+
+### Remaining improvements (ESTIMATE)
+1. Fix marketplace main (the two date-dependent money tests).
+2. Triage the 5 Phase C candidates; fix the shadow dispatch 403.
+3. Cut concurrent jobs per marketplace and clinic run: possibly 3 to 8 min when PRs run together.
+4. Rebalance two-service shards by duration: about 1 to 3 min.
