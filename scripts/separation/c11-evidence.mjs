@@ -31,6 +31,7 @@ export const MAX_GAP_MS = 1000;
 export const MIN_SAMPLES = 20;
 export const RELEASE_MARGIN_MS = 5000; // log must span release-start/end plus this margin
 export const MERGE_TOLERANCE_MS = 5000; // non-200 bursts this close are one disruption (flapping), not several short ones
+export const MEASURED_LOG_TOLERANCE_MS = 300_000; // measuredAtUtc must fall within 5 min after the last probe sample (typing and hashing delay); an old log cannot be re-dated
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_MANIFEST = join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json');
 const HEX40 = /^[0-9a-f]{40}$/;
@@ -60,6 +61,28 @@ export function rowContext(manifest) {
   return { repos: row.applicableRepos, maxHours: hours, maxOutage: outage.value, minVerifiers, minForeign, authorFamilies: new Set(authorFamilies), families: manifest.policy.families ?? [], manifest };
 }
 
+/** True when a header targetHost cannot be a named TEST environment: loopback, RFC1918, CGNAT, link-local, private/link-local IPv6, numeric or hex IP forms, single-label names, and .localhost/.local/.internal/.lan/.home.arpa names. A dotted DNS name, or a public IPv4 literal, passes (a TEST box may be a bare public address). Same LOG_NOT_TEST contract as before. */
+export function isNonTestHost(raw) {
+  let h = String(raw).trim().toLowerCase();
+  if (h === '') return true;
+  const br = /^\[([^\]]*)\](?::\d+)?$/.exec(h);
+  if (br) h = br[1]; else if ((h.match(/:/g) ?? []).length === 1) h = h.replace(/:\d+$/, '');
+  h = h.replace(/\.$/, '');
+  if (h.includes(':')) { // IPv6 literal
+    const mapped = /^(?:0*:)*:ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(h) ?? /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(h);
+    if (mapped) return isNonTestHost(mapped[1]);
+    return h === '::' || h === '::1' || /^f[cd]/.test(h) || /^fe[89ab]/.test(h) || !/^[0-9a-f:]+$/.test(h);
+  }
+  const labels = h.split('.');
+  if (labels.every((l) => /^(0x[0-9a-f]+|\d+)$/.test(l))) { // numeric form: dotted quad, or decimal/hex/short forms
+    if (labels.length !== 4 || labels.some((l) => !/^\d{1,3}$/.test(l) || Number(l) > 255)) return true;
+    const [a, b] = labels.map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  }
+  if (labels.length < 2) return true; // localhost, single-label names
+  return /\.(localhost|local|internal|lan|home\.arpa)$/.test(h);
+}
+
 /** Parses and measures one probe log. Returns { err: {code,message} } or { other200Bad, outage, otherSamples, runId, endMs }. */
 function measureLog(buf, direction, shaSet) {
   const bad = (code, message) => ({ err: { code, message } });
@@ -70,7 +93,7 @@ function measureLog(buf, direction, shaSet) {
   if (head.releasedService !== RELEASED[direction]) return bad('LOG_DIRECTION_MISMATCH', `header releasedService ${head.releasedService} does not match ${direction}`);
   if (!(Number.isFinite(head.intervalMs) && head.intervalMs > 0 && head.intervalMs <= MAX_INTERVAL_MS)) return bad('PROBE_TOO_COARSE', `header intervalMs must be a number at most ${MAX_INTERVAL_MS}`);
   if (!isStr(head.runId) || !isStr(head.targetHost) || !isObj(head.shas)) return bad('LOG_UNBOUND', 'header needs runId, targetHost and shas (released SHA per service)');
-  if (/^(localhost|127\.|\[?::1\]?$|0\.0\.0\.0)|\.localhost$|\.local$/i.test(head.targetHost.trim())) return bad('LOG_NOT_TEST', `header targetHost ${head.targetHost} is a local host, not the TEST environment`);
+  if (isNonTestHost(head.targetHost)) return bad('LOG_NOT_TEST', `header targetHost ${head.targetHost} is a loopback, private, link-local or internal host, not a named TEST host`);
   for (const svc of ['marketplace', 'provider-services']) if (!HEX40.test(head.shas[svc] ?? '') || head.shas[svc] !== shaSet?.[svc]) return bad('LOG_SHA_MISMATCH', `header shas.${svc} is missing or differs from meta.shaSet.${svc}`);
   const released = []; const other = []; const markers = []; let last = -Infinity; let summary = null; let first = Infinity;
   for (const l of lines.slice(1)) {
@@ -149,8 +172,8 @@ export function buildEvidence(input, opts) {
         const m = measureLog(buf, r.direction, isObj(meta?.shaSet) ? meta.shaSet : null);
         if (m.err) refuse(m.err.code, `${r.direction}: ${m.err.message}`);
         else {
-          if (runIds.has(m.runId)) refuse('RUNID_DUPLICATE', `${r.direction}: runId ${m.runId} already used by the other direction`);
-          runIds.add(m.runId); logEnd = m.endMs;
+          if (runIds.has(m.runId.trim().toLowerCase())) refuse('RUNID_DUPLICATE', `${r.direction}: runId ${m.runId} already used by the other direction`);
+          runIds.add(m.runId.trim().toLowerCase()); logEnd = m.endMs;
           if (m.other200Bad > 0) refuse('OTHER_NON200', `${r.direction}: ${m.other200Bad} non-200 sample(s) of the other service`);
           non200 += m.other200Bad;
           if (r.direction === 'provider-release') { outageMax = Math.max(outageMax, m.outage); if (m.outage > ctx.maxOutage) refuse('OUTAGE_ABOVE_THRESHOLD', `Provider outage ${m.outage} s, need at most ${ctx.maxOutage}`); }
@@ -162,7 +185,12 @@ export function buildEvidence(input, opts) {
     if (!strictIso(r.measuredAtUtc)) refuse('BAD_TIMESTAMP', `${r.direction}.measuredAtUtc must be an ISO UTC time ending in Z`);
     else if (ts > now.getTime()) refuse('FUTURE_TIMESTAMP', `${r.direction}.measuredAtUtc is in the future`);
     else if ((now.getTime() - ts) / 3_600_000 > ctx.maxHours) refuse('STALE_TIMESTAMP', `${r.direction}.measuredAtUtc is older than ${ctx.maxHours} h`);
-    else { executed = Math.min(executed, ts); if (logEnd !== null && ts < logEnd) refuse('MEASURED_BEFORE_LOG', `${r.direction}.measuredAtUtc is earlier than the last sample of its log`); }
+    else {
+      executed = Math.min(executed, ts);
+      if (logEnd !== null && ts < logEnd) refuse('MEASURED_BEFORE_LOG', `${r.direction}.measuredAtUtc is earlier than the last sample of its log`);
+      else if (logEnd !== null && ts - logEnd > MEASURED_LOG_TOLERANCE_MS) refuse('MEASURED_LOG_GAP', `${r.direction}.measuredAtUtc is more than ${MEASURED_LOG_TOLERANCE_MS / 1000} s after the last sample of its log (the log window must end at the measurement)`);
+    }
+    if (logEnd !== null && (now.getTime() - logEnd) / 3_600_000 > ctx.maxHours) refuse('LOG_STALE', `${r.direction}: the log ends more than ${ctx.maxHours} h ago (evidence-age rule of the policy)`);
     logEnd = null;
   }
 

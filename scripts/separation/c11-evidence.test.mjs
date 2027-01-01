@@ -10,15 +10,15 @@ import { buildEvidence, rowContext, main, sha256Hex, DIRECTIONS } from './c11-ev
 const MANIFEST = JSON.parse(readFileSync(new URL('../../_docs/separation/ah-c2-manifest.json', import.meta.url), 'utf8'));
 const ctx = rowContext(MANIFEST);
 const NOW = new Date('2026-12-28T12:00:00Z');
-const T0 = Date.parse('2026-12-28T08:00:00Z');
+const T0 = Date.parse('2026-12-28T08:58:00Z'); // logs end 08:59 (60 s) to 09:00:30 (90 s): inside the 300 s log-to-measuredAt tolerance
 const iso = (ms) => new Date(ms).toISOString().replace('.000Z', 'Z');
 // probe log (NDJSON): header + 0.5 s samples of both services. `down` = [fromSec, toSec) the released service answers 503; `badOther` = seconds at which the OTHER service answers 500.
 const SHAS = Object.fromEntries(['marketplace', 'provider-services'].map((r) => [r, MANIFEST.candidate.repos[r].sha]));
-function log({ released, other, seconds = 60, down = null, badOther = [], header = {}, skip = [], skipReleased = [], stopReleasedAt = null, markers = [8, 50], trailer = true, trailerFix = {}, runId = null } = {}) {
+function log({ released, other, seconds = 60, down = null, badOther = [], header = {}, skip = [], skipReleased = [], stopReleasedAt = null, markers = [8, 50], trailer = true, trailerFix = {}, runId = null, t0 = T0 } = {}) {
   const lines = [JSON.stringify({ kind: 'header', format: 'c11-probe/1', environment: 'TEST', intervalMs: 500, releasedService: released, runId: runId ?? `run-${released}`, targetHost: 'test.kiorly.example', shas: SHAS, ...header })];
   const n = { [released]: 0, [other]: 0 }; const bad = { [released]: 0, [other]: 0 };
   for (let i = 0; i < seconds * 2; i++) {
-    const s = i / 2; const t = iso(T0 + s * 1000);
+    const s = i / 2; const t = iso(t0 + s * 1000);
     if (markers && s === markers[0]) lines.push(JSON.stringify({ kind: 'marker', event: 'release-start', t }));
     if (markers && s === markers[1]) lines.push(JSON.stringify({ kind: 'marker', event: 'release-end', t }));
     if (!skip.includes(s)) { const st = badOther.includes(s) ? 500 : 200; lines.push(JSON.stringify({ t, service: other, status: st })); n[other]++; if (st !== 200) bad[other]++; }
@@ -31,7 +31,7 @@ const FILES = new Map();
 const put = (name, text) => { FILES.set(name, Buffer.from(text)); return { logFile: name, logSha256: sha256Hex(Buffer.from(text)) }; };
 const readOutput = (p) => { if (!FILES.has(p)) throw new Error('ENOENT'); return FILES.get(p); };
 const runP = (o = {}) => ({ direction: 'provider-release', measuredAtUtc: '2026-12-28T09:00:00Z', ...put(o.name ?? 'p.log', log({ released: 'provider-services', other: 'marketplace', down: [20, 27.5], ...o.log })) });
-const runM = (o = {}) => ({ direction: 'marketplace-release', measuredAtUtc: '2026-12-28T09:30:00Z', ...put(o.name ?? 'm.log', log({ released: 'marketplace', other: 'provider-services', down: [10, 14], ...o.log })) });
+const runM = (o = {}) => ({ direction: 'marketplace-release', measuredAtUtc: '2026-12-28T09:01:00Z', ...put(o.name ?? 'm.log', log({ released: 'marketplace', other: 'provider-services', down: [10, 14], ...o.log })) });
 const good = () => ({
   runs: [runP(), runM()],
   meta: {
@@ -216,4 +216,37 @@ test('rowContext throws when manifest row 11 changes shape; DIRECTIONS fixed', (
 test('notes record each log file and hash', () => {
   const d = JSON.parse(build(good()).evidence.notes.split('c11-evidence/1 detail ')[1]);
   assert.equal(d.runs[0].logSha256.length, 64);
+});
+
+// ---- pre-review round 2 (1 Jan 2027): log window bound to measuredAtUtc, private hosts, runId case ----
+const endOf = (t0, seconds = 60) => t0 + (seconds * 2 - 1) * 500; // last sample time
+test('R2 MED: a 30-day-old log with a fresh typed measuredAtUtc is refused', () => {
+  const x = good(); Object.assign(x.runs[0], put('old.log', log({ released: 'provider-services', other: 'marketplace', down: [20, 24], t0: T0 - 30 * 86_400_000 })));
+  const r = build(x); assert.equal(r.ok, false); assert.ok(codes(r).includes('MEASURED_LOG_GAP'), codes(r).join());
+});
+test('R2 MED: log older than the 72 h evidence window is refused even if measuredAtUtc matches its end', () => {
+  const x = good(); const t0 = Date.parse('2026-12-25T08:00:00Z');
+  Object.assign(x.runs[0], put('old72.log', log({ released: 'provider-services', other: 'marketplace', down: [20, 24], t0 })), { measuredAtUtc: iso(endOf(t0) + 1000) });
+  const r = build(x); assert.equal(r.ok, false);
+  assert.ok(codes(r).includes('LOG_STALE'), codes(r).join());
+});
+test('R2 MED: measuredAtUtc at most 300 s after the last sample passes, 301 s does not', () => {
+  const okx = good(); okx.runs[0].measuredAtUtc = iso(endOf(T0) + 299_500);
+  assert.equal(build(okx).ok, true, JSON.stringify(build(okx).refusals));
+  const bad = good(); bad.runs[0].measuredAtUtc = iso(endOf(T0) + 301_000);
+  assert.ok(codes(build(bad)).includes('MEASURED_LOG_GAP'));
+});
+const HOSTS_REFUSED = ['10.0.0.5', '192.168.1.4', '172.16.0.1', '172.31.255.254', '169.254.169.254', '127.0.0.2', '0.0.0.0', '100.64.1.1', 'host.docker.internal', 'db.internal', 'printer.lan', 'nas.home.arpa', 'test.localhost', 'myhost.local', 'localhost', 'kiorly-test', '[::1]', 'fd12:3456::1', '[fe80::1]', '::ffff:10.0.0.5', '2130706433', '0x7f.0.0.1', 'LOCALHOST', ' 10.1.2.3 '];
+for (const h of HOSTS_REFUSED) test(`R2 LOW: target host ${JSON.stringify(h)} is refused as a TEST target`, () => {
+  const r = build(provRun(`h-${Buffer.from(h).toString('hex')}.log`, { header: { targetHost: h } }));
+  assert.equal(r.ok, false); assert.ok(codes(r).includes('LOG_NOT_TEST'), codes(r).join());
+});
+for (const h of ['test.kiorly.example', 'test-api.kiorly.com', 'localhost-test.kiorly.com', 'test.kiorly.com:8443', '172.32.0.1', '11.0.0.1']) test(`R2 LOW: named or public target host ${JSON.stringify(h)} is accepted`, () => {
+  const r = build(provRun(`ok-${Buffer.from(h).toString('hex')}.log`, { header: { targetHost: h } }));
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+});
+test('R2 LOW: runId comparison ignores case and surrounding spaces', () => {
+  const x = good(); Object.assign(x.runs[0], put('pc.log', log({ released: 'provider-services', other: 'marketplace', down: [20, 27.5], runId: 'RUN-X' })));
+  Object.assign(x.runs[1], put('mc.log', log({ released: 'marketplace', other: 'provider-services', down: [10, 14], runId: ' run-x ' })));
+  assert.ok(codes(build(x)).includes('RUNID_DUPLICATE'));
 });
