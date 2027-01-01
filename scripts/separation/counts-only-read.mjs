@@ -6,8 +6,7 @@
 // Only a fixed allowlist of count and metadata queries is accepted (exact text match): table names, column names and types, constraint names,
 // and one `SELECT COUNT(*) AS n FROM "<identifier>"` per table. Any other text (other SQL, stacked statements, comments) is refused. It never
 // reads row contents. It refuses: an empty input or result, duplicate tables or queries, a result with an unexpected key or a value longer than a
-// count or identifier (row-level data), a negative or non-integer count, a column named like a secret, password, token, e-mail, phone or personal
-// name, a count missing for a listed table, and a target label that is not a plain label.
+// count or identifier (row-level data), a negative or non-integer count, a count missing for a listed table (column, table and constraint names are schema identifiers, accepted when they match the strict identifier pattern; guards are on values and query text), and a target label that is not a plain label.
 //
 // Output: deterministic evidence `kiorly-counts-only-evidence/1` (no clock, sorted) with a sha256 digest and the target label. The console
 // prints only the target, the digest and `table=count` pairs. Usage: node scripts/separation/counts-only-read.mjs --input in.json [--out new.json]
@@ -28,7 +27,6 @@ const IDENT = /^[A-Za-z_][A-Za-z0-9_]{0,62}$/;
 const TYPE = /^[a-z][a-z0-9 ]{0,39}$/;
 const TARGET = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const COUNT_SQL = /^SELECT COUNT\(\*\) AS n FROM "([A-Za-z_][A-Za-z0-9_]{0,62})"$/;
-const SECRET_LIKE = /(pass(word|wd)?|secret|token|e-?mail|phone|mobile|name|ssn|credential|api_?key|private_?key|hash|salt|otp)/i;
 export const sha256Hex = (b) => createHash('sha256').update(b).digest('hex');
 export const countSql = (table) => `SELECT COUNT(*) AS n FROM "${table}"`;
 
@@ -85,7 +83,6 @@ export function buildEvidence(input) {
       for (const r of q.rows) {
         if (!keysOnly(r, ['table_name', 'column_name', 'data_type']) || !ident(r.table_name) || !ident(r.column_name)
           || typeof r.data_type !== 'string' || !TYPE.test(r.data_type)) return bad('not a column-metadata row');
-        if (SECRET_LIKE.test(r.column_name)) return refuse('SECRET_LIKE_COLUMN', `${at} lists a secret-like column; capture refused`);
         cols.push({ table: r.table_name, name: r.column_name, type: r.data_type });
       }
       parts.columns = cols;

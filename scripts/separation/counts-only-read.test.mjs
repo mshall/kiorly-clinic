@@ -40,9 +40,32 @@ test('refuses comments', () => {
   refuses((i) => { i.queries[3].sql = 'SELECT COUNT(*) AS n FROM "Market" -- x'; }, 'QUERY_NOT_ALLOWED');
   refuses((i) => { i.queries[3].sql = 'SELECT COUNT(*) AS n FROM "Market"/* x */'; }, 'QUERY_NOT_ALLOWED');
 });
-test('refuses secret-like columns', () => {
-  for (const c of ['password_hash', 'apiToken', 'email', 'phoneNumber', 'firstName', 'client_secret'])
-    refuses((i) => i.queries[1].rows.push({ table_name: 'Market', column_name: c, data_type: 'text' }), 'SECRET_LIKE_COLUMN');
+test('accepts schema identifiers named like secrets and emits identifiers only', () => {
+  const i = good();
+  for (const c of ['name', 'email', 'password_hash']) i.queries[1].rows.push({ table_name: 'Market', column_name: c, data_type: 'text' });
+  const r = buildEvidence(i);
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+  const cols = r.evidence.tables.find((t) => t.name === 'Market').columns.map((c) => c.name);
+  for (const c of ['name', 'email', 'password_hash']) assert.ok(cols.includes(c));
+});
+test('refuses row-shaped values smuggled into identifier fields', () => {
+  for (const v of ['a b', "x'y", 'a=b', 'x'.repeat(64), 'john@example.com', 'eyJhbGciOi.abc.def', 'a-b', '1abc', '', 'a"b', 'a;b']) {
+    refuses((i) => i.queries[1].rows.push({ table_name: 'Market', column_name: v, data_type: 'text' }), 'ROW_DATA');
+    refuses((i) => i.queries[0].rows.push({ table_name: v }), 'ROW_DATA');
+    refuses((i) => i.queries[2].rows.push({ table_name: 'Market', constraint_name: v }), 'ROW_DATA');
+  }
+  refuses((i) => i.queries[1].rows.push({ table_name: 'Market', column_name: 'id', data_type: 'text=1' }), 'ROW_DATA');
+});
+test('output contains only identifiers and counts', () => {
+  const i = good(); i.queries[1].rows.push({ table_name: 'Market', column_name: 'email', data_type: 'text' });
+  const e = buildEvidence(i).evidence;
+  const walk = (v) => {
+    if (typeof v === 'number') return assert.ok(Number.isInteger(v) && v >= 0);
+    if (typeof v === 'string') return assert.match(v, /^[A-Za-z0-9_. :\/-]{1,64}$/);
+    if (Array.isArray(v)) return v.forEach(walk);
+    Object.values(v).forEach(walk);
+  };
+  walk(e);
 });
 test('refuses row-level data (extra key or long value)', () => {
   refuses((i) => { i.queries[3].rows = [{ n: 3, email: 'a@b.c' }]; }, 'ROW_DATA');
