@@ -239,7 +239,12 @@ test('the real committed manifest still gives NO_GO exit 1, metOf14 0, BLOCKED 1
   const orig = console.log; console.log = (...a) => lines.push(a.join(' '));
   let code;
   // Q-1057: use a `--now` after the C04 evidence execution time. Pre-H0: C04 is BLOCKED (CANDIDATE_HEAD_UNSET); registered: C04 is BLOCKED (REMOTE_HEAD_UNCHECKED / NO_REVIEW_RECORD in this CLI without records). Both give the same NO_GO summary.
-  try { code = await verifier.main(['--json', '--now', '2026-12-31T23:00:00Z']); } finally { console.log = orig; }
+  // `--now` is derived, not fixed: the latest `executedAtUtc` among the evidence records the manifest points to, plus a 1 h margin, so a
+  // re-registration (new evidence file, later timestamp) never trips FUTURE_TIMESTAMP. Falls back to the H0-era constant if no pointer exists.
+  const manifestForNow = JSON.parse(readFileSync(new URL('../../_docs/separation/ah-c2-manifest.json', import.meta.url), 'utf8'));
+  const stamps = manifestForNow.rows.flatMap((r) => r.evidence ?? []).map((e) => Date.parse(JSON.parse(readFileSync(new URL(`../../_docs/separation/${e.file}`, import.meta.url), 'utf8')).executedAtUtc)).filter(Number.isFinite);
+  const now = new Date((stamps.length ? Math.max(...stamps) : Date.parse('2026-12-31T22:00:00Z')) + 3600 * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  try { code = await verifier.main(['--json', '--now', now]); } finally { console.log = orig; }
   const rep = JSON.parse(lines.join('\n'));
   assert.equal(code, 1); assert.equal(rep.verdict, 'NO_GO');
   // H1: after the C07 registration (05711295d) row 7 carries its evidence pointer, so in this CLI (no review records, no remote check) row 7 is
