@@ -390,6 +390,30 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
     assert.match(w, /Environment\s+demo-direct-site/);
     for (const bad of ["a repository variable", "Repository variable", "repo variable", "repo-level variable"]) assert.ok(!wrong.test(bad) === false, `the lint regex detects: ${bad}`);
   });
+  it("S-15 scope honesty: no false claim that the marker or a wider-scope variable cannot select the role; real controls and the Environment precondition are stated; no verification claim for Environment protection", () => {
+    const w = wf();
+    assert.ok(!/cannot come from/i.test(w), "the words 'cannot come from' must not appear");
+    assert.ok(!/exists only as an ENVIRONMENT-scoped/i.test(w), "the false only-Environment-scoped claim must not appear");
+    assert.ok(!/broader scope can never select/i.test(w));
+    assert.match(w, /falls back to a variable defined at a wider scope/);
+    assert.match(w, /trust policy/);
+    assert.match(w, /exact role-name and account check/);
+    assert.match(w, /marker alone never\s+# ?selects a role|marker alone never selects a role/);
+    assert.match(w, /required reviewers is an OPERATIONAL PRECONDITION/);
+    assert.match(w, /auto-creates an UNPROTECTED Environment/);
+    assert.match(w, /founder \(class D\) creates and protects/);
+    assert.match(w, /agents never create or change it/);
+    assert.match(w, /cannot see or verify Environment protection rules/);
+    assert.ok(!/verif(y|ies|ied)\s+(the\s+)?Environment\s+protection/i.test(w.replace(/cannot see or verify Environment protection/g, "")), "no claim of verifying Environment protection");
+    for (const bad of ["a marker that cannot come from a wider scope", "the marker exists only as an ENVIRONMENT-scoped variable"]) assert.ok(/cannot come from|exists only as an ENVIRONMENT-scoped/i.test(bad), "lint detects the false claim");
+  });
+  it("S-15 the first step also fails closed on event and ref (manual dispatch on refs/heads/main), before checkout and credentials", () => {
+    const w = wf();
+    const blk = w.slice(w.indexOf("- name: Validate the Option Q role"), w.indexOf("- uses: actions/checkout"));
+    assert.match(blk, /RUN_EVENT: \$\{\{ github\.event_name \}\}/);
+    assert.match(blk, /\[ "\$RUN_EVENT" = "workflow_dispatch" \] \|\| \{ echo "refused: not a manual dispatch"; exit 1; \}/);
+    assert.match(blk, /\[ "\$RUN_REF" = "refs\/heads\/main" \]/);
+  });
   it("S-15 the validation step cannot be skipped: no if, continue-on-error, shell override or timeout trick; directly after the launch guard; credentials directly after it", () => {
     const w = wf();
     const steps = w.slice(w.indexOf("    steps:")).split(/\n(?=      - )/);
@@ -415,7 +439,7 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
       let script = blk.slice(blk.indexOf("run: |\n") + 8).split("\n").map((l) => l.replace(/^ {10}/, "")).join("\n");
       if (!env.KEEP_PLACEHOLDER) script = script.replace("UNSET-PLACEHOLDER-FAILS-CLOSED", "123456789012"); // the repo holds a fail-closed placeholder until the coordinator records the TEST account id
       delete env.KEEP_PLACEHOLDER;
-      return spawnSync("bash", ["-eo", "pipefail", "-c", script], { env: { PATH: process.env.PATH, CHOICE: "Q", ROLE_VALUE: good, ENV_MARKER: "demo-direct-site", RUN_REPO: "mshall/kiorly-clinic", RUN_REF: "refs/heads/main", RUN_JOB: "direct-site-probe", ...env }, encoding: "utf8" });
+      return spawnSync("bash", ["-eo", "pipefail", "-c", script], { env: { PATH: process.env.PATH, CHOICE: "Q", ROLE_VALUE: good, ENV_MARKER: "demo-direct-site", RUN_REPO: "mshall/kiorly-clinic", RUN_REF: "refs/heads/main", RUN_EVENT: "workflow_dispatch", RUN_JOB: "direct-site-probe", ...env }, encoding: "utf8" });
     };
     it("accepts exactly the designated role in TEST path form", () => assert.equal(runStep({}).status, 0));
     const bad = {
@@ -437,6 +461,9 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
       "wrong repository": { RUN_REPO: "someone/fork" },
       "not main (branch)": { RUN_REF: "refs/heads/feature" },
       "wrong job": { RUN_JOB: "other-job" },
+      "not a manual dispatch (event)": { RUN_EVENT: "push" },
+      "event missing": { RUN_EVENT: "" },
+      "tag ref": { RUN_REF: "refs/tags/main" },
       "choice missing": { CHOICE: "" },
       "choice P": { CHOICE: "P" },
     };

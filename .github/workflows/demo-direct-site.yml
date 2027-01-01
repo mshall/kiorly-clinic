@@ -6,11 +6,19 @@
 #
 # G5 Option Q (founder class D choice, Q-880 design section 1 and 6; ruling 20270101T1130Z): the job-level `if:` reads NO variable (GitHub does not expose Environment
 # variables to it); it only checks a manual dispatch on the TEST repo and main. ALL authorisation lives in the first step, inside the environment-bound job and before any
-# checkout or credentials step: G5_J2_CLASS_D_CHOICE is Q, the environment scope marker G5_J2_ENV_SCOPE_MARKER is present (it exists only as an ENVIRONMENT-scoped variable of the
-# Environment demo-direct-site, so a stray variable set at a broader scope can never select the role), the job is the TEST probe, and the role value equals exactly
-# arn:aws:iam::<TEST account>:role/kiorly-test-g5-j2-verification. The role comes from the ENVIRONMENT-scoped variable G5_J2_OPTION_Q_ROLE_ARN of the Environment
-# demo-direct-site (set after the SSO-1 sitting creates the dedicated TEST role); no ARN or secret is in this file. The TEST account id is a fail-closed placeholder until the
-# coordinator records it (it is not stored in this public repo). This file creates and changes no role, trust policy or environment.
+# checkout or credentials step: G5_J2_CLASS_D_CHOICE is Q, the scope marker G5_J2_ENV_SCOPE_MARKER equals demo-direct-site, the run is a manual dispatch of the TEST probe job on
+# refs/heads/main of the TEST repo, and the role value equals exactly arn:aws:iam::<TEST account>:role/kiorly-test-g5-j2-verification. The role is intended to be an ENVIRONMENT-scoped variable, read from
+# G5_J2_OPTION_Q_ROLE_ARN on the Environment demo-direct-site (set after the SSO-1 sitting creates the dedicated TEST role); no ARN or secret is in this file. The TEST account id is a
+# fail-closed placeholder until the coordinator records it (it is not stored in this public repo). This file creates and changes no role, trust policy or environment.
+#
+# What the marker is and is not: GitHub resolves a variable from the Environment first and then falls back to a variable defined at a wider scope (repository or organisation), so the
+# marker does NOT prove where a value was defined and the validation does not claim it does. The real controls are (1) the IAM role trust policy, the authority for which runs may
+# assume the role, and (2) the exact role-name and account check in the first step, so even a wrongly scoped value can only ever select the one designated role. The marker alone never
+# selects a role. An Environment named demo-direct-site with required reviewers is an OPERATIONAL PRECONDITION that this file cannot verify.
+#
+# Environment precondition (class D): GitHub auto-creates an UNPROTECTED Environment when a job names one that does not exist. The founder (class D) creates and protects the
+# Environment demo-direct-site (required reviewers) BEFORE the TEST account id is recorded here; agents never create or change it. The first step checks only what the runner can see
+# (event, repository, ref, job, choice, marker, role); it cannot see or verify Environment protection rules, and nothing here claims it does.
 # Not wired into any other workflow; the launch guard is the same call the Demo deploy makes and is never edited or bypassed here.
 name: Demo synthetic direct-site probe
 
@@ -50,11 +58,13 @@ jobs:
           ENV_MARKER: ${{ vars.G5_J2_ENV_SCOPE_MARKER }}
           RUN_REPO: ${{ github.repository }}
           RUN_REF: ${{ github.ref }}
+          RUN_EVENT: ${{ github.event_name }}
           RUN_JOB: ${{ github.job }}
         run: |
           TEST_ACCOUNT_ID="UNSET-PLACEHOLDER-FAILS-CLOSED"
           [[ "$TEST_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || { echo "refused: the TEST account id is not recorded yet"; exit 1; }
           [ "$CHOICE" = "Q" ] || { echo "refused: class D choice is not Q"; exit 1; }
+          [ "$RUN_EVENT" = "workflow_dispatch" ] || { echo "refused: not a manual dispatch"; exit 1; }
           [ "$RUN_REPO" = "mshall/kiorly-clinic" ] && [ "$RUN_REF" = "refs/heads/main" ] && [ "$RUN_JOB" = "direct-site-probe" ] || { echo "refused: not the TEST probe job on main"; exit 1; }
           [ "$ENV_MARKER" = "demo-direct-site" ] || { echo "refused: environment scope marker missing or wrong"; exit 1; }
           [ "$ROLE_VALUE" = "arn:aws:iam::${TEST_ACCOUNT_ID}:role/kiorly-test-g5-j2-verification" ] || { echo "refused: role value is not the designated verification role"; exit 1; }
