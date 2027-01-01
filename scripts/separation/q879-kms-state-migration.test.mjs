@@ -67,6 +67,7 @@ esac
 const TOFU_SHIM = `#!/usr/bin/env bash
 echo "$*" >> "$SHIM/tofu.log"
 echo "pwd=$PWD" >> "$SHIM/tofu.log"
+echo "TF_WORKSPACE=\${TF_WORKSPACE:-unset} TF_DATA_DIR=\${TF_DATA_DIR:-unset}" >> "$SHIM/env-seen"
 echo "\${TF_VAR_origin_edge_secret:-unset}" >> "$SHIM/secret-seen"
 case "$1" in
   init|validate) exit \${TOFU_VALIDATE_RC:-0} ;;
@@ -74,7 +75,7 @@ case "$1" in
     case "$*" in *-refresh-only*) echo "\${FAKE_REFRESH_PLAN:-No changes. Your infrastructure matches the configuration.}" ;; *) echo "\${FAKE_PLAN:-Plan: 11 to add, 0 to change, 0 to destroy.}" ;; esac ;;
   apply)
     [ -z "\${FAKE_APPLY_FAIL:-}" ] || { echo "Error: simulated apply failure" >&2; exit 1; }
-    case "$*" in *-refresh-only*) ;; *) exit 98 ;; esac
+    case "$*" in *-refresh-only*|*.plan) ;; *) exit 98 ;; esac
     n=$(( $(cat "$SHIM/counter") + 1 )); echo $n > "$SHIM/counter"
     if [ -n "\${FAKE_APPLY_PLAINTEXT:-}" ]; then printf '%s' '{"version":4,"resources":[]}' > "$SHIM/v/v$n"; else echo '{"serial":2,"lineage":"x","meta":{},"encrypted_data":"abc"}' > "$SHIM/v/v$n"; fi
     echo "v$n" > "$SHIM/head_version"
@@ -278,7 +279,7 @@ test('full flow preflight, backup, migrate, verify; the only state write is refr
   const m = run(fx, ['--apply', '--step', 'migrate'], env); assert.equal(m.rc, 0, m.out); assert.match(m.out, /MIGRATE_OK/);
   const v = run(fx, ['--apply', '--step', 'verify'], env); assert.equal(v.rc, 0, v.out); assert.match(v.out, /VERIFY_OK/);
   const applies = read(fx, 'tofu.log').split('\n').filter((l) => l.startsWith('apply'));
-  assert.equal(applies.length, 1); assert.match(applies[0], /-refresh-only/);
+  assert.equal(applies.length, 1); assert.match(applies[0], /migrate-drift\.plan/); assert.doesNotMatch(applies[0], /-auto-approve/);
   assert.doesNotMatch(read(fx, 'secret-seen'), new RegExp(SECRET));
   assert.doesNotMatch(m.out + v.out + b.out, new RegExp(SECRET));
   assert.equal(run(fx, ['--apply', '--step', 'migrate'], env).rc, 3); // second migrate refused
@@ -428,4 +429,87 @@ test('L2/L3: lock_absent is unreachable in dry-run and a commented unencrypted m
   const r = run(fx, ['--dry-run']);
   assert.equal(r.rc, 0, r.out); assert.match(r.out, /config_shape=migration/);
   assert.equal(read(fx, 'aws.log'), '');
+});
+
+// ---- Q-879 reviewer-333 Low findings L1-L5 (follow-up round) ------------------------------------------------------------
+test('L1: wrapper final-shape helper: final (nested braces) -> ok, migration -> migration, unreadable -> unreadable', () => {
+  const HELPER = path.join(HERE, 'q879-final-shape.mjs');
+  assert.ok(fs.existsSync(HELPER), 'q879-final-shape.mjs helper exists');
+  assert.match(fs.readFileSync(path.join(HERE, 'provider-edge-apply.sh'), 'utf8'), /q879-final-shape\.mjs/, 'wrapper uses the helper');
+  const dir = fs.mkdtempSync(path.join(tmpRoot, 'shape-'));
+  const finalTxt = 'encryption {\n  key_provider "aws_kms" "state" {\n    kms_key_id = var.state_kms_key_id\n  }\n  method "aes_gcm" "default" {}\n  state {\n    method = method.aes_gcm.default\n    nested {\n      inner = "}"\n    }\n    enforced = true\n  }\n  plan {\n    method   = method.aes_gcm.default\n    enforced = true\n  }\n}\n';
+  const migTxt = 'encryption {\n  key_provider "aws_kms" "state" {\n    kms_key_id = var.state_kms_key_id\n  }\n  method "aes_gcm" "default" {}\n  method "unencrypted" "migrate" {}\n  state {\n    method = method.aes_gcm.default\n    fallback {\n      method = method.unencrypted.migrate\n    }\n  }\n  plan {\n    method   = method.aes_gcm.default\n    enforced = true\n  }\n}\n';
+  fs.writeFileSync(path.join(dir, 'final.tf'), finalTxt);
+  fs.writeFileSync(path.join(dir, 'migration.tf'), migTxt);
+  fs.writeFileSync(path.join(dir, 'commented.tf'), finalTxt.replace('  state {', '  // fallback { method = method.unencrypted.migrate }\n  /* method "unencrypted" "x" {} */\n  state {'));
+  const out = (f) => spawnSync(process.execPath, [HELPER, f], { encoding: 'utf8' }).stdout.trim();
+  assert.equal(out(path.join(dir, 'final.tf')), 'ok');
+  assert.equal(out(path.join(dir, 'migration.tf')), 'migration');
+  assert.equal(out(path.join(dir, 'missing.tf')), 'unreadable');
+  assert.equal(out(path.join(dir, 'commented.tf')), 'ok');
+});
+test('L2: finalize needs a passed verify marker; refuses a head that moved after verify or differs from migrate new_version_id', () => {
+  // (a) no verify marker: head encrypted by migrate, final shape, migrate marker present -> still refused (exit 3)
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup', 'migrate']);
+  toFinal(fx);
+  const a = run(fx, ['--apply', '--step', 'finalize'], env);
+  assert.equal(a.rc, 3, a.out); assert.match(a.out, /q879-verify\.txt missing/);
+  // (b) verify writes its marker, then the head moves -> refused
+  const fx2 = fixture(); const env2 = apply(fx2);
+  flow(fx2, env2, ['preflight', 'backup', 'migrate', 'verify']);
+  assert.ok(fs.existsSync(path.join(fx2.priv, 'q879-verify.txt')), 'verify marker written');
+  toFinal(fx2);
+  setHead(fx2, 'v7');
+  const b = run(fx2, ['--apply', '--step', 'finalize'], env2);
+  assert.notEqual(b.rc, 0, b.out);
+  // (c) verify marker head_version tampered (differs from migrate new_version_id/current head) -> refused
+  const fx3 = fixture(); const env3 = apply(fx3);
+  flow(fx3, env3, ['preflight', 'backup', 'migrate', 'verify']);
+  toFinal(fx3);
+  const vf = path.join(fx3.priv, 'q879-verify.txt');
+  fs.writeFileSync(vf, fs.readFileSync(vf, 'utf8').replace(/^head_version=.*$/m, 'head_version=v9'));
+  const c = run(fx3, ['--apply', '--step', 'finalize'], env3);
+  assert.notEqual(c.rc, 0, c.out);
+});
+test('L2: verify refuses when the head moved since migrate and writes no verify marker', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup', 'migrate']);
+  setHead(fx, 'v8');
+  const r = run(fx, ['--apply', '--step', 'verify'], env);
+  assert.equal(r.rc, 1, r.out); assert.match(r.out, /head version|new_version_id|migrate/);
+  assert.ok(!fs.existsSync(path.join(fx.priv, 'q879-verify.txt')), 'no verify marker on failure');
+});
+test('L3: MIGRATE_FAILED pointers name --force-head-mismatch', () => {
+  for (const flags of [{ FAKE_APPLY_FAIL: '1' }, { FAKE_APPLY_PLAINTEXT: '1' }]) {
+    const fx = fixture(); const env = apply(fx);
+    flow(fx, env, ['preflight', 'backup']);
+    const r = run(fx, ['--apply', '--step', 'migrate'], { ...env, ...flags });
+    assert.equal(r.rc, 1, r.out); assert.match(r.out, /MIGRATE_FAILED/); assert.match(r.out, /--force-head-mismatch/);
+  }
+});
+test('L4: tofu_run unsets TF_DATA_DIR and TF_WORKSPACE; backend with workspace_key_prefix or role settings is refused', () => {
+  const fx = fixture();
+  const r = run(fx, ['--apply', '--step', 'preflight'], { ...apply(fx), TF_DATA_DIR: path.join(fx.repo, '.otherdata'), TF_WORKSPACE: 'staging' });
+  assert.equal(r.rc, 0, r.out);
+  assert.match(read(fx, 'env-seen'), /TF_WORKSPACE=unset TF_DATA_DIR=unset/);
+  const fx2 = fixture();
+  setBackend(fx2, { bucket: 'fixture-bucket', key: 'staging/frankfurt/provider-sites/terraform.tfstate', region: 'eu-central-1', workspace_key_prefix: 'custom' });
+  const r2 = run(fx2, ['--apply', '--step', 'preflight'], apply(fx2));
+  assert.equal(r2.rc, 3, r2.out); assert.match(r2.out, /not bound/);
+  const fx3 = fixture();
+  setBackend(fx3, { bucket: 'fixture-bucket', key: 'staging/frankfurt/provider-sites/terraform.tfstate', region: 'eu-central-1', role_arn: 'arn:aws:iam::123456789012:role/x' });
+  const r3 = run(fx3, ['--apply', '--step', 'preflight'], apply(fx3));
+  assert.equal(r3.rc, 3, r3.out); assert.match(r3.out, /not bound/);
+});
+test('L5: migrate applies the saved refresh-only plan file, not -auto-approve', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup']);
+  const m = run(fx, ['--apply', '--step', 'migrate'], env);
+  assert.equal(m.rc, 0, m.out); assert.match(m.out, /MIGRATE_OK/);
+  const log = read(fx, 'tofu.log');
+  const applies = log.split('\n').filter((l) => l.startsWith('apply'));
+  assert.equal(applies.length, 1);
+  assert.match(applies[0], /migrate-drift\.plan/);
+  assert.doesNotMatch(applies[0], /-auto-approve/);
 });

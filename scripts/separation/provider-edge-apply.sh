@@ -36,7 +36,7 @@ command -v aws >/dev/null 2>&1 || fail "aws CLI is not on PATH (needed for the r
 [ -d "$STACK/.terraform" ] || fail "tofu init has not been run in $STACK with the TEST state backend; run it once first (this script does not run init)"
 # Q-879 M6: the edge apply must not run while the stack is still in the unencrypted-fallback (migration) shape.
 # Order: q879-kms-state-migration.sh --apply --step finalize (head encrypted, versions.tf final) -> then this wrapper.
-FINAL_STATE="$(node -e 'const fs=require("fs");let t=fs.readFileSync(process.argv[1],"utf8");t=t.replace(/\/\*[\s\S]*?\*\//g,"").replace(/\/\/[^\n]*/g,"").replace(/#[^\n]*/g,"");const st=(t.match(/state\s*\{[\s\S]*?\n\s*\}/)||[""])[0];process.stdout.write((!/method\s+"unencrypted"/.test(t)&&!/fallback\s*\{/.test(st)&&/enforced\s*=\s*true/.test(st))?"ok":"migration")' "$STACK/versions.tf" 2>/dev/null || echo unreadable)"
+FINAL_STATE="$(node "$ROOT/scripts/separation/q879-final-shape.mjs" "$STACK/versions.tf" 2>/dev/null || echo unreadable)"
 [ "$FINAL_STATE" = "ok" ] || fail "versions.tf is not in the FINAL state-encryption shape (Q-879: $FINAL_STATE): remove the unencrypted fallback and set state.enforced = true, and run q879-kms-state-migration.sh --apply --step finalize before the edge apply"
 
 TMP="$(mktemp -d)"

@@ -4,7 +4,7 @@
 #   bash scripts/separation/q879-kms-state-migration.sh [--dry-run] [--step STEP]            (default; NEVER touches AWS)
 #   Q879_APPROVED_WINDOW_ID=<window> bash ... --apply --step STEP [--restore-version ID] [--force-head-mismatch]   (AWS; founder shell, approved window)
 #   STEP = preflight (default) | backup | migrate | verify | rollback | finalize
-#   finalize is the read-only gate the founder runs before the edge apply: head must be an encrypted envelope and versions.tf must be in the
+#   finalize is the read-only gate the founder runs before the edge apply: it requires a passed verify marker (q879-verify.txt) and an unchanged head; the head must be an encrypted envelope and versions.tf must be in the
 #   FINAL shape (no fallback, state.enforced = true); it also prints the residual plaintext copies for a founder retention decision.
 #
 # Founder or coordinator-approved window only. Agents never pass --apply.
@@ -23,8 +23,9 @@
 #              key usable (enabled, customer-managed, symmetric, rotation on), tofu validate, plan -refresh=false with a placeholder
 #              secret (counts only; 0 change / 0 destroy). Writes q879-preflight.txt.
 #   backup     copies the exact preflight state version to backups/provider-sites/pre-kms-<stamp>/ (S3 write, new key only).
-#   migrate    `tofu apply -refresh-only` (the ONLY state write; creates nothing) then proves the head object is an encrypted envelope.
-#   verify     head object encrypted, plan -refresh=false counts equal the preflight counts, no unintended change.
+#   migrate    applies the exact saved refresh-only plan (`tofu plan -refresh-only -out`, then `tofu apply <plan file>`) (the ONLY state write; creates nothing)
+#              then proves the head object is an encrypted envelope.
+#   verify     head unchanged since migrate, head object encrypted, plan -refresh=false counts equal the preflight counts, no unintended change; writes q879-verify.txt.
 #   rollback   copies the pre-migration VERSION back as the current object (S3 versioning keeps every version; nothing is deleted).
 #
 # Stop conditions (exit immediately): dirty git tree; empty/malformed key variable; --apply without a window id; wrong account;
@@ -104,8 +105,8 @@ aws_run() { # the only place AWS is called; unreachable unless --apply
   [ "$APPLY" = 1 ] || die 3 "internal error: AWS call attempted in dry-run"
   aws "$@" 2>>"$P/aws.err"
 }
-tofu_run() {
-  ( cd "$STACK" && env -u TF_ENCRYPTION TF_VAR_origin_edge_secret="$PLACEHOLDER" tofu "$@" )
+tofu_run() { # L4: TF_DATA_DIR/TF_WORKSPACE are unset so tofu always uses $STACK/.terraform, the backend state require_backend_bound checked
+  ( cd "$STACK" && env -u TF_ENCRYPTION -u TF_DATA_DIR -u TF_WORKSPACE TF_VAR_origin_edge_secret="$PLACEHOLDER" tofu "$@" )
 }
 audit() { if [ "$APPLY" = 1 ]; then printf '%s window=%s step=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$WINDOW" "$STEP" "$*" >> "$P/q879-audit.log" || cant "cannot write the audit log"; fi; return 0; }
 sha256() { node -e 'const c=require("crypto"),f=require("fs");process.stdout.write(c.createHash("sha256").update(f.readFileSync(process.argv[1])).digest("hex"))' "$1"; }
@@ -173,6 +174,8 @@ let d;try{d=JSON.parse(fs.readFileSync(f,"utf8"))}catch(e){console.log("invalid:
 const b=d.backend||{},c=b.config||{};
 if(b.type!=="s3"){console.log("invalid: backend type is "+String(b.type)+", expected s3");process.exit(0)}
 const bad=[];if(c.bucket!==wb)bad.push("bucket "+String(c.bucket)+" != STATE_BUCKET");if(c.key!==wk)bad.push("key "+String(c.key)+" != STATE_KEY");if(String(c.region||"")!==wr)bad.push("region "+String(c.region||"(unset)")+" != AWS_REGION");
+ if(String(c.workspace_key_prefix||"")!=="")bad.push("workspace_key_prefix is set");
+ for(const k of ["role_arn","assume_role","assume_role_with_web_identity","external_id","session_name","access_key","secret_key","token"])if(String(c[k]||"")!=="")bad.push(k+" is set");
 console.log(bad.length?"invalid: backend "+bad.join("; "):"ok")' "$f" "$STATE_BUCKET" "$STATE_KEY" "$AWS_REGION" 2>/dev/null)" || cant "cannot read the tofu backend state under $STACK_REL/.terraform"
   case "$r" in ok) return 0 ;; *) pre "tofu backend is not bound to STATE_BUCKET/STATE_KEY/AWS_REGION: ${r#invalid: } (re-run tofu init for this bucket/key, or fix STATE_BUCKET/STATE_KEY/AWS_REGION)";; esac
 }
@@ -199,7 +202,7 @@ Would run with --apply and Q879_APPROVED_WINDOW_ID set:
   preflight: sts get-caller-identity; s3api get-bucket-versioning; head-object (state, .tflock); get-object (exact version -> PRIVATE_DIR);
              kms describe-key / get-key-rotation-status; tofu validate; tofu plan -refresh=false -lock=false -out (placeholder secret)
   backup:    s3api copy-object (exact version -> backups/provider-sites/pre-kms-<stamp>/terraform.tfstate)
-  migrate:   tofu apply -refresh-only -auto-approve -input=false   (requires migration-shaped versions.tf)
+  migrate:   tofu apply -input=false <saved migrate-drift.plan>   (applies the exact refresh-only plan that showed No changes; requires migration-shaped versions.tf)
   verify:    get-object (head) must be an encrypted envelope; tofu plan -refresh=false counts equal the preflight counts
   rollback:  s3api copy-object (pre-migration version -> current object); sha256 re-check
 PLAN
@@ -281,11 +284,11 @@ migrate)
   grep -q 'No changes' "$P/migrate-drift.txt" || die 1 "MIGRATE_DRIFT: refresh-only plan shows drift; refusing to auto-apply (see PRIVATE_DIR/migrate-drift.txt); no state was written"
   printf 'window=%s\nstarted=true\nok=false\n' "$WINDOW" > "$P/q879-migrate.txt" || cant "cannot write q879-migrate.txt"
   audit "migrate start"
-  tofu_run apply -refresh-only -auto-approve -input=false -no-color > "$P/migrate-apply.txt" 2>"$P/migrate-apply.err"; RC=$?
+  tofu_run apply -input=false -no-color "$P/migrate-drift.plan" > "$P/migrate-apply.txt" 2>"$P/migrate-apply.err"; RC=$?  # L5: apply the exact saved refresh-only plan that showed No changes (no plan/apply window)
   grep -q 'Apply complete! Resources: 0 added, 0 changed, 0 destroyed\.' "$P/migrate-apply.txt" || RC=1
-  if [ "$RC" -ne 0 ]; then die 1 "MIGRATE_FAILED: apply did not report 0/0/0 (see PRIVATE_DIR/migrate-apply.*). Rollback: --apply --step rollback restores version $V"; fi
-  fetch_version "" "$P/post-kms.tfstate" >/dev/null || die 1 "MIGRATE_FAILED: cannot read the head object. Rollback: --apply --step rollback restores version $V"
-  [ "$(inspect_state "$P/post-kms.tfstate")" = "encrypted" ] || die 1 "MIGRATE_FAILED: head object is not an encrypted envelope. Rollback: --apply --step rollback restores version $V"
+  if [ "$RC" -ne 0 ]; then die 1 "MIGRATE_FAILED: apply did not report 0/0/0 (see PRIVATE_DIR/migrate-apply.*). Rollback: --apply --step rollback restores version $V (if migrate wrote a new head, pass --force-head-mismatch after review)"; fi
+  fetch_version "" "$P/post-kms.tfstate" >/dev/null || die 1 "MIGRATE_FAILED: cannot read the head object. Rollback: --apply --step rollback restores version $V (if migrate wrote a new head, pass --force-head-mismatch after review)"
+  [ "$(inspect_state "$P/post-kms.tfstate")" = "encrypted" ] || die 1 "MIGRATE_FAILED: head object is not an encrypted envelope. Rollback: --apply --step rollback restores version $V (if migrate wrote a new head, pass --force-head-mismatch after review)"
   NV="$(head_attr VersionId)" || NV="unknown"
   printf 'window=%s\nstarted=true\nnew_version_id=%s\nok=true\n' "$WINDOW" "$NV" > "$P/q879-migrate.txt" || cant "cannot write q879-migrate.txt"
   audit "migrate ok new_version=$NV"
@@ -296,7 +299,10 @@ verify)
   [ "$(mark_get "$P/q879-migrate.txt" ok)" = "true" ] || pre "migration did not complete; use rollback"
   require_backend_bound
   require_key_pinned
-  fetch_version "" "$P/verify-head.tfstate" >/dev/null || cant "cannot read the head object"
+  VH="$(fetch_version "" "$P/verify-head.tfstate")" || cant "cannot read the head object"
+  [ -n "$VH" ] || cant "cannot read the head version id"
+  MNEW="$(mark_get "$P/q879-migrate.txt" new_version_id)"
+  [ "$VH" = "$MNEW" ] || finding "head version $VH differs from the migrate new_version_id $MNEW: state moved after the migration"
   [ "$(inspect_state "$P/verify-head.tfstate")" = "encrypted" ] || finding "head object is not an encrypted envelope"
   stop_on_findings
   tofu_run plan -refresh=false -lock=false -input=false -no-color -out="$P/verify.plan" > "$P/verify-plan.txt" 2>"$P/verify-plan.err" || cant "tofu plan failed after migration (key access?)"
@@ -307,6 +313,7 @@ verify)
   [ "$C" = "$EXP" ] || finding "plan counts '$C' differ from preflight '$EXP'"
   stop_on_findings
   rm -f "$P/preflight.plan" "$P/verify.plan" "$P/migrate-drift.plan" 2>/dev/null || true  # L4: never keep a plan made with the placeholder secret
+  printf 'window=%s\nok=true\nhead_version=%s\nconfig=%s\n' "$WINDOW" "$VH" "$SHAPE" > "$P/q879-verify.txt" || cant "cannot write q879-verify.txt"
   audit "verify ok"
   echo "VERIFY_OK head=encrypted plan=$C (equals preflight) config=$SHAPE"
   ;;
@@ -331,13 +338,18 @@ rollback)
   audit "rollback ok restored=$V"
   echo "ROLLBACK_OK restored_version=$V sha256 matches preflight. Revert versions.tf (git revert) or the next state write re-encrypts."
   ;;
-finalize) # M6: read-only gate before the edge apply
-  require_marker q879-preflight.txt
+finalize) # M6: read-only gate before the edge apply (L2: needs a passed verify marker and an unchanged head)
+  require_marker q879-preflight.txt; require_marker q879-verify.txt
+  [ "$(mark_get "$P/q879-verify.txt" ok)" = "true" ] || pre "verify did not pass; use rollback or re-run verify"
   V="$(mark_get "$P/q879-preflight.txt" version_id)"
+  VH="$(mark_get "$P/q879-verify.txt" head_version)"; MNEW="$(mark_get "$P/q879-migrate.txt" new_version_id)"
+  [ -n "$VH" ] && [ "$VH" = "$MNEW" ] || finding "verify head_version ($VH) differs from the migrate new_version_id ($MNEW)"
   require_backend_bound
   require_key_pinned
   require_lock_absent; stop_on_findings
-  fetch_version "" "$P/finalize-head.tfstate" >/dev/null || cant "cannot read the head object"
+  CURH="$(fetch_version "" "$P/finalize-head.tfstate")" || cant "cannot read the head object"
+  [ -n "$CURH" ] || cant "cannot read the head version id"
+  [ "$CURH" = "$VH" ] || finding "head version $CURH differs from the verified head $VH: state moved after verify"
   [ "$(inspect_state "$P/finalize-head.tfstate")" = "encrypted" ] || finding "head object is not an encrypted envelope"
   [ "$SHAPE" = "final" ] || finding "versions.tf is not in the final shape (found: $SHAPE): remove the unencrypted fallback and set state.enforced = true before the edge apply"
   stop_on_findings
