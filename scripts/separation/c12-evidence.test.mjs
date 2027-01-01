@@ -272,3 +272,14 @@ for (const h of R5_REFUSED) test(`R5 LOW: targetHost ${JSON.stringify(h.length >
 test('R5 LOW: ports 1 and 65535 and a 63-char label are accepted', () => {
   for (const h of ['mp-test.example.net:1', 'mp-test.example.net:65535', `${L63}.example.com`]) { const r = build(null, { log: mpLog({ header: { targetHost: h } }) }); assert.equal(r.ok, true, h + JSON.stringify(r.refusals)); }
 });
+// R6: LOCAL_HOST is anchored (exact local forms only), same answer as C11 on hostnames.
+const R6_ACCEPTED = ['localhost.example.com', 'localhost.com', '127.example.com', 'localhost-test.example.net', 'mp.localhostx.example.com', 'localhost.example.com:8443'];
+for (const h of R6_ACCEPTED) test(`R6: named TEST host ${h} is accepted (not a local form)`, () => {
+  const r = build(null, { log: mpLog({ header: { targetHost: h } }) });
+  assert.equal(r.ok, true, h + JSON.stringify(r.refusals));
+});
+const R6_REFUSED = ['localhost', 'LOCALHOST', 'localhost:3000', 'localhost.', 'a.localhost', 'a.b.localhost:80', 'mp.local', 'mp.test', '127.0.0.1', '127.1.2.3:80', '0.0.0.0', '[::1]', '[::1]:80', 'mp.internal', 'mp.lan', 'mp.home.arpa'];
+for (const h of R6_REFUSED) test(`R6: local or dangerous host ${h} stays refused`, () => {
+  const r = build(null, { log: mpLog({ header: { targetHost: h } }) });
+  assert.equal(r.ok, false); assert.ok(r.refusals.some((x) => x.code === 'MP_LOG_NOT_TEST'), JSON.stringify(r.refusals));
+});

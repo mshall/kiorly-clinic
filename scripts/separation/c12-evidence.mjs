@@ -153,7 +153,6 @@ export function isNonTestHost(raw) {
   return /\.(localhost|local|internal|lan|home\.arpa)$/.test(h);
 }
 
-/** Parses the Marketplace-held access log. Returns { count } or null after pushing refusals. */
 /** Strict RFC 1123 host[:port] rule, shared textually by C11 and C12: no trimming (whitespace anywhere fails), 1-63 char alnum labels with inner hyphens only, no empty label, name <= 253, optional numeric port 1-65535. */
 function isRfc1123HostPort(h) {
   const m = /^([^:]*)(?::([0-9]{1,5}))?$/.exec(h);
@@ -161,8 +160,9 @@ function isRfc1123HostPort(h) {
   return m[1].length >= 1 && m[1].length <= 253 && m[1].split('.').every((l) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i.test(l));
 }
 
-const LOCAL_HOST = /^(localhost|127\.|\[?::1\]?(:\d+)?$|0\.0\.0\.0)|\.localhost(:\d+)?$|\.local(:\d+)?$|\.test(:\d+)?$/i;
+const LOCAL_HOST = /^(localhost|127(\.\d{1,3}){3}|\[?::1\]?|0\.0\.0\.0)(:\d+)?$|\.(localhost|local|test)(:\d+)?$/i; // anchored exact local forms; a name merely starting with localhost or 127. is a normal DNS name
 const BARE_IP = /^(\d{1,3}\.){3}\d{1,3}(:\d+)?$|^\[[0-9a-f:]+\](:\d+)?$/i;
+/** Parses the Marketplace-held access log. Returns { count } or null after pushing refusals. */
 function checkMpLog(text, declaredCount, jr, now, maxHours, refuse) {
   const lines = text.split('\n'); if (lines[lines.length - 1] === '') lines.pop();
   const parsed = [];
