@@ -1,13 +1,13 @@
 // Unit tests for restore-evidence.mjs (AH-C2 criterion 13 emitter). FIXTURE_TESTED only: every number, SHA and name below is invented.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { REQUIRED_DATABASES, DEFAULT_RTO_MAX_SECONDS } from './restore-gate.mjs';
 import * as verifier from './ah-c2-verify.mjs';
 import { buildPositive, evaluateFixture } from './ah-c2-verify.fixtures.mjs';
-import { buildEvidence, rowContext, main, sha256Hex } from './restore-evidence.mjs';
+import { buildEvidence, rowContext, main, sha256Hex, parseDetail } from './restore-evidence.mjs';
 
 const MANIFEST = JSON.parse(readFileSync(new URL('../../_docs/separation/ah-c2-manifest.json', import.meta.url), 'utf8'));
 const ctx = rowContext(MANIFEST);
@@ -33,12 +33,12 @@ test('positive: counts 3 databases, takes the worst RTO, reads repos and window 
   assert.deepEqual(Object.keys(r.evidence.shaSet).sort(), [...ctx.repos].sort());
   assert.equal(r.evidence.executedAtUtc, '2026-12-28T07:00:00.000Z'); // earliest per-database measuredAtUtc, not typed
   assert.equal(r.evidence.validUntilUtc, '2026-12-31T07:00:00.000Z'); // 72 h from the manifest policy
-  assert.ok(r.evidence.detail.databases.every((d) => d.dumpSha256 && d.objectRef && d.measuredAtUtc));
-  assert.ok(r.evidence.detail.operatorAssertions.length >= 3);
+  assert.ok(parseDetail(r.evidence).databases.every((d) => d.dumpSha256 && d.objectRef && d.measuredAtUtc));
+  assert.ok(parseDetail(r.evidence).operatorAssertions.length >= 3);
   assert.equal(r.evidence.kind, 'MEASURED');
   assert.equal(r.evidence.skipped, 0);
   assert.equal(r.evidence.mockOnly, false);
-  assert.equal(r.evidence.detail.rtoLimitSecondsFromGate, DEFAULT_RTO_MAX_SECONDS);
+  assert.equal(parseDetail(r.evidence).rtoLimitSecondsFromGate, DEFAULT_RTO_MAX_SECONDS);
 });
 
 test('databases_equal is computed from data, not typed: a typed value in meta is ignored', () => {
@@ -211,5 +211,28 @@ test('C1: --now is ignored outside tests (real clock decides): data measured "in
     assert.equal(a.code, 1);
     assert.ok(a.err.includes('--now ignored'));
     assert.equal(existsSync(o), false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('D1: the emitter output is accepted by the record checker (ah-c2-evidence-record check), and carries no unknown key', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  const { validateRecord } = await import('./ah-c2-evidence-record.mjs');
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'c13-chk-')));
+  try {
+    const r = build(good());
+    assert.equal(r.ok, true);
+    assert.deepEqual(validateRecord(r.evidence), []);
+    assert.equal('detail' in r.evidence, false);
+    // the per-database facts a verifier needs survive in notes
+    assert.ok(parseDetail(r.evidence).databases.every((d) => d.dumpSha256 && d.objectRef));
+    // real CLI checker, on the emitter's real bytes, inside a manifest directory
+    const manifest = JSON.parse(readFileSync(new URL('../../_docs/separation/ah-c2-manifest.json', import.meta.url), 'utf8'));
+    for (const repo of ctx.repos) if (manifest.candidate?.repos?.[repo]) manifest.candidate.repos[repo].sha = r.evidence.shaSet[repo];
+    writeFileSync(join(dir, 'm.json'), JSON.stringify(manifest));
+    writeFileSync(join(dir, 'c13.json'), `${JSON.stringify(r.evidence, null, 2)}\n`);
+    const script = fileURLToPath(new URL('./ah-c2-evidence-record.mjs', import.meta.url));
+    const c = spawnSync(process.execPath, [script, 'check', 'c13.json', '--manifest', join(dir, 'm.json'), '--now', NOW.toISOString()], { encoding: 'utf8', cwd: dir });
+    assert.equal(c.status, 0, `${c.stdout}${c.stderr}`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

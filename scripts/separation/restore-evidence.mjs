@@ -12,7 +12,7 @@
 //
 // OPERATOR ASSERTIONS (not proofs): `environment: TEST`, `mockOnly: false` and every `dumpKind: daily-uploaded` are asserted by the operator who
 // fills the results file. Nothing in this script can prove the dumps are the real uploaded ones. The two independent verifiers must re-derive
-// them: `detail.databases[]` carries `dumpSha256` and `objectRef` so a verifier can fetch the object, re-hash it and repeat the restore.
+// them: `notes` (JSON after the detail tag) carries `dumpSha256` and `objectRef` so a verifier can fetch the object, re-hash it and repeat the restore.
 //
 // TIME: the evidence time is NOT typed. Each database carries `measuredAtUtc`, the end time of its restore run; `executedAtUtc` is the EARLIEST of
 // the three (the file is only as fresh as its oldest measurement). `meta.executedAtUtc` is refused if present. The clock is the real clock;
@@ -30,9 +30,13 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { validateRecord } from './ah-c2-evidence-record.mjs';
 import { REQUIRED_DATABASES, DEFAULT_RTO_MAX_SECONDS, evaluate as evaluateGate } from './restore-gate.mjs';
 
 export const CRITERION = 13;
+// The per-database detail (dumpSha256, objectRef, ...) lives in the record's allowed `notes` string after this tag, as JSON (the checker's KEYS has no `detail`).
+export const DETAIL_TAG = 'restore-evidence/1 detail';
+export const parseDetail = (ev) => JSON.parse(String(ev.notes).slice(DETAIL_TAG.length + 1));
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_MANIFEST = join(HERE, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json');
 const HEX40 = /^[0-9a-f]{40}$/;
@@ -120,13 +124,13 @@ export function buildEvidence(input, opts) {
   const missingMetric = ctx.metrics.filter((m) => !(m in measured));
   if (missingMetric.length) return { ok: false, refusals: [{ code: 'METRIC_UNKNOWN', message: `row 13 now asks for metric(s) this tool does not emit: ${missingMetric.join(', ')}` }] };
   const command = isStr(meta.command) ? meta.command : 'node scripts/separation/restore-gate.mjs eval results.json';
-  return {
+  const built = {
     ok: true,
     evidence: {
       criterion: CRITERION, kind: 'MEASURED', environment: 'TEST', mockOnly: false, skipped: 0,
       command, expected: 'PASS_SCOPE', actual: gate.verdict,
       measured, shaSet, executedAtUtc, validUntilUtc,
-      detail: {
+      notes: `${DETAIL_TAG} ${JSON.stringify({
         tool: 'restore-evidence/1.0.0', gateTool: gate.tool, rtoLimitSecondsFromGate: DEFAULT_RTO_MAX_SECONDS,
         databases: required.map((d) => {
           const src = rawDbs.find((r) => r.name === d.name);
@@ -136,9 +140,13 @@ export function buildEvidence(input, opts) {
         operatorAssertions: ['environment TEST', 'mockOnly false', 'dumpKind daily-uploaded per database', 'objectRef names the uploaded dump'],
         assertionsNote: 'These are operator assertions, not proofs; the independent verifiers re-derive them from dumpSha256 and objectRef.',
         note: 'Emitted from recorded results; not a verdict. Criterion 13 is MET only when ah-c2-verify computes it with two independent verifiers.',
-      },
+      })}`,
     },
   };
+  // never emit a record the checker (ah-c2-evidence-record check/register) would refuse; same guard as the C9/C10 emitters
+  const rErrs = validateRecord(built.evidence);
+  if (rErrs.length) return { ok: false, refusals: rErrs.map((e) => ({ code: 'RECORD_INVALID', message: e })) };
+  return built;
 }
 
 function arg(name, argv) { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; }
