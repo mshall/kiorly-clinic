@@ -116,6 +116,23 @@ const NEW_LOG_REDS = [
   ['targetHost [::1]', { log: mpLog({ header: { targetHost: '[::1]' } }) }, ['MP_LOG_NOT_TEST']],
   ['targetHost x.local', { log: mpLog({ header: { targetHost: 'mp.local' } }) }, ['MP_LOG_NOT_TEST']],
   ['targetHost a bare IP, not a named host', { log: mpLog({ header: { targetHost: '10.1.2.3' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost 0x7f.0.0.1', { log: mpLog({ header: { targetHost: '0x7f.0.0.1' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost 0177.0.0.1', { log: mpLog({ header: { targetHost: '0177.0.0.1' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost 1.2.3', { log: mpLog({ header: { targetHost: '1.2.3' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost mp.internal', { log: mpLog({ header: { targetHost: 'mp.internal' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost mp.lan', { log: mpLog({ header: { targetHost: 'mp.lan' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost mp.home.arpa', { log: mpLog({ header: { targetHost: 'mp.home.arpa' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost [::ffff:7f00:1]', { log: mpLog({ header: { targetHost: '[::ffff:7f00:1]' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost ::ffff:a00:1', { log: mpLog({ header: { targetHost: '::ffff:a00:1' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost ::ffff:127.0.0.1', { log: mpLog({ header: { targetHost: '::ffff:127.0.0.1' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost [::ffff:7f00:1]:3000', { log: mpLog({ header: { targetHost: '[::ffff:7f00:1]:3000' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost fc00::1', { log: mpLog({ header: { targetHost: 'fc00::1' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost [fd12:3456::1]', { log: mpLog({ header: { targetHost: '[fd12:3456::1]' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost fe80::1', { log: mpLog({ header: { targetHost: 'fe80::1' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost [fe80::abcd]', { log: mpLog({ header: { targetHost: '[fe80::abcd]' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost ::', { log: mpLog({ header: { targetHost: '::' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost [::]', { log: mpLog({ header: { targetHost: '[::]' } }) }, ['MP_LOG_NOT_TEST']],
+  ['targetHost [::ffff:0:0]', { log: mpLog({ header: { targetHost: '[::ffff:0:0]' } }) }, ['MP_LOG_NOT_TEST']],
   ['coverage starts more than 10 min before the journey', { log: mpLog({ header: { coverageFromUtc: '2026-12-28T09:00:00Z' } }) }, ['MP_COVERAGE_TOO_WIDE']],
   ['coverage ends more than 10 min after the journey', { log: mpLog({ header: { coverageToUtc: '2026-12-28T11:30:00Z' } }) }, ['MP_COVERAGE_TOO_WIDE']],
   ['coverage end in the future', { log: mpLog({ header: { coverageToUtc: '2026-12-28T12:30:00Z' } }) }, ['MP_COVERAGE_TOO_WIDE', 'MP_COVERAGE_FUTURE']],
@@ -131,6 +148,9 @@ for (const [name, opt, want] of NEW_LOG_REDS) {
 test('runId match is case-insensitive and the named TEST host is accepted', () => {
   const r = build(null, { log: mpLog({ header: { runId: 'r1', targetHost: 'Mp-Test.Example.Net' } }) });
   assert.equal(r.ok, true, JSON.stringify(r.refusals));
+});
+test('named TEST hosts with a port and a hyphenated multi-label name are still accepted', () => {
+  for (const h of ['mp-test.example.net', 'mp.test-env.example.org:8443']) { const r = build(null, { log: mpLog({ header: { targetHost: h } }) }); assert.equal(r.ok, true, h + JSON.stringify(r.refusals)); }
 });
 test('refuses a journey file without a runId (nothing to bind the log to)', () => {
   const r = build((d) => { delete d.runId; });
