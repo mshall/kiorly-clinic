@@ -3,9 +3,10 @@
 // A mutant that survives means a guard is not really tested. Never touches the working tree. No AWS, no secrets; needs Docker + postgres:16 locally for the runtime tests (without it those are skipped and the run says so).
 // Usage: node scripts/separation/n7-mutants.mjs [--list] [--only <id|short-prefix>] [--static-only]      Exit 0 every mutant killed, 1 a mutant survived, 2 usage / anchor error / unmutated control failed.
 // --only accepts the full id or its short prefix (e.g. `--only R4` selects R4-runtime-connected-gate-always-passes).
-// L1 (Q-1019 R2/R3 low): an unmutated control run of the staged tree must pass first, and a mutant counts as KILLED only when the mutated run has a named failing test
-// AND that failure is an assertion (ERR_ASSERTION). A non-zero exit whose only red entries are test FILE paths (loader/import failure) is reported as FILE_LEVEL_RED_ONLY;
-// a named red without an assertion failure (e.g. a throwing before/beforeEach hook, such as a Docker failure during a runtime test) is reported as HOOK_OR_ENV_RED_ONLY.
+// L1 (Q-1019 R2/R3/R4 low): an unmutated control run of the staged tree must pass first, and a mutant counts as KILLED only when the mutated run has a named failing test
+// whose own failing-test block carries an assertion (ERR_ASSERTION). A non-zero exit whose only red entries are test FILE paths (loader/import failure) is reported as FILE_LEVEL_RED_ONLY;
+// a named red whose failing block has no assertion failure (e.g. a throwing before/beforeEach hook, such as a Docker failure during a runtime test) is reported as HOOK_OR_ENV_RED_ONLY.
+// INFO: a Docker/host failure that manifests as a wrong exit code or an assertion mismatch INSIDE a test is still an assertion failure and is counted; HOOK_OR_ENV_RED_ONLY covers only failures that throw before an assertion.
 // L2 (Q-1019 R3 low): the control label reports the skipped runtime-test count instead of claiming "runtime included" when those tests were skipped without Docker.
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -42,14 +43,33 @@ export const parseRed = (stdout) => [...new Set([...(stdout ?? '').matchAll(/^�
 export const isFileLevelFailure = (name) => /(?:^|\/)[\w.-]+\.(?:test|spec)\.[cm]?[jt]sx?$/.test(name);
 export const classifyRed = (stdout) => { const red = parseRed(stdout); return { red, named: red.filter((n) => !isFileLevelFailure(n)), fileLevel: red.filter(isFileLevelFailure) }; };
 export const ASSERTION_FAILURE_RE = /AssertionError \[ERR_ASSERTION\]|code: 'ERR_ASSERTION'/;
+// L1 (Q-1019 R4 low): tie the assertion failure to a NAMED failing test block. The node spec reporter lists one
+// `test at <file>:<line>:<col>` block per failing test under "failing tests:"; a hook/environment failure has a plain
+// `Error: ...` in that block while an assertion failure carries `AssertionError [ERR_ASSERTION]` (or `code: 'ERR_ASSERTION'`).
+// An ERR_ASSERTION string elsewhere in the output (a stray log line, another test's block) does not make a hook failure a kill.
+export const parseFailureBlocks = (stdout) => {
+  const text = stdout ?? '';
+  const starts = [...text.matchAll(/^test at (.+)$/gm)];
+  const blocks = [];
+  for (let i = 0; i < starts.length; i += 1) {
+    const start = starts[i].index;
+    const end = i + 1 < starts.length ? starts[i + 1].index : text.length;
+    const block = text.slice(start, end);
+    const m = /^✖ (.+?) \(\d/gm.exec(block);
+    if (!m) continue;
+    blocks.push({ name: m[1], fileLevel: isFileLevelFailure(m[1]), assertion: ASSERTION_FAILURE_RE.test(block) });
+  }
+  return blocks;
+};
 export const killVerdict = (r) => {
   const stdout = r?.stdout ?? '';
   const c = classifyRed(stdout);
-  const assertionFailure = ASSERTION_FAILURE_RE.test(stdout);
-  return { killed: Number.isInteger(r?.status) && r.status !== 0 && c.named.length > 0 && assertionFailure, assertionFailure, status: r?.status, ...c };
+  const assertedNamed = parseFailureBlocks(stdout).filter((b) => !b.fileLevel && b.assertion).map((b) => b.name);
+  const assertionFailure = assertedNamed.length > 0;
+  return { killed: Number.isInteger(r?.status) && r.status !== 0 && assertionFailure, assertionFailure, assertedNamed, status: r?.status, ...c };
 };
 
-// L2 (Q-1019 R3 low follow-up): parse the node:test summary and report skipped runtime tests honestly in the control label.
+// L2 (Q-1019 R3/R4 low follow-up): parse the node:test summary and report skipped tests honestly in the control label (`skipped` counts every skipped test, not only runtime ones).
 export const parseSummary = (stdout) => {
   const n = (key) => { const m = new RegExp(`^ℹ ${key} (\\d+)$`, 'm').exec(stdout ?? ''); return m ? Number(m[1]) : null; };
   return { tests: n('tests'), pass: n('pass'), fail: n('fail'), skipped: n('skipped') };
@@ -57,7 +77,7 @@ export const parseSummary = (stdout) => {
 export const controlLabel = (staticOnly, result) => {
   if (staticOnly) return 'static-only';
   const skipped = result?.skipped ?? parseSummary(result?.stdout ?? '').skipped ?? 0;
-  return skipped > 0 ? `runtime skipped: ${skipped}; static tests only` : 'runtime included';
+  return skipped > 0 ? `skipped tests: ${skipped}; all tests not run` : 'runtime included';
 };
 
 export const MUTANTS = [
