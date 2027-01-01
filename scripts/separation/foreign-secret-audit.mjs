@@ -40,6 +40,7 @@ import { readFileSync, writeFileSync, readdirSync, lstatSync, existsSync } from 
 import { join, resolve, dirname, isAbsolute, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { scanWorkflowSecrets, judgeWorkflowSecrets, WF_EXIT } from './workflow-secret-refs.mjs';
 
 export const TOOL = 'foreign-secret-audit';
 export const TOOL_VERSION = '1.0.0';
@@ -361,7 +362,11 @@ export function validateConfig(cfg) {
   }
   need(Array.isArray(cfg.ignore), 'ignore must be a list');
   for (const g of cfg.ignore) { rootOk(g.root, 'ignore'); safeRel(g.prefix, 'ignore'); need(typeof g.reason === 'string' && g.reason.length > 0, 'ignore needs a reason'); }
-  const ids = [...cfg.composeSets.map((s) => s.id), ...cfg.templates.map((t) => t.id)];
+  if (cfg.workflows !== undefined) {
+    need(Array.isArray(cfg.workflows), 'workflows must be a list');
+    for (const w of cfg.workflows) { need(isObj(w) && NAME_RE.test(w.id), 'each workflow needs an id'); rootOk(w.root, `workflow ${w.id}`); own(w.owner, `workflow ${w.id}`); safeRel(w.path, `workflow ${w.id}`); }
+  }
+  const ids = [...cfg.composeSets.map((s) => s.id), ...cfg.templates.map((t) => t.id), ...(cfg.workflows ?? []).map((w) => w.id)];
   need(new Set(ids).size === ids.length, 'duplicate composeSet/template id');
   return cfg;
 }
@@ -472,6 +477,16 @@ function buildTemplate(t, reader) {
   return { set: t.id, id: t.id, owner: t.owner, status: 'PARSED', reasons: [], template: tpl, env: {}, envFiles: [], secrets: [], profiles: [] };
 }
 
+// GitHub workflow (optional `workflows` list in the configuration): an unreadable or unparsed workflow is UNKNOWN, never a zero.
+function buildWorkflow(w, reader, cfg) {
+  const base = { set: w.id, id: w.id, owner: w.owner, profiles: [] };
+  const r = reader.read(w.root, w.path);
+  if (r.error) return { ...base, status: 'UNKNOWN', reasons: [r.error] };
+  let verdict;
+  try { verdict = judgeWorkflowSecrets(scanWorkflowSecrets(r.text), w.owner, cfg); } catch { return { ...base, status: 'UNKNOWN', reasons: [`WORKFLOW_SCAN_FAILED:${w.root}:${w.path}`] }; }
+  return { ...base, status: 'PARSED', reasons: [], wf: verdict };
+}
+
 function ownerOfDb(cfg, db) { return cfg.databases[db] ?? null; }
 function ownerOfRole(cfg, user) { for (const r of cfg.roles) if (new RegExp(r.pattern).test(user)) return r.owner; return null; }
 
@@ -544,6 +559,7 @@ export function runAudit({ config, roots, negativeControl = false, discover = tr
   const services = [];
   for (const s of config.composeSets) services.push(...buildComposeSet(s, reader));
   for (const t of config.templates) services.push(buildTemplate(t, reader));
+  for (const w of config.workflows ?? []) services.push(buildWorkflow(w, reader, config));
 
   // names sources for foreign env files
   const namesCache = new Map();
@@ -569,7 +585,10 @@ export function runAudit({ config, roots, negativeControl = false, discover = tr
   for (const svc of services) {
     const rep = { set: svc.set, service: svc.id, owner: svc.owner, status: svc.status, reasons: [...svc.reasons], profiles: [...new Set(svc.profiles ?? [])].sort(), references: 0, foreign_secrets: 0, foreign_env_files: 0, shared_allowlisted: 0, unclassified: 0 };
     if (svc.status === 'PARSED') {
-      const j = judgeService(config, svc, namesCache);
+      const j = svc.wf
+        ? { refs: svc.wf.foreign.length + svc.wf.unclassified.length, literal: [], unknown: [...svc.wf.unclassified.map((n) => ({ name: n, how: 'workflow_secret', detail: null })), ...svc.wf.unknown.map((u) => ({ name: u, how: 'workflow', detail: null }))],
+            findings: [...svc.wf.foreign.map((n) => ({ kind: 'foreign_secret', name: n, how: 'workflow_secret', detail: null, serviceOwner: svc.owner, refOwner: null })), ...svc.wf.unclassified.map((n) => ({ kind: 'unclassified', name: n, how: 'workflow_secret', detail: null, serviceOwner: svc.owner, refOwner: null }))] }
+        : judgeService(config, svc, namesCache);
       rep.references = j.refs;
       const fs = new Set();
       for (const f of j.findings) {
@@ -594,6 +613,7 @@ export function runAudit({ config, roots, negativeControl = false, discover = tr
   const listed = new Set();
   for (const s of config.composeSets) for (const f of s.files) listed.add(`${f.root}:${f.path}`);
   for (const t of config.templates) listed.add(`${t.root}:${t.path}`);
+  for (const w of config.workflows ?? []) listed.add(`${w.root}:${w.path}`);
   for (const e of Object.values(config.envFiles)) if (e.names) listed.add(`${e.names.root}:${e.names.path}`);
   const unlisted = [];
   const refused = [];

@@ -51,3 +51,20 @@ variable "create_validation_records" {
   type        = bool
   default     = true
 }
+
+variable "state_kms_key_id" {
+  description = "KMS key for the client-side state and plan encryption (alias, key id or key ARN). Used by the encryption block in versions.tf; default is the neutral alias documented in Q-879 (the founder creates it on the approved key before the migration). Supply TF_VAR_state_kms_key_id to override."
+  type        = string
+  default     = "alias/kx-tofu-state"
+
+  validation {
+    condition     = length(trimspace(var.state_kms_key_id)) > 0
+    error_message = "state_kms_key_id must not be empty."
+  }
+}
+
+variable "state_kms_region" {
+  description = "Region of the state encryption KMS key (same region as the state bucket)."
+  type        = string
+  default     = "eu-central-1"
+}
