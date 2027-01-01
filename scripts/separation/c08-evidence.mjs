@@ -37,6 +37,7 @@ const isCount = (v) => Number.isInteger(v) && v >= 0;
 const placeholder = (s) => /^(.)\1{39}$/.test(s);
 export const sha256Hex = (b) => createHash('sha256').update(b).digest('hex');
 const familyOf = (agent, families) => families.find((f) => f.prefixes.some((p) => String(agent).startsWith(p)))?.family ?? null;
+const TYPED_KEYS = ['databases_checked', 'bad_tables', 'measured', 'executedAtUtc', 'validUntilUtc'];
 export const DATABASES = ['kiorly_provider', 'kiorly_marketplace', 'platform'];
 export const EXPECTED_LINES = [
   { id: 'p-verify', db: 'kiorly_provider', cmd: 'verify', status: 'VERIFIED' },
@@ -65,7 +66,7 @@ export function rowContext(manifest) {
   return { repos: row.applicableRepos, maxHours: hours, minVerifiers, minForeign, authorFamilies: new Set(authorFamilies), families: manifest.policy.families ?? [], manifest };
 }
 
-// Host predicate ported from c11-evidence.mjs (C11 head 8e92475df) so both emitters share one contract; C12 additionally refuses every IP literal and trailing-dot names.
+// Host predicate ported from c11-evidence.mjs (C11 head 9f2c50af6) so both emitters share one contract; C12 additionally refuses every IP literal and trailing-dot names.
 /** Parses an IPv6 literal (with :: compression and optional dotted IPv4 tail) to 8 16-bit groups, or null. */
 function parseIPv6(h) {
   let t = h;
@@ -112,9 +113,21 @@ export function isNonTestHost(raw) {
   return /\.(localhost|local|internal|lan|home\.arpa)$/.test(h);
 }
 
-/** Parses the Marketplace-held access log. Returns { count } or null after pushing refusals. */
-const LOCAL_HOST = /^(localhost|127\.|\[?::1\]?(:\d+)?$|0\.0\.0\.0)|\.localhost(:\d+)?$|\.local(:\d+)?$|\.test(:\d+)?$/i;
-const BARE_IP = /^(\d{1,3}\.){3}\d{1,3}(:\d+)?$|^\[[0-9a-f:]+\](:\d+)?$/i;
+/** Strict RFC 1123 host[:port] rule, shared textually by C11 and C12: no trimming (whitespace anywhere fails), 1-63 char alnum labels with inner hyphens only, no empty label, name <= 253, optional numeric port 1-65535. */
+function isRfc1123HostPort(h) {
+  const m = /^([^:]*)(?::([0-9]{1,5}))?$/.exec(h);
+  if (!m || (m[2] !== undefined && !(Number(m[2]) >= 1 && Number(m[2]) <= 65535))) return false;
+  return m[1].length >= 1 && m[1].length <= 253 && m[1].split('.').every((l) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i.test(l));
+}
+
+/** True when a header targetHost is a bare hostname or IP literal with an optional port, no trimming: no userinfo, whitespace, slash, backslash, ?, #, scheme, trailing dot, empty or hyphen-edged label, non-ASCII character or out-of-range port, and no .test name (same named-host rule as C12; C11 still accepts public IP literals, C12 refuses every IP literal). */
+export function isBareHostSyntax(raw) {
+  const h = String(raw);
+  const v6 = /^\[([0-9a-f:.]+)\](?::([0-9]{1,5}))?$/i.exec(h);
+  if (v6) return v6[2] === undefined || (Number(v6[2]) >= 1 && Number(v6[2]) <= 65535); // IPv6 literal, bracketed
+  if (/^[0-9a-f:.]+$/i.test(h) && (h.match(/:/g) ?? []).length >= 2) return true; // IPv6 literal, bare
+  return isRfc1123HostPort(h) && !/\.test(:\d+)?$/i.test(h);
+}
 
 /** Reads one bound file. Returns { buf } or { refusal }. */
 function bindFile(ref, readFile) {
@@ -132,8 +145,10 @@ function lineProblem(e, l) {
   if (l.exit !== 0) return `exit ${l.exit} is not 0 (4 is a tool refusal, 5 a verdict; never counted as clean)`;
   const hasText = typeof l.text === 'string' && !isObj(l.json);
   if (e.cmd === 'orphans' && hasText) {
-    const m = [...l.text.matchAll(/(?:^|[\s(])orphan_rows=(\d+)\b/g)];
-    return m.length === 1 && Number(m[0][1]) === 0 ? null : 'text needs exactly one orphan_rows=0';
+    const tl = l.text.split(/\r?\n/).map((x) => x.trim()).filter((x) => x.length > 0);
+    const okLine = tl.filter((x) => /^(?:checked;\s*)?orphan_rows=0$/.test(x));
+    const marker = tl.some((x) => /error|fatal|unknown|fail|refus|exception|timeout|warn/i.test(x));
+    return okLine.length === 1 && !marker && tl.every((x) => okLine[0] === x || !/orphan_rows/.test(x)) ? null : 'text needs exactly one anchored orphan_rows=0 line and no error or unknown marker';
   }
   const j = isObj(l.json) ? l.json : null;
   if (!j) return 'no json result';
@@ -150,7 +165,14 @@ export function buildEvidence(input, opts) {
   const { ctx } = opts;
   const now = opts.now instanceof Date ? opts.now : new Date(opts.now);
   if (!isObj(input)) return { ok: false, refusals: [{ code: 'BAD_INPUT', message: 'results input is not an object' }] };
-  for (const k of ['databases_checked', 'bad_tables', 'measured', 'executedAtUtc', 'validUntilUtc']) if (k in input) refuse('TYPED_MEASURED', `input.${k} is refused: metrics and time come from the raw file`);
+  for (const k of TYPED_KEYS) if (k in input) refuse('TYPED_MEASURED', `input.${k} is refused: metrics and time come from the raw file`);
+  const unknown = (o, allowed, where) => { if (isObj(o)) for (const k of Object.keys(o)) if (!allowed.includes(k)) refuse('UNKNOWN_FIELD', `${where}.${k} is not a recognised field (unknown fields are refused, not ignored)`); };
+  unknown(input, ['raw', 'meta', ...TYPED_KEYS], 'input');
+  unknown(input.raw, ['file', 'sha256'], 'input.raw');
+  unknown(input.meta, ['shaSet', 'verifiers', 'claimed', 'command'], 'input.meta');
+  unknown(input.meta?.claimed, ['databases_checked', 'bad_tables'], 'input.meta.claimed');
+  unknown(input.meta?.shaSet, ctx.repos, 'input.meta.shaSet');
+  if (Array.isArray(input.meta?.verifiers)) input.meta.verifiers.forEach((v, n) => unknown(v, ['agent', 'session'], `input.meta.verifiers[${n}]`));
   const meta = isObj(input.meta) ? input.meta : null;
   if (!meta) refuse('META_MISSING', 'input.meta is required');
   const b = bindFile(input.raw, opts.readFile ?? (() => { throw new Error('no reader'); }));
@@ -160,12 +182,13 @@ export function buildEvidence(input, opts) {
   if (doc !== null && !isObj(doc)) { refuse('RAW_MALFORMED', 'raw file is not a JSON object'); doc = null; }
   let executedMs = null; let measured = null;
   if (doc) {
+    unknown(doc, ['schema', 'environment', 'runId', 'targetHost', 'executedAtUtc', 'lines', 'notEvidence', 'kind', 'metrics', 'databases_checked', 'bad_tables', 'measured'], 'raw');
     if (doc.notEvidence !== undefined || doc.kind === 'local_fixture_aggregate' || 'metrics' in doc) refuse('FIXTURE_AGGREGATE', 'raw file carries a fixture aggregate marker or an aggregate result; a local fixture aggregate is never evidence');
     for (const k of ['databases_checked', 'bad_tables', 'measured']) if (k in doc) refuse('TYPED_MEASURED', `raw.${k} is refused: metrics are computed from the lines`);
     if (doc.environment !== 'TEST') refuse('ENV_NOT_TEST', 'raw environment must be exactly TEST');
     if (!isStr(doc.runId)) refuse('RUN_ID_MISSING', 'raw runId is required');
-    const h = isStr(doc.targetHost) ? doc.targetHost.trim() : '';
-    if (!h || isNonTestHost(h) || LOCAL_HOST.test(h) || BARE_IP.test(h) || !/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d+)?$/i.test(h) || !h.includes('.')) refuse('HOST_NOT_TEST', 'raw targetHost is not a named non-local TEST host');
+    const h = typeof doc.targetHost === 'string' ? doc.targetHost : '';
+    if (!h || !isBareHostSyntax(h) || isNonTestHost(h) || h.includes('[') || (h.match(/:/g) ?? []).length > 1 || h.replace(/:\d+$/, '').split('.').every((x) => /^(0x[0-9a-f]+|\d+)$/i.test(x)) || !h.includes('.')) refuse('HOST_NOT_TEST', 'raw targetHost is not a named non-local TEST host');
     if (!strictIso(doc.executedAtUtc)) refuse('TIME_INVALID', 'raw executedAtUtc must be a strict ISO UTC time ending in Z');
     else {
       executedMs = Date.parse(doc.executedAtUtc);
@@ -177,6 +200,7 @@ export function buildEvidence(input, opts) {
     const byId = new Map();
     for (const l of list) {
       if (!isObj(l) || typeof l.id !== 'string' || !EXPECTED_LINES.some((e) => e.id === l.id)) { refuse('LINE_UNKNOWN', `unknown or malformed line ${isObj(l) ? String(l.id) : ''}`); continue; }
+      unknown(l, ['id', 'db', 'cmd', 'exit', 'json', 'text'], `line ${l.id}`);
       if (byId.has(l.id)) { refuse('LINE_DUPLICATE', `duplicate line ${l.id}`); continue; }
       byId.set(l.id, l);
     }
@@ -212,7 +236,7 @@ export function buildEvidence(input, opts) {
     measured, shaSet, executedAtUtc: new Date(executedMs).toISOString(), validUntilUtc: new Date(executedMs + ctx.maxHours * 3_600_000).toISOString(),
     notes: `${DETAIL_TAG} ${JSON.stringify({
       tool: 'c08-evidence/1.0.0',
-      raw: { file: input.raw.file, sha256: input.raw.sha256, runId: doc.runId, targetHost: doc.targetHost.trim(), lines: EXPECTED_LINES.length },
+      raw: { file: input.raw.file, sha256: input.raw.sha256, runId: doc.runId, targetHost: doc.targetHost, lines: EXPECTED_LINES.length },
       verifiers: vs.map((v) => ({ agent: v.agent, session: v.session })),
       limits: ['operator-attested: environment, runId and targetHost are self-declared in the raw file; the sha256 proves only that it was not changed after recording', 'no verifiable database identity beyond the operator db labels'],
       note: 'Emitted from a recorded file; not a verdict. Criterion 8 is MET only when ah-c2-verify computes it with two independent verifiers.',

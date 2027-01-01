@@ -72,6 +72,24 @@ const REDS = [
   ['.internal host', (d) => { d.targetHost = 'db.internal'; }, ['HOST_NOT_TEST']],
   ['.test host', (d) => { d.targetHost = 'db.test'; }, ['HOST_NOT_TEST']],
   ['ipv6 ULA host', (d) => { d.targetHost = '[fd00::1]'; }, ['HOST_NOT_TEST']],
+  ['host a..b', (d) => { d.targetHost = 'a..b'; }, ['HOST_NOT_TEST']],
+  ['host port 0', (d) => { d.targetHost = 'x.example:0'; }, ['HOST_NOT_TEST']],
+  ['host port 99999', (d) => { d.targetHost = 'x.example:99999'; }, ['HOST_NOT_TEST']],
+  ['host only port', (d) => { d.targetHost = ':99999'; }, ['HOST_NOT_TEST']],
+  ['host userinfo', (d) => { d.targetHost = 'u@x.example'; }, ['HOST_NOT_TEST']],
+  ['host inner whitespace', (d) => { d.targetHost = 'x .example'; }, ['HOST_NOT_TEST']],
+  ['host padded whitespace', (d) => { d.targetHost = ' test-db.example.net'; }, ['HOST_NOT_TEST']],
+  ['host trailing dot', (d) => { d.targetHost = 'test-db.example.net.'; }, ['HOST_NOT_TEST']],
+  ['host decimal form', (d) => { d.targetHost = '2130706433'; }, ['HOST_NOT_TEST']],
+  ['host .local', (d) => { d.targetHost = 'db.local'; }, ['HOST_NOT_TEST']],
+  ['host .lan', (d) => { d.targetHost = 'db.lan'; }, ['HOST_NOT_TEST']],
+  ['host hyphen edge label', (d) => { d.targetHost = '-a.example.net'; }, ['HOST_NOT_TEST']],
+  ['text error line with orphan_rows=0', (d) => { d.lines[3].text = 'ERROR: connection failed orphan_rows=0'; }, ['LINE_NOT_CLEAN']],
+  ['text unknown status with orphan_rows=0', (d) => { d.lines[3].text = 'status=UNKNOWN orphan_rows=0'; }, ['LINE_NOT_CLEAN']],
+  ['text orphan_rows=00', (d) => { d.lines[3].text = 'orphan_rows=00'; }, ['LINE_NOT_CLEAN']],
+  ['text extra line with error', (d) => { d.lines[3].text = 'orphan_rows=0\nfatal: timeout'; }, ['LINE_NOT_CLEAN']],
+  ['unknown raw field', (d) => { d.trailer = { counts: [] }; }, ['UNKNOWN_FIELD']],
+  ['unknown line field', (d) => { d.lines[0].extra = 1; }, ['UNKNOWN_FIELD']],
   ['host missing', (d) => { delete d.targetHost; }, ['HOST_NOT_TEST']],
   ['time not strict ISO', (d) => { d.executedAtUtc = '2026-12-28 10:30'; }, ['TIME_INVALID']],
   ['impossible date', (d) => { d.executedAtUtc = '2026-02-31T10:30:00Z'; }, ['TIME_INVALID']],
@@ -92,6 +110,18 @@ test('refuses: hash mismatch, missing file, oversize, non JSON, typed metrics in
   const big = 'x'.repeat(MAX_FILE_BYTES + 1);
   assert.ok(codes(build(null, null, { rawText: big })).includes('RAW_TOO_LARGE'));
   assert.ok(codes(build(null, (i) => { i.measured = { databases_checked: 3, bad_tables: 0 }; })).includes('TYPED_MEASURED'));
+});
+
+test('refuses unknown fields in input, meta, claimed and shaSet', () => {
+  assert.ok(codes(build(null, (i) => { i.extra = 1; })).includes('UNKNOWN_FIELD'));
+  assert.ok(codes(build(null, (i) => { i.meta.extra = 1; })).includes('UNKNOWN_FIELD'));
+  assert.ok(codes(build(null, (i) => { i.meta.claimed.extra = 1; })).includes('UNKNOWN_FIELD'));
+  assert.ok(codes(build(null, (i) => { i.meta.shaSet.other = 'a'.repeat(39) + 'b'; })).includes('UNKNOWN_FIELD'));
+  assert.ok(codes(build(null, (i) => { i.raw.extra = 1; })).includes('UNKNOWN_FIELD'));
+});
+
+test('accepts clean text orphan line with a port-bearing host', () => {
+  assert.equal(build((d) => { d.targetHost = 'test-db.example.net:5432'; d.lines[3].text = 'checked\norphan_rows=0\n'; }).ok, true);
 });
 
 test('claimed aggregate counts must equal the recomputation; claims never replace it', () => {
