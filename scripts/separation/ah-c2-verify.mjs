@@ -23,6 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { EVIDENCE_CLASSES, validateEvidenceClass } from './ah-c2-evidence-class.mjs';
 import { clinicDescendantAccepted } from './ah-c2-registration-chain.mjs';
 import { checkProvenance } from './ah-c2-record-provenance.mjs';
+import { c14ClassifierErrors } from './c14-classifier-evidence.mjs';
 
 export { validateEvidenceClass };
 
@@ -258,6 +259,8 @@ export function evaluateRow(row, ctx) {
       if (typeof v !== 'number' || !Number.isFinite(v)) add('NOT_MET', 'MEASURED_MISSING', `metric ${c.metric} missing`);
       else if (!OPS[c.op](v, c.value)) add('NOT_MET', 'THRESHOLD_NOT_MET', `${c.metric} ${v} fails ${c.op} ${c.value}`);
     }
+
+    if (row.id === 14) for (const m of c14ClassifierErrors(ev)) add('NOT_MET', 'C14_CLASSIFIER_INCOMPLETE', m); // D7b: the classifier result must be in the record, consistent
 
     // heads: evidence against candidate, then candidate against the current remote heads
     for (const repo of row.applicableRepos) {

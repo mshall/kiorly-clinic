@@ -21,6 +21,7 @@ const VALID_UNTIL = '2026-12-31T10:00:00Z';
 function measuredFor(row) {
   const m = {};
   for (const c of row.threshold.checks) m[c.metric] = c.value; // boundary value satisfies ==, >= and <=
+  if (row.id === 14) Object.assign(m, { direct_push_class_a: 0, direct_push_class_b: 0, direct_push_class_c: 0 }); // D7b: a C14 record carries the classifier result
   return m;
 }
 
@@ -41,7 +42,7 @@ export function evidenceBody(row, candidate, over = {}) {
     criterion: row.id, kind: row.requiredEvidenceKinds[0], environment: row.allowedEnvironments[0],
     command: `synthetic-command-c${row.id}`, expected: `expected-c${row.id}`, actual: `expected-c${row.id}`,
     skipped: 0, mockOnly: false, measured: measuredFor(row), shaSet,
-    executedAtUtc: EXECUTED, validUntilUtc: VALID_UNTIL, ...(row.id === 9 || row.id === 10 ? TEST_CLASS_FIELDS : {}), ...over,
+    executedAtUtc: EXECUTED, validUntilUtc: VALID_UNTIL, ...(row.id === 14 ? { notes: `classifier baseline ${'1'.repeat(64)} rules ${'2'.repeat(64)} report ${'3'.repeat(64)}; direct 0; B/C (repo:sha:class:path, dispositioned marked): none` } : {}), ...(row.id === 9 || row.id === 10 ? TEST_CLASS_FIELDS : {}), ...over,
   };
   return row.id === 7 ? stampRecord(body, GOOD_SCRATCH) : body;
 }

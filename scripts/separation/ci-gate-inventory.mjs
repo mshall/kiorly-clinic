@@ -90,7 +90,7 @@ import { readNegativeControl } from './ci-negative-control-reader.mjs';
 import { buildChain, chainOk, scrubbedGitEnv } from './ah-c2-registration-chain.mjs';
 import { verifyBaseline, CLASSIFIER_VERSION } from './c14-direct-push-classifier.mjs';
 
-export const TOOL_VERSION = 'ci-gate-inventory/0.2.0';
+export const TOOL_VERSION = 'ci-gate-inventory/0.3.0';
 export const REPO_KEYS = ['clinic', 'marketplace', 'provider-services', 'backend-components'];
 export const GITHUB_REPOS = {
   clinic: 'mshall/kiorly-clinic', marketplace: 'mshall/kiorly-marketplace',
@@ -399,6 +399,9 @@ export function classifierSection(report, observed, { reportSha256 = null } = {}
     const per = p.per[k];
     if (!isObj(per) || !['direct', 'A', 'B', 'C'].every((c) => Number.isInteger(per[c]) && per[c] >= 0)) bad(`${k}: per-class counts missing`);
     for (const c of Object.keys(counts)) counts[c] += per[c];
+    // the counts are the authority: every B/C in per must be a listed violation or a dispositioned B of this repo (ok is never trusted from the lists alone)
+    const listed = p.violations.filter((v) => v?.repo === k).length + (p.dispositionedB ?? []).filter((v) => v?.repo === k).length;
+    if (per.B + per.C !== listed) bad(`${k}: per-class B+C count ${per.B + per.C} differs from ${listed} listed violation/dispositioned entries`);
   }
   if (p.prospective_unauthorized_direct_code_pushes !== p.violations.length) bad('violation count differs from the violation list');
   const row = (v, disposition) => { if (!isObj(v) || !REPO_KEYS.includes(v.repo) || !HEX40.test(v.sha ?? '') || !['B', 'C'].includes(v.cls)) bad('malformed B/C entry'); return { repo: v.repo, sha: v.sha, cls: v.cls, path: String(v.topPath ?? ''), disposition }; };

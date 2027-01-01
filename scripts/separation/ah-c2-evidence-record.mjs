@@ -17,6 +17,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateManifest, sha256Hex } from './ah-c2-verify.mjs';
 import { CLASS_FIELDS, EVIDENCE_CLASSES, validateEvidenceClass } from './ah-c2-evidence-class.mjs';
 import { checkProvenance, withinBounds } from './ah-c2-record-provenance.mjs';
+import { c14ClassifierErrors } from './c14-classifier-evidence.mjs';
 export { stampRecord } from './ah-c2-record-provenance.mjs';
 export { CLASS_FIELDS, SOURCE_ENVIRONMENTS, EXECUTION_ENVIRONMENTS, EVIDENCE_CLASSES, validateEvidenceClass } from './ah-c2-evidence-class.mjs';
 
@@ -81,6 +82,7 @@ export function validateRecord(ev) {
   for (const k of ['runId', 'notes']) if (k in ev && typeof ev[k] !== 'string') errs.push(`${k} must be a string`);
   if ('provenance' in ev && !isObj(ev.provenance)) errs.push('provenance must be an object (written by stampRecord)');
   errs.push(...validateEvidenceClass(ev));
+  if (ev.criterion === 14) errs.push(...c14ClassifierErrors(ev)); // D7b: the classifier result must be in a C14 record
   if (looksSecret(JSON.stringify(ev).split('\\"').join('"'))) errs.push('record contains a credential-looking value; store digests and counts only');
   return errs;
 }

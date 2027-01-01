@@ -138,6 +138,7 @@ for (const [name, mutate] of FAIL_CLOSED) {
   });
 }
 
+const withClassifier = (ev) => ({ ...ev, measured: { ...ev.measured, direct_push_class_a: 0, direct_push_class_b: 0, direct_push_class_c: 0 }, notes: `classifier baseline ${'1'.repeat(64)} rules ${'2'.repeat(64)} report ${'3'.repeat(64)}; direct 0; B/C (repo:sha:class:path, dispositioned marked): none` }); // D7b: a C14 record carries the classifier result
 test('green evidence from --collect satisfies the real evaluator row 14; a failing check does not', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(here, '..', '..', '_docs', 'separation', 'ah-c2-manifest.json'), 'utf8'));
   const row = clone(manifest.rows.find((r) => r.id === 14));
@@ -148,9 +149,10 @@ test('green evidence from --collect satisfies the real evaluator row 14; a faili
     return evaluateRow(row, { candidate, policy: manifest.policy, now: NOW, readEvidence: () => raw, reviews: [], remoteHeads: HEAD }).reasons.map((x) => x.code).filter((c) => c !== 'NO_VERIFIER');
   };
   const { declared, observed } = good();
-  assert.deepEqual(ev(run(declared, observed).evidence), []);
+  assert.deepEqual(ev(withClassifier(run(declared, observed).evidence)), []);
+  assert.ok(ev(run(declared, observed).evidence).includes('C14_CLASSIFIER_INCOMPLETE')); // D7b: no classifier result, no MET
   observed.repos.clinic.checkRuns = [];
-  assert.ok(ev(run(declared, observed).evidence).includes('THRESHOLD_NOT_MET'));
+  assert.ok(ev(withClassifier(run(declared, observed).evidence)).includes('THRESHOLD_NOT_MET'));
 });
 
 // ---------------------------------------------------------------- F1: workflow scan
