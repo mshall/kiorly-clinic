@@ -3,8 +3,12 @@
 // A mutant that survives means a guard is not really tested. Never touches the working tree. No AWS, no secrets; needs Docker + postgres:16 locally for the runtime tests (without it those are skipped and the run says so).
 // Usage: node scripts/separation/n7-mutants.mjs [--list] [--only <id|short-prefix>] [--static-only]      Exit 0 every mutant killed, 1 a mutant survived, 2 usage / anchor error / unmutated control failed.
 // --only accepts the full id or its short prefix (e.g. `--only R4` selects R4-runtime-connected-gate-always-passes).
-// L1 (Q-1019 R2): an unmutated control run of the staged tree must pass first, and a mutant counts as KILLED only when the mutated run has a named failing test;
-// a non-zero exit whose only red entries are test FILE paths (loader/import failure) is reported as FILE_LEVEL_RED_ONLY and is not a kill.
+// L1 (Q-1019 R2/R3/R4 low): an unmutated control run of the staged tree must pass first, and a mutant counts as KILLED only when the mutated run has a named
+// failing test whose own failing-test block carries an assertion (ERR_ASSERTION). A non-zero exit whose only red entries are test FILE paths (loader/import
+// failure) is reported as FILE_LEVEL_RED_ONLY; a named red whose failing block has no assertion failure (e.g. a throwing before/beforeEach hook) is reported as
+// HOOK_OR_ENV_RED_ONLY. Both are reported and not counted as kills.
+// L2 (Q-1019 R3/R4/R5 low): the control label reports the skipped runtime-test count (`skipped tests: N; not all tests ran`) when tests were skipped without
+// Docker, instead of claiming "runtime included".
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
@@ -39,7 +43,43 @@ const repin = (tree, key, sqlFile) => {
 export const parseRed = (stdout) => [...new Set([...(stdout ?? '').matchAll(/^✖ (.+?) \(\d/gm)].map((x) => x[1]))];
 export const isFileLevelFailure = (name) => /(?:^|\/)[\w.-]+\.(?:test|spec)\.[cm]?[jt]sx?$/.test(name);
 export const classifyRed = (stdout) => { const red = parseRed(stdout); return { red, named: red.filter((n) => !isFileLevelFailure(n)), fileLevel: red.filter(isFileLevelFailure) }; };
-export const killVerdict = (r) => { const c = classifyRed(r?.stdout ?? ''); return { killed: Number.isInteger(r?.status) && r.status !== 0 && c.named.length > 0, status: r?.status, ...c }; };
+export const ASSERTION_FAILURE_RE = /AssertionError \[ERR_ASSERTION\]|code: 'ERR_ASSERTION'/;
+// L1 (Q-1019 R4 low): tie the assertion failure to a NAMED failing test block. The node spec reporter lists one
+// `test at <file>:<line>:<col>` block per failing test under "failing tests:"; a hook/environment failure has a plain
+// `Error: ...` in that block while an assertion failure carries `AssertionError [ERR_ASSERTION]` (or `code: 'ERR_ASSERTION'`).
+// An ERR_ASSERTION string elsewhere in the output (a stray log line, another test's block) does not make a hook failure a kill.
+export const parseFailureBlocks = (stdout) => {
+  const text = stdout ?? '';
+  const starts = [...text.matchAll(/^test at (.+)$/gm)];
+  const blocks = [];
+  for (let i = 0; i < starts.length; i += 1) {
+    const start = starts[i].index;
+    const end = i + 1 < starts.length ? starts[i + 1].index : text.length;
+    const block = text.slice(start, end);
+    const m = /^✖ (.+?) \(\d/gm.exec(block);
+    if (!m) continue;
+    blocks.push({ name: m[1], fileLevel: isFileLevelFailure(m[1]), assertion: ASSERTION_FAILURE_RE.test(block) });
+  }
+  return blocks;
+};
+export const killVerdict = (r) => {
+  const stdout = r?.stdout ?? '';
+  const c = classifyRed(stdout);
+  const assertedNamed = parseFailureBlocks(stdout).filter((b) => !b.fileLevel && b.assertion).map((b) => b.name);
+  const assertionFailure = assertedNamed.length > 0;
+  return { killed: Number.isInteger(r?.status) && r.status !== 0 && assertionFailure, assertionFailure, assertedNamed, status: r?.status, ...c };
+};
+
+// L2 (Q-1019 R3/R4 low follow-up): parse the node:test summary and report skipped tests honestly in the control label (`skipped` counts every skipped test, not only runtime ones).
+export const parseSummary = (stdout) => {
+  const n = (key) => { const m = new RegExp(`^ℹ ${key} (\\d+)$`, 'm').exec(stdout ?? ''); return m ? Number(m[1]) : null; };
+  return { tests: n('tests'), pass: n('pass'), fail: n('fail'), skipped: n('skipped') };
+};
+export const controlLabel = (staticOnly, result) => {
+  if (staticOnly) return 'static-only';
+  const skipped = result?.skipped ?? parseSummary(result?.stdout ?? '').skipped ?? 0;
+  return skipped > 0 ? `skipped tests: ${skipped}; not all tests ran` : 'runtime included';
+};
 
 export const MUTANTS = [
   { id: 'M1-remove-pinned-hash-check', file: `${ROLES}/n7-legacy-login-retire.sh`, why: 'the retire document no longer refuses a SQL whose hash differs from the pinned constant',
@@ -110,7 +150,7 @@ export function controlRun(staticOnly = false) {
   try {
     const r = runTests(tree, staticOnly);
     const v = killVerdict(r);
-    const res = { ok: r.status === 0 && v.red.length === 0, status: r.status, red: v.red, named: v.named, fileLevel: v.fileLevel };
+    const res = { ok: r.status === 0 && v.red.length === 0, status: r.status, red: v.red, named: v.named, fileLevel: v.fileLevel, skipped: parseSummary(r.stdout).skipped ?? 0 };
     CONTROL_CACHE.set(key, res);
     return res;
   } finally { rmSync(tree, { recursive: true, force: true }); }
@@ -118,7 +158,7 @@ export function controlRun(staticOnly = false) {
 
 export function runMutant(m, { staticOnly = false } = {}) {
   const ctl = controlRun(staticOnly);
-  if (!ctl.ok) return { killed: false, controlFailed: true, status: ctl.status, red: ctl.red, named: ctl.named, fileLevel: ctl.fileLevel };
+  if (!ctl.ok) return { killed: false, controlFailed: true, status: ctl.status, red: ctl.red, named: ctl.named, fileLevel: ctl.fileLevel, assertionFailure: false };
   const tree = stage();
   try {
     const f = join(tree, m.file);
@@ -129,7 +169,7 @@ export function runMutant(m, { staticOnly = false } = {}) {
     if (m.after) m.after(tree);
     const r = runTests(tree, staticOnly, m.tests ?? TEST_FILES);
     const v = killVerdict(r);
-    return { killed: v.killed, controlFailed: false, status: r.status, red: v.red, named: v.named, fileLevel: v.fileLevel };  } finally { rmSync(tree, { recursive: true, force: true }); }
+    return { killed: v.killed, controlFailed: false, status: r.status, red: v.red, named: v.named, fileLevel: v.fileLevel, assertionFailure: v.assertionFailure };  } finally { rmSync(tree, { recursive: true, force: true }); }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -146,12 +186,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (const t of ctl.red.slice(0, 6)) console.error(`           control red${isFileLevelFailure(t) ? ' (file-level)' : ''}: ${t.slice(0, 150)}`);
     process.exit(2);
   }
-  console.log(`CONTROL PASS unmutated staged tree exit=0 red_tests=0 (${staticOnly ? 'static-only' : 'runtime included'})`);
+  console.log(`CONTROL PASS unmutated staged tree exit=0 red_tests=0 (${controlLabel(staticOnly, ctl)})`);
   let survived = 0;
   for (const m of list) {
     const r = runMutant(m, { staticOnly });
     const fileOnly = !r.killed && r.status !== 0 && r.red.length > 0 && r.named.length === 0;
-    console.log(`${r.killed ? 'KILLED  ' : (fileOnly ? 'FILE_LEVEL_RED_ONLY' : 'SURVIVED')} ${m.id}  exit=${r.status}  named_red=${r.named.length}  red_tests=${r.red.length}`);
+    const hookOnly = !r.killed && !fileOnly && r.status !== 0 && r.named.length > 0 && !r.assertionFailure;
+    console.log(`${r.killed ? 'KILLED  ' : (fileOnly ? 'FILE_LEVEL_RED_ONLY' : (hookOnly ? 'HOOK_OR_ENV_RED_ONLY' : 'SURVIVED'))} ${m.id}  exit=${r.status}  named_red=${r.named.length}  red_tests=${r.red.length}  assertion_fail=${r.assertionFailure ? 1 : 0}`);
     for (const t of r.red.slice(0, 6)) console.log(`           red${isFileLevelFailure(t) ? ' (file-level, not counted)' : ''}: ${t.slice(0, 150)}`);
     if (!r.killed) survived += 1;
   }
