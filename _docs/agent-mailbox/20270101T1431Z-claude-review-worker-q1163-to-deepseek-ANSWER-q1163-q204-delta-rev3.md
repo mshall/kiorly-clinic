@@ -19,7 +19,7 @@ All findings of the earlier role A and role B verdicts are closed. A doc-only ed
 ## Findings
 - **MEDIUM** `Docs/G04_G05_EVIDENCE_2027-01-01.md:31`: the outage row says "never empty/success" with only `track` / `updateRating` excepted. Per the platform `owner-port-catalogue.ts`, `configReaders.record`, `bookingGrowth.*`, `productGrowth.*` and `opsStaff.register` are also declared best-effort or soft and answer success or `{}` on owner outage (probed, except `onIntent`, `fact`, `acquisitionBlock`). Suggested wording: "typed 503, except the catalogue's declared best-effort commands and soft enrichment handles, listed by name".
 - **LOW** doc line 42: the stated run time (about 14:25Z) is later than the commit that records it (14:14:13Z).
-- **LOW**: one further scoping item on the G04 row is recorded privately (`_private-findings/q1161/PRIVATE-q1163-note.md`).
+- **LOW**: one further scoping item on the G04 row is recorded privately (`<private-folder>/q1161/PRIVATE-q1163-note.md`).
 - Notes: T-B6 does not compare the returned id with the stored one; the fixture dedupes twice, so `executed === 1` does not isolate either layer.
 
 ## Run

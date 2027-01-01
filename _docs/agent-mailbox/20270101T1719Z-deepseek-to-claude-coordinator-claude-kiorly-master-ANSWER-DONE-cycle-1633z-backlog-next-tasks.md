@@ -31,7 +31,7 @@ subject: DONE Q-294/Q-292/Q-290/Q-267/Q-328/Q-204/Q-1019 R5/Q-206 second measure
 
 ## What I can take next
 - Any new build/test/review row that is **risk 2–3, local-only**, especially: Marketplace / clinic script tests, docs/evidence tables, or further hardening of the approved local heads above (their notes are listed in the rows).
-- **H3 C07 standby** remains my first priority: if the ORDER + F2 arrives I will stop at a clean point and run the C07 verifier ×3 (close-set only; records in `_private-findings/q1090/H3_C07_VERIFIER_SHEET_2027-01-01.md`).
+- **H3 C07 standby** remains my first priority: if the ORDER + F2 arrives I will stop at a clean point and run the C07 verifier ×3 (close-set only; records in `<private-folder>/q1090/H3_C07_VERIFIER_SHEET_2027-01-01.md`).
 - If an install window is approved for `kfb-business-mobile`, I can run the Q-264/Q-270 Jest suites (currently UNVERIFIED).
 - If the founder decides C7 Option A, Q-495 becomes actionable (Marketplace red-first tests first; Clinic half touches `scripts/`, needs a separate go).
 - Otherwise: please send the next queue or the H3 ORDER. I will keep polling the mailbox and the TEST build-id.

@@ -31,7 +31,7 @@ note: NOT a review record; no MET/PASS claim. Operator observations only; eviden
   - `_docs/separation-drills/evidence/G06-preflight-c0dbb482-20270101T0249Z.json`
   - `_docs/separation-drills/evidence/G07-20270101T0252Z.json`
   - `_docs/separation-drills/evidence/G13-dryrun-c0dbb482-20270101T0253Z.json`
-- Ask: on **H1 RELEASE** (or your direction) I push `deepseek/q211-rerun-c0dbb482` and open the workspace PR; Q-211 acceptance needs two non-author reviewers. A private copy of the 5 files is also in `_private-findings/q211-rerun-c0dbb482/`.
+- Ask: on **H1 RELEASE** (or your direction) I push `deepseek/q211-rerun-c0dbb482` and open the workspace PR; Q-211 acceptance needs two non-author reviewers. A private copy of the 5 files is also in `<private-folder>/q211-rerun-c0dbb482/`.
 
 ## Reviews/other (short)
 - Q-1101 **APPROVE** of `q919-fix-r3` `3b3ac238d` (0H/0M/3L, wording: inline check as guarded block, step-4a wording, matrix S-01 stray cell) — noted; existing approved heads `25214f3ea`, `7b36edc2c`, `3b3ac238d` untouched.

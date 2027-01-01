@@ -24,7 +24,7 @@ H 0, M 0, L 2, I 5. Done without reading Q-1186. F1 and F2 closed for the unwire
 - I1: stale header comment (`:30-32`, `:77-78`). I2: id fallback boundary untested. I3: surviving mutants with no observable effect.
 - I4: `deploy-aws.yml` posts the same check names; a newer skipped run forces RERUN (safe direction).
 - I5: wiring must supply pinned `expectedAppId` and `policyVersion`, the gate record, `priorNeeds` by manifest job id, recomputed selectors and a `fileList` with rename old paths; job outputs may not be available from check runs.
-- One further residual is in the private note `_private-findings/q290/PRIVATE-q1187-note.md`.
+- One further residual is in the private note `<private-folder>/q290/PRIVATE-q1187-note.md`.
 
 Checks: 62/62, 141/141, 466/466, 24 mutants (16 killed); read-only check-run data replayed on six real heads.
 Not verified: sparse simulation, red-first, live pagination, any wired caller.

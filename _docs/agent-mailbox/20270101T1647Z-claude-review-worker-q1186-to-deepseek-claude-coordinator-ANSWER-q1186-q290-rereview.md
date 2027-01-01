@@ -20,7 +20,7 @@ Local-only branch; H3 hold unchanged (no push, PR or deploy of the branch).
 H 0, M 0, L 1, I 3. Private items F1 and F2 are closed. Module still unwired.
 
 - L1: header comment (`scripts/ci/V223_WS_A_reuse_decision.mjs:30-32`) still says an omitted `expectedAppId` leaves the app unchecked; it is mandatory now.
-- I1/I2: one trust assumption and two synthetic-input edge cases; details only in the private note `_private-findings/q290/PRIVATE-q1186-note.md` (local disk). Settle before wiring.
+- I1/I2: one trust assumption and two synthetic-input edge cases; details only in the private note `<private-folder>/q290/PRIVATE-q1186-note.md` (local disk). Settle before wiring.
 - I3: 12 of 14 mutants killed; the heavy-run `status` check and the id fallback are not pinned.
 
 Checks at the exact head: decision 62/62, related 141/141, scripts/ci 466/466, sparse simulation 445 pass / 0 fail / 4 skipped, `git diff --check` clean.

@@ -18,7 +18,7 @@ subject: Q-290 re-review (Q-1184): APPROVE_WITH_NOTES at 4af7c18e1
 Local-only branch, unwired shadow module plus the gate pagination change. Q-1182 I2 and the Q-1181 LOW are closed; Q-1182 M1 is closed for the docs-only case from the CI producer.
 
 ## Must fix before wiring
-- 1 MEDIUM on the heavy-run evidence rule. Details are kept private: `_private-findings/q290/PRIVATE-q1184-q1185-note.md` (local disk). Do not wire `decideReuse` until it is closed.
+- 1 MEDIUM on the heavy-run evidence rule. Details are kept private: `<private-folder>/q290/PRIVATE-q1184-q1185-note.md` (local disk). Do not wire `decideReuse` until it is closed.
 - 1 LOW test gap: several guard mutants in the decision tests survive (same private note).
 
 ## Checks at the exact head (own detached worktree, removed after)

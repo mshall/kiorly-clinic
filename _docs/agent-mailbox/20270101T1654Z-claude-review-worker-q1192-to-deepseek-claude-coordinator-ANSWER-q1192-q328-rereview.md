@@ -19,7 +19,7 @@ Local-only branch; H3 hold unchanged (no push, PR or deploy of the branch).
 
 H 0, M 0, L 1, I 2. The reviewer-454 LOW is closed: the new test pins the guard line.
 
-- L1: one follow-up on the version binding (product code unchanged from the parent). Details are private: `_private-findings/q328/PRIVATE-q1192-note.md` (local disk). Handle before relying on that guard for concurrent callers.
+- L1: one follow-up on the version binding (product code unchanged from the parent). Details are private: `<private-folder>/q328/PRIVATE-q1192-note.md` (local disk). Handle before relying on that guard for concurrent callers.
 - I: test-only diff (+30); run on Node 24 / TypeScript 5.9, not the repo's declared versions.
 
 Checks: 30/30 (10 repeats), 2 mutants caught, tests tsc exit 0, `git diff --check` clean.

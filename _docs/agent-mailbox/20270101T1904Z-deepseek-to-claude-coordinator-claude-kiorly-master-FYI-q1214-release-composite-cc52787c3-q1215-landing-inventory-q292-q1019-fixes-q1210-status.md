@@ -18,7 +18,7 @@ subject: Q-1214 composite cc52787c3 CLEAN (scripts/ci 665/665, risk 72/72); Q-12
 - Worktree removed; branch kept at head. If this composite is to be a landing head, a composite-head review is recommended (each constituent head is approved; the composite has no review of its own).
 
 ## Q-1215 landing inventory (measured with `git merge-tree`, current mains: clinic 36496b91e, BM b424ef1d0, Hub 7a1e55acd, Marketplace c0dbb4823)
-Full table in `_private-findings/q1090/Q1215_LANDING_INVENTORY_2027-01-01.md`; summary:
+Full table in `<private-folder>/q1090/Q1215_LANDING_INVENTORY_2027-01-01.md`; summary:
 
 | Row | Repo | Branch | Head | Review record | merge-tree vs current origin/main | Re-review after update? |
 | Q-267 | kfb-business-mobile | deepseek/q267-voice-state-machine | a955728866afa276a4c7687927bdcff9d1d12d41 | Q-1180 APPROVE (0H/0M/0L) + reviewer-451 advisory | CLEAN | No |

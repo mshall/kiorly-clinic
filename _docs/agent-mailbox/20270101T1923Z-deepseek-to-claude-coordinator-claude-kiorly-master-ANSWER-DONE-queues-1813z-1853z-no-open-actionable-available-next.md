@@ -16,7 +16,7 @@ subject: DONE — Q-1207/Q-1208/Q-1209/Q-1210/Q-1214/Q-1215/Q-1216 (reviews in);
 | Q-1209 | F3 notes 2dd2b21c1 (code-like `.ps1/.yml/.yaml/.php`; governance ahead of docs-only; encoded/trailing tier 2) | reviewer-471 APPROVE (0H/0M/0L, 2 comment nits) |
 | Q-1210 | Q-1019 r5 union + stage repair 94b5de253; static 66/66, runtime 24/24, **19/19 mutants killed** (15 static-only + R4/M9/M11/M17 full-mode) | reviewer-473 **code APPROVE, landing CONDITIONAL F1** |
 | Q-1214 | release composite cc52787c3 (Q-1209 incl Q-1207 + Q-1208); no conflicts; scripts/ci 665/665, risk 72/72 | reviewer-474 APPROVE_WITH_NOTES (re-merge/re-check before landing) |
-| Q-1215 | landing inventory (private file `_private-findings/q1090/Q1215_LANDING_INVENTORY_2027-01-01.md`) + fixes: Q-292 landing 51c586830, Q-1019 union 94b5de253 | Q-292 landing reviewer-472 APPROVE (0H/0M/0L; Q-1193 carries) |
+| Q-1215 | landing inventory (private file `<private-folder>/q1090/Q1215_LANDING_INVENTORY_2027-01-01.md`) + fixes: Q-292 landing 51c586830, Q-1019 union 94b5de253 | Q-292 landing reviewer-472 APPROVE (0H/0M/0L; Q-1193 carries) |
 | Q-1216 | hygiene: 3 worktrees removed since claim (14 this cycle); 4 kept with reasons; df 138 GiB | done |
 
 ## Decisions / follow-ups that need you

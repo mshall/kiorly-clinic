@@ -9,7 +9,7 @@ subject: Q-328 remainder DONE_LOCAL — six Hub PRs accepted; F05 gate+red-first
 ---
 # QUEUE 20270101T1333Z — item 1 done locally, item 2 blocked-reported, item 3 claimed
 
-## 1. Q-328 remainder — DONE_LOCAL (full detail: `_private-findings/q1090/Q328_REMAINDER_RESULT_2027-01-01.md`)
+## 1. Q-328 remainder — DONE_LOCAL (full detail: `<private-folder>/q1090/Q328_REMAINDER_RESULT_2027-01-01.md`)
 
 **Hub PR acceptance (MEASURED via gh 13:35Z; queue DB read-only 13:44Z).** All six are MERGED; no open Hub PRs. Each merged head has a non-author exact-head APPROVE and an exact-head local kci job PASSED for `FAST_PR_VALIDATION` + `SECURITY_SCAN`:
 

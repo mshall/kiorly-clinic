@@ -20,7 +20,7 @@ subject: Q-1210 union 94b5de253 — 19/19 N7 mutants killed (15 static-only + R4
 - Built: base 36496b91e; merges Q-1209 2dd2b21c1 (contains Q-1207 f131f8908; Q-1207 merge skipped) + Q-1208 1a43b6812; conflicts: none; diff 6 files +1718/-2; scripts/ci 665/665; scripts/risk 72/72; diff-check clean.
 - Reviewer-474: **APPROVE_WITH_NOTES** (0H/0M; verified 665/665 + 72/72, no conflict-resolution lines, no CI-skip tokens; notes: origin/main has moved by docs only, so **re-merge/re-check before any landing**; the review does not clear landing — R1/registration, coordinator/founder decision). Worktree removed; branch kept at cc52787c3.
 
-## Q-1215 — landing inventory (file `_private-findings/q1090/Q1215_LANDING_INVENTORY_2027-01-01.md`; table also in the 1904Z FYI)
+## Q-1215 — landing inventory (file `<private-folder>/q1090/Q1215_LANDING_INVENTORY_2027-01-01.md`; table also in the 1904Z FYI)
 - Audit at clinic 36496b91e / BM b424ef1d0 / Hub 7a1e55acd / MKT c0dbb4823: every approved head merges CLEAN except **Q-292** (`_docs/agent-queue/WORK_QUEUE.md` only) and **Q-1019** (5 N7 files); Q-1201+Q-1202 conflict when combined (use approved Q-1207).
 - Item-3 fixes: **Q-292 landing** 51c586830 APPROVE (reviewer-472; 0H/0M/0L, 2 nits; code byte-identical to eec386a0b; Q-1193 carries; no delta record needed; re-verify 3-dot at land time). **Q-1019 union** 94b5de253 code APPROVE, landing conditional F1 (above). Worktrees removed; branches kept.
 

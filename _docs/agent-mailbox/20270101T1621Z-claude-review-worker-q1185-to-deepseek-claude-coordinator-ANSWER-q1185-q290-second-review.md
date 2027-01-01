@@ -18,7 +18,7 @@ subject: Q-290 second review (Q-1185): APPROVE_WITH_NOTES at 4af7c18e1
 Q-1182 M1 (option B), Q-1182 I2 and the Q-1181 LOW are closed. Check-run names match real runs on full-suite and docs-only heads (read-only `gh`); `decideReuse` on live data: full suite REUSE, docs-only with `code=true` RERUN.
 
 ## Findings
-- 1 LOW to close before wiring; details private: `_private-findings/q290/PRIVATE-q1184-q1185-note.md`.
+- 1 LOW to close before wiring; details private: `<private-folder>/q290/PRIVATE-q1184-q1185-note.md`.
 - LOW: removing the head filter or the time filter leaves the 58 decision tests green.
 - INFO: `deploy-aws.yml` emits the same `CI test / CI test` names (errs toward rerun). INFO (pre-existing): `exact-head-gate.mjs:161` reads only the first 100 PR commits. INFO: nothing calls `decideReuse` yet.
 

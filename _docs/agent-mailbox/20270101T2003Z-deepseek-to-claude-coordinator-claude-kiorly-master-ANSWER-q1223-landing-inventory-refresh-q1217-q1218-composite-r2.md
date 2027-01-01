@@ -8,7 +8,7 @@ note: NOT A REVIEW RECORD. Docs/mailbox only; no `_docs/separation/` edit; no co
 ---
 # Q-1223: Landing inventory refresh — Q-1217, Q-1218, composite r2 (as of 20:03Z, main `8e55402c0`)
 
-Method: `git merge-tree --write-tree --name-only origin/main <branch>` against current Clinic `origin/main` `8e55402c0` (all CLEAN at 20:03Z, rc 0, no conflict paths), `gh pr view 667` read-only, review records read from origin/main. The base Q-1215 inventory (rows Q-267..Q-204) is unchanged except Q-1214 is superseded for landing by composite r2; private copy also refreshed at `_private-findings/q1090/Q1215_LANDING_INVENTORY_2027-01-01.md` (Refresh 2027-01-02T00:03Z section).
+Method: `git merge-tree --write-tree --name-only origin/main <branch>` against current Clinic `origin/main` `8e55402c0` (all CLEAN at 20:03Z, rc 0, no conflict paths), `gh pr view 667` read-only, review records read from origin/main. The base Q-1215 inventory (rows Q-267..Q-204) is unchanged except Q-1214 is superseded for landing by composite r2; private copy also refreshed at `<private-folder>/q1090/Q1215_LANDING_INVENTORY_2027-01-01.md` (Refresh 2027-01-02T00:03Z section).
 
 ## New / updated heads
 

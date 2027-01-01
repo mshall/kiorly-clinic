@@ -50,7 +50,7 @@ Run details (commands from the worktree root):
 
 ## 3. q938r review findings (at `b2c1bdbaef`) and how rev 2 addresses them
 
-Private details stay in `_private-findings/q938/20261231-q938r-private.md`; this is the public-safe summary.
+Private details stay in `<private-folder>/q938/20261231-q938r-private.md`; this is the public-safe summary.
 
 - **H1 key inputs** (helper modules + manifest not hashed): fixed by the whole suite-tree digest + runtime platform/arch/Node/NODE_OPTIONS + policy-tool/test hashes in `kiorly.mutation-key/3` (now `/4`); the key test proves change + restore for harness, mutated file, test file, helper module and suite fixture.
 - **H2 forged evidence**: per-run validated evidence only; `validateRunRecord` checks run id, baseline green, harness exit, integrity flags, required named-test failure + failCount, and runId binding; minimal/legacy/forged evidence is ignored (`invalidRuns`) and mutants execute; full gate requires validated executed coverage of all 14, not a reused-only or minimal set; a legacy aggregate `<key>.json` is never read.
@@ -62,7 +62,7 @@ Private details stay in `_private-findings/q938/20261231-q938r-private.md`; this
 
 ## 4. q938r2 review findings (at `54142fb2c`) and how rev 3 addresses them
 
-Private details stay in `_private-findings/q938/20261231-q938r2-private.md`; this is the public-safe summary.
+Private details stay in `<private-folder>/q938/20261231-q938r2-private.md`; this is the public-safe summary.
 
 - **H (evidence reuse partly open; a mode could report success without running any mutant):** `validateRunRecord` now rejects any record whose `mutants` keys are not exactly `run.executed` (`mutant-keys-not-executed`), and `loadEvidence` merges only `run.executed` ids. A valid-header record with `selected: []`, `executed: []` and all-killed `mutants` is therefore ignored; changed mode and `--full` both execute the mutants. Additionally, `--full` exits non-zero (FAILED, exit 1) when the full suite gate is not satisfied. Tested.
 - **M1 (complete-shaped hand-written record):** KILLED verdicts must include a `namedTests` entry matching the mutant's own `requiredNamedTest` regex (re-checked at validation); a record repeating the 14 executed ids with `namedTests: ['x']` is rejected (`required-named-test:<id>`) and never reused. The trust boundary is stated in section 6; `--require-fresh` requires the invocation itself to execute all 14 before the full gate can be true (the release path). Tested.
@@ -78,7 +78,7 @@ Private details stay in `_private-findings/q938/20261231-q938r2-private.md`; thi
 - `node scripts/separation/ah-c2-q522-mutation-check.mjs --self-check` -> OK: 14 mutants, 15 edit targets unique, 10 test files present; `mutation-policy.mjs --self-check` -> OK.
 - The Q-522 harness, its 14 mutants, its 10 test files, thresholds and CI files are unchanged (diff vs base: the two new scripts + this note).
 - Evidence store `~/.kiorly/mutation-evidence/` holds the 2 rev 3 (v4 key) run files: `dcdaf9f7….run-q938-20261231083203-25e716.json` (full 14) and `953cfd91….run-q938-20261231084543-237811.json` (4-mutant diff-scoped). Older-key evidence was removed after the key change.
-- TEMP/disk hygiene: the measured runs needed the 150 GiB floor; a host-wide disk drop to ~126 GiB (another workstream's `_private-findings/aesthetics` is ~53 GiB — not touched) was waited out and both gates re-checked before launching. Earlier cleanup removed only my own finished deepseek worktree checkouts (branches retained) and disposable `/private/tmp` scratch. The temporary change edit was reverted; harness scratch dirs are removed.
+- TEMP/disk hygiene: the measured runs needed the 150 GiB floor; a host-wide disk drop to ~126 GiB (another workstream's `<private-folder>/aesthetics` is ~53 GiB — not touched) was waited out and both gates re-checked before launching. Earlier cleanup removed only my own finished deepseek worktree checkouts (branches retained) and disposable `/private/tmp` scratch. The temporary change edit was reverted; harness scratch dirs are removed.
 
 ## 6. Trust boundary
 
@@ -92,7 +92,7 @@ The evidence store is an unsigned local directory under the user's home. Validat
 
 ## 6. q938r3 review lows (at `701c02796`) and how rev 4 addresses them
 
-Private details stay in `_private-findings/q938/20261231-q938r3-private.md`; public-safe summary. Rev 4 is an additive local commit on `deepseek/q938-mutation-policy`; the Q-522 harness, its 14 mutants, its test files and all thresholds are untouched.
+Private details stay in `<private-folder>/q938/20261231-q938r3-private.md`; public-safe summary. Rev 4 is an additive local commit on `deepseek/q938-mutation-policy`; the Q-522 harness, its 14 mutants, its test files and all thresholds are untouched.
 
 - **L-a (`--require-fresh` did not force execution):** rev 3 reused validated prior evidence even under `--require-fresh`: a cached full run failed closed, but `--shard i/n` and `--changed` could exit 0 with executed 0, and cached evidence was never re-executed. **Rev 4:** when `requireFresh` is set, prior verdicts are never reused (`reused = []`, `toExecute = selected`), so the selected mutants are executed in this run. A full run over cached evidence now executes all 14 and satisfies the gate only when they are freshly killed (`freshExecution: true`); a shard/changed fresh run executes its scope (executed > 0) and still reports `freshExecution: false`, `fullSuiteGateSatisfied: false` (release jobs must read the gate flags, not the exit code). Per-mutant rows report a prior verdict only for ids actually reused, so a failed fresh run reports `NOT_RUN` with the real cause (setup/baseline) instead of cached `KILLED`; `reasonFor` now reports setup/baseline causes before the resource-gate text. Red-first: the four new L-a tests fail at `701c02796`; all pass at rev 4.
 - **L-b (stale-lock reclaim stat-then-rm race in `withClaimLock`):** two takers could both see an abandoned `<claim>.lock` and one could delete the lock the other had just created. **Rev 4:** `reclaimStaleLock(lockDir, observed, staleMs)` takes an atomic `<lock>.reclaim` token, then re-stats the lock and removes it only when it is still the exact stale directory observed (same inode and mtime, still older than the stale timeout); a fresh lock another taker created in the meantime is left untouched. A token left by a crashed reclaimer is itself abandoned after the stale timeout; `withClaimLock` retries the mkdir after a reclaim attempt. Tests: observed-stale -> reclaimed; observed-stale replaced by a fresh lock -> not removed; fresh lock left to its holder; stale reclaim token recovered. Red-first: the reclaim guard/helper is absent at `701c02796`; tests pass at rev 4.
