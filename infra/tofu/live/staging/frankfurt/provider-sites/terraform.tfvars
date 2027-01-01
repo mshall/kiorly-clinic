@@ -6,3 +6,6 @@ wildcard_zone_name = "test.kiorly.com"
 create_wildcard_dns       = true # records checked 24 Dec 2026: no wildcard, every platform name has an exact record
 custom_tenants            = {}
 create_validation_records = false # the validation CNAME for *.test.kiorly.com already exists (another stack's certificate)
+# Q-613 prepared re-point: certificate-expiry alarms publish to the monitored TEST sink (not the empty stack topic).
+# This is a separate reviewed change (the recorded plan has a destroy) and must not be folded into the 11-create plan.
+alarm_topic_arn    = "arn:aws:sns:us-east-1:990597228737:kx-test-alerts-edge"
