@@ -50,11 +50,14 @@ jobs:
         env:
           CHOICE: ${{ vars.G5_J2_CLASS_D_CHOICE }}
           ROLE_VALUE: ${{ vars.G5_J2_OPTION_Q_ROLE_ARN }}
-          GH_ENVIRONMENT: demo-direct-site
-          TARGET: clinic-demo-test
+          ENV_MARKER: ${{ vars.G5_J2_ENV_SCOPE_MARKER }}
+          RUN_REPO: ${{ github.repository }}
+          RUN_REF: ${{ github.ref }}
+          RUN_JOB: ${{ github.job }}
         run: |
           [ "$CHOICE" = "Q" ] || { echo "refused: class D choice is not Q"; exit 1; }
-          [ "$GH_ENVIRONMENT" = "demo-direct-site" ] && [ "$TARGET" = "clinic-demo-test" ] || { echo "refused: not the TEST environment"; exit 1; }
+          [ "$RUN_REPO" = "mshall/kiorly-clinic" ] && [ "$RUN_REF" = "refs/heads/main" ] && [ "$RUN_JOB" = "direct-site-probe" ] || { echo "refused: not the TEST probe job on main"; exit 1; }
+          [ "$ENV_MARKER" = "demo-direct-site" ] || { echo "refused: environment scope marker missing or wrong"; exit 1; }
           [[ "$ROLE_VALUE" =~ ^arn:aws:iam::[0-9]{12}:role/kiorly-test-g5-j2-verification$ ]] || { echo "refused: role value is not the designated verification role"; exit 1; }
 
       - name: Configure AWS credentials (OIDC)

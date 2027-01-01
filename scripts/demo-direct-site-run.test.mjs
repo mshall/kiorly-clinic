@@ -366,8 +366,26 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
     assert.ok(!/aws-access-key-id|aws-secret-access-key|aws-session-token|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY/i.test(w), "no static keys");
     assert.ok(!/role-to-assume:[^\n]*\|\|/.test(w) && !/ROLE_VALUE:[^\n]*\|\|/.test(w), "no fallback to another role or secret");
     const vars = [...new Set([...w.matchAll(/vars\.([A-Z0-9_]+)/g)].map((m) => m[1]))].sort();
-    assert.deepEqual(vars, ["G5_J2_CLASS_D_CHOICE", "G5_J2_OPTION_Q_ROLE_ARN"], "no other (repo-level) role variable is read");
+    assert.deepEqual(vars, ["G5_J2_CLASS_D_CHOICE", "G5_J2_ENV_SCOPE_MARKER", "G5_J2_OPTION_Q_ROLE_ARN"], "no other role variable is read");
+    assert.equal((w.match(/vars\.G5_J2_OPTION_Q_ROLE_ARN/g) ?? []).length, 2, "the role variable is read only by the validation env and role-to-assume");
+    assert.ok(w.indexOf("vars.G5_J2_OPTION_Q_ROLE_ARN") > w.indexOf("environment: demo-direct-site"), "read only inside the environment-scoped job");
+    assert.equal((w.match(/^  [a-z0-9-]+:\s*$/gm) ?? []).filter((l) => !/concurrency|env|jobs|on|permissions/.test(l)).length, 1, "a single job, so no step outside the environment job reads the role variable");
     assert.ok(w.indexOf("Validate the Option Q role") < w.indexOf("configure-aws-credentials"), "validation before credentials");
+  });
+  it("S-15 the validation step cannot be skipped: no if, continue-on-error, shell override or timeout trick; directly after the launch guard; credentials directly after it", () => {
+    const w = wf();
+    const steps = w.slice(w.indexOf("    steps:")).split(/\n(?=      - )/);
+    const i = steps.findIndex((b) => b.includes("Validate the Option Q role"));
+    assert.ok(i > 0);
+    assert.match(steps[i - 1], /launch-guard\.mjs/, "directly after the launch guard");
+    assert.match(steps[i + 1], /configure-aws-credentials/, "credentials directly after the validation");
+    for (const bad of [/^\s+if:/m, /continue-on-error/, /^\s+shell:/m, /^\s+uses:/m, /\|\| true|set \+e/]) assert.ok(!bad.test(steps[i]), String(bad));
+    assert.ok(!/^\s+if:/m.test(steps[i + 1]), "the credentials step has no if either");
+    for (const b of steps.slice(0, i)) assert.ok(!/configure-aws-credentials/.test(b));
+    const mutated = w.replace("- name: Validate the Option Q role (fail closed, value never printed)\n", "- name: Validate the Option Q role (fail closed, value never printed)\n        if: ${{ false }}\n");
+    assert.notEqual(mutated, w);
+    const m = mutated.slice(mutated.indexOf("    steps:")).split(/\n(?=      - )/).find((b) => b.includes("Validate the Option Q role"));
+    assert.match(m, /^\s+if:/m, "the lint regex does detect an injected if");
   });
   describe("S-15 negative permission tests (the validation step is run offline with bash)", () => {
     const ROLE = "kiorly-test-g5-j2-verification";
@@ -376,7 +394,7 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
       const w = wf();
       const blk = w.slice(w.indexOf("- name: Validate the Option Q role"), w.indexOf("- name: Configure AWS credentials"));
       const script = blk.slice(blk.indexOf("run: |\n") + 8).split("\n").map((l) => l.replace(/^ {10}/, "")).join("\n");
-      return spawnSync("bash", ["-c", script], { env: { PATH: process.env.PATH, CHOICE: "Q", ROLE_VALUE: good, GH_ENVIRONMENT: "demo-direct-site", TARGET: "clinic-demo-test", ...env }, encoding: "utf8" });
+      return spawnSync("bash", ["-eo", "pipefail", "-c", script], { env: { PATH: process.env.PATH, CHOICE: "Q", ROLE_VALUE: good, ENV_MARKER: "demo-direct-site", RUN_REPO: "mshall/kiorly-clinic", RUN_REF: "refs/heads/main", RUN_JOB: "direct-site-probe", ...env }, encoding: "utf8" });
     };
     it("accepts exactly the designated role in TEST path form", () => assert.equal(runStep({}).status, 0));
     const bad = {
@@ -392,8 +410,11 @@ describe("workflow and script lint (T19, T20, T22, T31)", () => {
       "newline smuggling": { ROLE_VALUE: `${good}\narn:aws:iam::123456789012:role/admin` },
       "not a 12-digit account": { ROLE_VALUE: `arn:aws:iam::12345:role/${ROLE}` },
       "LIVE-like role marker": { ROLE_VALUE: `arn:aws:iam::123456789012:role/${ROLE}-live` },
-      "LIVE environment": { GH_ENVIRONMENT: "live-pilot" },
-      "LIVE target": { TARGET: "clinic-live-pilot" },
+      "marker missing (no environment-scoped value)": { ENV_MARKER: "" },
+      "marker wrong": { ENV_MARKER: "live-pilot" },
+      "wrong repository": { RUN_REPO: "someone/fork" },
+      "not main (branch)": { RUN_REF: "refs/heads/feature" },
+      "wrong job": { RUN_JOB: "other-job" },
       "choice missing": { CHOICE: "" },
       "choice P": { CHOICE: "P" },
     };
