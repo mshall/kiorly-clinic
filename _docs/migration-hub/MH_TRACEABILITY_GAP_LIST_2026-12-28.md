@@ -63,7 +63,7 @@ Anchors are `path:line` at Hub `78a1e13` unless marked Clinic (Clinic `origin/ma
 | F02 ownership/fencing | Hub: `job-journal.core.ts:62` (`VERSION_CONFLICT`), lease fencing; Clinic: `migration-hub.service.ts:131` | Hub: `job-journal.node.test.ts:57`; Clinic: none | yes | missing code (Clinic side single writer) | Q-332 |
 | F03 real identity | `packages/security-policy/src/token-scope-authz.core.ts:51` (fixture minting), `:78` | `token-scope-authz.node.test.ts:24` | yes | EXTERNAL_BLOCKED (live identity provider; Hub register item 1) | - |
 | F04 execution policy correction | `packages/execution-router/src/execution-policy.core.ts:112` | `execution-policy.node.test.ts:111` | no | OK (tests); typecheck gap | Q-330 |
-| F05 rehearsal evidence | `apps/migration-api/src/http-app.ts:285` (`CALLER_EVIDENCE_REJECTED`), `cutover-rehearsal.core.ts:169` (`satisfiesRealCommit: false`) | `http-jobs.node.test.ts:115`, `:125` | yes | missing code (reaching a stage is not yet gated by recorded reconciliation or approval records; W310 C adds these over HTTP but is unmerged) | Q-328 |
+| F05 rehearsal evidence | `apps/migration-api/src/http-app.ts:285` (`CALLER_EVIDENCE_REJECTED`), `cutover-rehearsal.core.ts:169` (`satisfiesRealCommit: false`); `apps/migration-api/src/g01/g01-run-routes.ts` (`certificateGuard`, local branch) | `http-jobs.node.test.ts:115`, `:125`; `tests/g01-http/scenarios.node.test.ts:674` Q-328 F05 test (red-first at `53848a937`, green at `c817b35f8`) | yes | FIXTURE_TESTED, LOCAL-ONLY (H3 hold): with the run+reconciliation flags on, `FINAL_RECONCILIATION -> CUTOVER_APPROVAL` answers 409 `CUTOVER_EVIDENCE_REQUIRED` unless a clean recorded reconciliation (ok, unexplained 0) or a signed-off certificate exists; follows merged W310 C (PR 27) on Hub main `7a1e55acd`; fix not pushed | Q-328 |
 | F06 full E2E | `apps/migration-api/src/main.ts:12` (served process) | `tests/e2e/hub-http-restart-journey.node.test.ts:78` | no (tests/) | OK | - |
 | F07 product receivers | as gate R | as gate R | yes | missing code | Q-333 |
 | F08 browser worker | `apps/browser-execution-worker/src/main.ts:43` (`playwright: "not_launched"`) | `browser-execution-worker.node.test.ts:88` | no | EXTERNAL_BLOCKED (live browser execution) | - |
@@ -85,7 +85,7 @@ Anchors are `path:line` at Hub `78a1e13` unless marked Clinic (Clinic `origin/ma
 | Audit trail | `audit/audit-trail.core.ts:23` | `tests/g01/ownership.node.test.ts:10`, `:23` | yes | OK (core); not wired, no durable store on main | wiring: Q-328 |
 | Hub health rules | `monitoring/hub-health.core.ts:17` | `tests/g01/ownership.node.test.ts:11` | yes | OK (core); no sink on main | wiring: Q-328 |
 | Adapter contract conformance | `packages/target-adapter-sdk/src/contract-conformance.core.ts:21` | `tests/g01/ownership.node.test.ts:12` | yes | OK | - |
-| G01 HTTP wiring (W310 A, B, C) | none on main (Hub PRs 25, 26, 27 OPEN, MEASURED 28 Dec) | none on main | n/a | missing code on main (built on branches, unmerged) | Q-328 |
+| G01 HTTP wiring (W310 A, B, C) | `apps/migration-api/src/g01/**` on Hub main `7a1e55acd` (PR 27) | `apps/migration-api/src/g01/*.node.test.ts`; `tests/g01-http/scenarios.node.test.ts` (23/23 pass on the F05 branch) | yes | MERGED 31 Dec 2026: Hub PRs 25, 26, 27 (W310 A/B/C), 28 (W461), 30 (Q-330), 31 (Q-649) all merged (MEASURED via gh 2027-01-01); each at a head with a non-author exact-head APPROVE and an exact-head local kci job PASSED; nothing deployed | Q-328 |
 
 ## D. Traceability sources
 
@@ -107,4 +107,4 @@ Anchors are `path:line` at Hub `78a1e13` unless marked Clinic (Clinic `origin/ma
 ## W310 and MH-PARENT
 
 - MH-PARENT (claims table) is ABANDONED since 26 Dec; the stream is now claimed by cursor (claims table row "Cursor Q-209 Migration Hub stream").
-- W310 left RUNNING: one batched GraphQL read on 28 Dec shows Hub PRs 25, 26, 27 all OPEN, not merged (MEASURED). Also OPEN: PR 28 (W461 rollback rehearsal) and PR 11 (MH-SUP02 intake docs). Landing or closing them is Q-328.
+- W310 claim row: CLOSED locally 1 Jan 2027 (claim released) — Hub PRs 25, 26, 27 (W310 A/B/C) merged on 31 Dec 2026 (head -> merge: `4aff7d0d` -> `70bddeb24`, `4d5e41856` -> `de43c7dd3`, `04bfe31c8` -> `7a1e55acd`); PR 28 (`664100813` -> `0a1f32587`), PR 30 (`bbbde48d9` -> `9ddf88ac6`) and PR 31 (`35c7bd07a` -> `a56f6c46d`) also merged; each merge head has a non-author exact-head APPROVE and an exact-head local kci job PASSED (FAST_PR_VALIDATION + SECURITY_SCAN); no open Hub PRs; nothing deployed. Claim-row edit held LOCAL-ONLY under the H3 freeze.
