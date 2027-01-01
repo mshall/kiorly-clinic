@@ -1,0 +1,25 @@
+{
+  "criterion": 4,
+  "kind": "MEASURED",
+  "environment": "LOCAL",
+  "mockOnly": false,
+  "skipped": 0,
+  "command": "node scripts/separation/ah-c2-c4-independent.mjs --schema <provider-services apps/api/prisma/schema.prisma @53ea097997b05bac1aac82169b8345dfb0859286 sha256 9941ec246d403141c43e58cb6ffc09d623763897e32809f7bd948cd68b17e665> --owners <backend-components src/model-databases.json @4b58270a8de55e981faf9d7601237df44b67dea9 sha256 5679e34ef90f79cd34a8cb01a86a1a2cc5f31b127bf4b57fd0ef25be28183ca4> --claimed <clinic _docs/architecture-hardening/AH-C2-WS1-NONOWNED-CLASSIFICATION-V3-1-2026-12-27.md @05d04032d964d99bcb34ef577809ab45254e5aef sha256 8504b4590ab6d230f6ac81e0f0c0f3b6fa578587130ef713edb855c84b04a550> --names",
+  "expected": "rc 0; schemaModels 282, owned 130, recomputed nonOwned 152, unmapped 0, digest fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a, claimed rows 152, claimedCount 152, rowsWithoutExpiry 0, diff common/recomputedOnly/claimedOnly 152/0/0, criterion4 AWAITING_FOREIGN_FAMILY_VERIFIER_RECORD",
+  "actual": "rc 0; schemaModels 282, owned 130, recomputed nonOwned 152, unmapped 0, digest fa0b8bc9951c0f57824fb298961b0f45d62b25f3d59f63c5d3feb005ccc5b53a, claimed rows 152, claimedCount 152, rowsWithoutExpiry 0, diff common/recomputedOnly/claimedOnly 152/0/0, criterion4 AWAITING_FOREIGN_FAMILY_VERIFIER_RECORD",
+  "measured": {
+    "unowned_models": 0,
+    "transitional_without_expiry": 0,
+    "transitional_count": 149,
+    "contract_count": 3,
+    "non_owned_total": 152,
+    "schema_models": 282,
+    "owned_models": 130
+  },
+  "shaSet": {
+    "clinic": "05d04032d964d99bcb34ef577809ab45254e5aef"
+  },
+  "executedAtUtc": "2027-01-01T01:04:42Z",
+  "validUntilUtc": "2027-01-04T01:03:42Z",
+  "notes": "Evidence for criterion 4 only, at the H1 frozen heads. MEASURED re-run of a FIXTURE_TESTED tool on pinned frozen-head inputs (provider-services 53ea097997b05bac1aac82169b8345dfb0859286, backend-components 4b58270a8de55e981faf9d7601237df44b67dea9, clinic 05d04032d964d99bcb34ef577809ab45254e5aef); LOCAL scratch files only, no network write, AWS, database or fixture mutation. No MET claim: MET is only the verifier output. Verifier of record: manifest row 4."
+}
