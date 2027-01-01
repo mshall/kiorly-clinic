@@ -1,0 +1,47 @@
+{
+  "criterion": 7,
+  "kind": "MEASURED",
+  "environment": "LOCAL",
+  "command": "clinic: node scripts/separation/clinic-migrate-diff-gate.mjs --deploy on an empty scratch database (3 runs, 1 staged 315 to 316); provider-services: prisma7 migrate deploy then node scripts/migrate-diff-gate.mjs (3 runs, staged 8 to 12 and 11 to 12); marketplace and kernel: node scripts/data-split-baseline.mjs scratch marketplace and scratch platform (3 runs each), staged baseline pair n-1 to n by temporary config; raw prisma migrate diff --exit-code on every database; build and boot legs in docker node:26-bookworm-slim (v26.15.1, --pull=never, bind-mounted worktree, throwaway postgres:16 on a private docker network); scratch folder h2-run/c7; drivers run-clinic.sh run-provider.sh run-mp.sh",
+  "expected": "databases_checked 4; gate nonzero exits 0; raw diff nonzero exits 4; documented statements 79 (clinic 20, provider 34, marketplace 1, kernel 24); documented drop tables 32 (6, 15, 0, 11); undocumented drift statements 0 and tables 0; services booted 3; upgrade paths checked >= 1",
+  "actual": "databases_checked 4; gate nonzero exits 0; raw diff nonzero exits 4; documented statements 79 (clinic 20, provider 34, marketplace 1, kernel 24); documented drop tables 32 (6, 15, 0, 11); undocumented drift statements 0 and tables 0; services booted 3; upgrade paths checked >= 1",
+  "skipped": 0,
+  "measured": {
+    "databases_checked": 4,
+    "documented_exception_gate_nonzero_exits": 0,
+    "raw_migrate_diff_nonzero_exits": 4,
+    "documented_exception_statements": 79,
+    "documented_drop_tables": 32,
+    "undocumented_drift_statements": 0,
+    "undocumented_drift_tables": 0,
+    "services_booted": 3,
+    "upgrade_paths_checked": 5
+  },
+  "shaSet": {
+    "clinic": "6646de55867bc6eff916420c81447cf14d6eebfb",
+    "marketplace": "c0dbb48237a41acf7a5cd35c168d9b93549d2d1e",
+    "provider-services": "53ea097997b05bac1aac82169b8345dfb0859286",
+    "backend-components": "4b58270a8de55e981faf9d7601237df44b67dea9"
+  },
+  "executedAtUtc": "2027-01-01T08:02:53Z",
+  "validUntilUtc": "2027-01-04T06:02:53Z",
+  "runId": "c7-h2-20270101",
+  "notes": "H2 re-measurement at the H2 frozen heads (Clinic H0P 6646de55). Migrate, gate and staged-upgrade legs ran on Node 24.15.0 in a throwaway postgres:16 loopback container (fresh empty database per run, no dump, no TEST/LIVE/AWS contact); marketplace and kernel scratch tool used its own throwaway postgres:16 container as designed. Fresh runs 3 per database; gate exits 0 on every run; raw migrate diff exit 2 on all 4 databases; counts per database 20/6, 34/15, 1/0, 24/11 identical to H1. Staged: clinic 315 to 316 (ledger 316), provider-services 8 to 12 and 11 to 12 (ledger 12), marketplace baseline 1 to 2 (ledger 2), kernel baseline 2 to 3 (ledger 3). Build and boot ran on Node 26.15.1 in a node:26-bookworm-slim container (image already local, no pull) on the staged databases: provider-services (staged 8 to 12) build exit 0, ready 200 and live 200; marketplace role (baseline 1 to 2) and kernel (platform baseline 2 to 3) build exit 0 (needs NODE_OPTIONS=--max-old-space-size=6144, a first build aborted with heap out of memory at the default), ready 200 and live 200 each. services_booted 3. Container npm install/ci used the lockfile registry only; the pinned platform package (bootstrap) was fetched on the host as documented setup. Boot readiness = process start plus health endpoints; provider boot used dummy OIDC env and no IdP contact. GAPs unchanged from H1: populated-data and real-dump upgrade not measured; clinic API boot not measured; TEST/LIVE row counts of drop tables not measured; marketplace/kernel upgrade paths are committed baseline pairs. backend-components is in shaSet for completeness only. Counts only.",
+  "provenance": {
+    "recordVersion": "ah-c2-evidence-record/1",
+    "writtenBy": "ah-c2-evidence-record.mjs",
+    "bodyDigest": "ec46536d1cfdf165447e5e66d752f0b01242322ef2d2603a0b5c499eba0006a4",
+    "scratch": {
+      "freshEmptyPerRun": true,
+      "builtBy": "migrate deploy",
+      "runsPerDatabase": {
+        "kiorly_clinic": 3,
+        "kiorly_marketplace": 3,
+        "kiorly_provider": 3,
+        "platform": 3
+      },
+      "restoredDump": false,
+      "testOrLiveContact": false
+    }
+  }
+}

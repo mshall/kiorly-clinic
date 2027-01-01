@@ -41,7 +41,7 @@
     "note": "Heads are fixed by the coordinator at evaluation time; null means not fixed and no row can be MET.",
     "repos": {
       "clinic": {
-        "sha": "05d04032d964d99bcb34ef577809ab45254e5aef"
+        "sha": "6646de55867bc6eff916420c81447cf14d6eebfb"
       },
       "marketplace": {
         "sha": "c0dbb48237a41acf7a5cd35c168d9b93549d2d1e"
@@ -309,8 +309,8 @@
       "reducedIndependence": false,
       "evidence": [
         {
-          "file": "evidence/c4-non-owned-accounted-20270101h1.json",
-          "sha256": "14d9a15a89d091c0f70a356a2a83ab571e9b0172a6e0406438e5889cdd071beb"
+          "file": "evidence/c4-non-owned-accounted-20270101h2.json",
+          "sha256": "9e5f6ce33de1264127b2520174b76c14051dfd7cb6694ca2a1cb5a0722c8e52a"
         }
       ],
       "verifiers": [
@@ -560,8 +560,8 @@
       "reducedIndependence": false,
       "evidence": [
         {
-          "file": "evidence/c7-fresh-install-upgrade-20270101h1.json",
-          "sha256": "31a59bbc569150d67d5a3fade15fbb7f1d02ef9cceb9d3fc246e59f5d908da2e"
+          "file": "evidence/c7-fresh-install-upgrade-20270101h2.json",
+          "sha256": "2a3166979a09399c5f6d63c38c4d74354db28dca2fb0d235086e7bedcd2e7e6f"
         }
       ],
       "verifiers": [
