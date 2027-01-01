@@ -254,6 +254,15 @@ for (const h of ['test.kiorly.example', 'test-api.kiorly.com', 'localhost-test.k
   const r = build(provRun(`ok-${Buffer.from(h).toString('hex')}.log`, { header: { targetHost: h } }));
   assert.equal(r.ok, true, JSON.stringify(r.refusals));
 });
+const HOSTS_REFUSED_SYNTAX = ['user@127.0.0.1', 'user:pw@host.example.com', 'user@localhost', 'user@test.kiorly.example', 'test.kiorly.example@evil.example', 'test.kiorly.example/path', 'test.kiorly.example\\x', 'test.kiorly.example?x=1', 'test.kiorly.example#f', 'test kiorly.example', 'test.kiorly\t.example', 'test.kiorly.example.', 'tést.kiorly.example', 'mp.exаmple.net', 'app.test', 'app.test:8443', 'https://test.kiorly.example', '[2001:db8::1]@x', 'user@[2001:db8::1]', '2001:db8::1/64', 'test.kiorly.example:', '-test.kiorly.example'];
+for (const h of HOSTS_REFUSED_SYNTAX) test(`R4 MED: target host ${JSON.stringify(h)} is not a bare hostname and is refused`, () => {
+  const r = build(provRun(`hs-${Buffer.from(h).toString('hex')}.log`, { header: { targetHost: h } }));
+  assert.equal(r.ok, false); assert.ok(codes(r).includes('LOG_NOT_TEST'), codes(r).join());
+});
+for (const h of ['TEST.KIORLY.EXAMPLE', ' test.kiorly.example ', 'xn--test-kiorly.example', 'test.kiorly.example:8443']) test(`R4 MED: bare hostname ${JSON.stringify(h)} is still accepted`, () => {
+  const r = build(provRun(`hok-${Buffer.from(h).toString('hex')}.log`, { header: { targetHost: h } }));
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+});
 test('R2 LOW: runId comparison ignores case and surrounding spaces', () => {
   const x = good(); Object.assign(x.runs[0], put('pc.log', log({ released: 'provider-services', other: 'marketplace', down: [20, 27.5], runId: 'RUN-X' })));
   Object.assign(x.runs[1], put('mc.log', log({ released: 'marketplace', other: 'provider-services', down: [10, 14], runId: ' run-x ' })));

@@ -107,6 +107,13 @@ export function isNonTestHost(raw) {
   return /\.(localhost|local|internal|lan|home\.arpa)$/.test(h);
 }
 
+/** True when a header targetHost is a bare hostname or IP literal with an optional port: no userinfo, whitespace, slash, backslash, ?, #, scheme, trailing dot or non-ASCII character, and no .test name (same syntax gate as C12). */
+export function isBareHostSyntax(raw) {
+  const h = String(raw).trim();
+  if (/^\[[0-9a-f:.]+\](:\d+)?$/i.test(h) || (/^[0-9a-f:.]+$/i.test(h) && (h.match(/:/g) ?? []).length >= 2)) return true; // IPv6 literal
+  return /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d+)?$/i.test(h) && !/\.test(:\d+)?$/i.test(h);
+}
+
 /** Parses and measures one probe log. Returns { err: {code,message} } or { other200Bad, outage, otherSamples, runId, endMs }. */
 function measureLog(buf, direction, shaSet) {
   const bad = (code, message) => ({ err: { code, message } });
@@ -117,7 +124,7 @@ function measureLog(buf, direction, shaSet) {
   if (head.releasedService !== RELEASED[direction]) return bad('LOG_DIRECTION_MISMATCH', `header releasedService ${head.releasedService} does not match ${direction}`);
   if (!(Number.isFinite(head.intervalMs) && head.intervalMs > 0 && head.intervalMs <= MAX_INTERVAL_MS)) return bad('PROBE_TOO_COARSE', `header intervalMs must be a number at most ${MAX_INTERVAL_MS}`);
   if (!isStr(head.runId) || !isStr(head.targetHost) || !isObj(head.shas)) return bad('LOG_UNBOUND', 'header needs runId, targetHost and shas (released SHA per service)');
-  if (isNonTestHost(head.targetHost)) return bad('LOG_NOT_TEST', `header targetHost ${head.targetHost} is a loopback, private, link-local or internal host, not a named TEST host`);
+  if (!isBareHostSyntax(head.targetHost) || isNonTestHost(head.targetHost)) return bad('LOG_NOT_TEST', `header targetHost ${head.targetHost} is a loopback, private, link-local or internal host, not a named TEST host`);
   for (const svc of ['marketplace', 'provider-services']) if (!HEX40.test(head.shas[svc] ?? '') || head.shas[svc] !== shaSet?.[svc]) return bad('LOG_SHA_MISMATCH', `header shas.${svc} is missing or differs from meta.shaSet.${svc}`);
   const released = []; const other = []; const markers = []; let last = -Infinity; let summary = null; let first = Infinity;
   for (const l of lines.slice(1)) {
