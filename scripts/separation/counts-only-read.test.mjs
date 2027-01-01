@@ -52,7 +52,7 @@ test('refuses row-shaped values smuggled into identifier fields', () => {
   for (const v of ['a b', "x'y", 'a=b', 'x'.repeat(64), 'john@example.com', 'eyJhbGciOi.abc.def', 'a-b', '1abc', '', 'a"b', 'a;b']) {
     refuses((i) => i.queries[1].rows.push({ table_name: 'Market', column_name: v, data_type: 'text' }), 'ROW_DATA');
     refuses((i) => i.queries[0].rows.push({ table_name: v }), 'ROW_DATA');
-    refuses((i) => i.queries[2].rows.push({ table_name: 'Market', constraint_name: v }), 'ROW_DATA');
+    if (v !== '1abc') refuses((i) => i.queries[2].rows.push({ table_name: 'Market', constraint_name: v }), 'ROW_DATA'); // F1: constraint names may start with a digit
   }
   refuses((i) => i.queries[1].rows.push({ table_name: 'Market', column_name: 'id', data_type: 'text=1' }), 'ROW_DATA');
 });
@@ -117,5 +117,53 @@ test('cli: prints only counts and identifiers, writes new file, refuses overwrit
     assert.equal(main(['--input', inp, '--out', join(dir, 'o.json')], io), 1);
     assert.equal(main([], io), 2);
     writeFileSync(inp, '{not json'); assert.equal(main(['--input', inp], io), 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// R11 review 373 findings F1-F4 (fixture-tested, invented values).
+test('F1: accepts real information_schema type labels from an explicit allowlist', () => {
+  for (const t of ['USER-DEFINED', 'ARRAY', 'character varying', 'timestamp without time zone', 'timestamp with time zone', 'double precision', 'boolean', 'integer', 'jsonb', 'uuid', 'numeric', 'bytea']) {
+    const i = good(); i.queries[1].rows.push({ table_name: 'Market', column_name: `c_${t.length}`, data_type: t });
+    const r = buildEvidence(i);
+    assert.equal(r.ok, true, `${t}: ${JSON.stringify(r.refusals)}`);
+  }
+  for (const t of ['user-defined', 'USER-DEFINED ', 'ARRAY;', 'array ', 'text=1', 'x'.repeat(40), 'weird type']) {
+    refuses((i) => i.queries[1].rows.push({ table_name: 'Market', column_name: 'zz', data_type: t }), 'ROW_DATA');
+  }
+});
+test('F1: accepts constraint names with a leading digit or underscore, bounded charset', () => {
+  for (const n of ['16384_16390_1_not_null', '_pkey', '2200_2201_3_not_null', 'a'.repeat(63), '1'.repeat(63)]) {
+    const i = good(); i.queries[2].rows.push({ table_name: 'Market', constraint_name: n });
+    const r = buildEvidence(i);
+    assert.equal(r.ok, true, `${n}: ${JSON.stringify(r.refusals)}`);
+  }
+  for (const n of ['a'.repeat(64), '', 'a b', ' 1_2', "1'2", 'a"b', '1\n2', 'a-b', 'a;b', '1_2\t3', 'a@b.c']) {
+    refuses((i) => i.queries[2].rows.push({ table_name: 'Market', constraint_name: n }), 'ROW_DATA');
+  }
+  // table and column names keep the letter-led rule
+  refuses((i) => i.queries[0].rows.push({ table_name: '1abc' }), 'ROW_DATA');
+});
+test('F2: refuses duplicate columns and duplicate constraints within one table', () => {
+  refuses((i) => i.queries[1].rows.push({ table_name: 'Market', column_name: 'id', data_type: 'text' }), 'DUPLICATE_COLUMN');
+  refuses((i) => i.queries[2].rows.push({ table_name: 'Market', constraint_name: 'Market_pkey' }), 'DUPLICATE_CONSTRAINT');
+  const i = good(); i.queries[1].rows.push({ table_name: 'Tenant', column_name: 'code', data_type: 'text' });
+  assert.equal(buildEvidence(i).ok, true); // same column name in another table is fine
+});
+test('F3: refuses negative zero as a count', () => {
+  refuses((i) => { i.queries[3].rows = [{ n: -0 }]; }, 'BAD_COUNT');
+});
+test('F4: bounds the table count and the --input size', () => {
+  const big = good();
+  const names = Array.from({ length: 5001 }, (_, k) => ({ table_name: `T${k}` }));
+  big.queries = [{ sql: SQL.tables, rows: names }, big.queries[1], big.queries[2]];
+  const r = buildEvidence(big);
+  assert.equal(r.ok, false);
+  assert.ok(r.refusals.some((x) => x.code === 'TOO_LARGE'), JSON.stringify(r.refusals));
+  const dir = mkdtempSync(join(tmpdir(), 'r11b-'));
+  try {
+    const inp = join(dir, 'big.json'); writeFileSync(inp, ' '.repeat(16 * 1024 * 1024 + 1));
+    const err = [];
+    assert.equal(main(['--input', inp], { out: () => {}, err: (s) => err.push(s) }), 1);
+    assert.match(err.join(''), /too large/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

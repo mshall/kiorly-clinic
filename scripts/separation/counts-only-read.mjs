@@ -11,7 +11,7 @@
 // Output: deterministic evidence `kiorly-counts-only-evidence/1` (no clock, sorted) with a sha256 digest and the target label. The console
 // prints only the target, the digest and `table=count` pairs. Usage: node scripts/separation/counts-only-read.mjs --input in.json [--out new.json]
 // Exit: 0 evidence built, 1 refused (nothing written), 2 usage. `--out` never overwrites an existing file.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +24,14 @@ export const SQL = {
   constraints: "SELECT table_name, constraint_name FROM information_schema.table_constraints WHERE table_schema = 'public' ORDER BY table_name, constraint_name",
 };
 const IDENT = /^[A-Za-z_][A-Za-z0-9_]{0,62}$/;
-const TYPE = /^[a-z][a-z0-9 ]{0,39}$/;
+// information_schema.columns.data_type labels (explicit allowlist, exact match; not a loose pattern).
+const TYPES = new Set(['USER-DEFINED', 'ARRAY', 'text', 'character varying', 'character', 'boolean', 'smallint', 'integer', 'bigint', 'numeric', 'real',
+  'double precision', 'money', 'bytea', 'uuid', 'json', 'jsonb', 'date', 'time without time zone', 'time with time zone', 'timestamp without time zone',
+  'timestamp with time zone', 'interval', 'inet', 'cidr', 'macaddr', 'bit', 'bit varying', 'tsvector', 'tsquery', 'xml', 'oid', 'name', '"char"']);
+// Constraint names may start with a digit or underscore (PG 17 and older NOT NULL checks: <oid>_<oid>_<n>_not_null). Bounded to 63 chars.
+const CONSTRAINT = /^[A-Za-z0-9_]{1,63}$/;
+export const MAX_TABLES = 5000;
+export const MAX_INPUT_BYTES = 16 * 1024 * 1024;
 const TARGET = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const COUNT_SQL = /^SELECT COUNT\(\*\) AS n FROM "([A-Za-z_][A-Za-z0-9_]{0,62})"$/;
 export const sha256Hex = (b) => createHash('sha256').update(b).digest('hex');
@@ -40,7 +47,7 @@ const keysOnly = (row, keys) => row !== null && typeof row === 'object' && !Arra
   && Object.keys(row).length === keys.length && keys.every((k) => Object.hasOwn(row, k));
 const ident = (v) => typeof v === 'string' && IDENT.test(v);
 const parseCount = (v) => {
-  if (typeof v === 'number') return Number.isSafeInteger(v) && v >= 0 ? v : null;
+  if (typeof v === 'number') return Number.isSafeInteger(v) && v >= 0 && !Object.is(v, -0) ? v : null;
   if (typeof v === 'string' && /^(0|[1-9][0-9]{0,14})$/.test(v)) return Number(v);
   return null;
 };
@@ -77,21 +84,24 @@ export function buildEvidence(input) {
         names.push(r.table_name);
       }
       if (new Set(names).size !== names.length) return refuse('DUPLICATE_TABLE', `${at} lists a table twice`);
+      if (names.length > MAX_TABLES) return refuse('TOO_LARGE', `${at} lists more than ${MAX_TABLES} tables`);
       parts.tables = names;
     } else if (c.kind === 'columns') {
       const cols = [];
       for (const r of q.rows) {
         if (!keysOnly(r, ['table_name', 'column_name', 'data_type']) || !ident(r.table_name) || !ident(r.column_name)
-          || typeof r.data_type !== 'string' || !TYPE.test(r.data_type)) return bad('not a column-metadata row');
+          || typeof r.data_type !== 'string' || !TYPES.has(r.data_type)) return bad('not a column-metadata row');
         cols.push({ table: r.table_name, name: r.column_name, type: r.data_type });
       }
+      if (new Set(cols.map((c) => `${c.table}\u0000${c.name}`)).size !== cols.length) return refuse('DUPLICATE_COLUMN', `${at} lists a column twice in one table`);
       parts.columns = cols;
     } else {
       const cons = [];
       for (const r of q.rows) {
-        if (!keysOnly(r, ['table_name', 'constraint_name']) || !ident(r.table_name) || typeof r.constraint_name !== 'string' || !IDENT.test(r.constraint_name)) return bad('not a constraint row');
+        if (!keysOnly(r, ['table_name', 'constraint_name']) || !ident(r.table_name) || typeof r.constraint_name !== 'string' || !CONSTRAINT.test(r.constraint_name)) return bad('not a constraint row');
         cons.push({ table: r.table_name, name: r.constraint_name });
       }
+      if (new Set(cons.map((c) => `${c.table}\u0000${c.name}`)).size !== cons.length) return refuse('DUPLICATE_CONSTRAINT', `${at} lists a constraint twice in one table`);
       parts.constraints = cons;
     }
   });
@@ -138,6 +148,7 @@ export function main(argv, io = { out: (s) => process.stdout.write(s), err: (s) 
   }
   if (!args['--input']) { io.err('usage: counts-only-read.mjs --input in.json [--out new.json]\n'); return 2; }
   let input;
+  try { if (statSync(args['--input']).size > MAX_INPUT_BYTES) { io.err('REFUSED: input too large\n'); return 1; } } catch { io.err('REFUSED: input unreadable or not JSON\n'); return 1; }
   try { input = JSON.parse(readFileSync(args['--input'], 'utf8')); } catch { io.err('REFUSED: input unreadable or not JSON\n'); return 1; }
   const r = buildEvidence(input);
   if (!r.ok) { for (const x of r.refusals) io.err(`REFUSED ${x.code}: ${x.message}\n`); return 1; }
