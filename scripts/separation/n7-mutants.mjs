@@ -41,6 +41,9 @@ export const isFileLevelFailure = (name) => /(?:^|\/)[\w.-]+\.(?:test|spec)\.[cm
 export const classifyRed = (stdout) => { const red = parseRed(stdout); return { red, named: red.filter((n) => !isFileLevelFailure(n)), fileLevel: red.filter(isFileLevelFailure) }; };
 export const killVerdict = (r) => { const c = classifyRed(r?.stdout ?? ''); return { killed: Number.isInteger(r?.status) && r.status !== 0 && c.named.length > 0, status: r?.status, ...c }; };
 
+// L2 (Q-1019 R3 low follow-up): the control label helper; refactored here (still constant in full mode) so the red test can pin the desired skip-aware label.
+export const controlLabel = (staticOnly, _result) => (staticOnly ? 'static-only' : 'runtime included');
+
 export const MUTANTS = [
   { id: 'M1-remove-pinned-hash-check', file: `${ROLES}/n7-legacy-login-retire.sh`, why: 'the retire document no longer refuses a SQL whose hash differs from the pinned constant',
     apply: (t) => dropLine(t, '[ "$(sha256sum "$S/retire.sql"') },
@@ -125,7 +128,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (const t of ctl.red.slice(0, 6)) console.error(`           control red${isFileLevelFailure(t) ? ' (file-level)' : ''}: ${t.slice(0, 150)}`);
     process.exit(2);
   }
-  console.log(`CONTROL PASS unmutated staged tree exit=0 red_tests=0 (${staticOnly ? 'static-only' : 'runtime included'})`);
+  console.log(`CONTROL PASS unmutated staged tree exit=0 red_tests=0 (${controlLabel(staticOnly, ctl)})`);
   let survived = 0;
   for (const m of list) {
     const r = runMutant(m, { staticOnly });

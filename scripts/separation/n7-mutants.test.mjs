@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MUTANTS, classifyRed, killVerdict } from './n7-mutants.mjs';
+import { MUTANTS, classifyRed, killVerdict, controlLabel } from './n7-mutants.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -30,11 +30,26 @@ test('L1 control/named-test guard: a file-level red is not a kill, a named faili
   assert.deepEqual(classifyRed(fileOnly).fileLevel, ['scripts/separation/n7-legacy-login-runtime.test.mjs']);
   assert.deepEqual(classifyRed(fileOnly).named, []);
   assert.equal(killVerdict({ status: 1, stdout: fileOnly }).killed, false, 'a file-level red alone is not a kill');
-  const named = '✖ apply: NOLOGIN committed, every legacy session ended (1.2ms)\n';
-  assert.equal(killVerdict({ status: 1, stdout: named }).killed, true, 'a named failing test is a kill');
+  const named = '✖ apply: NOLOGIN committed, every legacy session ended (1.2ms)\nℹ tests 1\nℹ fail 1\n\n✖ failing tests:\n\ntest at x.test.mjs:1:1\n✖ apply: NOLOGIN committed, every legacy session ended (1.2ms)\n  AssertionError [ERR_ASSERTION]: expected\n  code: \'ERR_ASSERTION\'\n';
+  assert.equal(killVerdict({ status: 1, stdout: named }).killed, true, 'a named assertion failure is a kill');
   assert.deepEqual(classifyRed(named).named, ['apply: NOLOGIN committed, every legacy session ended']);
   assert.equal(killVerdict({ status: 0, stdout: named }).killed, false, 'exit 0 is never a kill');
   assert.equal(killVerdict({ status: 1, stdout: '' }).killed, false, 'a non-zero exit with no parseable failing test name is not a kill');
   assert.equal(killVerdict({ status: null, stdout: named }).killed, false, 'a timeout (null status) is not a kill');
   assert.equal(classifyRed('✔ fine (1ms)\n').red.length, 0);
+});
+
+test('L1 low follow-up: a throwing before/beforeEach hook is not a kill even though node prints the named tests as failed', () => {
+  const hook = '✖ named test after before hook (0.28ms)\nℹ tests 1\nℹ pass 0\nℹ fail 1\nℹ skipped 0\n\n✖ failing tests:\n\ntest at x.test.mjs:3:1\n✖ named test after before hook (0.28ms)\n  Error: docker boom\n      at TestHook.run (node:internal/test_runner/test:1528:18)\n';
+  assert.equal(killVerdict({ status: 1, stdout: hook }).killed, false, 'a hook/environment failure is not a mutant kill');
+  assert.equal(classifyRed(hook).named.length, 1, 'the named entry is still reported, just not counted as a kill');
+  const asserted = '✖ named assertion case (0.65ms)\nℹ tests 1\nℹ fail 1\n\n✖ failing tests:\n\ntest at x.test.mjs:2:1\n✖ named assertion case (0.65ms)\n  AssertionError [ERR_ASSERTION]: boom\n  code: \'ERR_ASSERTION\'\n';
+  assert.equal(killVerdict({ status: 1, stdout: asserted }).killed, true, 'a named assertion failure is a kill');
+});
+
+test('L2 low follow-up: the control label says runtime skipped (not "runtime included") when runtime tests were skipped without Docker', () => {
+  assert.equal(controlLabel(false, { skipped: 5 }), 'runtime skipped: 5; static tests only');
+  assert.equal(controlLabel(false, { skipped: 0 }), 'runtime included');
+  assert.equal(controlLabel(true, { skipped: 0 }), 'static-only');
+  assert.equal(controlLabel(true, { skipped: 5 }), 'static-only');
 });
