@@ -562,6 +562,7 @@ export function main(argv) {
     for (const [s, h, which] of wins) {
       if (s === h) { (which === 'hist' ? hist : prosp).repos[k] = { repo: k, start: s, head: h, totalCommits: 0, rows: [] }; continue; }
       if (which === 'prosp') { try { git(['merge-base', '--is-ancestor', heads[k], current]); } catch { throw new ClassifierRefusal(`${k}: candidate head is not an ancestor of ${cur} (history rewritten?)`); } }
+      if (which === 'hist') { try { git(['merge-base', '--is-ancestor', s, h]); } catch { throw new ClassifierRefusal(`${k}: historical start ${s.slice(0, 12)} is not an ancestor of the candidate head (a side-line start would hide commits)`); } }
       const shas = git(['rev-list', `${s}..${h}`]).toString().split('\n').filter(Boolean);
       const cacheFile = cacheDir ? join(cacheDir, `attr-${k}-${s.slice(0, 12)}-${h.slice(0, 12)}.json`) : null;
       let attr;

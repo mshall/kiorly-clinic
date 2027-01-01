@@ -91,3 +91,16 @@ test('TW-10: undispositioned historical B/C reach measure(): new_direct_code_pus
   const clean = M.measure({ declared: w.declared, observed: w.observed, now: new Date('2026-12-27T20:00:00Z'), environment: 'LOCAL', classifier: cs(w, report()) });
   assert.equal(clean.ok, true);
 });
+test('TW-11 (kills M8): B+C count that differs from the verify list length is refused', () => {
+  const w = world(); const h = hist({ unverified: [{ repo: 'clinic', sha: SHA('1'), cls: 'B' }] }); h.reconciled.direct_push_B_plus_C = 0;
+  assert.throws(() => cs(w, report({ historical: h })), /B\+C count differs/);
+  const h2 = hist(); h2.verify = [{ repo: 'clinic', sha: SHA('1'), cls: 'B', disposition: { status: 'DISPOSITIONED' } }]; // dropped/forged count: B+C says 0 but a list entry exists
+  assert.throws(() => cs(w, report({ historical: h2 })), /B\+C count differs/);
+});
+test('TW-12 (kills M9): malformed verify entries (bad repo, non-40-hex sha, class A) are refused', () => {
+  const w = world();
+  for (const bad of [{ repo: 'nope', sha: SHA('1'), cls: 'B' }, { repo: 'clinic', sha: 'abc', cls: 'B' }, { repo: 'clinic', sha: SHA('1'), cls: 'A' }, null]) {
+    const h = hist({ unverified: [{ repo: 'clinic', sha: SHA('1'), cls: 'B' }] }); h.verify[0] = bad === null ? null : { ...bad, disposition: { status: 'UNVERIFIED' } };
+    assert.throws(() => cs(w, report({ historical: h })), /malformed verify entry/);
+  }
+});
