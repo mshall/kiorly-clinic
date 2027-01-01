@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { validateRecord, checkAgainstRow } from './ah-c2-evidence-record.mjs';
 import { buildEvidence, rowContext, main, sha256Hex, MAX_FILE_BYTES } from './c02-evidence.mjs';
+import { canonical, sha256hex as auditHex } from './foreign-secret-audit.mjs';
 
 const MANIFEST = JSON.parse(readFileSync(new URL('../../_docs/separation/ah-c2-manifest.json', import.meta.url), 'utf8'));
 const ctx = rowContext(MANIFEST);
@@ -24,10 +25,14 @@ const build = (mutRaw, mutIn, o = {}) => {
   const doc = rawDoc(); if (mutRaw) mutRaw(doc);
   const rep = auditDoc(); if (o.mutRep) o.mutRep(rep);
   const ctl = controlDoc(); if (o.mutCtl) o.mutCtl(ctl);
+  if (rep.reportSha256 === 'a'.repeat(64)) seal(rep);
+  if (ctl.reportSha256 === 'b'.repeat(64)) seal(ctl);
+  else if (ctl.reportSha256 === 'a'.repeat(64)) ctl.reportSha256 = rep.reportSha256; // legacy intent: the control declares the same hash as the report
   const input = { raw: put('raw.json', o.rawText ?? JSON.stringify(doc)), audit: { report: put('audit.json', JSON.stringify(rep)), negativeControl: put('control.json', JSON.stringify(ctl)) }, meta: meta() };
   if (mutIn) mutIn(input);
   return buildEvidence(input, { now: o.now ?? NOW, ctx, heads: meta().shaSet, readFile });
 };
+const seal = (d) => { const { reportSha256, ...rest } = d; d.reportSha256 = auditHex(canonical(rest)); return d; };
 const codes = (r) => r.refusals.map((x) => x.code);
 
 test('positive: metrics recomputed from the catalog and audit files, record valid against row 2', () => {
@@ -150,7 +155,7 @@ test('CLI: writes one valid record, never overwrites, refuses bad input with exi
   const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'c02ev-'));
   try {
     const wr = (n, t) => { writeFileSync(join(dir, n), t); return { file: n, sha256: sha256Hex(Buffer.from(t)) }; };
-    const results = { raw: wr('raw.json', JSON.stringify(rawDoc())), audit: { report: wr('a.json', JSON.stringify(auditDoc())), negativeControl: wr('c.json', JSON.stringify(controlDoc())) }, meta: meta() };
+    const results = { raw: wr('raw.json', JSON.stringify(rawDoc())), audit: { report: wr('a.json', JSON.stringify(seal(auditDoc()))), negativeControl: wr('c.json', JSON.stringify(seal(controlDoc()))) }, meta: meta() };
     writeFileSync(join(dir, 'results.json'), JSON.stringify(results));
     writeFileSync(join(dir, 'heads.json'), JSON.stringify(meta().shaSet));
     process.env.KIORLY_C02_EVIDENCE_TEST = '1';
@@ -165,4 +170,35 @@ test('CLI: writes one valid record, never overwrites, refuses bad input with exi
     assert.equal(main(['--results', join(dir, 'results2.json'), '--heads', join(dir, 'heads.json'), '--out', join(dir, 'o2.json'), '--now', '2026-12-28T12:00:00Z'], io), 1);
     assert.equal(existsSync(join(dir, 'o2.json')), false);
   } finally { delete process.env.KIORLY_C02_EVIDENCE_TEST; rmSync(dir, { recursive: true, force: true }); }
+});
+
+const same = (r) => r.refusals.some((x) => x.code === 'NEGATIVE_CONTROL' && /same report/.test(x.message));
+test('refuses: negative control bound to the same file as the audit report (by computed sha256)', () => {
+  const r = build(null, (i) => { i.audit.negativeControl = { ...i.audit.report }; });
+  assert.equal(r.ok, false);
+  assert.ok(same(r));
+});
+test('refuses: same path bound twice, even when hashes are declared differently elsewhere', () => {
+  const r = build(null, (i) => { i.audit.negativeControl = { file: i.audit.report.file, sha256: i.audit.report.sha256 }; });
+  assert.ok(same(r));
+});
+test('refuses: a copy of the audit report with an edited declared reportSha256 used as negative control', () => {
+  const r = build(null, (i) => { const d = auditDoc(); seal(d); d.reportSha256 = 'c'.repeat(64); i.audit.negativeControl = put('copy.json', JSON.stringify(d)); });
+  assert.equal(r.ok, false);
+  assert.ok(codes(r).includes('AUDIT_HASH_MISMATCH') || same(r));
+});
+test('refuses: a copy whose declared hash was re-sealed after an edit is still the same content as the report', () => {
+  const r = build(null, (i) => { const d = auditDoc(); seal(d); d.coverage.extra = 1; const e = auditDoc(); seal(e); const ctl2 = { ...e, coverage: { ...e.coverage } }; i.audit.negativeControl = put('copy2.json', JSON.stringify(ctl2)); });
+  assert.ok(same(r));
+});
+test('refuses: declared reportSha256 differs from the hash of its own content (report and control)', () => {
+  assert.ok(codes(build(null, null, { mutRep: (d) => { d.reportSha256 = 'c'.repeat(64); } })).includes('AUDIT_HASH_MISMATCH'));
+  assert.ok(codes(build(null, null, { mutCtl: (d) => { d.reportSha256 = 'd'.repeat(64); } })).includes('AUDIT_HASH_MISMATCH'));
+  assert.ok(codes(build(null, null, { mutRep: (d) => { d.summary.unclassified_references = 0; d.metric.foreign_secrets = 0; delete d.reportSha256; d.reportSha256 = 'c'.repeat(64); } })).includes('AUDIT_HASH_MISMATCH'));
+});
+test('accepts: distinct files with consistent self-hashes (baseline still passes)', () => {
+  assert.equal(build().ok, true);
+});
+test('refuses: negative-control baselineForeign differs from the measured report foreign count', () => {
+  assert.ok(codes(build(null, null, { mutCtl: (d) => { d.negativeControl.baselineForeign = 1; d.negativeControl.injectedForeign = 2; } })).includes('NEGATIVE_CONTROL'));
 });

@@ -15,11 +15,12 @@
 // BINDING LIMIT: the catalog file declares environment, runId and host itself; sha256 proves only that it was not changed after the operator recorded it. The record says operator-attested.
 // Usage: node scripts/separation/c02-evidence.mjs --results in.json --heads heads.json --out evidence/c02.json [--manifest m.json]
 // Exit: 0 written, 1 refused (nothing written), 2 usage or unreadable input.
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { validateRecord, checkAgainstRow } from './ah-c2-evidence-record.mjs';
+import { canonical, sha256hex as auditSha } from './foreign-secret-audit.mjs';
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -129,6 +130,9 @@ function checkHeader(doc, ctx, now, refuse, extraAllowed) {
 }
 
 /** Parses one bound JSON file into an object or records a refusal. */
+/** The hash foreign-secret-audit declares over itself: canonical JSON of the report without its reportSha256 field. */
+const selfHash = (rep) => { const { reportSha256, ...rest } = rep; return auditSha(canonical(rest)); };
+
 function loadJson(ref, readFile, refuse, label) {
   const b = bindFile(ref, readFile);
   if (b.refusal) { refuse(b.refusal.code, `${label}: ${b.refusal.message}`); return null; }
@@ -247,11 +251,17 @@ export function buildEvidence(input, opts) {
     const ctl = loadJson(input.audit?.negativeControl, readFile, refuse, 'audit negative-control report');
     let foreign = null;
     if (rep) foreign = auditMetric(rep, 'audit report', refuse, { control: false });
+    for (const [d, l] of [[rep, 'audit report'], [ctl, 'negative-control report']]) if (d && d.reportSha256 !== selfHash(d)) refuse('AUDIT_HASH_MISMATCH', `${l}: declared reportSha256 differs from the hash computed over its own content`);
     if (ctl) {
       auditMetric(ctl, 'negative-control report', refuse, { control: true });
       const nc = ctl.negativeControl;
       if (!isObj(nc) || nc.fired !== true || !isCount(nc.baselineForeign) || !isCount(nc.injectedForeign) || nc.injectedForeign <= nc.baselineForeign || ctl.exit !== 1) refuse('NEGATIVE_CONTROL', 'the negative control must have fired (injected foreign count above baseline, exit 1)');
-      if (rep && ctl.reportSha256 === rep.reportSha256) refuse('NEGATIVE_CONTROL', 'negative-control report is the same report as the measured one');
+      if (rep && isObj(nc) && isCount(nc.baselineForeign) && nc.baselineForeign !== rep.summary?.foreign_secrets) refuse('NEGATIVE_CONTROL', 'negative-control baselineForeign differs from the measured report foreign_secrets');
+      if (rep) {
+        const a = input.audit.report; const c = input.audit.negativeControl;
+        const pathOf = (f) => { try { return (opts.realPath ?? ((x) => x))(f); } catch { return f; } };
+        if (a.sha256 === c.sha256 || pathOf(a.file) === pathOf(c.file) || selfHash(rep) === selfHash(ctl) || ctl.reportSha256 === rep.reportSha256 || ctl.reportSha256 === selfHash(rep)) refuse('NEGATIVE_CONTROL', 'negative-control report is the same report as the measured one (compared by bound file sha256, real path and content, not only the declared field)');
+      }
     }
     if (foreign !== null && refusals.length === 0) {
       measured = { roles_total: total, foreign_secrets: foreign };
@@ -298,7 +308,7 @@ export function main(argv = process.argv.slice(2), io = { out: (s) => process.st
   if (existsSync(resolve(outPath))) { io.err('refused: output file already exists, never overwritten\n'); return 1; }
   const baseDir = dirname(resolve(resultsPath));
   const readCapped = (p) => { const f = resolve(baseDir, p); if (statSync(f).size > MAX_FILE_BYTES) return Buffer.alloc(MAX_FILE_BYTES + 1); return readFileSync(f); };
-  const r = buildEvidence(input, { now, ctx, heads, readFile: readCapped });
+  const r = buildEvidence(input, { now, ctx, heads, readFile: readCapped, realPath: (p) => realpathSync(resolve(baseDir, p)) });
   if (!r.ok) { for (const x of r.refusals) io.err(`REFUSED ${x.code}: ${x.message}\n`); io.err('no evidence file written\n'); return 1; }
   const text = `${JSON.stringify(r.evidence, null, 2)}\n`;
   try { writeFileSync(resolve(outPath), text, { flag: 'wx' }); } catch (e) { io.err(`refused: cannot create output (${e.code ?? e.message})\n`); return 1; }
