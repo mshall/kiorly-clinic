@@ -253,8 +253,12 @@ export function buildEvidence(input, opts) {
     if (rep) foreign = auditMetric(rep, 'audit report', refuse, { control: false });
     for (const [d, l] of [[rep, 'audit report'], [ctl, 'negative-control report']]) if (d && d.reportSha256 !== selfHash(d)) refuse('AUDIT_HASH_MISMATCH', `${l}: declared reportSha256 differs from the hash computed over its own content`);
     if (ctl) {
-      auditMetric(ctl, 'negative-control report', refuse, { control: true });
+      const ctlForeign = auditMetric(ctl, 'negative-control report', refuse, { control: true });
       const nc = ctl.negativeControl;
+      if (foreign !== null && ctlForeign !== null && isObj(nc) && isCount(nc.baselineForeign) && isCount(nc.injectedForeign)) {
+        // "fired" is derived from the control's own findings: at least 1 and more distinct foreign findings than the measured baseline; declared counts must equal the derived ones
+        if (!(ctlForeign >= 1 && ctlForeign > foreign) || nc.baselineForeign !== foreign || nc.injectedForeign !== ctlForeign) refuse('NEGATIVE_CONTROL', `negative-control declared counts (baseline ${nc.baselineForeign}, injected ${nc.injectedForeign}) differ from those derived from the reports (baseline ${foreign}, control findings ${ctlForeign}), or the control does not hold at least 1 and more foreign findings than the baseline`);
+      }
       if (!isObj(nc) || nc.fired !== true || !isCount(nc.baselineForeign) || !isCount(nc.injectedForeign) || nc.injectedForeign <= nc.baselineForeign || ctl.exit !== 1) refuse('NEGATIVE_CONTROL', 'the negative control must have fired (injected foreign count above baseline, exit 1)');
       if (rep && isObj(nc) && isCount(nc.baselineForeign) && nc.baselineForeign !== rep.summary?.foreign_secrets) refuse('NEGATIVE_CONTROL', 'negative-control baselineForeign differs from the measured report foreign_secrets');
       if (rep) {

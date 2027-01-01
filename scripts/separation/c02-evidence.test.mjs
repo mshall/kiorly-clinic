@@ -199,6 +199,30 @@ test('refuses: declared reportSha256 differs from the hash of its own content (r
 test('accepts: distinct files with consistent self-hashes (baseline still passes)', () => {
   assert.equal(build().ok, true);
 });
+const derived = (r) => r.refusals.some((e) => e.code === 'NEGATIVE_CONTROL' && /derived from the reports/.test(e.message));
+const fnd = (n) => Array.from({ length: n }, (_, k) => ({ kind: 'foreign_secret', set: 's', service: 'svc', name: `X_${k}` }));
+const ctlWith = (n, inj, base = 0) => (d) => { d.summary.foreign_secrets = n; d.metric.foreign_secrets = n; d.findings = fnd(n); d.negativeControl = { fired: true, baselineForeign: base, injectedForeign: inj }; d.exit = n ? 1 : 0; };
+test('refuses: clean-report copy declared fired with injectedForeign 1 (forged control)', () => {
+  const r = build(null, null, { mutCtl: (d) => { d.summary.foreign_secrets = 0; d.metric.foreign_secrets = 0; d.findings = []; d.exit = 1; d.negativeControl = { fired: true, baselineForeign: 0, injectedForeign: 1 }; } });
+  assert.equal(r.ok, false); assert.ok(derived(r));
+});
+test('refuses: declared injectedForeign differs from the control own summary (5 vs 1)', () => {
+  assert.ok(derived(build(null, null, { mutCtl: ctlWith(1, 5) })));
+});
+test('refuses: injectedForeign 0 with a clean control', () => {
+  assert.ok(codes(build(null, null, { mutCtl: ctlWith(0, 0) })).includes('NEGATIVE_CONTROL'));
+});
+test('refuses: control findings not above the measured baseline', () => {
+  const r = build(null, null, { mutRep: (d) => { d.summary.foreign_secrets = 1; d.metric.foreign_secrets = 1; d.findings = fnd(1); d.exit = 1; }, mutCtl: ctlWith(1, 1, 1) });
+  assert.equal(r.ok, false); assert.ok(codes(r).includes('NEGATIVE_CONTROL'));
+});
+test('refuses: declared baseline differs from the derived baseline', () => {
+  assert.ok(derived(build(null, null, { mutCtl: ctlWith(2, 2, 1) })));
+});
+test('accepts: valid control with 3 distinct foreign findings above a clean baseline', () => {
+  const r = build(null, null, { mutCtl: ctlWith(3, 3) });
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+});
 test('refuses: negative-control baselineForeign differs from the measured report foreign count', () => {
   assert.ok(codes(build(null, null, { mutCtl: (d) => { d.negativeControl.baselineForeign = 1; d.negativeControl.injectedForeign = 2; } })).includes('NEGATIVE_CONTROL'));
 });
