@@ -110,6 +110,7 @@
       "checkAppId": 15368,
       "checkAppIdStatus": "ACCEPTED",
       "checkAppIdNote": "ACCEPTED under R3 item 1: 15368 (github-actions). Clinic: CODE-READ, UNVERIFIED until a ci-required run exists on the Clinic main head at H0.",
+      "historicalStart": "715c1c038aede6930a6cd76a0adb5bf76bd31af4",
       "exclusions": [
         {
           "id": "ci-test-reusable.yml#e2e:if-unreviewed",
@@ -942,6 +943,7 @@
       "checkAppId": 15368,
       "checkAppIdStatus": "ACCEPTED",
       "checkAppIdNote": "ACCEPTED under R3 item 1: 15368 (github-actions). MEASURED by Cursor on the main head.",
+      "historicalStart": "aa3a4ac7c7443c6f0aed0cf490873171217149b5",
       "exclusions": [
         {
           "id": "ci.yml#api-integration:if-event-narrowed",
@@ -2162,6 +2164,7 @@
       "checkAppId": 15368,
       "checkAppIdStatus": "ACCEPTED",
       "checkAppIdNote": "ACCEPTED under R3 item 1: 15368 (github-actions). MEASURED by Cursor on the main head.",
+      "historicalStart": "cce5b38709f4a645ce142e17c126679609455ec5",
       "exclusions": [
         {
           "id": "ci.yml#build-and-boot-smoke:if-unreviewed",
@@ -2622,6 +2625,7 @@
       "checkAppId": 15368,
       "checkAppIdStatus": "ACCEPTED",
       "checkAppIdNote": "ACCEPTED under R3 item 1: 15368 (github-actions). MEASURED by Cursor on the main head.",
+      "historicalStart": "fd781ba117cf91e48467bdef1681dc96708df14f",
       "exclusions": [
         {
           "id": "ci.yml#consumer-guard:if-unreviewed",
