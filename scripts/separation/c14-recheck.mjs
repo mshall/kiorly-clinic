@@ -2,7 +2,8 @@
 // (an internally consistent all-zero report passes c14ClassifierErrors). Here the verifier RE-RUNS the classifier module (no copy) on the
 // pinned inputs and compares report hash and class counts with the record. Fail closed: any missing input, unreadable repo, classifier
 // error or mismatch returns errors (= NOT_MET), never an empty list by accident.
-import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, existsSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -14,7 +15,10 @@ import { main as classify, REPO_KEYS } from './c14-direct-push-classifier.mjs';
 // (bind.historicalStart = { repo: 40-hex }, from declared.repos.<k>.historicalStart), so starts must equal that exact pin and never the
 // candidate. Without bind.historicalStart the legacy binding (starts == candidate) applies, which refuses a two-window record. `current` must equal the remote head
 // the verifier is judging (which the head rows then require to be the candidate or the chain-proved Clinic descendant).
-export function c14RecheckErrors(ev, inputs, run = classify, bind = null) {
+// The verifier's own declared file: the only file the pins (and accepted direct pushes) may come from. opts.declaredPath exists for tests only.
+export const OWN_DECLARED_PATH = fileURLToPath(new URL('../../_docs/separation/ah-c2-c14-declared.json', import.meta.url));
+const sameFile = (a, b) => { try { return realpathSync(a) === realpathSync(b); } catch { return false; } };
+export function c14RecheckErrors(ev, inputs, run = classify, bind = null, opts = {}) {
   const fail = (m) => [`recheck: ${m}`];
   const need = ['heads', 'starts', 'gitDirs', 'current'];
   if (!inputs || typeof inputs !== 'object') return fail('no recheck inputs (heads, starts, git-dirs, current) were given');
@@ -27,6 +31,7 @@ export function c14RecheckErrors(ev, inputs, run = classify, bind = null) {
   }
   const cand = bind?.candidate?.repos; const rh = bind?.remoteHeads;
   if (!cand || typeof cand !== 'object' || !rh || typeof rh !== 'object') return fail('no manifest candidate or remote heads to bind the inputs to');
+  if (typeof inputs.declared === 'string' && !sameFile(inputs.declared, opts?.declaredPath ?? OWN_DECLARED_PATH)) return fail('inputs.declared is not the verifier\'s own declared file; pins cannot come from another path');
   const bound = [];
   for (const k of ['heads', 'starts', 'current']) {
     let j; try { j = JSON.parse(readFileSync(inputs[k], 'utf8')); } catch { return fail(`input ${k} is not readable JSON`); }
@@ -68,8 +73,8 @@ export function c14RecheckErrors(ev, inputs, run = classify, bind = null) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 // CLI helper for the verifier: --c14-recheck inputs.json (paths inside are resolved relative to the file)
-export function makeRecheck(inputsFile, run = classify) {
+export function makeRecheck(inputsFile, run = classify, opts = {}) {
   let inputs = null;
   try { const base = resolve(inputsFile, '..'); inputs = JSON.parse(readFileSync(inputsFile, 'utf8')); for (const k of Object.keys(inputs)) if (typeof inputs[k] === 'string') inputs[k] = resolve(base, inputs[k]); } catch { inputs = null; }
-  return (ev, bind) => c14RecheckErrors(ev, inputs, run, bind);
+  return (ev, bind) => c14RecheckErrors(ev, inputs, run, bind, opts);
 }

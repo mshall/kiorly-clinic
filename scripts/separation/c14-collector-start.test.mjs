@@ -1,6 +1,6 @@
 // C14 (red-first): collector-side historical start: ancestor of the candidate and the last first-parent main commit whose committer time
 // is before 2026-12-26T00:00Z. Verifier of the DECLARED value only (nothing here edits the declared file). Real throwaway git fixture.
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,8 +9,10 @@ import { execFileSync } from 'node:child_process';
 import * as M from './ci-gate-inventory.mjs';
 
 const base = { ...process.env, GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@x', GIT_COMMITTER_NAME: 'a', GIT_COMMITTER_EMAIL: 'a@x', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+const made = [];
+after(() => { for (const d of made) fs.rmSync(d, { recursive: true, force: true }); });
 function repo() {
-  const d = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'c14col-'));
+  const d = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'c14col-')); made.push(d);
   const g = (env, ...a) => execFileSync('git', a, { cwd: d, env: { ...base, ...env }, encoding: 'utf8' }).trim();
   const commit = (n, date) => { fs.writeFileSync(path.join(d, 'f'), n); g({}, 'add', '-A'); g({ GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date }, 'commit', '-q', '-m', n); return g({}, 'rev-parse', 'HEAD'); };
   g({}, 'init', '-q', '-b', 'main');
