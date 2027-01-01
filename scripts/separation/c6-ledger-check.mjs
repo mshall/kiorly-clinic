@@ -14,21 +14,24 @@
 // Exit: 0 all gates pass, 1 a gate fails, 2 malformed input.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, lstatSync, realpathSync, existsSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export class InputError extends Error {}
 const HEX64 = /^[0-9a-f]{64}$/;
 const isTimestamp = (v) => {
   const m = TIMESTAMP.exec(v);
   if (!m) return false;
+  if (OFFSET_MAX.test(v)) return false;
   const y = Number(v.slice(0, 4)), mo = Number(v.slice(5, 7)), d = Number(v.slice(8, 10));
   const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
   return d <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
 };
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 // finished_at must look like a date-time (ledger.read ISO, or a psql timestamptz paste); anything else is unfinished.
-const TIMESTAMP = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])[T ]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]\d{2}(:?\d{2})?)?$/;
+const TIMESTAMP = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])[T ]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-](0\d|1[0-4])(:?[0-5]\d)?)?$/;
+// Offsets: hours 00-14, minutes 00-59, and +-14 only with minutes 00 (max real offset is +-14:00).
+const OFFSET_MAX = /[+-]14:?[0-5][1-9]$|[+-]14:?[1-5]0$/;
 const isCount = (v) => Number.isInteger(v) && v >= 0;
 export const sha256Hex = (buf) => createHash('sha256').update(buf).digest('hex');
 
@@ -61,7 +64,8 @@ export function parseExpectedPairs(pairs) {
 
 export function readTree(dir) {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new InputError(`tree is not a directory: ${dir}`);
-  if (lstatSync(dir).isSymbolicLink() || realpathSync(dir) !== join(realpathSync(dirname(dir)), basename(dir))) throw new InputError(`tree root is or sits behind a symlink: ${dir}`);
+  // Scope: only the final path component is refused; a symlinked ancestor (for example macOS /tmp) is accepted.
+  if (lstatSync(dir).isSymbolicLink()) throw new InputError(`tree root is a symlink: ${dir}`);
   const map = new Map();
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     if (e.isSymbolicLink()) throw new InputError(`symlink in migration tree: ${e.name}`);
@@ -166,4 +170,9 @@ export function main(argv, out = console.log, err = console.error) {
   return res.pass ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main(process.argv.slice(2));
+// CLI guard compares real paths so a symlinked invocation still runs main.
+const isCli = () => {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]); } catch { return import.meta.url === pathToFileURL(process.argv[1]).href; }
+};
+if (isCli()) process.exitCode = main(process.argv.slice(2));

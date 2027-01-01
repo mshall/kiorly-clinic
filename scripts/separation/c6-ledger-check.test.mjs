@@ -193,3 +193,48 @@ test('leap day 2028-02-29 counts as finished', () => {
   const rows = [...t.rows]; rows[0] = rows[0].replace(`|${TS}|`, '|2028-02-29 10:00:00+00|');
   assert.equal(run(input(t, {}, rows)).pass, true);
 });
+
+// Review 20270101T0616Z (deepseek) M1: impossible timezone offsets are not "finished"; valid offset forms stay finished.
+for (const bad of ['2027-01-01 10:00:00+99:99', '2027-01-01 10:00:00+24:00', '2027-01-01 10:00:00+15:00', '2027-01-01 10:00:00-14:01', '2027-01-01 10:00:00+14:30', '2027-01-01 10:00:00+05:60', '2027-01-01 10:00:00+0560', '2027-01-01 10:00:00-99', '2027-01-01T10:00:00+2400']) {
+  test(`impossible offset in finished_at ${bad} counts as unfinished`, () => {
+    const t = tree(3);
+    const rows = [...t.rows]; rows[0] = rows[0].replace(`|${TS}|`, `|${bad}|`);
+    const r = run(input(t, {}, rows));
+    assert.equal(r.pass, false); assert.equal(r.databases.db.metrics.unfinished, 1);
+  });
+}
+for (const good of ['2027-01-01 10:00:00+00', '2027-01-01 10:00:00Z', '2027-01-01T10:00:00+0000', '2027-01-01 10:00:00+05:30', '2027-01-01 10:00:00+0530', '2027-01-01 10:00:00-08', '2027-01-01 10:00:00+14:00', '2027-01-01 10:00:00-14:00', '2027-01-01 10:00:00.123456+13:45', '2027-01-01 10:00:00']) {
+  test(`valid offset form in finished_at ${good} counts as finished`, () => {
+    const t = tree(2);
+    const rows = [...t.rows]; rows[0] = rows[0].replace(`|${TS}|`, `|${good}|`);
+    assert.equal(run(input(t, {}, rows)).pass, true);
+  });
+}
+// L1: the message must not claim more than the check does; a symlinked ancestor (e.g. macOS /tmp) is not refused.
+test('symlinked tree root message says only what it checks', () => {
+  const t = tree(2);
+  const holder = mkdtempSync(join(tmpdir(), 'c6-root-')); made.push(holder);
+  const link = join(holder, 'migrations');
+  symlinkSync(t.dir, link);
+  assert.throws(() => run(input(t, { tree: link })), (e) => e instanceof InputError && /tree root is a symlink/.test(e.message) && !/behind/.test(e.message));
+});
+test('tree reached through a symlinked ancestor directory is accepted (documented scope)', () => {
+  const t = tree(2);
+  const holder = mkdtempSync(join(tmpdir(), 'c6-anc-')); made.push(holder);
+  const anc = join(holder, 'anc');
+  symlinkSync(dirname(t.dir), anc);
+  assert.equal(run(input(t, { tree: join(anc, t.dir.split('/').pop()) })).pass, true);
+});
+// L2: a symlinked CLI invocation must still run main (not exit 0 silently).
+test('CLI invoked through a symlink still runs and reports gates', () => {
+  const t = tree(3);
+  const holder = mkdtempSync(join(tmpdir(), 'c6-cli-')); made.push(holder);
+  const f = join(holder, 'in.json');
+  writeFileSync(f, JSON.stringify(input(t)));
+  const link = join(holder, 'c6-link.mjs');
+  symlinkSync(SCRIPT, link);
+  const ok = spawnSync(process.execPath, [link, f], { encoding: 'utf8' });
+  assert.equal(ok.status, 0); assert.match(ok.stdout, /PASS/);
+  const bad = spawnSync(process.execPath, [link, f, '--expect-rows', 'db=4'], { encoding: 'utf8' });
+  assert.equal(bad.status, 1); assert.match(bad.stdout, /FAIL/);
+});
