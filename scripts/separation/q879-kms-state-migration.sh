@@ -73,6 +73,16 @@ while [ $# -gt 0 ]; do
 done
 case "$STEP" in preflight|backup|migrate|verify|rollback|finalize) ;; *) pre "unknown step: $STEP" ;; esac
 
+# ---- L1/L2 (Q-1100): a verify attempt clears any earlier pass BEFORE the early gates, and a failed removal stops ----
+if [ "$APPLY" = 1 ] && [ "$STEP" = "verify" ]; then
+  _pd="${PRIVATE_DIR:-}"; _pm=""
+  case "$_pd" in /*) [ -d "$_pd" ] && [ ! -L "$_pd" ] && _pm="$(stat -f '%Lp' "$_pd" 2>/dev/null || stat -c '%a' "$_pd" 2>/dev/null || true)";; esac
+  if [ "$_pm" = "700" ] && [ -e "${_pd%/}/q879-verify.txt" ]; then
+    rm -f "${_pd%/}/q879-verify.txt" 2>/dev/null || true
+    [ ! -e "${_pd%/}/q879-verify.txt" ] || pre "cannot clear the earlier q879-verify.txt; refusing to continue with a stale pass"
+  fi
+fi
+
 # ---- gates common to every mode (no AWS, no tofu) ----
 [ -z "$(git -C "$ROOT" status --porcelain 2>/dev/null)" ] || pre "git working tree is not clean; commit or stash first (the script refuses to run on a dirty tree)"
 KEY="${TF_VAR_state_kms_key_id:-}"
@@ -301,7 +311,7 @@ migrate)
 verify)
   require_marker q879-preflight.txt; require_marker q879-migrate.txt
   [ "$(mark_get "$P/q879-migrate.txt" ok)" = "true" ] || pre "migration did not complete; use rollback"
-  rm -f "$P/q879-verify.txt" 2>/dev/null || true  # N1: a verify attempt clears any earlier pass; the marker is written only on full success
+  [ ! -e "$P/q879-verify.txt" ] || pre "earlier q879-verify.txt still present; refusing to continue with a stale pass"  # N1/L1: the earlier pass was cleared before the early gates
   require_backend_bound
   require_key_pinned
   VH="$(fetch_version "" "$P/verify-head.tfstate")" || cant "cannot read the head object"

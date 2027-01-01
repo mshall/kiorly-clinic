@@ -550,3 +550,25 @@ test('N3: finalize refuses a head that moved to another ENCRYPTED object after v
   const r = run(fx, ['--apply', '--step', 'finalize'], env);
   assert.equal(r.rc, 1, r.out); assert.match(r.out, /differs from the verified head/);
 });
+
+// ---- Q-1100 reviewer follow-up: L1 marker cleared before early gates, L2 failed marker removal stops ----
+test('L1: a verify attempt stopped by an early gate still clears the earlier verify marker (dirty tree)', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup', 'migrate', 'verify']);
+  assert.ok(fs.existsSync(path.join(fx.priv, 'q879-verify.txt')), 'verify marker exists after a pass');
+  fs.writeFileSync(path.join(fx.repo, 'stray.txt'), 'x');
+  const bad = run(fx, ['--apply', '--step', 'verify'], env);
+  assert.equal(bad.rc, 3, bad.out); assert.match(bad.out, /not clean/);
+  assert.ok(!fs.existsSync(path.join(fx.priv, 'q879-verify.txt')), 'stale verify marker removed before the dirty-tree gate');
+  fs.unlinkSync(path.join(fx.repo, 'stray.txt'));
+  const fin = run(fx, ['--apply', '--step', 'finalize'], env);
+  assert.equal(fin.rc, 3, fin.out); assert.match(fin.out, /q879-verify\.txt missing/);
+});
+test('L2: a verify marker that cannot be removed stops the run (exit 3) instead of being ignored', () => {
+  const fx = fixture(); const env = apply(fx);
+  flow(fx, env, ['preflight', 'backup', 'migrate']);
+  fs.mkdirSync(path.join(fx.priv, 'q879-verify.txt'));
+  const r = run(fx, ['--apply', '--step', 'verify'], env);
+  assert.equal(r.rc, 3, r.out); assert.match(r.out, /cannot clear the earlier q879-verify\.txt/);
+  assert.ok(fs.statSync(path.join(fx.priv, 'q879-verify.txt')).isDirectory(), 'unremovable path left untouched');
+});
