@@ -1,0 +1,153 @@
+// Unit tests for c06-evidence.mjs (AH-C2 criterion 6 emitter). FIXTURE_TESTED only: every name, checksum, SHA, host and count is invented.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { validateRecord, checkAgainstRow, registerRecord } from './ah-c2-evidence-record.mjs';
+import { buildEvidence, rowContext, main, sha256Hex, MAX_FILE_BYTES, DATABASES } from './c06-evidence.mjs';
+
+const MANIFEST = JSON.parse(readFileSync(new URL('../../_docs/separation/ah-c2-manifest.json', import.meta.url), 'utf8'));
+const ctx = rowContext(MANIFEST);
+const NOW = new Date('2026-12-28T12:00:00Z');
+const FILES = new Map();
+const put = (name, text) => { FILES.set(name, Buffer.from(text)); return { file: name, sha256: sha256Hex(Buffer.from(text)) }; };
+const readFile = (p) => { if (!FILES.has(p)) throw new Error('ENOENT'); return FILES.get(p); };
+const SUM = (n) => n.repeat(64).slice(0, 64);
+const NAMES = ['20260101_a', '20260102_b'];
+const mkDb = () => ({
+  rows: NAMES.map((n, i) => `${n}|${SUM(String(i + 1))}|2026-12-28T09:00:00Z|`),
+  expected: NAMES.map((n, i) => `${n}|${SUM(String(i + 1))}`),
+  expectRows: 2, notValid: 0,
+});
+const rawDoc = () => ({ environment: 'TEST', runId: 'run-c6-1', targetHost: 'test-db.example.net', executedAtUtc: '2026-12-28T10:30:00Z', databases: Object.fromEntries(DATABASES.map((d) => [d, mkDb()])) });
+const heads = () => Object.fromEntries(ctx.repos.map((r) => [r, MANIFEST.candidate.repos[r].sha]));
+const meta = () => ({ shaSet: heads(), verifiers: [{ agent: 'deepseek', session: 'd-c06' }, { agent: 'claude-independent-reviewer', session: 'c-c06' }], claimed: { dirs_per_database: 1, unfinished_rows: 0, checksum_mismatches: 0, not_valid_constraints: 0 } });
+const build = (mutRaw, mutIn, o = {}) => {
+  const doc = rawDoc(); if (mutRaw) mutRaw(doc);
+  const input = { raw: put('raw.json', o.rawText ?? JSON.stringify(doc)), meta: meta() };
+  if (mutIn) mutIn(input);
+  return buildEvidence(input, { now: o.now ?? NOW, ctx, heads: o.heads === undefined ? heads() : o.heads, readFile });
+};
+const codes = (r) => r.refusals.map((x) => x.code);
+
+test('positive: metrics recomputed from raw rows; record passes the evidence-record tool', () => {
+  const r = build();
+  assert.equal(r.ok, true, JSON.stringify(r.refusals));
+  assert.deepEqual(r.evidence.measured, { dirs_per_database: 1, unfinished_rows: 0, checksum_mismatches: 0, not_valid_constraints: 0 });
+  assert.equal(r.evidence.criterion, 6); assert.equal(r.evidence.environment, 'TEST'); assert.equal(r.evidence.kind, 'MEASURED');
+  assert.deepEqual(validateRecord(r.evidence), []);
+  assert.deepEqual(checkAgainstRow(r.evidence, MANIFEST, NOW).errs, []);
+  const reg = registerRecord({ manifest: MANIFEST, recordBytes: Buffer.from(JSON.stringify(r.evidence)), recordFile: 'evidence/c06-ledger-x.json', now: NOW });
+  assert.equal(reg.ok, true, JSON.stringify(reg.errors));
+  assert.match(r.evidence.notes, /operator-attested/);
+  assert.doesNotMatch(JSON.stringify(r.evidence), /\bMET\b/);
+});
+
+const REDS = [
+  ['environment not TEST', (d) => { d.environment = 'LIVE'; }, ['ENV_NOT_TEST']],
+  ['environment lower case', (d) => { d.environment = 'test'; }, ['ENV_NOT_TEST']],
+  ['runId missing', (d) => { delete d.runId; }, ['RUN_ID_MISSING']],
+  ['localhost host', (d) => { d.targetHost = 'localhost'; }, ['HOST_NOT_TEST']],
+  ['loopback ip', (d) => { d.targetHost = '127.0.0.1'; }, ['HOST_NOT_TEST']],
+  ['private ip', (d) => { d.targetHost = '10.0.0.5'; }, ['HOST_NOT_TEST']],
+  ['.internal name', (d) => { d.targetHost = 'db.corp.internal'; }, ['HOST_NOT_TEST']],
+  ['.test name', (d) => { d.targetHost = 'db.example.test'; }, ['HOST_NOT_TEST']],
+  ['userinfo in host', (d) => { d.targetHost = 'u@test-db.example.net'; }, ['HOST_NOT_TEST']],
+  ['host missing', (d) => { delete d.targetHost; }, ['HOST_NOT_TEST']],
+  ['time not ISO', (d) => { d.executedAtUtc = '2026-12-28 10:30'; }, ['TIME_INVALID']],
+  ['stale over 72 h', (d) => { d.executedAtUtc = '2026-12-25T11:59:00Z'; }, ['RUN_STALE']],
+  ['future time', (d) => { d.executedAtUtc = '2026-12-28T12:00:01Z'; }, ['RUN_FUTURE']],
+  ['missing database', (d) => { delete d.databases.platform; }, ['DATABASE_MISSING']],
+  ['unknown database', (d) => { d.databases.extra = mkDb(); }, ['DATABASE_UNKNOWN']],
+  ['databases absent', (d) => { delete d.databases; }, ['DATABASES_MISSING']],
+  ['unknown raw field', (d) => { d.note = 'x'; }, ['UNKNOWN_FIELD']],
+  ['unknown database field', (d) => { d.databases.platform.extra = 1; }, ['UNKNOWN_FIELD']],
+  ['tree refused', (d) => { d.databases.platform.tree = './t'; delete d.databases.platform.expected; }, ['TREE_REFUSED']],
+  ['typed metrics in raw', (d) => { d.measured = { unfinished_rows: 0 }; }, ['TYPED_MEASURED']],
+  ['connection string', (d) => { d.runId = 'postgres://h/db'; }, ['CONNECTION_STRING']],
+  ['empty ledger', (d) => { d.databases.platform.rows = []; d.databases.platform.expectRows = 0; d.databases.platform.expected = []; }, ['LEDGER_GATE_FAIL']],
+  ['unfinished row', (d) => { d.databases.platform.rows[0] = `${NAMES[0]}|${SUM('1')}||`; }, ['LEDGER_GATE_FAIL']],
+  ['rolled back row', (d) => { d.databases.platform.rows[0] = `${NAMES[0]}|${SUM('1')}|2026-12-28T09:00:00Z|2026-12-28T09:05:00Z`; }, ['LEDGER_GATE_FAIL']],
+  ['checksum mismatch', (d) => { d.databases.kiorly_provider.rows[1] = `${NAMES[1]}|${SUM('9')}|2026-12-28T09:00:00Z|`; }, ['LEDGER_GATE_FAIL']],
+  ['row not in tree', (d) => { d.databases.kiorly_provider.rows.push(`zz|${SUM('3')}|2026-12-28T09:00:00Z|`); d.databases.kiorly_provider.expectRows = 3; }, ['LEDGER_GATE_FAIL']],
+  ['missing ledger row', (d) => { d.databases.kiorly_provider.rows.pop(); }, ['LEDGER_GATE_FAIL']],
+  ['duplicate row', (d) => { d.databases.kiorly_provider.rows.push(d.databases.kiorly_provider.rows[0]); }, ['LEDGER_GATE_FAIL']],
+  ['not_valid constraints 1', (d) => { d.databases.kiorly_marketplace.notValid = 1; }, ['LEDGER_GATE_FAIL']],
+  ['expectRows missing', (d) => { delete d.databases.platform.expectRows; }, ['LEDGER_INPUT']],
+  ['notValid missing (unknown is not zero)', (d) => { delete d.databases.platform.notValid; }, ['LEDGER_INPUT']],
+  ['malformed row', (d) => { d.databases.platform.rows[0] = 'only|three|fields'; }, ['LEDGER_INPUT']],
+];
+for (const [name, mut, want] of REDS) {
+  test(`red: ${name}`, () => {
+    const r = build(mut);
+    assert.equal(r.ok, false, 'must refuse');
+    for (const c of want) assert.ok(codes(r).includes(c), `expected ${c}, got ${codes(r)}`);
+  });
+}
+
+test('red: raw not JSON / not an object / hash mismatch / missing file / oversize', () => {
+  assert.ok(codes(build(null, null, { rawText: 'nope' })).includes('RAW_MALFORMED'));
+  assert.ok(codes(build(null, null, { rawText: '[]' })).includes('RAW_MALFORMED'));
+  assert.ok(codes(build(null, (i) => { i.raw.sha256 = SUM('a'); })).includes('RAW_HASH_MISMATCH'));
+  assert.ok(codes(build(null, (i) => { i.raw.file = 'nope.json'; })).includes('RAW_MISSING'));
+  assert.ok(codes(build(null, (i) => { i.raw.sha256 = 'zz'; })).includes('RAW_MISSING'));
+  FILES.set('big.json', Buffer.alloc(MAX_FILE_BYTES + 1));
+  assert.ok(codes(build(null, (i) => { i.raw = { file: 'big.json', sha256: sha256Hex(FILES.get('big.json')) }; })).includes('RAW_TOO_LARGE'));
+});
+
+test('red: typed metrics, unknown input fields and claims', () => {
+  assert.ok(codes(build(null, (i) => { i.unfinished_rows = 0; })).includes('TYPED_MEASURED'));
+  assert.ok(codes(build(null, (i) => { i.measured = {}; })).includes('TYPED_MEASURED'));
+  assert.ok(codes(build(null, (i) => { i.extra = 1; })).includes('UNKNOWN_FIELD'));
+  assert.ok(codes(build(null, (i) => { i.meta.extra = 1; })).includes('UNKNOWN_FIELD'));
+  assert.ok(codes(build(null, (i) => { delete i.meta.claimed; })).includes('CLAIM_MISSING'));
+  assert.ok(codes(build(null, (i) => { i.meta.claimed.checksum_mismatches = 1; })).includes('CLAIM_MISMATCH'));
+  assert.ok(codes(build(null, (i) => { delete i.meta; })).includes('META_MISSING'));
+});
+
+test('red: shaSet, heads and verifiers', () => {
+  assert.ok(codes(build(null, (i) => { i.meta.shaSet.clinic = 'ab12'.repeat(10); })).includes('SHASET_MISMATCH'));
+  assert.ok(codes(build(null, (i) => { i.meta.shaSet.clinic = '0'.repeat(40); })).includes('SHASET_INVALID'));
+  assert.ok(codes(build(null, (i) => { delete i.meta.shaSet.marketplace; })).includes('SHASET_INVALID'));
+  assert.ok(codes(build(null, (i) => { i.meta.shaSet.extra = 'ab12'.repeat(10); })).includes('UNKNOWN_FIELD'));
+  assert.ok(codes(build(null, null, { heads: null })).includes('HEADS_MISSING'));
+  assert.ok(codes(build(null, null, { heads: { ...heads(), clinic: 'x' } })).includes('HEADS_INVALID'));
+  assert.ok(codes(build(null, (i) => { i.meta.verifiers = [i.meta.verifiers[0]]; })).includes('VERIFIERS_INVALID'));
+  assert.ok(codes(build(null, (i) => { i.meta.verifiers[1].session = 'd-c06'; })).includes('VERIFIERS_INVALID'));
+  assert.ok(codes(build(null, (i) => { i.meta.verifiers = [{ agent: 'claude-a', session: 's1' }, { agent: 'claude-b', session: 's2' }]; })).includes('VERIFIERS_INVALID'));
+  assert.ok(codes(build(null, (i) => { i.meta.verifiers[0].agent = 'nobody'; })).includes('VERIFIERS_INVALID'));
+});
+
+test('cli: writes a record that passes ah-c2-evidence-record.mjs check; refuses overwrite and non-TEST; prints no MET', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'c06-'));
+  try {
+    const doc = rawDoc();
+    writeFileSync(join(dir, 'raw.json'), JSON.stringify(doc));
+    const rawSha = sha256Hex(readFileSync(join(dir, 'raw.json')));
+    writeFileSync(join(dir, 'in.json'), JSON.stringify({ raw: { file: 'raw.json', sha256: rawSha }, meta: meta() }));
+    writeFileSync(join(dir, 'heads.json'), JSON.stringify(heads()));
+    const out = join(dir, 'c06.json');
+    const env = { ...process.env, KIORLY_C06_EVIDENCE_TEST: '1' };
+    const here = fileURLToPath(new URL('.', import.meta.url));
+    const run = (extra = []) => spawnSync(process.execPath, [join(here, 'c06-evidence.mjs'), '--results', join(dir, 'in.json'), '--heads', join(dir, 'heads.json'), '--out', out, '--now', NOW.toISOString(), ...extra], { env, encoding: 'utf8' });
+    const a = run();
+    assert.equal(a.status, 0, a.stderr);
+    assert.doesNotMatch(a.stdout + a.stderr, /\bMET\b/);
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify(MANIFEST));
+    const chk = spawnSync(process.execPath, [join(here, 'ah-c2-evidence-record.mjs'), 'check', out, '--manifest', join(dir, 'manifest.json'), '--now', NOW.toISOString()], { encoding: 'utf8' });
+    assert.equal(chk.status, 0, chk.stderr + chk.stdout);
+    assert.doesNotMatch(chk.stdout, /\bMET\b/);
+    assert.equal(run().status, 1); // never overwrite
+    rmSync(out);
+    doc.environment = 'LIVE';
+    writeFileSync(join(dir, 'raw.json'), JSON.stringify(doc));
+    writeFileSync(join(dir, 'in.json'), JSON.stringify({ raw: { file: 'raw.json', sha256: sha256Hex(readFileSync(join(dir, 'raw.json'))) }, meta: meta() }));
+    const b = run();
+    assert.equal(b.status, 1); assert.match(b.stderr, /ENV_NOT_TEST/); assert.equal(existsSync(out), false);
+    assert.equal(spawnSync(process.execPath, [join(here, 'c06-evidence.mjs')], { encoding: 'utf8' }).status, 2);
+    const out2 = []; assert.equal(main([], { out: (s) => out2.push(s), err: (s) => out2.push(s) }), 2);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
