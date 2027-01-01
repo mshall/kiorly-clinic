@@ -77,7 +77,7 @@ export const parseSummary = (stdout) => {
 export const controlLabel = (staticOnly, result) => {
   if (staticOnly) return 'static-only';
   const skipped = result?.skipped ?? parseSummary(result?.stdout ?? '').skipped ?? 0;
-  return skipped > 0 ? `skipped tests: ${skipped}; all tests not run` : 'runtime included';
+  return skipped > 0 ? `skipped tests: ${skipped}; not all tests ran` : 'runtime included';
 };
 
 export const MUTANTS = [

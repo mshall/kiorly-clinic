@@ -48,11 +48,11 @@ test('L1 low follow-up: a throwing before/beforeEach hook is not a kill even tho
 });
 
 test('L2 low follow-up: the control label says runtime skipped (not "runtime included") when runtime tests were skipped without Docker', () => {
-  assert.equal(controlLabel(false, { skipped: 5 }), 'skipped tests: 5; all tests not run');
+  assert.equal(controlLabel(false, { skipped: 5 }), 'skipped tests: 5; not all tests ran');
   assert.equal(controlLabel(false, { skipped: 0 }), 'runtime included');
   assert.equal(controlLabel(true, { skipped: 0 }), 'static-only');
   assert.equal(controlLabel(true, { skipped: 5 }), 'static-only');
-  assert.equal(controlLabel(false, { stdout: 'ℹ tests 2\nℹ pass 1\nℹ skipped 5\n' }), 'skipped tests: 5; all tests not run', 'parseSummary reads the skipped count from the control output');
+  assert.equal(controlLabel(false, { stdout: 'ℹ tests 2\nℹ pass 1\nℹ skipped 5\n' }), 'skipped tests: 5; not all tests ran', 'parseSummary reads the skipped count from the control output');
   assert.equal(controlLabel(false, { stdout: 'ℹ tests 1\nℹ pass 1\nℹ skipped 0\n' }), 'runtime included');
 });
 
