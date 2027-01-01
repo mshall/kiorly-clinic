@@ -131,6 +131,11 @@ function stage() {
   const tree = mkdtempSync(join(tmpdir(), 'n7-mutant-'));
   mkdirSync(join(tree, 'scripts'), { recursive: true });
   cpSync(join(ROOT, 'scripts/separation'), join(tree, 'scripts/separation'), { recursive: true });
+  // Q-1210 rehearsal repair: main's n7-bypass-negatives test imports c14-direct-push-classifier -> ../ci/docs-only/allowlist.mjs and
+  // ../ci/mailbox-secret-scan.mjs; copy scripts/ci into the staged tree so the unmutated control can pass (pre-existing main-side gap,
+  // also fails on origin/main 66eaee6e9 with the same file-level red).
+  mkdirSync(join(tree, 'scripts/ci'), { recursive: true });
+  cpSync(join(ROOT, 'scripts/ci'), join(tree, 'scripts/ci'), { recursive: true });
   mkdirSync(join(tree, '_docs/separation'), { recursive: true });
   cpSync(join(ROOT, '_docs/separation/ah-c2-manifest.json'), join(tree, '_docs/separation/ah-c2-manifest.json'));
   mkdirSync(join(tree, ROLES), { recursive: true });
