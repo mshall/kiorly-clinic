@@ -77,13 +77,15 @@ export function aggregate(lines) {
   return { ok, metrics, refusals, summary, kind: 'local_fixture_aggregate', notEvidence: true };
 }
 
+export const NOT_EVIDENCE_NOTE = 'NOTE: local fixture aggregate, NOT TEST evidence; it cannot satisfy an AH-C2 row.';
+
 export function main(argv, print = console.log) {
   const i = argv.indexOf('--in');
   let input;
-  try { if (i < 0) throw new Error('no --in'); input = JSON.parse(readFileSync(argv[i + 1], 'utf8')); } catch { print('usage: c8-reconcile-aggregate.mjs --in results.json (unreadable input)'); return 2; }
+  try { if (i < 0) throw new Error('no --in'); input = JSON.parse(readFileSync(argv[i + 1], 'utf8')); } catch { print('usage: c8-reconcile-aggregate.mjs --in results.json (unreadable input)'); print('kind=local_fixture_aggregate'); print(NOT_EVIDENCE_NOTE); return 2; }
   const r = aggregate(input?.lines);
   print(r.summary);
-  print('NOTE: local fixture aggregate, NOT TEST evidence; it cannot satisfy an AH-C2 row.');
+  print(NOT_EVIDENCE_NOTE);
   r.refusals.forEach((x) => print(`REFUSED ${x.code}: ${x.message}`));
   return r.ok ? 0 : 1;
 }

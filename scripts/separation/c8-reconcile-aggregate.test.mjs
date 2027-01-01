@@ -145,3 +145,12 @@ test('output states it is a local fixture aggregate, NOT TEST evidence, and cann
     assert.ok(o2.some((s) => /NOT TEST evidence/.test(s) && /AH-C2/.test(s)));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('every output path incl. unreadable-input exit 2 carries the not-evidence marker and kind', () => {
+  for (const argv of [['--in', '/nonexistent'], []]) {
+    const out = [];
+    assert.equal(main(argv, (s) => out.push(s)), 2);
+    assert.ok(out.some((s) => /NOT TEST evidence/.test(s) && /AH-C2/.test(s)), 'marker on exit 2');
+    assert.ok(out.some((s) => /kind=local_fixture_aggregate/.test(s)), 'kind on exit 2');
+  }
+});
