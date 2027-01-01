@@ -33,7 +33,7 @@ function scanExpr(expr, names, unknown) {
       const id = expr.slice(i, k);
       const prev = expr.slice(0, i).trimEnd().slice(-1);
       i = k;
-      if (id !== 'secrets' || prev === '.') continue;
+      if (id.toLowerCase() !== 'secrets' || prev === '.') continue;
       const rest = expr.slice(i);
       let m;
       if ((m = /^\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/.exec(rest))) { if (!IGNORED.has(m[1])) names.add(m[1]); i += m[0].length; }

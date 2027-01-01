@@ -76,3 +76,14 @@ test('C02 fix: unparseable input fails closed (exit 3)', () => {
     assert.notEqual(judgeWorkflowSecrets(s, 'marketplace', CFG).exit, WF_EXIT.OK);
   }
 });
+
+test('case-insensitive secrets context: SECRETS.X, Secrets.X, SECRETS[\'X\'] are found; bare SECRETS is ENUMERATE', () => {
+  for (const e of ['SECRETS.MP_OWN_KEY', 'Secrets.MP_OWN_KEY', "SECRETS['MP_OWN_KEY']", 'sEcReTs.MP_OWN_KEY']) {
+    const s = scanWorkflowSecrets(wf(`          K: \${{ ${e} }}`));
+    assert.deepEqual(s.names, ['MP_OWN_KEY'], e);
+    assert.equal(judgeWorkflowSecrets(s, 'clinic', CFG).exit, WF_EXIT.FOREIGN, e);
+  }
+  assert.deepEqual(scanWorkflowSecrets(wf('          K: ${{ toJSON(SECRETS) }}')).unknown, ['ENUMERATE_SECRETS']);
+  assert.deepEqual(scanWorkflowSecrets(wf('          K: ${{ SECRETS }}')).unknown, ['ENUMERATE_SECRETS']);
+  assert.deepEqual(scanWorkflowSecrets(wf('          K: ${{ Secrets[format(\'{0}\', env.X)] }}')).unknown, ['DYNAMIC_SECRET_REF']);
+});
