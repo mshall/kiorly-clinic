@@ -5,7 +5,7 @@ Docs only. Nothing here was executed against AWS: no account read or change, no 
 - Procedure (Q-816): [`G2_OPTION_B_PERMISSION_SET_PROCEDURE_2026-12-31.md`](G2_OPTION_B_PERMISSION_SET_PROCEDURE_2026-12-31.md), below "Q-816 §n".
 - Decision card (Q-789): [`Q789_PERMISSION_SET_DECISION_CARD_2026-12-31.md`](Q789_PERMISSION_SET_DECISION_CARD_2026-12-31.md).
 
-Status: BUILT (text). Independent review: PR 1093 APPROVE at `26573d7c`; procedure review of the previous revision: reviewer-336 `20270101T0113Z` CHANGES_REQUESTED (0 High, 7 Medium, 9 Low), all findings addressed in this local fix revision (fresh review requested at this head). Every live result below is UNVERIFIED until the founder runs the check.
+Status: BUILT (text). Independent review: PR 1093 APPROVE at `26573d7c`; procedure review: reviewer-336 `20270101T0113Z` CHANGES_REQUESTED (0 High, 7 Medium, 9 Low) at the previous revision; fix round APPROVE by claude-review-worker-q1093 at `25214f3ea` (0 High, 0 Medium, 6 Low); r2 follow-up fixes L1-L6 in this revision (fresh review requested at this head). Every live result below is UNVERIFIED until the founder runs the check.
 
 ## 0. Rules
 
@@ -29,7 +29,7 @@ Status: BUILT (text). Independent review: PR 1093 APPROVE at `26573d7c`; procedu
 | 9 | Positive and negative authorisation checks | Q-816 §5 | FOUNDER ACTION (§5a offline: agent) |
 | 10 | Revocation and proof (same day, also on abort; unassigned sets use branch 2a0) | Q-816 §6 | FOUNDER ACTION |
 
-Do steps 5 to 10 only inside SSO-1, after the preconditions of Q-816 §4. Step 1 is grouped into the same authentication (register REG-G2-PERMISSION-SET): a failed check there stops Option B before anything is created. **If a capability check fails and section 4 is not opened, the sitting does not proceed: the founder fixes the read or rules; nothing is created.** Abort with a created but unassigned set: Q-816 §6 branch **2a0** writes the zero-assignment token and 2d deletes the set (2a to 2c skipped).
+Do steps 5 to 10 only inside SSO-1, after the preconditions of Q-816 §4. Step 1 is grouped into the same authentication (register REG-G2-PERMISSION-SET): a failed check there stops Option B before anything is created. **If a capability check fails and section 4 is not opened, the sitting does not proceed: the founder fixes the read or rules; nothing is created.** Abort with a created but unassigned set: Q-816 §6 branch **2a0** writes the zero-assignment token and 2d deletes the set (2a to 2c skipped). **The end time `<END_UTC_ISO8601>` is fixed before step 5:** the set (and its policy) is created before the assignment, so the default in Q-816 §3 is the planned sitting end, not the assignment time; leave margin for V-1 to V-3 and the lock release.
 
 ## 2. Capability checks before anything is created
 
@@ -89,7 +89,7 @@ aws iam simulate-principal-policy --policy-source-arn "$ICP_ROLE_ARN" --action-n
 | C-5 | Founder states yes or no: "I can create, assign and delete a permission set" (matrix row S-18). Record `FOUNDER_STATED`, not `PASS`; F1 stays UNVERIFIED until the create step succeeds. Required even if C-4 passes | No, confirmed in the console: Q-816 §7 (i), section 4 |
 | C-6 | `new_role_admitted: yes` from Q-816 §4.0 (it predicts the random ARN suffix; only the §5b live check proves admission) | No: stop before creating the set; Q-816 §7 (iv) |
 
-Limit of C-4: a simulation is evidence, not proof. It does not include resource control policies, service control policies (SCPs) or (for a role) resource-based policies, it evaluates no resource scope here, and provisioning may need further actions not listed; the read-only `list-*`/`describe-*` calls of section 3 that are not in the list are not simulated (if one is denied at the step, that step is UNVERIFIED). Only the real create in step 5 proves capability.
+Limit of C-4: a simulation is evidence, not proof. It does not include resource control policies (RCPs) or (for a role) resource-based policies; service control policies are evaluated by the simulator (and do not affect the management account, where C-2 requires `$ICP` to be), it evaluates no resource scope here, and provisioning may need further actions not listed; the read-only `list-*`/`describe-*` calls of section 3 that are not in the list are not simulated (if one is denied at the step, that step is UNVERIFIED). Only the real create in step 5 proves capability.
 
 ## 3. Readback after creation, before assignment (V-1 to V-3)
 
@@ -133,10 +133,10 @@ Any miss is STOP: do not log in with the set; remove it by Q-816 §6 and record 
 
 Allowed only when **both** hold:
 
-1. **B is shown impractical** by a positive finding under one of the tests in Q-816 §7 (i) to (iv), or by C-2 reading an account instance. A failed or denied read (C-1 to C-4), effort or preference does not count. An `UNVERIFIED` result never counts. **Recorded before the sitting** (register or mailbox).
+1. **B is shown impractical** by a positive finding under one of the tests in Q-816 §7 (i) to (iv), or by C-2 reading an account instance. A failed or denied read (C-1 to C-4), effort or preference does not count. An `UNVERIFIED` result never counts. **Timing:** findings that can be made before the sitting are recorded before it; findings that arise only inside the authenticated session (tests (ii) and (iv) / C-6) are recorded before `tofu apply` under Option A, in a sitting that starts after the record. The record is never made before the facts exist.
 2. **G-3 to G-7 are independently verified** as defined in the table of Q-816 §7: by someone other than the author, bound to the exact head SHA and plan sha256. Timing below (X7).
 
-Records: (1) the B-impractical finding is recorded before the sitting; (2) G-3, G-4, G-6 and G-7 evidence is recorded inside the sitting before `tofu apply`; (3) G-5 per the ruled timing below.
+Records: (1) the B-impractical finding is recorded before `tofu apply` under A (in a sitting that starts after the record; findings available before the sitting may be recorded earlier); (2) G-3, G-4, G-6 and G-7 evidence is recorded inside the sitting before `tofu apply`; (3) G-5 per the ruled timing below.
 
 The founder switches; agents never switch. The broader scope of the existing profile is recorded as an accepted limitation.
 
@@ -149,4 +149,4 @@ Under Option A, G-4 expects the identity class of the existing founder profile (
 - Command names and flags in sections 2 and 3 were checked offline against the help and service models of the official AWS CLI `2.34.45`, and each command was parsed against a closed local endpoint with dummy credentials. No AWS account was contacted. Response field values and live behaviour are UNVERIFIED.
 - AWS facts used, from official documentation: [account instances](https://docs.aws.amazon.com/singlesignon/latest/userguide/account-instances-identity-center.html), [delegated administration](https://docs.aws.amazon.com/singlesignon/latest/userguide/delegated-admin.html), [session duration](https://docs.aws.amazon.com/singlesignon/latest/userguide/howtosessionduration.html), [policy simulation](https://docs.aws.amazon.com/IAM/latest/APIReference/API_SimulatePrincipalPolicy.html).
 - Removing an assignment is not assumed to end a session already issued ([revoking permission set sessions](https://docs.aws.amazon.com/singlesignon/latest/userguide/revoke-user-permissions.html)). The end-time Deny of Q-816 §3 is therefore mandatory and §6 stays the revocation proof.
-- **The live effect of `DenyAfterSittingEnd` is UNVERIFIED** (no live test is run: it can only be observed after the sitting end). The hard bound is the PT1H session plus the assignment removal in Q-816 §6.
+- **The live effect of `DenyAfterSittingEnd` is UNVERIFIED** (no live test is run: it can only be observed after the sitting end). Each issued session ends at most 1 hour after issue; removing the assignment (Q-816 §6) only stops new sessions.
