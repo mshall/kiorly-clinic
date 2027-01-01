@@ -79,14 +79,26 @@ export function aggregate(lines) {
 
 export const NOT_EVIDENCE_NOTE = 'NOTE: local fixture aggregate, NOT TEST evidence; it cannot satisfy an AH-C2 row.';
 
-export function main(argv, print = console.log) {
+export const KIND_LINE = 'kind=local_fixture_aggregate';
+
+// Single output helper: every path (valid, empty, exit 1, exit 2, unexpected failure) ends with KIND_LINE and NOT_EVIDENCE_NOTE via `finish`.
+// A new path only returns an exit code from `run`; it cannot skip the marker lines.
+function run(argv, say) {
   const i = argv.indexOf('--in');
   let input;
-  try { if (i < 0) throw new Error('no --in'); input = JSON.parse(readFileSync(argv[i + 1], 'utf8')); } catch { print('usage: c8-reconcile-aggregate.mjs --in results.json (unreadable input)'); print('kind=local_fixture_aggregate'); print(NOT_EVIDENCE_NOTE); return 2; }
+  try { if (i < 0) throw new Error('no --in'); input = JSON.parse(readFileSync(argv[i + 1], 'utf8')); } catch { say('usage: c8-reconcile-aggregate.mjs --in results.json (unreadable input)'); return 2; }
   const r = aggregate(input?.lines);
-  print(r.summary);
-  print(NOT_EVIDENCE_NOTE);
-  r.refusals.forEach((x) => print(`REFUSED ${x.code}: ${x.message}`));
+  say(r.summary);
+  r.refusals.forEach((x) => say(`REFUSED ${x.code}: ${x.message}`));
   return r.ok ? 0 : 1;
+}
+
+export function main(argv, print = console.log) {
+  const buf = [];
+  let code;
+  try { code = run(argv, (s) => buf.push(s)); } catch (e) { buf.push(`internal error: ${e?.message ?? e}`); code = 2; }
+  const finish = (fn) => { buf.forEach((s) => fn(s)); fn(KIND_LINE); fn(NOT_EVIDENCE_NOTE); };
+  finish(print);
+  return code;
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) process.exit(main(process.argv.slice(2)));

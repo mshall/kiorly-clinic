@@ -1,7 +1,7 @@
 // Unit tests for c8-reconcile-aggregate.mjs (AH-C2 criterion 8 aggregator). FIXTURE_TESTED only: every name and number is invented, synthetic.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregate, EXPECTED_LINES, main } from './c8-reconcile-aggregate.mjs';
+import { aggregate, EXPECTED_LINES, main, NOT_EVIDENCE_NOTE } from './c8-reconcile-aggregate.mjs';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -153,4 +153,32 @@ test('every output path incl. unreadable-input exit 2 carries the not-evidence m
     assert.ok(out.some((s) => /NOT TEST evidence/.test(s) && /AH-C2/.test(s)), 'marker on exit 2');
     assert.ok(out.some((s) => /kind=local_fixture_aggregate/.test(s)), 'kind on exit 2');
   }
+});
+
+test('every exit path (valid, empty, exit 1, exit 2 unreadable, exit 2 no --in, exit 2 bad JSON, unexpected failure) prints BOTH kind and the NOTE', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'c8-all-'));
+  try {
+    const w = (n, s) => { const f = join(dir, n); writeFileSync(f, s); return f; };
+    const bad = good(); bad[0] = { ...bad[0], exit: 1 };
+    const cases = [
+      ['valid', ['--in', w('v.json', JSON.stringify({ lines: good() }))], 0],
+      ['empty', ['--in', w('e.json', JSON.stringify({ lines: [] }))], 1],
+      ['braces', ['--in', w('b.json', '{}')], 1],
+      ['exit1', ['--in', w('x.json', JSON.stringify({ lines: bad }))], 1],
+      ['unreadable', ['--in', join(dir, 'nope.json')], 2],
+      ['no --in', [], 2],
+      ['bad json', ['--in', w('j.json', '{not json')], 2],
+    ];
+    for (const [name, argv, code] of cases) {
+      const out = [];
+      assert.equal(main(argv, (s) => out.push(s)), code, name);
+      assert.ok(out.includes('kind=local_fixture_aggregate'), `kind on ${name}`);
+      assert.ok(out.includes(NOT_EVIDENCE_NOTE), `note on ${name}`);
+    }
+    // an unexpected internal failure still yields both lines and exit 2
+    const out = [];
+    const argv = ['--in', 'x']; argv.indexOf = () => { throw new Error('boom'); };
+    assert.equal(main(argv, (s) => out.push(s)), 2);
+    assert.ok(out.includes('kind=local_fixture_aggregate') && out.includes(NOT_EVIDENCE_NOTE), 'both on unexpected failure');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
