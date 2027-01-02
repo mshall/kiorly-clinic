@@ -475,3 +475,39 @@ test('HANDOFF real git: analyzeRange reads old and new blobs; structural row edi
     assert.equal(r.g('status', '--porcelain'), '');
   } finally { fs.rmSync(r.d, { recursive: true, force: true }); }
 });
+
+// ---- ENOBUFS: a git call whose output exceeds the spawn buffer (measured: the historical window `cat-file --batch` was 1,048,400,382 bytes at the
+// candidate head, 97.6% of the 1 GiB cap; a few more commits overflow it) ------------------------------------------------------------------
+function blobRepo(n, size) {
+  const r = gitRepo(); const oids = [];
+  for (let i = 0; i < n; i++) {
+    const f = path.join(r.d, `blob${i}`); fs.writeFileSync(f, String(i).repeat(size));
+    oids.push(r.g('hash-object', '-w', f));
+  }
+  return { ...r, oids };
+}
+const capped = (cap) => (cmd, args, o) => execFileSync(cmd, args, { ...o, maxBuffer: cap });
+test('ENOBUFS: readBlobs splits the blob batch by size so no single git call exceeds the buffer', () => {
+  const r = blobRepo(6, 40 * 1024);                                   // 240 KiB of blobs in total
+  try {
+    const git = M.makeGit(r.gitDir, capped(100 * 1024));              // the spawn buffer is 100 KiB
+    const map = M.readBlobs(git, r.oids, { maxBatchBytes: 64 * 1024 });
+    assert.equal(map.size, 6);
+    r.oids.forEach((o, i) => assert.equal(map.get(o).toString('utf8'), String(i).repeat(40 * 1024)));
+  } finally { fs.rmSync(r.d, { recursive: true, force: true }); }
+});
+test('ENOBUFS: the default batch bound is below the spawn buffer and a missing oid is still skipped', () => {
+  assert.ok(M.MAX_BATCH_BYTES > 0 && M.MAX_BATCH_BYTES < (1 << 30));
+  const r = blobRepo(2, 1024);
+  try {
+    const map = M.readBlobs(M.makeGit(r.gitDir), [...r.oids, 'a'.repeat(40)]);
+    assert.equal(map.size, 2); assert.ok(!map.has('a'.repeat(40)));
+  } finally { fs.rmSync(r.d, { recursive: true, force: true }); }
+});
+test('ENOBUFS: an overflowing call is refused with a message naming the git call, never a bare spawnSync error', () => {
+  const r = blobRepo(1, 64 * 1024);
+  try {
+    const git = M.makeGit(r.gitDir, capped(1024));
+    assert.throws(() => git(['cat-file', 'blob', r.oids[0]]), (e) => e instanceof M.ClassifierRefusal && /git cat-file/.test(e.message) && /maxBuffer|buffer/.test(e.message));
+  } finally { fs.rmSync(r.d, { recursive: true, force: true }); }
+});
