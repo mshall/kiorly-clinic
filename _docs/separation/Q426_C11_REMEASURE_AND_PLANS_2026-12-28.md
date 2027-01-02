@@ -127,7 +127,7 @@ The rule applied is the one for TEST: any swap activity in the window voids it, 
 ## 5. Restart-under-load plan (TEST window; PLANNED)
 
 Preconditions, in order:
-1. Q-019 read at window start: `MemAvailable` at least 600 MB, OOM-kill counter recorded, `vmstat 1 5` with `si=so=0`. If below the floor, apply the Q-019 fallback (stop one idle container for the window, or the reviewed 2 GiB swap file runbook in a granted window). A swap file makes the window voidable, not passable. No host upsize is proposed.
+1. Q-019 read at window start: `MemAvailable` at least 1024 MiB, OOM-kill counter recorded, `vmstat 1 5` with `si=so=0`. If below the floor, apply the Q-019 fallback (stop one idle container for the window, or the reviewed 2 GiB swap file runbook in a granted window). A swap file makes the window voidable, not passable. No host upsize is proposed.
 2. Provider 183 (typed 503) and 184 (contract step) DEPLOYED through the normal Provider release. Candidate heads fixed (Provider and Marketplace full SHAs) and equal to the remote heads at window start; re-read at window end.
 3. Host deploy lock held by the window owner; disk floor preflight; one deploy at a time; LIVE untouched; synthetic data only.
 
