@@ -304,9 +304,16 @@ describe("public submit: anti-enumeration, idempotency, limits", () => {
     assert.equal(row.status, "PENDING_REVIEW");
     assert.ok(row.consentAcceptedAt && row.consentNoticeVersion);
     let last: unknown = null;
-    for (let i = 0; i < 25; i += 1) {
-      try { await publicCtl.submit(l.token, { fields: { nameEn: "Spam Bot", phone: `0100000${String(1000 + i)}` }, consentAccepted: true, idempotencyKey: `spam-key-${1000 + i}` }, req(`10.9.2.${i}`), res()); } catch (e) { last = e; }
-    }
+    // the limiter counts per minute-aligned window: under full-suite load the 25 calls could straddle a minute boundary and reset the count
+    // (flaky; Q-1274 LOW, same cause as the per-user 429 test). The clock is pinned mid-window for the loop so all calls land in one window;
+    // PgRateLimiter's default clock reads Date.now() at each use since PR 1168, so the pin reaches the shared limiter.
+    const realNow = Date.now; const pinned = Math.floor(realNow() / 60_000) * 60_000 + 30_000;
+    Date.now = () => pinned;
+    try {
+      for (let i = 0; i < 25; i += 1) {
+        try { await publicCtl.submit(l.token, { fields: { nameEn: "Spam Bot", phone: `0100000${String(1000 + i)}` }, consentAccepted: true, idempotencyKey: `spam-key-${1000 + i}` }, req(`10.9.2.${i}`), res()); } catch (e) { last = e; }
+      }
+    } finally { Date.now = realNow; }
     assert.equal((last as { getStatus?: () => number })?.getStatus?.(), 429);
   });
 });
