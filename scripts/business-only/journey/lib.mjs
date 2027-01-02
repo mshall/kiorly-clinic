@@ -227,3 +227,40 @@ export function gate(results, required) {
   const missing = required.filter((id) => byId.get(id)?.status !== "PASS");
   return { ok: failed.length === 0 && missing.length === 0, failed, missing };
 }
+
+const PG_LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+
+/**
+ * Q-889 (review M-1): parse JOURNEY_PG_URL strictly. pg-connection-string lets query parameters override the host/port
+ * (`?host=evil.invalid`, `?%68ost=...`, duplicate keys) and accepts odd raw strings, so the guard refuses:
+ *  - any whitespace/control character or backslash anywhere, or leading/trailing whitespace;
+ *  - any query string or fragment (`?` / `#`, including percent-encoded keys and port/host overrides);
+ *  - a scheme other than postgres/postgresql, or an unparsable URL.
+ * `isLocalOrCiPgUrl` additionally allows the exact CI compose service name `postgres`; `isLoopbackPgUrl` is the
+ * stricter local-window variant (loopback only). Look-alike host names are not accepted (exact host match).
+ */
+function parsePgUrl(raw) {
+  if (typeof raw !== "string" || raw.length === 0 || raw !== raw.trim()) return null;
+  if (/[\s\u0000-\u001f\\]/.test(raw)) return null;
+  if (raw.includes("?") || raw.includes("#")) return null;
+  let u;
+  try { u = new URL(raw); } catch { return null; }
+  if (u.protocol !== "postgres:" && u.protocol !== "postgresql:") return null;
+  if (u.search !== "" || u.hash !== "" || u.hostname === "") return null;
+  return u;
+}
+const pgHost = (u) => u.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+
+/** The JOURNEY_PG_URL guard for CI/local runs: postgres/postgresql on 127.0.0.1, localhost, [::1] or the CI service `postgres`. */
+export function isLocalOrCiPgUrl(raw) {
+  const u = parsePgUrl(raw);
+  if (!u) return false;
+  const host = pgHost(u);
+  return PG_LOOPBACK_HOSTS.has(host) || host === "postgres";
+}
+
+/** The stricter local-window guard: loopback only (never the CI compose service name). */
+export function isLoopbackPgUrl(raw) {
+  const u = parsePgUrl(raw);
+  return u !== null && PG_LOOPBACK_HOSTS.has(pgHost(u));
+}

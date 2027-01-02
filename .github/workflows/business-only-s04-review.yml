@@ -5,6 +5,10 @@ on:
   pull_request:
     paths:
       - "scripts/business-only/journey/s04-review.mjs"
+      - "scripts/business-only/journey/document-file-route.mjs"
+      - "scripts/business-only/journey/document-fixture.mjs"
+      - "scripts/business-only/journey/lib.mjs"
+      - "scripts/business-only/journey/evidence.mjs"
       - "scripts/business-only/s04-reviewer/**"
       - "apps/api/prisma/kx-s04-reviewer.*"
       - "apps/api/prisma/kx-test-only-plan.*"
