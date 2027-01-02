@@ -66,3 +66,23 @@ test('A11: one named mutant per review fix is present', () => {
   const ids = MUTANTS.map((m) => m.id).join(' ');
   for (const k of ['requires-provider-jobs-session', 'container-gate-removed', 'zero-window-gate-removed', 'verifier-container-check', 'provider-remove-env-no-nologin-guard', 'marketplace-remove-env-no-nologin-guard', 'restore-gated-on-independent', 'verifier-header-removed', 'hand-opened-session-counts', 'seen-in-every-sample', 'verifier-requires-provider-jobs']) assert.ok(ids.includes(k), k);
 });
+
+// Q-1257 (F2 Low of the Q-1019 review at 94b5de253): an assertion thrown from a hook, or any error whose own text/code happens to
+// contain ERR_ASSERTION, must not count as a mutant kill. Only a real AssertionError raised in the test body is a kill.
+test('Q-1257 F2: an assert() inside a before hook is a hook failure, not a mutant kill', () => {
+  const hookAssert = '✖ named test after hook (0.168083ms)\nℹ tests 1\nℹ pass 0\nℹ fail 1\n\n✖ failing tests:\n\ntest at b.test.mjs:4:1\n✖ named test after hook (0.168083ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  \'hook\' !== \'boom\'\n  \n      at TestContext.<anonymous> (file:///tmp/b.test.mjs:3:23)\n      at TestHook.runInAsyncScope (node:async_hooks:227:14)\n      at TestHook.run (node:internal/test_runner/test:1201:25)\n      at Test.createHook (node:internal/test_runner/test:973:33)\n    code: \'ERR_ASSERTION\',\n    actual: \'hook\',\n    expected: \'boom\'\n';
+  assert.equal(killVerdict({ status: 1, stdout: hookAssert }).killed, false, 'an assertion thrown in a before hook is not a mutant kill');
+  assert.equal(classifyRed(hookAssert).named.length, 1, 'the named entry is still reported');
+});
+
+test('Q-1257 F2: a test/environment error whose own message text contains ERR_ASSERTION (or code ERR_ASSERTION without AssertionError) is not a kill', () => {
+  const errText = '✖ named test with env error containing ERR_ASSERTION text (0.264667ms)\nℹ tests 1\nℹ fail 1\n\n✖ failing tests:\n\ntest at c.test.mjs:2:1\n✖ named test with env error containing ERR_ASSERTION text (0.264667ms)\n  Error: environment failed: AssertionError [ERR_ASSERTION] code: \'ERR_ASSERTION\'\n      at TestContext.<anonymous> (file:///tmp/c.test.mjs:2:79)\n';
+  assert.equal(killVerdict({ status: 1, stdout: errText }).killed, false, 'ERR_ASSERTION text inside an Error message is not an assertion failure');
+  const errCode = '✖ named test after env hook error (0.173042ms)\nℹ tests 1\nℹ fail 1\n\n✖ failing tests:\n\ntest at d.test.mjs:3:1\n✖ named test after env hook error (0.173042ms)\n  Error: hook failed with ERR_ASSERTION in text\n      at TestContext.<anonymous> (file:///tmp/d.test.mjs:2:26)\n      at TestHook.runInAsyncScope (node:async_hooks:227:14)\n      at TestHook.run (node:internal/test_runner/test:1201:25)\n      at Test.createHook (node:internal/test_runner/test:973:33)\n  {\n    code: \'ERR_ASSERTION\'\n  }\n';
+  assert.equal(killVerdict({ status: 1, stdout: errCode }).killed, false, 'an Error with code ERR_ASSERTION raised in a hook is not an assertion failure');
+});
+
+test('Q-1257 F2 control: a real AssertionError raised in the test body (with the code field) is still a kill', () => {
+  const real = '✖ plain assertion failure (0.533209ms)\nℹ tests 1\nℹ fail 1\n\n✖ failing tests:\n\ntest at a.test.mjs:3:1\n✖ plain assertion failure (0.533209ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1 !== 2\n  \n      at TestContext.<anonymous> (file:///tmp/a.test.mjs:3:48)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1201:25)\n    {\n    generatedMessage: true,\n    code: \'ERR_ASSERTION\',\n    actual: 1,\n    expected: 2\n  }\n';
+  assert.equal(killVerdict({ status: 1, stdout: real }).killed, true, 'a real test-body assertion failure is a kill');
+});

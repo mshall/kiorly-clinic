@@ -7,6 +7,9 @@
 // failing test whose own failing-test block carries an assertion (ERR_ASSERTION). A non-zero exit whose only red entries are test FILE paths (loader/import
 // failure) is reported as FILE_LEVEL_RED_ONLY; a named red whose failing block has no assertion failure (e.g. a throwing before/beforeEach hook) is reported as
 // HOOK_OR_ENV_RED_ONLY. Both are reported and not counted as kills.
+// Q-1257 (F2 Low of the Q-1019 review): the assertion must be a real `AssertionError [ERR_ASSERTION]` raised in the test body. An assert() inside a
+// before/beforeEach/after hook (stack carries TestHook.run / Test.createHook frames), or any Error whose own message/code happens to contain
+// ERR_ASSERTION, is a hook/environment failure and is reported, not counted as a kill.
 // L2 (Q-1019 R3/R4/R5 low): the control label reports the skipped runtime-test count (`skipped tests: N; not all tests ran`) when tests were skipped without
 // Docker, instead of claiming "runtime included".
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
@@ -43,11 +46,15 @@ const repin = (tree, key, sqlFile) => {
 export const parseRed = (stdout) => [...new Set([...(stdout ?? '').matchAll(/^✖ (.+?) \(\d/gm)].map((x) => x[1]))];
 export const isFileLevelFailure = (name) => /(?:^|\/)[\w.-]+\.(?:test|spec)\.[cm]?[jt]sx?$/.test(name);
 export const classifyRed = (stdout) => { const red = parseRed(stdout); return { red, named: red.filter((n) => !isFileLevelFailure(n)), fileLevel: red.filter(isFileLevelFailure) }; };
-export const ASSERTION_FAILURE_RE = /AssertionError \[ERR_ASSERTION\]|code: 'ERR_ASSERTION'/;
+// Q-1257: only the error headline of a real AssertionError counts; ERR_ASSERTION inside an Error message or only as a `code` field does not.
+export const ASSERTION_FAILURE_RE = /^\s+AssertionError \[ERR_ASSERTION\](?::|$)/m;
+// node:test prints these stack frames when the assertion was thrown from a before/beforeEach/after hook rather than the test body.
+export const HOOK_ORIGIN_RE = /^\s+at (?:TestHook\.run(?:InAsyncScope)?|Test\.createHook)\b/m;
 // L1 (Q-1019 R4 low): tie the assertion failure to a NAMED failing test block. The node spec reporter lists one
 // `test at <file>:<line>:<col>` block per failing test under "failing tests:"; a hook/environment failure has a plain
 // `Error: ...` in that block while an assertion failure carries `AssertionError [ERR_ASSERTION]` (or `code: 'ERR_ASSERTION'`).
-// An ERR_ASSERTION string elsewhere in the output (a stray log line, another test's block) does not make a hook failure a kill.
+// An ERR_ASSERTION string elsewhere in the output (a stray log line, another test's block) does not make a hook failure a kill; an assertion thrown
+// from a hook is excluded by its TestHook/Test.createHook stack frames (Q-1257 F2).
 export const parseFailureBlocks = (stdout) => {
   const text = stdout ?? '';
   const starts = [...text.matchAll(/^test at (.+)$/gm)];
@@ -58,7 +65,7 @@ export const parseFailureBlocks = (stdout) => {
     const block = text.slice(start, end);
     const m = /^✖ (.+?) \(\d/gm.exec(block);
     if (!m) continue;
-    blocks.push({ name: m[1], fileLevel: isFileLevelFailure(m[1]), assertion: ASSERTION_FAILURE_RE.test(block) });
+    blocks.push({ name: m[1], fileLevel: isFileLevelFailure(m[1]), assertion: ASSERTION_FAILURE_RE.test(block) && !HOOK_ORIGIN_RE.test(block) });
   }
   return blocks;
 };
