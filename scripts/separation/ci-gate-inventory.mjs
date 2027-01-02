@@ -419,7 +419,7 @@ export function classifierSection(report, observed, { reportSha256 = null, decla
   if (!h.verify.every((v) => isObj(v) && REPO_KEYS.includes(v.repo) && HEX40.test(v.sha ?? '') && ['B', 'C'].includes(v.cls))) bad('historical section: malformed verify entry');
   if (!nn(h.reconciled.B_or_C_unverified) || h.reconciled.B_or_C_unverified !== unv.length || h.reconciled.direct_push_B_plus_C !== h.verify.length) bad('historical section: unverified or B+C count differs from the verify list');
   const historical = { windowStart: Object.fromEntries(REPO_KEYS.map((k) => [k, declared.repos[k].historicalStart])), originalCount: h.original.count, originalByRepo: h.original.byRepo, bPlusC: h.verify.length, unverified: unv.map((v) => ({ repo: v.repo, sha: v.sha, cls: v.cls })), thresholdMet: unv.length === 0 };
-  const row = (v, disposition) => { if (!isObj(v) || !REPO_KEYS.includes(v.repo) || !HEX40.test(v.sha ?? '') || !['B', 'C'].includes(v.cls)) bad('malformed B/C entry'); return { repo: v.repo, sha: v.sha, cls: v.cls, path: String(v.topPath ?? ''), disposition }; };
+  const row = (v, disposition) => { if (!isObj(v) || !REPO_KEYS.includes(v.repo) || !HEX40.test(v.sha ?? '') || !['B', 'C'].includes(v.cls)) bad('malformed B/C entry'); if (typeof v.topPath !== 'string' || v.topPath === '') bad(`B/C entry ${v.sha.slice(0, 12)} carries no topPath (the evidence notes entry would be unregistrable)`); return { repo: v.repo, sha: v.sha, cls: v.cls, path: v.topPath, disposition }; };
   return { baselineId: b.baselineId, rulesDigest: b.rulesDigest, reportSha256, counts, historical, violations: p.violations.map((v) => row(v, false)), dispositioned: (p.dispositionedB ?? []).map((v) => row(v, true)) };
 }
 

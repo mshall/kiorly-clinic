@@ -521,7 +521,7 @@ export function evaluateProspective(baseline, observed, opts = {}) {
     per[k] = { commits: o.rows.length, direct: direct.length, A: 0, B: 0, C: 0, NONE: 0, originalRuleCount: direct.filter((r) => r.originalCounted).length };
     for (const r of direct) {
       per[k][r.cls] += 1;
-      if (disp.has(r.sha)) dispositioned.push({ repo: k, sha: r.sha, cls: r.cls, ...disp.get(r.sha) });
+      if (disp.has(r.sha)) dispositioned.push({ repo: k, sha: r.sha, cls: r.cls, topRule: r.topRule, topPath: r.topPath, subject: r.subject, ...disp.get(r.sha) });
       else if (r.cls === 'B' || r.cls === 'C') violations.push({ repo: k, sha: r.sha, cls: r.cls, topRule: r.topRule, topPath: r.topPath, subject: r.subject });
       else if (r.cls === 'A') classA.push({ repo: k, sha: r.sha, topRule: r.topRule });
     }
