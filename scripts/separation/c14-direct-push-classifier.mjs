@@ -93,6 +93,7 @@ export const ALWAYS_CODE_RE = /^(?:\.github\/|scripts\/ci\/|\.husky\/|\.claude\/
 export const REGISTRATION_RULE_IDS = Object.freeze(['B_MAILBOX_REVIEW_RECORD', 'B_MAILBOX_AUTHOR_UNION', 'B_MAILBOX_REVIEW_KEYS_UNCONSUMED']);
 export const REGISTRATION_SUBJECT = /^docs(?:\([a-z0-9][a-z0-9,._ -]*\))?: \S/;
 export const REGISTRATION_MAX_FILES = 5;
+export const REGISTRATION_VERDICTS = Object.freeze(['APPROVE', 'CHANGES_REQUESTED', 'REJECT', 'COMMENT']);
 export const REGISTRATION_INERT_KEYS = Object.freeze(['review-pr', 'review-repo', 'review-head']);
 export const REGISTRATION_RECORD_KEYS = Object.freeze(['review-verdict', 'bound-head', 'review-head', 'review-pr', 'review-reviewer', 'review-session', 'review-independence', 'review-risk', 'criterion', 'review-repo']);
 export const EXCLUDED_REVIEWER_TOKENS = Object.freeze(['chatgpt', 'codex', 'openai', 'gpt']);
@@ -111,7 +112,7 @@ export const RULES_DESCRIPTOR = Object.freeze({
   verifierInputPrefixes: INPUT_PREFIXES, verifierInputExact: INPUT_EXACT,
   registration: { ids: REGISTRATION_RULE_IDS, subject: REGISTRATION_SUBJECT.source, maxFiles: REGISTRATION_MAX_FILES, inertKeys: REGISTRATION_INERT_KEYS, recordKeys: REGISTRATION_RECORD_KEYS, excludedReviewerTokens: EXCLUDED_REVIEWER_TOKENS, reviewerFamilies: REVIEWER_FAMILIES, repoAliases: REPO_ALIASES,
     window: 'prospective only; the historical window is never reclassified',
-    rule: 'commit: one parent, docs subject, at most 5 files, every change is class A or an R-eligible mailbox add (B_MAILBOX_REVIEW_RECORD, _AUTHOR_UNION, _REVIEW_KEYS_UNCONSUMED); file: status A, modes 000000 to 100644, mailbox name, UTF-8 text without shebang, closed front matter, no command key, no secret-like content, from and filename from-token equal and in the operational reviewer pool, verdict records also need review-reviewer in the pool, a 40-hex review-head that is the named repo candidate or an existing commit associated with review-pr (not another repo candidate) and a bound-head equal to it, inert records only the keys review-pr, review-repo, review-head; reported separately, never a violation, never dropped' },
+    rule: 'commit: one parent, docs subject, at most 5 files, every change is class A or an R-eligible mailbox add (B_MAILBOX_REVIEW_RECORD, _AUTHOR_UNION, _REVIEW_KEYS_UNCONSUMED); file: status A, modes 000000 to 100644, mailbox name, UTF-8 text without shebang, closed front matter without a repeated key, no command key, no secret-like content, from and filename from-token equal and in the operational reviewer pool, verdict records also need a verdict of APPROVE, CHANGES_REQUESTED, REJECT or COMMENT and review-reviewer in the pool, a 40-hex review-head that is the named repo candidate or an existing commit associated with a numeric review-pr (never a bare local object; not another repo candidate) and a bound-head equal to it, inert records only the keys review-pr, review-repo, review-head; reported separately, never a violation, never dropped' },
   precedence: 'C > B > A; A is a narrow allowlist, docs default to B, non-docs default to C, root *.md is B',
   frontMatterScan: 'to closing --- with no line cap; unclosed block stays B (B_MAILBOX_FRONTMATTER_UNREADABLE); one pair of surrounding quotes stripped from values',
   thresholds: THRESHOLDS,
@@ -173,14 +174,14 @@ export function makeGh(exec = execFileSync) {
 export function frontMatter(text) {
   const lines = String(text).split(/\r?\n/);
   if (lines[0]?.trim() !== '---') return { present: false, keys: new Set(), values: {} };
-  const keys = new Set(); const values = {};
+  const keys = new Set(); const values = {}; const dups = new Set();
   let closed = false;
   for (let i = 1; i < lines.length; i++) {
     if (lines[i].trim() === '---') { closed = true; break; }
     const m = /^([A-Za-z][A-Za-z0-9_-]*):\s*(.*?)\s*$/.exec(lines[i]);
-    if (m) { keys.add(m[1].toLowerCase()); values[m[1].toLowerCase()] = m[2].replace(/^(["'`])(.*)\1$/, '$2').trim(); }
+    if (m) { if (keys.has(m[1].toLowerCase())) dups.add(m[1].toLowerCase()); keys.add(m[1].toLowerCase()); values[m[1].toLowerCase()] = m[2].replace(/^(["'`])(.*)\1$/, '$2').trim(); }
   }
-  return { present: true, closed, keys, values };
+  return { present: true, closed, keys, values, dups };
 }
 const PR_REF = /\b(?:PR|MP|BC|pull)\s*#?\d+\b|#\d+\b/i;
 
@@ -345,6 +346,7 @@ export function registrationFileCheck(ch, rule, reg = {}) {
   const fm = frontMatter(t.text);
   if (!fm.present || !fm.closed) { no('R_FRONTMATTER'); return { ok: false, reasons, info }; }
   if (fm.keys.has('command')) no('R_COMMAND_KEY');
+  if (fm.dups.size) no('R_DUPLICATE_KEY');
   if (findInContent(ch.path, t.text).length) no('R_SECRET_LIKE');
   const v = fm.values; const type = (v.type ?? '').toUpperCase();
   const from = v.from ?? ''; info.from = from;
@@ -357,6 +359,7 @@ export function registrationFileCheck(ch, rule, reg = {}) {
   const needHead = rule === 'B_MAILBOX_REVIEW_RECORD' || rule === 'B_MAILBOX_AUTHOR_UNION';
   if (rule === 'B_MAILBOX_REVIEW_RECORD') {
     if (type !== 'ANSWER' || !v['review-verdict']) no('R_NOT_A_VERDICT_RECORD');
+    if (v['review-verdict'] && !REGISTRATION_VERDICTS.includes(v['review-verdict'].toUpperCase())) no('R_VERDICT_VALUE');
     info.reviewer = v['review-reviewer'] ?? '';
     if (!poolFamily(info.reviewer)) no('R_REVIEWER_NOT_IN_POOL');
     if (v['bound-head'] !== undefined && v['bound-head'].toLowerCase() !== head.toLowerCase()) no('R_BOUND_HEAD_DIFFERS');
@@ -506,8 +509,7 @@ export function attachDirectClasses(commits, git, docRefs) {
   return commits;
 }
 
-/** Review-head resolver for class R. Order: the named repo candidate, an existing commit object in that repo's local git dir, the recorded cache,
- * then (online only) GitHub GET (a GitHub answer is cached with its via label, so an offline re-run reproduces the same report): the commit exists and, when review-pr is numeric, is associated with that pull request. Offline with no cache
+/** Review-head resolver for class R. Order: the named repo candidate; otherwise a numeric review-pr is required and the recorded cache, then (online only) GitHub GET (a GitHub answer is cached with its via label, so an offline re-run reproduces the same report): the commit exists and, when review-pr is numeric, is associated with that pull request. Offline with no cache
  * entry the head is NOT resolved (fail closed). Every decision is kept for the report (`audit()`), so the report hash binds them. */
 export function makeHeadResolver({ heads, gitDirs, gh = null, cache = {}, makeGitFn = makeGit }) {
   const audit = new Map(); const fresh = { ...cache };
@@ -517,9 +519,8 @@ export function makeHeadResolver({ heads, gitDirs, gh = null, cache = {}, makeGi
     let r;
     if (heads?.[repoKey] === sha) r = { ok: true, via: 'candidate' };
     else {
-      let local = false;
-      if (gitDirs?.[repoKey]) { try { makeGitFn(gitDirs[repoKey])(['cat-file', '-e', `${sha}^{commit}`]); local = true; } catch { local = false; } }
-      if (local) r = { ok: true, via: 'local-object' };
+      // A head that is not the repo candidate must be tied to a numeric review-pr: a bare local object (or a commit with no PR) is never enough.
+      if (!pr) r = { ok: false, via: 'no-review-pr' };
       else if (cache[key] && typeof cache[key] === 'object' && Object.hasOwn(cache, key)) r = { ok: cache[key].ok === true, via: String(cache[key].via) };
       else if (!gh) r = { ok: false, via: 'unresolved-offline' };
       else {
@@ -527,7 +528,7 @@ export function makeHeadResolver({ heads, gitDirs, gh = null, cache = {}, makeGi
           const repoPath = GITHUB_REPOS[repoKey];
           const c = JSON.parse(gh(['api', `repos/${repoPath}/commits/${sha}`]));
           let ok = c?.sha === sha;
-          if (ok && pr) { const ps = JSON.parse(gh(['api', `repos/${repoPath}/commits/${sha}/pulls`])); ok = Array.isArray(ps) && ps.some((x) => String(x?.number) === String(pr)); }
+          if (ok && pr) { const ps = JSON.parse(gh(['api', `repos/${repoPath}/commits/${sha}/pulls`])); ok = ok && Array.isArray(ps) && ps.some((x) => String(x?.number) === String(pr)); }
           r = { ok, via: 'github' };
         } catch { r = { ok: false, via: 'github' }; }
         fresh[key] = { ok: r.ok, via: r.via };

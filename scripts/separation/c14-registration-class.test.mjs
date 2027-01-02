@@ -242,19 +242,21 @@ test('RG-1: real git: the same review record is R in the prospective window, sta
     assert.equal(hist.rows.length, 4); assert.equal(r.g('status', '--porcelain'), ''); assert.equal(r.g('rev-parse', 'HEAD'), tip);
   } finally { fs.rmSync(r.d, { recursive: true, force: true }); }
 });
-test('RG-2: the head resolver decides in a fixed order: candidate, local object, cache, then unresolved-offline', () => {
+test('RG-2: the head resolver decides in a fixed order: candidate, then (numeric review-pr only) cache, then unresolved-offline; a bare local object never resolves', () => {
   const r = tmpRepo();
   try {
     r.put('a', '1'); const c1 = r.commit('one'); r.put('a', '2'); const c2 = r.commit('two');
     const gd = path.join(r.d, '.git');
     const res = C.makeHeadResolver({ heads: { clinic: c2 }, gitDirs: { clinic: gd }, cache: { [`clinic:${H('5')}:9`]: { ok: true, via: 'github' }, [`clinic:${H('6')}:-`]: { ok: false, via: 'github' } } });
     assert.deepEqual(res('clinic', c2), { ok: true, via: 'candidate' });
-    assert.deepEqual(res('clinic', c1), { ok: true, via: 'local-object' });
+    assert.equal(res('clinic', c1, '999999').ok, false); // B1: an existing local commit with an unrelated review-pr
+    assert.equal(res('clinic', c1, null).ok, false); // and with no review-pr at all
     assert.deepEqual(res('clinic', H('5'), '9'), { ok: true, via: 'github' });
-    assert.deepEqual(res('clinic', H('6')), { ok: false, via: 'github' });
-    assert.deepEqual(res('clinic', H('7')), { ok: false, via: 'unresolved-offline' });
+    assert.equal(res('clinic', H('6')).ok, false);
+    assert.deepEqual(res('clinic', H('7')), { ok: false, via: 'no-review-pr' });
+    assert.deepEqual(res('clinic', H('7'), '3'), { ok: false, via: 'unresolved-offline' });
     assert.deepEqual(res('clinic', H('5'), '10'), { ok: false, via: 'unresolved-offline' }); // a cache entry is bound to the exact pull request
-    assert.equal(res.audit().length, 6);
+    assert.equal(res.audit().length, 8);
   } finally { fs.rmSync(r.d, { recursive: true, force: true }); }
 });
 test('RG-3: a GitHub answer needs the commit and, for a numeric PR, the association; it is cached with its label so an offline re-run reproduces it', () => {
@@ -266,9 +268,37 @@ test('RG-3: a GitHub answer needs the commit and, for a numeric PR, the associat
   const online = C.makeHeadResolver({ heads: {}, gitDirs: {}, gh });
   assert.deepEqual(online('marketplace', H('5'), '9'), { ok: true, via: 'github' });
   assert.equal(online('marketplace', H('5'), '10').ok, false); // exists, but not associated with PR 10
-  assert.equal(online('marketplace', H('5'), null).ok, true);
+  assert.equal(online('marketplace', H('5'), null).ok, false); // no review-pr: never tied, never resolved
   assert.equal(online('marketplace', H('6'), '9').ok, false); // unknown commit
   const offline = C.makeHeadResolver({ heads: {}, gitDirs: {}, gh: null, cache: online.cache() });
   for (const [sha, pr] of [[H('5'), '9'], [H('5'), '10'], [H('5'), null], [H('6'), '9']]) offline('marketplace', sha, pr);
   assert.deepEqual(offline.audit(), online.audit());
+});
+
+// ---- review B1: a local object is not an association with review-pr -----------------------------------------------------------------------
+test('B1: a local commit that is not the candidate does not resolve for an unrelated or missing review-pr (the origin/main tip case)', () => {
+  const r = tmpRepo();
+  try {
+    r.put('a', '1'); const c1 = r.commit('one'); r.put('a', '2'); const c2 = r.commit('two');
+    const res = C.makeHeadResolver({ heads: { clinic: c2 }, gitDirs: { clinic: path.join(r.d, '.git') } });
+    assert.equal(res('clinic', c1, '999999').ok, false);
+    assert.equal(res('clinic', c1, null).ok, false);
+    assert.equal(res('clinic', c2, null).ok, true); // the candidate itself still resolves
+    const tied = C.makeHeadResolver({ heads: { clinic: c2 }, gitDirs: { clinic: path.join(r.d, '.git') }, cache: { [`clinic:${c1}:7`]: { ok: true, via: 'github' } } });
+    assert.equal(tied('clinic', c1, '7').ok, true); assert.equal(tied('clinic', c1, '8').ok, false);
+    const d = decide([add(NAME, verdict({ 'review-head': c1 }))], { r: { heads: { ...HEADS, marketplace: c2 }, resolveHead: C.makeHeadResolver({ heads: { marketplace: c2 }, gitDirs: { marketplace: path.join(r.d, '.git') } }) } });
+    assert.equal(d.reg.ok, false); assert.match(reasons(d), /R_HEAD_UNRESOLVED/);
+  } finally { fs.rmSync(r.d, { recursive: true, force: true }); }
+});
+// ---- review B2: a repeated front-matter key is refused (safe-merge treats a repeated review key as invalid) -------------------------------
+test('B2: a duplicated review-* key, or any duplicated key, is never registration-only', () => {
+  const dupe = (line) => add(NAME, fmText(verdict()).replace('---\nbody', `${line}\n---\nbody`));
+  for (const line of ['review-verdict: CHANGES_REQUESTED', 'review-verdict: APPROVE', 'review-head: ' + H('f'), 'review-pr: 9', 'review-reviewer: claude-review-worker-q1', 'from: claude-review-worker-q1', 'type: ANSWER']) {
+    const d = decide([dupe(line)]); assert.equal(d.reg.ok, false, line); assert.match(reasons(d), /R_DUPLICATE_KEY/, line);
+  }
+  assert.equal(decide([add(NAME, verdict())]).reg.ok, true);
+});
+test('B2b: the verdict value is a closed set', () => {
+  for (const v of ['APPROVE', 'CHANGES_REQUESTED', 'REJECT', 'COMMENT']) assert.equal(decide([add(NAME, verdict({ 'review-verdict': v }))]).reg.ok, true, v);
+  for (const v of ['LGTM', 'approve-ish', 'RUN rm', 'ALL']) { const d = decide([add(NAME, verdict({ 'review-verdict': v }))]); assert.equal(d.reg.ok, false, v); assert.match(reasons(d), /R_VERDICT_VALUE/); }
 });
