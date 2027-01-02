@@ -339,3 +339,40 @@ test('Q-1248 Lows: static step bodies and job env are pinned, continue-on-error 
   assert.ok(agg.includes('    needs: [static_tooling, static_unit, integration, money, e2e]'), 'aggregate ci_test needs changed');
   assert.deepEqual(jobs.ci_test.steps.map((s) => s.title), ["uses:actions/checkout","aggregate logic self-test","every mandatory job succeeded (skips only where the suite was disabled by input)"], 'aggregate steps changed');
 });
+
+// Q-1248 Lows round 2 (q1247l48l review): pin the aggregate ci_test step bodies so `if: false` on the verdict step or a
+// `; true` suffix on its run cannot turn the aggregate green, and ban job/step defaults: and shell: keys anywhere.
+test('Q-1248 Lows round 2: aggregate ci_test step bodies are pinned and defaults/shell keys are banned', async () => {
+  const { readFileSync } = await import('node:fs');
+  const yml = readFileSync(new URL('../../../.github/workflows/ci-test-reusable.yml', import.meta.url), 'utf8');
+  const jobs = parseJobs(yml);
+  assert.ok(!/\bdefaults\s*:/.test(yml), 'no defaults block may appear anywhere (e.g. defaults.run.shell without -e)');
+  assert.ok(!/^\s*["']?shell["']?\s*:/m.test(yml), 'no shell: key may appear anywhere (e.g. a job-level shell without -e)');
+  const bodies = (job) => jobs[job].steps.map((x) => ({ title: x.title, lines: x.lines.map((l) => l.trim()) }));
+  assert.deepEqual(bodies('ci_test'), [
+    {
+      "title": "uses:actions/checkout",
+      "lines": [
+        "- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7",
+        "with:",
+        "sparse-checkout: scripts/ci",
+        "sparse-checkout-cone-mode: false"
+      ]
+    },
+    {
+      "title": "aggregate logic self-test",
+      "lines": [
+        "- name: aggregate logic self-test",
+        "run: node --test \"scripts/ci/ci-test-aggregate.test.mjs\""
+      ]
+    },
+    {
+      "title": "every mandatory job succeeded (skips only where the suite was disabled by input)",
+      "lines": [
+        "- name: every mandatory job succeeded (skips only where the suite was disabled by input)",
+        "run: node scripts/ci/ci-test-aggregate.mjs"
+      ]
+    }
+  ], 'aggregate ci_test step bodies changed');
+  assert.ok(jobs.ci_test.lines.includes('    if: always()'), 'aggregate ci_test must keep if: always()');
+});
