@@ -166,3 +166,176 @@ test('Q-1248: ci-required still fails when either static part fails or is wrongl
   assert.equal(vDocs.ok, true, 'both static jobs skipped with run_static=false must be accepted');
   assert.equal(ciRequired('skipped', 'false').ok, true, 'ci-required must accept skipped ci_test only for a docs-only changes job');
 });
+
+// Q-1248 Lows follow-up (q1249 review): the split guard now pins the exact static step bodies (run lines, uses/with,
+// step if/env), the job env blocks, the absence of continue-on-error or `|| true` anywhere, and the aggregate's
+// if: always() + needs + steps. A run-body, env, continue-on-error or aggregate-if mutation now fails the drift test.
+test('Q-1248 Lows: static step bodies and job env are pinned, continue-on-error is banned and the aggregate keeps if: always()', async () => {
+  const { readFileSync } = await import('node:fs');
+  const yml = readFileSync(new URL('../../../.github/workflows/ci-test-reusable.yml', import.meta.url), 'utf8');
+  const jobs = parseJobs(yml);
+  assert.ok(!/continue-on-error/.test(yml), 'continue-on-error must not appear anywhere (quoted or not)');
+  assert.ok(!/\|\|\s*true/.test(yml), 'no step may swallow failures with || true');
+  const bodies = (job) => jobs[job].steps.map((x) => ({ title: x.title, lines: x.lines.map((l) => l.trim()) }));
+  assert.deepEqual(bodies('static_tooling'), [
+    {
+      "title": "uses:actions/checkout",
+      "lines": [
+        "- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7"
+      ]
+    },
+    {
+      "title": "Setup Node.js dependencies",
+      "lines": [
+        "- name: Setup Node.js dependencies",
+        "uses: ./.github/actions/setup-node-deps"
+      ]
+    },
+    {
+      "title": "Block tracked OpenAI API keys in repo",
+      "lines": [
+        "- name: Block tracked OpenAI API keys in repo",
+        "run: bash scripts/check-no-openai-secrets-in-git.sh"
+      ]
+    },
+    {
+      "title": "db-backup Lambda pg_dump client is at least the highest server major (W435)",
+      "lines": [
+        "- name: db-backup Lambda pg_dump client is at least the highest server major (W435)",
+        "run: node --test infra/lambda/db-backup/pg-client.test.mjs"
+      ]
+    },
+    {
+      "title": "Passport maintenance gate (scoped authorization, tests, ar/en/fr/es guidance per active action)",
+      "lines": [
+        "- name: Passport maintenance gate (scoped authorization, tests, ar/en/fr/es guidance per active action)",
+        "run: |",
+        "node tools/passport-qualify/check-actions.mjs",
+        "node tools/passport-qualify/check-scope.mjs",
+        "node tools/passport-qualify/guidance/build.mjs --check",
+        "node --test \"tools/passport-qualify/test/*.test.mjs\""
+      ]
+    },
+    {
+      "title": "CI shard partition covers every integration test file exactly once",
+      "lines": [
+        "- name: CI shard partition covers every integration test file exactly once",
+        "if: ${{ inputs.run_integration }}",
+        "run: |",
+        "node --test \"scripts/ci/*.test.mjs\"",
+        "node scripts/ci/shard-tests.mjs --cwd apps/api --glob \"src/**/*.integration.test.ts\" --total 4 --verify"
+      ]
+    },
+    {
+      "title": "Vendored UI kit was not edited by hand",
+      "lines": [
+        "- name: Vendored UI kit was not edited by hand",
+        "run: node apps/web/src/brand/cards/verify-kit.cjs"
+      ]
+    },
+    {
+      "title": "Unit tests (web)",
+      "lines": [
+        "- name: Unit tests (web)",
+        "if: ${{ inputs.run_web_unit }}",
+        "run: npm run test:unit -w web"
+      ]
+    },
+    {
+      "title": "Repo tooling tests (claims, mailbox, rollback, local CI, passport v2-v4, guides, ci-speed, infra lambdas and edge function)",
+      "lines": [
+        "- name: Repo tooling tests (claims, mailbox, rollback, local CI, passport v2-v4, guides, ci-speed, infra lambdas and edge function)",
+        "if: ${{ inputs.run_api_unit }}",
+        "run: |",
+        "node --test \\",
+        "scripts/claims-check.test.mjs scripts/mailbox-verify.test.mjs scripts/mailbox-notify.test.mjs scripts/mailbox-notify-guard.test.mjs scripts/mailbox-watch.test.mjs \\",
+        "scripts/i18n-parity-report.test.mjs scripts/i18n-placeholder-ratchet.test.mjs scripts/prepush.test.mjs \\",
+        "scripts/kimi-mailbox/kimi-mailbox.test.mjs \\",
+        "scripts/release-rollback/rr.test.mjs scripts/release-rollback/rr-window.test.mjs \\",
+        "scripts/failure-isolation/helpers.test.mjs \"scripts/separation/*.test.mjs\" \\",
+        "scripts/local-ci/test/*.test.mjs \\",
+        "\"tools/passport-qualify/v2/test/*.test.mjs\" \"tools/passport-qualify/v3/test/*.test.mjs\" \\",
+        "\"tools/passport-qualify/v4/test/*.test.mjs\" \"tools/passport-qualify/v4/store/test/*.test.mjs\" \\",
+        "tools/guides/clinic/validate.test.mjs tools/ci-speed/ci-cost-model.test.mjs \\",
+        "infra/lambda/demo-seed/run.test.mjs infra/lambda/demo-seed/direct-site-issue.test.mjs infra/lambda/db-seed/run.test.mjs scripts/seed-invoke.test.mjs scripts/demo-direct-site-run.test.mjs \\",
+        "infra/tofu/modules/aws/provider-site-edge/tests/edge-function.test.mjs"
+      ]
+    },
+    {
+      "title": "Infra unit tests",
+      "lines": [
+        "- name: Infra unit tests",
+        "if: ${{ inputs.run_api_unit }}",
+        "run: |",
+        "npm ci --prefix infra --no-audit --no-fund",
+        "npm run test:unit --prefix infra"
+      ]
+    }
+  ], 'static_tooling step bodies changed');
+  assert.deepEqual(bodies('static_unit'), [
+    {
+      "title": "uses:actions/checkout",
+      "lines": [
+        "- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7"
+      ]
+    },
+    {
+      "title": "Start Postgres",
+      "lines": [
+        "- name: Start Postgres",
+        "uses: ./.github/actions/ci-postgres"
+      ]
+    },
+    {
+      "title": "Setup Node.js dependencies",
+      "lines": [
+        "- name: Setup Node.js dependencies",
+        "uses: ./.github/actions/setup-node-deps"
+      ]
+    },
+    {
+      "title": "uses:./.github/actions/ci-test-db",
+      "lines": [
+        "- uses: ./.github/actions/ci-test-db",
+        "with:",
+        "demo: ${{ inputs.run_integration }}"
+      ]
+    },
+    {
+      "title": "Typecheck (api + web)",
+      "lines": [
+        "- name: Typecheck (api + web)",
+        "# Keep both workspaces green before any deploy that can touch the API image.",
+        "run: npm run typecheck"
+      ]
+    },
+    {
+      "title": "Unit tests (api)",
+      "lines": [
+        "- name: Unit tests (api)",
+        "if: ${{ inputs.run_api_unit }}",
+        "run: npm run test:unit -w api"
+      ]
+    },
+    {
+      "title": "Unit tests (field-visit package)",
+      "lines": [
+        "- name: Unit tests (field-visit package)",
+        "if: ${{ inputs.run_api_unit }}",
+        "run: npm run test -w @kiorly/field-visit"
+      ]
+    }
+  ], 'static_unit step bodies changed');
+  const jobEnv = (job) => {
+    const ls = jobs[job].lines; const i = ls.indexOf('    env:'); assert.ok(i >= 0, `${job} env block missing`);
+    const end = ls.findIndex((l, k) => k > i && /^    [a-z_-]+:/.test(l));
+    return ls.slice(i + 1, end < 0 ? ls.length : end).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  };
+  const expectedEnv = ["DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public","JWT_SECRET: \"ci-only-not-production-min-32-characters\"","CI: \"true\"","NODE_ENV: test","ENV_TAG: test","PDPC_EGYPT_LAUNCH_GATE_BYPASS: \"1\"","ALLOW_DEMO_SEED: \"true\"","SEED_PILOT_TENANTS: \"true\""];
+  assert.deepEqual(jobEnv('static_tooling'), expectedEnv, 'static_tooling env changed');
+  assert.deepEqual(jobEnv('static_unit'), expectedEnv, 'static_unit env changed');
+  const agg = jobs.ci_test.lines;
+  assert.ok(agg.includes('    if: always()'), 'aggregate ci_test must keep if: always()');
+  assert.ok(agg.includes('    needs: [static_tooling, static_unit, integration, money, e2e]'), 'aggregate ci_test needs changed');
+  assert.deepEqual(jobs.ci_test.steps.map((s) => s.title), ["uses:actions/checkout","aggregate logic self-test","every mandatory job succeeded (skips only where the suite was disabled by input)"], 'aggregate steps changed');
+});

@@ -7,14 +7,14 @@
 #   money        QA-02 money-path coverage gate (own Postgres)
 #   e2e          build + Playwright (own Postgres)
 #   CI test      aggregate: fails on any failed, cancelled or unexpectedly skipped job (scripts/ci/ci-test-aggregate.*)
-# Shard partition: scripts/ci/shard-tests.mjs (proved exhaustive and disjoint by the `static` job on the real tree and by unit tests).
+# Shard partition: scripts/ci/shard-tests.mjs (proved exhaustive and disjoint by the `static_tooling` job on the real tree and by unit tests).
 name: CI test (reusable)
 
 on:
   workflow_call:
     inputs:
       run_static:
-        description: Run the static job (typecheck, passport gate, unit tests, shard check). Only false for an explicitly classified docs-only PR (W401); every other caller keeps the default
+        description: Run the static jobs (typecheck, passport gate, unit tests, shard check). Only false for an explicitly classified docs-only PR (W401); every other caller keeps the default
         type: boolean
         required: false
         default: true
@@ -78,12 +78,15 @@ jobs:
           node --test "scripts/ci/*.test.mjs"
           node scripts/ci/shard-tests.mjs --cwd apps/api --glob "src/**/*.integration.test.ts" --total 4 --verify
 
-      # Unit tests read the seeded database (same as the old serial job, which migrated and seeded before them).
       - name: Vendored UI kit was not edited by hand
         run: node apps/web/src/brand/cards/verify-kit.cjs
       - name: Unit tests (web)
         if: ${{ inputs.run_web_unit }}
         run: npm run test:unit -w web
+      # W443 (lane L08): repo tooling and infra helper tests that ran in no CI job (measured from the workflow files and the test
+      # scripts). Pure node:test files, no database, no install beyond the root one. Excluded on purpose: launch-gates/tests
+      # (launch-gates.yml), scripts/ci (shard step above), scripts/business-only (business-only-journey.yml), tools/passport-qualify/test
+      # (passport step above).
       - name: Repo tooling tests (claims, mailbox, rollback, local CI, passport v2-v4, guides, ci-speed, infra lambdas and edge function)
         if: ${{ inputs.run_api_unit }}
         run: |
@@ -128,6 +131,7 @@ jobs:
         uses: ./.github/actions/ci-postgres
       - name: Setup Node.js dependencies
         uses: ./.github/actions/setup-node-deps
+      # Unit tests read the seeded database (same as the old serial job, which migrated and seeded before them).
       - uses: ./.github/actions/ci-test-db
         with:
           demo: ${{ inputs.run_integration }}
@@ -143,11 +147,6 @@ jobs:
       - name: Unit tests (field-visit package)
         if: ${{ inputs.run_api_unit }}
         run: npm run test -w @kiorly/field-visit
-
-      # W443 (lane L08): repo tooling and infra helper tests that ran in no CI job (measured from the workflow files and the test
-      # scripts). Pure node:test files, no database, no install beyond the root one. Excluded on purpose: launch-gates/tests
-      # (launch-gates.yml), scripts/ci (shard step above), scripts/business-only (business-only-journey.yml), tools/passport-qualify/test
-      # (passport step above).
 
   integration:
     name: CI test (integration ${{ matrix.shard }}/4)
