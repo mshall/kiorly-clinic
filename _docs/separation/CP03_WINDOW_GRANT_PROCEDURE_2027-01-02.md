@@ -24,9 +24,13 @@ The existing sitting documents require the GRANT before the founder starts. That
 | P2 | Host available memory | at least 1024 MiB (ruling item 2; replaces the older 600 MB text) | Q-019 document `kiorly-test-provider-split-read`, parameter `view=host` | STOP |
 | P3 | Deploy lock | free, and no deploy in progress on any product sharing the host | host lock read and `gh run list` for the deploy workflows | STOP, wait |
 | P4 | Terraform state lock object | absent (`head-object` on the `.tflock` key returns 404) | `CP23_Q019_SSO_SITTING_PREP_2026-12-31.md` Step 1 | STOP |
-| P5 | Pinned code head | `head_sha` is 40 hex with green CI required checks, and `git diff --name-only <head_sha> origin/main` lists only `_docs/**` paths (so the GRANT commit and docs commits do not end it) | `git fetch`, `git diff`, `gh run list --commit <head_sha>` | STOP |
+| P5 | Pinned code head | `head_sha` is 40 hex with a green `ci-required` run, and `git diff --name-only <head_sha> origin/main` lists only `_docs/**` paths (so the GRANT commit and docs commits do not end it) | `git fetch`, `git diff`, `gh run list --commit <head_sha>` | STOP |
 | P6 | Reviews bound to that head | every APPROVE due at that stage names that SHA (or the exact plan sha256) | mailbox records | STOP |
 | P7 | Action-specific prerequisites | the prerequisite rows of the action's own runbook that are due at that stage are READY with evidence | the runbook | STOP |
+
+`[skip ci]` heads have no run: dispatch one with `gh workflow run ci-test.yml --ref main` while `main` is at `head_sha`, and wait for it. `ip-exposure` is a separate workflow, not part of `ci-required`: record its result on `head_sha` in the GRANT; it does not change P5 and this file waives nothing it gates.
+
+P3 cannot be `STAGE2`: if the coordinator cannot read the host lock before issue, no GRANT is issued (intended fail-closed).
 
 A reading that cannot be taken is `UNVERIFIED`, which is a fail. A value from an earlier day never counts. At issue and before a gated command, a P1 to P4 reading is at most 60 minutes old. P3 and P4 are always re-read immediately before each gated command.
 
@@ -40,10 +44,10 @@ The operator checks out exactly `head_sha` for the run. For a GRANT naming anoth
 - After it ends the coordinator posts a closing line: grant id, end time, reason, what was and was not run.
 
 ## 5. Use rules
-Before each gated command the operator runs `git fetch` and stops unless all of these hold:
-1. The GRANT is on `origin/main`, its `from` is `claude-coordinator` and `git log --format=%an -- <file>` shows only `claude-kiorly-master`.
+Before each gated command the operator runs `git fetch origin` and stops unless all of these hold. Checks 1 to 3 read `origin/main`, never the checked-out `head_sha` (the GRANT and any revocation are committed after it):
+1. `git show origin/main:<file>` succeeds, its `from` is `claude-coordinator`, and `git log origin/main --format=%an -- <file>` is not empty and shows only `claude-kiorly-master`.
 2. The current time is before `expires_utc`; `expires_utc - issued_utc` is at most 6 hours and both are on the same UTC day.
-3. No `GRANT-REVOKE` names its `grant_id` and no newer GRANT names it in `supersedes`.
+3. `git grep -lE "^(grant_id|supersedes): <grant_id>$" origin/main -- _docs/agent-mailbox` lists only the GRANT file itself, so no revocation and no superseding GRANT exists. Any other hit, or a failed command, is a STOP.
 4. The command is inside `scope`, and P1 to P7 pass as in section 3.
 
 - The commit-author check is a procedural check, not authentication. The founder-only steps keep their own controls.
@@ -72,7 +76,7 @@ P1 disk_free_gib: <n|STAGE2>      measured_utc: <ts|->
 P2 mem_available_mib: <n|STAGE2>  measured_utc: <ts|->
 P3 deploy_lock_free: <true> deploy_in_progress: <false> measured_utc: <ts>
 P4 state_lock_object_absent: <true|STAGE2> measured_utc: <ts|->
-P5 ci_required_green: <true> moved_paths_only_docs: <true> allowed_moving_paths: <_docs/** or list>
+P5 ci_required_green: <true> ip_exposure_result: <green|red> moved_paths_only_docs: <true> allowed_moving_paths: <_docs/** or list>
 P6 review_records: <paths; in-sitting items marked STAGE2>
 P7 runbook_prerequisites: <row ids + evidence paths>
 Stop rule: any mismatch or STOP line ends this window.
