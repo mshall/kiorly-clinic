@@ -47,6 +47,19 @@ export class Queue {
     const r = this.db.prepare("UPDATE jobs SET state=?, result=?, lease_owner=NULL, lease_expires=NULL, updated=? WHERE id=? AND state='LEASED' AND lease_owner=?").run(state, result && JSON.stringify(result), now, id, owner);
     return r.changes === 1;
   }
+  /**
+   * Operator requeue: FAILED/ERROR jobs for one exact repo + head return to QUEUED. `attempts` is KEPT (never reset to 0),
+   * the lease fields and the previous result are cleared, and every other state (PASSED, QUEUED, LEASED, CANCELLED) and
+   * every other repo/head is untouched. Queue-only: evidence files and the gate are not read, written or invoked.
+   * Idempotent for a no-op: a second call for the same head requeues nothing and rewrites no row.
+   */
+  requeue(repo, head, now = Date.now()) {
+    if (typeof repo !== 'string' || !repo.trim() || typeof head !== 'string' || !head.trim()) throw new Error('requeue needs a repo and a head sha');
+    const rows = this.db.prepare("SELECT id FROM jobs WHERE repo=? AND head_sha=? AND state IN ('FAILED','ERROR') ORDER BY id").all(repo, head);
+    if (rows.length === 0) return { requeued: 0, ids: [] };
+    this.db.prepare("UPDATE jobs SET state='QUEUED', lease_owner=NULL, lease_expires=NULL, result=NULL, updated=? WHERE repo=? AND head_sha=? AND state IN ('FAILED','ERROR')").run(now, repo, head);
+    return { requeued: rows.length, ids: rows.map((r) => r.id) };
+  }
   /** A PR head moved: every job of that PR for another head is obsolete (queued or running). */
   cancelSuperseded(repo, pr, keepHead, now = Date.now()) {
     return Number(this.db.prepare("UPDATE jobs SET state='CANCELLED', lease_owner=NULL, lease_expires=NULL, updated=? WHERE repo=? AND pr=? AND head_sha<>? AND state IN ('QUEUED','LEASED')").run(now, repo, pr, keepHead).changes);
