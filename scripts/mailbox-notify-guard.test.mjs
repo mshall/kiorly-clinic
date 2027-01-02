@@ -13,6 +13,7 @@ const REL = '_docs/agent-mailbox/20261230T0000Z-claude-t-to-all-REQUEST-guard.md
 const BODY = '---\nfrom: t\nto: all\ntype: FYI\nsubject: hello\n---\nx\n';
 const MSG = /^NOT SENT: the mailbox file must be under _docs\/agent-mailbox\/, be non-empty, and be pushed to origin\/main with identical content\. Push it first, then run this once more\.\n$/;
 const git = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' });
+const REAL_GIT = execFileSync('bash', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
 
 function fixture({ pushed = true, body = BODY, rel = REL, localBody = body } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'mbguard-'));
@@ -26,7 +27,10 @@ function fixture({ pushed = true, body = BODY, rel = REL, localBody = body } = {
   if (pushed) { writeFileSync(join(work, rel), body); git(work, 'add', '-A'); git(work, 'commit', '-qm', 'mail'); git(work, 'push', '-q', 'origin', 'main'); }
   writeFileSync(join(work, rel), localBody);
   writeFileSync(join(bin, 'gh'), `#!/usr/bin/env bash\necho "$*" >> "${log}"\nexit 0\n`); chmodSync(join(bin, 'gh'), 0o755);
-  const runIn = (cwd, extraEnv, ...args) => spawnSync('bash', [join(work, 'scripts/mailbox-notify.sh'), ...args], { cwd, encoding: 'utf8', env: { ...process.env, KRIP_DENYLIST: join(root, 'none.txt'), PATH: `${bin}:${process.env.PATH}`, ...extraEnv } });
+  // Q-894 L1: the fixture is hermetic — ambient MAILBOX_NOTIFY_* switches from the caller's shell must not leak into the child
+  // (FETCH_TIMEOUT=30 would override timeoutdefault; SKIP_PUSH_CHECK=1 or ALLOW_DENYLIST=1 would weaken other guards).
+  const cleanEnv = () => { const e = { ...process.env }; for (const k of Object.keys(e)) if (k.startsWith('MAILBOX_NOTIFY_')) delete e[k]; return e; };
+  const runIn = (cwd, extraEnv, ...args) => spawnSync('bash', [join(work, 'scripts/mailbox-notify.sh'), ...args], { cwd, encoding: 'utf8', env: { ...cleanEnv(), KRIP_DENYLIST: join(root, 'none.txt'), PATH: `${bin}:${process.env.PATH}`, ...extraEnv } });
   const run = (...args) => runIn(work, {}, ...args);
   const calls = () => (existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : []);
   return { run, runIn, calls, work, root, origin };
@@ -55,8 +59,10 @@ test('refuses an empty file, but keeps accepting pushed files with bullet-style 
   for (const body of ['# T\n\n- from: a\n- to: b\n', 'no header at all\n']) { const g = fixture({ body }); assert.equal(g.run(REL).status, 0); assert.equal(g.calls().length, 1); }
 });
 test('MAILBOX_NOTIFY_SKIP_PUSH_CHECK=1 skips only the origin/main check, not path or content', () => {
-  const f = fixture({ pushed: false }); process.env.MAILBOX_NOTIFY_SKIP_PUSH_CHECK = '1';
-  try { assert.equal(f.run(REL).status, 0); const rel = 'x/a.md'; const g = fixture({ pushed: false, rel }); refused(g.run(rel), g); } finally { delete process.env.MAILBOX_NOTIFY_SKIP_PUSH_CHECK; }
+  const f = fixture({ pushed: false });
+  assert.equal(f.runIn(f.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, REL).status, 0);
+  const rel = 'x/a.md'; const g = fixture({ pushed: false, rel });
+  refused(g.runIn(g.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, rel), g);
 });
 test('fetches origin first: a file pushed by another clone (stale local origin/main) is accepted', () => {
   const f = fixture({ pushed: false }); const origin = join(f.root, 'origin.git'); const other = join(f.root, 'other');
@@ -196,4 +202,122 @@ test('SKIP_PUSH_CHECK=1: the parent of the directory must be named _docs (second
 });
 test('SKIP_PUSH_CHECK=1: the correct directory pair is still accepted for an unpushed file (the checks are not over-strict)', () => {
   const f = fixture({ pushed: false }); const r = f.runIn(f.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, REL); assert.equal(r.status, 0, r.stderr); assert.equal(f.calls().length, 1);
+});
+
+// ---- Q-894: the 9 surviving mutants outside Q-869 scope (review 226) ----
+const denyFile = (f, lines) => { const p = join(f.root, 'deny.txt'); writeFileSync(p, lines); return p; };
+const rewriteGh = (f, body) => { writeFileSync(join(f.root, 'bin', 'gh'), body); chmodSync(join(f.root, 'bin', 'gh'), 0o755); };
+
+test('Q-894 fallback: a failed bot dispatch falls back to one direct comment (exit 0, message on stderr)', () => {
+  const f = fixture();
+  rewriteGh(f, `#!/usr/bin/env bash\necho "$*" >> "${join(f.root, 'gh.log')}"\ncase "$*" in "workflow run "*) exit 1;; esac\nexit 0\n`);
+  const r = f.run(REL);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /dispatch failed; falling back to direct comment/);
+  assert.match(r.stdout, /event sent to mshall\/kiorly-clinic#1019/);
+  // The gh log records both invocations: the failed bot dispatch and the successful direct comment (one comment posted).
+  assert.equal(f.calls().length, 2);
+  assert.match(f.calls()[0], /^workflow run mailbox-event\.yml /);
+  assert.match(f.calls()[1], /^issue comment 1019 /);
+});
+
+test('Q-894 f_notfound: a missing mailbox file exits 2 with the file-not-found message and posts nothing', () => {
+  const f = fixture(); const missing = '_docs/agent-mailbox/20261230T0000Z-claude-t-to-all-missing.md';
+  const r = f.runIn(f.work, {}, missing);
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /^file not found: /);
+  assert.equal(r.stdout, '');
+  assert.deepEqual(f.calls(), []);
+});
+
+test('Q-894 nolink: under SKIP_PUSH_CHECK=1 a symlink named like the mailbox file is refused by the file-type guard', () => {
+  const f = fixture(); const linkRel = '_docs/agent-mailbox/20261230T0003Z-claude-t-to-all-link.md';
+  symlinkSync(abs(f), join(f.work, linkRel));
+  refused(f.runIn(f.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, linkRel), f);
+});
+
+test('Q-894 nofile: under SKIP_PUSH_CHECK=1 a directory named like the mailbox file is refused (the early -f check: exit 2, nothing posted)', () => {
+  // The guard-line `-f` mutant is equivalent to the earlier `[ -f "$F" ] || { ... exit 2; }` check (both test the same path);
+  // this pins the refusal behaviour, and killing the early -f check is covered by the f_notfound test.
+  const g = fixture(); const dirRel = '_docs/agent-mailbox/20261230T0004Z-claude-t-to-all-dir.md';
+  mkdirSync(join(g.work, dirRel));
+  const r = g.runIn(g.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, dirRel);
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /^file not found: /);
+  assert.equal(r.stdout, ''); assert.deepEqual(g.calls(), []);
+});
+
+test('Q-894 noread: under SKIP_PUSH_CHECK=1 an unreadable mailbox file is refused', { skip: process.getuid && process.getuid() === 0 }, () => {
+  const f = fixture(); chmodSync(abs(f), 0o000);
+  try { refused(f.runIn(f.work, { MAILBOX_NOTIFY_SKIP_PUSH_CHECK: '1' }, REL), f); } finally { chmodSync(abs(f), 0o644); }
+});
+
+test('Q-894 deny_exit/deny_allow: a denylist match on the subject or file name exits 3 and posts nothing; the reviewed override allows the post', () => {
+  const term = 'forbidden-term-q894';
+  const f = fixture({ body: BODY.replace('subject: hello', `subject: ${term} report`) });
+  const deny = denyFile(f, `# comment\n\n${term}\n`);
+  const blocked = f.runIn(f.work, { KRIP_DENYLIST: deny }, REL);
+  assert.equal(blocked.status, 3, blocked.stderr);
+  assert.match(blocked.stderr, /^BLOCKED: /);
+  assert.equal(blocked.stderr.includes(term), false, 'the matched term is never printed');
+  assert.equal(blocked.stdout, ''); assert.deepEqual(f.calls(), []);
+  const forced = f.runIn(f.work, { KRIP_DENYLIST: deny, MAILBOX_NOTIFY_ALLOW_DENYLIST: '1' }, REL);
+  assert.equal(forced.status, 0, forced.stderr); assert.equal(f.calls().length, 1);
+  // A matching file NAME is checked too.
+  const relName = `_docs/agent-mailbox/20261230T0005Z-${term}-claude-t-to-all.md`;
+  const g = fixture({ rel: relName });
+  const deny2 = denyFile(g, `${term}\n`);
+  assert.equal(g.runIn(g.work, { KRIP_DENYLIST: deny2 }, relName).status, 3);
+  assert.deepEqual(g.calls(), []);
+});
+
+test('Q-894 timeoutdefault: with no MAILBOX_NOTIFY_FETCH_TIMEOUT set the fetch watchdog asks sleep for the 60 s default', async () => {
+  const f = fixture(); const sleepLog = join(f.root, 'sleep.log');
+  writeFileSync(join(f.root, 'bin', 'sleep'), `#!/usr/bin/env bash\necho "$*" >> "${sleepLog}"\nexec /bin/sleep 5\n`); chmodSync(join(f.root, 'bin', 'sleep'), 0o755);
+  // Q-894 L2: the script kills the watchdog right after a fast local fetch; delay only the script's `git fetch` so the stub has
+  // certainly started and written its log before the fetch returns, then still poll for the log (no ENOENT on a slow host).
+  writeFileSync(join(f.root, 'bin', 'git'), `#!/usr/bin/env bash\nfor a in "$@"; do [ "$a" = fetch ] && /bin/sleep 0.4; done\nexec "${REAL_GIT}" "$@"\n`); chmodSync(join(f.root, 'bin', 'git'), 0o755);
+  const r = f.run(REL);
+  for (let i = 0; i < 100 && !(existsSync(sleepLog) && readFileSync(sleepLog, 'utf8').trim() !== ''); i += 1) await new Promise((res) => setTimeout(res, 20));
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(readFileSync(sleepLog, 'utf8').trim(), '60');
+  assert.equal(f.calls().length, 1);
+});
+
+// Q-894 Info triage (I1 of the q894r review): four mutants outside the original nine that used to survive the guard tests.
+test('Q-894 info-caseless: the denylist match is case-insensitive on the subject and the matched term is not printed', () => {
+  const term = 'forbidden-term-q894';
+  const f = fixture({ body: BODY.replace('subject: hello', 'subject: FORBIDDEN-TERM-Q894 report') });
+  const deny = denyFile(f, `${term}\n`);
+  const r = f.runIn(f.work, { KRIP_DENYLIST: deny }, REL);
+  assert.equal(r.status, 3, r.stderr);
+  assert.match(r.stderr, /^BLOCKED: /);
+  assert.equal(r.stderr.toLowerCase().includes(term), false, 'the matched term is never printed');
+  assert.deepEqual(f.calls(), [], 'nothing posted');
+});
+test('Q-894 info-comment: a # comment line in the denylist is ignored, not treated as a term', () => {
+  const f = fixture({ body: BODY.replace('subject: hello', 'subject: #hello report') });
+  const deny = denyFile(f, '#hello\nforbidden-term-q894\n');
+  const r = f.runIn(f.work, { KRIP_DENYLIST: deny }, REL);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(f.calls().length, 1, 'a comment line must not block the post');
+});
+test('Q-894 info-noeol: the last denylist term without a trailing newline still blocks', () => {
+  const term = 'forbidden-term-q894';
+  const f = fixture({ body: BODY.replace('subject: hello', `subject: ${term} report`) });
+  const deny = denyFile(f, `# comment\n${term}`);
+  const r = f.runIn(f.work, { KRIP_DENYLIST: deny }, REL);
+  assert.equal(r.status, 3, r.stderr);
+  assert.match(r.stderr, /^BLOCKED: /);
+  assert.deepEqual(f.calls(), [], 'nothing posted');
+});
+test('Q-894 info-defaultpath: with KRIP_DENYLIST unset the default $HOME/.config/kiorly/mailbox-denylist.txt is used', () => {
+  const term = 'forbidden-term-q894';
+  const f = fixture({ body: BODY.replace('subject: hello', `subject: ${term} report`) });
+  const fakeHome = join(f.root, 'home'); mkdirSync(join(fakeHome, '.config/kiorly'), { recursive: true });
+  writeFileSync(join(fakeHome, '.config/kiorly/mailbox-denylist.txt'), `${term}\n`);
+  const r = f.runIn(f.work, { HOME: fakeHome, KRIP_DENYLIST: '' }, REL);
+  assert.equal(r.status, 3, r.stderr);
+  assert.match(r.stderr, /^BLOCKED: /);
+  assert.deepEqual(f.calls(), [], 'nothing posted');
 });
