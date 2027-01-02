@@ -1,5 +1,7 @@
 # SSO-1 readiness reconciliation (31 Dec 2026, rebuilt from Clinic origin/main)
 
+> CORRECTION NOTE (2 Jan 2027, docs batch; history kept). Item 7 ("no independent review verdict found"), P2 and P5 predate the APPROVE records `20261230T1816Z` (Q-818) and `20261230T1900Z` (S10 runbook, bound to `5d9277e8...`); see `SSO1_ADM2_READINESS_MATRIX_2026-12-31.md` (correction note 4) for the current reading, including that the runbook changed again after that APPROVE.
+
 > NAMING NOTE (31 Dec 2026 final reconciliation, REG-IDENTITY-CENTER-NAMING): in the Identity Center / G-2 decision the letters are fixed as **Option B = narrow temporary founder permission set (preferred)** and **Option A (fallback) = the existing Founder SSO profile with independently verified compensating controls G-3 to G-7 (formerly referred to as Option C)**. Earlier "Option C" wording in this file for the founder-authenticated apply means that same fallback; the substantive authorization is authoritative, the letter is not. Decision closed; do not reopen without materially new security or technical facts. The founder authenticates personally; never collect credentials.
 
 Author: `claude-kiorly-master`. **Docs only.** No AWS call, no founder credential, no secret read, no plan or state read, no apply, no flag or gate change. Every command named here is text for the founder; nothing was executed. **No founder attendance is requested.**

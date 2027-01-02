@@ -1,5 +1,7 @@
 # SSO-1 and ADM-2 readiness reconciliation (31 Dec 2026)
 
+> CORRECTION NOTE (2 Jan 2027, docs batch; history kept). Rows S17 ("no independent review verdict found") and the S11 runbook re-read remarks predate the APPROVE records `20261230T1816Z` (Q-818 proposal) and `20261230T1900Z` (S10 runbook); see `SSO1_ADM2_READINESS_MATRIX_2026-12-31.md` (correction note 4) for the current reading and the runbook hash drift found on 2 Jan 2027.
+
 Author: `claude-kiorly-master`. **Docs only.** No AWS call, no MFA, no apply, no flag or gate change, no secret read, no plan or state read. Every command below is text for the founder; nothing here was executed. Nothing is marked MET and nothing asks the founder to attend: both sittings stay **NOT READY** until the coordinator posts a READY ANSWER with the head SHA.
 
 Basis (MEASURED with `git fetch`, `git diff`, `gh pr view`): Clinic `origin/main` `0b7d50496`; decisions of 30/31 Dec batch 2 (`FOUNDER_PENDING_DECISIONS.md`, order `20261230T1026Z`). Sources read: `FOUNDER_CONSOLIDATED_EXECUTION_CHECKLIST_2026-12-31.md` (written at `d943091f3`, STALE in several rows, see section 1), Q-817 `S10_TEST_SITES_SECRET_RUNBOOK`, Q-818 `FC_STEP1_CREATE_ONLY_PROPOSAL_PREP`, Q-816/Q-821 `G2_OPTION_B_PERMISSION_SET_PROCEDURE` (main copy plus PR 1051), Q-790 `Q790_SITTING_REVIEWER_REDACTED_OUTPUT_CHECKLIST`, `FOUNDER_FC_REGISTRATION_COMMANDS_2026-12-30`, `Q440_S11_DIRECT_SITE_API_TEST_PLAN`, `DESIGNATED_TEST_ENV_DECISION_CARD`, `AH_C2_NEXT_ACTION_MAP`. Labels: MEASURED, CODE-READ, UNVERIFIED (needs AWS, host or the founder), MISSING.

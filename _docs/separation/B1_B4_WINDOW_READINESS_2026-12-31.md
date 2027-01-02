@@ -1,5 +1,14 @@
 # B1 to B4 TEST window readiness and Q-019 (31 Dec 2026)
 
+> CORRECTION NOTE (2 Jan 2027, docs batch; the body below is kept as history; where it disagrees, this note wins). Evidence: Clinic `origin/main` `833577f58` (CODE-READ) and `gh pr view` (MEASURED, GitHub read only; no AWS call).
+> 1. The executable `b4-verify` document EXISTS: `infra/tofu/live/staging/frankfurt/agent-roles/marketplacesplit-b4-verify.tf` and `.sh`. The B4 line "does not exist (R-B4-1)" and the "MISSING" table row are stale for `b4-verify`.
+> 2. The B3 pre-switch preflight and the B3 replay documents EXIST but are not separate documents: the preflight is `switch-verify check=preflight` (`marketplacesplit-switch-preflight.sh`) and the replay is `switch-remove-env step=replay|replay-verify` (`marketplacesplit-b3-replay.sh`, `marketplacesplit-b3-replay-verify.sh`), all wired in `marketplacesplit-switch.tf` (lines 7 to 12, 23 to 28). "Preflight MISSING" and "replay document MISSING" are stale.
+> 3. The B2 constant `mp_b2_install_sha` EXISTS (`marketplacesplit-b2.tf`, value `c8d48056...c7eeec`) and equals the sha256 of `apps/api/prisma/split/baseline/marketplace.manifest.json` at Marketplace `c0dbb48` (recomputed 2 Jan 2027, read-only `git show`). What is still open for B2 is the ECR image and the H0 check that the constant matches the frozen Marketplace head (the comment in `marketplacesplit-b2.tf` says to re-derive it if that file changes).
+> 4. The env chain is MERGED: workspace 640 (27 Dec), 646 and 649 (30 Dec), 650 (30 Dec) and Clinic 981 (30 Dec 18:11Z). The "still DRAFT" and "OPEN, DRAFT" lines for 646, 649, 650 and 981 are stale. Workspace 640 was already MERGED.
+> 5. Section 5 row 3: the CP-23 step 3 plan expectation is 19 add / 17 change / 0 destroy over 36 `aws_ssm_document` (`Q732_OPTION_C_PROCEDURE_AND_CP23_DEPENDENCY_2026-12-31.md` section 1c; checker PR 1117), not "1 add / 0 change / 0 destroy". The old figure covered only `kiorly-test-platform-split-rolesplit`.
+> Still open and NOT changed by this note: P1 prefix coverage, P2 logging read, Q-019, the ECR image, the CP-23 step 3 apply, the host-role session, the coordinator GRANT and the runner. Real-database behaviour of all these documents stays UNVERIFIED.
+
+
 Author: `claude` (readiness prep). Docs only, read-only. **Nothing was run against TEST, LIVE, AWS or any database; no deploy, no flag, no secret read.** Marks no AH-C2 criterion MET (`scripts/separation/ah-c2-verify.mjs` stays the only source of MET; last reading in `AH_C2_EVIDENCE_RECONCILIATION_2026-12-30.md`: `NO_GO`, 0 of 14).
 
 Basis: Clinic `origin/main` `41b7cfa5f`. PR states read with `gh pr view` (MEASURED, 31 Dec). Everything else CODE-READ from the files named. Labels: CODE-READ, MEASURED, UNVERIFIED, MISSING, ESTIMATE. Evidence ladder (reconciliation section 0): `LOCAL_VERIFIED` < `TEST_SNAPSHOT_VERIFIED` < `TEST_VERIFIED` < `TEST_RUNTIME_VERIFIED`. A merged PR, scratch run or deploy build id is never runtime evidence.
@@ -113,7 +122,7 @@ Common to every window: TEST only; one apply at a time (host lock); every step `
 |---|---|---|---|
 | 1 | Review and merge workspace 646, 649, 650 and Clinic 981 | deepseek, kimi, reviewers | B3 write-env, C2 foreign-secret count |
 | 2 | Coordinator Q-383 freeze when PR 731 and BC 264..266 settle | coordinator | registration of every record |
-| 3 | One founder SSO session: CP-23 step 2 (prefix check), step 3 (agent-roles apply, plan 1 add / 0 change / 0 destroy recorded first per the MFA readiness pack), P2 logging read, Q-019 `view=host` | founder with coordinator | B1 |
+| 3 | One founder SSO session: CP-23 step 2 (prefix check), step 3 (agent-roles apply, plan ~~1 add / 0 change / 0 destroy~~ **19 add / 17 change / 0 destroy (36 `aws_ssm_document`; corrected 2 Jan 2027, see the correction note at the top)** recorded first per the MFA readiness pack), P2 logging read, Q-019 `view=host` | founder with coordinator | B1 |
 | 4 | Coordinator GRANT for B1, then B2 (B2 also needs the install image) | coordinator | B2, B3 |
 | 5 | Build B3 preflight and replay documents, `b4-verify`, record B2 ledger hash | any (PRs, tier per queue rules) | B3, B4 |
 | 6 | B3 then B4, then C8 reads and C11 revoke test | coordinator, kimi | C1, C8, C11, C12 precondition |
