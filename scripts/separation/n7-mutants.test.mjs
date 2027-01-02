@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MUTANTS, classifyRed, killVerdict, controlLabel } from './n7-mutants.mjs';
+import { MUTANTS, classifyRed, killVerdict, controlLabel, parseReporterReport, REPORTER_SOURCE, childEnv } from './n7-mutants.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -85,4 +85,64 @@ test('Q-1257 F2: a test/environment error whose own message text contains ERR_AS
 test('Q-1257 F2 control: a real AssertionError raised in the test body (with the code field) is still a kill', () => {
   const real = '✖ plain assertion failure (0.533209ms)\nℹ tests 1\nℹ fail 1\n\n✖ failing tests:\n\ntest at a.test.mjs:3:1\n✖ plain assertion failure (0.533209ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  1 !== 2\n  \n      at TestContext.<anonymous> (file:///tmp/a.test.mjs:3:48)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1201:25)\n    {\n    generatedMessage: true,\n    code: \'ERR_ASSERTION\',\n    actual: 1,\n    expected: 2\n  }\n';
   assert.equal(killVerdict({ status: 1, stdout: real }).killed, true, 'a real test-body assertion failure is a kill');
+});
+
+// Q-1257 review round 2: text heuristics cannot tell an async/deep/callback hook from a test body, so the runner now also
+// consumes a structured node:test reporter (failureType + causeCode). These tests pin both the structured rule and real probes.
+test('Q-1257 structured: hookFailed/cancelledByParent/file-level and non-assertion causes are not kills; deep body assertion is a kill', () => {
+  const hookAsync = { status: 1, stdout: '✖ after async hook (0.38ms)\n  AssertionError [ERR_ASSERTION]: boom\n      at async TestHook.run (node:internal/test_runner/test:1208:7)\n', report: [{ type: 'test:fail', name: 'after async hook', file: '/t/a.test.mjs', nesting: 0, failureType: 'hookFailed', code: 'ERR_TEST_FAILURE', causeCode: 'ERR_ASSERTION' }] };
+  assert.equal(killVerdict(hookAsync).killed, false, 'async hook assertion reported as hookFailed is not a kill');
+  const doneHook = { status: 1, stdout: '✖ after done hook (0.24ms)\n  AssertionError [ERR_ASSERTION]: boom\n', report: [{ type: 'test:fail', name: 'after done hook', file: '/t/a.test.mjs', nesting: 0, failureType: 'hookFailed', code: 'ERR_TEST_FAILURE', causeCode: 'ERR_ASSERTION' }] };
+  assert.equal(killVerdict(doneHook).killed, false, 'done(e) callback hook failure is not a kill, even with no hook frame in the text');
+  const suite = { status: 1, stdout: '✖ suite (1ms)\n  AssertionError [ERR_ASSERTION]: boom\n', report: [
+    { type: 'test:fail', name: 'child', file: '/t/a.test.mjs', nesting: 1, failureType: 'cancelledByParent', code: 'ERR_TEST_FAILURE', causeCode: null },
+    { type: 'test:fail', name: 'suite', file: '/t/a.test.mjs', nesting: 0, failureType: 'hookFailed', code: 'ERR_TEST_FAILURE', causeCode: 'ERR_ASSERTION' },
+  ] };
+  assert.equal(killVerdict(suite).killed, false, 'suite before-hook assertion is not a kill');
+  const plain = { status: 1, stdout: '✖ error text (0.44ms)\n  Error: child failed:\n    AssertionError [ERR_ASSERTION]: inside text\n', report: [{ type: 'test:fail', name: 'error text', file: '/t/a.test.mjs', nesting: 0, failureType: 'testCodeFailure', code: 'ERR_TEST_FAILURE', causeCode: null }] };
+  assert.equal(killVerdict(plain).killed, false, 'a plain Error whose multi-line message contains an AssertionError line is not a kill');
+  // Q-1257 review Info cases: an Error whose cause is an AssertionError, or an AggregateError wrapping one, is not itself an
+  // AssertionError failure (structured causeCode is null) and stays fail-closed (not a kill); the message text of a real body assertion
+  // that happens to mention a hook frame is still a kill.
+  const errCause = { status: 1, stdout: '✖ err cause (0.4ms)\n  Error: outer\n', report: [{ type: 'test:fail', name: 'err cause', file: '/t/a.test.mjs', nesting: 0, failureType: 'testCodeFailure', code: 'ERR_TEST_FAILURE', causeCode: null }] };
+  assert.equal(killVerdict(errCause).killed, false, 'an Error with an AssertionError cause is not counted as a kill');
+  const aggregate = { status: 1, stdout: '✖ agg (0.4ms)\n  AggregateError: many\n', report: [{ type: 'test:fail', name: 'agg', file: '/t/a.test.mjs', nesting: 0, failureType: 'testCodeFailure', code: 'ERR_TEST_FAILURE', causeCode: null }] };
+  assert.equal(killVerdict(aggregate).killed, false, 'an AggregateError wrapping assertions is not counted as a kill');
+  const fileLevel = { status: 1, stdout: '✖ a.test.mjs (4ms)\n', report: [{ type: 'test:fail', name: 'a.test.mjs', file: '/t/a.test.mjs', nesting: 0, failureType: 'testCodeFailure', code: 'ERR_TEST_FAILURE', causeCode: 'ERR_ASSERTION' }] };
+  assert.equal(killVerdict(fileLevel).killed, false, 'a file-level entry is never a named kill');
+  const deep = { status: 1, stdout: '✖ deep assert (0.81ms)\n  AssertionError [ERR_ASSERTION]: boom\n', report: [{ type: 'test:fail', name: 'deep assert', file: '/t/a.test.mjs', nesting: 0, failureType: 'testCodeFailure', code: 'ERR_TEST_FAILURE', causeCode: 'ERR_ASSERTION' }] };
+  assert.equal(killVerdict(deep).killed, true, 'a deep body assertion (testCodeFailure + ERR_ASSERTION) is a kill');
+  const bodyText = { status: 1, stdout: '✖ body (0.5ms)\n  AssertionError [ERR_ASSERTION]: message mentions at TestHook.run ( inside\n', report: [{ type: 'test:fail', name: 'body', file: '/t/a.test.mjs', nesting: 0, failureType: 'testCodeFailure', code: 'ERR_TEST_FAILURE', causeCode: 'ERR_ASSERTION' }] };
+  assert.equal(killVerdict(bodyText).killed, true, 'a body assertion whose message mentions a hook-looking frame is still a kill');
+});
+
+test('Q-1257 real node:test probes: async hook, done hook, suite hook and multi-line Error are not kills; deep body assert is', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const path = (await import('node:path')).default;
+  const { spawnSync } = await import('node:child_process');
+  const dir = mkdtempSync(path.join(tmpdir(), 'n7-kill-probe-'));
+  try {
+    writeFileSync(path.join(dir, 'reporter.mjs'), REPORTER_SOURCE);
+    const cases = {
+      body: "import { test } from 'node:test'; import assert from 'node:assert/strict'; test('body assert', () => { assert.equal(1, 2); });",
+      asyncHook: "import { test, before } from 'node:test'; import assert from 'node:assert/strict'; before(async () => { await assert.rejects(async () => { throw new Error('x'); }, /nope/); }); test('after async hook', () => {});",
+      doneHook: "import { test, before } from 'node:test'; import assert from 'node:assert/strict'; before((t, done) => { try { assert.equal(1, 2); } catch (e) { done(e); } }); test('after done hook', () => {});",
+      suiteHook: "import { test, describe, before } from 'node:test'; import assert from 'node:assert/strict'; describe('suite', () => { before(() => { assert.equal(1, 2); }); test('child', () => {}); });",
+      deep: "import { test } from 'node:test'; import assert from 'node:assert/strict'; const f = (n) => (n === 0 ? assert.equal(1, 2) : f(n - 1)); test('deep assert', () => { f(15); });",
+      deepHook: "import { test, before } from 'node:test'; import assert from 'node:assert/strict'; const f = (n) => (n === 0 ? assert.equal(1, 2) : f(n - 1)); before(() => { f(15); }); test('after deep hook', () => {});",
+      doneCb: "import { test, before } from 'node:test'; import assert from 'node:assert/strict'; before((t, done) => { try { assert.equal(1, 2); } catch (e) { done(e); } }); test('after done callback', () => {});",
+      errText: "import { test } from 'node:test'; test('error text', () => { throw new Error('child failed:\\n  AssertionError [ERR_ASSERTION]: inside text'); });",
+    };
+    // deepHook is the reviewer's deep-stack case: assert 15 calls deep in a before hook, so the TestHook frames fall outside the 10-frame limit.
+    const expectKilled = { body: true, asyncHook: false, doneHook: false, suiteHook: false, deep: true, deepHook: false, doneCb: false, errText: false };
+    for (const [name, src] of Object.entries(cases)) {
+      const file = path.join(dir, `${name}.test.mjs`); writeFileSync(file, src);
+      const rep = path.join(dir, `${name}.ndjson`);
+      const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${path.join(dir, 'reporter.mjs')}`, `--test-reporter-destination=${rep}`, file], { encoding: 'utf8', timeout: 30000, env: { ...childEnv(), NODE_OPTIONS: '' } });
+      const report = parseReporterReport(readFileSync(rep, 'utf8'));
+      const v = killVerdict({ status: r.status, stdout: r.stdout, report });
+      assert.equal(v.killed, expectKilled[name], `${name}: expected killed=${expectKilled[name]} (status=${r.status}, report=${JSON.stringify(report).slice(0, 240)})`);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

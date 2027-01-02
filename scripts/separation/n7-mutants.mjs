@@ -7,12 +7,14 @@
 // failing test whose own failing-test block carries an assertion (ERR_ASSERTION). A non-zero exit whose only red entries are test FILE paths (loader/import
 // failure) is reported as FILE_LEVEL_RED_ONLY; a named red whose failing block has no assertion failure (e.g. a throwing before/beforeEach hook) is reported as
 // HOOK_OR_ENV_RED_ONLY. Both are reported and not counted as kills.
-// Q-1257 (F2 Low of the Q-1019 review): the assertion must be a real `AssertionError [ERR_ASSERTION]` raised in the test body. An assert() inside a
-// before/beforeEach/after hook (stack carries TestHook.run / Test.createHook frames), or any Error whose own message/code happens to contain
-// ERR_ASSERTION, is a hook/environment failure and is reported, not counted as a kill.
+// Q-1257 (F2 Low of the Q-1019 review): the assertion must be a real `AssertionError [ERR_ASSERTION]` raised in the test body. The runner also
+// consumes a structured node:test reporter (failureType + causeCode): only `testCodeFailure` with an ERR_ASSERTION cause is a kill, so async hooks,
+// done(e) callback hooks, suite hooks (hookFailed / cancelledByParent), deep assertions without hook frames and Errors whose message happens to
+// contain ERR_ASSERTION are classified correctly. Text parsing remains as a fallback for callers with stdout only (first error line must be the
+// AssertionError headline; hook frames exclude it). Hook/environment failures are reported, not counted as kills.
 // L2 (Q-1019 R3/R4/R5 low): the control label reports the skipped runtime-test count (`skipped tests: N; not all tests ran`) when tests were skipped without
 // Docker, instead of claiming "runtime included".
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -47,9 +49,22 @@ export const parseRed = (stdout) => [...new Set([...(stdout ?? '').matchAll(/^âœ
 export const isFileLevelFailure = (name) => /(?:^|\/)[\w.-]+\.(?:test|spec)\.[cm]?[jt]sx?$/.test(name);
 export const classifyRed = (stdout) => { const red = parseRed(stdout); return { red, named: red.filter((n) => !isFileLevelFailure(n)), fileLevel: red.filter(isFileLevelFailure) }; };
 // Q-1257: only the error headline of a real AssertionError counts; ERR_ASSERTION inside an Error message or only as a `code` field does not.
-export const ASSERTION_FAILURE_RE = /^\s+AssertionError \[ERR_ASSERTION\](?::|$)/m;
-// node:test prints these stack frames when the assertion was thrown from a before/beforeEach/after hook rather than the test body.
-export const HOOK_ORIGIN_RE = /^\s+at (?:TestHook\.run(?:InAsyncScope)?|Test\.createHook)\b/m;
+export const ASSERTION_FAILURE_RE = /^\s*AssertionError \[ERR_ASSERTION\](?::|$)/;
+// node:test prints these stack frames when the assertion was thrown from a before/beforeEach/after hook rather than the test body (async hooks print `at async TestHook.run`).
+export const HOOK_ORIGIN_RE = /^\s+at (?:async )?(?:TestHook\.run(?:InAsyncScope)?|Test\.createHook)\b/m;
+// Q-1257 round 2: structured reporter. Node's test events carry details.error.failureType (testCodeFailure / hookFailed / cancelledByParent / ...) and
+// the underlying cause code; text alone cannot separate an async/deep/done(e) hook from a test body. The reporter is written into the staged tree at run time.
+export const REPORTER_SOURCE = `export default async function* reporter(source) {
+  for await (const event of source) {
+    if (event.type !== 'test:fail') continue;
+    const d = event.data || {};
+    const err = d.details?.error || {};
+    const cause = err.cause && typeof err.cause === 'object' ? err.cause : null;
+    yield JSON.stringify({ type: event.type, name: d.name ?? null, file: d.file ?? null, nesting: d.nesting ?? null, failureType: err.failureType ?? null, code: err.code ?? null, causeCode: cause ? cause.code ?? null : null }) + '\\n';
+  }
+}
+`;
+export const parseReporterReport = (text) => String(text ?? '').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((e) => e && typeof e === 'object');
 // L1 (Q-1019 R4 low): tie the assertion failure to a NAMED failing test block. The node spec reporter lists one
 // `test at <file>:<line>:<col>` block per failing test under "failing tests:"; a hook/environment failure has a plain
 // `Error: ...` in that block while an assertion failure carries `AssertionError [ERR_ASSERTION]` (or `code: 'ERR_ASSERTION'`).
@@ -65,13 +80,27 @@ export const parseFailureBlocks = (stdout) => {
     const block = text.slice(start, end);
     const m = /^âœ– (.+?) \(\d/gm.exec(block);
     if (!m) continue;
-    blocks.push({ name: m[1], fileLevel: isFileLevelFailure(m[1]), assertion: ASSERTION_FAILURE_RE.test(block) && !HOOK_ORIGIN_RE.test(block) });
+    // Text fallback (structured reporter is used in the runner, this keeps stdout-only callers sensible): the first non-empty line after the
+    // failing test title must be the AssertionError headline (an Error whose multi-line message contains an AssertionError line does not count),
+    // and the block must not carry hook frames.
+    const nl = block.indexOf('\n', m.index);
+    const afterTitle = block.slice(nl < 0 ? block.length : nl + 1).split('\n').find((l) => l.trim() !== '');
+    const headline = !!afterTitle && ASSERTION_FAILURE_RE.test(afterTitle) && !HOOK_ORIGIN_RE.test(block);
+    blocks.push({ name: m[1], fileLevel: isFileLevelFailure(m[1]), assertion: headline });
   }
   return blocks;
 };
 export const killVerdict = (r) => {
   const stdout = r?.stdout ?? '';
   const c = classifyRed(stdout);
+  if (Array.isArray(r?.report)) {
+    // Structured path (Q-1257 round 2): only a named test-body failure (failureType testCodeFailure) whose underlying cause is ERR_ASSERTION is a kill.
+    const assertedNamed = r.report
+      .filter((e) => e && e.type === 'test:fail' && e.failureType === 'testCodeFailure' && e.causeCode === 'ERR_ASSERTION' && !isFileLevelFailure(String(e.name ?? '')))
+      .map((e) => String(e.name));
+    const assertionFailure = assertedNamed.length > 0;
+    return { killed: Number.isInteger(r?.status) && r.status !== 0 && assertionFailure, assertionFailure, assertedNamed, status: r?.status, structured: true, ...c };
+  }
   const assertedNamed = parseFailureBlocks(stdout).filter((b) => !b.fileLevel && b.assertion).map((b) => b.name);
   const assertionFailure = assertedNamed.length > 0;
   return { killed: Number.isInteger(r?.status) && r.status !== 0 && assertionFailure, assertionFailure, assertedNamed, status: r?.status, ...c };
@@ -151,7 +180,21 @@ function stage() {
 }
 
 const testFiles = (staticOnly, tests = TEST_FILES) => tests.filter((t) => !(staticOnly && t.includes('runtime'))).map((t) => join('scripts/separation', t));
-const runTests = (tree, staticOnly, tests = TEST_FILES) => spawnSync(process.execPath, ['--test', ...testFiles(staticOnly, tests)], { cwd: tree, encoding: 'utf8', timeout: 900000, env: { ...process.env, N7_ROLES_DIR: '' } });
+// Node sets NODE_TEST_CONTEXT for test-worker processes; a nested `node --test` that inherits it skips running files. Strip it so the
+// runner and its tests behave the same whether they run standalone or from inside `node --test`.
+export const childEnv = () => { const e = { ...process.env, N7_ROLES_DIR: '' }; delete e.NODE_TEST_CONTEXT; return e; };
+const N7_REPORTER_FILE = '.n7-mutant-reporter.mjs';
+const N7_REPORT_FILE = '.n7-mutant-report.ndjson';
+// Q-1257 round 2: run the same tests with the spec reporter (for human-readable stdout) AND the structured reporter above, so killVerdict can use
+// failureType/causeCode instead of text heuristics. The report file lives inside the throwaway staged tree.
+const runTests = (tree, staticOnly, tests = TEST_FILES) => {
+  const reporterPath = join(tree, N7_REPORTER_FILE);
+  const reportPath = join(tree, N7_REPORT_FILE);
+  writeFileSync(reporterPath, REPORTER_SOURCE);
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${reporterPath}`, `--test-reporter-destination=${reportPath}`, ...testFiles(staticOnly, tests)], { cwd: tree, encoding: 'utf8', timeout: 900000, env: childEnv() });
+  const report = existsSync(reportPath) ? parseReporterReport(readFileSync(reportPath, 'utf8')) : [];
+  return { ...r, report };
+};
 
 const CONTROL_CACHE = new Map();
 /** Unmutated control: same staged tree and test files, no mutation. A mutant is only scored when this passes (exit 0, no red). */
