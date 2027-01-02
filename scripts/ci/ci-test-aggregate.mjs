@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// Verdict for the `CI test` aggregate job in ci-test-reusable.yml (AH-V1c #1).
+// Verdict for the `CI test` aggregate job in ci-test-reusable.yml (AH-V1c #1; static split Q-1248).
 // The old single job named `CI test` is now several parallel jobs; this aggregate keeps the check name `CI test / CI test`.
+// Q-1248: the former single `static` job is two parallel jobs (`static_tooling`, `static_unit`) sharing one input flag `run_static`;
+// both must succeed, and either one failing, cancelling, going missing or being skipped while run_static is not explicitly 'false' fails the gate.
 // Fail-safe: only 'success' passes. 'skipped' passes ONLY for a job whose input flag was explicitly false
 // (the caller decided that suite is not needed). A skip of an unconditional job, a cancel, a failure or a missing result fails.
 import { pathToFileURL } from 'node:url';
 
 // job -> input flag that may legitimately skip it (null = never skippable)
-export const JOBS = { static: 'run_static', integration: 'run_integration', money: 'run_integration', e2e: 'run_e2e' };
+export const JOBS = { static_tooling: 'run_static', static_unit: 'run_static', integration: 'run_integration', money: 'run_integration', e2e: 'run_e2e' };
 
 export function verdict({ results, flags }) {
   const problems = [];

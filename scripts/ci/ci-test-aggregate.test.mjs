@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { verdict } from './ci-test-aggregate.mjs';
 
-const ok = { static: 'success', integration: 'success', money: 'success', e2e: 'success' };
+const STATIC = ['static_tooling', 'static_unit']; // Q-1248: one input flag, two parallel jobs
+const ok = { static_tooling: 'success', static_unit: 'success', integration: 'success', money: 'success', e2e: 'success' };
 const on = { run_static: 'true', run_integration: 'true', run_e2e: 'true' };
 const off = { run_static: 'false', run_integration: 'false', run_e2e: 'false' };
 const v = (results, flags = on) => verdict({ results, flags });
@@ -13,21 +14,26 @@ test('suites disabled by input: their skips pass', () => {
 });
 // W401: an explicitly classified docs-only PR skips every heavy job, static included
 test('docs-only: every job skipped with every flag explicitly false passes', () => {
-  assert.equal(v({ static: 'skipped', integration: 'skipped', money: 'skipped', e2e: 'skipped' }, off).ok, true);
+  assert.equal(v({ static_tooling: 'skipped', static_unit: 'skipped', integration: 'skipped', money: 'skipped', e2e: 'skipped' }, off).ok, true);
 });
-test('static skipped while run_static is true, empty or missing fails (a broken static job never reads as unaffected)', () => {
-  const skipped = { ...ok, static: 'skipped' };
-  assert.equal(v(skipped, on).ok, false);
-  assert.equal(v(skipped, { ...on, run_static: '' }).ok, false);
-  assert.equal(v(skipped, { run_integration: 'false', run_e2e: 'false' }).ok, false);
+test('either static part skipped while run_static is true, empty or missing fails (a broken static job never reads as unaffected)', () => {
+  for (const part of STATIC) {
+    const skipped = { ...ok, [part]: 'skipped' };
+    assert.equal(v(skipped, on).ok, false, `${part} skipped with run_static true`);
+    assert.equal(v(skipped, { ...on, run_static: '' }).ok, false, `${part} skipped with empty run_static`);
+    assert.equal(v(skipped, { run_integration: 'false', run_e2e: 'false' }).ok, false, `${part} skipped with missing run_static`);
+  }
 });
-test('static failure or cancel fails even when run_static is false', () => {
-  for (const bad of ['failure', 'cancelled']) assert.equal(v({ ...ok, static: bad }, off).ok, false);
+test('either static part failure or cancel fails even when run_static is false', () => {
+  for (const part of STATIC) for (const bad of ['failure', 'cancelled']) assert.equal(v({ ...ok, [part]: bad }, off).ok, false, `${part} ${bad}`);
+});
+test('both static parts must be present: a missing static part fails (never silently ignored)', () => {
+  for (const part of STATIC) { const missing = { ...ok }; delete missing[part]; assert.equal(v(missing, on).ok, false, `${part} missing`); }
 });
 test('integration skipped while enabled fails', () => assert.equal(v({ ...ok, integration: 'skipped' }).ok, false));
 test('money skipped while enabled fails', () => assert.equal(v({ ...ok, money: 'skipped' }).ok, false));
 test('e2e skipped while enabled fails', () => assert.equal(v({ ...ok, e2e: 'skipped' }).ok, false));
-test('static is not excused by the integration/e2e flags', () => assert.equal(v({ ...ok, static: 'skipped' }, { run_static: 'true', run_integration: 'false', run_e2e: 'false' }).ok, false));
+test('static is not excused by the integration/e2e flags', () => { for (const part of STATIC) assert.equal(v({ ...ok, [part]: 'skipped' }, { run_static: 'true', run_integration: 'false', run_e2e: 'false' }).ok, false, part); });
 test('empty or missing flag does not excuse a skip', () => {
   assert.equal(v({ ...ok, e2e: 'skipped' }, { run_integration: 'true', run_e2e: '' }).ok, false);
   assert.equal(v({ ...ok, e2e: 'skipped' }, {}).ok, false);

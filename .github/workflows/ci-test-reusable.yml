@@ -1,7 +1,8 @@
 # Reusable quality gate: typecheck, unit tests, optional DB integration + E2E.
 # AH-V1c #1: formerly one serial job (P50 24 / P95 35 min), now parallel jobs. The final job is still named `CI test`
 # (check name `CI test / CI test` is unchanged) and is the only one callers/branch protection need to look at:
-#   static       (skipped only for a classified docs-only PR) typecheck + passport gate + unit tests (own Postgres: unit tests read the seeded DB)
+#   static_tooling (skipped only for a classified docs-only PR) secret floor, db-backup pin, passport gate, shard check, UI-kit check, web unit tests, repo tooling tests, infra tests (no Postgres)
+#   static_unit    (skipped only for a classified docs-only PR) typecheck + api/field-visit unit tests (own Postgres: unit tests read the seeded DB)
 #   integration  API integration tests in 4 shards, each with its OWN Postgres service (private DB and ports per shard)
 #   money        QA-02 money-path coverage gate (own Postgres)
 #   e2e          build + Playwright (own Postgres)
@@ -42,8 +43,8 @@ permissions:
   contents: read
 
 jobs:
-  static:
-    name: CI test (static)
+  static_tooling:
+    name: CI test (static tooling)
     if: ${{ inputs.run_static }}
     # Pinned: on the ubuntu-26.04 image `playwright install-deps` cannot find its apt packages, so E2E never ran.
     runs-on: ubuntu-24.04
@@ -59,24 +60,18 @@ jobs:
       SEED_PILOT_TENANTS: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Start Postgres
-        uses: ./.github/actions/ci-postgres
       - name: Setup Node.js dependencies
         uses: ./.github/actions/setup-node-deps
-
       - name: Block tracked OpenAI API keys in repo
         run: bash scripts/check-no-openai-secrets-in-git.sh
-
       - name: db-backup Lambda pg_dump client is at least the highest server major (W435)
         run: node --test infra/lambda/db-backup/pg-client.test.mjs
-
       - name: Passport maintenance gate (scoped authorization, tests, ar/en/fr/es guidance per active action)
         run: |
           node tools/passport-qualify/check-actions.mjs
           node tools/passport-qualify/check-scope.mjs
           node tools/passport-qualify/guidance/build.mjs --check
           node --test "tools/passport-qualify/test/*.test.mjs"
-
       - name: CI shard partition covers every integration test file exactly once
         if: ${{ inputs.run_integration }}
         run: |
@@ -84,35 +79,11 @@ jobs:
           node scripts/ci/shard-tests.mjs --cwd apps/api --glob "src/**/*.integration.test.ts" --total 4 --verify
 
       # Unit tests read the seeded database (same as the old serial job, which migrated and seeded before them).
-      - uses: ./.github/actions/ci-test-db
-        with:
-          demo: ${{ inputs.run_integration }}
-
-      - name: Typecheck (api + web)
-        # Keep both workspaces green before any deploy that can touch the API image.
-        run: npm run typecheck
-
       - name: Vendored UI kit was not edited by hand
         run: node apps/web/src/brand/cards/verify-kit.cjs
-
       - name: Unit tests (web)
         if: ${{ inputs.run_web_unit }}
         run: npm run test:unit -w web
-
-      - name: Unit tests (api)
-        if: ${{ inputs.run_api_unit }}
-        run: npm run test:unit -w api
-
-      # The root `test:unit` runs this package; the CI steps above never did (W408 coverage gap: zones and scheduling tests
-      # cited by the G01 ledger ran in no CI job). Pure library, no database; dist is already built by ci-test-db.
-      - name: Unit tests (field-visit package)
-        if: ${{ inputs.run_api_unit }}
-        run: npm run test -w @kiorly/field-visit
-
-      # W443 (lane L08): repo tooling and infra helper tests that ran in no CI job (measured from the workflow files and the test
-      # scripts). Pure node:test files, no database, no install beyond the root one. Excluded on purpose: launch-gates/tests
-      # (launch-gates.yml), scripts/ci (shard step above), scripts/business-only (business-only-journey.yml), tools/passport-qualify/test
-      # (passport step above).
       - name: Repo tooling tests (claims, mailbox, rollback, local CI, passport v2-v4, guides, ci-speed, infra lambdas and edge function)
         if: ${{ inputs.run_api_unit }}
         run: |
@@ -136,6 +107,47 @@ jobs:
         run: |
           npm ci --prefix infra --no-audit --no-fund
           npm run test:unit --prefix infra
+
+  static_unit:
+    name: CI test (static unit)
+    if: ${{ inputs.run_static }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public
+      JWT_SECRET: "ci-only-not-production-min-32-characters"
+      CI: "true"
+      NODE_ENV: test
+      ENV_TAG: test
+      PDPC_EGYPT_LAUNCH_GATE_BYPASS: "1"
+      ALLOW_DEMO_SEED: "true"
+      SEED_PILOT_TENANTS: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Start Postgres
+        uses: ./.github/actions/ci-postgres
+      - name: Setup Node.js dependencies
+        uses: ./.github/actions/setup-node-deps
+      - uses: ./.github/actions/ci-test-db
+        with:
+          demo: ${{ inputs.run_integration }}
+      - name: Typecheck (api + web)
+        # Keep both workspaces green before any deploy that can touch the API image.
+        run: npm run typecheck
+      - name: Unit tests (api)
+        if: ${{ inputs.run_api_unit }}
+        run: npm run test:unit -w api
+
+      # The root `test:unit` runs this package; the CI steps above never did (W408 coverage gap: zones and scheduling tests
+      # cited by the G01 ledger ran in no CI job). Pure library, no database; dist is already built by ci-test-db.
+      - name: Unit tests (field-visit package)
+        if: ${{ inputs.run_api_unit }}
+        run: npm run test -w @kiorly/field-visit
+
+      # W443 (lane L08): repo tooling and infra helper tests that ran in no CI job (measured from the workflow files and the test
+      # scripts). Pure node:test files, no database, no install beyond the root one. Excluded on purpose: launch-gates/tests
+      # (launch-gates.yml), scripts/ci (shard step above), scripts/business-only (business-only-journey.yml), tools/passport-qualify/test
+      # (passport step above).
 
   integration:
     name: CI test (integration ${{ matrix.shard }}/4)
@@ -273,11 +285,11 @@ jobs:
           SWAGGER_ENABLED: "false"
           TELEHEALTH_ATTENDANCE_SECONDS: "10"
 
-  # Aggregate with the historical job name: check `CI test / CI test` keeps meaning "the whole gate passed".
+  # Aggregate with the historical job name: check `CI test / CI test` keeps meaning "the whole gate passed" (both static parts included).
   ci_test:
     name: CI test
     if: always()
-    needs: [static, integration, money, e2e]
+    needs: [static_tooling, static_unit, integration, money, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     env:
