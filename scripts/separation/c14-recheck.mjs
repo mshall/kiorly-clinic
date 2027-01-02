@@ -57,7 +57,7 @@ export function c14RecheckErrors(ev, inputs, run = classify, bind = null, opts =
     if (rc !== 0 || !existsSync(out)) return fail(`classifier exited ${rc} without a report`);
     const text = readFileSync(out, 'utf8');
     const rep = JSON.parse(text); const per = rep?.prospective?.per;
-    const sum = (c) => REPO_KEYS.reduce((n, k) => n + per[k][c], 0);
+    const sum = (c) => REPO_KEYS.reduce((n, k) => n + (per[k][c] ?? 0), 0);
     const errs = [];
     const hash = createHash('sha256').update(text).digest('hex');
     if (hash !== m[3]) errs.push(`recheck: report hash ${hash.slice(0, 12)} differs from the recorded ${m[3].slice(0, 12)}`);
@@ -67,6 +67,13 @@ export function c14RecheckErrors(ev, inputs, run = classify, bind = null, opts =
       const got = sum(c); const want = ev.measured?.[`direct_push_class_${c.toLowerCase()}`];
       if (!Number.isInteger(got) || got !== want) errs.push(`recheck: class ${c} recomputed ${got} differs from the recorded ${want}`);
     }
+    // registration-only class R: an absent record field reads as 0, so a record that hides R rows fails here
+    const gotR = sum('R'); const wantR = ev.measured?.direct_push_class_r ?? 0;
+    if (gotR !== wantR) errs.push(`recheck: registration-only class R recomputed ${gotR} differs from the recorded ${wantR}`);
+    const recList = (rep?.prospective?.registrationRecords ?? []).map((v) => `${v.repo}:${v.sha}:${v.topRule}:${v.topPath}`);
+    const noteList = String(ev.notes ?? '').includes(' | registration-only ') ? String(ev.notes).split(/ \| registration-only \([^)]*\): /)[1] : 'none';
+    const noteSet = noteList === 'none' ? [] : noteList.split(' ');
+    if (recList.length !== noteSet.length || recList.some((x, i) => x !== noteSet[i])) errs.push('recheck: the registration-only list in the record notes differs from the recomputed list');
     return errs;
   } catch (e) {
     return fail(`classifier recomputation failed (${e?.name ?? 'Error'}: ${String(e?.message ?? e).slice(0, 120)})`);

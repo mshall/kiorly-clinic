@@ -88,9 +88,9 @@ import { pathToFileURL } from 'node:url';
 import { classify as classifyDocs } from '../ci/docs-only/allowlist.mjs';
 import { readNegativeControl } from './ci-negative-control-reader.mjs';
 import { buildChain, chainOk, scrubbedGitEnv } from './ah-c2-registration-chain.mjs';
-import { verifyBaseline, CLASSIFIER_VERSION } from './c14-direct-push-classifier.mjs';
+import { verifyBaseline, CLASSIFIER_VERSION, REGISTRATION_RULE_IDS, MAILBOX_DIR } from './c14-direct-push-classifier.mjs';
 
-export const TOOL_VERSION = 'ci-gate-inventory/0.3.0';
+export const TOOL_VERSION = 'ci-gate-inventory/0.4.0';
 export const REPO_KEYS = ['clinic', 'marketplace', 'provider-services', 'backend-components'];
 export const GITHUB_REPOS = {
   clinic: 'mshall/kiorly-clinic', marketplace: 'mshall/kiorly-marketplace',
@@ -390,7 +390,7 @@ export function classifierSection(report, observed, { reportSha256 = null, decla
   const b = report.baseline; const p = report.prospective; const refs = report.meta?.refs;
   if (!isObj(b) || !isObj(p) || !isObj(refs) || !isObj(p.per) || !Array.isArray(p.violations) || !Array.isArray(p.dispositionedB ?? [])) bad('missing baseline, prospective or meta.refs');
   if (!verifyBaseline(b) || p.baselineId !== b.baselineId) bad('baseline does not verify');
-  const counts = { direct: 0, A: 0, B: 0, C: 0 };
+  const counts = { direct: 0, A: 0, B: 0, C: 0, R: 0 };
   for (const k of REPO_KEYS) {
     const sha = observed.repos[k].sha;
     if (b.heads?.[k] !== sha || p.heads?.[k] !== sha || refs[k]?.candidate !== sha) bad(`${k}: heads are not the candidate ${sha.slice(0, 12)}`);
@@ -403,12 +403,24 @@ export function classifierSection(report, observed, { reportSha256 = null, decla
     if (observed.repos[k].startCommit !== hs) bad(`${k}: collector historical start is not the declared pinned historicalStart`);
     const per = p.per[k];
     if (!isObj(per) || !['direct', 'A', 'B', 'C'].every((c) => Number.isInteger(per[c]) && per[c] >= 0)) bad(`${k}: per-class counts missing`);
-    for (const c of Object.keys(counts)) counts[c] += per[c];
+    if (per.R !== undefined && !(Number.isInteger(per.R) && per.R >= 0)) bad(`${k}: per-class R count is not a non-negative integer`);
+    for (const c of Object.keys(counts)) counts[c] += per[c] ?? 0;
+    // registration-only class R (additional, never a violation): every counted R row must be listed with its rule and path
+    const regListed = (p.registrationRecords ?? []).filter((v) => v?.repo === k).length;
+    if ((per.R ?? 0) !== regListed) bad(`${k}: per-class R count ${per.R ?? 0} differs from ${regListed} listed registration records`);
     // the counts are the authority: every B/C in per must be a listed violation or a dispositioned B of this repo (ok is never trusted from the lists alone)
     const listed = p.violations.filter((v) => v?.repo === k).length + (p.dispositionedB ?? []).filter((v) => v?.repo === k).length;
     if (per.B + per.C !== listed) bad(`${k}: per-class B+C count ${per.B + per.C} differs from ${listed} listed violation/dispositioned entries`);
   }
   if (p.prospective_unauthorized_direct_code_pushes !== p.violations.length) bad('violation count differs from the violation list');
+  if (!Array.isArray(p.registrationRecords ?? [])) bad('registrationRecords is not a list');
+  const regRow = (v) => {
+    if (!isObj(v) || !REPO_KEYS.includes(v.repo) || !HEX40.test(v.sha ?? '') || v.cls !== 'B' || !REGISTRATION_RULE_IDS.includes(v.topRule) || typeof v.topPath !== 'string' || !v.topPath.startsWith(MAILBOX_DIR)) bad('malformed registration record entry');
+    return { repo: v.repo, sha: v.sha, rule: v.topRule, path: v.topPath };
+  };
+  const registration = (p.registrationRecords ?? []).map(regRow);
+  if (new Set(registration.map((x) => `${x.repo}:${x.sha}`)).size !== registration.length) bad('duplicate registration record entry');
+  for (const x of registration) if (p.violations.some((v) => v?.repo === x.repo && v?.sha === x.sha) || (p.dispositionedB ?? []).some((v) => v?.repo === x.repo && v?.sha === x.sha)) bad(`registration record ${x.sha.slice(0, 12)} is also listed as a violation or disposition`);
   // the historical section must be present and self-consistent in the same record; the original count stays visible
   const h = report.historical;
   const nn = (x) => Number.isInteger(x) && x >= 0;
@@ -420,7 +432,7 @@ export function classifierSection(report, observed, { reportSha256 = null, decla
   if (!nn(h.reconciled.B_or_C_unverified) || h.reconciled.B_or_C_unverified !== unv.length || h.reconciled.direct_push_B_plus_C !== h.verify.length) bad('historical section: unverified or B+C count differs from the verify list');
   const historical = { windowStart: Object.fromEntries(REPO_KEYS.map((k) => [k, declared.repos[k].historicalStart])), originalCount: h.original.count, originalByRepo: h.original.byRepo, bPlusC: h.verify.length, unverified: unv.map((v) => ({ repo: v.repo, sha: v.sha, cls: v.cls })), thresholdMet: unv.length === 0 };
   const row = (v, disposition) => { if (!isObj(v) || !REPO_KEYS.includes(v.repo) || !HEX40.test(v.sha ?? '') || !['B', 'C'].includes(v.cls)) bad('malformed B/C entry'); if (typeof v.topPath !== 'string' || v.topPath === '') bad(`B/C entry ${v.sha.slice(0, 12)} carries no topPath (the evidence notes entry would be unregistrable)`); return { repo: v.repo, sha: v.sha, cls: v.cls, path: v.topPath, disposition }; };
-  return { baselineId: b.baselineId, rulesDigest: b.rulesDigest, reportSha256, counts, historical, violations: p.violations.map((v) => row(v, false)), dispositioned: (p.dispositionedB ?? []).map((v) => row(v, true)) };
+  return { baselineId: b.baselineId, rulesDigest: b.rulesDigest, reportSha256, counts, historical, registration, violations: p.violations.map((v) => row(v, false)), dispositioned: (p.dispositionedB ?? []).map((v) => row(v, true)) };
 }
 
 const ZERO = 'required_checks_failing 0, undeclared_exclusions 0, new_direct_code_pushes 0, negative_controls_not_red 0';
@@ -437,7 +449,7 @@ export function measure({ declared, observed, now = new Date(), environment = 'F
     measured.new_direct_code_pushes = details.newDirectCodePushes.length;
   }
   const gate = { ...measured }; // the four gated metrics; the class counts below are reported, never a pass condition
-  if (classifier) Object.assign(measured, { direct_push_class_a: classifier.counts.A, direct_push_class_b: classifier.counts.B, direct_push_class_c: classifier.counts.C });
+  if (classifier) Object.assign(measured, { direct_push_class_a: classifier.counts.A, direct_push_class_b: classifier.counts.B, direct_push_class_c: classifier.counts.C, direct_push_class_r: classifier.counts.R });
   const t = new Date(now); const collected = new Date(observed.collectedAtUtc);
   if (Number.isNaN(t.getTime())) throw new IncompleteData(['now is not a valid timestamp']);
   if (collected.getTime() > t.getTime()) throw new IncompleteData(['observed.collectedAtUtc is in the future']);
@@ -446,7 +458,7 @@ export function measure({ declared, observed, now = new Date(), environment = 'F
   const evidence = {
     criterion: 14, kind: 'MEASURED', environment, mockOnly: false, skipped: 0,
     command, expected: ZERO, actual: line(gate), measured, shaSet,
-    ...(classifier ? { notes: `classifier baseline ${classifier.baselineId} rules ${classifier.rulesDigest} report ${classifier.reportSha256 ?? 'n/a'}; direct ${classifier.counts.direct}; B/C (repo:sha:class:path, dispositioned marked): ${[...classifier.violations, ...classifier.dispositioned].map((v) => `${v.repo}:${v.sha}:${v.cls}:${v.path}${v.disposition ? ':dispositioned' : ''}`).join(' ') || 'none'}` } : {}),
+    ...(classifier ? { notes: `classifier baseline ${classifier.baselineId} rules ${classifier.rulesDigest} report ${classifier.reportSha256 ?? 'n/a'}; direct ${classifier.counts.direct}; B/C (repo:sha:class:path, dispositioned marked): ${[...classifier.violations, ...classifier.dispositioned].map((v) => `${v.repo}:${v.sha}:${v.cls}:${v.path}${v.disposition ? ':dispositioned' : ''}`).join(' ') || 'none'} | registration-only (repo:sha:rule:path, not violations, each listed): ${classifier.registration.map((v) => `${v.repo}:${v.sha}:${v.rule}:${v.path}`).join(' ') || 'none'}` } : {}),
     executedAtUtc: iso(collected), validUntilUtc: iso(new Date(collected.getTime() + VALIDITY_HOURS * 3_600_000)),
     inputs: {
       tool: TOOL_VERSION, docsOnlyRule: DOCS_ONLY_RULE,

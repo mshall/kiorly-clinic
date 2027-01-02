@@ -42,8 +42,9 @@ import { fileURLToPath } from 'node:url';
 import { classify as classifyDocs } from '../ci/docs-only/allowlist.mjs';
 import { INPUT_PREFIXES, INPUT_EXACT } from './ah-c2-registration-chain.mjs';
 import { findInContent } from '../ci/mailbox-secret-scan.mjs';
+import { REVIEWER_FAMILIES } from '../ci/safe-merge-lib.mjs';
 
-export const CLASSIFIER_VERSION = 'c14-direct-push-classifier/0.1.0';
+export const CLASSIFIER_VERSION = 'c14-direct-push-classifier/0.2.0';
 export const REPO_KEYS = Object.freeze(['clinic', 'marketplace', 'provider-services', 'backend-components']);
 export const GITHUB_REPOS = Object.freeze({ clinic: 'mshall/kiorly-clinic', marketplace: 'mshall/kiorly-marketplace', 'provider-services': 'mshall/kiorly-provider-services', 'backend-components': 'mshall/kiorly-backend-components' });
 export const HEX40 = /^[0-9a-f]{40}$/;
@@ -84,6 +85,18 @@ const HANDOFF_ROW = /^\|.*\|\s*$/;
 export const MAX_QUEUE_BYTES = 33554432; // WORK_QUEUE.md is a large living table; the 256 KiB mailbox cap would misflag it
 export const CODE_EXT_IN_DOCS = /\.(?:mjs|cjs|js|jsx|ts|tsx|sh|bash|zsh|py|rb|sql|prisma|ya?ml|toml|ini|env|tf|tfvars|gradle|swift|kt|java|go|rs|html?|css|plist|lock)$/i;
 export const ALWAYS_CODE_RE = /^(?:\.github\/|scripts\/ci\/|\.husky\/|\.claude\/|CODEOWNERS$|\.github\/CODEOWNERS$)/;
+/** Registration-only class R (C14 corrective integration, 2 Jan 2027). NOT a fourth threshold class: a direct push keeps its original class
+ * (B) and gains an additional `registration` field. R exists because legitimate review and evidence registration are mailbox additions that
+ * carry consumed review keys, and every one of them was a class B violation (the window could never reach zero). R is a closed, per-file rule set
+ * (registrationFileCheck) plus per-commit rules (registrationOfCommit). It applies to the PROSPECTIVE window only; the historical window is
+ * untouched. Every R row is listed one by one in the report and in the evidence notes; it is never dropped. */
+export const REGISTRATION_RULE_IDS = Object.freeze(['B_MAILBOX_REVIEW_RECORD', 'B_MAILBOX_AUTHOR_UNION', 'B_MAILBOX_REVIEW_KEYS_UNCONSUMED']);
+export const REGISTRATION_SUBJECT = /^docs(?:\([a-z0-9][a-z0-9,._ -]*\))?: \S/;
+export const REGISTRATION_MAX_FILES = 5;
+export const REGISTRATION_INERT_KEYS = Object.freeze(['review-pr', 'review-repo', 'review-head']);
+export const REGISTRATION_RECORD_KEYS = Object.freeze(['review-verdict', 'bound-head', 'review-head', 'review-pr', 'review-reviewer', 'review-session', 'review-independence', 'review-risk', 'criterion', 'review-repo']);
+export const EXCLUDED_REVIEWER_TOKENS = Object.freeze(['chatgpt', 'codex', 'openai', 'gpt']);
+export const REPO_ALIASES = Object.freeze({ clinic: 'clinic', 'kiorly-clinic': 'clinic', marketplace: 'marketplace', 'kiorly-marketplace': 'marketplace', 'provider-services': 'provider-services', 'kiorly-provider-services': 'provider-services', 'backend-components': 'backend-components', 'kiorly-backend-components': 'backend-components' });
 /** Informational labels only (a doc that is not class A is class B whether or not it matches). */
 export const GOVERNANCE_PREFIXES = Object.freeze(['_docs/governance/', '_docs/architecture-hardening/', '_docs/ip-governance/', '_docs/launch-gates/', '_docs/release-rollback/', '_docs/service-separation/', '_docs/runbooks/', '_docs/v22/', '_docs/agent-access/', '_docs/founder-approvals/']);
 
@@ -96,6 +109,9 @@ export const RULES_DESCRIPTOR = Object.freeze({
   mailboxName: MAILBOX_NAME.source, queue: QUEUE_RE.source, progress: PROGRESS_RE.source, maxRecordBytes: MAX_RECORD_BYTES, maxQueueBytes: MAX_QUEUE_BYTES,
   codeExtInDocs: CODE_EXT_IN_DOCS.source, alwaysCode: ALWAYS_CODE_RE.source,
   verifierInputPrefixes: INPUT_PREFIXES, verifierInputExact: INPUT_EXACT,
+  registration: { ids: REGISTRATION_RULE_IDS, subject: REGISTRATION_SUBJECT.source, maxFiles: REGISTRATION_MAX_FILES, inertKeys: REGISTRATION_INERT_KEYS, recordKeys: REGISTRATION_RECORD_KEYS, excludedReviewerTokens: EXCLUDED_REVIEWER_TOKENS, reviewerFamilies: REVIEWER_FAMILIES, repoAliases: REPO_ALIASES,
+    window: 'prospective only; the historical window is never reclassified',
+    rule: 'commit: one parent, docs subject, at most 5 files, every change is class A or an R-eligible mailbox add (B_MAILBOX_REVIEW_RECORD, _AUTHOR_UNION, _REVIEW_KEYS_UNCONSUMED); file: status A, modes 000000 to 100644, mailbox name, UTF-8 text without shebang, closed front matter, no command key, no secret-like content, from and filename from-token equal and in the operational reviewer pool, verdict records also need review-reviewer in the pool, a 40-hex review-head that is the named repo candidate or an existing commit associated with review-pr (not another repo candidate) and a bound-head equal to it, inert records only the keys review-pr, review-repo, review-head; reported separately, never a violation, never dropped' },
   precedence: 'C > B > A; A is a narrow allowlist, docs default to B, non-docs default to C, root *.md is B',
   frontMatterScan: 'to closing --- with no line cap; unclosed block stays B (B_MAILBOX_FRONTMATTER_UNREADABLE); one pair of surrounding quotes stripped from values',
   thresholds: THRESHOLDS,
@@ -297,6 +313,100 @@ export function classifyCommit(changes, ctx = {}) {
 }
 const pick = (o, ks) => Object.fromEntries(ks.map((k) => [k, o[k]]));
 
+// ---------------------------------------------------------------- registration-only class R (prospective window, additional field)
+const normId = (v) => String(v ?? '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+/** Reviewer pool family, the same rule as scripts/ci/safe-merge-lib.mjs poolFamily (which is not exported; a parity test pins both). */
+export function poolFamily(id) {
+  const n = normId(id);
+  if (!n || n.split('-').some((t) => EXCLUDED_REVIEWER_TOKENS.includes(t))) return null;
+  const fam = n.split('-')[0];
+  return REVIEWER_FAMILIES.includes(fam) ? fam : null;
+}
+/** `review-repo` value -> { keys, unknown } over the four repos; a comma or space list is allowed; `mshall/` prefix allowed. */
+export function repoKeysOf(value) {
+  const parts = String(value ?? '').split(/[,\s]+/).map((x) => x.trim().toLowerCase().replace(/^mshall\//, '')).filter(Boolean);
+  const keys = []; const unknown = [];
+  for (const x of parts) { const k = REPO_ALIASES[x]; if (k) { if (!keys.includes(k)) keys.push(k); } else unknown.push(x); }
+  return { keys, unknown };
+}
+const PR_LIST = /^(?:none|\d{1,6}(?:\s*,\s*\d{1,6})*)$/;
+
+/** One R-eligible mailbox add. ch = classifyChange input, rule = its class B rule, reg = { heads, resolveHead(repoKey, sha, pr) -> { ok, via } }.
+ * Returns { ok, reasons: [code...], info }. Pure apart from resolveHead. */
+export function registrationFileCheck(ch, rule, reg = {}) {
+  const reasons = []; const no = (c) => { reasons.push(c); };
+  const info = { path: ch.path, rule };
+  if (!REGISTRATION_RULE_IDS.includes(rule)) no('R_RULE_NOT_ELIGIBLE');
+  if (ch.status !== 'A' || ch.oldMode !== '000000' || ch.newMode !== '100644') no('R_NOT_PLAIN_ADD');
+  if (!ch.path.startsWith(MAILBOX_DIR) || ch.path.slice(MAILBOX_DIR.length).includes('/') || !MAILBOX_NAME.test(ch.path.slice(MAILBOX_DIR.length))) no('R_NAME');
+  const t = textOf(ch.content);
+  if (!t.ok) { no('R_CONTENT_UNREADABLE'); return { ok: false, reasons, info }; }
+  if (t.text.startsWith('#!')) no('R_SHEBANG');
+  const fm = frontMatter(t.text);
+  if (!fm.present || !fm.closed) { no('R_FRONTMATTER'); return { ok: false, reasons, info }; }
+  if (fm.keys.has('command')) no('R_COMMAND_KEY');
+  if (findInContent(ch.path, t.text).length) no('R_SECRET_LIKE');
+  const v = fm.values; const type = (v.type ?? '').toUpperCase();
+  const from = v.from ?? ''; info.from = from;
+  if (!poolFamily(from)) no('R_FROM_NOT_IN_POOL');
+  const rest = ch.path.slice(MAILBOX_DIR.length).replace(/^\d{8}T\d{4}Z\d?-/, '').toLowerCase();
+  if (!from || !rest.startsWith(`${from.toLowerCase()}-to-`)) no('R_FROM_NAME_MISMATCH');
+  const grant = [...fm.keys].filter((k) => REGISTRATION_RECORD_KEYS.includes(k));
+  const repos = repoKeysOf(v['review-repo']);
+  const head = v['review-head'] ?? '';
+  const needHead = rule === 'B_MAILBOX_REVIEW_RECORD' || rule === 'B_MAILBOX_AUTHOR_UNION';
+  if (rule === 'B_MAILBOX_REVIEW_RECORD') {
+    if (type !== 'ANSWER' || !v['review-verdict']) no('R_NOT_A_VERDICT_RECORD');
+    info.reviewer = v['review-reviewer'] ?? '';
+    if (!poolFamily(info.reviewer)) no('R_REVIEWER_NOT_IN_POOL');
+    if (v['bound-head'] !== undefined && v['bound-head'].toLowerCase() !== head.toLowerCase()) no('R_BOUND_HEAD_DIFFERS');
+    if (v.criterion !== undefined && !/^\d{1,2}$/.test(v.criterion)) no('R_CRITERION');
+  } else if (rule === 'B_MAILBOX_AUTHOR_UNION') {
+    if (type !== 'REQUEST') no('R_NOT_A_REQUEST');
+    for (const k of grant) if (!REGISTRATION_INERT_KEYS.includes(k)) no(`R_KEY_${k.toUpperCase().replace(/-/g, '_')}`);
+  } else {
+    if (fm.keys.has('review-verdict')) no('R_UNCONSUMED_HAS_VERDICT');
+    for (const k of grant) if (!REGISTRATION_INERT_KEYS.includes(k)) no(`R_KEY_${k.toUpperCase().replace(/-/g, '_')}`);
+  }
+  if (fm.keys.has('review-pr') && !PR_LIST.test(v['review-pr'] ?? '')) no('R_REVIEW_PR_VALUE');
+  if (needHead || fm.keys.has('review-head')) {
+    if (!HEX40.test(head)) no('R_HEAD_NOT_40HEX');
+    if (!repos.keys.length || repos.unknown.length) no('R_REPO_UNKNOWN');
+    if (HEX40.test(head) && repos.keys.length && !repos.unknown.length) {
+      info.head = head; info.repos = repos.keys;
+      const otherCand = Object.keys(reg.heads ?? {}).filter((k) => reg.heads[k] === head && !repos.keys.includes(k));
+      if (otherCand.length) no('R_HEAD_IS_OTHER_REPO_CANDIDATE');
+      else {
+        const pr = /^\d/.test(v['review-pr'] ?? '') ? v['review-pr'].split(',')[0].trim() : null;
+        const res = typeof reg.resolveHead === 'function' ? repos.keys.map((k) => ({ k, r: reg.resolveHead(k, head, pr) })).find((x) => x.r?.ok) : null;
+        if (!res) no('R_HEAD_UNRESOLVED'); else info.via = `${res.k}:${res.r.via}`;
+      }
+    }
+  }
+  return { ok: reasons.length === 0, reasons, info };
+}
+
+/** Commit-level R decision. commit = { parentCount, subject }; changes = classifyCommit inputs (with content), perFile = classifyCommit(...).perFile. Only a commit whose every change
+ * is class A or an R-eligible mailbox add can be R. Returns { ok, reasons, files }. */
+export function registrationOfCommit(commit, changes, perFile, reg = {}) {
+  const reasons = []; const files = [];
+  if (commit.parentCount !== 1) reasons.push('R_PARENTS');
+  if (!REGISTRATION_SUBJECT.test(commit.subject ?? '')) reasons.push('R_SUBJECT');
+  if (changes.length > REGISTRATION_MAX_FILES) reasons.push('R_TOO_MANY_FILES');
+  let eligible = 0;
+  changes.forEach((ch, i) => {
+    const pf = perFile[i];
+    if (/^(?:scripts\/|\.github\/|tools\/)/.test(ch.path) || INPUT_EXACT.includes(ch.path) || INPUT_PREFIXES.some((x) => ch.path.startsWith(x))) { reasons.push(`R_FORBIDDEN_PATH ${ch.path}`); return; }
+    if (pf.cls === 'A') return;
+    if (pf.cls !== 'B' || !REGISTRATION_RULE_IDS.includes(pf.rule)) { reasons.push(`R_CHANGE_NOT_ELIGIBLE ${ch.path} ${pf.cls}/${pf.rule}`); return; }
+    const r = registrationFileCheck(ch, pf.rule, reg);
+    eligible += 1; files.push({ ...r.info, ok: r.ok, reasons: r.reasons });
+    for (const c of r.reasons) reasons.push(`${c} ${ch.path}`);
+  });
+  if (eligible === 0) reasons.push('R_NO_ELIGIBLE_FILE');
+  return { ok: reasons.length === 0, reasons, files };
+}
+
 // ---------------------------------------------------------------- the original metric, reproduced exactly
 export function originalCounted(commit, acceptedShas = new Set()) {
   if (commit.prNumbers.length > 0) return false;
@@ -396,8 +506,42 @@ export function attachDirectClasses(commits, git, docRefs) {
   return commits;
 }
 
+/** Review-head resolver for class R. Order: the named repo candidate, an existing commit object in that repo's local git dir, the recorded cache,
+ * then (online only) GitHub GET (a GitHub answer is cached with its via label, so an offline re-run reproduces the same report): the commit exists and, when review-pr is numeric, is associated with that pull request. Offline with no cache
+ * entry the head is NOT resolved (fail closed). Every decision is kept for the report (`audit()`), so the report hash binds them. */
+export function makeHeadResolver({ heads, gitDirs, gh = null, cache = {}, makeGitFn = makeGit }) {
+  const audit = new Map(); const fresh = { ...cache };
+  const fn = (repoKey, sha, pr = null) => {
+    const key = `${repoKey}:${sha}:${pr ?? '-'}`;
+    if (audit.has(key)) return audit.get(key);
+    let r;
+    if (heads?.[repoKey] === sha) r = { ok: true, via: 'candidate' };
+    else {
+      let local = false;
+      if (gitDirs?.[repoKey]) { try { makeGitFn(gitDirs[repoKey])(['cat-file', '-e', `${sha}^{commit}`]); local = true; } catch { local = false; } }
+      if (local) r = { ok: true, via: 'local-object' };
+      else if (cache[key] && typeof cache[key] === 'object' && Object.hasOwn(cache, key)) r = { ok: cache[key].ok === true, via: String(cache[key].via) };
+      else if (!gh) r = { ok: false, via: 'unresolved-offline' };
+      else {
+        try {
+          const repoPath = GITHUB_REPOS[repoKey];
+          const c = JSON.parse(gh(['api', `repos/${repoPath}/commits/${sha}`]));
+          let ok = c?.sha === sha;
+          if (ok && pr) { const ps = JSON.parse(gh(['api', `repos/${repoPath}/commits/${sha}/pulls`])); ok = Array.isArray(ps) && ps.some((x) => String(x?.number) === String(pr)); }
+          r = { ok, via: 'github' };
+        } catch { r = { ok: false, via: 'github' }; }
+        fresh[key] = { ok: r.ok, via: r.via };
+      }
+    }
+    audit.set(key, r); return r;
+  };
+  fn.audit = () => [...audit].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([key, v]) => ({ key, ok: v.ok, via: v.via }));
+  fn.cache = () => fresh;
+  return fn;
+}
+
 /** Full per-repo analysis of the direct (no merged PR) commits of start..head. */
-export function analyzeRange({ repo, git, start, head, prAttribution, accepted = [], docRefs = null }) {
+export function analyzeRange({ repo, git, start, head, prAttribution, accepted = [], docRefs = null, registration = null }) {
   const commits = listRange(git, start, head);
   const acceptedShas = new Set(accepted);
   const rows = [];
@@ -416,7 +560,10 @@ export function analyzeRange({ repo, git, start, head, prAttribution, accepted =
   for (const row of rows) {
     if (row.prNumbers.length > 0) { row.direct = false; row.originalCounted = false; row.cls = null; continue; }
     row.direct = true;
-    const res = classifyCommit(row.changes.map((ch) => (withContent(git, ch, blobs))), { docRefs });
+    const withC = row.changes.map((ch) => (withContent(git, ch, blobs)));
+    const res = classifyCommit(withC, { docRefs });
+    // registration-only class R: an ADDITIONAL field on a class B row of the prospective window (registration != null); the class itself is never changed
+    row.registration = registration && res.cls === 'B' ? registrationOfCommit({ parentCount: row.parents, subject: row.subject }, withC, res.perFile, registration) : null;
     row.originalCounted = originalCounted(row, acceptedShas);
     row.acceptedByDeclared = acceptedShas.has(row.sha);
     row.cls = res.cls; row.rules = res.rules; row.topRule = res.topRule ?? null; row.topPath = res.topPath ?? null;
@@ -510,7 +657,7 @@ export function verifyBaseline(b) {
 export function evaluateProspective(baseline, observed, opts = {}) {
   for (const k of Object.keys(opts)) if (k !== 'dispositions') throw new ClassifierRefusal(`prospective evaluation takes no option ${k}: thresholds are fixed at zero, there are no exemptions, no author list`);
   if (!verifyBaseline(baseline)) throw new ClassifierRefusal('baseline does not verify (edited or built by another rule set)');
-  const per = {}; const violations = []; const classA = []; const dispositioned = [];
+  const per = {}; const violations = []; const classA = []; const dispositioned = []; const registrationRecords = [];
   const everyRow = REPO_KEYS.flatMap((k) => (observed.repos[k]?.rows ?? []).filter((r) => r.direct));
   const disp = validateDispositions(opts.dispositions, everyRow);
   for (const [sha] of disp) if (everyRow.find((r) => r.sha === sha).cls === 'C') throw new ClassifierRefusal(`prospective class C direct push ${sha} cannot be dispositioned: zero, no exemption`);
@@ -518,16 +665,19 @@ export function evaluateProspective(baseline, observed, opts = {}) {
     const o = observed.repos[k]; if (!o) throw new ClassifierRefusal(`observed missing ${k}`);
     if (o.start !== baseline.heads[k]) throw new ClassifierRefusal(`${k}: window does not start at the baseline head ${baseline.heads[k].slice(0, 12)}`);
     const direct = o.rows.filter((r) => r.direct);
-    per[k] = { commits: o.rows.length, direct: direct.length, A: 0, B: 0, C: 0, NONE: 0, originalRuleCount: direct.filter((r) => r.originalCounted).length };
+    per[k] = { commits: o.rows.length, direct: direct.length, A: 0, B: 0, C: 0, R: 0, NONE: 0, originalRuleCount: direct.filter((r) => r.originalCounted).length };
     for (const r of direct) {
-      per[k][r.cls] += 1;
+      // every direct row lands in exactly one of: dispositionedB, registrationRecords (class B rows that meet the R rules), violations, classA
+      const registered = r.cls === 'B' && r.registration?.ok === true && !disp.has(r.sha);
+      if (registered) per[k].R += 1; else per[k][r.cls] += 1;
       if (disp.has(r.sha)) dispositioned.push({ repo: k, sha: r.sha, cls: r.cls, topRule: r.topRule, topPath: r.topPath, subject: r.subject, ...disp.get(r.sha) });
-      else if (r.cls === 'B' || r.cls === 'C') violations.push({ repo: k, sha: r.sha, cls: r.cls, topRule: r.topRule, topPath: r.topPath, subject: r.subject });
+      else if (registered) registrationRecords.push({ repo: k, sha: r.sha, cls: r.cls, topRule: r.topRule, topPath: r.topPath, subject: r.subject, files: r.registration.files.map((f) => pick(f, ['path', 'rule', 'from', 'reviewer', 'head', 'repos', 'via'])) });
+      else if (r.cls === 'B' || r.cls === 'C') violations.push({ repo: k, sha: r.sha, cls: r.cls, topRule: r.topRule, topPath: r.topPath, subject: r.subject, ...(r.registration ? { registrationRefused: r.registration.reasons.slice(0, 8) } : {}) });
       else if (r.cls === 'A') classA.push({ repo: k, sha: r.sha, topRule: r.topRule });
     }
   }
   const count = violations.length;
-  return { baselineId: baseline.baselineId, heads: baseline.heads, per, prospective_unauthorized_direct_code_pushes: count, definition: 'class C direct pushes (never exemptable) plus class B direct pushes without an independent exact-sha disposition; class A reported separately; author never read', threshold: 0, met: count === 0, violations, dispositionedB: dispositioned, classA_visible: classA.length, classA };
+  return { baselineId: baseline.baselineId, heads: baseline.heads, per, prospective_unauthorized_direct_code_pushes: count, definition: 'class C direct pushes (never exemptable) plus class B direct pushes that are neither an independent exact-sha disposition nor a registration-only record (class R, listed in registrationRecords); class A reported separately; author never read', threshold: 0, met: count === 0, violations, dispositionedB: dispositioned, registration_records: registrationRecords.length, registrationRecords, classA_visible: classA.length, classA };
 }
 
 // ---------------------------------------------------------------- CLI
@@ -549,6 +699,8 @@ export function main(argv) {
   const cacheDir = arg('--attr-cache', argv);
   const gh = argv.includes('--no-gh') ? null : makeGh();
   const baseline = buildBaseline(heads);
+  const headCacheFile = cacheDir ? join(cacheDir, 'review-heads.json') : null;
+  const resolveHead = makeHeadResolver({ heads, gitDirs, gh, cache: headCacheFile && existsSync(headCacheFile) ? readJson(headCacheFile) : {} });
   const hist = { repos: {} }; const prosp = { repos: {} }; const meta = { refs: {} };
   for (const k of REPO_KEYS) {
     const git = makeGit(gitDirs[k]);
@@ -568,7 +720,7 @@ export function main(argv) {
       let attr;
       if (cacheFile && existsSync(cacheFile)) attr = readJson(cacheFile);
       else { if (!gh) throw new ClassifierRefusal('no cache and --no-gh given'); attr = attributePrs(k, shas, gh); if (cacheFile) { mkdirSync(cacheDir, { recursive: true }); writeFileSync(cacheFile, JSON.stringify(attr)); } }
-      (which === 'hist' ? hist : prosp).repos[k] = analyzeRange({ repo: k, git, start: s, head: h, prAttribution: attr, accepted: which === 'hist' ? accepted : [], docRefs });
+      (which === 'hist' ? hist : prosp).repos[k] = analyzeRange({ repo: k, git, start: s, head: h, prAttribution: attr, accepted: which === 'hist' ? accepted : [], docRefs, registration: which === 'prosp' ? { heads, resolveHead } : null });
     }
   }
   const rowsOut = arg('--rows-out', argv);
@@ -576,9 +728,11 @@ export function main(argv) {
   const disp = loadDispositions(arg('--dispositions', argv));
   const historical = reconcileHistorical(hist, { dispositions: disp.historical });
   const prospective = evaluateProspective(baseline, prosp, { dispositions: disp.prospective });
+  meta.registration = { window: 'prospective', resolvedHeads: resolveHead.audit() };
+  if (headCacheFile) { mkdirSync(cacheDir, { recursive: true }); writeFileSync(headCacheFile, JSON.stringify(resolveHead.cache())); }
   const report = { generatedBy: CLASSIFIER_VERSION, note: 'LOCAL read-only measurement, not C14 evidence, not an acceptance of any commit', baseline, meta, historical, prospective };
   writeFileSync(out, JSON.stringify(report, null, 1));
-  console.error(`original ${historical.original.count} ${JSON.stringify(historical.original.byRepo)}; classes ${JSON.stringify(historical.classes.total)}; reconciled B+C ${historical.reconciled.direct_push_B_plus_C}; prospective ${prospective.prospective_unauthorized_direct_code_pushes}`);
+  console.error(`original ${historical.original.count} ${JSON.stringify(historical.original.byRepo)}; classes ${JSON.stringify(historical.classes.total)}; reconciled B+C ${historical.reconciled.direct_push_B_plus_C}; prospective ${prospective.prospective_unauthorized_direct_code_pushes}; registration-only ${prospective.registration_records}`);
   return 0;
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) { try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(`${e.name}: ${e.message}`); process.exitCode = e instanceof ClassifierRefusal ? 2 : 3; } }
