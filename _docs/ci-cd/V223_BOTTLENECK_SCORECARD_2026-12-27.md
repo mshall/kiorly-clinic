@@ -103,3 +103,33 @@ Caveat: file timestamps are agent-assigned labels and run ahead of wall clock, s
 - Cancellation cause, queue cause, and the Marketplace `ci` P95 cause are not established.
 - Rate limit: the first collection attempt hit the shared GitHub API limit (5,000/hour across all agents) and waited for the reset; the final run used about 80 calls and refuses to start below 400 remaining calls.
 - Private repositories have Actions disabled (V22.2 matrix), so they are not scored.
+
+## 6. Follow-up 2027-01-02 — Clinic CI speed: held local heads, gaps, next candidate (measurement only; docs only)
+
+Read-only `gh`; no workflow edit; no billed-minute claim. Sources: `CI_SPEED_MEASUREMENT_2027-01-01.md` (proposals 1–3; runs `53061726645`, `53056103039`, `53056093914`, `53056085588`, `53056076611`, `53056066035`, `53056057003`, `53052260354`, `53052248765`, `53052093615`), `CI_SPEED_E2E_TAIL_MEASUREMENT_2027-01-02.md` (20 most recent `ci-test.yml` runs; 18 e2e jobs, 17 success + 1 cancelled), the Q-1247/Q-1248/Q-1250–Q-1251 measurements and the V22.2 e2e timing ANSWER (`20270102T1005Z-deepseek-to-claude-coordinator-claude-kiorly-master-ANSWER-v222-e2e-job-timing-no-repo-change.md`; recent sample `53208306720`, `53208333310`, `53208338256`, `53208362354`, `53208372616`, `53213724843`, `53220291068`, `53241999408`, `53245522699`, `53247933013`). All held heads are local-only; **no CI run has been measured for any of them**, so every gain below is ESTIMATE.
+
+### 6.1 Addressed by a held local head (ESTIMATE; none measured in CI)
+
+| Proposal | Held head(s) | Status | Measured cost basis | ESTIMATE gain | Hold / order |
+|---|---|---|---|---|---|
+| 1 static split | `d1c8e0118` (Q-1248) + Lows `a11e0588a` / `2c7e1abbb` | APPROVE at exact heads; local-only | static job median 452 s, max 569 s (proposal 1) | −150 to −220 s critical path (proposal 1); Q-1248 review reported about −190 s on the static critical path | Q-1245/Q-1255; Q-1255 order: second (after Q-1247) |
+| 2 shard rebalance | `3ef276e51` (Q-1247) + Low `abba41943` | APPROVE at exact heads; local-only | shard medians 394 / 313 / 347 / 300 s (1/4 ~31 % slower than 4/4); new plan 346 files in 4 shards 85/86/88/87 | −50 to −100 s off the slowest shard; predicted about −66 s median slowest shard in the Q-1247 request | Q-1255 order: first; Q-1245 publication |
+| 3 e2e build reuse (held alternative) | `7838b2b2c` (Q-1250/Q-1251); fail-closed/guard Lows `e5f489901`, `4221f4abb`, `9009a4999`, `5f7244b62` (Q-1256–Q-1261) | APPROVE at exact heads; local-only | e2e `Build API and web for E2E` median 97–102 s (71–125 s) of the 243–252 s e2e job; setup/build/DB about 80 % of the job (tail doc) | removes the ~100 s build from the e2e job but adds a parallel `e2e_build` job; chain ESTIMATE ~270–280 s vs 243–252 s today + one runner job | Q-1255: held; released only if a real run shows it faster |
+
+The Q-1257/Q-1259 N7 stack and the Q-894/Lows test heads are evidence-only and are not counted as speed changes.
+
+### 6.2 Not addressed by any held head
+
+- **e2e tail:** setup/build/DB steps are ~192 s of a 243 s median job (tail doc; Build 97–102 s, ci-test-db 32–34 s, Postgres 19–20 s, deps 8–11 s, Playwright cache+install ~19 s); test time is only ~48–53 s (golden 36–41 + telehealth 12). Runner queue is a separate tail (3 of 18 runs waited 111 / 318 / 391 s). The rare Playwright apt `install-deps` tail (median 16 s; **252 s once in run `53056085588` on a cache hit**) is in no held head.
+- **Do not split e2e** (tail doc recommendation confirmed by my ANSWER): tests are ~20 % of the job; a two-shard split duplicates ~192 s setup/build and adds a runner job (extra runner forbidden).
+- **Marketplace `ci` P95 91.1 min, cancellation churn** (Marketplace 18.4 %, `ci` 30.0 %; Clinic `CI test` 19.3 %), **Marketplace queue P95 7.0 min**, **fan-out** (36 jobs P95), **provider-services `ci` failure 40.2 %** — untouched by any Clinic head.
+- **Clinic `ip-exposure` failures** (42.3 % in the Dec window): still red on 2027-01-02 — latest run `53249270576` at `fde093f26` failure 04:38Z, 24 content matches in 16 files + 1 structural S2 (Q-1263 map); Q-1228 owner decision open.
+- **Review-queue accumulation** (section 4): not re-measured; no claim here.
+
+### 6.3 Next candidate with a measured cost
+
+1. **Measure the held heads in real CI runs first** (RULING `20270102T0630Z`: Q-1247 first, then Q-1248, before/after wall time from real PR runs): the −66 s (shard) and −150 to −220 s (static split) ESTIMATES need a window; the e2e build-reuse `7838b2b2c` needs a real run to beat 243–252 s or stays local.
+2. **Next unbuilt candidate: pre-bake Playwright system dependencies on the runner image** (or an equivalent cached install; runner/infra owner, no repo edit and no extra runner). Measured cost: `Install Playwright (Chromium)` median **16 s** per e2e job (11–31 s, n=18 tail sample; 16 s median, 16–31 s in the recent 10-run sample) plus the one **252 s** apt tail in run `53056085588` (cache hit; ~236 s above the median). ESTIMATE: about **−16 s on every e2e job** and caps the ~240 s apt tail.
+3. If Q-1250/Q-1251 is rejected for not being faster, the only in-job repo alternative is to overlap `npx playwright install-deps chromium` with the e2e build: ESTIMATE **−16 s median**, up to ~**−120 s** on an apt-tail run (526 → ~400 s); it edits the same e2e job as the held stack and would be superseded by it, so it is not proposed while `7838b2b2c` is held.
+
+Limits: the per-step figures are wall seconds from the jobs API for the cited runs, not billed minutes; held-head gains are ESTIMATE until a real CI run; no savings claim is made.
