@@ -12,29 +12,44 @@ Status: procedure and blank template. Nothing here grants a window, approves or 
 - Form: a new file `_docs/agent-mailbox/<UTC>-claude-coordinator-to-all-GRANT-cp03-<short-scope>.md`, docs-only commit on `main`, then `scripts/mailbox-notify.sh <file>`. Record the grant id in the register row of the action.
 - Never edit an issued GRANT. To change anything, issue a new one that names the one it supersedes.
 
-## 3. Preconditions (all measured on the same UTC day as issue; numbers and booleans only)
+## 3. Preconditions, in two stages
+The existing sitting documents require the GRANT before the founder starts. That order is kept. Readings only the sitting can take are checked in stage 2.
+
+- Stage 1, issue: the GRANT is issued before the founder starts. Each predicate is `MEASURED` (value and time) or, only for P1, P2, P4 and an in-sitting review, `STAGE2`. Any other missing value means no GRANT.
+- Stage 2, before each gated command: the operator takes or re-reads P1 to P4 and confirms the reviews the command needs (for example the saved-plan sha256 APPROVE). A `STAGE2` item that has not passed blocks the command.
+
 | # | Predicate | Pass threshold | How it is read | On fail |
 |---|---|---|---|---|
-| P1 | Deploy host free disk | at least 12 GiB | same-day host read (Q-019 / CP-03 commands) | no GRANT |
-| P2 | Host available memory | at least 1024 MiB (ruling item 2; replaces the older 600 MB text) | Q-019 document `kiorly-test-provider-split-read`, parameter `view=host` | no GRANT |
-| P3 | Deploy lock | free, and no deploy in progress on any product sharing the host | host lock read and `gh run list` for the deploy workflows | no GRANT, wait |
-| P4 | Terraform state lock object | absent (`head-object` on the `.tflock` key returns 404) | `CP23_Q019_SSO_SITTING_PREP_2026-12-31.md` Step 1 | no GRANT |
-| P5 | Head SHA | 40 hex, equals live `origin/main` (or the named repo head) and CI required checks green | `git rev-parse`, `gh run list` | no GRANT |
-| P6 | Reviews bound to that head | every APPROVE the action needs names that SHA | mailbox records | no GRANT |
-| P7 | Action-specific prerequisites | the prerequisite rows of the action's own runbook are READY with evidence | the runbook | no GRANT |
+| P1 | Deploy host free disk | at least 12 GiB | same-day host read (Q-019 / CP-03 commands) | STOP |
+| P2 | Host available memory | at least 1024 MiB (ruling item 2; replaces the older 600 MB text) | Q-019 document `kiorly-test-provider-split-read`, parameter `view=host` | STOP |
+| P3 | Deploy lock | free, and no deploy in progress on any product sharing the host | host lock read and `gh run list` for the deploy workflows | STOP, wait |
+| P4 | Terraform state lock object | absent (`head-object` on the `.tflock` key returns 404) | `CP23_Q019_SSO_SITTING_PREP_2026-12-31.md` Step 1 | STOP |
+| P5 | Pinned code head | `head_sha` is 40 hex with green CI required checks, and `git diff --name-only <head_sha> origin/main` lists only `_docs/**` paths (so the GRANT commit and docs commits do not end it) | `git fetch`, `git diff`, `gh run list --commit <head_sha>` | STOP |
+| P6 | Reviews bound to that head | every APPROVE due at that stage names that SHA (or the exact plan sha256) | mailbox records | STOP |
+| P7 | Action-specific prerequisites | the prerequisite rows of the action's own runbook that are due at that stage are READY with evidence | the runbook | STOP |
 
-A reading that cannot be taken is `UNVERIFIED`, which is a fail. A value from an earlier day never counts. Reads that need a founder session are taken by the founder in the sitting before the gated step, and the GRANT is issued only after they are posted.
+A reading that cannot be taken is `UNVERIFIED`, which is a fail. A value from an earlier day never counts. At issue and before a gated command, a P1 to P4 reading is at most 60 minutes old. P3 and P4 are always re-read immediately before each gated command.
+
+The operator checks out exactly `head_sha` for the run. For a GRANT naming another repo, P5 uses that repo's `origin/main` with the paths its runbook allows to move, listed in the GRANT; with none listed, any move ends the window.
 
 ## 4. Expiry and revocation
 - `expires_utc` is required: at most 6 hours after issue and never later than 23:59:59Z of the issue day.
-- It ends early, with no further action needed, when: any predicate P1 to P6 stops holding; the named head moves; a STOP line of the runbook fires; the action set is complete; or the coordinator posts a revocation (`GRANT-REVOKE` file naming the grant id).
+- It ends early, with no further action needed, when: any predicate P1 to P7 stops holding; a STOP line of the runbook fires; the action set is complete; a newer GRANT names it in `supersedes`; or a revocation exists.
+- Revocation: `_docs/agent-mailbox/<UTC>-claude-coordinator-to-all-GRANT-REVOKE-cp03-<grant_id>.md` with front matter `from: claude-coordinator`, `type: GRANT-REVOKE`, `grant_id`, `revoked_utc`, `reason`.
 - One GRANT covers one sitting. It is never reused or extended. A new sitting needs new measurements and a new file.
 - After it ends the coordinator posts a closing line: grant id, end time, reason, what was and was not run.
 
 ## 5. Use rules
-- The operator reads the GRANT from `origin/main` immediately before the first gated command and checks `expires_utc`, `head_sha`, scope and that no revocation exists. Any mismatch is a STOP.
+Before each gated command the operator runs `git fetch` and stops unless all of these hold:
+1. The GRANT is on `origin/main`, its `from` is `claude-coordinator` and `git log --format=%an -- <file>` shows only `claude-kiorly-master`.
+2. The current time is before `expires_utc`; `expires_utc - issued_utc` is at most 6 hours and both are on the same UTC day.
+3. No `GRANT-REVOKE` names its `grant_id` and no newer GRANT names it in `supersedes`.
+4. The command is inside `scope`, and P1 to P7 pass as in section 3.
+
+- The commit-author check is a procedural check, not authentication. The founder-only steps keep their own controls.
 - Only the listed actions are allowed. The GRANT opens no LIVE or production action, no protected-setting change, no gate, flag or MFA change.
 - Agents run only what their own role already allows; the GRANT adds no credential or access.
+- The GRANT does not replace any other file a runbook requires, for example the ADM-2 E2E window approval file (`Q884` row A9a).
 
 ## 6. Template (copy, fill every field, delete nothing)
 ```
@@ -53,12 +68,12 @@ head_sha: <40 hex>  repo: <owner/name>
 operator: <founder | named agent>
 reviewer: <named non-author reviewer or "not required by runbook">
 ---
-P1 disk_free_gib: <n>            measured_utc: <ts>
-P2 mem_available_mib: <n>        measured_utc: <ts>
-P3 deploy_lock_free: <true|false> deploy_in_progress: <true|false> measured_utc: <ts>
-P4 state_lock_object_absent: <true|false> measured_utc: <ts>
-P5 head_equals_live: <true|false> ci_required_green: <true|false>
-P6 review_records: <paths>
+P1 disk_free_gib: <n|STAGE2>      measured_utc: <ts|->
+P2 mem_available_mib: <n|STAGE2>  measured_utc: <ts|->
+P3 deploy_lock_free: <true> deploy_in_progress: <false> measured_utc: <ts>
+P4 state_lock_object_absent: <true|STAGE2> measured_utc: <ts|->
+P5 ci_required_green: <true> moved_paths_only_docs: <true> allowed_moving_paths: <_docs/** or list>
+P6 review_records: <paths; in-sitting items marked STAGE2>
 P7 runbook_prerequisites: <row ids + evidence paths>
 Stop rule: any mismatch or STOP line ends this window.
 Non-claims: this record approves nothing on the founder's behalf and proves no criterion.
