@@ -29,33 +29,33 @@ test("the fixture is the documented minimal synthetic PDF (613 bytes; Q-787 R8 b
 });
 
 test("a route that serves the exact placeholder bytes passes and returns a sha256 per kind", () => withServer(good, async (base) => {
-  const r = await checkReviewerDocumentFiles({ base, token: "rev", verificationId: "v1", kinds: KINDS });
+  const r = await checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: "app", verificationId: "v1", kinds: KINDS });
   assert.equal(r.files.length, 2);
   for (const f of r.files) { assert.equal(f.status, 200); assert.equal(f.length, 613); assert.equal(f.sha256, crypto.createHash("sha256").update(bytes).digest("hex")); }
 }));
 
 test("a truncated body is refused", () => withServer((q, s) => s.writeHead(200, { "content-type": "application/pdf" }).end(bytes.subarray(0, 20)), async (base) => {
-  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", verificationId: "v1", kinds: KINDS }), /length 20, expected 613/);
+  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: "app", verificationId: "v1", kinds: KINDS }), /length 20, expected 613/);
 }));
 
 test("same length but altered bytes are refused by the hash", () => withServer((q, s) => s.writeHead(200, { "content-type": "application/pdf" }).end(Buffer.from(FIXTURE_DOCUMENT_TEXT.replace("fixture", "FIXTURE"))), async (base) => {
-  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", verificationId: "v1", kinds: KINDS }), /sha256 differs/);
+  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: "app", verificationId: "v1", kinds: KINDS }), /sha256 differs/);
 }));
 
 test("a non-200 answer for an uploaded kind is refused", () => withServer((q, s) => s.writeHead(500).end("boom"), async (base) => {
-  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", verificationId: "v1", kinds: KINDS }), /expected 200, got 500/);
+  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: "app", verificationId: "v1", kinds: KINDS }), /expected 200, got 500/);
 }));
 
-test("a kind that was never uploaded must answer 404; a server that serves it anyway is refused", () => withServer((q, s) => (q.method !== "GET" || !/\/file$/.test(q.url) ? s.writeHead(404).end() : q.headers.authorization ? s.writeHead(200, { "content-type": "application/pdf" }).end(bytes) : s.writeHead(401).end()), async (base) => {
-  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", verificationId: "v1", kinds: KINDS }), /never-uploaded kind .* expected 404/);
+test("a kind that was never uploaded must answer 404; a server that serves it anyway is refused", () => withServer((q, s) => (q.method !== "GET" || !/\/file$/.test(q.url) ? s.writeHead(404).end() : q.headers.authorization === "Bearer app" ? s.writeHead(403).end() : q.headers.authorization ? s.writeHead(200, { "content-type": "application/pdf" }).end(bytes) : s.writeHead(401).end()), async (base) => {
+  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: "app", verificationId: "v1", kinds: KINDS }), /never-uploaded kind .* expected 404/);
 }));
 
 test("an unauthenticated read must be refused (401 or 403); a server that serves without a token is refused", () => withServer((q, s) => s.writeHead(200, { "content-type": "application/pdf" }).end(bytes), async (base) => {
-  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", verificationId: "v1", kinds: KINDS, skipNeverUploaded: true }), /without a token/);
+  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: "app", verificationId: "v1", kinds: KINDS, skipNeverUploaded: true }), /without a token/);
 }));
 
 test("the content type must be a PDF so the review screen opens it as one", () => withServer((q, s) => s.writeHead(200, { "content-type": "text/plain" }).end(bytes), async (base) => {
-  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", verificationId: "v1", kinds: KINDS }), /content-type/);
+  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: "app", verificationId: "v1", kinds: KINDS }), /content-type/);
 }));
 
 // R8 adversarial hardening (claude, after the draft): non-reviewer token, redirects, wrong methods, path variants, network errors.
@@ -96,7 +96,6 @@ test("a case variant that serves without a token is refused", () => withServer((
 test("a network error fails closed and never prints the token", async () => {
   await assert.rejects(() => run("http://127.0.0.1:1"), (e) => /request failed/.test(e.message) && !/Bearer|\brev\b|\bapp\b|127\.0\.0\.1/.test(e.message));
 });
-
 // Q-787 R8 candidate: the fixture must be a structurally valid PDF so the Chromium PDF viewer renders it (the 47-byte pseudo-PDF showed "Failed to load PDF document.").
 test("Q-787 R8 candidate: the fixture is a minimal structurally valid synthetic PDF (header, objects, xref offsets, trailer, startxref, EOF)", () => {
   const raw = FIXTURE_DOCUMENT_TEXT;
@@ -125,4 +124,117 @@ test("Q-787 R8 candidate: the fixture is a minimal structurally valid synthetic 
   assert.ok(sm, "a content stream object exists");
   assert.equal(Buffer.byteLength(sm[2], "latin1"), Number(sm[1]), "stream /Length equals the stream bytes");
   assert.ok(sm[2].includes("Synthetic") && !sm[2].includes("\r"), "one page of synthetic ASCII text");
+});
+
+// ---- Q-889 (PR 1067 review findings): fail-closed guards and mutant-killing tests ----
+test("Q-889 LOW-1: an empty kinds list is refused instead of passing vacuously", () => withServer((q, s) => {
+  if (!q.headers.authorization) { s.writeHead(401).end(); return; }
+  if (q.headers.authorization === "Bearer app") { s.writeHead(403).end(); return; }
+  if (q.method !== "GET") { s.writeHead(405).end(); return; }
+  if (/NOT_UPLOADED_KIND/.test(q.url)) { s.writeHead(404).end(); return; }
+  s.writeHead(404).end();
+}, async (base) => {
+  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: "app", verificationId: "v1", kinds: [] }), /kinds/);
+}));
+
+test("Q-889 LOW-2: a missing or empty nonReviewerToken is refused (the non-reviewer check cannot be silently skipped)", () => withServer(good, async (base) => {
+  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", verificationId: "v1", kinds: KINDS }), /nonReviewerToken/);
+  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: "", verificationId: "v1", kinds: KINDS }), /nonReviewerToken/);
+  await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: null, verificationId: "v1", kinds: KINDS }), /nonReviewerToken/);
+}));
+
+const exactKind0 = (req) => /^\/admin\/platform\/verifications\/v1\/documents\/SYNDICATE_CARD\/file$/.test(req.url);
+
+test("Q-889 mutant: a non-reviewer 200 on the exact path only is refused by the direct check (not masked by a path variant)", () => withServer((q, s) => {
+  if (q.method === "GET" && exactKind0(q) && q.headers.authorization === "Bearer app") { s.writeHead(200, { "content-type": "application/pdf" }).end(bytes); return; }
+  goodSrv(q, s);
+}, async (base) => { await assert.rejects(() => run(base), /non-reviewer/); }));
+
+test("Q-889 mutants: anon and non-reviewer refusal codes accept 401 and 403 only (400/404 are refused)", async () => {
+  for (const [who, expectedStatus] of [["anon", 403], ["non-reviewer", 401]]) {
+    const handler = (q, s) => {
+      if (q.method === "GET" && exactKind0(q)) {
+        if (who === "anon" && !q.headers.authorization) { s.writeHead(expectedStatus).end(); return; }
+        if (who === "non-reviewer" && q.headers.authorization === "Bearer app") { s.writeHead(expectedStatus).end(); return; }
+      }
+      goodSrv(q, s);
+    };
+    await withServer(handler, async (base) => { assert.equal((await run(base)).files.length, 2); });
+  }
+  for (const [who, status] of [["anon", 400], ["anon", 404], ["non-reviewer", 400], ["non-reviewer", 404]]) {
+    const handler = (q, s) => {
+      if (q.method === "GET" && exactKind0(q)) {
+        if (who === "anon" && !q.headers.authorization) { s.writeHead(status).end(); return; }
+        if (who === "non-reviewer" && q.headers.authorization === "Bearer app") { s.writeHead(status).end(); return; }
+      }
+      goodSrv(q, s);
+    };
+    const re = who === "anon" ? /without a token/ : /non-reviewer/;
+    await withServer(handler, async (base) => { await assert.rejects(() => run(base), re); });
+  }
+});
+
+test("Q-889 mutants: PUT and DELETE that succeed on the route are refused (not only POST)", async () => {
+  for (const method of ["PUT", "DELETE"]) {
+    const handler = (q, s) => { if (q.method === method && /\/file$/.test(q.url)) { s.writeHead(200).end(); return; } goodSrv(q, s); };
+    await withServer(handler, async (base) => { await assert.rejects(() => run(base), new RegExp(`${method} .* expected a 4xx`)); });
+  }
+});
+
+test("Q-889 mutants: write-method status bounds are pinned (3xx is not a refusal; 5xx is not a 4xx)", async () => {
+  for (const status of [300, 500]) {
+    const handler = (q, s) => { if (q.method === "POST" && /\/file$/.test(q.url)) { s.writeHead(status).end(); return; } goodSrv(q, s); };
+    await withServer(handler, async (base) => {
+      await assert.rejects(() => run(base), (e) => new RegExp(`POST .* expected a 4xx, got ${status}`).test(e.message));
+    });
+  }
+});
+
+test("Q-889 mutants: path-variant status bounds are pinned (3xx and 5xx are not refusals)", async () => {
+  const cases = [
+    [(q) => /\/file\/$/.test(q.url), 300, /path variant \(trailing slash\) without a token/],
+    [(q) => /\/FILE$/.test(q.url), 500, /path variant \(upper-case file\) without a token/],
+  ];
+  for (const [match, status, re] of cases) {
+    const handler = (q, s) => { if (q.method === "GET" && match(q) && !q.headers.authorization) { s.writeHead(status).end(); return; } goodSrv(q, s); };
+    await withServer(handler, async (base) => { await assert.rejects(() => run(base), re); });
+  }
+});
+
+test("Q-889 mutant: a path variant that serves 200 to the non-reviewer token is refused", () => withServer((q, s) => {
+  if (q.method === "GET" && /\/file\/$/.test(q.url) && q.headers.authorization === "Bearer app") { s.writeHead(200, { "content-type": "application/pdf" }).end(bytes); return; }
+  goodSrv(q, s);
+}, async (base) => { await assert.rejects(() => run(base), /path variant \(trailing slash\) with a non-reviewer token/); }));
+
+test("Q-889 mutant: the content-type check is anchored at the start of the header", () => withServer((q, s) => {
+  if (q.method === "GET" && exactKind0(q) && q.headers.authorization === "Bearer rev") { s.writeHead(200, { "content-type": "text/plain; note=application/pdf" }).end(bytes); return; }
+  goodSrv(q, s);
+}, async (base) => { await assert.rejects(() => run(base), /content-type/); }));
+
+test("Q-889 L-1: every kind must be a non-empty string and nonReviewerToken must be a non-blank string", () => withServer(good, async (base) => {
+  for (const badKinds of [[""], [null], ["SYNDICATE_CARD", 42]]) {
+    await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: "app", verificationId: "v1", kinds: badKinds }), /kinds/);
+  }
+  for (const badToken of [" ", 123, {}]) {
+    await assert.rejects(() => checkReviewerDocumentFiles({ base, token: "rev", nonReviewerToken: badToken, verificationId: "v1", kinds: KINDS }), /nonReviewerToken/);
+  }
+}));
+
+test("Q-889 L-1: a non-PDF application/* content type is refused", () => withServer((q, s) => {
+  if (q.method === "GET" && exactKind0(q) && q.headers.authorization === "Bearer rev") { s.writeHead(200, { "content-type": "application/json" }).end(bytes); return; }
+  goodSrv(q, s);
+}, async (base) => { await assert.rejects(() => run(base), /content-type/); }));
+
+test("Q-889 L-1: the never-uploaded kind must answer exactly 404 (403 or 200 are refused)", async () => {
+  for (const status of [403, 200]) {
+    const handler = (q, s) => {
+      if (q.method === "GET" && /NOT_UPLOADED_KIND\/file$/.test(q.url)) {
+        if (q.headers.authorization === "Bearer app") { s.writeHead(403).end(); return; }
+        if (status === 200) { s.writeHead(200, { "content-type": "application/pdf" }).end(bytes); } else { s.writeHead(status).end(); }
+        return;
+      }
+      goodSrv(q, s);
+    };
+    await withServer(handler, async (base) => { await assert.rejects(() => run(base), /never-uploaded kind .* expected 404/); });
+  }
 });

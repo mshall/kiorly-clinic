@@ -17,7 +17,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
-  API_DIR, Http, REPO, buildApiIfMissing, check, createDatabase, dropDatabase, egressVerdict, expectStatus, freePort, migrateAndSeedReference, scrubbedEnv, sql, startApi, tcpPeers, withDb,
+  API_DIR, Http, REPO, buildApiIfMissing, check, createDatabase, dropDatabase, egressVerdict, expectStatus, freePort, isLocalOrCiPgUrl, migrateAndSeedReference, scrubbedEnv, sql, startApi, tcpPeers, withDb,
 } from "./lib.mjs";
 import { redactText } from "./evidence.mjs";
 import { checkReviewerDocumentFiles } from "./document-file-route.mjs";
@@ -27,7 +27,7 @@ const flag = (n) => args.includes(n);
 const val = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
 const adminUrl = process.env.JOURNEY_PG_URL;
 if (!adminUrl) { console.error("JOURNEY_PG_URL (admin URL of a LOCAL or CI Postgres) is required"); process.exit(2); }
-if (!/@(127\.0\.0\.1|localhost|\[::1\]|postgres)[:/]/.test(adminUrl)) { console.error("refusing: JOURNEY_PG_URL is not a local or CI database"); process.exit(2); }
+if (!isLocalOrCiPgUrl(adminUrl)) { console.error("refusing: JOURNEY_PG_URL is not a local or CI database"); process.exit(2); }
 
 const stamp = `${Date.now().toString(36)}${crypto.randomBytes(2).toString("hex")}`;
 const dbName = `s04_journey_${stamp}`;

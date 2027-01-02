@@ -13,14 +13,14 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { API_DIR, REPO, buildApiIfMissing, createDatabase, dropDatabase, egressVerdict, freePort, migrateAndSeedReference, refuses, scrubbedEnv, startApi, tcpPeers, withDb } from "./lib.mjs";
+import { API_DIR, REPO, buildApiIfMissing, createDatabase, dropDatabase, egressVerdict, freePort, isLoopbackPgUrl, migrateAndSeedReference, refuses, scrubbedEnv, startApi, tcpPeers, withDb } from "./lib.mjs";
 import { Evidence } from "./evidence.mjs";
 
 const a = process.argv.slice(2);
 const val = (n, d) => (a.includes(n) ? a[a.indexOf(n) + 1] : d);
 const adminUrl = process.env.JOURNEY_PG_URL;
 if (!adminUrl) { console.error("JOURNEY_PG_URL (admin URL of a LOCAL Postgres) is required"); process.exit(2); }
-if (!/@(127\.0\.0\.1|localhost|\[::1\])[:/]/.test(adminUrl)) { console.error("REFUSED: JOURNEY_PG_URL is not a local database"); process.exit(3); }
+if (!isLoopbackPgUrl(adminUrl)) { console.error("REFUSED: JOURNEY_PG_URL is not a local database"); process.exit(3); }
 if (process.env.CI) { console.error("REFUSED: the local window is a developer-machine run"); process.exit(3); }
 
 const here = path.dirname(new URL(import.meta.url).pathname);
