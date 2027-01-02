@@ -30,21 +30,27 @@ Order inside the S10 sitting (reconcile first, as the checklist says): step R re
 
 ### 1a. Creation block (text; founder shell, never run by an agent)
 
+Before the block the founder exports `EXPECTED_TEST_ACCOUNT_ID` locally (variable name only; the value is the TEST account id, typed by the founder, never written in any file, chat or evidence). Paste the block exactly as written, including the parentheses: the subshell is what makes the `trap` delete the temp directory when the block ends and what lets a refusal (`exit 3` or `exit 4`) stop the block without closing the founder's terminal.
+
 ```bash
+export AWS_PROFILE=aws-kiorly-profile AWS_REGION=eu-central-1
+(
 set -euo pipefail
 umask 077
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
-export AWS_PROFILE=aws-kiorly-profile AWS_REGION=eu-central-1
 acct="$(aws sts get-caller-identity --query Account --output text)"
 [ -n "${EXPECTED_TEST_ACCOUNT_ID:-}" ] && [ "$acct" = "$EXPECTED_TEST_ACCOUNT_ID" ] || { echo "refused: not the expected TEST account" >&2; exit 3; }
 if aws secretsmanager describe-secret --secret-id /kx/test/sites >/dev/null 2>&1; then echo "refused: /kx/test/sites already exists, do not recreate" >&2; exit 4; fi
 openssl rand -hex 32 | jq -Rn '{PROVIDER_SITE_INGRESS_SECRETS: input}' > "$T/s.json"
 jq -e '.PROVIDER_SITE_INGRESS_SECRETS | test("^[^,[:space:]]{32,}$")' "$T/s.json" >/dev/null
 aws secretsmanager create-secret --name /kx/test/sites --description "TEST provider-sites ingress signing key" --secret-string "file://$T/s.json" --tags Key=Purpose,Value=provider-sites Key=Env,Value=test --query Name --output text
+)
 ```
 
-Properties (CODE-reasoning, UNVERIFIED until run): the value is 64 hex characters from `openssl rand`, so it satisfies the 32-character, no-comma, no-whitespace rule; it exists only in a mode-0600 file in a mode-0700 temp directory that the `trap` deletes; it is never on an argv, never echoed (the CLI prints only the secret NAME because of `--query Name`); the guard refuses a second creation, so a rerun never replaces the value. Do not add `--debug` or paste the command output anywhere. Do not run it under `set -x`. Shell history holds no value because none is typed.
+Expected output of the block: exactly one line, `/kx/test/sites` (the secret name). A `refused:` line, any other output, or any error means STOP: do not continue to section 4 or to the checked plan; record the line (no value) and tell the coordinator. Any error from `describe-secret` (missing, no permission, throttling) is treated as "does not exist" and falls through to `create-secret`; this fails safe, because `create-secret` itself errors with a resource-exists message when the name is taken and never replaces a value.
+
+Properties (CODE-reasoning, UNVERIFIED until run): the value is 64 hex characters from `openssl rand`, so it satisfies the 32-character, no-comma, no-whitespace rule; it exists only in a mode-0600 file in a mode-0700 temp directory that the `trap` deletes when the subshell ends (measured on synthetic data with a stubbed `aws`, in bash 3.2 and in interactive zsh; see the PR that revised this block); it is never on an argv, never echoed (the CLI prints only the secret NAME because of `--query Name`); the guard refuses a second creation, so a rerun never replaces the value. Do not add `--debug` or paste the command output anywhere. Do not run it under `set -x`. Shell history holds no value because none is typed.
 
 Choice of CMK: the secret uses the default AWS-managed key `aws/secretsmanager` (no extra key cost). A customer-managed key would add about USD 1 per month per key (ESTIMATE) and is not approved by the decision; do not add `--kms-key-id`.
 
@@ -61,23 +67,25 @@ Choice of CMK: the secret uses the default AWS-managed key `aws/secretsmanager` 
 ## 3. Using the same value for the edge plan (do not break the rule above)
 
 `FOUNDER_APPLY_COMMANDS.md` reads the edge value with `aws secretsmanager get-secret-value --secret-id '<edge-secret-id>' --query SecretString --output text`. Two UNVERIFIED points to settle before the sitting (they are text findings, nothing was run):
-1. It is unproven that `<edge-secret-id>` is `/kx/test/sites`. If it is, `SecretString` is the JSON object, not the bare key, and the module's regex `^[^,[:space:]]{32,}$` would reject it (the JSON contains spaces or braces and commas). The founder must then extract only the first list entry, without printing it, for example: `TF_VAR_origin_edge_secret="$(aws secretsmanager get-secret-value --secret-id /kx/test/sites --query SecretString --output text | jq -r '.PROVIDER_SITE_INGRESS_SECRETS | split(",")[0]')"` then `export TF_VAR_origin_edge_secret`. If `<edge-secret-id>` is a different secret, the founder must make sure its value equals the first entry of `/kx/test/sites`, otherwise the edge signs with a key the origin rejects (every tenant request fails closed).
+1. It is unproven that `<edge-secret-id>` is `/kx/test/sites`. If it is, `SecretString` is the JSON object, not the bare key, and the module's regex `^[^,[:space:]]{32,}$` would reject it only because the stored JSON is multi-line (pretty-printed, so it contains whitespace); braces, quotes and colons are not excluded by the regex, so a compact one-line JSON object would pass the regex and the edge would then sign with the wrong key. Never rely on the regex to catch this. The founder must then extract only the first list entry, without printing it, for example: `TF_VAR_origin_edge_secret="$(aws secretsmanager get-secret-value --secret-id /kx/test/sites --query SecretString --output text | jq -r '.PROVIDER_SITE_INGRESS_SECRETS | split(",")[0]')"` then `export TF_VAR_origin_edge_secret`. If `<edge-secret-id>` is a different secret, the founder must make sure its value equals the first entry of `/kx/test/sites`, otherwise the edge signs with a key the origin rejects (every tenant request fails closed).
 2. `provider-edge-apply.sh` only checks that the variable is non-empty. It cannot detect a mismatch between edge and origin; the mismatch would show as 421 after the route is turned on (S11), not during S10. So the value equality is a founder-attested line in the evidence (section 6), not a machine check.
 
 ## 4. Integration validation (existence and consumer access by NAME, never the value)
 
-Everything is read-only and prints no secret. Runner column: F = founder profile, H = founder on the TEST host (privileged host session already used for F-c), A = agent with an existing read-only route (UNVERIFIED that any agent role has these reads; if not, F or H runs it).
+Everything is read-only and prints no secret. Runner column: F = founder profile, H = founder on the TEST host (privileged host session already used for F-c), A = agent, allowed only for the plain HTTPS probes of items 7 and 8 (a public host, no AWS API call). Agents never call AWS; every `aws` command in this file is run by the founder (F or H).
 
 | # | Check | Command or method (text) | Expected | Runner | State |
 |---|---|---|---|---|---|
 | 1 | Exists, by name | `aws secretsmanager describe-secret --secret-id /kx/test/sites --query '{Name:Name,Deleted:DeletedDate,Rotation:RotationEnabled}'` | name matches, `Deleted` null, `Rotation` false or null | F | UNVERIFIED |
 | 2 | Value shape, not value | `aws secretsmanager get-secret-value --secret-id /kx/test/sites --query SecretString --output text \| jq -e '(.PROVIDER_SITE_INGRESS_SECRETS \| split(",") \| map(test("^[^,[:space:]]{32,}$")) \| all)' >/dev/null && echo shape-ok` | `shape-ok` only (the per-entry test is the same regex as the module's `variables.tf` and the creation block, finding F2: a length-only check would accept a whitespace-padded entry that the module rejects) | F | UNVERIFIED (this reads the value into a pipe that prints a fixed word; the founder may skip it and rely on the creation guard) |
-| 3 | Consumer access, by name | `aws iam simulate-principal-policy --policy-source-arn <host-instance-role-arn> --action-names secretsmanager:GetSecretValue --resource-arns <secret-arn-from-describe-secret>` printing only `EvalDecision` | `allowed` for the host role that renders `sites.env`; the host role name and its policy are not in this repo | F | UNVERIFIED |
+| 3 | Consumer access, by name | `aws iam simulate-principal-policy --policy-source-arn <host-instance-role-arn> --action-names secretsmanager:GetSecretValue --resource-arns <secret-arn> --query 'EvaluationResults[].EvalDecision' --output text`. The founder reads `<secret-arn>` locally from `aws secretsmanager describe-secret --secret-id /kx/test/sites --query ARN --output text` into a shell variable and never pastes it into evidence | `allowed` for the host role that renders `sites.env`; the host role name and its policy are not in this repo | F | UNVERIFIED |
 | 4 | Rendered on the host, booleans only | on the host after the renderer ran: `test -s /opt/kx/env/sites.env && echo present`; `grep -c '^PROVIDER_SITE_INGRESS_SECRETS=.' /opt/kx/env/sites.env`; `stat -c '%a %U' /opt/kx/env/sites.env` | `present`, `1`, restrictive mode (UNVERIFIED expected value) | H | UNVERIFIED |
-| 5 | Container side, names only | `docker inspect platform-sites` and `platform-provider` show the env file path in `HostConfig`/`Config.Env` NAMES; do not print values (`jq '.[0].Config.Env \| map(split("=")[0])'`) | `PROVIDER_SITE_INGRESS_SECRETS` among the names | H | UNVERIFIED |
-| 6 | No wider read | agent roles `kiorly-test-tofu-apply`, T-08, T-09, T-11: `aws iam simulate-principal-policy` for `secretsmanager:GetSecretValue` on the secret ARN | `implicitDeny` or `explicitDeny` | A or F | UNVERIFIED (see the offline probe `scripts/separation/agent-roles-authz-probe.mjs`, merged with PR 1044, for the offline variant) |
+| 5 | Container side, names only | `docker inspect platform-sites` and `platform-provider` show which variables the container receives: list the `Config.Env` variable names only, never values (`docker inspect <container> \| jq '.[0].Config.Env \| map(split("=")[0])'`) | `PROVIDER_SITE_INGRESS_SECRETS` among the names | H | UNVERIFIED |
+| 6 | No wider read | agent roles `kiorly-test-tofu-apply`, T-08, T-09, T-11: the founder runs `aws iam simulate-principal-policy` for `secretsmanager:GetSecretValue` on the secret ARN (same `--query 'EvaluationResults[].EvalDecision'` and ARN handling as item 3) | `implicitDeny` or `explicitDeny` | F only (an agent never runs this AWS call) | UNVERIFIED (see the offline probe `scripts/separation/agent-roles-authz-probe.mjs`, merged with PR 1044, for the offline variant) |
 | 7 | Fail-closed, route still off | `curl -sS -o /dev/null -w '%{http_code}\n' https://sites-origin.test.kiorly.com/` | `404` (Caddy, route off). The 421 path appears only when `KX_SITES_ROUTE=on` and the signed headers are wrong; do NOT turn the route on in S10 (human gate) | A or F | MEASURED earlier (29 Dec) as 404; UNVERIFIED today |
 | 8 | No tenant answer yet | a tenant host before any published site/snapshot returns the same uniform empty 404 (checklist gate 7); nothing involves data | 404 | A or F | UNVERIFIED |
+
+STOP rule for sections 4 and 6: any result that differs from Expected, or any command error, is a STOP. Do not continue to the checked plan or run `provider-edge-apply.sh`; record the item number and the line (no value) and tell the coordinator.
 
 The functional proof that the origin accepts what the edge signs (secret equality) can only run in S11, after `KX_SITES_ROUTE=on`, a published site and snapshot. S10 therefore proves: the secret exists, has the right shape, the host role can read it, the host rendered it, and nothing is served yet.
 
@@ -93,7 +101,7 @@ The functional proof that the origin accepts what the edge signs (secret equalit
 
 ## 6. Cleanup and revert
 
-On S10 revert (or if the founder declines to continue), in this order, each by the founder's own profile:
+On S10 revert (or if the founder declines to continue), in this order, each by the founder's own profile. Expected result per step: step 1 the route answers Caddy's 404; step 2 the ordered destroys complete with no error; step 3 the command prints the scheduled deletion (name and date, no value); step 4 the host no longer holds a value; on any mismatch or error STOP and tell the coordinator before the next step:
 1. `KX_SITES_ROUTE=off` (instant), per rollback item 1 of `FOUNDER_APPLY_COMMANDS.md`.
 2. Roll back the tenant edge by the ordered targeted destroys of rollback item 2 (wildcard DNS first, certificate and alarms last). A rollback plan that adds a destroy needs its own saved-plan review (checklist 4.4).
 3. Delete the secret with a recovery window, not a force delete: `aws secretsmanager delete-secret --secret-id /kx/test/sites --recovery-window-in-days 7`. Use `--force-delete-without-recovery` only if the founder wants immediate and irreversible removal (leaked value). Consumers do NOT fail closed automatically at the moment of deletion (finding F3, CODE-READ `kx-render-env.sh:130-133`): `kx_secret_exists` uses `describe-secret`, which still succeeds for a secret scheduled for deletion, `kx_secret_get` then fails, and the renderer's `|| echo '{}'` fallback writes an EMPTY `sites.env` on the next render. Until that next render (or until the file is removed in step 4) the host keeps serving the old value from the existing file, so the actual gate is `KX_SITES_ROUTE=off` (step 1), not the deletion. After the next render, or after step 4, the services answer 421 (fail closed).
@@ -126,5 +134,5 @@ About USD 0.40 per month for the one secret (ESTIMATE, from `FOUNDER_PENDING_DEC
 | Route on, S11 functional proof | OUT OF SCOPE (human gate, S11) |
 
 Non-claims: no secret exists yet; no value was generated; no consumer was tested; the 0.4 USD figure is an estimate.
-Review findings F1 to F3 (deepseek, `20261230T1036Z`, APPROVE with 3 non-blocking findings on sha256 `44ba8dea...1713`) are folded in by this 31 Dec update; this changes the file hash, so the APPROVE binds to the earlier text and the changed sections are 0 (row 16), 2 (host row), 4 (item 2), 5 (restore row) and 6 (steps 3 and 4). No command in section 1a changed.
+Review findings F1 to F3 (deepseek, `20261230T1036Z`, APPROVE with 3 non-blocking findings on sha256 `44ba8dea...1713`) are folded in by this 31 Dec update; this changes the file hash, so the APPROVE binds to the earlier text and the changed sections are 0 (row 16), 2 (host row), 4 (item 2), 5 (restore row) and 6 (steps 3 and 4). Revision of 2 Jan 2027 (review 505 findings B1, NB1 to NB7): the section 1a block is now wrapped in a subshell; the changed sections are 1a, 3 (point 1) and 4 (runner legend, items 3, 5, 6, STOP rule) and 6 (expected result); this changes the file hash again, so the earlier approvals bind to the earlier text.
 Four statuses for this deliverable: implementation = docs BUILT; TEST = NOT_RUN; LIVE = NOT_TOUCHED; activation = NOT_ACTIVE.
