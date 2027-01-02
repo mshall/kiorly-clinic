@@ -7,7 +7,11 @@ export interface RawSql { $queryRawUnsafe<T = unknown>(q: string, ...v: unknown[
 export interface LimitResult { ok: boolean; retryAfterSec: number }
 
 export class PgRateLimiter {
-  constructor(private readonly db: RawSql, private readonly now: () => number = Date.now) {}
+  // Default clock: call Date.now() at each use, not the function reference captured at construction. The integration test
+  // constructs the limiter in `before` and pins Date.now mid-window to keep all 62 throttle probes in one window; a captured
+  // reference ignored that pin, so a probe loop crossing a real minute boundary reset the count and no 429 was raised (PR 1165
+  // run 53290873217, integration 2/4: 'throttles per user (429)' got undefined at 11:32:59.67 -> 11:33:00.45).
+  constructor(private readonly db: RawSql, private readonly now: () => number = () => Date.now()) {}
   private win(key: string, windowMs: number) { const t = this.now(); const start = Math.floor(t / windowMs) * windowMs; return { k: `${key}|${windowMs}`, start: new Date(start), end: start + windowMs, t }; }
 
   async hit(key: string, limit: number, windowMs: number): Promise<LimitResult> {

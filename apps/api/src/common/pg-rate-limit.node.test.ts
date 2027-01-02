@@ -35,6 +35,19 @@ describe("PgRateLimiter (shared across instances)", () => {
     assert.equal([...db.rows.values()][0], 2, "the refused hit did not raise the counter");
   });
 
+  it("default clock reads Date.now() at each use, so pinning Date.now after constructing the limiter steers the window (PR 1165 minute-boundary flake)", async () => {
+    // The integration test constructs the Nest app (and this limiter) in `before`, then pins Date.now mid-window to keep 62
+    // calls in one window. With the old default (`now = Date.now`, captured at construction) the pinned clock never reached the
+    // shared limiter, so a loop crossing a real minute boundary reset the count and no 429 was raised.
+    const db = fakeDb();
+    const limiter = new PgRateLimiter(db); // constructed BEFORE the clock is pinned, as the app is
+    const realNow = Date.now;
+    const pinned = 1_000_000; // 60s window start 960_000
+    Date.now = () => pinned;
+    try { await limiter.hit("k", 60, 60_000); } finally { Date.now = realNow; }
+    assert.deepEqual([...db.rows.keys()], ["k|60000@960000"], "the default clock must read the pinned Date.now() at use time");
+  });
+
   it("the sign-in guard of two instances enforces one login budget per account (KX-PT-L1: it used to be N budgets for N instances)", async () => {
     clearRateLimitStore();
     const db = fakeDb();
