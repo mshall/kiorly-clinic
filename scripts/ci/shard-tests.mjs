@@ -2,9 +2,11 @@
 // Deterministic test-file partition for the sharded `CI test` workflow (AH-V1c #1).
 //   node scripts/ci/shard-tests.mjs --cwd apps/api --glob "src/**/*.integration.test.ts" --shard 2 --total 4   -> files of shard 2/4, one per line
 //   node scripts/ci/shard-tests.mjs --cwd apps/api --glob "..." --total 4 --verify                              -> proves every file is in exactly one shard
-// Balance: longest-processing-time greedy. Weight = measured per-file milliseconds from scripts/ci/shard-weights.json
-// (MEASURED on CI, 23 Dec 2026, one process per file); a file missing from that map (new test) falls back to its size
-// scaled by the map's median ms/byte, so new files are still spread sensibly. Stale map entries are ignored.
+// Balance: longest-processing-time greedy. Weight = measured per-file wall milliseconds from scripts/ci/shard-weights.json
+// (MEASURED on CI, 2 Jan 2027, from 10 successful ci-test runs: per-file wall time between file boundaries in the real
+// shard logs, so it includes each file's process/tsx startup; the previous map was MEASURED on 23 Dec 2026 and had grown
+// stale, which is what made shard 1/4 the slowest); a file missing from that map (new test) falls back to its size scaled
+// by the map's median ms/byte, so new files are still spread sensibly. Stale map entries are ignored.
 // Same inputs always give the same partition, so every shard job computes the same plan independently.
 import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
