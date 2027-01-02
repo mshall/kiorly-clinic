@@ -24,7 +24,7 @@ Measured (old test file from `9009a4999` KILLED, new one SURVIVES):
 - `ci_test`: the same three.
 - Flow `defaults: {run: {shell: ...}}` nested in a flow map (`static_tooling`, `static_unit`, `integration`, `money`, `ci_test`), a synthetic probe of the regex.
 
-With the first mutant on `integration`, `scripts/ci/*.test.mjs` plus the drift file are 611/611 green, and a YAML parser reads `shell` on the test step. That step would run `true` instead of its command: a false green in a required job.
+Confirmed on the real `run:` steps (`Integration tests (api, shard ...)` and `Money-path coverage gate (QA-02)`): with `- shell: 'true {0}'` as the first key, `scripts/ci/*.test.mjs` plus the drift file stay 611/611 green and a YAML parser reads `shell` on that step. The step would run `true` instead of its command: a false green in a required job. (The "first step" mutants listed above hit a `uses:` step, which only probes the regex.)
 
 Fix (tried): `/\bdefaults["']?\s*:/` and `/\bshell["']?\s*:/`. The shipped workflow passes and the `integration` mutant is killed. Add a self-check for the `- shell:` form.
 
