@@ -263,7 +263,7 @@ test('RG-3: a GitHub answer needs the commit and, for a numeric PR, the associat
   const gh = (a) => {
     if (a[1].endsWith('/pulls')) return JSON.stringify([{ number: 9 }]);
     if (a[1].includes(H('5'))) return JSON.stringify({ sha: H('5') });
-    throw new Error('404');
+    throw new Error('gh: Not Found (HTTP 404)');
   };
   const online = C.makeHeadResolver({ heads: {}, gitDirs: {}, gh });
   assert.deepEqual(online('marketplace', H('5'), '9'), { ok: true, via: 'github' });
@@ -301,4 +301,12 @@ test('B2: a duplicated review-* key, or any duplicated key, is never registratio
 test('B2b: the verdict value is a closed set', () => {
   for (const v of ['APPROVE', 'CHANGES_REQUESTED', 'REJECT', 'COMMENT']) assert.equal(decide([add(NAME, verdict({ 'review-verdict': v }))]).reg.ok, true, v);
   for (const v of ['LGTM', 'approve-ish', 'RUN rm', 'ALL']) { const d = decide([add(NAME, verdict({ 'review-verdict': v }))]); assert.equal(d.reg.ok, false, v); assert.match(reasons(d), /R_VERDICT_VALUE/); }
+});
+test('RG-4: a GitHub error (rate limit, network) never resolves and is never cached; a definitive 404 is', () => {
+  const limited = C.makeHeadResolver({ heads: {}, gitDirs: {}, gh: () => { throw Object.assign(new Error('gh: API rate limit exceeded (HTTP 403)'), {}); } });
+  assert.deepEqual(limited('marketplace', H('5'), '9'), { ok: false, via: 'github-error' });
+  assert.deepEqual(limited.cache(), {});
+  const missing = C.makeHeadResolver({ heads: {}, gitDirs: {}, gh: () => { throw new Error('gh: No commit found for SHA (HTTP 422)'); } });
+  assert.deepEqual(missing('marketplace', H('5'), '9'), { ok: false, via: 'github' });
+  assert.equal(Object.keys(missing.cache()).length, 1);
 });

@@ -530,8 +530,11 @@ export function makeHeadResolver({ heads, gitDirs, gh = null, cache = {}, makeGi
           let ok = c?.sha === sha;
           if (ok && pr) { const ps = JSON.parse(gh(['api', `repos/${repoPath}/commits/${sha}/pulls`])); ok = ok && Array.isArray(ps) && ps.some((x) => String(x?.number) === String(pr)); }
           r = { ok, via: 'github' };
-        } catch { r = { ok: false, via: 'github' }; }
-        fresh[key] = { ok: r.ok, via: r.via };
+        } catch (e) {
+          // only a definitive "not found" is a recorded answer; a rate limit or network error is not cached and never resolves
+          r = /HTTP (404|422)|No commit found|Not Found/i.test(String(e?.message ?? e) + String(e?.stderr ?? '')) ? { ok: false, via: 'github' } : { ok: false, via: 'github-error' };
+        }
+        if (r.via !== 'github-error') fresh[key] = { ok: r.ok, via: r.via };
       }
     }
     audit.set(key, r); return r;
