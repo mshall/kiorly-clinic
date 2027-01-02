@@ -133,7 +133,12 @@ export function makeGit(gitDir, exec = execFileSync) {
     const sub = args[0];
     if (!GIT_READ.has(sub)) throw new ClassifierRefusal(`git ${String(sub)} is not a read-only subcommand allowed here`);
     for (const a of args.slice(1)) if (GIT_DENY_ARG.test(a)) throw new ClassifierRefusal(`git argument ${a} refused`);
-    return exec('git', ['--no-pager', '-c', 'core.quotepath=off', `--git-dir=${gitDir}`, ...args], { maxBuffer: 1 << 30, input, env: { PATH: process.env.PATH, HOME: process.env.HOME, GIT_NO_REPLACE_OBJECTS: '1', GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0' }, timeout: 120000 });
+    try {
+      return exec('git', ['--no-pager', '-c', 'core.quotepath=off', `--git-dir=${gitDir}`, ...args], { maxBuffer: 1 << 30, input, env: { PATH: process.env.PATH, HOME: process.env.HOME, GIT_NO_REPLACE_OBJECTS: '1', GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0' }, timeout: 120000 });
+    } catch (e) {
+      if (e && e.code === 'ENOBUFS') throw new ClassifierRefusal(`git ${args.slice(0, 3).join(' ')} (${gitDir}): output exceeded the spawn maxBuffer; the call must be split into smaller batches`);
+      throw e;
+    }
   };
 }
 /** Refuse a clone the collector (ci-gate-inventory.mjs localGitPaths) also refuses: shallow, info/grafts, refs/replace/*. A graft or a cut
@@ -441,17 +446,35 @@ export function changesOf(git, commit) {
   return out;
 }
 /** `git cat-file --batch` for a list of blob ids -> Map(oid -> Buffer). */
-export function readBlobs(git, oids) {
+/** Upper bound of one `cat-file --batch` answer. The spawn buffer is 1 GiB; the historical window batch measured 1,048,400,382 bytes at the candidate head
+ * and grows with every commit, so the oids are split by their sizes (`--batch-check`) into answers of at most this many bytes (a single larger blob is its own batch). */
+export const MAX_BATCH_BYTES = 256 * 1024 * 1024;
+export function readBlobs(git, oids, { maxBatchBytes = MAX_BATCH_BYTES } = {}) {
   const uniq = [...new Set(oids)].filter((o) => HEX40.test(o) && !/^0+$/.test(o));
   const map = new Map();
   if (!uniq.length) return map;
-  const buf = git(['cat-file', '--batch'], { input: `${uniq.join('\n')}\n` });
-  let p = 0;
-  while (p < buf.length) {
-    const nl = buf.indexOf(10, p); if (nl < 0) break;
-    const [oid, type, size] = buf.subarray(p, nl).toString('utf8').split(' ');
-    if (type === 'missing' || size === undefined) { p = nl + 1; continue; }
-    const n = Number(size); map.set(oid, buf.subarray(nl + 1, nl + 1 + n)); p = nl + 1 + n + 1;
+  const sizes = new Map();
+  for (const l of git(['cat-file', '--batch-check'], { input: `${uniq.join('\n')}\n` }).toString('utf8').split('\n')) {
+    const [oid, type, size] = l.split(' ');
+    if (oid && type !== 'missing' && size !== undefined) sizes.set(oid, Number(size));
+  }
+  const batches = []; let cur = []; let curBytes = 0;
+  for (const o of uniq) {
+    if (!sizes.has(o)) continue;
+    const n = sizes.get(o) + 128; // blob plus its header line
+    if (cur.length && curBytes + n > maxBatchBytes) { batches.push(cur); cur = []; curBytes = 0; }
+    cur.push(o); curBytes += n;
+  }
+  if (cur.length) batches.push(cur);
+  for (const batch of batches) {
+    const buf = git(['cat-file', '--batch'], { input: `${batch.join('\n')}\n` });
+    let p = 0;
+    while (p < buf.length) {
+      const nl = buf.indexOf(10, p); if (nl < 0) break;
+      const [oid, type, size] = buf.subarray(p, nl).toString('utf8').split(' ');
+      if (type === 'missing' || size === undefined) { p = nl + 1; continue; }
+      const n = Number(size); map.set(oid, buf.subarray(nl + 1, nl + 1 + n)); p = nl + 1 + n + 1;
+    }
   }
   return map;
 }
