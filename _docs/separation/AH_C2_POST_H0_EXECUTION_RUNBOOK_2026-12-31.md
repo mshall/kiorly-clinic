@@ -146,7 +146,7 @@ Format: **Proves** (the manifest thresholds) | **Evidence** | **Run** | **Prereq
 
 - **Proves:** `other_service_non200_samples == 0`, `provider_outage_seconds_max <= 10`, on the candidate heads (D-d: "current" = `candidate.repos.<repo>.sha` and still the remote main; numbers on Provider `5ddaa42d` or `c1063c65` are not evidence). Kinds MEASURED or DEPLOYED.
 - **Run:** two-direction TEST releases of the candidate images with hashed probe logs; Q-019 `view=host` reading first. Commands UNKNOWN (read `C11_INDEPENDENT_DEPLOY_PLAN_2026-12-28.md` sections 2, 4 and 5 and `C11_TEST_HOST_MEMORY_Q019_2026-12-28.md`; no emitter on main).
-- **Prereqs:** B3 dormant container and B4 revoke test; Q-019 decided (host memory below the 600 MB floor at last reading, stale; a larger host is founder spend of about USD 30 per month); no restarts under load.
+- **Prereqs:** B3 dormant container and B4 revoke test; Q-019 decided (host memory below the 1024 MiB floor at last reading, stale; a larger host is founder spend of about USD 30 per month); no restarts under load.
 - **Who:** coordinator window with a human-started host-role session; probes by kimi or deepseek. **Label:** target `TEST_RUNTIME_VERIFIED`. NOT_RUN. **First command:** none on TEST.
 - **Failure:** any non-200 sample or an outage above 10 s: record and stop; a release that fails mid-way is rolled back per the release runbook and the sample set is discarded, not averaged.
 
