@@ -75,8 +75,9 @@ function parseJobs(yml) {
       const uses = line.replace(/^      - uses: /, '').replace(/#.*$/, '').trim().split('@')[0];
       step = { title: `uses:${uses}`, uses, lines: [line] };
       jobs[current].steps.push(step);
-    } else if (/^      - /.test(line)) {
-      step = { title: line.replace(/^      - /, '').trim(), lines: [line] };
+    } else if (/^      -(\s|$)/.test(line)) {
+      // A bare `-` step line (nested mapping on the following lines) is a real step: keep it visible so an injected step fails guards.
+      step = { title: line.replace(/^      -(\s+|$)/, '').trim(), lines: [line] };
       jobs[current].steps.push(step);
     } else if (step && /^        /.test(line)) {
       step.lines.push(line);
@@ -374,5 +375,47 @@ test('Q-1248 Lows round 2: aggregate ci_test step bodies are pinned and defaults
       ]
     }
   ], 'aggregate ci_test step bodies changed');
+  assert.ok(jobs.ci_test.lines.includes('    if: always()'), 'aggregate ci_test must keep if: always()');
+});
+
+// Q-1248 Lows round 3 (q1248l2 review): pin the aggregate ci_test job header (name, if, needs, runs-on, timeout, env)
+// and every job env block; ban workflow-level env, NODE_OPTIONS, BASH_ENV and bare-dash step lines; catch quoted
+// flow-style defaults/shell keys. parseJobs now treats a bare `-` step line as a step so an injected one is visible.
+test('Q-1248 Lows round 3: ci_test job header and all job env blocks pinned; workflow env, bare-dash steps and flow-style defaults banned', async () => {
+  const { readFileSync } = await import('node:fs');
+  const yml = readFileSync(new URL('../../../.github/workflows/ci-test-reusable.yml', import.meta.url), 'utf8');
+  const jobs = parseJobs(yml);
+  assert.ok(!/^env:/m.test(yml), 'workflow-level env must not appear (it injects into every job)');
+  assert.ok(!/NODE_OPTIONS/.test(yml), 'NODE_OPTIONS must not appear in the workflow');
+  assert.ok(!/BASH_ENV/.test(yml), 'BASH_ENV must not appear in the workflow');
+  assert.ok(!/^      -\s*$/m.test(yml), 'bare `-` step lines are banned (invisible step injection)');
+  // Quoted/flow-style keys, e.g. `"defaults": {run: {shell: "bash {0}"}}`, must be caught too.
+  assert.ok(!/["']?defaults["']?\s*:/.test(yml), 'no defaults key may appear (quoted or flow-style)');
+  assert.ok(!/["']?shell["']?\s*:/.test(yml), 'no shell key may appear (quoted or flow-style)');
+  const header = (job) => {
+    const ls = jobs[job].lines;
+    const end = ls.findIndex((l) => l.trim() === 'steps:');
+    return ls.slice(0, end < 0 ? ls.length : end).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  };
+  assert.deepEqual(header('ci_test'), [
+    "name: CI test",
+    "if: always()",
+    "needs: [static_tooling, static_unit, integration, money, e2e]",
+    "runs-on: ubuntu-24.04",
+    "timeout-minutes: 3",
+    "env:",
+    "NEEDS: ${{ toJSON(needs) }}",
+    "RUN_STATIC: ${{ inputs.run_static }}",
+    "RUN_INTEGRATION: ${{ inputs.run_integration }}",
+    "RUN_E2E: ${{ inputs.run_e2e }}"
+  ], 'aggregate ci_test job header changed (name/if/needs/runs-on/timeout/env/container)');
+  const jobEnv = (job) => {
+    const ls = jobs[job].lines; const i = ls.indexOf('    env:'); assert.ok(i >= 0, `${job} env block missing`);
+    const end = ls.findIndex((l, k) => k > i && /^    [a-z_-]+:/.test(l));
+    return ls.slice(i + 1, end < 0 ? ls.length : end).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  };
+  const expectedEnv = ["DATABASE_URL: postgresql://cms:cms@localhost:5432/cms?schema=public","JWT_SECRET: \"ci-only-not-production-min-32-characters\"","CI: \"true\"","NODE_ENV: test","ENV_TAG: test","PDPC_EGYPT_LAUNCH_GATE_BYPASS: \"1\"","ALLOW_DEMO_SEED: \"true\"","SEED_PILOT_TENANTS: \"true\""];
+  for (const job of ['static_tooling', 'static_unit', 'integration', 'money', 'e2e']) assert.deepEqual(jobEnv(job), expectedEnv, `${job} env changed`);
+  assert.deepEqual(jobEnv('ci_test'), ["NEEDS: ${{ toJSON(needs) }}","RUN_STATIC: ${{ inputs.run_static }}","RUN_INTEGRATION: ${{ inputs.run_integration }}","RUN_E2E: ${{ inputs.run_e2e }}"], 'ci_test env changed');
   assert.ok(jobs.ci_test.lines.includes('    if: always()'), 'aggregate ci_test must keep if: always()');
 });
