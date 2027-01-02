@@ -60,7 +60,7 @@ export const REPORTER_SOURCE = `export default async function* reporter(source) 
     const d = event.data || {};
     const err = d.details?.error || {};
     const cause = err.cause && typeof err.cause === 'object' ? err.cause : null;
-    yield JSON.stringify({ type: event.type, name: d.name ?? null, file: d.file ?? null, nesting: d.nesting ?? null, failureType: err.failureType ?? null, code: err.code ?? null, causeCode: cause ? cause.code ?? null : null }) + '\\n';
+    yield JSON.stringify({ type: event.type, name: d.name ?? null, file: d.file ?? null, nesting: d.nesting ?? null, kind: d.details?.type ?? null, todo: d.todo === true, failureType: err.failureType ?? null, code: err.code ?? null, causeCode: cause ? cause.code ?? null : null }) + '\\n';
   }
 }
 `;
@@ -95,11 +95,14 @@ export const killVerdict = (r) => {
   const c = classifyRed(stdout);
   if (Array.isArray(r?.report)) {
     // Structured path (Q-1257 round 2): only a named test-body failure (failureType testCodeFailure) whose underlying cause is ERR_ASSERTION is a kill.
+    // Q-1259 Low follow-ups: a `todo` test that fails (`todo: true`) is a known-failing placeholder, and an assertion thrown while a `describe` body is
+    // collected emits a `suite` event; neither is a kill. A missing/empty report with a non-zero exit is flagged REPORT_MISSING by the CLI (never a kill).
     const assertedNamed = r.report
-      .filter((e) => e && e.type === 'test:fail' && e.failureType === 'testCodeFailure' && e.causeCode === 'ERR_ASSERTION' && !isFileLevelFailure(String(e.name ?? '')))
+      .filter((e) => e && e.type === 'test:fail' && e.kind !== 'suite' && e.todo !== true && e.failureType === 'testCodeFailure' && e.causeCode === 'ERR_ASSERTION' && !isFileLevelFailure(String(e.name ?? '')))
       .map((e) => String(e.name));
     const assertionFailure = assertedNamed.length > 0;
-    return { killed: Number.isInteger(r?.status) && r.status !== 0 && assertionFailure, assertionFailure, assertedNamed, status: r?.status, structured: true, ...c };
+    const reportMissing = r?.reportMissing === true || (r.report.length === 0 && Number.isInteger(r?.status) && r.status !== 0);
+    return { killed: Number.isInteger(r?.status) && r.status !== 0 && assertionFailure, assertionFailure, assertedNamed, status: r?.status, structured: true, reportMissing, ...c };
   }
   const assertedNamed = parseFailureBlocks(stdout).filter((b) => !b.fileLevel && b.assertion).map((b) => b.name);
   const assertionFailure = assertedNamed.length > 0;
@@ -110,6 +113,16 @@ export const killVerdict = (r) => {
 export const parseSummary = (stdout) => {
   const n = (key) => { const m = new RegExp(`^ℹ ${key} (\\d+)$`, 'm').exec(stdout ?? ''); return m ? Number(m[1]) : null; };
   return { tests: n('tests'), pass: n('pass'), fail: n('fail'), skipped: n('skipped') };
+};
+// Q-1259 Info follow-up: label a mutant outcome once, so a run whose structured reporter never wrote a report is reported as
+// REPORT_MISSING instead of being lumped in with HOOK_OR_ENV_RED_ONLY. Never a kill.
+export const classifyMutantResult = (r) => {
+  if (r.killed) return 'KILLED';
+  if (r.status === 0 || r.status == null) return 'SURVIVED';
+  if (r.red.length > 0 && r.named.length === 0) return 'FILE_LEVEL_RED_ONLY';
+  if (r.reportMissing === true) return 'REPORT_MISSING';
+  if (r.named.length > 0 && !r.assertionFailure) return 'HOOK_OR_ENV_RED_ONLY';
+  return 'SURVIVED';
 };
 export const controlLabel = (staticOnly, result) => {
   if (staticOnly) return 'static-only';
@@ -192,8 +205,9 @@ const runTests = (tree, staticOnly, tests = TEST_FILES) => {
   const reportPath = join(tree, N7_REPORT_FILE);
   writeFileSync(reporterPath, REPORTER_SOURCE);
   const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${reporterPath}`, `--test-reporter-destination=${reportPath}`, ...testFiles(staticOnly, tests)], { cwd: tree, encoding: 'utf8', timeout: 900000, env: childEnv() });
-  const report = existsSync(reportPath) ? parseReporterReport(readFileSync(reportPath, 'utf8')) : [];
-  return { ...r, report };
+  const reportExists = existsSync(reportPath);
+  const report = reportExists ? parseReporterReport(readFileSync(reportPath, 'utf8')) : [];
+  return { ...r, report, reportMissing: !reportExists };
 };
 
 const CONTROL_CACHE = new Map();
@@ -224,7 +238,7 @@ export function runMutant(m, { staticOnly = false } = {}) {
     if (m.after) m.after(tree);
     const r = runTests(tree, staticOnly, m.tests ?? TEST_FILES);
     const v = killVerdict(r);
-    return { killed: v.killed, controlFailed: false, status: r.status, red: v.red, named: v.named, fileLevel: v.fileLevel, assertionFailure: v.assertionFailure };  } finally { rmSync(tree, { recursive: true, force: true }); }
+    return { killed: v.killed, controlFailed: false, status: r.status, red: v.red, named: v.named, fileLevel: v.fileLevel, assertionFailure: v.assertionFailure, reportMissing: v.reportMissing === true };  } finally { rmSync(tree, { recursive: true, force: true }); }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -245,9 +259,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   let survived = 0;
   for (const m of list) {
     const r = runMutant(m, { staticOnly });
-    const fileOnly = !r.killed && r.status !== 0 && r.red.length > 0 && r.named.length === 0;
-    const hookOnly = !r.killed && !fileOnly && r.status !== 0 && r.named.length > 0 && !r.assertionFailure;
-    console.log(`${r.killed ? 'KILLED  ' : (fileOnly ? 'FILE_LEVEL_RED_ONLY' : (hookOnly ? 'HOOK_OR_ENV_RED_ONLY' : 'SURVIVED'))} ${m.id}  exit=${r.status}  named_red=${r.named.length}  red_tests=${r.red.length}  assertion_fail=${r.assertionFailure ? 1 : 0}`);
+    console.log(`${classifyMutantResult(r).padEnd(8)} ${m.id}  exit=${r.status}  named_red=${r.named.length}  red_tests=${r.red.length}  assertion_fail=${r.assertionFailure ? 1 : 0}`);
     for (const t of r.red.slice(0, 6)) console.log(`           red${isFileLevelFailure(t) ? ' (file-level, not counted)' : ''}: ${t.slice(0, 150)}`);
     if (!r.killed) survived += 1;
   }

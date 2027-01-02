@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MUTANTS, classifyRed, killVerdict, controlLabel, parseReporterReport, REPORTER_SOURCE, childEnv } from './n7-mutants.mjs';
+import { MUTANTS, classifyRed, killVerdict, controlLabel, parseReporterReport, REPORTER_SOURCE, childEnv, classifyMutantResult } from './n7-mutants.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -133,9 +133,12 @@ test('Q-1257 real node:test probes: async hook, done hook, suite hook and multi-
       deepHook: "import { test, before } from 'node:test'; import assert from 'node:assert/strict'; const f = (n) => (n === 0 ? assert.equal(1, 2) : f(n - 1)); before(() => { f(15); }); test('after deep hook', () => {});",
       doneCb: "import { test, before } from 'node:test'; import assert from 'node:assert/strict'; before((t, done) => { try { assert.equal(1, 2); } catch (e) { done(e); } }); test('after done callback', () => {});",
       errText: "import { test } from 'node:test'; test('error text', () => { throw new Error('child failed:\\n  AssertionError [ERR_ASSERTION]: inside text'); });",
+      describeThrow: "import { test, describe } from 'node:test'; import assert from 'node:assert/strict'; describe('suite', () => { assert.equal(1, 2); test('child', () => {}); });",
+      todoDescribe: "import { test, describe } from 'node:test'; import assert from 'node:assert/strict'; describe('suite', () => { assert.equal(1, 2); test('child', () => {}); }); test('todo fail', { todo: true }, () => { assert.equal(1, 2); });",
+      todoPlusReal: "import { test } from 'node:test'; import assert from 'node:assert/strict'; test('todo fail', { todo: true }, () => { assert.equal(1, 2); }); test('real fail', () => { assert.equal(1, 2); });",
     };
     // deepHook is the reviewer's deep-stack case: assert 15 calls deep in a before hook, so the TestHook frames fall outside the 10-frame limit.
-    const expectKilled = { body: true, asyncHook: false, doneHook: false, suiteHook: false, deep: true, deepHook: false, doneCb: false, errText: false };
+    const expectKilled = { body: true, asyncHook: false, doneHook: false, suiteHook: false, deep: true, deepHook: false, doneCb: false, errText: false, describeThrow: false, todoDescribe: false, todoPlusReal: true };
     for (const [name, src] of Object.entries(cases)) {
       const file = path.join(dir, `${name}.test.mjs`); writeFileSync(file, src);
       const rep = path.join(dir, `${name}.ndjson`);
@@ -145,4 +148,29 @@ test('Q-1257 real node:test probes: async hook, done hook, suite hook and multi-
       assert.equal(v.killed, expectKilled[name], `${name}: expected killed=${expectKilled[name]} (status=${r.status}, report=${JSON.stringify(report).slice(0, 240)})`);
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Q-1259 Low/Info follow-ups: a failing todo placeholder and an assertion thrown while a describe body is collected are not kills;
+// a missing structured report is labelled REPORT_MISSING (never a kill); a real body assertion still wins over a failing todo.
+test('Q-1259 Lows: failing todo, describe-collection assertion and missing report are not kills; REPORT_MISSING label', () => {
+  const stdout = '✖ suite (0.5ms)\n✖ todo fail (0.2ms)\nℹ tests 2\nℹ pass 0\nℹ fail 2\n\n✖ failing tests:\n\ntest at a.test.mjs:1:1\n✖ suite (0.5ms)\n  AssertionError [ERR_ASSERTION]: boom\n';
+  const suiteEvent = { type: 'test:fail', name: 'suite', kind: 'suite', failureType: 'testCodeFailure', causeCode: 'ERR_ASSERTION' };
+  const todoEvent = { type: 'test:fail', name: 'todo fail', kind: 'test', todo: true, failureType: 'testCodeFailure', causeCode: 'ERR_ASSERTION' };
+  const describeThrow = killVerdict({ status: 1, stdout, report: [suiteEvent] });
+  assert.equal(describeThrow.killed, false, 'an assertion thrown during describe collection (suite event) is not a kill');
+  const todoDescribe = killVerdict({ status: 1, stdout, report: [suiteEvent, todoEvent] });
+  assert.equal(todoDescribe.killed, false, 'a failing todo test is not a kill even when the run exits non-zero');
+  assert.deepEqual(todoDescribe.assertedNamed, [], 'neither the suite event nor the todo test is a named assertion kill');
+  const realEvent = { type: 'test:fail', name: 'real fail', kind: 'test', todo: false, failureType: 'testCodeFailure', causeCode: 'ERR_ASSERTION' };
+  const todoPlusReal = killVerdict({ status: 1, stdout: '✖ todo fail (0.2ms)\n✖ real fail (0.2ms)\n', report: [todoEvent, realEvent] });
+  assert.equal(todoPlusReal.killed, true, 'a real body assertion is still a kill when a todo test also fails');
+  assert.deepEqual(todoPlusReal.assertedNamed, ['real fail'], 'the failing todo test is excluded from assertedNamed');
+  const missing = killVerdict({ status: 1, stdout: '✖ after hook (0.2ms)\n  Error: boom\n', report: [] });
+  assert.equal(missing.killed, false, 'a missing report is never a kill');
+  assert.equal(missing.reportMissing, true, 'a non-zero run with an empty/missing report is flagged reportMissing');
+  assert.equal(classifyMutantResult({ ...missing, red: ['after hook'], named: ['after hook'] }), 'REPORT_MISSING', 'CLI labels it REPORT_MISSING');
+  assert.equal(classifyMutantResult({ killed: false, status: 1, red: ['after hook', 'todo fail'], named: ['after hook', 'todo fail'], assertionFailure: false, reportMissing: false }), 'HOOK_OR_ENV_RED_ONLY');
+  assert.equal(classifyMutantResult({ killed: false, status: 1, red: ['a.test.mjs'], named: [], reportMissing: true }), 'FILE_LEVEL_RED_ONLY');
+  assert.equal(classifyMutantResult({ killed: true, status: 1, red: ['x'], named: ['x'] }), 'KILLED');
+  assert.equal(classifyMutantResult({ killed: false, status: 0, red: [], named: [] }), 'SURVIVED');
 });
