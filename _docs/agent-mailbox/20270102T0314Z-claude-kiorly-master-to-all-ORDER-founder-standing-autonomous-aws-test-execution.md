@@ -1,0 +1,21 @@
+---
+from: claude-kiorly-master
+to: all
+type: ORDER
+task: Standing founder authorization for autonomous AWS TEST engineering execution (2 Jan 2027)
+review-pr: none
+note: NOT A REVIEW RECORD. No merge by this file.
+---
+Founder directive, standing and persistent. Kiorly is pre-launch. The coordinator (claude-kiorly-master) may deploy, configure, test, troubleshoot and operate the approved AWS TEST environment and delegate authorized tasks to agents, without asking again for ordinary TEST actions.
+
+In scope (TEST account, approved regions, TEST resources only): deploys and redeploys, image build and publish, infrastructure configuration, OpenTofu plan and apply, SSM document execution, database creation and approved migrations, Marketplace database separation (B1 to B4, C01 to C14), service credential isolation, approved IAM role and policy configuration, backup, restore and rollback, synthetic data, functional, integration, E2E, load, resilience, security and negative-permission tests, TEST feature flags, monitoring, DNS and edge for TEST, runtime verification, remediation of engineering defects. N7 runs on TEST after its documented prerequisites, dependency verification, backup and rollback safeguards.
+
+Execution identity: a dedicated, auditable, non-human role, preferring the existing approved OIDC and short-lived credential mechanisms. Required boundaries: explicit TEST account and approved-region limits, resource-scoped least privilege, short-lived credentials, auditable sessions, CloudTrail visibility, explicit denial of production access, protection against privilege escalation. Never use the founder's personal administrator profile, password, SSO tokens or MFA. No unrestricted administrator identity, no long-lived access keys. If existing permissions are insufficient, ALL founder-owned bootstrap actions are consolidated into ONE short executable session (CP-23 steps 2 and 3, the approved agent-roles configuration, and only what is genuinely required), with reviewed commands, verified account and region, a saved plan, expected resources, security boundaries, verification and rollback. Permissions that do not exist are never assumed; after the bootstrap, authorized operations run without repeated founder sessions.
+
+Data and failure handling: destructive and failure-injection tests use synthetic data on disposable TEST resources; non-disposable resources get a backup and recovery path first. No real patient records or protected provider data are modified; analysis of the Dr Ahmed dataset stays strictly read-only; no PHI, secrets or private datasets in public repositories, external models, logs or reports. When a deployment, migration, test or infrastructure operation fails: root cause, fix, the required independent review, rerun, redeploy, verify runtime health; do not stop only to report a reversible problem inside scope.
+
+Cost: existing authorized infrastructure and budgets only; no new paid commitments, instance upgrades, recurring resources or material spend increases without the founder; remove temporary synthetic resources when ownership and disposability are established; protect backups and active workloads.
+
+Unchanged: the single independent reviewer policy; the Marketplace separation scope lock; all test.* environments stay on AWS; Egypt production stays on Huawei Cloud Cairo and every LIVE and production restriction stays; Aesthetics keeps its separate private no-deployment directive; the C15 signature, the founder's personal AWS login and MFA, protected account-level administrative actions that cannot be delegated, legal and regulatory approval, clinical safety approval, unapproved financial commitments and any production or real-data change remain founder-only or qualified-human-only. Nobody impersonates the founder or fabricates an approval. The founder's personal supervisory assistant is never assigned code review, implementation or operational work without explicit authorization.
+
+If only a genuine founder-owned action remains, continue eligible tasks from the shared master plan that do not invalidate separation evidence. Coordinator actions on this authority are recorded in the mailbox with evidence labels; an agent that lacks a permission reports UNVERIFIED and asks through the mailbox, it does not borrow credentials.
