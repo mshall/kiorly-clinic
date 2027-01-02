@@ -136,9 +136,17 @@ test('Q-1257 real node:test probes: async hook, done hook, suite hook and multi-
       describeThrow: "import { test, describe } from 'node:test'; import assert from 'node:assert/strict'; describe('suite', () => { assert.equal(1, 2); test('child', () => {}); });",
       todoDescribe: "import { test, describe } from 'node:test'; import assert from 'node:assert/strict'; describe('suite', () => { assert.equal(1, 2); test('child', () => {}); }); test('todo fail', { todo: true }, () => { assert.equal(1, 2); });",
       todoPlusReal: "import { test } from 'node:test'; import assert from 'node:assert/strict'; test('todo fail', { todo: true }, () => { assert.equal(1, 2); }); test('real fail', () => { assert.equal(1, 2); });",
+      // Q-1259 Lows round 2: a todo reason string / empty string / t.todo('reason') still marks the test todo; skip-then-assert carries skip.
+      todoStringDescribe: "import { test, describe } from 'node:test'; import assert from 'node:assert/strict'; describe('suite', () => { assert.equal(1, 2); test('child', () => {}); }); test('todo reason', { todo: 'later' }, () => { assert.equal(1, 2); });",
+      todoEmptyDescribe: "import { test, describe } from 'node:test'; import assert from 'node:assert/strict'; describe('suite', () => { assert.equal(1, 2); test('child', () => {}); }); test('todo empty', { todo: '' }, () => { assert.equal(1, 2); });",
+      todoCtxReason: "import { test, describe } from 'node:test'; import assert from 'node:assert/strict'; describe('suite', () => { assert.equal(1, 2); test('child', () => {}); }); test('todo ctx', (t) => { t.todo('later'); assert.equal(1, 2); });",
+      skipThenAssertDescribe: "import { test, describe } from 'node:test'; import assert from 'node:assert/strict'; describe('suite', () => { assert.equal(1, 2); test('child', () => {}); }); test('skip then assert', (t) => { t.skip('why'); assert.equal(1, 2); });",
+      skipThenAssertReal: "import { test } from 'node:test'; import assert from 'node:assert/strict'; test('skip then assert', (t) => { t.skip(); assert.equal(1, 2); }); test('real fail', () => { assert.equal(1, 2); });",
     };
     // deepHook is the reviewer's deep-stack case: assert 15 calls deep in a before hook, so the TestHook frames fall outside the 10-frame limit.
-    const expectKilled = { body: true, asyncHook: false, doneHook: false, suiteHook: false, deep: true, deepHook: false, doneCb: false, errText: false, describeThrow: false, todoDescribe: false, todoPlusReal: true };
+    const expectKilled = { body: true, asyncHook: false, doneHook: false, suiteHook: false, deep: true, deepHook: false, doneCb: false, errText: false, describeThrow: false, todoDescribe: false, todoPlusReal: true, todoStringDescribe: false, todoEmptyDescribe: false, todoCtxReason: false, skipThenAssertDescribe: false, skipThenAssertReal: true };
+    // For runs with a real failure plus a todo/skip placeholder, only the real test is a named kill.
+    const expectNamed = { body: ['body assert'], todoPlusReal: ['real fail'], skipThenAssertReal: ['real fail'] };
     for (const [name, src] of Object.entries(cases)) {
       const file = path.join(dir, `${name}.test.mjs`); writeFileSync(file, src);
       const rep = path.join(dir, `${name}.ndjson`);
@@ -146,6 +154,7 @@ test('Q-1257 real node:test probes: async hook, done hook, suite hook and multi-
       const report = parseReporterReport(readFileSync(rep, 'utf8'));
       const v = killVerdict({ status: r.status, stdout: r.stdout, report });
       assert.equal(v.killed, expectKilled[name], `${name}: expected killed=${expectKilled[name]} (status=${r.status}, report=${JSON.stringify(report).slice(0, 240)})`);
+      if (expectNamed[name]) assert.deepEqual(v.assertedNamed, expectNamed[name], `${name}: assertedNamed must exclude todo/skip placeholders`);
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -165,6 +174,12 @@ test('Q-1259 Lows: failing todo, describe-collection assertion and missing repor
   const todoPlusReal = killVerdict({ status: 1, stdout: '✖ todo fail (0.2ms)\n✖ real fail (0.2ms)\n', report: [todoEvent, realEvent] });
   assert.equal(todoPlusReal.killed, true, 'a real body assertion is still a kill when a todo test also fails');
   assert.deepEqual(todoPlusReal.assertedNamed, ['real fail'], 'the failing todo test is excluded from assertedNamed');
+  const skipEvent = { type: 'test:fail', name: 'skip then assert', kind: 'test', todo: false, skip: true, failureType: 'testCodeFailure', causeCode: 'ERR_ASSERTION' };
+  const skipDescribe = killVerdict({ status: 1, stdout: '✖ suite (0.5ms)\n✖ skip then assert (0.2ms)\n', report: [suiteEvent, skipEvent] });
+  assert.equal(skipDescribe.killed, false, 'a test that called t.skip() and then failed is not a kill');
+  const skipPlusReal = killVerdict({ status: 1, stdout: '✖ skip then assert (0.2ms)\n✖ real fail (0.2ms)\n', report: [skipEvent, realEvent] });
+  assert.equal(skipPlusReal.killed, true, 'a real body assertion still kills when a skip-then-assert test also fails');
+  assert.deepEqual(skipPlusReal.assertedNamed, ['real fail'], 'the skipped-then-failed test is excluded from assertedNamed');
   const missing = killVerdict({ status: 1, stdout: '✖ after hook (0.2ms)\n  Error: boom\n', report: [] });
   assert.equal(missing.killed, false, 'a missing report is never a kill');
   assert.equal(missing.reportMissing, true, 'a non-zero run with an empty/missing report is flagged reportMissing');

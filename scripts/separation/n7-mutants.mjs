@@ -60,7 +60,9 @@ export const REPORTER_SOURCE = `export default async function* reporter(source) 
     const d = event.data || {};
     const err = d.details?.error || {};
     const cause = err.cause && typeof err.cause === 'object' ? err.cause : null;
-    yield JSON.stringify({ type: event.type, name: d.name ?? null, file: d.file ?? null, nesting: d.nesting ?? null, kind: d.details?.type ?? null, todo: d.todo === true, failureType: err.failureType ?? null, code: err.code ?? null, causeCode: cause ? cause.code ?? null : null }) + '\\n';
+    const todo = d.todo !== undefined && d.todo !== false;
+    const skip = d.skip !== undefined && d.skip !== false;
+    yield JSON.stringify({ type: event.type, name: d.name ?? null, file: d.file ?? null, nesting: d.nesting ?? null, kind: d.details?.type ?? null, todo, skip, failureType: err.failureType ?? null, code: err.code ?? null, causeCode: cause ? cause.code ?? null : null }) + '\\n';
   }
 }
 `;
@@ -95,10 +97,11 @@ export const killVerdict = (r) => {
   const c = classifyRed(stdout);
   if (Array.isArray(r?.report)) {
     // Structured path (Q-1257 round 2): only a named test-body failure (failureType testCodeFailure) whose underlying cause is ERR_ASSERTION is a kill.
-    // Q-1259 Low follow-ups: a `todo` test that fails (`todo: true`) is a known-failing placeholder, and an assertion thrown while a `describe` body is
-    // collected emits a `suite` event; neither is a kill. A missing/empty report with a non-zero exit is flagged REPORT_MISSING by the CLI (never a kill).
+    // Q-1259 Low follow-ups (round 2): a failing `todo` test (boolean true OR a reason string, including the empty string) is a known-failing
+    // placeholder; a test that called t.skip() and then failed carries skip true/reason; and an assertion thrown while a `describe` body is collected
+    // emits a `suite` event. None is a kill. A missing/empty report with a non-zero exit is flagged REPORT_MISSING by the CLI (never a kill).
     const assertedNamed = r.report
-      .filter((e) => e && e.type === 'test:fail' && e.kind !== 'suite' && e.todo !== true && e.failureType === 'testCodeFailure' && e.causeCode === 'ERR_ASSERTION' && !isFileLevelFailure(String(e.name ?? '')))
+      .filter((e) => e && e.type === 'test:fail' && e.kind !== 'suite' && e.todo !== true && e.skip !== true && e.failureType === 'testCodeFailure' && e.causeCode === 'ERR_ASSERTION' && !isFileLevelFailure(String(e.name ?? '')))
       .map((e) => String(e.name));
     const assertionFailure = assertedNamed.length > 0;
     const reportMissing = r?.reportMissing === true || (r.report.length === 0 && Number.isInteger(r?.status) && r.status !== 0);
