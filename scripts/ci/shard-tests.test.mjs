@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -452,10 +452,18 @@ test('Q-1247: the checked-in weights give a 4-shard plan balanced against the me
   assert.ok(max <= (total / 4) * 1.10, `slowest measured shard ${Math.round(max / 1000)}s vs ideal ${Math.round(total / 4000)}s`);
 });
 
-test('Q-1247: the weights carry measured values for the slowest measured files (not the size fallback or stale December values)', () => {
+test('Q-1247: the weights carry measured values for the slowest measured files that still exist (not the size fallback or stale December values)', () => {
   const w = JSON.parse(readFileSync(new URL('./shard-weights.json', import.meta.url), 'utf8'));
-  const top = Object.entries(MEASURED_2027_01_02).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  for (const [f, ms] of top) {
+  // Q-1247 Low: a deleted or renamed integration test must not turn this test red. Restrict the top-10 to measured files
+  // present in this checkout; in a partial extract without apps/api fall back to the whole snapshot (previous behaviour).
+  const apiRoot = new URL('../../apps/api/', import.meta.url);
+  const present = existsSync(apiRoot)
+    ? Object.keys(MEASURED_2027_01_02).filter((f) => existsSync(new URL(f, apiRoot)))
+    : Object.keys(MEASURED_2027_01_02);
+  assert.ok(present.length >= 10, `expected at least 10 measured integration files in the checkout, found ${present.length}`);
+  const top = present.sort((a, b) => MEASURED_2027_01_02[b] - MEASURED_2027_01_02[a]).slice(0, 10);
+  for (const f of top) {
+    const ms = MEASURED_2027_01_02[f];
     assert.equal(typeof w[f], 'number', `no measured weight for ${f}`);
     assert.ok(w[f] >= ms * 0.5 && w[f] <= ms * 2, `weight for ${f} is ${w[f]}ms vs measured ${ms}ms`);
   }
