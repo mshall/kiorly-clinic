@@ -71,4 +71,4 @@ test('V-5 (b): dispositioned B counts toward per.B; cross-repo mismatch refused;
   const swapped = report({ violations: [viol('marketplace', SHA('1'), 'B', 'a')], per: { clinic: { direct: 1, B: 1 } } });
   assert.throws(() => CS(swapped, w.observed), M.IncompleteData);
 });
-test('V-6: tool version bumped (evidence shape changed)', () => { assert.equal(M.TOOL_VERSION, 'ci-gate-inventory/0.3.0'); });
+test('V-6: tool version bumped (evidence shape changed)', () => { assert.equal(M.TOOL_VERSION, 'ci-gate-inventory/0.4.0'); });
