@@ -987,3 +987,190 @@ test('IR 0644Z: review-pr empty or quoted-empty with a parenthesised-only subjec
     assert.deepEqual(authorIdsFromMailbox([{ path: 'x', text: reqNote('deepseek', 'Rereview (PR 269)', { 'review-pr': rp, 'review-repo': 'mshall/kiorly-clinic' }) }], 269, 'mshall/kiorly-clinic'), ['deepseek'], JSON.stringify(rp));
   }
 });
+
+// ---------- Q-943 / Q-944 (follow-ups of PR 1089 review): selector gaps, author-plus-suffix, fence tolerance, record provenance ----------
+const LIB = join(HERE, 'safe-merge-lib.mjs');
+/** Mailbox ANSWER text from front-matter lines (full control, so tests can repeat or decorate keys). */
+const fmDoc = (lines, body = 'record\n') => ['---', ...lines, '---', body].join('\n');
+const baseLines = (over = {}) => {
+  const d = { type: 'type: ANSWER', repo: `review-repo: ${REPO}`, pr: 'review-pr: 5', head: `review-head: ${H1}`, verdict: 'review-verdict: APPROVE', reviewer: 'review-reviewer: claude-independent-reviewer-266', session: 'review-session: s266', ind: 'review-independence: SAME_FAMILY_INDEPENDENT', ...over };
+  return Object.values(d).filter((v) => v !== null);
+};
+/** A throwaway git repo whose `main` holds the given mailbox files; each entry may carry its own commit author. */
+function cliRepo(entries) {
+  const dir = tmp();
+  execFileSync('git', ['init', '-q', '-b', 'main', dir]);
+  mkdirSync(join(dir, '_docs', 'agent-mailbox'), { recursive: true });
+  for (const e of entries) {
+    writeFileSync(join(dir, '_docs', 'agent-mailbox', e.name), e.text);
+    const who = e.by ?? { name: 'claude-independent-reviewer-266', email: 'claude-independent-reviewer-266@example.invalid' };
+    execFileSync('git', ['-C', dir, 'add', '-A'], { encoding: 'utf8' });
+    execFileSync('git', ['-C', dir, '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', `add ${e.name}`], {
+      encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: who.name, GIT_AUTHOR_EMAIL: who.email, GIT_COMMITTER_NAME: 'Committer', GIT_COMMITTER_EMAIL: 'committer@example.invalid', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' },
+    });
+  }
+  return dir;
+}
+function runReviews(root, { pr = 5, head = H1, risk = 3, agent = 'claude-kiorly-master', authors = '', base = 'main' } = {}) {
+  const r = spawnSync('node', [LIB, 'reviews', '--root', root, '--base', base, '--repo', REPO, '--pr', String(pr), '--head', head, '--risk', String(risk), '--agent', agent, '--authors', authors], { encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' } });
+  return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
+}
+const GOOD = { name: '20261231T1000Z-claude-independent-reviewer-266-to-x-ANSWER-review.md', text: fmDoc(baseLines()) };
+const BLOCKER_NAME = '20261231T1100Z-claude-independent-reviewer-267-to-x-ANSWER-review-CHANGES_REQUESTED.md';
+const blocker = (over, extra = []) => ({ name: BLOCKER_NAME, text: fmDoc([...baseLines({ verdict: 'review-verdict: CHANGES_REQUESTED', reviewer: 'review-reviewer: claude-independent-reviewer-267', session: 'review-session: s267', ...over }), ...extra]), by: { name: 'claude-independent-reviewer-267', email: 'r267@example.invalid' } });
+
+test('Q-944 control: one legitimate labelled exact-head approval passes the CLI gate (exit 0)', () => {
+  const r = runReviews(cliRepo([GOOD]));
+  assert.equal(r.code, 0, r.out);
+});
+test('Q-944 selector: a CHANGES_REQUESTED written with a decorated review-pr, a quoted or repeated type, an abbreviated, empty, quoted or commented head or a quoted repo still blocks (exit 1, never merges)', () => {
+  const cases = {
+    'quoted pr': blocker({ pr: 'review-pr: "5"' }),
+    'single-quoted pr': blocker({ pr: "review-pr: '5'" }),
+    'pr with trailing comment': blocker({ pr: 'review-pr: 5 # note' }),
+    'PR prefix': blocker({ pr: 'review-pr: PR 5' }),
+    'hash prefix': blocker({ pr: 'review-pr: #5' }),
+    'upper-case key': blocker({ pr: 'REVIEW-PR: 5' }),
+    'pr in a list naming this PR': blocker({ pr: 'review-pr: 4, 5' }),
+    'quoted type': blocker({ type: 'type: "ANSWER"' }),
+    'repeated type, last is not ANSWER': blocker({ type: 'type: ANSWER' }, ['type: NOTE']),
+    'repeated type, first is not ANSWER': blocker({ type: 'type: NOTE' }, ['type: ANSWER']),
+    'abbreviated head (prefix of live head)': blocker({ head: 'review-head: aaaaaaaa' }),
+    'upper-case abbreviated head': blocker({ head: 'review-head: AAAAAAAA' }),
+    'empty head': blocker({ head: 'review-head:' }),
+    'no head key at all': blocker({ head: null }),
+    'quoted full head': blocker({ head: `review-head: "${H1}"` }),
+    'full head with a trailing comment': blocker({ head: `review-head: ${H1} # round 2` }),
+    'quoted repo': blocker({ repo: `review-repo: "${REPO}"` }),
+    'no repo': blocker({ repo: null }),
+    'non-ANSWER type but a verdict key': blocker({ type: 'type: FYI' }),
+  };
+  for (const [label, entry] of Object.entries(cases)) {
+    const r = runReviews(cliRepo([GOOD, entry]));
+    assert.equal(r.code, 1, `${label}: ${r.out}`);
+  }
+});
+test('Q-944 selector controls: a blocker for another PR, another full head, a non-prefix abbreviated head or another clean repo does not block', () => {
+  const cases = {
+    'other PR': blocker({ pr: 'review-pr: 6' }),
+    'other PR in a quoted list': blocker({ pr: 'review-pr: "6, 7"' }),
+    'other full head': blocker({ head: `review-head: ${H2}` }),
+    'abbreviated head of another commit': blocker({ head: 'review-head: bbbbbbbb' }),
+    'other clean repo': blocker({ repo: 'review-repo: mshall/kiorly-marketplace' }),
+  };
+  for (const [label, entry] of Object.entries(cases)) {
+    const r = runReviews(cliRepo([GOOD, entry]));
+    assert.equal(r.code, 0, `${label}: ${r.out}`);
+  }
+});
+test('Q-944 selector: an APPROVE with a decorated head or pr or a non-ANSWER type never counts as an approval (fail closed)', () => {
+  for (const over of [{ pr: 'review-pr: "5"' }, { head: `review-head: ${H1} # x` }, { head: 'review-head: aaaaaaaa' }, { type: 'type: FYI' }]) {
+    const r = runReviews(cliRepo([{ ...GOOD, text: fmDoc(baseLines(over)) }]));
+    assert.equal(r.code, 1, JSON.stringify(over) + r.out);
+  }
+});
+test('Q-944 selector: a later exact-head APPROVE by the SAME reviewer still supersedes that reviewer\'s earlier abbreviated-head CHANGES_REQUESTED (latest per name decides)', () => {
+  const early = { name: '20261231T0900Z-claude-independent-reviewer-266-to-x-ANSWER-cr.md', text: fmDoc(baseLines({ verdict: 'review-verdict: CHANGES_REQUESTED', head: 'review-head: aaaaaaaa' })) };
+  assert.equal(runReviews(cliRepo([early, GOOD])).code, 0);
+  const late = { name: '20261231T1200Z-claude-independent-reviewer-266-to-x-ANSWER-cr.md', text: fmDoc(baseLines({ verdict: 'review-verdict: CHANGES_REQUESTED', head: 'review-head: aaaaaaaa' })) };
+  assert.equal(runReviews(cliRepo([GOOD, late])).code, 1, 'a later abbreviated-head CR by the same reviewer blocks');
+});
+test('Q-944 exit-code contract: 0 clean, 1 findings, 2 could not check (bad root, unknown base ref); no result is ever a silent pass', () => {
+  assert.equal(runReviews(cliRepo([GOOD])).code, 0);
+  assert.equal(runReviews(cliRepo([{ name: 'x.md', text: fmDoc(['type: FYI']) }])).code, 1, 'no record at all is a finding');
+  assert.equal(runReviews(join(tmp(), 'not-a-repo')).code, 2, 'unreadable root');
+  assert.equal(runReviews(cliRepo([GOOD]), { base: 'origin/nope' }).code, 2, 'unknown base ref');
+});
+
+test('Q-944 pure parse: tolerant PR references and type, and the repeated type key is a duplicate', () => {
+  const p = (lines) => parseVerdictRecords([{ path: 'x', text: fmDoc(lines) }]);
+  assert.deepEqual(p(baseLines({ pr: 'review-pr: "5"' }))[0].prRefs, [5]);
+  assert.deepEqual(p(baseLines({ pr: 'review-pr: 4, PR 5 # n' }))[0].prRefs, [4, 5]);
+  assert.equal(p(baseLines({ type: 'type: "ANSWER"' })).length, 1, 'a quoted type still makes the file a record (so a blocker is never dropped)');
+  assert.equal(p(baseLines({ type: 'type: "ANSWER"' }))[0].isAnswer, false, 'but only an unquoted ANSWER counts for an approval (strict)');
+  assert.equal(p(baseLines())[0].isAnswer, true);
+  assert.equal(p(baseLines({ type: 'type: "ANSWER"', verdict: null })).length, 1, 'a quoted ANSWER without a verdict key is still read (a mistyped blocker must reach the evaluator)');
+  assert.equal(p(baseLines({ type: 'type: FYI' }))[0].isAnswer, false);
+  assert.deepEqual(p(baseLines({ type: 'type: NOTE' }).concat('type: ANSWER'))[0].dupKeys, ['type']);
+  assert.equal(p(baseLines({ type: 'type: NOTE' }).concat('type: ANSWER'))[0].isAnswer, true, 'any ANSWER among repeated types');
+  assert.equal(p(baseLines({ type: 'type: REQUEST', verdict: null })).length, 0, 'a REQUEST with review-pr and no verdict is not a verdict record');
+  assert.equal(p(baseLines({ type: 'type: REQUEST', verdict: null }).concat('type: REQUEST')).length, 1, 'but a repeated type is kept so the duplicate check can see it');
+});
+test('Q-944 pure evaluate: abbreviated, empty and commented heads of a blocking verdict bind to the live head; APPROVE needs the exact head', () => {
+  const cr = (over) => rec({ verdict: 'CHANGES_REQUESTED', reviewer: 'kimi-2', session: 'k2', path: '2026/b', prRefs: [5], isAnswer: true, ...over });
+  assert.equal(ev([rec(), cr({ head: 'aaaaaaa' })], { risk: 3 }).ok, false, '7-char prefix blocks');
+  assert.equal(ev([rec(), cr({ head: 'bbbbbbb' })], { risk: 3 }).ok, true, 'a prefix of another commit does not');
+  assert.equal(ev([rec(), cr({ head: 'aaaaaa' })], { risk: 3 }).ok, false, 'a head with no hash-like token (6 chars) is unknown, and an unknown head of a blocking verdict blocks (fail closed)');
+  assert.equal(ev([rec(), cr({ head: 'n/a' })], { risk: 3 }).ok, false, 'free text instead of a head blocks');
+  assert.equal(ev([rec(), cr({ head: '' })], { risk: 3 }).ok, false, 'no head at all blocks (fail closed)');
+  assert.equal(ev([rec({ head: 'aaaaaaa' })], { risk: 3 }).ok, false, 'an abbreviated APPROVE is no approval');
+  assert.equal(ev([rec(), cr({ pr: NaN, prRefs: [5] })], { risk: 3 }).ok, false, 'unparseable review-pr that names 5 blocks');
+  assert.equal(ev([rec(), cr({ pr: NaN, prRefs: [6] })], { risk: 3 }).ok, true);
+  assert.equal(ev([rec({ pr: NaN, prRefs: [5] })], { risk: 3 }).ok, false, 'an APPROVE needs a clean review-pr');
+  assert.equal(ev([rec(), cr({ repo: '"mshall/kiorly-clinic"' })], { risk: 3 }).ok, false, 'quoted repo is the same repo');
+  assert.equal(ev([rec(), cr({ repo: 'mshall/kiorly-marketplace' })], { risk: 3 }).ok, true, 'another clean repo is ignored');
+  assert.equal(ev([rec(), cr({ repo: 'clinic and 5 other things' })], { risk: 3 }).ok, false, 'an unparseable repo keeps the blocker');
+  assert.equal(ev([rec(), cr({ repo: 'mshall/kiorly-marketplace (clinic follow-up)' })], { risk: 3 }).ok, false, 'a repo label that mentions a known repo in parentheses is ambiguous and blocks');
+  assert.match(ev([rec(), cr({ head: 'aaaaaaa' })], { risk: 3 }).problems.join(' '), /treated as bound to this head/, 'the problem text says why a non-exact head blocks');
+  assert.equal(ev([rec({ isAnswer: false })], { risk: 3 }).ok, false, 'an APPROVE whose type is not ANSWER is no approval');
+});
+
+test('Q-944 author-plus-suffix: a reviewer name that is the author name plus a short numeric or letter suffix (either direction) is the author', () => {
+  assert.equal(isAuthorIdentity('claude-kiorly-master-2', ['claude-kiorly-master']), true);
+  assert.equal(isAuthorIdentity('claude-kiorly-master', ['claude-kiorly-master-2']), true);
+  assert.equal(isAuthorIdentity('Claude_Kiorly_Master-12', ['claude-kiorly-master']), true);
+  assert.equal(isAuthorIdentity('kimi-worker-b', ['kimi-worker']), true);
+  assert.equal(isAuthorIdentity('kimi-2', ['kimi']), false, 'a bare family author does not claim every numbered sibling (documented)');
+  assert.equal(isAuthorIdentity('claude-kiorly-master-2', ['claude-kiorly-masterx']), false, 'no hyphen boundary');
+  assert.equal(isAuthorIdentity('claude-kiorly-masterx', ['claude-kiorly-master']), false);
+  assert.equal(isAuthorIdentity('claude-kiorly-masterx2', ['claude-kiorly-master']), false, 'the suffix must follow a hyphen');
+  assert.equal(isAuthorIdentity('claude-independent-reviewer-251', ['claude-independent-reviewer-250']), false, 'a different numbered reviewer is not the author');
+  assert.equal(isAuthorIdentity('claude-kiorly-master-review', ['claude-kiorly-master']), false, 'a word suffix is not recognised (documented limit)');
+  assert.equal(ev([rec({ reviewer: 'claude-kiorly-master-2', session: 's9', independence: 'SAME_FAMILY_INDEPENDENT' })], { risk: 4, agent: 'w604', authors: ['claude-kiorly-master'] }).ok, false, 'evaluateReviews refuses it');
+  assert.equal(ev([rec({ reviewer: 'claude-independent-reviewer-266', session: 's266', independence: 'SAME_FAMILY_INDEPENDENT' })], { risk: 4, agent: 'w604', authors: ['claude-kiorly-master'] }).ok, true, 'a real independent reviewer is unaffected');
+});
+
+test('PR 1089 review 258 gap: the duplicate-key check tolerates a BOM and trailing spaces on the fences (open fence flagged, closing fence not run past)', () => {
+  const dupBody = ['type: ANSWER', `review-repo: ${REPO}`, 'review-pr: 5', `review-head: ${H1}`, 'review-verdict: CHANGES_REQUESTED', 'review-verdict: APPROVE', 'review-reviewer: kimi', 'review-session: k1'];
+  const mk = (open, close, tail = '') => `${open}\n${dupBody.join('\n')}\n${close}\n${tail}`;
+  assert.deepEqual(reviewKeyDuplicates(mk('---', '---')).dups, ['review-verdict'], 'control');
+  assert.deepEqual(reviewKeyDuplicates(mk('\uFEFF---', '---')).dups, ['review-verdict'], 'BOM before the opening fence');
+  assert.deepEqual(reviewKeyDuplicates(mk('---   ', '---')).dups, ['review-verdict'], 'trailing spaces on the opening fence');
+  assert.deepEqual(reviewKeyDuplicates(mk('--- \t', '---')).dups, ['review-verdict'], 'trailing tab on the opening fence');
+  const body = 'review-verdict: CHANGES_REQUESTED\nreview-verdict: APPROVE\n';
+  const clean = dupBody.filter((l, i) => i !== 5);
+  assert.deepEqual(reviewKeyDuplicates(`---\n${clean.join('\n')}\n---   \n${body}`).dups, [], 'a closing fence with trailing spaces still closes the front matter');
+  assert.deepEqual(reviewKeyDuplicates(`---\n${clean.join('\n')}\n--- \t\n${body}`).dups, [], 'trailing tab on the closing fence');
+  assert.deepEqual(reviewKeyDuplicates(`\uFEFF---\r\n${clean.join('\r\n')}\r\n---\r\n${body}`).dups, [], 'BOM + CRLF, body repeats are not front matter');
+  const parsed = parseVerdictRecords([{ path: 'b', text: mk('\uFEFF---', '---') }]);
+  assert.equal(ev(parsed, { risk: 3 }).ok, false, 'the BOM-fenced duplicate record fails the whole gate through the parser');
+  assert.match(ev(parsed, { risk: 3 }).problems.join(' '), /duplicate/);
+});
+
+// Q-943: provenance of a counting APPROVE record (who committed it on the trusted base)
+test('Q-943 pure: an APPROVE whose record was added or edited by a PR author identity is refused; a reviewer-authored or unrelated-author record passes', () => {
+  const r = (touchedBy) => ev([rec({ reviewer: 'claude-independent-reviewer-266', session: 's266', independence: 'SAME_FAMILY_INDEPENDENT', touchedBy })], { risk: 3, agent: 'w604', authors: ['claude-kiorly-master', 'claude'] });
+  assert.equal(r(['claude-independent-reviewer-266']).ok, true);
+  assert.equal(r(['claude-independent-reviewer-266', 'claude-independent-reviewer-266-example-invalid']).ok, true);
+  assert.equal(r(['claude-kiorly-master']).ok, false, 'added by the PR author');
+  assert.equal(r(['claude-independent-reviewer-266', 'claude-kiorly-master']).ok, false, 'edited later by the PR author');
+  assert.equal(r(['claude-kiorly-master-2']).ok, false, 'author plus suffix');
+  assert.equal(r(['claude']).ok, false, 'bare author family');
+  assert.match(r(['claude-kiorly-master']).problems.join(' '), /committed .* PR author/);
+  assert.equal(r(['deepseek']).ok, true, 'relayed by an unrelated agent identity is allowed (documented limit)');
+  assert.equal(r(undefined).ok, true, 'no provenance supplied (pure callers) means no provenance check; the CLI always supplies it');
+});
+test('Q-943 CLI: the git author that added or edited the record is read from the trusted base and a PR-author identity is refused', () => {
+  const asReviewer = runReviews(cliRepo([GOOD]), { authors: 'claude-kiorly-master' });
+  assert.equal(asReviewer.code, 0, asReviewer.out);
+  const byAuthor = runReviews(cliRepo([{ ...GOOD, by: { name: 'claude-kiorly-master', email: 'noreply@anthropic.com' } }]), { authors: 'claude-kiorly-master' });
+  assert.equal(byAuthor.code, 1, byAuthor.out); assert.match(byAuthor.out, /PR author/);
+  const byEmail = runReviews(cliRepo([{ ...GOOD, by: { name: 'Someone', email: 'claude-kiorly-master@users.noreply.github.com' } }]), { authors: 'claude-kiorly-master' });
+  assert.equal(byEmail.code, 1, 'identity matched through the e-mail local part');
+  const genericMail = runReviews(cliRepo([{ ...GOOD, by: { name: 'claude-independent-reviewer-266', email: 'noreply@anthropic.com' } }]), { authors: 'claude-kiorly-master,noreply' });
+  assert.equal(genericMail.code, 0, 'a generic e-mail local part (noreply, shared by every Claude commit) is not an identity: ' + genericMail.out);
+  const relayed = runReviews(cliRepo([{ ...GOOD, by: { name: 'claude-kiorly-master', email: 'noreply@anthropic.com' } }]), { authors: 'w736' });
+  assert.equal(relayed.code, 0, 'the coordinator may relay a record when it is not an author of the PR');
+  const edited = cliRepo([GOOD, { name: GOOD.name, text: GOOD.text.replace('record', 'record edited'), by: { name: 'claude-kiorly-master', email: 'noreply@anthropic.com' } }]);
+  assert.equal(runReviews(edited, { authors: 'claude-kiorly-master' }).code, 1, 'an author edit of an existing reviewer record is refused');
+});
