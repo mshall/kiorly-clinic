@@ -1,0 +1,218 @@
+{
+  "schema": "kiorly.ip-impact-rules/1",
+  "version": 1,
+  "about": "Trusted IP-impact rules for the three-layer exposure enforcement (V22.5-D2; design _docs/ip-governance/IP_EXPOSURE_THREE_LAYER_ENFORCEMENT_DESIGN_2026-12-29.md section 5). Public structural data only: no protected term. Read from the BASE commit (never the candidate). The evaluator has a hard-coded floor (ALWAYS_AFFECTED in ip-impact.mjs) that this file cannot disable.",
+  "floor": {
+    "id": "trust-floor",
+    "note": "Informational copy of the hard-coded floor (design 5.1 point 2); ip-impact.mjs hard-codes ALWAYS_AFFECTED and ignores this list for enforcement.",
+    "globs": [
+      ".github/**",
+      "scripts/ci/**",
+      "scripts/separation/**",
+      "scripts/admin-separation/**",
+      ".githooks/**",
+      "scripts/install-git-hooks.sh",
+      "scripts/claims-check.*",
+      "scripts/mailbox-*",
+      "launch-gates/**",
+      "tools/**",
+      "package.json",
+      "package-lock.json",
+      "apps/*/package.json",
+      "apps/*/package-lock.json",
+      "vendor/**",
+      "packages/**",
+      "platform/**",
+      "_docs/**",
+      "Docs/**",
+      "Design/**",
+      "README*",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "CHANGELOG*"
+    ]
+  },
+  "pathRules": [
+    {
+      "id": "ci-workflows",
+      "class": "ci-workflows",
+      "globs": [
+        ".github/**",
+        ".github/actions/**",
+        ".github/dependabot.yml",
+        "scripts/ci/**",
+        "scripts/ci/workflow-drift/**",
+        "scripts/ci/docs-only/**"
+      ]
+    },
+    {
+      "id": "governance-scripts",
+      "class": "governance-scripts",
+      "globs": [
+        "scripts/ci/**",
+        "scripts/separation/**",
+        "scripts/admin-separation/**",
+        "scripts/ci-speed/**",
+        "scripts/claims-check.*",
+        "scripts/mailbox-*",
+        "scripts/bootstrap.mjs",
+        "scripts/install-git-hooks.sh",
+        "scripts/check-no-openai-secrets-in-git.sh",
+        "scripts/deploy-*",
+        "scripts/cicd-*",
+        "scripts/build-*",
+        "scripts/release*",
+        "scripts/cursor-investigate-deploy-failure.mjs",
+        "scripts/detect-deploy-scope.sh",
+        ".githooks/**",
+        "launch-gates/**",
+        "tools/**",
+        "scripts/mailbox/**",
+        "scripts/kimi-mailbox/**"
+      ]
+    },
+    {
+      "id": "shared-packages",
+      "class": "shared-packages",
+      "globs": [
+        "package.json",
+        "package-lock.json",
+        "apps/*/package.json",
+        "apps/*/package-lock.json",
+        "vendor/**",
+        "packages/**",
+        "platform/**",
+        "apps/web/src/lib/openapi-types.gen.ts",
+        "apps/api/openapi/**",
+        "apps/api/boundaries/**"
+      ]
+    },
+    {
+      "id": "generated-docs",
+      "class": "generated-docs",
+      "globs": [
+        "_docs/flags/**",
+        "_docs/launch-gates/**",
+        "_docs/release-rollback/**",
+        "_docs/registry/**",
+        "_docs/kiorly-passport-scale/**",
+        "_docs/enterprise-launch-v4/**",
+        "_docs/field-programme/**",
+        "_docs/g01-finance-gaps/**",
+        "_docs/i18n-fr-es/**",
+        "_docs/provider-domains/**",
+        "Docs/**",
+        "apps/api/openapi/**",
+        "apps/web/src/lib/openapi-types.gen.ts",
+        "apps/api/boundaries/**",
+        "apps/web/src/brand/**",
+        "apps/docs/src/brand/**",
+        "tools/passport-qualify/**/generated/**"
+      ]
+    },
+    {
+      "id": "product-paths",
+      "class": "product-paths",
+      "globs": [
+        "tokens/**",
+        "**/brand/**",
+        "**/brands/**",
+        "**/brand-registry*.json",
+        "**/product-register*",
+        "**/products*.json",
+        "apps/web/src/brand/**",
+        "apps/docs/src/brand/**",
+        "Design/**"
+      ]
+    },
+    {
+      "id": "public-artifacts",
+      "class": "public-artifacts",
+      "globs": [
+        ".github/workflows/release*.yml",
+        ".github/workflows/deploy*.yml",
+        "apps/web/public/**",
+        "apps/docs/**",
+        "Design/**",
+        "Docs/**",
+        "vendor/**",
+        "packages/**",
+        "**/*.tgz",
+        "**/*.map",
+        "**/sbom*",
+        "**/CHANGELOG*",
+        "**/README*",
+        "**/LICENSE*"
+      ]
+    },
+    {
+      "id": "product-surface-source",
+      "class": "product-surface-source",
+      "globs": [
+        "apps/web/src/**",
+        "apps/api/src/**",
+        "apps/docs/src/**"
+      ],
+      "exclude": [
+        "**/*.spec.*",
+        "**/*.test.*",
+        "**/__tests__/**",
+        "**/__fixtures__/**",
+        "**/fixtures/**"
+      ]
+    },
+    {
+      "id": "public-docs",
+      "class": "public-docs",
+      "globs": [
+        "_docs/**",
+        "Docs/**",
+        "Design/**",
+        "README*",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "CHANGELOG*"
+      ],
+      "exclude": [
+        "_docs/separation/**"
+      ]
+    },
+    {
+      "id": "trust-policy",
+      "class": "trust-policy",
+      "globs": [
+        ".github/ip-governance/**",
+        ".github/workflows/ip-exposure*.yml",
+        ".github/ip-exposure-baseline*.json",
+        "scripts/ci/ip-*.mjs",
+        "scripts/ci/ip-impact-rules.json",
+        "scripts/ci/safe-merge.sh",
+        "scripts/ci/safe-merge-lib.mjs",
+        "scripts/ci/exact-head-gate.mjs",
+        ".githooks/**",
+        "scripts/install-git-hooks.sh"
+      ]
+    }
+  ],
+  "contentRules": [
+    {
+      "id": "product-content",
+      "class": "product-content",
+      "note": "Content markers on added lines (any text file, case-insensitive). A binary/unreadable diff in this scope is affected (fail closed).",
+      "globs": [
+        "**/*"
+      ],
+      "markers": [
+        "registerProductBrand(",
+        "data-kiorly-product",
+        "brand-registry",
+        "brandRegistry",
+        "productRegister",
+        "PRODUCT_REGISTRY",
+        "product-registry",
+        "productSlot",
+        "resolveProductBrand"
+      ]
+    }
+  ]
+}
